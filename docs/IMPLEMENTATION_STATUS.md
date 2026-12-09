@@ -22,3 +22,7 @@ Katalog, Portrotationen, Kosten, Abriss, Baugeister, Grafiken, Erzabbau und Werk
 ## M4 – Spielbares Lieferziel
 Station, Lagerlieferungen in Teilmengen, Schichtbuch und Sandbox-Erfolg implementiert. Die frische Welt erfüllt den Auftrag im Integrationstest über reguläre Bau-, Rezept- und Lieferbefehle ohne Ressourceninjektion. Typecheck/Lint, 15 Tests, Build und 3 Browser-Smokes bestanden. Die zusätzliche Echtzeitabnahme per npm run test:playthrough läuft separat. Nächste Schritte: versionierter Spielstand, Backup und Importprüfung.
 
+
+## M5 – Persistenz
+Schema v1 validiert Ressourcen, Jobs, Weltzellen, Typen und IDs vor Übernahme. IndexedDB rotiert Hauptslot und letzte gültige Sicherung in einer Transaktion. Speichern alle 60 aktiven Sekunden, im Pausenmenü und vor dem Hauptmenü. Typecheck, Lint, 17 Tests, Build und 5 Edge-Tests bestanden, darunter JSON-Dateiexport/-import, abgewiesener Import, Fortsetzen und gesperrte Datenbank. Weiter mit lokalen Audioeffekten, Grafikprofilen und Benchmark.
+

@@ -3,6 +3,8 @@ import {landscape} from '../rendering/landscape'
 import {FactoryView} from '../rendering/factory'
 import {Controller} from '../player/controller'
 import {TickClock} from '../core/clock'
+import {decode,encode,MAX_BYTES} from '../persistence/schema'
+import {readSlot,writeSlot,download} from '../persistence/repository'
 import {ore} from '../core/terrain'
 import {errors,type Aim,type Placement,type Building} from '../simulation/world'
 import {SessionWorld,tutorial} from '../simulation/objectives'
@@ -15,13 +17,36 @@ export async function game(){
  const param=new URLSearchParams(location.search).get('renderer')
  const mode:Renderer=param==='webgl2'||param==='webgpu'?param:'auto'
  const {engine,scene,content,canvas,backend}=await openScene(document.querySelector('canvas')!,mode,landscape)
- const world=new SessionWorld(),factory=new FactoryView(scene,content)
+ let world=new SessionWorld()
+ const factory=new FactoryView(scene,content)
  const player=new Controller(content.camera,content.decor,(x,z)=>Boolean(world.at(x,z))),clock=new TickClock()
  let playing=false,screen='start',last=performance.now(),hudTime=0
  let selected:Kind|null=null,rotation=0,left=false,demolition=false,hold=0,holdCell='',craftTimer=0
  type Hit=Aim & {id?:number,station?:boolean,floor:boolean}
  let current:Hit|null=null
  let inspected=0
+ let saved:string|null=null,damaged=false,activeMs=0,saving=false
+ async function save(){
+   try{const raw=encode(world,player.pose);await writeSlot(raw);saved=raw;feedback('Spielstand lokal gespeichert.');return true}
+   catch{feedback('Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.');return false}
+ }
+ async function loadMenu(){
+   try{const slot=await readSlot();saved=slot.raw;damaged=slot.damaged;start()
+     if(slot.backup)feedback('Hauptslot beschädigt. Fortsetzen lädt die letzte gültige Sicherung.')
+     else if(damaged)feedback('Die vorhandenen Spielstände sind beschädigt.')
+   }catch{start();feedback('Lokaler Speicher ist gesperrt. Ein neues Spiel und JSON-Export sind verfügbar.')}
+ }
+ function importFile(){
+   const input=document.createElement('input');input.type='file';input.accept='.json,application/json'
+   input.onchange=async()=>{const file=input.files?.[0];if(!file)return
+     try{
+       if(file.size>MAX_BYTES)throw Error('Datei größer als 5 MiB.')
+       const raw=await file.text();decode(raw)
+       if(!confirm('Geprüften Spielstand als Hauptspielstand übernehmen?'))return
+       await writeSlot(raw);saved=raw;start();feedback('Import abgeschlossen. Mit Fortsetzen starten.')
+     }catch(error){feedback('Import fehlgeschlagen · '+String(error))}
+   };input.click()
+ }
  function station(){
    const list=world.checklist()
    menu('station','Versorgungsstation','<h2>Lieferauftrag</h2>'+products.map(k=>{
@@ -40,8 +65,8 @@ export async function game(){
    panel.innerHTML='<section><h1>'+title+'</h1>'+body+'<p class="feedback" role="status"></p></section>'
    panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
  }
- function start(){menu('start','Iron Frontier','<p>Fabriksimulator · Version 0.1</p>'+button('new','Neues Spiel'))}
- function pause(){menu('pause','Pause',button('play','Fortsetzen')+button('spawn','Zur Startzone')+button('home','Hauptmenü'))}
+ function start(){menu('start','Iron Frontier','<p>Fabriksimulator · Version 0.1</p>'+button('new','Neues Spiel')+button('continue','Fortsetzen',!saved)+button('import','Spielstand importieren'))}
+ function pause(){menu('pause','Pause',button('play','Fortsetzen')+button('save','Speichern')+button('export','JSON exportieren')+button('spawn','Zur Startzone')+button('home','Hauptmenü'))}
  function inventory(){
    menu('inventory','Inventar','<p>'+total(world.inventory)+' / 500 Stück</p><dl>'+items.map(k=>'<div><dt>'+names[k]+'</dt><dd>'+(world.inventory[k]??0)+'</dd></div>').join('')+'</dl><h2>Werkbank</h2>'+Object.entries(recipes).map(([id,r])=>button('craft/'+id,r.label+' · '+describe(r.input)+' → '+describe(r.output),!affords(world.inventory,r.input))).join('')+button('play','Zurück ins Spiel'))
  }
@@ -92,9 +117,14 @@ export async function game(){
  panel.onclick=e=>{const action=(e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
    if(!action)return
    const [verb,id]=action.split('/')
-   if(verb==='new'||verb==='play')void play()
+   if(verb==='new'&&(!(saved||damaged)||confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.')))void play()
+   if(verb==='play')void play()
+   if(verb==='continue'&&saved){const state=decode(saved);world=state.world;player.restore(state.pose);factory.sync(world);void play()}
+   if(verb==='import')importFile()
+   if(verb==='save')void save()
+   if(verb==='export'){download(encode(world,player.pose));feedback('JSON-Export erstellt.')}
    if(verb==='spawn'){player.restore();void play()}
-   if(verb==='home')location.reload()
+   if(verb==='home')void save().then(ok=>{if(ok||confirm('Speichern fehlgeschlagen. Trotzdem zum Hauptmenü zurückkehren?'))location.reload()})
    if(verb==='curve'){left=!left;buildMenu()}
    if(verb==='select'){select(id as Kind);void play()}
    if(verb==='skip'){world.flags.skip=!world.flags.skip;station()}
@@ -146,8 +176,10 @@ export async function game(){
  window.addEventListener('resize',()=>engine.resize())
  engine.runRenderLoop(()=>{
    const now=performance.now(),dt=now-last;last=now
-   if(playing){player.move(dt);hudTime+=dt;if(hudTime>=125){hudTime=0;refresh()}clock.advance(dt,step)}
+   if(playing){player.move(dt);hudTime+=dt;if(hudTime>=125){hudTime=0;refresh()}clock.advance(dt,step)
+     activeMs+=dt;if(activeMs>=60000&&!saving){activeMs=0;saving=true;void save().finally(()=>saving=false)}
+   }
    scene.render()
  })
- start()
+ await loadMenu()
 }
