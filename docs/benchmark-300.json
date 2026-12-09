@@ -1,0 +1,33 @@
+{
+  "count": 300,
+  "profile": "High",
+  "backend": "webgpu",
+  "gpu": "rdna-2",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "renderSize": [
+    1920,
+    1080
+  ],
+  "frames": 3452,
+  "meanFPS": 57.52307505161294,
+  "medianFrameMs": 14.799999997019768,
+  "p95FrameMs": 22.299999997019768,
+  "p95TickMs": 1.4000000059604645,
+  "dropped": 0,
+  "meanVisibleItems": 217.2468134414832,
+  "drawCalls": 584281,
+  "belts": 220,
+  "produced": {
+    "iron_ore": 44,
+    "copper_ore": 44,
+    "iron_ingot": 43,
+    "copper_ingot": 43,
+    "copper_wire": 82,
+    "iron_plate": 20
+  },
+  "browserVersion": "158.0.4370.61"
+}

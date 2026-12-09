@@ -2,6 +2,7 @@ import {World,outputs,directions,acceptsSide,type Building} from './world'
 import {add,total,affords,catalog,items,recipes,limits,type Bag,type Item} from '../data/catalog'
 import {ore} from '../core/terrain'
 export class Factory extends World {
+ readonly motions=new Map<string,{building:Building,slot:number}>()
  private powerRevision=-1
  readonly source=new Map<number,number>()
  readonly loads=new Map<number,number>()
@@ -56,10 +57,11 @@ export class Factory extends World {
    if(this.tick%5===0)this.transfer()
  }
  private transfer(){
+   this.motions.clear()
    const reserved=new Set<number>(),moves:(()=>void)[]=[]
    for(const b of this.sorted()){
      if(b.slots.length===2&&b.slots[0]&&!b.slots[1]){
-       const item=b.slots[0];moves.push(()=>{b.slots[0]=null;b.slots[1]=item})
+       const item=b.slots[0];moves.push(()=>{b.slots[0]=null;b.slots[1]=item;this.motions.set(b.id+'/1',{building:b,slot:0})})
      }
      const slot=b.slots.length-1,item=slot>=0?b.slots[slot]:items.find(k=>b.output[k])
      if(!item)continue
@@ -70,7 +72,7 @@ export class Factory extends World {
        reserved.add(dest.id)
        moves.push(()=>{
          if(slot>=0)b.slots[slot]=null;else add(b.output,{[item]:1},-1)
-         if(dest.slots.length)dest.slots[0]=item
+         if(dest.slots.length){dest.slots[0]=item;this.motions.set(dest.id+'/0',{building:b,slot})}
          else {add(dest.input,{[item]:1});if(dest.kind==='storage')add(this.stored,{[item]:1})}
          if(b.kind==='splitter')b.cursor=(index+1)%3
        })

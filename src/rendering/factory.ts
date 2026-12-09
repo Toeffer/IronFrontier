@@ -11,6 +11,7 @@ export class FactoryView {
  private templates=new Map<string,Mesh>()
  private units=new Map<number,AbstractMesh>()
  private revision=-1
+ private owner:World|null=null
  private ghost:Mesh|null=null
  private ghostKey=''
  private ring
@@ -44,12 +45,25 @@ export class FactoryView {
        if(kind==='storage'){box(2.95,2.27,2.94,0,1.52,0,teal);for(const z of [-1.12,-.38,.38,1.12])box(3.04,2.39,.14,0,1.52,z,ochre);box(3.15,.22,3.18,0,2.76,0,steel)}
        if(kind==='generator'){for(const x of [-.77,.77]){cyl(1.26,2.25,x,1.62,0,teal);for(const y of [.8,1.2,1.6,2])cyl(1.4,.15,x,y,0,light);cyl(1.37,.35,x,2.87,0,ochre)}box(.9,.65,.82,0,.85,1.13,ochre)}
        if(kind!=='generator'){box(1.5,.65,.48,0,.64,-1.55,rubber);if(kind!=='storage')box(1.5,.65,.48,0,.64,1.55,rubber)}
+       for(const side of [-1,1]){
+         const x=side*1.48
+         box(.13,.12,2.66,x,.5,0,light)
+         for(const z of [-1.12,-.87,-.62])box(.15,.16,.12,x,.65,z,ochre)
+         if(kind==='storage'||kind==='constructor'){
+           box(.09,.6,1.23,x,1.09,0,steel)
+           for(let j=0;j<5;j++)box(.12,.055,.87,x, .89+j*.1,0,light)
+         }
+       }
      }
      for(const d of outputs({kind,left,rotation:0,x:0,z:0})){
        const angle=d*Math.PI/2,sz=Math.cos(angle),sx=Math.sin(angle)
        for(const side of [-1,1])box(.105,.055,.58,sx*1.53+side*sz*.16,conveyor?.69:1.02,sz*1.53-side*sx*.16,light,angle-side*.64)
      }
-     const merged=Mesh.MergeMeshes(parts,true,true,undefined,false,true)!
+     const groups=new Map<StandardMaterial,Mesh[]>()
+     for(const part of parts){const m=part.material as StandardMaterial
+       if(!groups.has(m))groups.set(m,[]);groups.get(m)!.push(part)}
+     const batches=Array.from(groups.values(),group=>Mesh.MergeMeshes(group,true,true)!)
+     const merged=Mesh.MergeMeshes(batches,true,true,undefined,false,true)!
      merged.name=catalog[kind].label;merged.isVisible=false;merged.isPickable=false
      this.templates.set(kind+(left?'L':''),merged)
    }
@@ -59,6 +73,7 @@ export class FactoryView {
  private model(p:Placement){return this.templates.get(p.kind+(p.kind==='curve'&&p.left?'L':''))!}
  private position(mesh:AbstractMesh,p:Placement){mesh.position.set(p.x*4+2,0,p.z*4+2);mesh.rotation.y=p.rotation*Math.PI/2}
  sync(w:World){
+   if(this.owner!==w){for(const m of this.units.values()){this.land.shadow.removeShadowCaster(m);m.dispose()}this.units.clear();this.revision=-1;this.owner=w}
    if(w.revision===this.revision)return
    this.revision=w.revision
    for(const [id,m] of this.units)if(!w.buildings.has(id)){this.land.shadow.removeShadowCaster(m);m.dispose();this.units.delete(id)}

@@ -26,3 +26,7 @@ Station, Lagerlieferungen in Teilmengen, Schichtbuch und Sandbox-Erfolg implemen
 ## M5 – Persistenz
 Schema v1 validiert Ressourcen, Jobs, Weltzellen, Typen und IDs vor Übernahme. IndexedDB rotiert Hauptslot und letzte gültige Sicherung in einer Transaktion. Speichern alle 60 aktiven Sekunden, im Pausenmenü und vor dem Hauptmenü. Typecheck, Lint, 17 Tests, Build und 5 Edge-Tests bestanden, darunter JSON-Dateiexport/-import, abgewiesener Import, Fortsetzen und gesperrte Datenbank. Weiter mit lokalen Audioeffekten, Grafikprofilen und Benchmark.
 
+
+## M6 – Grafik, Audio und Leistung
+Eigene Maschinen, seitliche Wartungspaneele, Erzschilder, prozedurale Oberflächen und Himmel, Schatten, instanzierte Vegetation, interpolierte Waren, Antriebe und Betriebsleuchten. WebAudio startet nach Nutzereingabe. Profile und Diagnose sind im Menü. Typecheck/Lint, 19 Tests, Build und 8 Edge-Browsertests bestanden, WebGPU und WebGL 2 beide aktiv. Ein fehlendes WebGPU-Texturmodul wurde beim Gerätetest gefunden und ergänzt. Der M4-Echtzeitdurchlauf bestand in 6,4 Minuten. Erstes Benchmarkpaar mit Standardadapter rdna-2: 57,52 / 58,16 FPS bei 300 / 1.000 Gebäuden, keine verworfenen Ticks. WebGPU fordert nun high-performance an. Die korrigierte Draw-Call-Zählung und endgültigen Gerätewerte stehen in docs/PERFORMANCE.md. Weiter mit Offline-Paket, Unterpfadtest und finalem Spieldurchlauf.
+

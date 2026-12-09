@@ -4,6 +4,9 @@ import {test,expect} from '@playwright/test'
 test('Frische Schicht bis zum Lieferziel über reguläre Eingaben',async({page})=>{
  test.setTimeout(1100000)
  await page.goto('./?renderer=webgl2')
+ await page.getByRole('button',{name:'Einstellungen'}).click()
+ await page.getByLabel('Diagnose anzeigen').check()
+ await page.getByRole('button',{name:'Zurück',exact:true}).click()
  await page.getByRole('button',{name:'Neues Spiel'}).click()
  const hud=page.locator('#hud'),diag=page.locator('#diag'),hint=page.locator('#hint'),notice=page.locator('#notice')
  async function pose(){

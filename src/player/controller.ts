@@ -8,7 +8,18 @@ export class Controller {
   grounded=true
   constructor(readonly camera:FreeCamera,readonly decor:Landscape['decor'],readonly occupied:(x:number,z:number)=>boolean){}
   get pose():Pose {const p=this.camera.position,r=this.camera.rotation;return {x:p.x,y:p.y,z:p.z,pitch:r.x,yaw:r.y}}
-  restore(p:Pose=spawn){this.camera.position.set(p.x,p.y,p.z);this.camera.rotation.set(p.pitch,p.yaw,0);this.reset()}
+  restore(p:Pose=spawn){
+    if(this.blocked(p.x,p.z)){
+      // A factory can occupy the original spawn after the player leaves it.
+      let candidate:Pose|undefined
+      for(let radius=0;radius<64&&!candidate;radius++)for(let dx=-radius;dx<=radius&&!candidate;dx++)for(let dz=-radius;dz<=radius&&!candidate;dz++){
+        if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue
+        const x=spawn.x+dx*4,z=spawn.z+dz*4;if(!this.blocked(x,z))candidate={...spawn,x,z,y:ground(x,z)+1.75}
+      }
+      if(candidate)p=candidate
+    }
+    this.camera.position.set(p.x,Math.max(p.y,ground(p.x,p.z)+1.75),p.z);this.camera.rotation.set(p.pitch,p.yaw,0);this.reset()
+  }
   reset(){this.keys.clear();this.velocity=0}
   look(dx:number,dy:number){const r=this.camera.rotation;r.y+=dx*.002*this.sensitivity;r.x=Math.max(-1.48,Math.min(1.48,r.x+dy*.002*this.sensitivity))}
   jump(){if(this.grounded){this.velocity=6.4;this.grounded=false}}
