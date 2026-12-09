@@ -1,54 +1,120 @@
 import {openScene,type Renderer} from '../rendering/engine'
 import {landscape} from '../rendering/landscape'
+import {FactoryView} from '../rendering/factory'
 import {Controller} from '../player/controller'
 import {TickClock} from '../core/clock'
+import {ore} from '../core/terrain'
+import {World,errors,type Aim,type Placement} from '../simulation/world'
+import {catalog,kinds,items,names,recipes,describe,total,affords,type Kind,type Recipe} from '../data/catalog'
+function button(action:string,label:string,disabled=false){return '<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
+function setText(el:HTMLElement,value:string){if(el.textContent!==value)el.textContent=value}
 export async function game(){
-  const panel=document.querySelector<HTMLElement>('#panel')!,hud=document.querySelector<HTMLElement>('#hud')!
-  const param=new URLSearchParams(location.search).get('renderer')
-  const mode:Renderer=param==='webgl2'||param==='webgpu'?param:'auto'
-  const {engine,scene,content,canvas,backend}=await openScene(document.querySelector('canvas')!,mode,landscape)
-  const player=new Controller(content.camera,content.decor,()=>false),clock=new TickClock()
-  let playing=false,screen='start',message='',last=performance.now(),hudTime=0
-  function menu(id:string,title:string,body:string){
-    playing=false;player.reset();clock.reset();screen=id
-    if(document.pointerLockElement)document.exitPointerLock()
-    hud.hidden=true;panel.hidden=false
-    panel.innerHTML='<section><h1>'+title+'</h1>'+body+'<p class="feedback" role="status"></p></section>'
-    panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
-  }
-  function feedback(value:string){message=value;const out=panel.querySelector('.feedback');if(out)out.textContent=value}
-  function start(){menu('start','Iron Frontier','<p>Fabriksimulator · Version 0.1</p><button data-act="play">Neues Spiel</button>')}
-  function pause(){menu('pause','Pause','<button data-act="play">Fortsetzen</button><button data-act="spawn">Zur Startzone</button><button data-act="home">Hauptmenü</button>')}
-  async function play(){
-    try{await canvas.requestPointerLock();if(document.pointerLockElement!==canvas)throw Error()
-      panel.hidden=true;hud.hidden=false;playing=true;screen='world';last=performance.now();canvas.focus()
-    }catch{feedback('Maussteuerung nicht freigegeben. Zum Spielen muss der Browser die Maus im Spielfeld erfassen dürfen.')}
-  }
-  panel.onclick=e=>{const action=(e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
-    if(action==='play')void play()
-    if(action==='spawn'){player.restore();void play()}
-    if(action==='home')start()
-  }
-  document.addEventListener('pointerlockchange',()=>{if(playing&&document.pointerLockElement!==canvas)pause()})
-  window.addEventListener('blur',()=>{if(playing)pause()})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
-  window.addEventListener('keydown',e=>{
-    if(!playing){if(e.code==='Escape'&&screen!=='start')pause();return}
-    if(e.code==='Tab'||e.code==='Space')e.preventDefault()
-    if(e.code==='Escape'){pause();return}
-    player.keys.add(e.code);if(e.code==='Space'&&!e.repeat)player.jump()
-  })
-  window.addEventListener('keyup',e=>player.keys.delete(e.code))
-  document.addEventListener('mousemove',e=>{if(playing)player.look(e.movementX,e.movementY)})
-  canvas.oncontextmenu=e=>e.preventDefault()
-  engine.onContextLostObservable.add(()=>{pause();feedback('Grafikkontext verloren. Bitte Spielstand sichern und neu laden.')})
-  window.addEventListener('resize',()=>engine.resize())
-  engine.runRenderLoop(()=>{
-    const now=performance.now(),dt=now-last;last=now
-    if(playing){player.move(dt);clock.advance(dt,()=>{});hudTime+=dt
-      if(hudTime>=125){hudTime=0;hud.innerHTML='<div class="reticle">+</div><aside>Iron Frontier · '+backend+' · '+Math.round(engine.getFps())+' FPS</aside><footer>'+message+'　 WASD bewegen · Leertaste springen · Esc Pause</footer>'}
-    }
-    scene.render()
-  })
-  start()
+ const panel=document.querySelector<HTMLElement>('#panel')!,hud=document.querySelector<HTMLElement>('#hud')!
+ const param=new URLSearchParams(location.search).get('renderer')
+ const mode:Renderer=param==='webgl2'||param==='webgpu'?param:'auto'
+ const {engine,scene,content,canvas,backend}=await openScene(document.querySelector('canvas')!,mode,landscape)
+ const world=new World(),factory=new FactoryView(scene,content)
+ const player=new Controller(content.camera,content.decor,(x,z)=>Boolean(world.at(x,z))),clock=new TickClock()
+ let playing=false,screen='start',last=performance.now(),hudTime=0
+ let selected:Kind|null=null,rotation=0,left=false,demolition=false,hold=0,holdCell='',craftTimer=0
+ type Hit=Aim & {id?:number,station?:boolean,floor:boolean}
+ let current:Hit|null=null
+ hud.innerHTML='<div class="reticle">+</div><aside><b id="mission">Iron Frontier</b><small id="diag"></small></aside><footer><div id="hint"></div><div id="notice"></div><div class="slots">'+kinds.map((k,i)=>'<span data-kind="'+k+'"><b>'+(i+1)+'</b>'+catalog[k].label+'</span>').join('')+'</div></footer>'
+ const el=(id:string)=>document.getElementById(id)!
+ function feedback(value:string){const out=panel.querySelector('.feedback');if(out)out.textContent=value;setText(el('notice'),value)}
+ function menu(id:string,title:string,body:string){
+   playing=false;player.reset();clock.reset();hold=0;screen=id;factory.preview(null)
+   clearTimeout(craftTimer);craftTimer=0
+   if(document.pointerLockElement)document.exitPointerLock()
+   hud.hidden=true;panel.hidden=false
+   panel.innerHTML='<section><h1>'+title+'</h1>'+body+'<p class="feedback" role="status"></p></section>'
+   panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+ }
+ function start(){menu('start','Iron Frontier','<p>Fabriksimulator · Version 0.1</p>'+button('new','Neues Spiel'))}
+ function pause(){menu('pause','Pause',button('play','Fortsetzen')+button('spawn','Zur Startzone')+button('home','Hauptmenü'))}
+ function inventory(){
+   menu('inventory','Inventar','<p>'+total(world.inventory)+' / 500 Stück</p><dl>'+items.map(k=>'<div><dt>'+names[k]+'</dt><dd>'+(world.inventory[k]??0)+'</dd></div>').join('')+'</dl><h2>Werkbank</h2>'+Object.entries(recipes).map(([id,r])=>button('craft/'+id,r.label+' · '+describe(r.input)+' → '+describe(r.output),!affords(world.inventory,r.input))).join('')+button('play','Zurück ins Spiel'))
+ }
+ function buildMenu(){menu('build','Baukatalog','<div class="catalog">'+kinds.map((k,i)=>button('select/'+k,'<strong>'+(i+1)+'　'+catalog[k].label+'</strong><small>'+describe(catalog[k].cost)+'</small>')).join('')+'</div>'+button('curve','Kurve nach '+(left?'links':'rechts'))+button('play','Zurück ins Spiel'))}
+ async function play(){
+   try{await canvas.requestPointerLock();if(document.pointerLockElement!==canvas)throw Error()
+     panel.hidden=true;hud.hidden=false;playing=true;screen='world';last=performance.now();canvas.focus()
+   }catch{feedback('Maussteuerung nicht freigegeben. Zum Spielen muss der Browser die Maus im Spielfeld erfassen dürfen.')}
+ }
+ function select(k:Kind){selected=k;demolition=false;feedback(catalog[k].label+' · '+describe(catalog[k].cost))}
+ function target():Hit|null{
+   const pick=scene.pickWithRay(content.camera.getForwardRay(12),m=>m.isEnabled()&&m.isVisible&&m.isPickable)
+   if(!pick?.hit||!pick.pickedPoint)return null
+   const p=pick.pickedPoint,meta=pick.pickedMesh?.metadata,b=world.buildings.get(meta?.building)
+   return {x:b?.x??Math.floor(p.x/4),z:b?.z??Math.floor(p.z/4),range:pick.distance,px:player.pose.x,pz:player.pose.z,id:b?.id,station:meta?.station,floor:Boolean(meta?.ground||meta?.ore)}
+ }
+ function placement(h:Hit):Placement{return {x:h.x,z:h.z,kind:selected!,rotation,left}}
+ function refresh(){
+   current=target()
+   const p=selected&&current?placement(current):null
+   const valid=p&&current?(current.floor?world.check(p,current):'occupied'):null
+   factory.preview(p,valid==='ok')
+   const aimed=current?.id?world.buildings.get(current.id):null
+   const deposit=current?.floor&&ore(current.x,current.z)
+   setText(el('hint'),demolition?'Abriss · Linksklick bestätigt':selected?catalog[selected].label+'　'+['+Z','+X','−Z','−X'][rotation]+'　'+(valid?errors[valid]:'Boden in 12 m anvisieren')+(selected==='curve'?' · C Richtung':'')+' · R drehen':aimed?catalog[aimed.kind].label+' · E untersuchen':current?.station?'Versorgungsstation · E öffnen':deposit?names[deposit]+' · E zum Sammeln halten':'Tab Inventar　 B Bauen　 F Abriss　 Esc Pause')
+   setText(el('diag'),backend+' · '+Math.round(engine.getFps())+' FPS · '+player.pose.x.toFixed(1)+' / '+player.pose.z.toFixed(1))
+   hud.querySelectorAll<HTMLElement>('[data-kind]').forEach(v=>v.classList.toggle('active',v.dataset.kind===selected))
+ }
+ function step(){
+   world.tick++
+   if(player.keys.has('KeyE')&&current?.floor&&current.range<=4&&ore(current.x,current.z)){
+     const key=current.x+','+current.z;if(key!==holdCell)hold=0;holdCell=key
+     if(++hold>=10){const r=world.gather(current.x,current.z,current.range);feedback(r==='ok'?'+1 '+names[ore(current.x,current.z)!]:errors[r]);hold=0}
+   }else hold=0
+ }
+ panel.onclick=e=>{const action=(e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
+   if(!action)return
+   const [verb,id]=action.split('/')
+   if(verb==='new'||verb==='play')void play()
+   if(verb==='spawn'){player.restore();void play()}
+   if(verb==='home')location.reload()
+   if(verb==='curve'){left=!left;buildMenu()}
+   if(verb==='select'){select(id as Kind);void play()}
+   if(verb==='craft'&&!craftTimer){
+     feedback('Werkbank arbeitet …')
+     craftTimer=window.setTimeout(()=>{craftTimer=0;if(screen==='inventory'&&document.hasFocus()&&!document.hidden){const r=world.craft(id as Recipe);inventory();feedback(r==='ok'?'Hergestellt · '+describe(recipes[id as Recipe].output):errors[r])}},1000)
+   }
+ }
+ document.addEventListener('pointerlockchange',()=>{if(playing&&document.pointerLockElement!==canvas)pause()})
+ function blur(){if(playing)pause();clearTimeout(craftTimer);craftTimer=0}
+ window.addEventListener('blur',blur)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()})
+ window.addEventListener('keydown',e=>{
+   if(!playing){if(e.code==='Escape'&&screen!=='start'){e.preventDefault();pause()}return}
+   if(e.code==='Tab'||e.code==='Space')e.preventDefault()
+   player.keys.add(e.code);if(e.repeat)return
+   if(e.code==='Escape'){pause();return}
+   if(e.code==='Space')player.jump()
+   if(e.code==='Tab')inventory()
+   if(e.code==='KeyB')buildMenu()
+   if(e.code==='KeyR')rotation=(rotation+1)%4
+   if(e.code==='KeyC')left=!left
+   if(e.code==='KeyF'){selected=null;demolition=!demolition}
+   if(/^Digit[1-8]$/.test(e.code))select(kinds[Number(e.code.slice(-1))-1])
+ })
+ window.addEventListener('keyup',e=>{player.keys.delete(e.code);if(e.code==='KeyE')hold=0})
+ document.addEventListener('mousemove',e=>{if(playing)player.look(e.movementX,e.movementY)})
+ canvas.oncontextmenu=e=>e.preventDefault()
+ canvas.onmousedown=e=>{
+   if(!playing||document.pointerLockElement!==canvas)return
+   if(e.button===2){selected=null;demolition=false;feedback('');return}
+   if(e.button!==0)return
+   const h=target();if(!h){feedback(errors.range);return}
+   if(demolition){const r=world.demolish(h.id??0,h.range);feedback(r==='ok'?'Abgebaut · Material zurückgebucht':errors[r])}
+   else if(selected){const r=h.floor?world.place(placement(h),h):'occupied';feedback(r==='ok'?'Gebaut · '+catalog[selected].label:errors[r])}
+   factory.sync(world);refresh()
+ }
+ engine.onContextLostObservable.add(()=>{pause();feedback('Grafikkontext verloren. Bitte Spielstand sichern und neu laden.')})
+ window.addEventListener('resize',()=>engine.resize())
+ engine.runRenderLoop(()=>{
+   const now=performance.now(),dt=now-last;last=now
+   if(playing){player.move(dt);hudTime+=dt;if(hudTime>=125){hudTime=0;refresh()}clock.advance(dt,step)}
+   scene.render()
+ })
+ start()
 }
