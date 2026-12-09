@@ -36,12 +36,13 @@ export class Factory extends World {
    return affords(b.input,r.input)?'Bereit':'Wartet auf Input'
  }
  rate(b:Building){return (this.history.get(b.id)??[]).reduce((s,e)=>s+(e.tick>this.tick-600?e.count:0),0)}
+ protected completed(_b:Building){return}
  private produce(b:Building){
    if(!catalog[b.kind].mw||!this.powered(b))return
    const r=this.process(b);if(!r)return
    if(b.job){
      if(--b.job.remaining>0)return
-     add(b.output,r.output);add(this.produced,r.output);b.job=null
+     add(b.output,r.output);add(this.produced,r.output);b.job=null;this.completed(b)
      const history=(this.history.get(b.id)??[]).filter(e=>e.tick>this.tick-600)
      history.push({tick:this.tick,count:total(r.output)});this.history.set(b.id,history)
    }

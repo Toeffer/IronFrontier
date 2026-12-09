@@ -5,7 +5,8 @@ import {Controller} from '../player/controller'
 import {TickClock} from '../core/clock'
 import {ore} from '../core/terrain'
 import {errors,type Aim,type Placement,type Building} from '../simulation/world'
-import {Factory} from '../simulation/production'
+import {SessionWorld,tutorial} from '../simulation/objectives'
+import {goal,products,type Product} from '../data/catalog'
 import {catalog,kinds,items,names,recipes,describe,total,affords,type Kind,type Recipe} from '../data/catalog'
 function button(action:string,label:string,disabled=false){return '<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function setText(el:HTMLElement,value:string){if(el.textContent!==value)el.textContent=value}
@@ -14,13 +15,20 @@ export async function game(){
  const param=new URLSearchParams(location.search).get('renderer')
  const mode:Renderer=param==='webgl2'||param==='webgpu'?param:'auto'
  const {engine,scene,content,canvas,backend}=await openScene(document.querySelector('canvas')!,mode,landscape)
- const world=new Factory(),factory=new FactoryView(scene,content)
+ const world=new SessionWorld(),factory=new FactoryView(scene,content)
  const player=new Controller(content.camera,content.decor,(x,z)=>Boolean(world.at(x,z))),clock=new TickClock()
  let playing=false,screen='start',last=performance.now(),hudTime=0
  let selected:Kind|null=null,rotation=0,left=false,demolition=false,hold=0,holdCell='',craftTimer=0
  type Hit=Aim & {id?:number,station?:boolean,floor:boolean}
  let current:Hit|null=null
  let inspected=0
+ function station(){
+   const list=world.checklist()
+   menu('station','Versorgungsstation','<h2>Lieferauftrag</h2>'+products.map(k=>{
+     const available=world.available(k),rest=goal[k]-(world.delivered[k]??0),n=Math.min(available,rest)
+     return '<div class="order"><strong>'+names[k]+'　'+(world.delivered[k]??0)+' / '+goal[k]+'</strong><label>Menge <input type="number" id="qty-'+k+'" min="1" max="'+n+'" value="'+n+'"></label>'+button('deliver/'+k,'Liefern',!n)+'</div>'
+   }).join('')+'<h2>Schichtbuch</h2><ol>'+tutorial.map((t,i)=>'<li>'+(list[i]?'✓ ':'')+t+'</li>').join('')+'</ol>'+button('skip',world.flags.skip?'Hinweise einblenden':'Hinweise ausblenden')+button('play','Zurück ins Spiel'))
+ }
  hud.innerHTML='<div class="reticle">+</div><aside><b id="mission">Iron Frontier</b><small id="diag"></small></aside><footer><div id="hint"></div><div id="notice"></div><div class="slots">'+kinds.map((k,i)=>'<span data-kind="'+k+'"><b>'+(i+1)+'</b>'+catalog[k].label+'</span>').join('')+'</div></footer>'
  const el=(id:string)=>document.getElementById(id)!
  function feedback(value:string){const out=panel.querySelector('.feedback');if(out)out.textContent=value;setText(el('notice'),value)}
@@ -69,7 +77,9 @@ export async function game(){
    const aimed=current?.id?world.buildings.get(current.id):null
    const deposit=current?.floor&&ore(current.x,current.z)
    setText(el('hint'),demolition?'Abriss · Linksklick bestätigt':selected?catalog[selected].label+'　'+['+Z','+X','−Z','−X'][rotation]+'　'+(valid?errors[valid]:'Boden in 12 m anvisieren')+(selected==='curve'?' · C Richtung':'')+' · R drehen':aimed?catalog[aimed.kind].label+' · E untersuchen':current?.station?'Versorgungsstation · E öffnen':deposit?names[deposit]+' · E zum Sammeln halten':'Tab Inventar　 B Bauen　 F Abriss　 Esc Pause')
-   setText(el('diag'),backend+' · '+Math.round(engine.getFps())+' FPS · '+player.pose.x.toFixed(1)+' / '+player.pose.z.toFixed(1))
+   const checks=world.checklist(),next=checks.indexOf(false)
+   setText(el('mission'),world.won?'Auftrag erfüllt · Freies Bauen':world.flags.skip||next<0?'Lieferauftrag · '+products.map(k=>(world.delivered[k]??0)+'/'+goal[k]).join(' · '):'Auftrag '+(next+1)+'/7 · '+tutorial[next])
+   setText(el('diag'),backend+' · '+Math.round(engine.getFps())+' FPS · X '+player.pose.x.toFixed(2)+' · Z '+player.pose.z.toFixed(2)+' · Yaw '+player.pose.yaw.toFixed(3)+' · Pitch '+player.pose.pitch.toFixed(3))
    hud.querySelectorAll<HTMLElement>('[data-kind]').forEach(v=>v.classList.toggle('active',v.dataset.kind===selected))
  }
  function step(){
@@ -87,6 +97,12 @@ export async function game(){
    if(verb==='home')location.reload()
    if(verb==='curve'){left=!left;buildMenu()}
    if(verb==='select'){select(id as Kind);void play()}
+   if(verb==='skip'){world.flags.skip=!world.flags.skip;station()}
+   if(verb==='deliver'){
+     const k=id as Product,won=world.won,n=world.deliver(k,Number((el('qty-'+k) as HTMLInputElement).value))
+     if(!won&&world.won)menu('won','Auftrag erfüllt','<p>60 Eisenplatten, 30 Eisenstangen und 60 Kupferdraht sind ausgeliefert.</p><h2>Produktion</h2><p>'+describe(world.produced)+'</p>'+button('play','Weiterspielen'))
+     else{station();feedback(n?n+' × '+names[k]+' geliefert':'Keine lieferbare Menge')}
+   }
    if(verb==='recipe'||verb==='withdraw'){
      const b=world.buildings.get(inspected)
      if(b){const r=verb==='recipe'?world.setRecipe(b,id as Recipe):world.withdraw(b);inspect(b);feedback(r==='ok'?'Übernommen':errors[r])}
@@ -107,7 +123,7 @@ export async function game(){
    if(e.code==='Escape'){pause();return}
    if(e.code==='Space')player.jump()
    if(e.code==='Tab')inventory()
-   if(e.code==='KeyE'){const h=target(),b=h?.id?world.buildings.get(h.id):null;if(b&&h!.range<=4)inspect(b)}
+   if(e.code==='KeyE'){const h=target(),b=h?.id?world.buildings.get(h.id):null;if(h&&h.range<=4){if(b)inspect(b);else if(h.station)station()}}
    if(e.code==='KeyB')buildMenu()
    if(e.code==='KeyR')rotation=(rotation+1)%4
    if(e.code==='KeyC')left=!left
