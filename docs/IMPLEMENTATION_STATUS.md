@@ -14,3 +14,7 @@ Terrain, Erz, Station, Randvegetation, Steuerung und Pause in src/core, renderin
 ## M2 – Bauen und Inventar
 Katalog, Portrotationen, Kosten, Abriss, Baugeister, Grafiken, Erzabbau und Werkbank implementiert. Eingaben aus Menüs landen ausschließlich im Menü. Typecheck, ESLint, 7 Unit-Tests, Build und 3 WebGL-2-Browsertests bestanden. Beim Katalogtest wurde die normalisierte Leerzeichendarstellung des zugänglichen Buttonnamens korrigiert. Weiter mit deterministischen Transfers, Stromzuordnung und beiden Produktionslinien.
 
+
+## M3 – Automatisierung
+10-Hz-Fabrik mit 0,5-s-Transport, Snapshotreservierung, zwei Slots, Rundlaufverteiler, Generatorzuordnung und gepufferten Jobs. src/simulation/production.ts und tests/integration/production.test.ts sind die zentralen Einstiegspunkte. Typecheck, Lint, 14 Tests inklusive 6000-Tick-Durchsatz und 8000-Tick-Materialbilanz, Build sowie 3 Edge-Browsertests bestanden. Status und Rezepte sind bereits per E bedienbar. Nächste Schritte: Station, Tutorial und Lieferabnahme.
+

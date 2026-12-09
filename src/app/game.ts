@@ -4,7 +4,8 @@ import {FactoryView} from '../rendering/factory'
 import {Controller} from '../player/controller'
 import {TickClock} from '../core/clock'
 import {ore} from '../core/terrain'
-import {World,errors,type Aim,type Placement} from '../simulation/world'
+import {errors,type Aim,type Placement,type Building} from '../simulation/world'
+import {Factory} from '../simulation/production'
 import {catalog,kinds,items,names,recipes,describe,total,affords,type Kind,type Recipe} from '../data/catalog'
 function button(action:string,label:string,disabled=false){return '<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 function setText(el:HTMLElement,value:string){if(el.textContent!==value)el.textContent=value}
@@ -13,12 +14,13 @@ export async function game(){
  const param=new URLSearchParams(location.search).get('renderer')
  const mode:Renderer=param==='webgl2'||param==='webgpu'?param:'auto'
  const {engine,scene,content,canvas,backend}=await openScene(document.querySelector('canvas')!,mode,landscape)
- const world=new World(),factory=new FactoryView(scene,content)
+ const world=new Factory(),factory=new FactoryView(scene,content)
  const player=new Controller(content.camera,content.decor,(x,z)=>Boolean(world.at(x,z))),clock=new TickClock()
  let playing=false,screen='start',last=performance.now(),hudTime=0
  let selected:Kind|null=null,rotation=0,left=false,demolition=false,hold=0,holdCell='',craftTimer=0
  type Hit=Aim & {id?:number,station?:boolean,floor:boolean}
  let current:Hit|null=null
+ let inspected=0
  hud.innerHTML='<div class="reticle">+</div><aside><b id="mission">Iron Frontier</b><small id="diag"></small></aside><footer><div id="hint"></div><div id="notice"></div><div class="slots">'+kinds.map((k,i)=>'<span data-kind="'+k+'"><b>'+(i+1)+'</b>'+catalog[k].label+'</span>').join('')+'</div></footer>'
  const el=(id:string)=>document.getElementById(id)!
  function feedback(value:string){const out=panel.querySelector('.feedback');if(out)out.textContent=value;setText(el('notice'),value)}
@@ -42,6 +44,16 @@ export async function game(){
    }catch{feedback('Maussteuerung nicht freigegeben. Zum Spielen muss der Browser die Maus im Spielfeld erfassen dürfen.')}
  }
  function select(k:Kind){selected=k;demolition=false;feedback(catalog[k].label+' · '+describe(catalog[k].cost))}
+ function inspect(b:Building){
+   inspected=b.id;world.power()
+   const r=world.process(b),g=b.kind==='generator'?b.id:world.source.get(b.id)
+   const recipesFor=Object.entries(recipes).filter(([,v])=>v.machine===b.kind)
+   menu('machine',catalog[b.kind].label,'<p>'+world.status(b)+' · '+(g?'Generator '+g+' · '+world.loads.get(g)+' / 40 MW':'Keine Versorgungszone')+'</p>'+
+     '<dl><div><dt>Eingang</dt><dd>'+describe(b.input)+'</dd></div><div><dt>Ausgang</dt><dd>'+describe(b.output)+'</dd></div></dl>'+
+     (r?'<p>'+describe(r.output)+' · Zyklus '+(b.job?r.ticks-b.job.remaining:0)+' / '+r.ticks+' Ticks · '+world.rate(b)+' / '+(600*total(r.output)/r.ticks)+' Stück/min</p>':'')+
+     recipesFor.map(([id,v])=>button('recipe/'+id,(id===b.recipe?'✓ ':'')+v.label)).join('')+
+     button('withdraw','Waren entnehmen',!total(b.input)&&!total(b.output))+button('play','Zurück ins Spiel'))
+ }
  function target():Hit|null{
    const pick=scene.pickWithRay(content.camera.getForwardRay(12),m=>m.isEnabled()&&m.isVisible&&m.isPickable)
    if(!pick?.hit||!pick.pickedPoint)return null
@@ -61,7 +73,7 @@ export async function game(){
    hud.querySelectorAll<HTMLElement>('[data-kind]').forEach(v=>v.classList.toggle('active',v.dataset.kind===selected))
  }
  function step(){
-   world.tick++
+   world.step()
    if(player.keys.has('KeyE')&&current?.floor&&current.range<=4&&ore(current.x,current.z)){
      const key=current.x+','+current.z;if(key!==holdCell)hold=0;holdCell=key
      if(++hold>=10){const r=world.gather(current.x,current.z,current.range);feedback(r==='ok'?'+1 '+names[ore(current.x,current.z)!]:errors[r]);hold=0}
@@ -75,6 +87,10 @@ export async function game(){
    if(verb==='home')location.reload()
    if(verb==='curve'){left=!left;buildMenu()}
    if(verb==='select'){select(id as Kind);void play()}
+   if(verb==='recipe'||verb==='withdraw'){
+     const b=world.buildings.get(inspected)
+     if(b){const r=verb==='recipe'?world.setRecipe(b,id as Recipe):world.withdraw(b);inspect(b);feedback(r==='ok'?'Übernommen':errors[r])}
+   }
    if(verb==='craft'&&!craftTimer){
      feedback('Werkbank arbeitet …')
      craftTimer=window.setTimeout(()=>{craftTimer=0;if(screen==='inventory'&&document.hasFocus()&&!document.hidden){const r=world.craft(id as Recipe);inventory();feedback(r==='ok'?'Hergestellt · '+describe(recipes[id as Recipe].output):errors[r])}},1000)
@@ -91,6 +107,7 @@ export async function game(){
    if(e.code==='Escape'){pause();return}
    if(e.code==='Space')player.jump()
    if(e.code==='Tab')inventory()
+   if(e.code==='KeyE'){const h=target(),b=h?.id?world.buildings.get(h.id):null;if(b&&h!.range<=4)inspect(b)}
    if(e.code==='KeyB')buildMenu()
    if(e.code==='KeyR')rotation=(rotation+1)%4
    if(e.code==='KeyC')left=!left
