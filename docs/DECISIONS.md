@@ -1,0 +1,137 @@
+# Entscheidungen
+
+Dieses Dokument präzisiert und korrigiert den Masterplan in `IRON_FRONTIER_MASTER_HANDOVER/` anhand des tatsächlichen Stands 0.2.0 (Commit `cf860f3`, auditiert am 10.12.2026). Widerspricht ein Plandokument diesem Dokument, gilt dieses Dokument.
+
+Jede Entscheidung trägt einen Status:
+- **festgelegt:** durch Code oder Spielstandkompatibilität erzwungen.
+- **angenommen:** Vorschlag, vom Auftraggeber am 10.12.2026 bestätigt.
+
+## D-01 Rangfolge der Dokumente · festgelegt
+
+Es gilt diese Reihenfolge:
+1. Anweisungen des Auftraggebers.
+2. Dieses Dokument.
+3. Die Spezifikation des aktiven Releases (derzeit V0.3).
+4. Die gemeinsamen Designdokumente des Masterplans.
+5. Die historische MVP-Spezifikation `IRON_FRONTIER_HANDOVER.md`. Sie ist der Regressionsmaßstab für das V0.1-Verhalten, kein Bauauftrag.
+
+Der Planordner bleibt unter `IRON_FRONTIER_MASTER_HANDOVER/`. Unter `reference/` liegen der alte Handover und der HTML-Prototyp ein zweites Mal, bytegleich mit dem Hauptordner bzw. `legacy/`. Die Kopien bleiben wegen der relativen Verweise im Plan bestehen.
+
+## D-02 V0.2 ist Version 0.2.0 · festgelegt
+
+- V0.1 ist 0.1.0 (Commit `ae39085`, M7). V0.2 ist 0.2.0 (`cf860f3`). Die Zwischenstände 0.1.1–0.1.4 haben keine eigenen Commits.
+- Releaseversion und Schemaversion sind unabhängig; aktuell gilt Schema 2.
+- Paket A ist erledigt: Audit in `IMPLEMENTATION_STATUS.md` und echte Spielstände in `tests/fixtures/saves/` (Schema 1 aus `ae39085`, Schema 2 aus `cf860f3`). `tests/integration/save-fixtures.test.ts` prüft Laden, Migration, Stabilität und Determinismus.
+
+## D-03 Neue Vorkommen dürfen alte Spielstände nicht ungültig machen · festgelegt
+
+**Ist:** Die Vorkommen sind fest codiert (`src/core/terrain.ts`, `ore()`). Die Bauprüfung (`world.ts:114`) und die Ladeprüfung (`schema.ts:73`) verlangen beide: Miner nur auf Erz, alle anderen Gebäude nie auf Erz. Ein neues Kohle- oder Kalkfeld auf einer Zelle, die in einem alten Spielstand bebaut ist, würde diesen Spielstand beim Laden als „Baugrund“ ablehnen. Das wäre ein stiller Breaking Change.
+
+**Entscheidung:**
+- Vorkommen werden versionierte Daten. Das vorhandene Save-Feld `terrainVersion` steigt von 1 auf 2 und entspricht `worldGeneratorVersion` im Plan.
+- Die Ladeprüfung lehnt andere Gebäude nur auf den V0.2-Feldern (Eisen, Kupfer) ab.
+- Ein Bestandsgebäude auf einem neuen Vorkommen bleibt stehen. Das Vorkommen gilt dann als „verdeckt“: Der Scanner zeigt das an, nach dem Abriss ist es nutzbar.
+- Neue Platzierungen folgen weiter der strengen Regel.
+- Je neuem Rohstoff entstehen mindestens zwei Felder an verschiedenen Orten außerhalb des Startbereichs um Station und Erzfelder.
+
+**Test:** Der Migrationstest setzt in einer Kopie der Schema-2-Fixture Gebäude auf alle neuen Vorkommenszellen. Der Spielstand muss verlustfrei laden.
+
+## D-04 Mehr Erz für die Motorenlinie · angenommen
+
+**Ist:** Es gibt je 2 Eisen- und 2 Kupferzellen, ein Miner fördert 30/min. Damit sind höchstens 60 Eisenerz/min möglich. Die Referenzlinie aus `PRODUCTION_CHAINS.md` (5 Motoren/min) braucht genau 60 Eisenerz/min und lässt keine Reserve für Baumaterial, Forschung und Lieferziele.
+
+**Entscheidung:** V0.3 ergänzt je ein weiter entferntes Eisen- und Kupferfeld mit mindestens 2 Zellen (Designregel 4: nah und knapp gegen fern und ergiebig). Das Pflichtziel von mindestens 1 Motor/min bleibt.
+
+**Verworfene Alternative:** Eine Ausbaustufe für den Miner (P1).
+
+## D-05 Zusammenführer und Durchgangslager wiederverwenden · festgelegt
+
+**Ist:** `merger` und `buffer` gibt es seit 0.2.0.
+- `merger` (Zusammenführer): 3 Eingänge, verteilt reihum, Cursor im Spielstand. Er kostet 3 P + 2 R, genau wie im Plan.
+- `buffer` (Durchgangslager): FIFO mit 100 Plätzen.
+- Beide werden über Folgeaufträge freigeschaltet.
+
+**Entscheidung:**
+- Der Plan-Eintrag `merger` meint dieses Gebäude; es gibt keine zweite Implementierung.
+- Freischaltungen gelten je Gebäude oder Rezept und bleiben dauerhaft. Ein Inhalt ist frei, sobald irgendeine Quelle ihn freischaltet, egal ob Folgeauftrag oder Technologie.
+- `logistics_1` schaltet den Zusammenführer frei, falls er noch gesperrt ist, dazu Lagerausgang und Filter.
+- Die Migration erhält vorhandene Freischaltungen.
+
+## D-06 Folgeaufträge bleiben freiwillige Nebenaufträge · angenommen
+
+**Ist:** Nach der MVP-Lieferung bietet die Station drei Folgeaufträge an (`src/data/follow-up.ts`).
+
+**Entscheidung:**
+- Sie bleiben freiwillig und laufen parallel zu Phase A; Voraussetzung für Forschung sind sie nicht.
+- Phase A beginnt nach der MVP-Lieferung. Migrierte Spielstände mit erfüllter Lieferung (`won`) steigen direkt in Phase A ein.
+
+**Verworfene Alternative:** Die Folgeaufträge werden der Einstieg in Phase A, und die Forschungsstation öffnet erst danach.
+
+## D-07 Lagerausgang standardmäßig aus · festgelegt
+
+**Ist:** Das Lager hat keinen Ausgang (`world.ts`, `outputs()`). Bekäme jedes bestehende Lager beim Laden einen Ausgang, flössen Waren unbemerkt in angrenzende Bänder oder Maschinen.
+
+**Entscheidung:**
+- Der Ausgang liegt an der Vorderseite, in Drehrichtung.
+- Er ist für migrierte und neu gebaute Lager zunächst „aus“. Der Spieler schaltet ihn im Lagermenü ein und wählt optional einen Warenfilter.
+- Der Zustand wird mit dem Gebäude gespeichert (Schema 3).
+- Die Kapazität bleibt 300.
+
+## D-08 Lieferdepot ist die Versorgungsstation · angenommen
+
+**Ist:** Lieferungen werden an der Station aus beliebigen Lagern gebucht (`objectives.ts`, `deliverFromStorage`).
+
+**Entscheidung:** „Lieferdepot“ und „Projektdepot“ der Phasenziele nutzen diesen Mechanismus, mit getrennten Zählern je Ziel. In V0.3 gibt es kein neues Depotgebäude.
+
+## D-09 Fundamente nach P1 · angenommen
+
+**Ist:** Die bebaubare Fläche (Zellen 7–56, `buildable()`) ist vollständig eben. Ein Fundament als ebener Bauuntergrund hätte dort keine Funktion und verstieße gegen die Regel „kein dekorativer Katalog ohne Gameplay“.
+
+**Entscheidung:** Fundamente wandern nach P1. Beton bleibt P0, nämlich als Baukosten für Koksofen, Kohlegenerator und Stahlwerk und als Zwischenziel von Phase A.
+
+**Verworfene Alternative für P0:** Fundamente machen einen Ring von Randzellen bebaubar. Das ist ein echter Flächengewinn, verlangt aber eine Anpassung von Höhe, Kollision und Rendering.
+
+## D-10 Band Mk2 mit 120/min · festgelegt (technisch)
+
+**Ist:** Der Transfer läuft alle 5 Ticks (`production.ts`) mit 2 Slots und Snapshotregel. Das ergibt 60/min für Mk1; ein Maschinenport bewegt höchstens 1 Ware je Transferschritt.
+
+**Entscheidung:**
+- Mk2 behält die Snapshotregel und die 2 Slots, bekommt aber zusätzliche Transferphasen. Der Abstand wechselt zwischen 2 und 3 Ticks, im Mittel 2,5. Das ergibt 120/min.
+- Ports an Mk2-Zellen folgen diesen Phasen. Am Übergang Mk1↔Mk2 begrenzt das langsamere Glied.
+- Nachweis ist V0.3-Test T04: eingeschwungener Zustand, deterministisch, keine Mehrfachtransfers.
+
+## D-11 Stromnetz neben der Funkversorgung · festgelegt
+
+**Ist:** Ein Generator liefert 40 MW. Jeder Verbraucher hängt am nächsten Generator im Umkreis von 64 m, Überlast stoppt die ganze Gruppe (`power()`).
+
+**Entscheidung:**
+- Die Funkversorgung bleibt unverändert als Legacy- und Schwarzstartquelle.
+- Das neue Netz besteht aus Masten mit 32 m Reichweite und expliziten Leitungen, Mast↔Mast oder Mast↔Gebäude. Der Spieler klickt Ende A, dann Ende B; jede Leitung kostet 1 Draht.
+- Jeder Verbraucher hat höchstens eine Leitung. Mit Leitung gehört er zum Netz, das Vorrang vor Funk hat, und die UI zeigt den Wechsel. Ohne Leitung bleibt er bei der Funkversorgung.
+- Netze sind Zusammenhangskomponenten und werden nicht mit Funkgruppen zusammengelegt.
+
+## D-12 Schema 3 und Migrationskette · festgelegt
+
+**Ist:** `decode()` liest Schema 1 und 2 über Verzweigungen in einer einzigen Funktion. `terrainVersion` und `seed` werden schon gespeichert, `contentVersion` fehlt.
+
+**Entscheidung:**
+- V0.3 schreibt Schema 3. Neu sind `contentVersion`, Forschungsstand, Netz, Lagerausgang und Gebäude mit mehreren Zellen; `terrainVersion` steigt auf 2.
+- Gelesen wird über reine Migrationen 1→2→3 vor einer einzigen Validierung des aktuellen Schemas.
+- Neuere, unbekannte Versionen werden weiter unverändert abgelehnt.
+- Die Fixtures in `tests/fixtures/saves/` werden nie verändert, nur ergänzt.
+
+## D-13 Maschinenpuffer bleibt bei 20 je Warenart · festgelegt
+
+`limits.buffer = 20` reicht für eine volle Charge jedes V0.3-Rezepts; die größte Menge je Eingangsart ist 4. Das Beispiel „40 je Typ“ aus dem Plan entfällt.
+
+## D-14 Keine Welterweiterung in V0.3 · festgelegt
+
+Bebaubar sind 50 × 50 Zellen (200 × 200 m), und der Benchmark lief mit 1.000 Gebäuden. Neue Vorkommen liegen innerhalb dieser Fläche (D-03). Seed und Geländeform bleiben unverändert.
+
+## D-15 Der Miner bleibt universell · festgelegt
+
+Der Miner fördert das Erz seiner Zelle (`production.ts`). Miner auf Kohle und Kalkstein sind deshalb baubar, sobald die Felder existieren. `coal_processing` schaltet nur Koksofen und Koksrezept frei.
+
+## D-16 Prozedurale Modelle · festgelegt bis zur Tool-Freigabe
+
+Blender ist auf diesem Rechner nicht installiert. V0.3-Modelle entstehen wie bisher prozedural in Babylon (`src/rendering/`). Ein GLB-Workflow folgt erst nach einer genehmigten Installation.

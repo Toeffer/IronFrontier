@@ -1,8 +1,31 @@
 # Priorisierter Backlog
-Maßgeblich ist IRON_FRONTIER_HANDOVER.md. Die lokalen Prüfungen und Zwischenstände sind im [Implementierungsstatus](IMPLEMENTATION_STATUS.md) dokumentiert.
 
-1. **Spielerabnahme** – Auf einem abgeschlossenen Spielstand die drei Folgeaufträge spielen lassen. Prüfen, ob Ausbauziele, Freischaltungen, Anschlüsse und Liefermengen verständlich sind. Für Änderungen an den zentralen Zielmengen die tatsächlich benötigte Spielzeit erfassen.
-2. **Auslieferungsabnahme** – Den gebauten Ordner auf einem vom Eigentümer freigegebenen HTTPS-Origin prüfen. Offline-Neustart, Spielstand und optionale PWA-Installation dort bestätigen.
-3. **Hardwareabnahme beim weiteren Fabrikausbau** – Die 300er- und 1.000er-Fabrik in einem genehmigten sichtbaren Browser mit bestätigter RTX 5060 Laptop GPU messen. Die bisherigen Werte stammen vom gewählten AMD-Adapter. Der Ablauf steht in [PERFORMANCE.md](PERFORMANCE.md).
+Aktiv ist V0.3 ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.3_INDUSTRIAL_REVOLUTION.md), Abschnitt 7). [DECISIONS](DECISIONS.md) präzisiert und korrigiert den Plan. Den Stand je Paket zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-Der Band-Zusammenführer ist seit 0.2.0 über Folgeaufträge verfügbar. Die übrigen optionalen Erweiterungen aus Abschnitt 1 der Spezifikation bleiben nachrangig.
+1. **Paket B, Datenmodell:**
+   - Rezepte und Gebäude mit mehreren Ein- und Ausgängen.
+   - Gebäude mit 2 × 2 Zellen, Ports je Zelle und Seite, 4 Drehungen.
+   - Schema 3 mit Migrationskette 1→2→3 und versionierte Vorkommen (D-03, D-12).
+   - Akzeptanz: Beide Fixtures laden verlustfrei, 10.000 Ticks bleiben deterministisch, und alle bisherigen Tests bleiben grün.
+2. **Paket C, Rohstoffe:**
+   - Kohle- und Kalkfelder, zusätzliche Eisen- und Kupferfelder (D-04).
+   - Scanner, Lagerausgang mit Filter (D-07), monotone Freischaltungen (D-05).
+   - Akzeptanz: Die mechanische Phase ist ohne Sackgasse durchspielbar.
+3. **Paket D, Industrialisierung:**
+   - Koksofen, Stahlwerk mit Schlackeausgang.
+   - Kabelnetz mit Kohlegenerator (D-11).
+   - Forschungslabor und Forschungsgraph.
+   - Akzeptanz: Stau, Blackout und Schwarzstart sind getestet.
+4. **Paket E, Elektromechanik:**
+   - Assembler und Motorenkette.
+   - Band Mk2 (D-10).
+   - Statistik mit 60-s- und 5-min-Fenster und ein einfacher Planer.
+5. **Paket F, Vertical Slice:** Modelle, UI und Audio, Screenshot-Set, Performance-Protokoll.
+6. **Paket G, Abschluss:** Einführung, Abschlussziel, Balance nach Spieltest, Regression, Offline- und Release-Prüfung.
+
+## Externe Abnahmen
+
+Diese drei Prüfungen kann kein Coding-Agent selbst erledigen:
+- **Menschlicher Spieltest von 0.2.0:** Gibt die Ausgangswerte für die V0.3-Balance; Erfassung nach [BALANCE_REPORT](BALANCE_REPORT.md).
+- **Auslieferung über HTTPS:** Offline-Neustart, Spielstand und PWA-Installation auf einem vom Eigentümer freigegebenen Origin prüfen.
+- **Messung auf der RTX 5060:** Ablauf siehe [PERFORMANCE](PERFORMANCE.md).
