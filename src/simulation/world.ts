@@ -24,6 +24,7 @@ export type Building = Placement & {
   job: Job | null
   slots: (Item | null)[]
   cursor: number
+  queue?: Item[]
 }
 export const directions = [
   [0, 1],
@@ -31,6 +32,13 @@ export const directions = [
   [0, -1],
   [-1, 0],
 ] as const
+export function mergerInputs(rotation: number) {
+  return [(rotation + 2) % 4, (rotation + 3) % 4, (rotation + 1) % 4]
+}
+export function slotCount(kind: Kind) {
+  if (kind === 'belt' || kind === 'curve') return 2
+  return kind === 'splitter' || kind === 'merger' ? 1 : 0
+}
 export function outputs(b: Placement) {
   const local =
     b.kind === 'storage' || b.kind === 'generator'
@@ -43,7 +51,11 @@ export function outputs(b: Placement) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
+  if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return b.kind !== 'miner' && b.kind !== 'generator' && (b.rotation + 2) % 4 === d
+}
+export function connectsOutput(from: Placement, to: Placement, direction: number) {
+  return outputs(from).includes(direction) && acceptsSide(to, (direction + 2) % 4)
 }
 export const errors = {
   ok: 'Bereit',
@@ -52,12 +64,13 @@ export const errors = {
   occupied: 'Zelle belegt',
   player: 'Du stehst im Bauvolumen',
   cost: 'Baumaterial fehlt',
+  locked: 'Gebäude durch einen Folgeauftrag freischalten',
   rotation: 'Drehung ungültig',
   ore: 'Miner benötigen Erz. Andere Gebäude brauchen freien Boden.',
   space: 'Inventar voll',
   missing: 'Ziel fehlt',
   recipe: 'Rezept unzulässig',
-  busy: 'Zuerst Auftrag beenden und Puffer leeren',
+  busy: 'Rezeptwechsel mit Warenrückgabe bestätigen',
   input: 'Zutaten fehlen',
 }
 export type Result = keyof typeof errors
@@ -105,8 +118,6 @@ export class World {
     const result = this.check(p, a)
     if (result !== 'ok') return result
     add(this.inventory, catalog[p.kind].cost, -1)
-    const slots =
-      p.kind === 'curve' || p.kind === 'belt' ? [null, null] : p.kind === 'splitter' ? [null] : []
     this.index({
       ...p,
       id: this.nextId++,
@@ -114,20 +125,29 @@ export class World {
       input: {},
       output: {},
       job: null,
-      slots,
+      slots: Array<null>(slotCount(p.kind)).fill(null),
       cursor: 0,
+      ...(p.kind === 'buffer' ? { queue: [] } : {}),
     })
     return 'ok'
   }
-  demolish(id: number, range: number): Result {
+  demolitionQuote(id: number, range: number) {
     const b = this.buildings.get(id)
-    if (!b) return 'missing'
-    if (!Number.isFinite(range) || range > 12 || range < 0) return 'range'
-    const refund = { ...catalog[b.kind].cost }
-    for (const bag of [b.input, b.output, b.job?.consumed ?? {}]) add(refund, bag)
+    if (!b) return { result: 'missing' } as const
+    if (!Number.isFinite(range) || range > limits.build || range < 0)
+      return { result: 'range' } as const
+    const refund = this.machineGoods(b)
+    add(refund, catalog[b.kind].cost)
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
-    if (total(refund) + total(this.inventory) > limits.player) return 'space'
-    add(this.inventory, refund)
+    for (const item of b.queue ?? []) add(refund, { [item]: 1 })
+    const shortage = Math.max(0, total(refund) + total(this.inventory) - limits.player)
+    return { result: shortage ? 'space' : 'ok', refund, shortage, building: b } as const
+  }
+  demolish(id: number, range: number): Result {
+    const quote = this.demolitionQuote(id, range)
+    if (quote.result !== 'ok') return quote.result
+    const b = quote.building
+    add(this.inventory, quote.refund)
     this.buildings.delete(id)
     this.cells.delete(b.z * 64 + b.x)
     this.revision++
@@ -149,10 +169,28 @@ export class World {
     add(this.inventory, r.output)
     return 'ok'
   }
-  setRecipe(b: Building, id: Recipe): Result {
-    if (recipes[id].machine !== b.kind) return 'recipe'
+  private machineGoods(b: Building) {
+    const goods = { ...b.input }
+    add(goods, b.output)
+    if (b.job) add(goods, b.job.consumed)
+    return goods
+  }
+  recipeChangeQuote(b: Building, id: Recipe) {
+    if (this.buildings.get(b.id) !== b) return { result: 'missing' } as const
+    if (recipes[id]?.machine !== b.kind) return { result: 'recipe' } as const
+    const refund = b.recipe === id ? {} : this.machineGoods(b)
+    const shortage = Math.max(0, total(this.inventory) + total(refund) - limits.player)
+    return { result: shortage ? 'space' : 'ok', refund, shortage } as const
+  }
+  setRecipe(b: Building, id: Recipe, clearBuffers = false): Result {
+    const quote = this.recipeChangeQuote(b, id)
+    if (quote.result !== 'ok') return quote.result
     if (b.recipe === id) return 'ok'
-    if (b.job || total(b.input) || total(b.output)) return 'busy'
+    if (total(quote.refund) && !clearBuffers) return 'busy'
+    add(this.inventory, quote.refund)
+    b.input = {}
+    b.output = {}
+    b.job = null
     b.recipe = id
     return 'ok'
   }

@@ -1,5 +1,5 @@
 # Iron Frontier
-Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 256 × 256 m großen Landschaft baust du aus zwei Erzsorten eine automatisierte Versorgung auf. Die Station verlangt 60 Eisenplatten, 30 Eisenstangen und 60 Kupferdraht aus deinen Lagern. Danach kannst du frei weiterbauen.
+Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 256 × 256 m großen Landschaft baust du aus zwei Erzsorten eine automatisierte Versorgung auf. Die Station verlangt 60 Eisenplatten, 30 Eisenstangen und 60 Kupferdraht aus deinen Lagern. Danach kannst du frei weiterbauen und drei Folgeaufträge annehmen.
 
 ![Startmenü im laufenden Spiel](docs/screenshots/titel.jpg)
 
@@ -27,33 +27,61 @@ Der komplette Inhalt von `dist/` kann durch einen autorisierten Betreiber unter 
 ## Steuerung
 | Eingabe | Aktion |
 |---|---|
-| WASD, Maus | Laufen, umsehen |
+| WASD, Maus | In der Egoansicht laufen und umsehen. In der Draufsicht die Karte verschieben und den Cursor bewegen. |
+| Mausrad | Vorwärts für Details, rückwärts bis zur Draufsicht mit 32, 64, 128 oder 256 m Bildausschnitt |
+| Radtaste halten und ziehen | In der Egoansicht mit bis zu 14 m/s bewegen, in der Draufsicht die Karte ziehen |
+| V | Zwischen Egoansicht und Draufsicht wechseln |
 | Umschalt, Leertaste | Sprinten, springen |
 | E | Maschine oder Station innerhalb von 4 m öffnen. Zum Abbauen eines Flözes E halten. |
 | Tab | Inventar und Werkbank, ein Rezept braucht eine Sekunde |
 | B oder 1–8 | Baukatalog oder direkt einen Gebäudetyp wählen |
+| 9 oder 0 | Zusammenführer oder Durchgangslager nach der Freischaltung wählen |
 | R, C | Ausgang um 90° drehen, Kurvenrichtung wechseln |
 | Linksklick | Grüne Vorschau innerhalb von 12 m bauen, im Abrissmodus abbauen |
-| F, Rechtsklick | Abrissmodus umschalten, Werkzeug ablegen |
-| Esc | Oberste Ansicht verlassen oder pausieren |
+| F, Rechtsklick | Abrissmodus umschalten, Werkzeug ablegen. Im Baukatalog steht auch **Gebäude entfernen**. |
+| Esc | Gebäude- oder Werkzeugmenü schließen und zur Spielfläche zurückkehren. Auf der Spielfläche pausieren. |
 
 Pause, offene Bedienfelder und Fokusverlust halten die Fabrik an. **Zur Startzone** versetzt den Spieler ohne Materialverlust an einen freien Platz. F5 behält die normale Browserfunktion.
 
+Ziehe in der Egoansicht nach oben, um vorwärts zu laufen. Die Auslenkung bestimmt das Tempo. Beim Loslassen endet die Mausbewegung. Falls der Browser nach **Esc** eine neue Mausfreigabe verlangt, klicke einmal ins sichtbare Spielfeld.
+
+In der Draufsicht markiert der türkisfarbene Pfeil deine Figur und der gelbe Ring ihren 12-m-Bauradius. Ziele mit dem Cursor auf eine freie Zelle oder ein Gebäude. Wenn du aus der Draufsicht weiter heranzoomst oder **V** drückst, kehrst du zur Figur zurück.
+
 ## Die erste Linie
+
+Ein neues Spiel führt dich vom Eisenflöz über eine Abrissübung bis zur ersten automatisch eingelagerten Eisenplatte. Die Markierung und das HUD zeigen den nächsten Schritt. Im Pausenmenü kannst du die Einführung ausblenden, fortsetzen oder in einem älteren Spielstand starten. Das Schichtbuch begleitet dich anschließend bis zur Lieferung.
+
+Visiere für den Abriss ein eigenes Gebäude in höchstens 12 m Entfernung an. Aktiviere den Modus mit **F**, lies die Rückgabevorschau und bestätige mit **Linksklick**. **Rechtsklick** legt das Werkzeug ab. Reicht der Inventarplatz für die Rückgabe nicht aus, zeigt das Spiel den fehlenden Platz an.
 1. Vom Start aus liegt das Eisenflöz westlich der Station, Kupfer östlich. Gehe um das Stationsgebäude herum. Visier die Ader an, halte E und schmelze das erste Erz an der Werkbank unter Tab.
 2. Baue einen Generator zwischen den Flözen. Sein Vorschauring zeigt die 64-m-Versorgung. Ein Miner gehört direkt auf Erz. Beide Eisen-/Kupferlinien zusammen benötigen 26 seiner 40 MW.
-3. Ein einfacher gerader Aufbau führt vom Miner über **Band → Schmelzer → Konstruktor → Lager**. Die Erzzelle bei Raster-Z 31 bietet Platz in Richtung +Z. Drehung 0 führt nach +Z. Die Pfeile müssen lückenlos auf den Eingang des Nachbarn zeigen.
+3. Ein einfacher gerader Aufbau führt vom Miner über **Band → Schmelzer → Konstruktor → Lager**. Die Erzzelle bei Raster-Z 31 bietet Platz in Richtung +Z. Drehung 0 führt nach +Z. Wenn Ausgang und Eingang benachbarter Zellen aufeinander zeigen, erscheint ein Fördersteg. In der Bauvorschau markiert ihn Türkis. Beobachte die Waren bis in den Eingang des nächsten Gebäudes.
 4. Wähle im Schmelzer per E das passende Schmelzrezept. Stelle den Eisen-Konstruktor auf Platten, den Kupfer-Konstruktor auf Draht. In den Inspektoren stehen Pufferfüllung, Stromstatus, Zyklus und Ausstoß in der letzten Minute.
-5. Liefere an der Station beliebige Teilmengen. Für Stangen kannst du einen zweiten Eisenstrang aufbauen oder die Plattenfertigung umrüsten. Trenne den Zufluss, lass den Auftrag auslaufen und entnimm die Restware. Alternativ erstattet Abriss bei ausreichend Platz alle Materialien einschließlich des laufenden Auftrags.
+5. Liefere an der Station beliebige Teilmengen. Für Stangen kannst du einen zweiten Eisenstrang aufbauen oder am bestehenden Konstruktor **Stangen ziehen** wählen. Beim bestätigten Wechsel kommen Pufferwaren und Zutaten des laufenden Auftrags ins Inventar. Das Menü nennt den fehlenden Platz, wenn die Rückgabe zu groß ist.
 6. Ein volles Lager staut die Bänder zurück. Bei fehlendem Strom prüfe Entfernung und Last des nächstgelegenen Generators. Überlast pausiert seine gesamte Verbrauchergruppe.
+
+## Folgeaufträge
+
+Nach der Schlusslieferung kannst du an der Versorgungsstation den ersten Folgeauftrag annehmen. Die Station zeigt Liefermengen und Ausbauziel. Das HUD meldet den Fortschritt im laufenden Spiel. Vorhandene Bestände in Endlagern zählen zur Lieferung. Der Nachweis für das Ausbauziel beginnt mit der Annahme.
+
+| Auftrag | Ausbau und Freischaltung |
+|---|---|
+| Zweite Eisenlinie | Lass zwei versorgte Konstruktoren gleichzeitig Platten und Stangen fertigen. Nach Abschluss steht der Zusammenführer zur Verfügung. |
+| Sammeltransport | Fördere Waren aus zwei Richtungen durch denselben Zusammenführer. Nach Abschluss steht das Durchgangslager zur Verfügung. |
+| Versandpuffer | Verbinde Zusammenführer, Durchgangslager und Endlager in benachbarten Zellen. Gib jeweils mindestens zehn Stück an den nächsten Anschluss weiter. |
+
+Der Zusammenführer bündelt bis zu drei Eingänge auf einen Ausgang. Er bedient die verfügbaren Eingänge reihum. Das Durchgangslager puffert bis zu 100 Stück und gibt sie in Eingangsreihenfolge aus. **E** zeigt Füllstand, nächste Ware und Ausgangsstatus. Lieferungen an der Station kommen aus Endlagern. Beide Gebäude übernehmen bei passender Drehung Waren von benachbarten Anschlüssen und brauchen keinen Strom.
 
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.
 
+Version 0.2.0 lädt bisherige Spielstände. Der nächste Speichervorgang übernimmt sie in Schema 2. Die Auftragsannahme, Lieferungen und Abschlüsse der Folgeaufträge werden automatisch gespeichert.
+
 Nach dem ersten vollständigen Laden meldet der Produktionsbuild **Offline bereit**. Anschließend lässt er sich unter derselben Adresse offline neu öffnen, einschließlich lokaler Spielstände. Der Browser entscheidet, ob er eine App-Installation anbietet. Ein wartendes Update wird beim Schließen und erneuten Öffnen aller Fenster dieser App aktiv. Ohne Service Worker kann man online spielen.
 
 ## Grafik und Diagnose
-Auto versucht zuerst WebGPU und verwendet bei einem Initialisierungsfehler WebGL 2. In den Einstellungen stehen drei Profile, Render-Skalierung, Sichtweite, Schatten, Maus-Empfindlichkeit, Lautstärke und Diagnose bereit. **Speichern und neu starten** wendet eine Rendereränderung an. Im Pausenmenü kannst du bei Grafikverlust noch speichern oder exportieren. Die Anzeige nennt nur vom Browser bereitgestellte Geräteinformationen.
+Auto versucht zuerst WebGPU und verwendet bei einem Initialisierungsfehler WebGL 2. Unter **Einstellungen** zeigt **Aktive Grafik** die verwendete API und den vom Browser gemeldeten Adapter. Beide APIs können die GPU nutzen. Die Einstellungen bieten drei Grafikprofile, Render-Skalierung, Sichtweite, Schatten, Maus-Empfindlichkeit, Lautstärke und eine optionale FPS-Anzeige. **Speichern und neu starten** wendet eine Rendereränderung an.
+
+Wenn nur das HUD erscheint oder die 3D-Ansicht ausfällt, öffne mit **Esc** das Pausenmenü und wähle **Grafikstart reparieren**. Die Aktion steht auch im Hauptmenü. Sie sichert eine laufende Partie, prüft auf ein Spielupdate und öffnet das Spiel mit **WebGL 2** im Profil **Low**. Bei einem Speicherfehler steht **JSON exportieren** im Pausenmenü zur Verfügung. Beim Einstieg siehst du ein Fadenkreuz. Mit **V** wechselst du zur Draufsicht mit beweglichem Pfeil, **Esc** gibt den normalen Mauszeiger frei.
 
 ## Prüfungen
 ```powershell
@@ -67,3 +95,5 @@ npm.cmd run benchmark
 ```
 
 Die Browserprüfungen starten eigene lokale Server und verwenden das installierte Edge. Über die Umgebungsvariable `IRON_FRONTIER_BROWSER=chrome` lässt sich installiertes Chrome verwenden. Eine zusätzliche Browserinstallation ist bei vorhandenem Zielbrowser entbehrlich. Der vollständige Spieldurchlauf bewegt den Spieler mit regulären Eingaben und wartet auf die echte Fabrikproduktion. Die Benchmarks laufen getrennt vom Spielstand. Ergebnisse, bekannte Grenzen und offene Abnahmen stehen in [IMPLEMENTATION_STATUS](docs/IMPLEMENTATION_STATUS.md) und [PERFORMANCE](docs/PERFORMANCE.md). Maßgebliche Spezifikation ist [IRON_FRONTIER_HANDOVER.md](IRON_FRONTIER_HANDOVER.md).
+
+Mit `IRON_FRONTIER_BENCHMARK_VIEW=overview` misst der Benchmark die Draufsicht bei maximalem Zoomabstand.

@@ -1,13 +1,18 @@
 import './ui/style.css'
 import { game } from './app/game'
+import { restartWithSafeGraphics } from './app/offline'
 game().catch((error) => {
   const panel = document.querySelector<HTMLElement>('#panel')!
+  if (document.pointerLockElement) document.exitPointerLock()
+  panel.hidden = false
+  document.querySelector<HTMLElement>('#hud')!.hidden = true
   panel.innerHTML =
-    '<section><h1>Grafikstart fehlgeschlagen</h1><p role="alert"></p><button>Mit WebGL 2 neu starten</button></section>'
+    '<section><h1>Grafikstart fehlgeschlagen</h1><p role="alert"></p><button>Grafikstart reparieren</button></section>'
   panel.querySelector('p')!.textContent = String(error)
-  panel.querySelector('button')!.onclick = () => {
-    const url = new URL(location.href)
-    url.searchParams.set('renderer', 'webgl2')
-    location.replace(url.href)
+  const repair = panel.querySelector('button')!
+  repair.onclick = () => {
+    repair.disabled = true
+    repair.textContent = 'Grafikstart wird geprüft …'
+    void restartWithSafeGraphics()
   }
 })

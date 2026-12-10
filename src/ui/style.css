@@ -153,12 +153,61 @@ small {
   pointer-events: none;
   text-shadow: 0 1px 3px #000;
 }
+#resume-mouse {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 8px 14px;
+  text-align: center;
+  background: #152729f5;
+  border: 1px solid var(--amber);
+}
+.graphics-info,
+.machine-note {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 .reticle {
   position: absolute;
   top: 50%;
   left: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
   transform: translate(-50%, -50%);
-  font: 20px monospace;
+  background:
+    linear-gradient(#fff9df, #fff9df) center / 100% 2px no-repeat,
+    linear-gradient(#fff9df, #fff9df) center / 2px 100% no-repeat;
+  filter: drop-shadow(1px 1px 0 #111b1d) drop-shadow(-1px -1px 0 #111b1d);
+}
+.reticle::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #111b1d;
+  border-radius: 50%;
+  background: #fff9df;
+}
+#hud[data-view='overview'] .reticle {
+  width: 22px;
+  height: 26px;
+  background: none;
+  transform: none;
+}
+#hud[data-view='overview'] .reticle::after {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: #c9ffec;
+  clip-path: polygon(0 0, 83% 59%, 48% 62%, 67% 93%, 50% 100%, 32% 69%, 0 88%);
+}
+#guide-handoff {
+  color: #9af9df;
+}
+#guide-handoff:empty {
+  display: none;
 }
 aside,
 footer {
@@ -205,6 +254,18 @@ footer {
 .slots .active {
   border-color: #ffb852;
   background: #604d35;
+}
+.slots [data-kind='merger'],
+.slots [data-kind='buffer'] {
+  border-bottom-color: #77aa99;
+}
+.follow-up-history {
+  color: #a9d8bd;
+}
+#follow-up-activity {
+  padding: 8px 12px;
+  border-left: 2px solid #78c4ad;
+  background: #193433;
 }
 dl,
 .catalog {
@@ -299,4 +360,36 @@ pre {
   .slots span {
     padding: 3px 7px;
   }
+}
+#guide-title {
+  color: #b0fbe6;
+}
+#guide-instruction {
+  max-width: 53ch;
+  margin-top: 3px;
+  font-size: 14px;
+}
+#guide-target {
+  color: #9af9df;
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 4px;
+}
+#guide-target:empty {
+  display: none;
+}
+.guide-recipe {
+  box-shadow: inset 3px 0 #9af9df;
+  border-color: #9af9df;
+  background: #355750;
+}
+#view-angle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 5px 12px;
+  border: 1px solid #78938288;
+  color: #f0f1df;
+  background: #152729e8;
+  font-variant-numeric: tabular-nums;
 }

@@ -1,4 +1,4 @@
-import { World, outputs, directions, acceptsSide, type Building } from './world'
+import { World, outputs, directions, connectsOutput, mergerInputs, type Building } from './world'
 import {
   add,
   total,
@@ -11,8 +11,11 @@ import {
   type Item,
 } from '../data/catalog'
 import { ore } from '../core/terrain'
+export type Handoff = { from: Building; to: Building; direction: number; item: Item }
+
 export class Factory extends World {
-  readonly motions = new Map<string, { building: Building; slot: number }>()
+  readonly advanced = new Set<number>()
+  readonly handoffs: Handoff[] = []
   private powerRevision = -1
   readonly source = new Map<number, number>()
   readonly loads = new Map<number, number>()
@@ -103,54 +106,83 @@ export class Factory extends World {
     if (this.tick % 5 === 0) this.transfer()
   }
   private transfer() {
-    this.motions.clear()
+    this.advanced.clear()
+    this.handoffs.length = 0
     const reserved = new Set<number>(),
       moves: (() => void)[] = []
+    const mergerOffers = new Map<number, { priority: number; move: () => void }>()
     for (const b of this.sorted()) {
       if (b.slots.length === 2 && b.slots[0] && !b.slots[1]) {
         const item = b.slots[0]
         moves.push(() => {
           b.slots[0] = null
           b.slots[1] = item
-          this.motions.set(b.id + '/1', { building: b, slot: 0 })
+          this.advanced.add(b.id)
         })
       }
-      const slot = b.slots.length - 1,
-        item = slot >= 0 ? b.slots[slot] : items.find((k) => b.output[k])
+      const slot = b.slots.length - 1
+      const item = slot >= 0 ? b.slots[slot] : b.queue ? b.queue[0] : items.find((k) => b.output[k])
       if (!item) continue
       const ports = outputs(b)
       for (let i = 0; i < ports.length; i++) {
-        const index = (b.cursor + i) % ports.length,
+        const index = ((b.kind === 'splitter' ? b.cursor : 0) + i) % ports.length,
           dir = ports[index],
           [dx, dz] = directions[dir],
           dest = this.at(b.x + dx, b.z + dz)
         if (
           !dest ||
           reserved.has(dest.id) ||
-          !acceptsSide(dest, (dir + 2) % 4) ||
+          !connectsOutput(b, dest, dir) ||
           !this.canReceive(dest, item)
         )
           continue
-        reserved.add(dest.id)
-        moves.push(() => {
+        const move = () => {
           if (slot >= 0) b.slots[slot] = null
+          else if (b.queue) b.queue.shift()
           else add(b.output, { [item]: 1 }, -1)
           if (dest.slots.length) {
             dest.slots[0] = item
-            this.motions.set(dest.id + '/0', { building: b, slot })
+          } else if (dest.queue) {
+            dest.queue.push(item)
           } else {
             add(dest.input, { [item]: 1 })
             if (dest.kind === 'storage') add(this.stored, { [item]: 1 })
           }
+          this.handoffs.push({ from: b, to: dest, direction: dir, item })
           if (b.kind === 'splitter') b.cursor = (index + 1) % 3
-        })
+        }
+        if (dest.kind === 'merger') {
+          // Choose the next occupied input in port order regardless of source ID.
+          const entry = mergerInputs(dest.rotation).indexOf((dir + 2) % 4)
+          const priority = (entry + 3 - dest.cursor) % 3
+          if (priority < (mergerOffers.get(dest.id)?.priority ?? 3))
+            mergerOffers.set(dest.id, {
+              priority,
+              move: () => {
+                move()
+                dest.cursor = (entry + 1) % 3
+              },
+            })
+        } else {
+          reserved.add(dest.id)
+          moves.push(move)
+        }
         break
       }
     }
     for (const move of moves) move()
+    for (const offer of mergerOffers.values()) offer.move()
+  }
+  bufferBlocked(b: Building) {
+    const item = b.queue?.[0]
+    if (!item) return false
+    const [dx, dz] = directions[b.rotation]
+    const dest = this.at(b.x + dx, b.z + dz)
+    return !dest || !connectsOutput(b, dest, b.rotation) || !this.canReceive(dest, item)
   }
   private canReceive(b: Building, item: Item) {
     if (b.slots.length) return b.slots[0] === null
+    if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
     return b.recipe && recipes[b.recipe].input[item] && total(b.input) < limits.buffer
   }

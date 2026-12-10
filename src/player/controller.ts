@@ -1,7 +1,13 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { ground, spawn, station, type Pose } from '../core/terrain'
 import type { Landscape } from '../rendering/landscape'
+const fieldsOfView = [35, 49, 64.17, 74, 85]
+const dragLimit = 96
+const dragSpeed = 14
 export class Controller {
+  private zoomLevel = 2
+  private dragX = 0
+  private dragY = 0
   keys = new Set<string>()
   sensitivity = 1
   velocity = 0
@@ -37,11 +43,36 @@ export class Controller {
   reset() {
     this.keys.clear()
     this.velocity = 0
+    this.endDrag()
+  }
+  drag(dx: number, dy: number) {
+    const x = this.dragX + dx * this.sensitivity,
+      y = this.dragY + dy * this.sensitivity,
+      scale = Math.max(1, Math.hypot(x, y) / dragLimit)
+    this.dragX = x / scale
+    this.dragY = y / scale
+  }
+  endDrag() {
+    this.dragX = 0
+    this.dragY = 0
   }
   look(dx: number, dy: number) {
     const r = this.camera.rotation
     r.y += dx * 0.002 * this.sensitivity
     r.x = Math.max(-1.48, Math.min(1.48, r.x + dy * 0.002 * this.sensitivity))
+  }
+  get fieldOfView() {
+    return Math.round(fieldsOfView[this.zoomLevel])
+  }
+  zoom(direction: number) {
+    const next = Math.max(
+      0,
+      Math.min(fieldsOfView.length - 1, this.zoomLevel + Math.sign(direction)),
+    )
+    if (next === this.zoomLevel) return false
+    this.zoomLevel = next
+    this.camera.fov = (fieldsOfView[next] * Math.PI) / 180
+    return true
   }
   jump() {
     if (this.grounded) {
@@ -66,10 +97,13 @@ export class Controller {
       k = this.keys
     const front = Number(k.has('KeyW')) - Number(k.has('KeyS')),
       side = Number(k.has('KeyD')) - Number(k.has('KeyA'))
-    const speed =
+    const walkSpeed =
       (k.has('ShiftLeft') || k.has('ShiftRight') ? 7 : 4.5) / Math.max(1, Math.hypot(front, side))
-    const dx = (Math.sin(c.rotation.y) * front + Math.cos(c.rotation.y) * side) * speed
-    const dz = (Math.cos(c.rotation.y) * front - Math.sin(c.rotation.y) * side) * speed
+    const dragging = this.dragX !== 0 || this.dragY !== 0
+    const forwardSpeed = dragging ? -this.dragY * (dragSpeed / dragLimit) : front * walkSpeed
+    const sideSpeed = dragging ? this.dragX * (dragSpeed / dragLimit) : side * walkSpeed
+    const dx = Math.sin(c.rotation.y) * forwardSpeed + Math.cos(c.rotation.y) * sideSpeed
+    const dz = Math.cos(c.rotation.y) * forwardSpeed - Math.sin(c.rotation.y) * sideSpeed
     let time = Math.min(ms, 100) / 1000
     while (time > 0) {
       const dt = Math.min(0.016, time)

@@ -36,7 +36,7 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     (s[k] ? 'checked' : '') +
     '></label>'
   return (
-    '<div class="settings">' +
+    '<p id="graphics-info" class="graphics-info"></p><div class="settings">' +
     select('profile', 'Grafikprofil', Object.keys(profiles)) +
     range('scale', 'Render-Skalierung', 0.5, 1.5, 0.05) +
     range('distance', 'Sichtweite in Metern', 80, 360, 10) +

@@ -23,8 +23,9 @@ it('T15 frische Fabrik erfüllt den Auftrag mit regulären Commands und produzie
   expect(w.deliver('iron_plate', 12)).toBe(12)
   expect(w.deliver('iron_plate', 100)).toBe(48)
   expect(w.deliver('copper_wire', 100)).toBe(60)
-  expect(w.demolish(w.at(24, 34)!.id, 4)).toBe('ok')
-  w.setRecipe(place('constructor', 24, 34), 'make_rod')
+  const constructor = w.at(24, 34)!
+  expect(w.setRecipe(constructor, 'make_rod', true)).toBe('ok')
+  expect(w.at(24, 34)).toBe(constructor)
   for (let i = 0; i < 800; i++) w.step()
   expect(w.deliver('iron_rod', 30)).toBe(30)
   expect(w.won).toBe(true)

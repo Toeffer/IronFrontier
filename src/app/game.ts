@@ -1,20 +1,25 @@
 import { openScene, type Renderer } from '../rendering/engine'
+import { version } from '../../package.json'
 import { landscape, Vector3 } from '../rendering/landscape'
 import { AnimatedFactory } from '../rendering/animated'
 import { Sound } from '../audio/sound'
-import { readSettings, persistSettings } from './settings'
+import { profiles, readSettings, persistSettings } from './settings'
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
-import { gpuName, measure } from './measurement'
+import { graphicsInfo, gpuName, measure } from './measurement'
 import { FactoryView } from '../rendering/factory'
+import { GuideView } from '../rendering/guide-view'
+import { Overview } from '../rendering/overview'
+import { Ray } from '@babylonjs/core/Culling/ray'
 import { Controller } from '../player/controller'
 import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
-import { offlineStatus } from './offline'
+import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore } from '../core/terrain'
 import { errors, type Aim, type Placement, type Building } from '../simulation/world'
 import { SessionWorld, tutorial } from '../simulation/objectives'
+import { followUpAt, followUps } from '../data/follow-up'
 import { goal, products, type Product } from '../data/catalog'
 import {
   catalog,
@@ -25,6 +30,8 @@ import {
   describe,
   total,
   affords,
+  limits,
+  type Bag,
   type Kind,
   type Recipe,
 } from '../data/catalog'
@@ -39,30 +46,43 @@ function setText(el: HTMLElement, value: string) {
 export async function game() {
   const panel = document.querySelector<HTMLElement>('#panel')!,
     hud = document.querySelector<HTMLElement>('#hud')!
-  const param = new URLSearchParams(location.search).get('renderer')
+  const query = new URLSearchParams(location.search)
+  const param = query.get('renderer'),
+    bench = query.get('benchmark')
   const settings = readSettings(),
     sound = new Sound(),
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
+  if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
+  const initialGraphics = bench === '300' ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
     content: assets,
     canvas,
     backend,
-  } = await openScene(document.querySelector('canvas')!, mode, (s) => {
+  } = await openScene(document.querySelector('canvas')!, mode, initialGraphics.scale, (s) => {
     const land = landscape(s)
+    land.camera.maxZ = initialGraphics.distance
+    s.shadowsEnabled = initialGraphics.shadows > 0
+    if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
+      land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
   })
   const { land: content, factory, anim } = assets
-  const bench = new URLSearchParams(location.search).get('benchmark')
+  const graphics = graphicsInfo(engine, backend, mode)
   if (bench === '300' || bench === '1000') {
-    measure(bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim)
+    const overhead = query.get('view') === 'overview'
+    measure(bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
+  const guideView = new GuideView(scene)
   const player = new Controller(content.camera, content.decor, (x, z) => Boolean(world.at(x, z))),
-    clock = new TickClock()
+    clock = new TickClock(),
+    overview = new Overview(scene)
+  let overhead = false
+  const cursor = { x: 0.5, y: 0.5 }
   let playing = false,
     screen = 'start',
     last = performance.now(),
@@ -74,20 +94,33 @@ export async function game() {
     hold = 0,
     holdCell = '',
     craftTimer = 0
-  type Hit = Aim & { id?: number; station?: boolean; floor: boolean }
+  type Hit = Aim & { id?: number; station?: boolean; floor: boolean; blocked: boolean }
   let current: Hit | null = null
   let inspected = 0
+  let zoomUntil = 0
+  let nextZoom = 0
+  let guideCelebrationUntil = 0
+  let tutorialHandoff = '',
+    tutorialHandoffUntil = 0
   let lastMenuFrame = -Infinity
   let settingsFromStart = true,
     inSession = false,
     offlineLabel = ''
+  let graphicsError = '',
+    repairing = false
+  let mouseDragging = false,
+    acquiringPointer = false,
+    menuVersion = 0
+  let pointerRelease: Promise<void> | null = null
   offlineStatus((label) => {
     offlineLabel = label
     const output = document.getElementById('offline')
     if (output) output.textContent = label
   })
   function applySettings() {
-    engine.setHardwareScalingLevel(1 / settings.scale)
+    const scaling = 1 / settings.scale
+    if (engine.getHardwareScalingLevel() !== scaling) engine.setHardwareScalingLevel(scaling)
+    overview.resize()
     content.camera.maxZ = settings.distance
     scene.shadowsEnabled = settings.shadows > 0
     if (settings.shadows && content.shadow.mapSize !== settings.shadows)
@@ -114,22 +147,27 @@ export async function game() {
   }
   function settingsMenu() {
     menu('settings', 'Einstellungen', settingsPanel(settings, settingsFromStart))
+    setText(el('graphics-info'), graphics)
   }
   let saved: string | null = null,
     damaged = false,
     activeMs = 0,
     saving = false
-  async function save() {
-    try {
-      const raw = encode(world, player.pose)
-      await writeSlot(raw)
-      saved = raw
-      feedback('Spielstand lokal gespeichert.')
-      return true
-    } catch {
-      feedback('Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.')
-      return false
-    }
+  let saveQueue = Promise.resolve(true)
+  function save(showConfirmation = true) {
+    saveQueue = saveQueue.then(async () => {
+      try {
+        const raw = encode(world, player.pose)
+        await writeSlot(raw)
+        saved = raw
+        if (showConfirmation) feedback('Spielstand lokal gespeichert.')
+        return true
+      } catch {
+        feedback('Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.')
+        return false
+      }
+    })
+    return saveQueue
   }
   async function loadMenu() {
     try {
@@ -167,49 +205,61 @@ export async function game() {
     }
     input.click()
   }
+  function deliveryRows(target: Bag, delivered: Bag, action: string) {
+    return products.filter((k) => target[k]).map((k) => {
+      const count = delivered[k] ?? 0
+      const n = Math.min(world.available(k), target[k]! - count)
+      return (
+        '<div class="order"><strong>' +
+        names[k] + '　' + count + ' / ' + target[k] +
+        '</strong><label>Menge <input type="number" id="qty-' + k +
+        '" min="1" max="' + n + '" value="' + n + '"' + (n ? '' : ' disabled') +
+        '></label>' + button(action + '/' + k, 'Liefern', !n) + '</div>'
+      )
+    }).join('')
+  }
+  function followUpPanel() {
+    const order = world.nextFollowUp,
+      active = world.followUp
+    if (!order) return '<h2>Folgeaufträge abgeschlossen</h2>'
+    return (
+      '<h2>Folgeauftrag ' + (world.completedFollowUps.length + 1) + ' / ' + followUps.length +
+      ' · ' + order.title + '</h2><p>' + order.instruction + '</p>' +
+      (order.unlock ? '<p>Freischaltung · ' + catalog[order.unlock].label + '</p>' : '') +
+      (active
+        ? '<p id="follow-up-activity">' + world.followUpActivity() + '</p>' +
+          deliveryRows(order.goal, active.delivered, 'deliver-follow-up')
+        : '<p>Lieferung aus Endlagern · ' + describe(order.goal) + '</p>' +
+          button('accept-follow-up', 'Folgeauftrag annehmen'))
+    )
+  }
   function station() {
     const list = world.checklist()
+    const history = world.completedFollowUps.length
+      ? '<ul class="follow-up-history">' +
+        followUps.slice(0, world.completedFollowUps.length)
+          .map((done) => '<li>✓ ' + done.title + '</li>').join('') +
+        '</ul>'
+      : ''
     menu(
       'station',
       'Versorgungsstation',
-      '<h2>Lieferauftrag</h2>' +
-        products
-          .map((k) => {
-            const available = world.available(k),
-              rest = goal[k] - (world.delivered[k] ?? 0),
-              n = Math.min(available, rest)
-            return (
-              '<div class="order"><strong>' +
-              names[k] +
-              '　' +
-              (world.delivered[k] ?? 0) +
-              ' / ' +
-              goal[k] +
-              '</strong><label>Menge <input type="number" id="qty-' +
-              k +
-              '" min="1" max="' +
-              n +
-              '" value="' +
-              n +
-              '"></label>' +
-              button('deliver/' + k, 'Liefern', !n) +
-              '</div>'
-            )
-          })
-          .join('') +
+      (world.won
+        ? followUpPanel()
+        : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         '<h2>Schichtbuch</h2><ol>' +
         tutorial.map((t, i) => '<li>' + (list[i] ? '✓ ' : '') + t + '</li>').join('') +
-        '</ol>' +
+        '</ol>' + history +
         button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden') +
         button('play', 'Zurück ins Spiel'),
     )
   }
   hud.innerHTML =
-    '<div class="reticle">+</div><aside><b id="mission">Iron Frontier</b><small id="diag"></small></aside><footer><div id="hint"></div><div id="notice"></div><div class="slots">' +
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots">' +
     kinds
       .map(
         (k, i) =>
-          '<span data-kind="' + k + '"><b>' + (i + 1) + '</b>' + catalog[k].label + '</span>',
+          '<span data-kind="' + k + '"><b>' + ((i + 1) % 10) + '</b>' + catalog[k].label + '</span>',
       )
       .join('') +
     '</div></footer>'
@@ -219,16 +269,33 @@ export async function game() {
     if (out) out.textContent = value
     setText(el('notice'), value)
   }
+  function releasePointer() {
+    if (pointerRelease || document.pointerLockElement !== canvas) return
+    pointerRelease = new Promise<void>((resolve) => {
+      function released() {
+        if (document.pointerLockElement === canvas) return
+        document.removeEventListener('pointerlockchange', released)
+        pointerRelease = null
+        resolve()
+      }
+      document.addEventListener('pointerlockchange', released)
+      document.exitPointerLock()
+    })
+  }
   function menu(id: string, title: string, body: string) {
+    menuVersion++
     playing = false
+    mouseDragging = false
     player.reset()
     clock.reset()
     hold = 0
     screen = id
     factory.preview(null)
+    factory.markRemoval()
+    guideView.hide()
     clearTimeout(craftTimer)
     craftTimer = 0
-    if (document.pointerLockElement) document.exitPointerLock()
+    releasePointer()
     hud.hidden = true
     panel.hidden = false
     panel.dataset.screen = id
@@ -239,6 +306,9 @@ export async function game() {
     panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   }
   function start() {
+    overview.leave(content.camera)
+    overhead = false
+    updateCursor()
     content.camera.position.set(109, 5.8, 146)
     content.camera.setTarget(new Vector3(99, 1.7, 130))
     factory.sync(vista)
@@ -250,7 +320,8 @@ export async function game() {
         button('continue', 'Fortsetzen', !saved) +
         button('import', 'Spielstand importieren') +
         button('settings', 'Einstellungen') +
-        '</div><small>Desktop · Version 0.1　<span id="offline">' +
+        button('repair-graphics', 'Grafikstart reparieren') +
+        '</div><small>Desktop · Version ' + version + '　<span id="offline">' +
         offlineLabel +
         '</span></small>',
     )
@@ -259,9 +330,20 @@ export async function game() {
     menu(
       'pause',
       'Pause',
-      button('play', 'Fortsetzen') +
+      button('play', 'Fortsetzen', Boolean(graphicsError)) +
         button('save', 'Speichern') +
         button('export', 'JSON exportieren') +
+        button('repair-graphics', 'Grafikstart reparieren') +
+        (world.guideComplete
+          ? ''
+          : button(
+              'guide',
+              world.guide.enabled
+                ? 'Einführung ausblenden'
+                : world.guide.zoomed
+                  ? 'Einführung fortsetzen'
+                  : 'Einführung starten',
+            )) +
         button('settings', 'Einstellungen') +
         button('spawn', 'Zur Startzone') +
         button('home', 'Hauptmenü'),
@@ -291,6 +373,7 @@ export async function game() {
           .join('') +
         button('play', 'Zurück ins Spiel'),
     )
+    if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
   }
   function buildMenu() {
     menu(
@@ -302,43 +385,99 @@ export async function game() {
             button(
               'select/' + k,
               '<strong>' +
-                (i + 1) +
+                ((i + 1) % 10) +
                 '　' +
                 catalog[k].label +
                 '</strong><small>' +
-                describe(catalog[k].cost) +
+                (world.canBuild(k) ? describe(catalog[k].cost) : 'Freischaltung per Folgeauftrag') +
                 '</small>',
+              !world.canBuild(k),
             ),
           )
           .join('') +
         '</div>' +
+        button('remove', 'Gebäude entfernen · F') +
         button('curve', 'Kurve nach ' + (left ? 'links' : 'rechts')) +
         button('play', 'Zurück ins Spiel'),
     )
   }
-  async function play() {
+  function showWorld() {
+    panel.hidden = true
+    panel.dataset.screen = 'world'
+    hud.hidden = false
+    el('resume-mouse').hidden = playing
+    screen = 'world'
+    last = performance.now()
+    lastMenuFrame = -Infinity
+    canvas.focus()
+    refresh()
+  }
+  async function play(fromEscape = false) {
+    if (graphicsError || repairing) {
+      if (graphicsError) feedback(graphicsError)
+      return
+    }
+    if (fromEscape) showWorld()
+    if (acquiringPointer || (fromEscape && !navigator.userActivation?.isActive))
+      return
+    const requestMenu = menuVersion
+    acquiringPointer = true
     try {
+      if (pointerRelease) await pointerRelease
+      if (requestMenu !== menuVersion || document.hidden || !document.hasFocus()) return
       await canvas.requestPointerLock()
       if (document.pointerLockElement !== canvas) throw Error()
-      panel.hidden = true
-      hud.hidden = false
+      if (requestMenu !== menuVersion || document.hidden || !document.hasFocus()) {
+        releasePointer()
+        return
+      }
       playing = true
-      screen = 'world'
-      last = performance.now()
-      canvas.focus()
+      showWorld()
     } catch {
-      feedback(
-        'Maussteuerung nicht freigegeben. Zum Spielen muss der Browser die Maus im Spielfeld erfassen dürfen.',
-      )
+      if (requestMenu === menuVersion && !fromEscape)
+        feedback(
+          'Maussteuerung nicht freigegeben. Zum Spielen muss der Browser die Maus im Spielfeld erfassen dürfen.',
+        )
+    } finally {
+      acquiringPointer = false
     }
   }
+  function setDemolition(enabled: boolean) {
+    selected = null
+    demolition = enabled
+    if (!enabled) world.leaveDemolition()
+  }
   function select(k: Kind) {
+    if (!k || !world.canBuild(k)) {
+      feedback(errors.locked)
+      return false
+    }
+    setDemolition(false)
     selected = k
-    demolition = false
     feedback(catalog[k].label + ' · ' + describe(catalog[k].cost))
+    return true
+  }
+  function markRecipe(verb: 'craft' | 'recipe', recipe: Recipe) {
+    const target = panel.querySelector<HTMLButtonElement>(
+      '[data-act="' + verb + '/' + recipe + '"]',
+    )
+    if (!target || target.disabled) return
+    target.classList.add('guide-recipe')
+    target.focus()
   }
   function inspect(b: Building) {
     inspected = b.id
+    if (b.queue) {
+      menu(
+        'machine',
+        catalog[b.kind].label,
+        '<p>Füllstand · ' + b.queue.length + ' / ' + limits.transit + ' Stück</p>' +
+        '<p>Nächste Ware · ' + (b.queue.length ? names[b.queue[0]] : 'Leer') + '</p>' +
+        '<p>' + (world.bufferBlocked(b) ? 'Ausgang blockiert' : 'Ausgang bereit') + '</p>' +
+        button('play', 'Zurück ins Spiel'),
+      )
+      return
+    }
     world.power()
     const r = world.process(b),
       g = b.kind === 'generator' ? b.id : world.source.get(b.id)
@@ -372,25 +511,94 @@ export async function game() {
         recipesFor
           .map(([id, v]) => button('recipe/' + id, (id === b.recipe ? '✓ ' : '') + v.label))
           .join('') +
+        (recipesFor.length && (b.job || total(b.input) || total(b.output))
+          ? '<p class="machine-note">Beim Rezeptwechsel kommen Pufferwaren und Zutaten des laufenden Auftrags ins Inventar.</p>'
+          : '') +
         button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output)) +
         button('play', 'Zurück ins Spiel'),
     )
+    const guidance = world.guidance()
+    if (
+      guidance?.stage === 'recipe' &&
+      guidance.recipe &&
+      guidance.target?.x === b.x &&
+      guidance.target.z === b.z
+    ) {
+      markRecipe('recipe', guidance.recipe)
+    }
+  }
+  function updateCursor() {
+    hud.dataset.view = overhead ? 'overview' : 'ego'
+    const reticle = el('aim')
+    reticle.style.left = overhead ? cursor.x * 100 + '%' : ''
+    reticle.style.top = overhead ? cursor.y * 100 + '%' : ''
+  }
+  function showZoom(now: number) {
+    world.guide.zoomed = true
+    zoomUntil = now + 1400
+    setText(
+      el('view-angle'),
+      overhead
+        ? '↑ N · Draufsicht · ' + overview.span + ' m · V Egoansicht'
+        : 'Sichtfeld ' + player.fieldOfView + '°',
+    )
+    refresh()
+  }
+  function toggleView(fromWheel = false) {
+    overhead = !overhead
+    mouseDragging = false
+    player.endDrag()
+    player.keys.clear()
+    hold = 0
+    if (overhead) {
+      cursor.x = cursor.y = 0.5
+      overview.enter(player.pose, fromWheel)
+    } else overview.leave(content.camera)
+    updateCursor()
+    showZoom(performance.now())
+  }
+  function pickable(m: { isEnabled(): boolean; isVisible: boolean; isPickable: boolean }) {
+    return m.isEnabled() && m.isVisible && m.isPickable
   }
   function target(): Hit | null {
-    const pick = scene.pickWithRay(
-      content.camera.getForwardRay(12),
-      (m) => m.isEnabled() && m.isVisible && m.isPickable,
-    )
+    const ray = overhead
+      ? scene.createPickingRay(
+          cursor.x * canvas.clientWidth,
+          cursor.y * canvas.clientHeight,
+          null,
+          overview.camera,
+        )
+      : content.camera.getForwardRay(12)
+    const pick = scene.pickWithRay(ray, pickable)
     if (!pick?.hit || !pick.pickedPoint) return null
     const p = pick.pickedPoint,
       meta = pick.pickedMesh?.metadata,
       b = world.buildings.get(meta?.building)
+    const pose = player.pose
+    let range = pick.distance,
+      blocked = false
+    if (overhead) {
+      const origin = content.camera.position,
+        delta = p.subtract(origin)
+      range = delta.length()
+      if (range > 0.025 && range <= 12) {
+        const obstruction = scene.pickWithRay(
+          new Ray(origin, delta.scale(1 / range), range - 0.025),
+          pickable,
+        )
+        const hit = obstruction?.pickedMesh?.metadata
+        blocked = Boolean(
+          obstruction?.hit && !(b && hit?.building === b.id) && !(meta?.station && hit?.station),
+        )
+      }
+    }
     return {
       x: b?.x ?? Math.floor(p.x / 4),
       z: b?.z ?? Math.floor(p.z / 4),
-      range: pick.distance,
-      px: player.pose.x,
-      pz: player.pose.z,
+      range: blocked ? Infinity : range,
+      blocked,
+      px: pose.x,
+      pz: pose.z,
       id: b?.id,
       station: meta?.station,
       floor: Boolean(meta?.ground || meta?.ore),
@@ -399,45 +607,87 @@ export async function game() {
   function placement(h: Hit): Placement {
     return { x: h.x, z: h.z, kind: selected!, rotation, left }
   }
+  function missionText() {
+    const order = world.nextFollowUp,
+      active = world.followUp
+    if (active && order) {
+      const progress = products.filter((k) => order.goal[k])
+        .map((k) => names[k] + ' ' + (active.delivered[k] ?? 0) + '/' + order.goal[k])
+      return [order.title, ...progress, world.followUpActivity()].join(' · ')
+    }
+    if (order) return 'Freies Bauen · Folgeauftrag an der Station verfügbar'
+    if (world.won) return 'Folgeaufträge abgeschlossen · Freies Bauen'
+    const next = world.checklist().indexOf(false)
+    if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + tutorial[next]
+    return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
+  }
   function refresh() {
     current = target()
     const p = selected && current ? placement(current) : null
     const valid = p && current ? (current.floor ? world.check(p, current) : 'occupied') : null
-    factory.preview(p, valid === 'ok')
+    const connection = factory.preview(p, valid === 'ok')
     const aimed = current?.id ? world.buildings.get(current.id) : null
+    const quote = demolition && aimed ? world.demolitionQuote(aimed.id, current!.range) : null
+    factory.markRemoval(demolition ? aimed?.id : undefined, quote?.result === 'space')
+    const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
+    let removalHint = 'Abrissmodus · Gebäude in 12 m anvisieren · Rechtsklick beendet'
+    if (quote && (quote.result === 'ok' || quote.result === 'space')) {
+      const action = quote.shortage
+        ? 'Inventar voll · ' + quote.shortage + ' freie Plätze fehlen'
+        : 'Linksklick entfernt ' + catalog[quote.building.kind].label
+      removalHint = action + ' · Rückgabe: ' + describe(quote.refund) + ' · Rechtsklick beendet'
+    } else if (demolition && current?.station) {
+      removalHint = 'Die Versorgungsstation bleibt stehen · Rechtsklick beendet'
+    } else if (quote?.result === 'range') {
+      removalHint = blockedHint + ' · Rechtsklick beendet'
+    }
     const deposit = current?.floor && ore(current.x, current.z)
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
     setText(
       el('hint'),
       demolition
-        ? 'Abriss · Linksklick bestätigt'
+        ? removalHint
         : selected
           ? catalog[selected].label +
             '　' +
             ['+Z', '+X', '−Z', '−X'][rotation] +
             '　' +
-            (valid ? errors[valid] : 'Boden in 12 m anvisieren') +
+            (valid === 'range' && overhead ? blockedHint : valid ? errors[valid] : 'Boden in 12 m anvisieren') +
+            (connection ? ' · ' + connection : '') +
             (selected === 'curve' ? ' · C Richtung' : '') +
-            ' · R drehen'
+            ' · R drehen' +
+            (aimed ? ' · F Abreißen' : '')
           : aimed
-            ? catalog[aimed.kind].label + ' · ' + interact
+            ? catalog[aimed.kind].label + ' · ' + interact + ' · F Abreißen'
             : current?.station
               ? 'Versorgungsstation · ' + interact
               : deposit
                 ? names[deposit] + ' · ' + (current!.range <= 4 ? 'E zum Sammeln halten' : interact)
-                : 'Tab Inventar　 B Bauen　 F Abriss　 Esc Pause',
+                : overhead
+                  ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
+                  : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 V Draufsicht　 Esc Pause',
     )
-    const checks = world.checklist(),
-      next = checks.indexOf(false)
+    const guidance = world.guidance()
+    const now = performance.now()
+    const celebrating = now < guideCelebrationUntil && world.guide.enabled
+    el('guide').hidden = !guidance && !celebrating
+    el('guide').dataset.stage = guidance?.stage ?? ''
     setText(
-      el('mission'),
-      world.won
-        ? 'Auftrag erfüllt · Freies Bauen'
-        : world.flags.skip || next < 0
-          ? 'Lieferauftrag · ' +
-            products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
-          : 'Auftrag ' + (next + 1) + '/7 · ' + tutorial[next],
+      el('guide-title'),
+      guidance?.title ?? (celebrating ? 'Erste Eisenplatte eingelagert' : ''),
     )
+    setText(
+      el('guide-instruction'),
+      guidance?.instruction ??
+        (celebrating
+          ? 'Die Einführung ist abgeschlossen. Das Schichtbuch zeigt dir die nächsten Aufträge.'
+          : ''),
+    )
+    setText(el('guide-target'), guideView.show(guidance, player.pose, overhead))
+    setText(el('guide-handoff'), now < tutorialHandoffUntil ? tutorialHandoff : '')
+    el('mission').hidden = Boolean(guidance) || celebrating
+    el('view-angle').hidden = !overhead && now >= zoomUntil
+    setText(el('mission'), missionText())
     el('diag').hidden = !settings.diagnostics
     if (settings.diagnostics)
       setText(
@@ -482,11 +732,36 @@ export async function game() {
     sound.ambient(ambientLevel)
     hud
       .querySelectorAll<HTMLElement>('[data-kind]')
-      .forEach((v) => v.classList.toggle('active', v.dataset.kind === selected))
+      .forEach((v) => {
+        v.hidden = !world.canBuild(v.dataset.kind as Kind)
+        v.classList.toggle('active', v.dataset.kind === selected)
+      })
+  }
+  function announceFollowUp() {
+    const completed = followUpAt(world.completedFollowUps.length - 1)
+    if (!completed) return
+    feedback(
+      completed.title + ' abgeschlossen' +
+      (completed.unlock ? ' · Freigeschaltet: ' + catalog[completed.unlock].label : ''),
+    )
+    void save(false)
   }
   function step() {
     const t = performance.now()
+    const plateWasStored = world.guideComplete
+    const completed = world.completedFollowUps.length
     world.step()
+    if (world.completedFollowUps.length > completed) announceFollowUp()
+    if (world.tick % 5 === 0 && world.guide.enabled && !tutorialHandoff && !plateWasStored) {
+      const transfer = world.handoffs.find((h) => h.from.kind === 'miner' && h.item === 'iron_ore')
+      if (transfer) {
+        tutorialHandoff = names[transfer.item] + ' → ' + catalog[transfer.to.kind].label
+        tutorialHandoffUntil = t + 6500
+      }
+    }
+    if (!plateWasStored && world.guideComplete && world.guide.enabled) {
+      guideCelebrationUntil = t + 8000
+    }
     samples.tick(performance.now() - t)
     if (player.keys.has('KeyE')) current = target()
     if (
@@ -505,12 +780,45 @@ export async function game() {
       }
     } else hold = 0
   }
+  async function repairGraphics() {
+    repairing = true
+    const repair = panel.querySelector<HTMLButtonElement>('[data-act="repair-graphics"]')!
+    repair.disabled = true
+    if (inSession && !(await save())) {
+      repairing = false
+      repair.disabled = false
+      return
+    }
+    feedback('Spielupdate wird geprüft. Danach startet WebGL 2 mit niedrigen Grafikeinstellungen.')
+    persistSettings({ ...settings, ...profiles.Low, profile: 'Low', renderer: 'webgl2' })
+    await restartWithSafeGraphics()
+  }
+  function changeRecipe(b: Building, recipe: Recipe) {
+    const quote = world.recipeChangeQuote(b, recipe)
+    if (quote.result !== 'ok') {
+      feedback(quote.result === 'space'
+        ? 'Rezeptwechsel braucht ' + quote.shortage + ' weitere freie Plätze im Inventar.'
+        : errors[quote.result])
+      return
+    }
+    const returning = total(quote.refund) > 0
+    if (returning && !confirm(
+      'Auf „' + recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet. ' +
+      'Zurück ins Inventar: ' + describe(quote.refund) + '.',
+    )) return
+    const result = world.setRecipe(b, recipe, returning)
+    inspect(b)
+    feedback(result === 'ok'
+      ? 'Rezept übernommen' + (returning ? ' · Zurück im Inventar: ' + describe(quote.refund) : '')
+      : errors[result])
+  }
   panel.onclick = (e) => {
     const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
-    if (!action) return
+    if (!action || (repairing && action !== 'export')) return
     sound.unlock()
     sound.tone('ui')
     const [verb, id] = action.split('/')
+    if (verb === 'repair-graphics') void repairGraphics()
     if (
       verb === 'new' &&
       (!(saved || damaged) ||
@@ -526,6 +834,7 @@ export async function game() {
       const state = decode(saved)
       inSession = true
       world = state.world
+      demolition = world.guide.enabled && world.guide.practice === 'exit'
       player.restore(state.pose)
       factory.sync(world)
       void play()
@@ -543,6 +852,7 @@ export async function game() {
         if (inSession && !(await save())) return
         const u = new URL(location.href)
         u.searchParams.delete('renderer')
+        u.searchParams.delete('graphics')
         location.replace(u.href)
       })()
     if (verb === 'import') importFile()
@@ -553,6 +863,7 @@ export async function game() {
     }
     if (verb === 'spawn') {
       player.restore()
+      if (overhead) overview.enter(player.pose)
       void play()
     }
     if (verb === 'home')
@@ -565,12 +876,36 @@ export async function game() {
       buildMenu()
     }
     if (verb === 'select') {
-      select(id as Kind)
+      if (select(id as Kind)) void play()
+    }
+    if (verb === 'remove') {
+      setDemolition(true)
       void play()
+    }
+    if (verb === 'guide') {
+      world.guide.enabled = !world.guide.enabled
+      if (world.guide.enabled && world.guide.practice === 'exit') setDemolition(true)
+      pause()
     }
     if (verb === 'skip') {
       world.toggleHints()
       station()
+    }
+    if (verb === 'accept-follow-up' && world.acceptFollowUp()) {
+      station()
+      feedback('Folgeauftrag angenommen')
+      void save(false)
+    }
+    if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {
+      const k = id as Product,
+        completed = world.completedFollowUps.length,
+        n = world.deliverFollowUp(k, Number((el('qty-' + k) as HTMLInputElement).value))
+      station()
+      if (world.completedFollowUps.length > completed) announceFollowUp()
+      else {
+        feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+        if (n) void save(false)
+      }
     }
     if (verb === 'deliver') {
       const k = id as Product,
@@ -592,8 +927,9 @@ export async function game() {
     }
     if (verb === 'recipe' || verb === 'withdraw') {
       const b = world.buildings.get(inspected)
-      if (b) {
-        const r = verb === 'recipe' ? world.setRecipe(b, id as Recipe) : world.withdraw(b)
+      if (b && verb === 'recipe') changeRecipe(b, id as Recipe)
+      if (b && verb === 'withdraw') {
+        const r = world.withdraw(b)
         inspect(b)
         feedback(r === 'ok' ? 'Übernommen' : errors[r])
       }
@@ -625,7 +961,7 @@ export async function game() {
     if (playing && document.pointerLockElement !== canvas) pause()
   })
   function blur() {
-    if (playing) pause()
+    if (screen === 'world') pause()
     clearTimeout(craftTimer)
     craftTimer = 0
   }
@@ -634,23 +970,24 @@ export async function game() {
     if (document.hidden) blur()
   })
   window.addEventListener('keydown', (e) => {
-    if (!playing) {
-      if (e.code === 'Escape' && screen !== 'start') {
-        e.preventDefault()
-        if (!inSession) start()
-        else if (screen === 'pause') void play()
-        else pause()
-      }
+    if (repairing) return
+    if (e.code === 'Escape') {
+      if (e.repeat || e.defaultPrevented || screen === 'start') return
+      e.preventDefault()
+      if (!inSession) start()
+      else if (screen === 'world' || screen === 'settings') pause()
+      else void play(true)
       return
     }
+    if (!playing) return
     if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
     player.keys.add(e.code)
     if (e.repeat) return
-    if (e.code === 'Escape') {
-      pause()
+    if (e.code === 'KeyV') {
+      toggleView()
       return
     }
-    if (e.code === 'Space') player.jump()
+    if (e.code === 'Space' && !overhead) player.jump()
     if (e.code === 'Tab') inventory()
     if (e.code === 'KeyE') {
       const h = target(),
@@ -664,25 +1001,61 @@ export async function game() {
     if (e.code === 'KeyR') rotation = (rotation + 1) % 4
     if (e.code === 'KeyC') left = !left
     if (e.code === 'KeyF') {
-      selected = null
-      demolition = !demolition
+      setDemolition(!demolition)
+      refresh()
     }
-    if (/^Digit[1-8]$/.test(e.code)) select(kinds[Number(e.code.slice(-1)) - 1])
+    if (/^Digit[0-9]$/.test(e.code)) select(kinds[(Number(e.code.slice(-1)) + 9) % 10])
   })
   window.addEventListener('keyup', (e) => {
     player.keys.delete(e.code)
     if (e.code === 'KeyE') hold = 0
   })
   document.addEventListener('mousemove', (e) => {
-    if (playing) player.look(e.movementX, e.movementY)
+    if (!playing || document.pointerLockElement !== canvas) return
+    if (mouseDragging && !(e.buttons & 4)) {
+      mouseDragging = false
+      player.endDrag()
+    }
+    if (mouseDragging) {
+      if (overhead) overview.drag(e.movementX, e.movementY, Math.min(canvas.clientWidth, canvas.clientHeight))
+      else player.drag(e.movementX, e.movementY)
+      return
+    }
+    if (overhead) {
+      cursor.x = Math.min(1, Math.max(0, cursor.x + e.movementX / canvas.clientWidth))
+      cursor.y = Math.min(1, Math.max(0, cursor.y + e.movementY / canvas.clientHeight))
+      updateCursor()
+    } else player.look(e.movementX, e.movementY)
   })
   canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!playing || document.pointerLockElement !== canvas || e.deltaY === 0) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now < nextZoom) return
+      nextZoom = now + 90
+      const changed = overhead ? overview.zoom(e.deltaY) : player.zoom(e.deltaY)
+      if (changed) showZoom(now)
+      else if ((overhead && e.deltaY < 0) || (!overhead && e.deltaY > 0)) toggleView(true)
+    },
+    { passive: false },
+  )
+  canvas.onclick = () => {
+    if (!playing && screen === 'world') void play()
+  }
   canvas.onmousedown = (e) => {
     if (!playing || document.pointerLockElement !== canvas) return
+    if (e.button === 1) {
+      e.preventDefault()
+      mouseDragging = true
+      return
+    }
     if (e.button === 2) {
-      selected = null
-      demolition = false
+      setDemolition(false)
       feedback('')
+      refresh()
       return
     }
     if (e.button !== 0) return
@@ -691,10 +1064,19 @@ export async function game() {
       feedback(errors.range)
       return
     }
+    if (h.blocked && (demolition || selected)) {
+      feedback('Sicht versperrt')
+      return
+    }
     if (demolition) {
-      const r = world.demolish(h.id ?? 0, h.range)
+      const quote = world.demolitionQuote(h.id ?? 0, h.range)
+      const r = quote.result === 'ok' ? world.demolish(h.id!, h.range) : quote.result
       if (r === 'ok') sound.tone('remove')
-      feedback(r === 'ok' ? 'Abgebaut · Material zurückgebucht' : errors[r])
+      feedback(
+        r === 'ok' && quote.result === 'ok'
+          ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund)
+          : errors[r],
+      )
     } else if (selected) {
       const r = h.floor ? world.place(placement(h), h) : 'occupied'
       if (r === 'ok') sound.tone('build')
@@ -703,25 +1085,41 @@ export async function game() {
     factory.sync(world)
     refresh()
   }
-  engine.onContextLostObservable.add(() => {
-    pause()
-    feedback('Grafikkontext verloren. Bitte Spielstand sichern und neu laden.')
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 1) return
+    mouseDragging = false
+    player.endDrag()
   })
-  window.addEventListener('resize', () => engine.resize())
-  engine.runRenderLoop(() => {
+  function graphicsFailed(message: string) {
+    if (graphicsError) return
+    graphicsError = message
+    engine.stopRenderLoop()
+    if (inSession) pause()
+    else start()
+    feedback(message)
+  }
+  engine.onContextLostObservable.add(() =>
+    graphicsFailed('Grafikkontext verloren. Mit „Grafikstart reparieren“ neu starten.'),
+  )
+  window.addEventListener('resize', () => {
+    engine.resize()
+    overview.resize()
+  })
+  function frame() {
     const now = performance.now(),
       dt = now - last
     last = now
     if (playing) {
       samples.frame(dt)
-      player.move(dt)
+      if (overhead) overview.move(dt, player.keys)
+      else player.move(dt)
       hudTime += dt
       if (hudTime >= 125) {
         hudTime = 0
         refresh()
       }
       clock.advance(dt, step)
-      anim.draw(world, content.camera, clock.remainder / 100)
+      anim.draw(world, overhead ? overview.camera : content.camera, clock.remainder / 100)
       activeMs += dt
       if (activeMs >= 60000 && !saving) {
         activeMs = 0
@@ -732,6 +1130,14 @@ export async function game() {
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
       scene.render()
       lastMenuFrame = now
+    }
+  }
+  engine.runRenderLoop(() => {
+    try {
+      frame()
+    } catch (error) {
+      console.error(error)
+      graphicsFailed('Die 3D-Ansicht konnte nicht gezeichnet werden. Mit „Grafikstart reparieren“ neu starten.')
     }
   })
   window.addEventListener(

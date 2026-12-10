@@ -19,9 +19,39 @@ async function duringStartup<T>(operation: Promise<T>, stage: string): Promise<T
     clearTimeout(timer)
   }
 }
+async function validateStartup<T>(engine: GameEngine, start: () => Promise<T>) {
+  const device = engine instanceof WebGPUEngine ? engine._device : null
+  const filters = ['internal', 'out-of-memory', 'validation'] as const
+  let lost = false
+  const observer = engine.onContextLostObservable.add(() => {
+    lost = true
+  })
+  for (const filter of filters) device?.pushErrorScope(filter)
+  let errors: (GPUError | undefined)[] = []
+  let result: T
+  try {
+    result = await start()
+  } finally {
+    try {
+      if (device)
+        errors = await duringStartup(
+          Promise.all(filters.map(() => device.popErrorScope())),
+          'WebGPU-Frameprüfung',
+        )
+    } finally {
+      engine.onContextLostObservable.remove(observer)
+    }
+  }
+  const failure = errors.find((error) => error)
+  if (failure) throw Error(failure.message)
+  if (lost) throw Error('Grafikkontext beim ersten Frame verloren.')
+  return result
+}
+
 export async function openScene<T>(
   element: HTMLCanvasElement,
   mode: Renderer,
+  scale: number,
   build: (scene: Scene, canvas: HTMLCanvasElement) => T,
 ) {
   let reason = ''
@@ -53,13 +83,22 @@ export async function openScene<T>(
         engine = gl
         if (gl.webGLVersion < 2) throw Error('WebGL 2 ist nicht verfügbar.')
       }
-      const scene = new Scene(engine)
       const activeEngine = engine
-      scene.onBeforeRenderObservable.add(() => activeEngine._drawCalls.fetchNewFrame())
-      const content = build(scene, canvas)
-      await duringStartup(scene.whenReadyAsync(), 'Szenenaufbau')
-      scene.render()
-      return { engine, scene, content, canvas, backend }
+      return await validateStartup(activeEngine, async () => {
+        activeEngine.setHardwareScalingLevel(1 / scale)
+        const scene = new Scene(activeEngine)
+        scene.onBeforeRenderObservable.add(() => activeEngine._drawCalls.fetchNewFrame())
+        const content = build(scene, canvas)
+        await duringStartup(scene.whenReadyAsync(), 'Szenenaufbau')
+        // A WebGPU swap texture is usable only within the frame in which it was acquired.
+        activeEngine.beginFrame()
+        try {
+          scene.render()
+        } finally {
+          activeEngine.endFrame()
+        }
+        return { engine: activeEngine, scene, content, canvas, backend }
+      })
     } catch (error) {
       reason += backend + ' · ' + String(error) + ' '
       try {

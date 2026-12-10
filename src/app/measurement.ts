@@ -1,15 +1,30 @@
-import type { GameEngine } from '../rendering/engine'
+import type { GameEngine, Renderer } from '../rendering/engine'
 import type { Scene } from '@babylonjs/core/scene'
 import { Vector3, type Landscape } from '../rendering/landscape'
 import { FactoryView } from '../rendering/factory'
 import { AnimatedFactory } from '../rendering/animated'
+import { Overview } from '../rendering/overview'
 import { TickClock } from '../core/clock'
 import { percentile } from '../core/metrics'
 import { benchmarkWorld } from './benchmark'
-import { profiles } from './settings'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
+}
+export function graphicsInfo(engine: GameEngine, backend: string, requested: Renderer) {
+  const webgl = 'getGlInfo' in engine
+  const info = webgl ? engine.getGlInfo() : engine.getInfo()
+  const adapter = (webgl
+    ? [info.renderer]
+    : [info.vendor, info.renderer, info.version]
+  ).filter((part) => part && !/^unknown\b/i.test(part)).join(' · ')
+  const software = /swiftshader|llvmpipe|lavapipe|\bwarp\b|basic render driver|software/i.test(adapter)
+    || (!webgl && engine._device.adapterInfo?.isFallbackAdapter)
+  const label = backend === 'webgpu' ? 'WebGPU' : 'WebGL 2'
+  const fallback = backend === 'webgl2' && requested === 'auto' ? ' (Automatik-Fallback)' : ''
+  return 'Aktive Grafik · ' + label + fallback +
+    ' · ' + (adapter || 'Adapter vom Browser nicht gemeldet') +
+    (software ? ' · Software-Renderer laut Browser' : '')
 }
 export function measure(
   count: 300 | 1000,
@@ -20,16 +35,20 @@ export function measure(
   backend: string,
   factory: FactoryView,
   anim: AnimatedFactory,
+  overhead = false,
 ) {
   const w = benchmarkWorld(count),
     clock = new TickClock()
-  const profile = count === 300 ? 'High' : 'Medium',
-    p = profiles[profile]
-  engine.setHardwareScalingLevel(1 / p.scale)
-  land.shadow.mapSize = p.shadows
-  land.camera.maxZ = p.distance
+  const profile = count === 300 ? 'High' : 'Medium'
   land.camera.position.set(132, 105, 46)
   land.camera.setTarget(new Vector3(131, 0, 109))
+  let camera = land.camera
+  if (overhead) {
+    const overview = new Overview(scene)
+    overview.enter({ x: 128, y: 1.75, z: 128, yaw: 0, pitch: 0 })
+    for (let i = 0; i < 3; i++) overview.zoom(1)
+    camera = overview.camera
+  }
   factory.sync(w)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
@@ -52,7 +71,7 @@ export function measure(
       w.step()
       if (elapsed >= 10000) ticks.push(performance.now() - t)
     })
-    anim.draw(w, land.camera, clock.remainder / 100)
+    anim.draw(w, camera, clock.remainder / 100)
     scene.render()
     if (elapsed < 10000) {
       baseDropped = clock.dropped
@@ -66,6 +85,7 @@ export function measure(
       done = true
       const result = {
         count,
+        view: overhead ? 'overview' : 'reference',
         profile,
         backend,
         gpu: gpuName(engine),

@@ -64,6 +64,8 @@ export const catalog = {
   storage: building('Lager', 4, 2),
   generator: building('Generator', 8, 4, 6),
   splitter: building('Splitter', 3, 2),
+  merger: building('Zusammenführer', 3, 2),
+  buffer: building('Durchgangslager', 6, 4),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
@@ -72,6 +74,7 @@ export const limits = {
   player: 500,
   buffer: 20,
   storage: 300,
+  transit: 100,
   power: 40,
   radius: 64,
   build: 12,

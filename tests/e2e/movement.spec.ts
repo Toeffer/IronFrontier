@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { playerControls } from '../fixtures/player'
 test('Mausfreigabe, Bewegung und Fokusverlust', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
@@ -9,4 +10,25 @@ test('Mausfreigabe, Bewegung und Fokusverlust', async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect(page.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeVisible()
   await page.keyboard.up('w')
+})
+
+test('Ziehen mit der Radtaste bewegt die Figur und Loslassen stoppt', async ({ page }) => {
+  await page.goto('./?renderer=webgl2')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Einstellungen').click()
+  await page.getByLabel('Diagnose anzeigen').check()
+  await button('Zurück').click()
+  await button('Neues Spiel').click()
+  const { pose, look } = playerControls(page)
+  await look(126, 160, 1.75)
+  const before = await pose()
+  await page.mouse.down({ button: 'middle' })
+  await page.locator('canvas').dispatchEvent('mousemove', { movementX: 0, movementY: -120, buttons: 4 })
+  await expect.poll(async () => (await pose()).z - before.z).toBeGreaterThan(2)
+  await page.mouse.up({ button: 'middle' })
+  await page.waitForTimeout(200)
+  const stopped = await pose()
+  await page.waitForTimeout(200)
+  expect(await pose()).toEqual(stopped)
+  expect(stopped.yaw).toBe(before.yaw)
 })

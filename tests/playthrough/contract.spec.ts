@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-// Drives the same pointer-locked mouse, keyboard and menus as a player.
-// Position feedback comes from the game's diagnostic HUD.
-test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ page }) => {
+import { playerControls } from '../fixtures/player'
+
+test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ page }, testInfo) => {
   test.setTimeout(1100000)
   await page.goto('./?renderer=webgl2')
   await page.getByRole('button', { name: 'Einstellungen' }).click()
@@ -9,42 +9,9 @@ test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ pag
   await page.getByRole('button', { name: 'Zurück', exact: true }).click()
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
   const hud = page.locator('#hud'),
-    diag = page.locator('#diag'),
     hint = page.locator('#hint'),
     notice = page.locator('#notice')
-  async function pose() {
-    await expect(diag).toContainText('Pitch')
-    const n = (await diag.innerText()).match(
-      /X ([-\d.]+) · Z ([-\d.]+) · Yaw ([-\d.]+) · Pitch ([-\d.]+)/,
-    )!
-    return { x: +n[1], z: +n[2], yaw: +n[3], pitch: +n[4] }
-  }
-  async function look(x: number, z: number, y: number) {
-    const p = await pose(),
-      dx = x - p.x,
-      dz = z - p.z,
-      angle = Math.atan2(dx, dz)
-    const yaw = Math.atan2(Math.sin(angle - p.yaw), Math.cos(angle - p.yaw)),
-      pitch = Math.atan2(1.75 - y, Math.hypot(dx, dz))
-    await page.dispatchEvent('canvas', 'mousemove', {
-      movementX: Math.round(yaw / 0.002),
-      movementY: Math.round((pitch - p.pitch) / 0.002),
-    })
-    await page.waitForTimeout(210)
-  }
-  async function walk(x: number, z: number) {
-    for (let i = 0; i < 36; i++) {
-      const p = await pose(),
-        d = Math.hypot(x - p.x, z - p.z)
-      if (d < 0.38) return
-      await look(x, z, 1.75)
-      await page.keyboard.down('w')
-      await page.waitForTimeout(Math.min(1100, Math.max(30, (d - 0.12) * 212)))
-      await page.keyboard.up('w')
-      await page.waitForTimeout(230)
-    }
-    throw Error('Weg blockiert vor ' + x + '/' + z + ' bei ' + JSON.stringify(await pose()))
-  }
+  const { walk, look } = playerControls(page)
   async function build(key: string, x: number, z: number) {
     await look(x * 4 + 2, z * 4 + 2, 0.04)
     await page.keyboard.press(key)
@@ -128,7 +95,7 @@ test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ pag
   await line(38)
   await walk(161.5, 145)
   await look(154, 132, 1.3)
-  await page.screenshot({ path: 'docs/screenshots/kupferlinie.jpg', type: 'jpeg', quality: 90 })
+  await page.screenshot({ path: testInfo.outputPath('kupferlinie.jpg'), type: 'jpeg', quality: 90 })
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.locator('.feedback')).toContainText('gespeichert')

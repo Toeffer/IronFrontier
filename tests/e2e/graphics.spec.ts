@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { expectWorld, worldColors } from '../fixtures/world-image'
 test('Auto fällt bei einem fehlenden GPU-Adapter auf WebGL 2 zurück', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => null } }),
@@ -30,7 +31,10 @@ test('WebGPU-Start oder konkreter Gerätefehler bei erzwungenem Backend', async 
   if (await page.getByRole('button', { name: 'Neues Spiel' }).count()) {
     await page.getByRole('button', { name: 'Neues Spiel' }).click()
     await expect(page.locator('#hud')).toBeVisible()
-    await page.waitForTimeout(600)
+    await expectWorld(page)
+    await page.keyboard.press('v')
+    await expect(page.locator('#hud')).toHaveAttribute('data-view', 'overview')
+    await expectWorld(page)
     info.annotations.push({ type: 'Renderer', description: 'WebGPU aktiv' })
     console.log('WebGPU aktiv')
   } else {
@@ -42,14 +46,33 @@ test('WebGPU-Start oder konkreter Gerätefehler bei erzwungenem Backend', async 
   expect(errors).toEqual([])
   expect(external).toEqual([])
 })
-test('Titelbild und Spielansicht stammen aus dem laufenden Build', async ({ page }) => {
+test('Start, gespeichertes Spiel und Draufsicht zeigen die 3D-Welt', async ({ page }, info) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('./?renderer=webgl2')
   await expect(page.getByRole('button', { name: 'Neues Spiel' })).toBeVisible()
-  await page.waitForTimeout(500)
-  await page.screenshot({ path: 'docs/screenshots/titel.jpg', type: 'jpeg', quality: 85 })
+  await expectWorld(page)
+  await page.screenshot({ path: info.outputPath('titel.jpg'), type: 'jpeg', quality: 85 })
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
   await expect(page.locator('#hud')).toBeVisible()
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: 'docs/screenshots/startzone.jpg', type: 'jpeg', quality: 85 })
+  await expectWorld(page)
+  await page.screenshot({ path: info.outputPath('startzone.jpg'), type: 'jpeg', quality: 85 })
+  const canvas = page.locator('canvas')
+  await canvas.evaluate((el) => { el.style.visibility = 'hidden' })
+  await expect(page.locator('#hud')).toBeVisible()
+  expect(await worldColors(page)).toBe(1)
+  await canvas.evaluate((el) => { el.style.visibility = '' })
+  await page.keyboard.press('Escape')
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement === null)).toBe(true)
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await expect(page.locator('.feedback')).toContainText('gespeichert')
+  await page.reload()
+  await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+  await expectWorld(page)
+  await page.keyboard.press('v')
+  await expect(page.locator('#hud')).toHaveAttribute('data-view', 'overview')
+  await expectWorld(page)
+  const cursor = page.locator('#aim')
+  const original = await cursor.boundingBox()
+  await canvas.dispatchEvent('mousemove', { movementX: 45, movementY: 38 })
+  await expect.poll(() => cursor.boundingBox()).not.toEqual(original)
 })

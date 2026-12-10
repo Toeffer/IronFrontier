@@ -1,3 +1,55 @@
+const activateUpdate = 'iron-frontier:activate-update'
+
+function waitForWorker(
+  worker: ServiceWorker,
+  settled: (state: ServiceWorkerState) => boolean,
+  signal: AbortSignal,
+) {
+  return new Promise<void>((resolve) => {
+    function check() {
+      if (!signal.aborted && !settled(worker.state)) return
+      worker.removeEventListener('statechange', check)
+      signal.removeEventListener('abort', check)
+      resolve()
+    }
+    worker.addEventListener('statechange', check)
+    signal.addEventListener('abort', check)
+    check()
+  })
+}
+
+export async function restartWithSafeGraphics() {
+  const url = new URL(location.href)
+  url.searchParams.set('renderer', 'webgl2')
+  url.searchParams.set('graphics', 'low')
+  url.searchParams.delete('benchmark')
+  url.searchParams.delete('view')
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    const signal = AbortSignal.timeout(6000)
+    const update = async () => {
+      const scope = new URL('./', url).href
+      const reg = await navigator.serviceWorker.getRegistration(scope)
+      if (!reg || reg.scope !== scope || signal.aborted) return
+      await reg.update().catch(() => undefined)
+      if (reg.installing)
+        await waitForWorker(
+          reg.installing,
+          (state) => state !== 'installing' && state !== 'parsed',
+          signal,
+        )
+      const waiting = reg.waiting
+      if (!waiting || signal.aborted) return
+      waiting.postMessage(activateUpdate)
+      await waitForWorker(waiting, (state) => state === 'activated' || state === 'redundant', signal)
+    }
+    await Promise.race([
+      update().catch(() => undefined),
+      new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true })),
+    ])
+  }
+  location.replace(url.href)
+}
+
 export function offlineStatus(update: (text: string) => void) {
   if (!import.meta.env.PROD) return
   if (!('serviceWorker' in navigator)) {

@@ -3,7 +3,7 @@ import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, material } from './landscape'
 import { items, catalog, type Item } from '../data/catalog'
 import type { Factory } from '../simulation/production'
-import type { Building } from '../simulation/world'
+import { directions, outputs, type Building } from '../simulation/world'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -49,30 +49,38 @@ class Pool {
     this.count = 0
   }
 }
-function point(b: Building, slot: number) {
-  const t = slot === 0 ? 0.25 : 0.75
+type Point = { x: number; z: number }
+type Path = { item: Item; points: Point[] }
+function track(b: Building, t: number): Point {
   let x = 0,
-    z = slot === -1 ? 1.62 : 4 * t - 2
+    z = 4 * t - 2
   if (b.kind === 'curve') {
     x = (b.left ? -1 : 1) * 2 * t * t
     z = -2 * (1 - t) * (1 - t)
   }
-  if (b.kind === 'splitter') {
-    x = 0
-    z = 0
-  }
   const a = (b.rotation * Math.PI) / 2
-  return [
-    4 * b.x + 2 + x * Math.cos(a) + z * Math.sin(a),
-    4 * b.z + 2 + z * Math.cos(a) - x * Math.sin(a),
-  ]
+  return {
+    x: 4 * b.x + 2 + x * Math.cos(a) + z * Math.sin(a),
+    z: 4 * b.z + 2 + z * Math.cos(a) - x * Math.sin(a),
+  }
+}
+function port(b: Building, direction: number, distance: number): Point {
+  const [dx, dz] = directions[direction]
+  return { x: 4 * b.x + 2 + dx * distance, z: 4 * b.z + 2 + dz * distance }
+}
+function samples(path: (t: number) => Point) {
+  return Array.from({ length: 5 }, (_, i) => path(i / 4))
+}
+function junction(b: Building) {
+  return b.kind === 'splitter' || b.kind === 'merger'
 }
 export class AnimatedFactory {
   private goods = new Map<Item, Pool>()
   private live: Pool
   private off: Pool
   private arm: Pool
-  private paths: { item: Item; from: number[]; to: number[]; bend: Building | null }[] = []
+  private paths: Path[] = []
+  private owner: Factory | null = null
   private updated = -1
   private revision = -1
   visible = 0
@@ -105,42 +113,63 @@ export class AnimatedFactory {
     arm.material = material(s, 'Antriebslack', '#e5b34d')
     this.arm = new Pool(arm)
   }
+  private updatePaths(w: Factory, interval: number) {
+    this.paths = []
+    this.owner = w
+    this.updated = interval
+    this.revision = w.revision
+    const receiving = new Set<number>(),
+      sending = new Set<number>()
+    for (const { from, to, direction, item } of w.handoffs) {
+      if (!w.buildings.has(from.id) || !w.buildings.has(to.id)) continue
+      receiving.add(to.id)
+      sending.add(from.id)
+      const entrance = (direction + 2) % 4
+      const exit = samples((t) =>
+        from.slots.length === 2
+          ? track(from, 0.75 + t * 0.25)
+          : port(from, direction, junction(from) ? 2 * t : 1.55 + 0.45 * t),
+      )
+      const entry = samples((t) =>
+        to.slots.length === 2
+          ? track(to, t * 0.25)
+          : port(to, entrance, 2 - (junction(to) ? 2 : 0.78) * t),
+      )
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)] })
+    }
+    for (const b of w.sorted()) {
+      b.slots.forEach((item, slot) => {
+        if (!item || (slot === 0 && receiving.has(b.id))) return
+        const points =
+          slot === 1 && w.advanced.has(b.id)
+            ? samples((t) => track(b, 0.25 + 0.5 * t))
+            : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
+        this.paths.push({ item, points })
+      })
+      if (b.slots.length || sending.has(b.id)) continue
+      const waiting = b.queue
+        ? b.queue.length === 1 && receiving.has(b.id) ? undefined : b.queue[0]
+        : items.find((k) => b.output[k])
+      if (waiting) this.paths.push({ item: waiting, points: [port(b, outputs(b)[0], 1.55)] })
+    }
+  }
   draw(w: Factory, cam: FreeCamera, fraction: number) {
     const interval = Math.floor(w.tick / 5)
-    if (this.updated !== interval || this.revision !== w.revision) {
-      this.paths = []
-      this.updated = interval
-      this.revision = w.revision
-      for (const b of w.sorted())
-        b.slots.forEach((item, slot) => {
-          if (!item) return
-          const src = w.motions.get(b.id + '/' + slot),
-            to = point(b, slot)
-          this.paths.push({
-            item,
-            to,
-            from: src ? point(src.building, src.slot) : to,
-            bend: b.kind === 'curve' && src?.building === b ? b : null,
-          })
-        })
-    }
+    if (this.owner !== w || this.updated !== interval || this.revision !== w.revision)
+      this.updatePaths(w, interval)
     const t = Math.min(1, ((w.tick % 5) + fraction) / 5)
     this.visible = 0
     const forward = cam.getForwardRay().direction,
       p = cam.position
-    for (const path of this.paths) {
-      let x = path.from[0] + (path.to[0] - path.from[0]) * t,
-        z = path.from[1] + (path.to[1] - path.from[1]) * t
-      if (path.bend) {
-        const b = path.bend,
-          u = 0.25 + 0.5 * t,
-          lx = (b.left ? -1 : 1) * 2 * u * u,
-          lz = -2 * (1 - u) ** 2,
-          a = (b.rotation * Math.PI) / 2
-        x = b.x * 4 + 2 + lx * Math.cos(a) + lz * Math.sin(a)
-        z = b.z * 4 + 2 + lz * Math.cos(a) - lx * Math.sin(a)
-      }
-      const y = 0.91,
+    for (const { item, points } of this.paths) {
+      const progress = t * (points.length - 1),
+        index = Math.floor(progress),
+        a = points[index],
+        b = points[index + 1] ?? a,
+        blend = progress - index,
+        x = a.x + (b.x - a.x) * blend,
+        z = a.z + (b.z - a.z) * blend,
+        y = item.endsWith('ore') ? 1.02 : 0.86,
         dx = x - p.x,
         dy = y - p.y,
         dz = z - p.z,
@@ -155,7 +184,7 @@ export class AnimatedFactory {
       )
         continue
       this.visible++
-      this.goods.get(path.item)!.put(x, y, z)
+      this.goods.get(item)!.put(x, y, z)
     }
     for (const b of w.sorted())
       if (catalog[b.kind].mw || b.kind === 'generator') {

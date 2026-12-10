@@ -69,15 +69,41 @@ it('T06/T07 volle oder inkompatible Ziele lassen Material liegen', () => {
   s.input = { iron_rod: 300 }
   run(w, 20)
   expect(b.slots).toEqual(['iron_ore', 'copper_wire'])
+  expect(w.handoffs).toEqual([])
   s.input = {}
   s.rotation = 2
   run(w, 5)
   expect(total(s.input)).toBe(0)
+  expect(w.handoffs).toEqual([])
   s.kind = 'smelter'
   s.rotation = 0
   s.recipe = 'smelt_iron'
   run(w, 5)
   expect(total(s.input)).toBe(0)
+  expect(w.handoffs).toEqual([])
+})
+it('meldet Übergaben an Maschinen und Lager genau einmal pro Intervall', () => {
+  const w = new Factory()
+  const curve = machine(w, 'curve', 21, 22)
+  const smelter = machine(w, 'smelter', 22, 22, 1, 'smelt_iron')
+  const constructor = machine(w, 'constructor', 23, 22, 1, 'make_plate')
+  const storage = machine(w, 'storage', 24, 22, 1)
+  curve.slots[1] = 'iron_ore'
+  smelter.output = { iron_ingot: 1 }
+  constructor.output = { iron_plate: 1 }
+  run(w, 5)
+  expect(w.handoffs).toEqual([
+    { from: curve, to: smelter, direction: 1, item: 'iron_ore' },
+    { from: smelter, to: constructor, direction: 1, item: 'iron_ingot' },
+    { from: constructor, to: storage, direction: 1, item: 'iron_plate' },
+  ])
+  expect(smelter.input).toEqual({ iron_ore: 1 })
+  expect(constructor.input).toEqual({ iron_ingot: 1 })
+  expect(storage.input).toEqual({ iron_plate: 1 })
+  expect(w.stored.iron_plate).toBe(1)
+  run(w, 5)
+  expect(w.handoffs).toEqual([])
+  expect(w.stored.iron_plate).toBe(1)
 })
 it('T08 bewahrt Auftrag bei Überlast und setzt ihn nach Abriss fort', () => {
   const w = lines()
@@ -110,11 +136,13 @@ it('T09 verteilt reihum und überspringt belegte Ausgänge', () => {
   b.slots[0] = 'iron_rod'
   run(w, 5)
   expect(dest[1].input.iron_rod).toBe(3)
+  expect(w.handoffs).toEqual([{ from: b, to: dest[1], direction: 3, item: 'iron_rod' }])
   dest[1].input = { iron_plate: 300 }
   b.slots[0] = 'iron_rod'
   run(w, 5)
   expect(b.slots[0]).toBe('iron_rod')
   expect(b.cursor).toBe(2)
+  expect(w.handoffs).toEqual([])
 })
 it('T10 gleiche Entwicklung unabhängig von Map-Reihenfolge', () => {
   const a = lines(),
@@ -136,6 +164,27 @@ it('T03/T16 erstattet gebundenen Input und sperrt Rezeptwechsel', () => {
   b.output = { iron_plate: 2 }
   expect(w.demolish(b.id, 2)).toBe('ok')
   expect(w.inventory).toEqual({ iron_plate: 8, iron_rod: 4, iron_ingot: 3 })
+})
+it('T16 leert bestätigte Rezeptwechsel atomar und startet den nächsten Auftrag', () => {
+  const w = new Factory()
+  machine(w, 'generator', 30, 30)
+  const constructor = machine(w, 'constructor', 31, 30, 0, 'make_plate')
+  constructor.input = { iron_ingot: 3 }
+  constructor.output = { iron_plate: 2 }
+  run(w, 1)
+  w.inventory = { copper_wire: 496 }
+  const before = structuredClone(constructor)
+  expect(w.recipeChangeQuote(constructor, 'make_rod')).toMatchObject({ result: 'space', shortage: 1 })
+  expect(w.setRecipe(constructor, 'make_rod', true)).toBe('space')
+  expect(constructor).toEqual(before)
+  expect(w.inventory).toEqual({ copper_wire: 496 })
+  w.inventory = { copper_wire: 495 }
+  expect(w.setRecipe(constructor, 'make_rod', true)).toBe('ok')
+  expect(w.inventory).toEqual({ copper_wire: 495, iron_plate: 2, iron_ingot: 3 })
+  expect(constructor).toMatchObject({ recipe: 'make_rod', input: {}, output: {}, job: null })
+  constructor.input = { iron_ingot: 1 }
+  run(w, 21)
+  expect(constructor.output).toEqual({ iron_rod: 1 })
 })
 it('T17 Materialbilanz bleibt bei Stau und Entnahme erhalten', () => {
   const w = lines(),

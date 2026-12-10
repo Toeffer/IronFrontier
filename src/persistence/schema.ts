@@ -1,10 +1,12 @@
 import { SessionWorld } from '../simulation/objectives'
+import { followUps, shippingQuantity } from '../data/follow-up'
 import { buildable, SEED, ore, type Pose } from '../core/terrain'
 import {
   kinds,
   recipes,
   items,
   goal,
+  limits,
   products,
   total,
   type Bag,
@@ -12,11 +14,11 @@ import {
   type Recipe,
   type Item,
 } from '../data/catalog'
-import type { Building } from '../simulation/world'
+import { mergerInputs, slotCount, type Building } from '../simulation/world'
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     terrainVersion: 1,
     seed: SEED,
     tick: w.tick,
@@ -24,7 +26,10 @@ export function encode(w: SessionWorld, pose: Pose) {
     buildings: w.sorted(),
     inventory: w.inventory,
     delivered: w.delivered,
+    completedFollowUps: w.completedFollowUps,
+    followUp: w.followUp,
     tutorial: w.flags,
+    guide: w.guide,
     produced: w.produced,
     stored: w.stored,
     player: pose,
@@ -59,10 +64,10 @@ function bag(v: unknown, cap: number, field: string): Bag {
 function sameBag(a: Bag, b: Bag) {
   return items.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
 }
-function building(v: unknown): Building {
+function building(v: unknown, world: SessionWorld): Building {
   const o = record(v, 'Gebäude'),
     kind = o.kind as Kind
-  check(kinds.includes(kind), 'Gebäudetyp')
+  check(kinds.includes(kind) && world.canBuild(kind), 'Gebäudetyp oder Freischaltung')
   const x = integer(o.x, 'Raster', 63),
     z = integer(o.z, 'Raster', 63)
   check(buildable(x, z) && Boolean(ore(x, z)) === (kind === 'miner'), 'Baugrund')
@@ -96,14 +101,14 @@ function building(v: unknown): Building {
     check(sameBag(consumed, r.input) && total(output) + total(r.output) <= 20, 'Reservierung')
     job = { remaining: integer(j.remaining, 'Restzeit', r.ticks, 1), consumed }
   }
-  const count = kind === 'belt' || kind === 'curve' ? 2 : kind === 'splitter' ? 1 : 0
+  const count = slotCount(kind)
   check(
     Array.isArray(o.slots) &&
       o.slots.length === count &&
       o.slots.every((k) => k === null || items.includes(k)),
     'Bandplätze',
   )
-  return {
+  const fields: Building = {
     id: integer(o.id, 'Gebäude-ID', Number.MAX_SAFE_INTEGER - 1, 1),
     kind,
     x,
@@ -115,8 +120,54 @@ function building(v: unknown): Building {
     output,
     job,
     slots: [...o.slots],
-    cursor: integer(o.cursor, 'Splitter', kind === 'splitter' ? 2 : 0),
+    cursor: integer(o.cursor, 'Förderrichtung', kind === 'splitter' || kind === 'merger' ? 2 : 0),
   }
+  if (kind === 'buffer') {
+    check(
+      Array.isArray(o.queue) &&
+        o.queue.length <= limits.transit &&
+        o.queue.every((k) => items.includes(k)),
+      'Durchgangslager',
+    )
+    fields.queue = [...o.queue]
+  } else check(o.queue === undefined, 'Durchgangslager')
+  return fields
+}
+function restoreFollowUp(world: SessionWorld, value: unknown) {
+  if (value === null) return
+  const active = record(value, 'Folgeauftrag')
+  const order = world.nextFollowUp
+  check(order && active.id === order.id && typeof active.qualified === 'boolean', 'Folgeauftrag')
+  const delivered = bag(active.delivered, total(order.goal), 'Folgelieferungen')
+  check(items.every((k) => (delivered[k] ?? 0) <= (order.goal[k] ?? 0)), 'Folgelieferungen')
+  check(!active.qualified || total(delivered) < total(order.goal), 'Auftragsabschluss')
+  const progress: NonNullable<SessionWorld['followUp']> = {
+    id: order.id,
+    delivered,
+    qualified: active.qualified,
+    activity: {},
+  }
+  for (const [k, v] of Object.entries(record(active.activity, 'Ausbauziel'))) {
+    const id = integer(Number(k), 'Gebäude-ID', world.nextId - 1, 1)
+    const b = world.buildings.get(id)
+    const entry = record(v, 'Ausbauziel')
+    check(String(id) === k && b && !progress.qualified, 'Ausbauziel')
+    if (order.id === 'collecting-line') {
+      check(b.kind === 'merger', 'Ausbauziel')
+      const received = integer(entry.received, 'Eingangsseiten', 15)
+      const sent = integer(entry.sent, 'Ausgang', 1)
+      const ports = mergerInputs(b.rotation).reduce((mask, side) => mask | (1 << side), 0)
+      check((received & ports) === received && (!sent || !(received & (received - 1))), 'Ausbauziel')
+      progress.activity[id] = { received, sent }
+    } else {
+      check(order.id === 'shipping-buffer' && b.kind === 'buffer', 'Ausbauziel')
+      const received = integer(entry.received, 'Übernommene Waren', shippingQuantity)
+      const sent = integer(entry.sent, 'Weitergegebene Waren', shippingQuantity)
+      check(received + sent < shippingQuantity * 2, 'Ausbauziel')
+      progress.activity[id] = { received, sent }
+    }
+  }
+  world.followUp = progress
 }
 export function decode(text: string) {
   check(
@@ -126,7 +177,7 @@ export function decode(text: string) {
     'Dateigröße',
   )
   const o = record(JSON.parse(text), 'Format')
-  check(o.schemaVersion === 1, 'Schemaversion ' + String(o.schemaVersion))
+  check(o.schemaVersion === 1 || o.schemaVersion === 2, 'Schemaversion ' + String(o.schemaVersion))
   check(o.seed === SEED && o.terrainVersion === 1, 'Geländeversion')
   const w = new SessionWorld()
   w.tick = integer(o.tick, 'Zeit')
@@ -146,14 +197,44 @@ export function decode(text: string) {
     check(typeof value === 'boolean', 'Schichtbuch')
     w.flags[k] = value
   }
+  if (o.schemaVersion === 2) {
+    const completed = o.completedFollowUps
+    check(
+      Array.isArray(completed) &&
+        completed.length <= followUps.length &&
+        (!completed.length || w.won) &&
+        completed.every((id, i) => id === followUps[i].id),
+      'Auftragsabschlüsse',
+    )
+    w.completedFollowUps = [...completed]
+  }
   check(Array.isArray(o.buildings) && o.buildings.length <= 4096, 'Gebäudeliste')
   for (const entry of o.buildings) {
-    const b = building(entry)
+    const b = building(entry, w)
     check(
       !w.buildings.has(b.id) && !w.at(b.x, b.z) && w.nextId > b.id,
       'Doppelte ID, Zelle oder ID-Folge',
     )
     w.index(b)
+  }
+  if (o.schemaVersion === 2) restoreFollowUp(w, o.followUp)
+  if (o.guide === undefined) {
+    w.guide.enabled = false
+  } else {
+    const guide = record(o.guide, 'Einführung')
+    check(typeof guide.enabled === 'boolean' && typeof guide.zoomed === 'boolean', 'Einführung')
+    const { practice } = guide
+    check(practice === 'build' || practice === 'exit' || practice === 'done', 'Abrissübung')
+    const practiceBand =
+      guide.practiceBand === null
+        ? null
+        : integer(guide.practiceBand, 'Übungsband', w.nextId - 1, 1)
+    check(
+      practiceBand === null ||
+        (practice === 'build' && w.buildings.get(practiceBand)?.kind === 'belt'),
+      'Übungsband',
+    )
+    w.guide = { enabled: guide.enabled, zoomed: guide.zoomed, practice, practiceBand }
   }
   const p = record(o.player, 'Spieler'),
     pose = {

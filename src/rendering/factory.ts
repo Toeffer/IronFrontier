@@ -1,26 +1,32 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder'
+import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
-import { Mesh, CreateBox, CreateCylinder, Vector3, material } from './landscape'
+import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
 import { catalog, kinds } from '../data/catalog'
-import { outputs, type Placement, type World } from '../simulation/world'
+import { acceptsSide, mergerInputs, outputs, type Building, type Placement, type World } from '../simulation/world'
+import { Connections } from './connections'
 export class FactoryView {
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, AbstractMesh>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building }>()
+  private connections: Connections
   private revision = -1
   private owner: World | null = null
   private ghost: Mesh | null = null
   private ghostKey = ''
   private ring
+  private removalOutline
+  private removalColor = Color3.FromHexString('#ffbd69')
+  private blockedColor = Color3.FromHexString('#ff7366')
   private green
   private red
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
   ) {
+    this.connections = new Connections(scene)
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
       light = material(scene, 'Kantenschutz', '#d9ceaa'),
@@ -69,7 +75,7 @@ export class FactoryView {
           parts.push(b)
           return b
         }
-        const conveyor = kind === 'belt' || kind === 'curve' || kind === 'splitter'
+        const conveyor = kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger'
         if (conveyor) {
           const sign = left ? -1 : 1
           if (kind === 'curve') {
@@ -81,12 +87,22 @@ export class FactoryView {
             }
           } else {
             box(1.55, 0.38, 4, 0, 0.42, 0, rubber)
-            for (const x of [-0.84, 0.84]) box(0.13, 0.22, 4, x, 0.61, 0, ochre)
+            for (const x of [-0.84, 0.84]) {
+              if (kind === 'merger')
+                for (const z of [-1.4, 1.4]) box(0.13, 0.22, 1.2, x, 0.61, z, ochre)
+              else box(0.13, 0.22, 4, x, 0.61, 0, ochre)
+            }
           }
           for (const z of [-1.4, -0.78]) box(1.35, 0.025, 0.1, 0, 0.625, z, steel)
           if (kind === 'splitter') {
             box(4, 0.35, 1.45, 0, 0.43, 0, rubber)
-            box(1.7, 0.45, 1.65, 0, 0.76, 0, teal)
+            box(1.7, 0.2, 1.65, 0, 0.53, 0, teal)
+          }
+          if (kind === 'merger') {
+            box(4, 0.35, 1.45, 0, 0.43, 0, rubber)
+            box(1.48, 0.07, 1.48, 0, 0.63, 0, teal)
+            for (const z of [-0.78, 0.78])
+              for (const x of [-1.38, 1.38]) box(1.18, 0.19, 0.13, x, 0.64, z, ochre)
           }
         } else {
           box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
@@ -119,6 +135,16 @@ export class FactoryView {
             for (const z of [-1.12, -0.38, 0.38, 1.12]) box(3.04, 2.39, 0.14, 0, 1.52, z, ochre)
             box(3.15, 0.22, 3.18, 0, 2.76, 0, steel)
           }
+          if (kind === 'buffer') {
+            box(1.44, 0.27, 3.18, 0, 0.49, 0, rubber)
+            for (const x of [-1.19, 1.19]) {
+              box(0.54, 2.26, 2.94, x, 1.52, 0, teal)
+              for (const z of [-1.32, 1.32]) box(0.63, 2.32, 0.17, x, 1.51, z, ochre)
+            }
+            box(3.13, 0.25, 3.14, 0, 2.77, 0, teal)
+            for (const z of [-1.35, 1.35]) box(3.17, 0.24, 0.13, 0, 2.64, z, ochre)
+            box(1.43, 0.17, 0.11, 0, 2.6, 1.43, light)
+          }
           if (kind === 'generator') {
             for (const x of [-0.77, 0.77]) {
               cyl(1.26, 2.25, x, 1.62, 0, teal)
@@ -127,9 +153,13 @@ export class FactoryView {
             }
             box(0.9, 0.65, 0.82, 0, 0.85, 1.13, ochre)
           }
-          if (kind !== 'generator') {
-            box(1.5, 0.65, 0.48, 0, 0.64, -1.55, rubber)
-            if (kind !== 'storage') box(1.5, 0.65, 0.48, 0, 0.64, 1.55, rubber)
+          const port = { kind, left, rotation: 0, x: 0, z: 0 }
+          for (const d of [0, 2]) {
+            if (!outputs(port).includes(d) && !acceptsSide(port, d)) continue
+            const sign = d === 0 ? 1 : -1
+            box(1.46, 0.31, 0.69, 0, 0.49, sign * 1.62, rubber)
+            for (const x of [-0.74, 0.74])
+              box(0.11, 0.19, 0.68, x, 0.66, sign * 1.61, ochre)
           }
           for (const side of [-1, 1]) {
             const x = side * 1.48
@@ -141,17 +171,21 @@ export class FactoryView {
             }
           }
         }
-        for (const d of outputs({ kind, left, rotation: 0, x: 0, z: 0 })) {
-          const angle = (d * Math.PI) / 2,
-            sz = Math.cos(angle),
-            sx = Math.sin(angle)
+        const outgoing = outputs({ kind, left, rotation: 0, x: 0, z: 0 })
+        const incoming = kind === 'merger' ? mergerInputs(0) : []
+        for (const d of [...outgoing, ...incoming]) {
+          const portAngle = (d * Math.PI) / 2,
+            input = incoming.includes(d),
+            angle = portAngle + (input ? Math.PI : 0),
+            sz = Math.cos(portAngle),
+            sx = Math.sin(portAngle)
           for (const side of [-1, 1])
             box(
               0.105,
               0.055,
               0.58,
               sx * 1.53 + side * sz * 0.16,
-              conveyor ? 0.69 : 1.02,
+              conveyor || kind === 'buffer' ? 0.69 : 1.02,
               sz * 1.53 - side * sx * 0.16,
               light,
               angle - side * 0.64,
@@ -178,6 +212,24 @@ export class FactoryView {
     this.ring = CreateLines('64 m', { points }, scene)
     this.ring.isPickable = false
     this.ring.setEnabled(false)
+    const ringAt = (y: number) => [
+      new Vector3(-0.5, y, -0.5),
+      new Vector3(0.5, y, -0.5),
+      new Vector3(0.5, y, 0.5),
+      new Vector3(-0.5, y, 0.5),
+      new Vector3(-0.5, y, -0.5),
+    ]
+    const bottom = ringAt(-0.5)
+    const top = ringAt(0.5)
+    this.removalOutline = CreateLineSystem(
+      'Abrissziel',
+      {
+        lines: [bottom, top, ...bottom.slice(0, 4).map((point, i) => [point, top[i]])],
+      },
+      scene,
+    )
+    this.removalOutline.isPickable = false
+    this.removalOutline.setEnabled(false)
   }
   private model(p: Placement) {
     return this.templates.get(p.kind + (p.kind === 'curve' && p.left ? 'L' : ''))!
@@ -188,21 +240,24 @@ export class FactoryView {
   }
   sync(w: World) {
     if (this.owner !== w) {
-      for (const m of this.units.values()) {
+      for (const { mesh: m } of this.units.values()) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
       }
       this.units.clear()
+      this.connections.clear()
       this.revision = -1
       this.owner = w
     }
     if (w.revision === this.revision) return
     this.revision = w.revision
-    for (const [id, m] of this.units)
+    const changed: Building[] = []
+    for (const [id, { mesh: m, building }] of this.units)
       if (!w.buildings.has(id)) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
         this.units.delete(id)
+        changed.push(building)
       }
     for (const b of w.sorted())
       if (!this.units.has(b.id)) {
@@ -212,8 +267,10 @@ export class FactoryView {
         this.position(m, b)
         m.receiveShadows = true
         this.land.shadow.addShadowCaster(m)
-        this.units.set(b.id, m)
+        this.units.set(b.id, { mesh: m, building: b })
+        changed.push(b)
       }
+    this.connections.sync(w, changed)
   }
   preview(p: Placement | null, ok = false) {
     const key = p ? p.kind + (p.left ? 'L' : '') : ''
@@ -233,5 +290,20 @@ export class FactoryView {
     }
     this.ring.setEnabled(p?.kind === 'generator')
     if (p) this.ring.position.set(p.x * 4 + 2, 0, p.z * 4 + 2)
+    return this.connections.preview(this.owner, p, ok)
+  }
+  markRemoval(id?: number, blocked = false) {
+    const target = id === undefined ? undefined : this.units.get(id)?.mesh
+    this.removalOutline.setEnabled(Boolean(target))
+    if (!target) return
+    target.computeWorldMatrix()
+    const bounds = target.getBoundingInfo().boundingBox
+    this.removalOutline.position.copyFrom(bounds.centerWorld)
+    this.removalOutline.scaling.set(
+      bounds.maximumWorld.x - bounds.minimumWorld.x + 0.08,
+      bounds.maximumWorld.y - bounds.minimumWorld.y + 0.08,
+      bounds.maximumWorld.z - bounds.minimumWorld.z + 0.08,
+    )
+    this.removalOutline.color = blocked ? this.blockedColor : this.removalColor
   }
 }

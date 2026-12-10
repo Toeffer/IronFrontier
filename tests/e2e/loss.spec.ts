@@ -7,6 +7,7 @@ test('Kontextverlust pausiert das Spiel und lässt Export und Speichern zu', asy
     gl.getExtension('WEBGL_lose_context')!.loseContext()
   })
   await expect(page.locator('.feedback')).toContainText('Grafikkontext verloren')
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement === null)).toBe(true)
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.locator('.feedback')).toContainText('gespeichert')
   const download = page.waitForEvent('download')
