@@ -30,7 +30,7 @@ Der Planordner bleibt unter `IRON_FRONTIER_MASTER_HANDOVER/`. Unter `reference/`
 **Entscheidung:**
 - Vorkommen werden versionierte Daten. Das vorhandene Save-Feld `terrainVersion` steigt von 1 auf 2 und entspricht `worldGeneratorVersion` im Plan.
 - Die Ladeprüfung lehnt andere Gebäude nur auf den V0.2-Feldern (Eisen, Kupfer) ab.
-- Ein Bestandsgebäude auf einem neuen Vorkommen bleibt stehen. Das Vorkommen gilt dann als „verdeckt“: Der Scanner zeigt das an, nach dem Abriss ist es nutzbar.
+- Ein Bestandsgebäude auf einem neuen Vorkommen bleibt stehen. Das Vorkommen gilt dann als „verdeckt“: Der Scanner überspringt bebaute Zellen, nach dem Abriss ist es wieder nutzbar.
 - Neue Platzierungen folgen weiter der strengen Regel.
 - Je neuem Rohstoff entstehen mindestens zwei Felder an verschiedenen Orten außerhalb des Startbereichs um Station und Erzfelder.
 
@@ -162,3 +162,46 @@ Bis Paket D die Forschung liefert, gilt:
 
 Die vorhandenen Folgeauftrags-Freischaltungen bleiben unverändert (D-05).
 
+
+## D-19 Forschung und Phasenrahmen kommen in Paket C · festgelegt
+
+**Ist:** Der Plan legt die Forschung in Paket D. Die Abnahme von Paket C verlangt aber eine durchspielbare mechanische Phase. Deren Ziel (30 Beton, 15 Koks) braucht das Betonrezept (`civil_works`) und den Koksofen (`coal_processing`), also Forschung.
+
+**Entscheidung:**
+- Paket C liefert Forschung, Freischaltungen und Phase A.
+- Paket D ergänzt Stahl, Netz und Phase B, Paket E die Elektromechanik und Phase C.
+- Erforschbar sind nur Knoten, deren Inhalte schon existieren. In Paket C sind das `surveying`, `civil_works`, `logistics_1` und `coal_processing`. Die übrigen Knoten zeigt das Forschungsmenü als „in Vorbereitung“.
+
+## D-20 Forschung · festgelegt
+
+- **Forschungsstation:** `research_lab`, 1×1, 10 P + 8 R + 10 W, 4 MW. Sie ist ab der erfüllten MVP-Lieferung baubar, also mit Beginn von Phase A (D-06).
+- **Ablauf:** Es läuft höchstens eine Forschung zugleich, für die ganze Welt. Der Spieler startet sie im Menü einer Forschungsstation.
+- **Kosten:** Sie werden beim Start atomar gebucht, zuerst aus dem Inventar, dann aus den Lagern in ID-Reihenfolge, wie bei der Lieferung (D-08). Fehlt etwas, nennt das Menü die Fehlmengen. Den Forschungspuffer aus dem Plan gibt es nicht.
+- **Fortschritt:** Die Forschung schreitet um 1 je Tick voran, solange mindestens eine Forschungsstation Strom hat; sonst pausiert sie. Die Dauer beträgt Sekunden × 10 Ticks.
+- **Abbruch und Abriss:** Einen Abbruch gibt es in V0.3 nicht. Wird die letzte Station abgerissen, pausiert die Forschung, die Kosten bleiben gebucht.
+- **Ergebnis:** Abgeschlossene Knoten bilden eine dauerhafte, nur wachsende Liste. `base_industry` gilt als erforscht. Inhalte sind frei, sobald irgendeine Quelle sie freischaltet (D-05). `logistics_1` schaltet also den Zusammenführer frei, auch ohne Folgeauftrag.
+- **Daten:** Der Forschungsgraph steht als Daten in `src/data/tech.ts`. Ein Test prüft eindeutige IDs, existierende Voraussetzungen, Kreisfreiheit und existierende Freischaltziele.
+
+## D-21 Phase A · festgelegt
+
+- Nach der MVP-Lieferung ist Phase A „Mechanisierung“ aktiv. Migrierte Spielstände mit erfüllter Lieferung steigen direkt ein.
+- **Ziel:** 30 Beton und 15 Koks, an der Station aus den Lagern geliefert (D-08). Das Ziel hat einen eigenen Zähler, getrennt von Forschung und Folgeaufträgen; die UI zeigt den Restbedarf.
+- **Folgeaufträge:** Sie laufen parallel weiter (D-06).
+- **Nach Phase A:** Die Station meldet, dass Phase B mit dem nächsten Ausbau folgt (Paket D).
+
+## D-22 Lagerausgang und Scanner · festgelegt
+
+**Lagerausgang (D-07):**
+- Jedes Lager hat das Feld `outlet` mit drei Werten:
+  - `null`: geschlossen, Standard und Migrationswert.
+  - `'all'`: gibt die erste vorhandene Ware in Katalogreihenfolge ab.
+  - Eine Ware als Filter: gibt nur diese Ware ab.
+- Der Ausgang liegt vorn, in Drehrichtung. Er gibt höchstens eine Ware je Transferschritt ab, wie jedes Gebäude.
+- Umstellen lässt er sich erst nach `logistics_1`.
+
+**Scanner:**
+- Er wird mit `surveying` verfügbar.
+- Die HUD-Zeile nennt je Rohstoff die Richtung und die Entfernung vom Spieler zur nächsten freien Vorkommenszelle; Norden ist +z. Sind alle Zellen eines Rohstoffs bebaut, steht dort „belegt“. Die Reichweite ist die ganze Karte.
+- Auch ohne Scanner sind alle Vorkommen im Gelände sichtbar und von Hand abbaubar.
+
+**Speicherformat:** Schema 4 ergänzt den Forschungsstand, die laufende Forschung, den Phasenfortschritt und `outlet` (D-12).

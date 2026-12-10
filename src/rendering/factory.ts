@@ -32,7 +32,8 @@ export class FactoryView {
       light = material(scene, 'Kantenschutz', '#d9ceaa'),
       hot = material(scene, 'Ofen', '#ff8441', true),
       rubber = material(scene, 'Gurt', '#273239'),
-      teal = material(scene, 'Gehäuse', '#437476')
+      teal = material(scene, 'Gehäuse', '#437476'),
+      brick = material(scene, 'Ziegel', '#9c3d2b')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
@@ -152,6 +153,18 @@ export class FactoryView {
               cyl(1.37, 0.35, x, 2.87, 0, ochre)
             }
             box(0.9, 0.65, 0.82, 0, 0.85, 1.13, ochre)
+          }
+          if (kind === 'coke_oven') {
+            box(2.9, 1.9, 2.9, 0, 1.1, 0, brick)
+            box(3.1, 0.22, 3.1, 0, 2.1, 0, steel)
+            box(1.6, 0.9, 0.12, 0, 0.9, 1.46, hot)
+            cyl(0.5, 2.4, 1, 3.3, -0.9, brick, 0.42)
+          }
+          if (kind === 'research_lab') {
+            box(2.7, 1.5, 2.7, 0, 0.9, 0, teal)
+            box(2.85, 0.2, 2.85, 0, 1.7, 0, steel)
+            cyl(0.1, 2, 0, 2.8, 0, light)
+            cyl(1.2, 0.18, 0, 3.8, 0, ochre, 0.4)
           }
           const port = { kind, left, rotation: 0, x: 0, z: 0 }
           for (const d of [0, 2]) {

@@ -17,6 +17,8 @@ import { buildable, ore } from '../core/terrain'
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag }
+// D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
+export type Outlet = Item | 'all' | null
 export type Building = Placement & {
   id: number
   recipe: Recipe | null
@@ -26,6 +28,7 @@ export type Building = Placement & {
   slots: (Item | null)[]
   cursor: number
   queue?: Item[]
+  outlet?: Outlet
 }
 export const directions = [
   [0, 1],
@@ -76,15 +79,19 @@ export function accepts(b: Placement, x: number, z: number, side: number) {
     return cell.x === x && cell.z === z
   })
 }
-export function outputs(b: Placement) {
+export function outputs(b: Placement & { outlet?: Outlet }) {
   const local =
-    b.kind === 'storage' || b.kind === 'generator' || catalog[b.kind].size === 2
-      ? []
-      : b.kind === 'splitter'
-        ? [0, 3, 1]
-        : b.kind === 'curve'
-          ? [b.left ? 3 : 1]
-          : [0]
+    b.kind === 'storage'
+      ? b.outlet
+        ? [0]
+        : []
+      : b.kind === 'generator' || catalog[b.kind].size === 2
+        ? []
+        : b.kind === 'splitter'
+          ? [0, 3, 1]
+          : b.kind === 'curve'
+            ? [b.left ? 3 : 1]
+            : [0]
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
@@ -110,6 +117,11 @@ export const errors = {
   recipe: 'Rezept unzulässig',
   busy: 'Rezeptwechsel mit Warenrückgabe bestätigen',
   input: 'Zutaten fehlen',
+  prerequisite: 'Voraussetzungen fehlen',
+  researched: 'Bereits erforscht',
+  researching: 'Es läuft bereits eine Forschung',
+  lab: 'Forschungsstation fehlt',
+  materials: 'Material fehlt in Inventar und Lagern',
 }
 export type Result = keyof typeof errors
 export class World {
@@ -170,6 +182,7 @@ export class World {
       slots: Array<null>(slotCount(p.kind)).fill(null),
       cursor: 0,
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
+      ...(p.kind === 'storage' ? { outlet: null } : {}),
     })
     return 'ok'
   }

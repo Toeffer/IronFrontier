@@ -13,10 +13,16 @@ export function random(seed: number) {
   }
 }
 // Deposits are data (D-03). A deposit with since > version does not exist yet.
-export const TERRAIN_VERSION = 1
+export const TERRAIN_VERSION = 2
 export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
   { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
   { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
+  { item: 'coal', since: 2, cells: [[20, 42], [21, 42]] },
+  { item: 'limestone', since: 2, cells: [[40, 20], [41, 20]] },
+  { item: 'coal', since: 2, cells: [[51, 12], [52, 12], [51, 13], [52, 13]] },
+  { item: 'limestone', since: 2, cells: [[10, 47], [11, 47], [10, 48], [11, 48]] },
+  { item: 'iron_ore', since: 2, cells: [[12, 13], [13, 13], [12, 14], [13, 14]] },
+  { item: 'copper_ore', since: 2, cells: [[49, 47], [50, 47], [49, 48], [50, 48]] },
 ]
 const depositMaps = new Map<number, Map<string, Item>>()
 export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | null {

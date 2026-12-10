@@ -17,10 +17,12 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore } from '../core/terrain'
-import { errors, type Aim, type Placement, type Building } from '../simulation/world'
+import { errors, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
 import { SessionWorld, tutorial } from '../simulation/objectives'
 import { followUpAt, followUps } from '../data/follow-up'
 import { goal, products, type Product } from '../data/catalog'
+import { implemented, techs, unlocks } from '../data/tech'
+import { scan } from '../simulation/scanner'
 import {
   catalog,
   kinds,
@@ -32,8 +34,10 @@ import {
   affords,
   limits,
   type Bag,
+  type Item,
   type Kind,
   type Recipe,
+  type Tech,
 } from '../data/catalog'
 function button(action: string, label: string, disabled = false) {
   return (
@@ -206,7 +210,7 @@ export async function game() {
     input.click()
   }
   function deliveryRows(target: Bag, delivered: Bag, action: string) {
-    return products.filter((k) => target[k]).map((k) => {
+    return items.filter((k) => target[k]).map((k) => {
       const count = delivered[k] ?? 0
       const n = Math.min(world.available(k), target[k]! - count)
       return (
@@ -233,6 +237,28 @@ export async function game() {
           button('accept-follow-up', 'Folgeauftrag annehmen'))
     )
   }
+  function phasePanel() {
+    const phase = world.phase
+    if (!phase) return '<h2>Phase A abgeschlossen · Phase B folgt mit dem nächsten Ausbau</h2>'
+    return (
+      '<h2>' + phase.title + '</h2>' +
+      deliveryRows(phase.goal, world.phaseDelivered, 'deliver-phase')
+    )
+  }
+  function outletRows(b: Building) {
+    if (!world.researched.includes('logistics_1'))
+      return '<p>Lagerausgang: Forschung Logistik I</p>'
+    const filters = items.filter((k) => b.input[k] || k === b.outlet)
+    return (
+      '<div class="outlet">' +
+      button('outlet/closed', (b.outlet ? '' : '✓ ') + 'Ausgang geschlossen') +
+      button('outlet/all', (b.outlet === 'all' ? '✓ ' : '') + 'Alle Waren') +
+      filters
+        .map((k) => button('outlet/' + k, (b.outlet === k ? '✓ ' : '') + 'Nur ' + names[k]))
+        .join('') +
+      '</div>'
+    )
+  }
   function station() {
     const list = world.checklist()
     const history = world.completedFollowUps.length
@@ -245,7 +271,7 @@ export async function game() {
       'station',
       'Versorgungsstation',
       (world.won
-        ? followUpPanel()
+        ? phasePanel() + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         '<h2>Schichtbuch</h2><ol>' +
         tutorial.map((t, i) => '<li>' + (list[i] ? '✓ ' : '') + t + '</li>').join('') +
@@ -255,11 +281,11 @@ export async function game() {
     )
   }
   hud.innerHTML =
-    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots">' +
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots">' +
     kinds
       .map(
         (k, i) =>
-          '<span data-kind="' + k + '"><b>' + ((i + 1) % 10) + '</b>' + catalog[k].label + '</span>',
+          '<span data-kind="' + k + '">' + (i < 10 ? '<b>' + ((i + 1) % 10) + '</b>' : '') + catalog[k].label + '</span>',
       )
       .join('') +
     '</div></footer>'
@@ -378,29 +404,33 @@ export async function game() {
     )
     if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
   }
+  function lockText(k: Kind) {
+    if (k === 'research_lab') return 'Nach erfüllter Lieferung'
+    if (k === 'merger') return 'Folgeauftrag oder Logistik I'
+    const tech = catalog[k].unlock
+    return tech ? 'Forschung: ' + techs[tech].label : 'Freischaltung per Folgeauftrag'
+  }
   function buildMenu() {
     menu(
       'build',
       'Baukatalog',
       '<div class="catalog">' +
         kinds
-          .map((k, i) =>
-            catalog[k].unlock && !world.canBuild(k)
-              ? ''
-              : button(
-                  'select/' + k,
-                  '<strong>' +
-                    ((i + 1) % 10) +
-                    '　' +
-                    catalog[k].label +
-                    '</strong><small>' +
-                    (world.canBuild(k)
-                      ? describe(catalog[k].cost)
-                      : 'Freischaltung per Folgeauftrag') +
-                    '</small>',
-                  !world.canBuild(k),
-                ),
-          )
+          .map((k, i) => {
+            const tech = catalog[k].unlock
+            // Techs that are not implemented yet stay hidden (D-19).
+            if (tech && !world.canBuild(k) && !implemented.includes(tech)) return ''
+            return button(
+              'select/' + k,
+              '<strong>' +
+                (i < 10 ? ((i + 1) % 10) + '　' : '') +
+                catalog[k].label +
+                '</strong><small>' +
+                (world.canBuild(k) ? describe(catalog[k].cost) : lockText(k)) +
+                '</small>',
+              !world.canBuild(k),
+            )
+          })
           .join('') +
         '</div>' +
         button('remove', 'Gebäude entfernen · F') +
@@ -472,8 +502,54 @@ export async function game() {
     target.classList.add('guide-recipe')
     target.focus()
   }
+  function researchMenu(b: Building) {
+    inspected = b.id
+    const active = world.research,
+      labPowered = world.sorted().some((x) => x.kind === 'research_lab' && world.powered(x))
+    const done = active ? techs[active.tech].ticks - active.remaining : 0
+    menu(
+      'research',
+      'Forschung',
+      '<p>' + (world.powered(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
+        (active
+          ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
+            ' Ticks · ' + Math.floor((done * 100) / techs[active.tech].ticks) + ' %</p>' +
+            (labPowered ? '' : '<p>pausiert – keine Forschungsstation mit Strom</p>')
+          : '') +
+        Object.entries(techs)
+          .map(([id, t]) => {
+            const tech = id as Tech,
+              missing = t.requires.filter((p) => !world.researched.includes(p)).map((p) => techs[p].label),
+              shortage = world.researchShortage(tech),
+              reason = missing.length
+                ? 'Voraussetzung fehlt · ' + missing.join(', ')
+                : world.research
+                  ? 'Es läuft bereits eine Forschung'
+                  : total(shortage)
+                    ? 'Fehlt · ' + describe(shortage)
+                    : ''
+            const state = world.researched.includes(tech)
+              ? '<small>✓ erforscht</small>'
+              : !implemented.includes(tech)
+                ? '<small>in Vorbereitung</small>'
+                : button('research/' + tech, 'Erforschen', Boolean(reason)) +
+                  (reason ? '<small>' + reason + '</small>' : '')
+            return (
+              '<div class="tech"><strong>' + t.label + '</strong><small>Schaltet frei · ' +
+              (unlocks(tech).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
+              ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
+            )
+          })
+          .join('') +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function inspect(b: Building) {
     inspected = b.id
+    if (b.kind === 'research_lab') {
+      researchMenu(b)
+      return
+    }
     if (b.queue) {
       menu(
         'machine',
@@ -523,6 +599,7 @@ export async function game() {
         (recipesFor.length && (b.job || total(b.input) || total(b.output))
           ? '<p class="machine-note">Beim Rezeptwechsel kommen Pufferwaren und Zutaten des laufenden Auftrags ins Inventar.</p>'
           : '') +
+        (b.kind === 'storage' ? outletRows(b) : '') +
         button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output)) +
         button('play', 'Zurück ins Spiel'),
     )
@@ -618,12 +695,24 @@ export async function game() {
   }
   function missionText() {
     const order = world.nextFollowUp,
-      active = world.followUp
+      active = world.followUp,
+      phase = world.phase
+    // The phase comes first; an active follow-up keeps its title and progress behind it.
+    const parts = phase
+      ? [
+          phase.title,
+          ...items
+            .filter((k) => phase.goal[k])
+            .map((k) => names[k] + ' ' + (world.phaseDelivered[k] ?? 0) + '/' + phase.goal[k]),
+        ]
+      : []
     if (active && order) {
       const progress = products.filter((k) => order.goal[k])
         .map((k) => names[k] + ' ' + (active.delivered[k] ?? 0) + '/' + order.goal[k])
-      return [order.title, ...progress, world.followUpActivity()].join(' · ')
+      return [...parts, order.title, ...progress, world.followUpActivity()].join(' · ')
     }
+    if (phase)
+      return [...parts, order ? 'Folgeauftrag an der Station verfügbar' : 'Folgeaufträge abgeschlossen'].join(' · ')
     if (order) return 'Freies Bauen · Folgeauftrag an der Station verfügbar'
     if (world.won) return 'Folgeaufträge abgeschlossen · Freies Bauen'
     const next = world.checklist().indexOf(false)
@@ -739,6 +828,18 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
+    const scanner = el('scanner')
+    scanner.hidden = !world.researched.includes('surveying')
+    if (!scanner.hidden)
+      setText(
+        scanner,
+        'Scanner · ganze Karte · ' +
+          scan(position.x, position.z, (x, z) => !world.at(x, z))
+            .map((s) =>
+              names[s.item] + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction),
+            )
+            .join(' · '),
+      )
     hud
       .querySelectorAll<HTMLElement>('[data-kind]')
       .forEach((v) => {
@@ -905,6 +1006,24 @@ export async function game() {
       feedback('Folgeauftrag angenommen')
       void save(false)
     }
+    if (verb === 'deliver-phase' && world.phase && items.includes(id as Item)) {
+      const k = id as Item,
+        completed = world.completedPhases.length,
+        n = world.deliverPhase(k, Number((el('qty-' + k) as HTMLInputElement).value))
+      station()
+      if (world.completedPhases.length > completed)
+        feedback('Phase A abgeschlossen · Phase B folgt mit dem nächsten Ausbau')
+      else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+      if (n) void save(false)
+    }
+    if (verb === 'outlet') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.setOutlet(b, id === 'closed' ? null : (id as Outlet))
+        inspect(b)
+        feedback(r === 'ok' ? 'Lagerausgang geändert' : errors[r])
+      }
+    }
     if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {
       const k = id as Product,
         completed = world.completedFollowUps.length,
@@ -932,6 +1051,14 @@ export async function game() {
       else {
         station()
         feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+      }
+    }
+    if (verb === 'research' && Object.hasOwn(techs, id)) {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.startResearch(id as Tech)
+        researchMenu(b)
+        feedback(r === 'ok' ? 'Forschung gestartet · ' + techs[id as Tech].label : errors[r])
       }
     }
     if (verb === 'recipe' || verb === 'withdraw') {

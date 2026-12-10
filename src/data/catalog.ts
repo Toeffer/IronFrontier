@@ -50,13 +50,18 @@ export function describe(b: Bag) {
   )
 }
 export type Tech =
+  | 'surveying'
   | 'civil_works'
+  | 'logistics_1'
   | 'coal_processing'
+  | 'power_grid'
   | 'steelmaking'
   | 'advanced_fabrication'
   | 'assembly'
   | 'industrial_electrics'
+  | 'logistics_2'
   | 'process_recovery'
+  | 'industrial_mastery'
 function recipe(
   label: string,
   machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler',
@@ -142,11 +147,12 @@ export const catalog = {
   coke_oven: building('Koksofen', { iron_plate: 8, iron_rod: 6, concrete: 4 }, 5, 1, 'coal_processing'),
   steelworks: building('Stahlwerk', { iron_plate: 20, iron_rod: 12, concrete: 10 }, 10, 2, 'steelmaking'),
   assembler: building('Montageanlage', { steel_ingot: 12, iron_plate: 8, copper_wire: 10 }, 8, 2, 'assembly'),
+  research_lab: building('Forschungsstation', { iron_plate: 10, iron_rod: 8, copper_wire: 10 }, 4),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
-// 1 = V0.2 content. Bump when recipes, buildings or items change.
-export const CONTENT_VERSION = 2
+// 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C).
+export const CONTENT_VERSION = 3
 export type PortDef = { u: 0 | 1; v: 0 | 1; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

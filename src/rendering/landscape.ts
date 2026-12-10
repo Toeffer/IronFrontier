@@ -17,7 +17,17 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { skyDome } from './sky'
 import { groundDetail, sign } from './surfaces'
-import { random, vertexHeight, ground, props, SEED, station, spawn } from '../core/terrain'
+import {
+  random,
+  vertexHeight,
+  ground,
+  props,
+  SEED,
+  station,
+  spawn,
+  deposits,
+} from '../core/terrain'
+import type { Item } from '../data/catalog'
 export { Vector3, Color3, Mesh, CreateBox, CreateCylinder, CreateIcoSphere }
 export function material(s: Scene, name: string, hex: string, glow = false) {
   const m = new StandardMaterial(name, s)
@@ -215,27 +225,36 @@ export function landscape(s: Scene) {
       const grille = box('Lüftung', 0.08, 0.07, 0.29, sx + side * 1.3, 1.35, sz + offset, steel)
       grille.metadata = { station: true }
     }
-  for (const x of [24, 38]) {
-    const px = x * 4 + 2,
-      pz = 30 * 4 + 0.4
+  const floz: Partial<Record<Item, { abbr: string; label: string; sign: string; patch: string }>> = {
+    iron_ore: { abbr: 'Fe', label: 'EISENFLÖZ', sign: '#9bbab5', patch: '#857e79' },
+    copper_ore: { abbr: 'Cu', label: 'KUPFERFLÖZ', sign: '#e5a56a', patch: '#b77141' },
+    coal: { abbr: 'C', label: 'KOHLEFLÖZ', sign: '#a9a39a', patch: '#34322f' },
+    limestone: { abbr: 'Ca', label: 'KALKSTEIN', sign: '#e8e1cc', patch: '#cfc8b4' },
+  }
+  deposits.forEach((d, i) => {
+    const xs = d.cells.map(([x]) => x),
+      zs = d.cells.map(([, z]) => z)
+    const px = (Math.min(...xs) + Math.max(...xs) + 1) * 2,
+      pz = Math.min(...zs) * 4 + 0.4
     const mast = box('Messpfahl', 0.13, 2.4, 0.13, px, 1.2, pz, amber)
     mast.isPickable = false
+    const f = floz[d.item]!
     sign(
       s,
-      x === 24 ? 'Fe  /  01' : 'Cu  /  02',
-      x === 24 ? 'EISENFLÖZ' : 'KUPFERFLÖZ',
+      f.abbr + '  /  ' + String(i + 1).padStart(2, '0'),
+      f.label,
       1.8,
       0.66,
       px,
       2.27,
       pz,
       Math.PI,
-      x === 24 ? '#9bbab5' : '#e5a56a',
+      f.sign,
     )
-  }
-  for (const x of [24, 38])
-    for (const z of [30, 31]) {
-      const m = material(s, 'Erz' + x + z, x === 24 ? '#857e79' : '#b77141')
+  })
+  for (const d of deposits)
+    for (const [x, z] of d.cells) {
+      const m = material(s, 'Erz' + x + z, floz[d.item]!.patch)
       const patch = box('Flöz', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m)
       patch.metadata = { ore: true }
       for (let i = 0; i < 10; i++) {

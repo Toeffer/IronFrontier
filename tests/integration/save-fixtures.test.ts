@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { decode, encode } from '../../src/persistence/schema'
+import { deposits } from '../../src/core/terrain'
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves')
 const fixtures = {
@@ -87,14 +88,24 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     delete state.schemaVersion
     delete state.contentVersion
     delete state.terrainVersion
+    // V0.3 research, phase and outlet fields are new state; the V0.2 golden predates them.
+    // Assert their migration defaults first, then strip them.
+    expect(state.researched).toEqual([])
+    expect(state.research).toBeNull()
+    expect(state.phases).toEqual({ completed: [], delivered: {} })
+    for (const b of state.buildings) if (b.kind === 'storage') expect(b.outlet).toBeNull()
+    delete state.researched
+    delete state.research
+    delete state.phases
+    for (const b of state.buildings) if (b.kind === 'storage') delete b.outlet
     expect(state).toEqual(golden[name])
   })
 })
 
-it('V0.1-Spielstand wird auf Schema 3 gehoben und behält seinen Zustand', () => {
+it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () => {
   const { world, pose } = decode(load(fixtures.v1))
   const migrated = encode(world, pose)
-  expect(JSON.parse(migrated).schemaVersion).toBe(3)
+  expect(JSON.parse(migrated).schemaVersion).toBe(4)
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
@@ -106,4 +117,44 @@ it.each(Object.entries(fixtures))('Spielstand %s: decode → encode → decode �
   const second = decode(once)
   const twice = encode(second.world, second.pose)
   expect(once).toBe(twice)
+})
+
+it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
+  const text = load(fixtures.v2)
+  const base = decode(text).world
+  const raw = JSON.parse(text) as { nextBuildingId: number; buildings: Record<string, unknown>[] }
+  const template = raw.buildings.find((b) => b.kind === 'storage')!
+  const cells = deposits
+    .filter((d) => d.since === 2)
+    .flatMap((d) => d.cells)
+    .filter(([x, z]) => !base.at(x, z))
+  expect(cells.length).toBeGreaterThan(0)
+  for (const [x, z] of cells)
+    raw.buildings.push({
+      ...template,
+      id: raw.nextBuildingId++,
+      x,
+      z,
+      rotation: 0,
+      left: false,
+      recipe: null,
+      input: {},
+      output: {},
+      job: null,
+      slots: [],
+      cursor: 0,
+    })
+  const { world, pose } = decode(JSON.stringify(raw))
+  for (const [x, z] of cells) {
+    expect(world.at(x, z)?.kind).toBe('storage')
+    expect(world.gather(x, z, 0)).toBe('ore')
+  }
+  const saved = encode(world, pose)
+  expect(JSON.parse(saved).terrainVersion).toBe(2)
+  const again = decode(saved)
+  expect(again.world.buildings.size).toBe(world.buildings.size)
+  for (const [x, z] of cells) expect(again.world.at(x, z)?.kind).toBe('storage')
+  const [x, z] = cells[0]
+  const fresh = { kind: 'storage' as const, x, z, rotation: 0, left: false }
+  expect(base.check(fresh, { x, z, range: 0, px: 0, pz: 0 })).toBe('ore')
 })

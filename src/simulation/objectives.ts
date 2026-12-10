@@ -1,19 +1,33 @@
 import { Factory } from './production'
-import { directions, outputs, type Aim, type Building, type Placement, type Result } from './world'
+import {
+  directions,
+  outputs,
+  type Aim,
+  type Building,
+  type Outlet,
+  type Placement,
+  type Result,
+} from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { ore } from '../core/terrain'
 import {
   add,
   catalog,
   goal,
+  items,
   products,
   recipes,
+  total,
+  type Item,
   type Product,
   type Recipe,
   type Bag,
   type Kind,
+  type Tech,
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
+import { implemented, techs } from '../data/tech'
+import { phases, type PhaseId } from '../data/phases'
 
 export type FollowUpProgress = {
   id: ContractId
@@ -44,6 +58,10 @@ export class SessionWorld extends Factory {
   delivered: Bag = {}
   completedFollowUps: ContractId[] = []
   followUp: FollowUpProgress | null = null
+  researched: Tech[] = []
+  research: { tech: Tech; remaining: number } | null = null
+  completedPhases: PhaseId[] = []
+  phaseDelivered: Bag = {}
   get guideComplete() {
     return Boolean(this.stored.iron_plate)
   }
@@ -51,13 +69,60 @@ export class SessionWorld extends Factory {
     return guideStep(this, this.guide, this.flags.gathered, this.flags.crafted)
   }
   canBuild(kind: Kind) {
-    // Tech unlocks arrive with package D; until then they stay locked.
-    if (catalog[kind].unlock) return false
+    if (kind === 'research_lab') return this.won
+    const tech = catalog[kind].unlock
+    if (tech) return this.researched.includes(tech)
     const reward = followUps.find((order) => 'unlock' in order && order.unlock === kind)
-    return !reward || this.completedFollowUps.includes(reward.id)
+    if (!reward) return true
+    // D-05: a merger is also unlocked by logistics_1.
+    return (
+      this.completedFollowUps.includes(reward.id) ||
+      (kind === 'merger' && this.researched.includes('logistics_1'))
+    )
   }
   canUseRecipe(id: Recipe) {
-    return !recipes[id].unlock
+    const tech = recipes[id].unlock
+    return !tech || this.researched.includes(tech)
+  }
+  // Missing amount per item, counting the inventory and all storages.
+  researchShortage(tech: Tech): Bag {
+    const shortage: Bag = {}
+    for (const k of items) {
+      const need = techs[tech].cost[k] ?? 0
+      if (!need) continue
+      const have = this.inStorage(k) + (this.inventory[k] ?? 0)
+      if (need > have) shortage[k] = need - have
+    }
+    return shortage
+  }
+  private inStorage(k: Item) {
+    return this.sorted().reduce((sum, b) => sum + (b.kind === 'storage' ? (b.input[k] ?? 0) : 0), 0)
+  }
+  startResearch(tech: Tech): Result {
+    if (!implemented.includes(tech)) return 'prerequisite'
+    if (this.researched.includes(tech)) return 'researched'
+    if (!techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
+    if (this.research) return 'researching'
+    if (!this.sorted().some((b) => b.kind === 'research_lab')) return 'lab'
+    if (total(this.researchShortage(tech))) return 'materials'
+    // Inventory first, then storages in ascending building ID.
+    for (const k of items) {
+      let need = techs[tech].cost[k] ?? 0
+      const fromInventory = Math.min(need, this.inventory[k] ?? 0)
+      if (fromInventory) add(this.inventory, { [k]: fromInventory }, -1)
+      need -= fromInventory
+      for (const b of this.sorted()) {
+        if (!need) break
+        if (b.kind !== 'storage') continue
+        const n = Math.min(need, b.input[k] ?? 0)
+        if (n) {
+          add(b.input, { [k]: n }, -1)
+          need -= n
+        }
+      }
+    }
+    this.research = { tech, remaining: techs[tech].ticks }
+    return 'ok'
   }
   setRecipe(b: Building, id: Recipe, clearBuffers = false) {
     return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
@@ -87,6 +152,17 @@ export class SessionWorld extends Factory {
   get won() {
     return products.every((k) => (this.delivered[k] ?? 0) === goal[k])
   }
+  get phase() {
+    return this.won ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
+  }
+  setOutlet(b: Building, value: Outlet): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'storage') return 'missing'
+    if (!this.researched.includes('logistics_1')) return 'prerequisite'
+    if (value !== null && value !== 'all' && !items.includes(value)) return 'recipe'
+    b.outlet = value
+    this.revision++
+    return 'ok'
+  }
   get nextFollowUp() {
     return this.won ? followUpAt(this.completedFollowUps.length) : undefined
   }
@@ -98,6 +174,12 @@ export class SessionWorld extends Factory {
   }
   step() {
     super.step()
+    if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.powered(b))) {
+      if (--this.research.remaining <= 0) {
+        this.researched.push(this.research.tech)
+        this.research = null
+      }
+    }
     const active = this.followUp
     if (!active || active.qualified) return
     if (active.id === 'second-iron-line') {
@@ -218,12 +300,22 @@ export class SessionWorld extends Factory {
       this.won,
     ]
   }
-  available(k: Product) {
+  available(k: Item) {
     return this.sorted().reduce((sum, b) => sum + (b.kind === 'storage' ? (b.input[k] ?? 0) : 0), 0)
   }
   deliver(k: Product, quantity: number) {
     if (this.won) return 0
     return this.deliverFromStorage(k, quantity, goal, this.delivered)
+  }
+  deliverPhase(k: Item, quantity: number) {
+    const phase = this.phase
+    if (!phase) return 0
+    const count = this.deliverFromStorage(k, quantity, phase.goal, this.phaseDelivered)
+    if (items.every((item) => (this.phaseDelivered[item] ?? 0) === (phase.goal[item] ?? 0))) {
+      this.completedPhases.push(phase.id)
+      this.phaseDelivered = {}
+    }
+    return count
   }
   deliverFollowUp(k: Product, quantity: number) {
     const active = this.followUp,
@@ -233,8 +325,8 @@ export class SessionWorld extends Factory {
     if (count) this.completeFollowUp()
     return count
   }
-  private deliverFromStorage(k: Product, quantity: number, targetGoal: Bag, delivered: Bag) {
-    if (!products.includes(k) || !Number.isSafeInteger(quantity) || quantity < 1) return 0
+  private deliverFromStorage(k: Item, quantity: number, targetGoal: Bag, delivered: Bag) {
+    if (!Object.hasOwn(targetGoal, k) || !Number.isSafeInteger(quantity) || quantity < 1) return 0
     const rest = (targetGoal[k] ?? 0) - (delivered[k] ?? 0)
     if (rest <= 0) return 0
     const target = Math.min(quantity, rest, this.available(k))

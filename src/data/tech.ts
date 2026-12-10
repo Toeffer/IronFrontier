@@ -1,0 +1,81 @@
+import { catalog, recipes, type Bag, type Tech } from './catalog'
+
+// ticks = seconds × 10. base_industry is implicit: requires [] means only base_industry.
+export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; ticks: number; extras: string[] }> = {
+  surveying: { label: 'Vermessung', requires: [], cost: { iron_plate: 10, copper_wire: 10 }, ticks: 200, extras: ['Vorkommensscanner'] },
+  civil_works: { label: 'Bauwesen', requires: [], cost: { iron_plate: 10, iron_rod: 10 }, ticks: 200, extras: [] },
+  logistics_1: {
+    label: 'Logistik I',
+    requires: [],
+    cost: { iron_plate: 15, iron_rod: 10 },
+    ticks: 300,
+    extras: ['Zusammenführer', 'Lagerausgang mit Filter'],
+  },
+  coal_processing: {
+    label: 'Kohleaufbereitung',
+    requires: ['surveying'],
+    cost: { iron_ore: 20, copper_wire: 10 },
+    ticks: 300,
+    extras: [],
+  },
+  power_grid: {
+    label: 'Stromnetz',
+    requires: ['coal_processing'],
+    cost: { copper_wire: 20, iron_plate: 10, coal: 10 },
+    ticks: 400,
+    extras: ['Strommast und Leitung', 'Kohlegenerator'],
+  },
+  steelmaking: { label: 'Stahlerzeugung', requires: ['coal_processing'], cost: { iron_ingot: 20, coke: 10 }, ticks: 400, extras: [] },
+  advanced_fabrication: {
+    label: 'Fortgeschrittene Fertigung',
+    requires: ['steelmaking'],
+    cost: { steel_ingot: 20, iron_rod: 20 },
+    ticks: 450,
+    extras: [],
+  },
+  assembly: {
+    label: 'Montage',
+    requires: ['logistics_1', 'advanced_fabrication'],
+    cost: { steel_plate: 10, screw: 20 },
+    ticks: 450,
+    extras: [],
+  },
+  industrial_electrics: {
+    label: 'Industrielle Elektrik',
+    requires: ['assembly', 'power_grid'],
+    cost: { frame: 10, copper_wire: 30 },
+    ticks: 600,
+    extras: [],
+  },
+  logistics_2: {
+    label: 'Logistik II',
+    requires: ['assembly'],
+    cost: { frame: 10, gear: 10 },
+    ticks: 450,
+    extras: ['Band Mk2 (120/min)'],
+  },
+  process_recovery: {
+    label: 'Rückgewinnung',
+    requires: ['steelmaking', 'civil_works'],
+    cost: { concrete: 20, steel_ingot: 10 },
+    ticks: 300,
+    extras: [],
+  },
+  industrial_mastery: {
+    label: 'Industrielle Meisterschaft',
+    requires: ['industrial_electrics', 'logistics_2', 'process_recovery'],
+    cost: { electric_motor: 10, frame: 20, cable: 30 },
+    ticks: 600,
+    extras: ['Industrielles Lieferziel'],
+  },
+}
+
+// D-19: grows with packages D and E. Only these nodes can be researched.
+export const implemented: Tech[] = ['surveying', 'civil_works', 'logistics_1', 'coal_processing']
+
+// What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.
+export function unlocks(tech: Tech): string[] {
+  const buildings = Object.values(catalog).filter((b) => b.unlock === tech).map((b) => b.label)
+  const rec = Object.values(recipes).filter((r) => r.unlock === tech).map((r) => r.label)
+  return [...buildings, ...rec, ...techs[tech].extras]
+}

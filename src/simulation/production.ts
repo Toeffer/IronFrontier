@@ -84,6 +84,7 @@ export class Factory extends World {
           : 'Liefert Strom'
         : 'Passiv'
     if (!this.powered(b)) return 'Kein Strom'
+    if (b.kind === 'research_lab') return 'Forschungsstation'
     const r = this.process(b)
     if (!r) return 'Rezept fehlt'
     if (b.job) return 'Arbeitet'
@@ -159,6 +160,7 @@ export class Factory extends World {
         const move = () => {
           if (slot >= 0) b.slots[slot] = null
           else if (b.queue) b.queue.shift()
+          else if (b.kind === 'storage') add(b.input, { [item]: 1 }, -1)
           else add(b.output, { [item]: 1 }, -1)
           if (dest.slots.length) {
             dest.slots[0] = item
@@ -204,8 +206,14 @@ export class Factory extends World {
     const slot = b.slots.length - 1
     if (slot >= 0) return b.slots[slot]
     if (b.queue) return b.queue[0] ?? null
+    if (b.kind === 'storage') return this.outletItem(b)
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
+  }
+  private outletItem(b: Building): Item | null {
+    if (b.outlet === 'all') return items.find((k) => b.input[k]) ?? null
+    if (b.outlet && (b.input[b.outlet] ?? 0) > 0) return b.outlet
+    return null
   }
   private canReceive(b: Building, item: Item) {
     if (b.slots.length) return b.slots[0] === null

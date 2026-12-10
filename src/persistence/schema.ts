@@ -1,5 +1,7 @@
 import { SessionWorld } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
+import { implemented, techs } from '../data/tech'
+import { phases } from '../data/phases'
 import { buildable, SEED, TERRAIN_VERSION, ore, type Pose } from '../core/terrain'
 import {
   CONTENT_VERSION,
@@ -14,12 +16,19 @@ import {
   type Kind,
   type Recipe,
   type Item,
+  type Tech,
 } from '../data/catalog'
-import { footprint, mergerInputs, slotCount, type Building } from '../simulation/world'
+import {
+  footprint,
+  mergerInputs,
+  slotCount,
+  type Building,
+  type Outlet,
+} from '../simulation/world'
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 3,
+    schemaVersion: 4,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -30,6 +39,9 @@ export function encode(w: SessionWorld, pose: Pose) {
     delivered: w.delivered,
     completedFollowUps: w.completedFollowUps,
     followUp: w.followUp,
+    researched: w.researched,
+    research: w.research,
+    phases: { completed: w.completedPhases, delivered: w.phaseDelivered },
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -155,6 +167,14 @@ function building(v: unknown, world: SessionWorld): Building {
     )
     fields.queue = [...o.queue]
   } else check(o.queue === undefined, 'Durchgangslager')
+  if (kind === 'storage') {
+    check(
+      o.outlet === null || o.outlet === 'all' || items.includes(o.outlet as Item),
+      'Lagerausgang',
+    )
+    check(!o.outlet || world.researched.includes('logistics_1'), 'Lagerausgang')
+    fields.outlet = o.outlet as Outlet
+  } else check(o.outlet === undefined, 'Lagerausgang')
   return fields
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
@@ -205,6 +225,47 @@ function from2(o: Record<string, unknown>): Record<string, unknown> {
       : o.guide
   return { ...o, schemaVersion: 3, contentVersion: 1, guide }
 }
+function from3(o: Record<string, unknown>): Record<string, unknown> {
+  const buildings = Array.isArray(o.buildings)
+    ? o.buildings.map((b) => (b?.kind === 'storage' ? { ...b, outlet: null } : b))
+    : o.buildings
+  return {
+    ...o,
+    schemaVersion: 4,
+    researched: [],
+    research: null,
+    phases: { completed: [], delivered: {} },
+    buildings,
+  }
+}
+function isTech(v: unknown): v is Tech {
+  return typeof v === 'string' && Object.hasOwn(techs, v)
+}
+function restoreResearch(w: SessionWorld, researched: unknown, research: unknown) {
+  check(Array.isArray(researched) && researched.every(isTech), 'Forschung')
+  const done: Tech[] = []
+  for (const tech of researched) {
+    check(
+      !done.includes(tech) && techs[tech].requires.every((p) => done.includes(p)),
+      'Forschung',
+    )
+    done.push(tech)
+  }
+  w.researched = done
+  if (research === null) return
+  const active = record(research, 'Laufende Forschung')
+  check(
+    isTech(active.tech) &&
+      implemented.includes(active.tech) &&
+      !done.includes(active.tech) &&
+      techs[active.tech].requires.every((p) => done.includes(p)),
+    'Laufende Forschung',
+  )
+  w.research = {
+    tech: active.tech,
+    remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
+  }
+}
 export function decode(text: string) {
   check(
     typeof text === 'string' &&
@@ -214,11 +275,12 @@ export function decode(text: string) {
   )
   let o = record(JSON.parse(text), 'Format')
   check(
-    o.schemaVersion === 1 || o.schemaVersion === 2 || o.schemaVersion === 3,
+    o.schemaVersion === 1 || o.schemaVersion === 2 || o.schemaVersion === 3 || o.schemaVersion === 4,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
   if (o.schemaVersion === 2) o = from2(o)
+  if (o.schemaVersion === 3) o = from3(o)
   integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -249,6 +311,27 @@ export function decode(text: string) {
     'Auftragsabschlüsse',
   )
   w.completedFollowUps = [...completed]
+  const phaseState = record(o.phases, 'Phasen')
+  const completedPhases = phaseState.completed
+  check(
+    Array.isArray(completedPhases) &&
+      completedPhases.length <= phases.length &&
+      (!completedPhases.length || w.won) &&
+      completedPhases.every((id, i) => id === phases[i].id),
+    'Phase',
+  )
+  w.completedPhases = [...completedPhases]
+  const phase = w.phase
+  w.phaseDelivered = bag(phaseState.delivered, total(phase?.goal ?? {}), 'Phasenlieferung')
+  check(
+    phase
+      ? items.every((k) => (w.phaseDelivered[k] ?? 0) <= (phase.goal[k] ?? 0)) &&
+          !items.every((k) => (w.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
+      : total(w.phaseDelivered) === 0,
+    'Phasenlieferung',
+  )
+  // Before the buildings: tech-unlocked kinds and recipes are validated against it.
+  restoreResearch(w, o.researched, o.research)
   check(Array.isArray(o.buildings) && o.buildings.length <= 4096, 'Gebäudeliste')
   for (const entry of o.buildings) {
     const b = building(entry, w)
