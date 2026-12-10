@@ -79,7 +79,7 @@ describe('Mehrzellengebäude im Betrieb', () => {
     }
     expect(b.output.slag).toBe(20)
     expect(b.job).toBeNull()
-    expect(w.status(b)).toBe('Output blockiert')
+    expect(w.status(b)).toBe('Ausgang ohne Anschluss')
     const produced = w.produced.steel_ingot ?? 0
     attachPort(w, slagPort)
     for (let i = 0; i < 1000; i++) {
@@ -88,6 +88,21 @@ describe('Mehrzellengebäude im Betrieb', () => {
     }
     expect(w.produced.steel_ingot ?? 0).toBeGreaterThan(produced)
     expect(w.stored.slag ?? 0).toBeGreaterThan(0)
+  })
+
+  it('angeschlossener, aber voller Ausgang bleibt bei „Output blockiert“', () => {
+    const w = rich()
+    put(w, 'generator', 40, 50)
+    const b = put(w, 'smelter', 30, 40, 0)
+    expect(w.setRecipe(b, 'smelt_iron')).toBe('ok')
+    // The belt faces an empty cell: it takes two items and never moves them on.
+    put(w, 'belt', 30, 41, 0)
+    for (let i = 0; i < 1000; i++) {
+      b.input = { iron_ore: 20 }
+      w.step()
+    }
+    expect(b.output.iron_ingot).toBe(20)
+    expect(w.status(b)).toBe('Output blockiert')
   })
 
   it.each([0, 1, 2, 3])(

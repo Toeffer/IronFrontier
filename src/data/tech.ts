@@ -52,7 +52,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['assembly'],
     cost: { frame: 10, gear: 10 },
     ticks: 450,
-    extras: ['Band Mk2 (120/min)'],
+    extras: [],
   },
   process_recovery: {
     label: 'Rückgewinnung',
@@ -70,7 +70,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
   },
 }
 
-// D-19, D-23: grows with package E. Only these nodes can be researched.
+// D-19, D-23, D-27 to D-29: all twelve nodes since package E. Only these nodes can be researched.
 export const implemented: Tech[] = [
   'surveying',
   'civil_works',
@@ -81,6 +81,9 @@ export const implemented: Tech[] = [
   'advanced_fabrication',
   'process_recovery',
   'assembly',
+  'industrial_electrics',
+  'logistics_2',
+  'industrial_mastery',
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

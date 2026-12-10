@@ -42,6 +42,10 @@ it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen',
     for (const r of techs[id].requires) expect(implemented).toContain(r)
 })
 
+it('T05 implementiert alle zwölf Knoten', () => {
+  expect([...implemented].sort()).toEqual([...ids].sort())
+})
+
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {
   for (const id of ids) expect(unlocks(id).length).toBeGreaterThan(0)
   for (const b of Object.values(catalog))

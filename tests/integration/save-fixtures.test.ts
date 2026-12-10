@@ -92,7 +92,7 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     // Assert their migration defaults first, then strip them.
     expect(state.researched).toEqual([])
     expect(state.research).toBeNull()
-    expect(state.phases).toEqual({ completed: [], delivered: {} })
+    expect(state.phases).toEqual({ completed: [], delivered: {}, motorTest: { start: null, count: 0, streak: 0 } })
     for (const b of state.buildings) if (b.kind === 'storage') expect(b.outlet).toBeNull()
     expect(state.lines).toEqual([])
     delete state.lines
@@ -107,7 +107,7 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
 it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () => {
   const { world, pose } = decode(load(fixtures.v1))
   const migrated = encode(world, pose)
-  expect(JSON.parse(migrated).schemaVersion).toBe(5)
+  expect(JSON.parse(migrated).schemaVersion).toBe(6)
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
@@ -123,11 +123,27 @@ it('V0.3-Spielstand Schema 4 wird auf Schema 5 gehoben und behält seinen Zustan
   expect(world.researched).toEqual(before.researched)
   expect(world.completedPhases).toEqual(before.phases.completed)
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(5)
+  expect(migrated.schemaVersion).toBe(6)
   expect(migrated.lines).toEqual([])
   const again = decode(JSON.stringify(migrated))
   expect(again.world.buildings.size).toBe(before.buildings.length)
   expect(again.world.lines).toEqual([])
+})
+
+it('V0.3-Spielstand Schema 5 (Phase B abgeschlossen, Phase C aktiv) wird auf Schema 6 gehoben', () => {
+  const text = load('v5-040-phase-b.json')
+  const before = JSON.parse(text)
+  const { world, pose } = decode(text)
+  expect(world.tick).toBe(before.tick)
+  expect(world.buildings.size).toBe(before.buildings.length)
+  expect(world.completedPhases).toEqual(['mechanization', 'industrialization'])
+  expect(world.phase?.id).toBe('electromechanics')
+  expect(world.motorTest).toEqual({ start: null, count: 0, streak: 0 })
+  const migrated = JSON.parse(encode(world, pose))
+  expect(migrated.schemaVersion).toBe(6)
+  expect(migrated.phases.motorTest).toEqual({ start: null, count: 0, streak: 0 })
+  const again = decode(JSON.stringify(migrated))
+  expect(again.world.phase?.id).toBe('electromechanics')
 })
 
 it.each(Object.entries(fixtures))('Spielstand %s: decode → encode → decode → encode ist byteweise stabil', (_key, name) => {

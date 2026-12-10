@@ -41,8 +41,12 @@ export const directions = [
 export function mergerInputs(rotation: number) {
   return [(rotation + 2) % 4, (rotation + 3) % 4, (rotation + 1) % 4]
 }
+// Band Mk2 moves twice per 5 ticks (D-27).
+export function fastBelt(kind: Kind) {
+  return kind === 'belt_mk2' || kind === 'curve_mk2'
+}
 export function slotCount(kind: Kind) {
-  if (kind === 'belt' || kind === 'curve') return 2
+  if (kind === 'belt' || kind === 'curve' || fastBelt(kind)) return 2
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
 }
 export function footprint(p: { kind: Kind; x: number; z: number }) {
@@ -95,7 +99,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
         ? []
         : b.kind === 'splitter'
           ? [0, 3, 1]
-          : b.kind === 'curve'
+          : b.kind === 'curve' || b.kind === 'curve_mk2'
             ? [b.left ? 3 : 1]
             : [0]
   return local.map((d) => (b.rotation + d) % 4)

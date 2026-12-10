@@ -259,3 +259,50 @@ Präzisiert D-11.
 **Ist:** Die Werkbank bietet jedes freigeschaltete Rezept an. Stahl, Koks und Rahmen ließen sich damit ohne Koksofen, Stahlwerk und Montageanlage von Hand herstellen, und Phase B bräuchte keine Fabrik.
 
 **Entscheidung:** Die Werkbank zeigt nur Rezepte von Schmelzer und Konstruktor. Koks, Stahl und Rahmen entstehen nur in ihrer Maschine.
+
+## D-27 Band Mk2 · festgelegt (technisch)
+
+Präzisiert D-10.
+
+**Gebäude:** `belt_mk2` (Band Mk2) und `curve_mk2` (Kurvenband Mk2), 1×1, je 1 Stahlplatte, freigeschaltet durch `logistics_2`. Beide haben 2 Slots wie Mk1; die Kurve hat eine Richtung wie das Kurvenband.
+
+**Takt:**
+- Die Haupt-Transferphase läuft wie bisher bei Tick mod 5 = 0. Eine Zusatzphase läuft bei Tick mod 5 = 2. Der Abstand ist also abwechselnd 2 und 3 Ticks, im Mittel 2,5.
+- In der Zusatzphase bewegen sich nur Mk2-Bänder (innerer Slotwechsel und Abgabe) und Abgaben in ein Mk2-Band, außer von einem Mk1-Band. Mk1-Bänder ruhen.
+- Snapshot- und Reservierungsregel gelten in jeder Phase einzeln. Eine Ware bewegt sich je Phase höchstens um ein Feld.
+
+**Folge:** Mk1 fördert 60/min, Mk2 120/min. Am Übergang begrenzt das langsamere Glied. Maschinen, Splitter und Lagerausgänge geben an ein Mk2-Band bis zu 120/min ab.
+
+**Speicherformat:** neue Gebäudearten, `contentVersion` 5.
+
+## D-28 Produktionsstatistik und Planer · angenommen
+
+**Ist:** `TECHNOLOGY_TREE.md` nennt die Statistik als Freischaltung von `industrial_mastery`, dem letzten Knoten. Dort nützt sie nicht mehr, und der Stabilitätstest von Phase C braucht sie vorher.
+
+**Entscheidung:** Statistik und Planer sind von Anfang an verfügbar, über Taste P und das Pausemenü.
+
+**Statistik:**
+- Grundlage ist ein Ledger der abgeschlossenen Aufträge der letzten 5 Minuten: Tick, Gebäude, Ausgabe, verbrauchte Eingabe. Es wird nicht gespeichert. Nach dem Laden und beim Spielstart zeigen die Fenster „Anlauf“, bis sie einmal voll beobachtet sind. In den ersten 10 Sekunden zeigt die Statistik noch keine gemessenen Raten („–“), weil ein einzelner Auftrag sonst als Hunderte pro Minute erschiene.
+- Fenster 60 s und 5 min, jeweils als Rate pro Minute.
+  - Je Ware: erzeugt und verbraucht.
+  - Je Rezept: Zahl der Maschinen, Sollrate (Maschinen × Nennrate), Istrate, Zustände.
+  - Je Maschine: Zustand mit Blockierungsgrund, Strom, Eingangs- und Ausgangspuffer, Istrate.
+- Filter nach Maschinenart und nach Ware.
+- Blockierungsgründe: „Kein Strom“, „Rezept fehlt“, „Wartet auf Input“, „Output blockiert“ und neu „Ausgang ohne Anschluss“ (Logistik): Eine Ausgabeware blockiert den Jobstart, und kein Ausgang, der diese Ware abgeben darf, hat ein angeschlossenes Gebäude. Ist eines angeschlossen, aber voll, bleibt es bei „Output blockiert“.
+
+**Planer:**
+- Eingabe: Zielware und Rate pro Minute. Ausgabe: Maschinen je Rezept (Bruchteil und aufgerundet), Rohstoffe mit Minerzahl (30/min je Miner) und Nebenprodukte.
+- Je Ware gilt das Rezept, dessen erste Ausgabe sie ist. Für Beton wählt der Spieler zwischen „Beton mischen“ und „Recyclingbeton“.
+- Nebenprodukte (Schlacke) stehen als eigener Bilanzposten. Bedarf an einer Ware ohne Hauptrezept, etwa Schlacke für Zuschlagstoff, steht ebenfalls getrennt. Beides wird nicht gegeneinander verrechnet.
+
+## D-29 Phase C · festgelegt
+
+- Nach Phase B ist Phase C „Elektromechanik“ aktiv. Spielstände mit abgeschlossener Phase B steigen direkt ein.
+- **Lieferziel:** 30 Elektromotoren, 60 Rahmen und 100 Kabel, aus den Lagern an der Station. Liefern lässt sich erst nach `industrial_mastery`.
+- **Stabilitätstest:**
+  - Er läuft ab `industrial_mastery`. Gezählt werden Motoren, die Montageanlagen fertigstellen.
+  - Das erste Fenster beginnt mit dem ersten Motor danach; die Zeit davor ist Anlauf.
+  - Ein Fenster dauert 3000 Ticks (5 min). Mit mindestens 5 Motoren ist es bestanden, und das nächste beginnt sofort. Sonst fällt die Serie auf 0, und der nächste Motor startet ein neues Fenster.
+  - Bestanden ist der Test nach zwei bestandenen Fenstern in Folge, also 10 Minuten mit mindestens 1 Motor pro Minute.
+- **Abschluss:** Phase C ist abgeschlossen, wenn Lieferung und Test erfüllt sind, in beliebiger Reihenfolge. Danach ist freies Spiel.
+- **Speicherformat:** Schema 6 ergänzt `phases.motorTest` mit `start` (Tick oder `null`), `count` und `streak`.

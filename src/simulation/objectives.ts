@@ -50,6 +50,32 @@ export const tutorial = [
   'Eisenstangen in einem Konstruktor fertigen.',
   'An der Station 60 Platten, 30 Stangen und 60 Draht liefern.',
 ]
+// D-29: a window of motorWindow ticks passes with at least motorTarget motors; motorWindows passing in a row complete the test.
+export type MotorTest = { start: number | null; count: number; streak: number }
+export const motorWindow = 3000
+export const motorTarget = 5
+export const motorWindows = 2
+export function advanceMotorTest(t: MotorTest, tick: number, motors: number) {
+  if (t.streak >= motorWindows) return
+  if (t.start !== null && tick - t.start >= motorWindow) {
+    const passed = t.count >= motorTarget
+    t.count = 0
+    if (!passed) {
+      t.streak = 0
+      t.start = null
+    } else if (++t.streak < motorWindows) {
+      t.start += motorWindow
+    } else {
+      // Finished: no open window is kept, so the save stays within the schema's start range.
+      t.start = null
+      return
+    }
+  }
+  if (motors > 0) {
+    if (t.start === null) t.start = tick
+    t.count += motors
+  }
+}
 export class SessionWorld extends Factory {
   toggleHints() {
     this.flags.skip = !this.flags.skip
@@ -63,6 +89,8 @@ export class SessionWorld extends Factory {
   research: { tech: Tech; remaining: number } | null = null
   completedPhases: PhaseId[] = []
   phaseDelivered: Bag = {}
+  motorTest: MotorTest = { start: null, count: 0, streak: 0 }
+  private motors = 0
   get guideComplete() {
     return Boolean(this.stored.iron_plate)
   }
@@ -175,6 +203,10 @@ export class SessionWorld extends Factory {
   }
   step() {
     super.step()
+    if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
+      advanceMotorTest(this.motorTest, this.tick, this.motors)
+    this.motors = 0
+    this.completePhase()
     if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.powered(b))) {
       if (--this.research.remaining <= 0) {
         this.researched.push(this.research.tech)
@@ -278,6 +310,7 @@ export class SessionWorld extends Factory {
     return result
   }
   protected completed(b: Building) {
+    if (b.recipe === 'make_motor') this.motors++
     if (b.kind === 'miner' && ore(b.x, b.z) === 'iron_ore') this.flags.miner = true
     if (b.recipe === 'smelt_iron' && !this.flags.beltIngot) {
       const [dx, dz] = directions[b.rotation],
@@ -310,13 +343,17 @@ export class SessionWorld extends Factory {
   }
   deliverPhase(k: Item, quantity: number) {
     const phase = this.phase
-    if (!phase) return 0
+    if (!phase || (phase.research && !this.researched.includes(phase.research))) return 0
     const count = this.deliverFromStorage(k, quantity, phase.goal, this.phaseDelivered)
-    if (items.every((item) => (this.phaseDelivered[item] ?? 0) === (phase.goal[item] ?? 0))) {
-      this.completedPhases.push(phase.id)
-      this.phaseDelivered = {}
-    }
+    this.completePhase()
     return count
+  }
+  private completePhase() {
+    const phase = this.phase
+    if (!phase || !items.every((k) => (this.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))) return
+    if (phase.id === 'electromechanics' && this.motorTest.streak < motorWindows) return
+    this.completedPhases.push(phase.id)
+    this.phaseDelivered = {}
   }
   deliverFollowUp(k: Product, quantity: number) {
     const active = this.followUp,

@@ -83,11 +83,11 @@ it('Phasenstand wird gespeichert und beim Laden geprüft', () => {
   w.phaseDelivered = { concrete: 3 }
   const raw = JSON.parse(encode(w, spawn))
   expect(decode(JSON.stringify(raw)).world.phaseDelivered).toEqual({ concrete: 3 })
-  const load = (phases: unknown) => decode(JSON.stringify({ ...raw, phases }))
+  const load = (phases: object) => decode(JSON.stringify({ ...raw, phases: { ...phases, motorTest: raw.phases.motorTest } }))
   expect(() => load({ completed: [], delivered: { concrete: 31 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: [], delivered: { copper_wire: 1 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: [], delivered: { concrete: 30, coke: 15 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: ['mechanization'], delivered: { concrete: 1 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: ['unbekannt'], delivered: {} })).toThrow(/Phase$/)
-  expect(decode(JSON.stringify({ ...raw, phases: { completed: ['mechanization'], delivered: {} } })).world.phase?.id).toBe('industrialization')
+  expect(load({ completed: ['mechanization'], delivered: {} }).world.phase?.id).toBe('industrialization')
 })

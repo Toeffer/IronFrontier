@@ -18,8 +18,17 @@ import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore } from '../core/terrain'
 import { errors, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
-import { SessionWorld, tutorial } from '../simulation/objectives'
+import {
+  SessionWorld,
+  tutorial,
+  motorTarget,
+  motorWindow,
+  motorWindows,
+} from '../simulation/objectives'
+import { statistics, type StatWindow } from '../simulation/statistics'
+import { plan } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
+import { phases } from '../data/phases'
 import { goal, products, type Product } from '../data/catalog'
 import { implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
@@ -48,6 +57,11 @@ function button(action: string, label: string, disabled = false) {
 function setText(el: HTMLElement, value: string) {
   if (el.textContent !== value) el.textContent = value
 }
+const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+const fmt2 = (n: number) =>
+  n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const option = (value: string, label: string, current: string | undefined) =>
+  '<option value="' + value + '"' + (value === (current ?? '') ? ' selected' : '') + '>' + label + '</option>'
 export async function game() {
   const panel = document.querySelector<HTMLElement>('#panel')!,
     hud = document.querySelector<HTMLElement>('#hud')!
@@ -119,6 +133,13 @@ export async function game() {
     acquiringPointer = false,
     menuVersion = 0
   let pointerRelease: Promise<void> | null = null
+  let statWindow: StatWindow = 600,
+    statKind: Kind | undefined,
+    statItem: Item | undefined
+  let planItem: Item = 'electric_motor',
+    planRate = 5,
+    planConcrete: Recipe = 'make_concrete',
+    planResult: ReturnType<typeof plan> | null = null
   offlineStatus((label) => {
     offlineLabel = label
     const output = document.getElementById('offline')
@@ -212,10 +233,10 @@ export async function game() {
     }
     input.click()
   }
-  function deliveryRows(target: Bag, delivered: Bag, action: string) {
+  function deliveryRows(target: Bag, delivered: Bag, action: string, locked = false) {
     return items.filter((k) => target[k]).map((k) => {
       const count = delivered[k] ?? 0
-      const n = Math.min(world.available(k), target[k]! - count)
+      const n = locked ? 0 : Math.min(world.available(k), target[k]! - count)
       return (
         '<div class="order"><strong>' +
         names[k] + '　' + count + ' / ' + target[k] +
@@ -240,12 +261,34 @@ export async function game() {
           button('accept-follow-up', 'Folgeauftrag annehmen'))
     )
   }
+  function motorStatus() {
+    const t = world.motorTest
+    if (!world.researched.includes('industrial_mastery'))
+      return 'Stabilitätstest ab Forschung Industrielle Meisterschaft'
+    if (t.streak >= motorWindows) return 'Stabilitätstest bestanden'
+    if (t.start === null) return 'Stabilitätstest · wartet auf den ersten Motor'
+    const left = Math.max(0, Math.ceil((t.start + motorWindow - world.tick) / 10))
+    return (
+      'Stabilitätstest · Fenster ' + (t.streak + 1) + ' / ' + motorWindows + ' · ' +
+      t.count + ' / ' + motorTarget + ' Motoren · noch ' +
+      Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+    )
+  }
   function phasePanel() {
     const phase = world.phase
-    if (!phase) return '<h2>Phase B abgeschlossen · Phase C folgt mit dem nächsten Ausbau</h2>'
+    if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>'
+    const locked = Boolean(phase.research && !world.researched.includes(phase.research))
+    const delivered = items.every((k) => (world.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
     return (
       '<h2>' + phase.title + '</h2>' +
-      deliveryRows(phase.goal, world.phaseDelivered, 'deliver-phase')
+      (locked ? '<p>Lieferung nach Forschung ' + techs[phase.research!].label + '</p>' : '') +
+      (phase.id === 'electromechanics'
+        ? '<p>' + motorStatus() + '</p>' +
+          (delivered && world.motorTest.streak < motorWindows
+            ? '<p>Lieferung vollständig · Phase schließt nach bestandenem Stabilitätstest</p>'
+            : '')
+        : '') +
+      deliveryRows(phase.goal, world.phaseDelivered, 'deliver-phase', locked)
     )
   }
   function outletRows(b: Building) {
@@ -373,6 +416,7 @@ export async function game() {
                   ? 'Einführung fortsetzen'
                   : 'Einführung starten',
             )) +
+        button('statistics', 'Produktionsstatistik') +
         button('settings', 'Einstellungen') +
         button('spawn', 'Zur Startzone') +
         button('home', 'Hauptmenü'),
@@ -406,6 +450,101 @@ export async function game() {
         button('play', 'Zurück ins Spiel'),
     )
     if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
+  }
+  function statisticsMenu() {
+    const s = statistics(world, statWindow, { kind: statKind, item: statItem })
+    const cell = (text: string, num = false) => '<td' + (num ? ' class="num"' : '') + '>' + text + '</td>'
+    // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
+    const rate = (n: number) => cell(s.observed < 100 ? '–' : fmt(n), true)
+    const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
+    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab')
+    const planItems = items.filter((k) =>
+      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k),
+    )
+    const p = planResult
+    menu(
+      'statistics',
+      'Produktionsstatistik',
+      '<div class="stats-head">' +
+        button('stats-window/600', (statWindow === 600 ? '✓ ' : '') + '60 s') +
+        button('stats-window/3000', (statWindow === 3000 ? '✓ ' : '') + '5 min') +
+        (s.warming
+          ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
+          : '') +
+        '</div>' +
+        '<div class="stats-filter"><label>Maschinen <select id="stats-kind">' +
+        option('', 'Alle Maschinen', statKind) +
+        kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
+        '</select></label><label>Ware <select id="stats-item">' +
+        option('', 'Alle Waren', statItem) +
+        items.map((k) => option(k, names[k], statItem)).join('') +
+        '</select></label>' +
+        button('stats-filter', 'Filter anwenden') +
+        '</div>' +
+        '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
+        (s.items.length
+          ? s.items
+              .map((r) => '<tr>' + cell(names[r.item]) + rate(r.produced) + rate(r.consumed) + '</tr>')
+              .join('')
+          : empty(3)) +
+        '</tbody></table>' +
+        '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">Soll/min</th><th class="num">Ist/min</th><th>Zustände</th></tr></thead><tbody>' +
+        (s.recipes.length
+          ? s.recipes
+              .map((r) =>
+                '<tr>' + cell(recipes[r.recipe].label) + cell(String(r.machines), true) +
+                cell(fmt(r.target), true) + rate(r.actual) +
+                cell(Object.entries(r.states).map(([st, n]) => n + ' × ' + st).join(' · ')) + '</tr>',
+              )
+              .join('')
+          : empty(5)) +
+        '</tbody></table>' +
+        '<table class="stats"><thead><tr><th class="num">Nr.</th><th>Gebäude</th><th>Rezept</th><th>Zustand</th><th>Strom</th><th>Eingang</th><th>Ausgang</th><th class="num">Ist/min</th></tr></thead><tbody>' +
+        (s.machines.length
+          ? s.machines
+              .map((m) => {
+                const b = world.buildings.get(m.id)!,
+                  deposit = m.kind === 'miner' ? ore(b.x, b.z) : null
+                return (
+                  '<tr>' + cell(String(m.id), true) + cell(catalog[m.kind].label) +
+                  cell(m.recipe ? recipes[m.recipe].label : deposit ? names[deposit] : '–') +
+                  cell(m.status) + cell(m.powered ? 'ja' : 'nein') +
+                  cell(describe(m.input)) + cell(describe(m.output)) + rate(m.actual) + '</tr>'
+                )
+              })
+              .join('')
+          : empty(8)) +
+        '</tbody></table>' +
+        '<h2>Planer</h2><div class="stats-filter"><label>Ziel <select id="plan-item">' +
+        planItems.map((k) => option(k, names[k], planItem)).join('') +
+        '</select></label><label>Rate/min <input type="number" id="plan-rate" min="0.1" step="0.1" value="' +
+        planRate + '"></label><label>Beton <select id="plan-concrete">' +
+        option('make_concrete', recipes.make_concrete.label, planConcrete) +
+        option('concrete_recovery', recipes.concrete_recovery.label, planConcrete) +
+        '</select></label>' +
+        button('stats-plan', 'Berechnen') +
+        '</div>' +
+        (p
+          ? '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">aufgerundet</th></tr></thead><tbody>' +
+            p.machines
+              .map((m) => '<tr>' + cell(recipes[m.recipe].label) + cell(fmt2(m.count), true) +
+                cell(String(Math.ceil(m.count - 1e-6)), true) + '</tr>')
+              .join('') +
+            '</tbody></table>' +
+            '<h2>Rohstoffe</h2><ul class="plan-list">' +
+            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner</li>').join('') +
+            '</ul><h2>Nebenprodukte</h2><ul class="plan-list">' +
+            (items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>').join('') || '<li>Keine</li>') +
+            '</ul>' +
+            (items.some((k) => p.external[k])
+              ? '<h2>Fremdbedarf ohne Hauptrezept</h2><ul class="plan-list">' +
+                items.filter((k) => p.external[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.external[k]!) + '/min</li>').join('') +
+                '</ul>'
+              : '') +
+            '<p class="machine-note">Nebenprodukte und Fremdbedarf werden nicht verrechnet.</p>'
+          : '') +
+        button('play', 'Zurück ins Spiel'),
+    )
   }
   function lockText(k: Kind) {
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
@@ -805,7 +944,7 @@ export async function game() {
             '　' +
             (valid === 'range' && overhead ? blockedHint : valid ? errors[valid] : 'Boden in 12 m anvisieren') +
             (connection ? ' · ' + connection : '') +
-            (selected === 'curve' ? ' · C Richtung' : '') +
+            (selected === 'curve' || selected === 'curve_mk2' ? ' · C Richtung' : '') +
             ' · R drehen' +
             (aimed ? ' · F Abreißen' : '')
           : aimed
@@ -909,12 +1048,23 @@ export async function game() {
     )
     void save(false)
   }
+  function announcePhase() {
+    const done = world.completedPhases[world.completedPhases.length - 1]
+    feedback(
+      phases.find((p) => p.id === done)!.title + ' abgeschlossen' +
+        (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
+    )
+    void save(false)
+  }
   function step() {
     const t = performance.now()
     const plateWasStored = world.guideComplete
     const completed = world.completedFollowUps.length
+    const phasesDone = world.completedPhases.length
     world.step()
     if (world.completedFollowUps.length > completed) announceFollowUp()
+    // Phase C can complete during play, when its stability test passes after the delivery.
+    if (world.completedPhases.length > phasesDone) announcePhase()
     if (world.tick % 5 === 0 && world.guide.enabled && !tutorialHandoff && !plateWasStored) {
       const transfer = world.handoffs.find((h) => h.from.kind === 'miner' && h.item === 'iron_ore')
       if (transfer) {
@@ -1038,6 +1188,27 @@ export async function game() {
       left = !left
       buildMenu()
     }
+    if (verb === 'statistics') statisticsMenu()
+    if (verb === 'stats-window') {
+      statWindow = Number(id) as StatWindow
+      statisticsMenu()
+    }
+    if (verb === 'stats-filter') {
+      statKind = ((el('stats-kind') as HTMLSelectElement).value || undefined) as Kind | undefined
+      statItem = ((el('stats-item') as HTMLSelectElement).value || undefined) as Item | undefined
+      statisticsMenu()
+    }
+    if (verb === 'stats-plan') {
+      const rate = Number((el('plan-rate') as HTMLInputElement).value)
+      if (!(rate >= 0.1)) feedback('Die Rate muss mindestens 0,1 pro Minute betragen.')
+      else {
+        planItem = (el('plan-item') as HTMLSelectElement).value as Item
+        planRate = rate
+        planConcrete = (el('plan-concrete') as HTMLSelectElement).value as Recipe
+        planResult = plan(planItem, planRate, { concrete: planConcrete })
+        statisticsMenu()
+      }
+    }
     if (verb === 'select') {
       if (select(id as Kind)) void play()
     }
@@ -1075,7 +1246,7 @@ export async function game() {
       if (world.completedPhases.length > completed)
         feedback(
           title + ' abgeschlossen' +
-            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Phase C folgt mit dem nächsten Ausbau'),
+            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
         )
       else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       if (n) void save(false)
@@ -1206,6 +1377,7 @@ export async function game() {
       }
     }
     if (e.code === 'KeyB') buildMenu()
+    if (e.code === 'KeyP') statisticsMenu()
     if (e.code === 'KeyR') rotation = (rotation + 1) % 4
     if (e.code === 'KeyC') left = !left
     if (e.code === 'KeyF') {

@@ -146,7 +146,7 @@ it('Phase B ist durchspielbar', () => {
   expect(w.deliverPhase('frame', 20)).toBe(20)
 
   expect(w.completedPhases).toEqual(['mechanization', 'industrialization'])
-  expect(w.phase).toBeUndefined()
+  expect(w.phase?.id).toBe('electromechanics')
   expect(w.craft('make_steel')).toBe('recipe')
   expect(w.craft('make_frame')).toBe('recipe')
 }, 30000)

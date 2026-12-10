@@ -7,9 +7,10 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.2.0 = V0.2, Commit `cf860f3` auf `main`, nach GitHub gepusht |
-| Aktiver Release | V0.3 in Arbeit. Erledigt sind Paket A (Audit, Fixtures, Regression), B (Datenmodell), C (Rohstoffe, Forschung, Phase A) und D (Stahl, Stromnetz, Phase B). Nach der MVP-Lieferung sind Phase A „Mechanisierung“ und Phase B „Industrialisierung“ spielbar. Die Elektromechanik (`industrial_electrics`, `logistics_2`, `industrial_mastery`) bleibt gesperrt (D-23). |
-| Save-Schema | 5 mit `contentVersion` 4 und `terrainVersion` 2. Schema 1–4 werden über reine Migrationen 1→2→3→4→5 gelesen und beim nächsten Speichern als Schema 5 geschrieben (D-12). |
+| Aktiver Release | V0.3 in Arbeit. Erledigt sind Paket A (Audit, Fixtures, Regression), B (Datenmodell), C (Rohstoffe, Forschung, Phase A), D (Stahl, Stromnetz, Phase B) und E (Elektromechanik, Band Mk2, Statistik, Phase C). Nach der MVP-Lieferung sind die Phasen A „Mechanisierung“, B „Industrialisierung“ und C „Elektromechanik“ spielbar, danach folgt das freie Spiel. Alle 12 Forschungsknoten sind erforschbar. |
+| Save-Schema | 6 mit `contentVersion` 5 und `terrainVersion` 2. Schema 1–5 werden über reine Migrationen 1→2→3→4→5→6 gelesen und beim nächsten Speichern als Schema 6 geschrieben (D-12). |
 | Letzte vollständige Prüfung | Am 10.12.2026 auf 0.2.0 bestanden: Typecheck, Lint, Vitest 32/32, Build (Cache `ffee141b102c8b4f7699`), Edge-E2E 21/21, Spieldurchlauf in 6,3 min. Das Release-ZIP ist byteweise gleich mit `dist/`. |
+| Paket E | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 160/160 in 28 Dateien, Build (Cache `8bde9714fd959f750a0d`), Edge-E2E 23/23. Im laufenden Spiel geprüft: Produktionsstatistik mit Planer bei 1280 × 720 und 1920 × 1080, Band Mk2 und Kurvenband Mk2 mit durchlaufenden Waren, Phase C an der Station. Neu sind:<br>• Industrielle Elektrik, Logistik II und Industrielle Meisterschaft sind erforschbar, damit alle 12 Knoten (D-23).<br>• Motorenkette mit Kabel, Spulen, Rotor, Stator und Motor in Konstruktor und Montageanlage.<br>• Band Mk2 und Kurvenband Mk2 mit 120/min über eine zweite Transferphase (D-27).<br>• Produktionsstatistik (Taste P) mit 60-s- und 5-min-Fenster, Filter nach Maschine und Ware, Soll und Ist je Rezept, Zustand je Maschine und dem Zustand „Ausgang ohne Anschluss“, dazu ein Planer (D-28).<br>• Phase C mit 30 Motoren, 60 Rahmen und 100 Kabeln und einem Stabilitätstest über zwei 5-min-Fenster mit je mindestens 5 Motoren (D-29).<br>• Schema 6, `contentVersion` 5, Fixture `v5-040-phase-b.json` (Schema 5, Ende von Phase B).<br>• Tests `belt-mk2`, `statistics`, `planner`, `motor-test`, `phase-c` und `motor-line`. `motor-line.test.ts` spielt Phase C ab dem Fixture nur mit Spielbefehlen durch, von den Rohstoffen bis zum Abschluss, und misst den Ist-Durchsatz der Motorenlinie. E2E `statistics`. |
 | Paket D | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 124/124 in 22 Dateien, Build (Cache `7ebbbac80524d09ef7b5`), Edge-E2E 22/22. Im laufenden Spiel geprüft: Modelle von Stahlwerk, Montageanlage, Kohlegenerator und Strommast, Leitungen, 2×2-Bauvorschau mit einrastendem Anschluss, Generatormenü mit Netzdiagnose, Phase B an Station und HUD. Neu sind:<br>• Kohlegenerator, Strommast und Leitungen als eigenes Netz neben der Funkversorgung; eine Kohle brennt 100 Ticks (D-24).<br>• Erforschbar sind zusätzlich Stromnetz, Stahlerzeugung, Fortgeschrittene Fertigung, Rückgewinnung und Montage, also 9 von 12 Knoten (D-23).<br>• Phase B mit 20 Rahmen und 30 Stahlträgern (D-25).<br>• Die Werkbank fertigt nur Schmelzer- und Konstruktorrezepte (D-26, angenommen).<br>• Schema 5, `contentVersion` 4, Fixture `v4-030-phase-a.json` (Schema 4, Ende von Phase A).<br>• Tests `power-grid` (Leitungsregeln, Brennstoffende, Notstart, Überlast, Netztrennung, Schwarzstart, Funkvorrang, Speichern mitten im Brennintervall) und `phase-b` (spielt Phase B ab dem Fixture nur mit Spielbefehlen durch, mit dem Stahlwerk am Kohlenetz); E2E `power-grid`. |
 | Paket C | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 104/104 in 20 Dateien, Build, Edge-E2E 21/21. Im laufenden Spiel geprüft: neue Felder, Forschungsmenü, Forschung bis zum Scanner, Phase-A-Anzeige an Station und HUD, Lagermenü, Modelle von Koksofen und Forschungsstation. Neu sind:<br>• 6 Vorkommen mit `terrainVersion` 2: je 2 Kohle und Kalkstein, je 1 fernes Eisen- und Kupferfeld (D-03, D-04).<br>• Forschung mit Forschungsstation und Graph aus 12 Knoten; erforschbar sind Vermessung, Bauwesen, Logistik I und Kohleaufbereitung (D-19, D-20).<br>• Scanner, Lagerausgang mit Filter (D-22), Phase A mit eigenem Lieferzähler (D-21).<br>• Schema 4.<br>• Tests `deposits`, `research`, `tech`, `scanner`, `storage-outlet` und `phase-a`; `phase-a.test.ts` spielt Phase A nur mit Spielbefehlen durch, vom gewonnenen V0.2-Stand bis zur Lieferung.<br>• Der Goldtest prüft zusätzlich, dass migrierte Spielstände leere Forschung, leere Phasen und geschlossene Lagerausgänge haben. |
 | Paket B | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 68/68 in 14 Dateien, Build, Edge-E2E 21/21. Im laufenden Spiel zeigen Baukatalog, Werkbank und Inventar nur V0.2-Inhalte. Neu sind:<br>• V0.3-Katalog (17 Waren, 15 Rezepte, Koksofen, Stahlwerk, Montageanlage), gesperrt.<br>• 2×2-Gebäude mit Porttabellen (D-17) und Maschinenpuffer je Warenart (D-13).<br>• Vorkommen als Daten mit Ladeprüfung nach D-03.<br>• Schema 3 mit Migrationskette.<br>• Goldtest: Beide Fixtures laufen 10.000 Ticks und müssen genau den mit 0.2.0 aufgezeichneten Zustand erreichen.<br>• Tests `footprint.test.ts` (Ports in allen 4 Drehungen, Platzierung, Abriss) und `multi-cell.test.ts` (Stahl und Schlacke getrennt, Stau und Wiederanlauf, Montageanlage, 10.000 Ticks deterministisch, Speichern und Laden mitten im Lauf). |
@@ -44,7 +45,7 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 | Energie | **teilweise** · Nur Funkversorgung: Generator mit 40 MW. Verbraucher hängen am nächsten Generator im Umkreis von 64 m, bei Überlast stoppt die ganze Gruppe. Kein Netz, kein Brennstoff. | `production.ts` `power()` | T08 |
 | Forschung | **fehlt** | – | – |
 | Ziele | **vorhanden** · Lieferziel 60 P / 30 R / 60 W aus Lagern an der Station, Schichtbuch, geführte Einführung, 3 Folgeaufträge mit Freischaltungen, danach Sandbox | `src/simulation/objectives.ts`, `guide.ts`, `src/data/follow-up.ts` | T15, `follow-up.test.ts`, `guide.test.ts`, E2E guide/follow-up, Spieldurchlauf |
-| Statistik | **teilweise** · Inspektor mit Puffern, Strom, Zyklus und Ausstoß der letzten 60 s je Maschine. Es fehlen das 5-min-Fenster, Filter, Soll/Ist je Rezept und der Planer. | `production.ts` (`history`) | – |
+| Statistik | **teilweise** · Inspektor mit Puffern, Strom, Zyklus und Ausstoß der letzten 60 s je Maschine. Es fehlen das 5-min-Fenster, Filter, Soll/Ist je Rezept und der Planer. Stand V0.2, seit Paket E vorhanden. | `production.ts` (`history`) | – |
 | Spielstand | **vorhanden** · Schema 2 mit vollständiger Validierung. IndexedDB hält Hauptslot und letzte gültige Sicherung, Export und Import bis 5 MiB, Autosave alle 60 aktiven Sekunden. | `src/persistence/` | T13, T14, E2E save/offline, `save-fixtures.test.ts` |
 | Rendering | **vorhanden** · Auto wählt WebGPU und fällt auf WebGL 2 zurück. 3 Profile, Instancing für Vegetation und Waren. | `src/rendering/` | E2E graphics/fallback/loss, Benchmark |
 | Assets | **teilweise** · Alle Modelle prozedural in Babylon, keine GLB-Dateien. Blender ist auf dem Rechner nicht installiert. | `src/rendering/factory.ts`, `landscape.ts` | `docs/screenshots/` |
@@ -59,17 +60,17 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 | Merger | vorhanden als Zusammenführer mit denselben Kosten | wiederverwenden, D-05 |
 | Lagerausgang mit Filter | vorhanden seit Paket C, D-22 | Warenanimation am offenen Lagerausgang fehlt (Paket F) |
 | Tutorial, Sandbox nach Abschluss | vorhanden | um die Phasen A–C erweitern |
-| Statistik | teilweise | Paket E |
+| Statistik | vorhanden seit Paket E, D-28 | Die Ansicht zeigt einen Stand und aktualisiert sich erst beim nächsten Klick |
 | Kohle, Kalkstein, Scanner | vorhanden seit Paket C | – |
 | Fundamente | fehlt | nach P1 verschoben, D-09 |
 | Mehrfacheingang, 2 × 2-Gebäude | vorhanden: Simulation und Spielstand seit Paket B (D-17), Modelle, Bauvorschau und Anschlüsse seit Paket D | Warenanimation an 2×2-Ausgängen fehlt (Paket F) |
-| Forschung | vorhanden seit Paket C, 9 von 12 Knoten erforschbar seit Paket D | Paket E schaltet die übrigen drei frei |
+| Forschung | vorhanden seit Paket C, alle 12 Knoten erforschbar seit Paket E | – |
 | Kabelnetz, Kohlegenerator | vorhanden seit Paket D, D-11 und D-24 | – |
-| Band Mk2 | fehlt | Paket E, D-10 |
+| Band Mk2 | vorhanden seit Paket E, D-10 und D-27 | – |
 
-## Save-Schema 5
+## Save-Schema 6
 
-Das JSON-Objekt enthält diese Felder: `schemaVersion` (5), `contentVersion` (4), `terrainVersion` (2, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `lines`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`, Kohlegeneratoren ihren Brennzähler `burn`. `lines` enthält die Leitungen als Paare von Gebäude-IDs, die kleinere zuerst; beim Laden gelten dieselben Regeln wie beim Verlegen (D-24). Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange.
+Das JSON-Objekt enthält diese Felder: `schemaVersion` (6), `contentVersion` (5), `terrainVersion` (2, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `lines`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`, Kohlegeneratoren ihren Brennzähler `burn`. `lines` enthält die Leitungen als Paare von Gebäude-IDs, die kleinere zuerst; beim Laden gelten dieselben Regeln wie beim Verlegen (D-24). `phases` enthält abgeschlossene Phasen, die Lieferung der laufenden Phase und den Motortest `motorTest` mit Fensterbeginn, Zählung und Serie (D-29); die Ladeprüfung lässt nur Zustände zu, die das Spiel selbst erreichen kann. Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange.
 
 Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäude dürfen nur nicht auf den V0.2-Feldern stehen; auf später hinzugekommenen Vorkommen bleiben sie als „verdeckt“ erhalten (D-03).
 
@@ -89,19 +90,14 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 | B | Kataloge, Mehrfach-Ein- und Ausgänge, 2 × 2-Gebäude, Schema 3 mit Migrationskette, versionierte Vorkommen | **erledigt** am 10.12.2026 |
 | C | Kohle, Kalkstein, Scanner, Lagerausgang, Freischaltlogik, dazu Forschung und Phase A (D-19) | **erledigt** am 10.12.2026 |
 | D | Stahl, Stromnetz, Kohlegenerator, Montageanlage, Phase B (D-23) | **erledigt** am 10.12.2026 |
-| E | Motorenkette, Band Mk2, Statistik, Phase C | offen, als Nächstes |
-| F | Vertical Slice, UI und Audio, Performance | offen |
+| E | Motorenkette, Band Mk2, Statistik, Phase C | **erledigt** am 10.12.2026 |
+| F | Vertical Slice, UI und Audio, Performance | offen, als Nächstes |
 | G | Einführung, Abschluss, Balance, Regression, Release | offen |
 
 ### Nächste drei Aufgaben
 
-1. **Paket E:**
-   - `industrial_electrics` mit Kabel, Spulen, Rotor, Stator und Motor in der Montageanlage.
-   - `logistics_2` mit Band Mk2 und 120/min (D-10, Test T04).
-   - Statistik mit 60-s- und 5-min-Fenster und ein einfacher Planer.
-   - `industrial_mastery` und Phase C mit Abschlussziel.
-   - Akzeptanz: Motorenlinie mit nachgewiesenem Ist-Durchsatz, P0-Spielziel erreichbar.
-2. **Paket F:** Vertical Slice mit Feinschliff der Modelle, Warenanimation an 2×2-Ausgängen und am Lagerausgang, Screenshot-Set und Performance-Protokoll.
+1. **Paket F:** Vertical Slice mit Feinschliff der Modelle, Warenanimation an 2×2-Ausgängen und am Lagerausgang, Screenshot-Set und Performance-Protokoll.
+2. **Paket G:** Einführung über alle drei Phasen, Abschluss, Balance nach Spieltest, Regression, Offline- und Release-Prüfung.
 3. **Vor Paket G:** Ein menschlicher Spieltest von 0.2.0 und später von V0.3, mit Zeiten im Balancebericht.
 
 ## Architektur (Ist)

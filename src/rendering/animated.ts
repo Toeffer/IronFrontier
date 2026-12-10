@@ -3,7 +3,7 @@ import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, material } from './landscape'
 import { items, catalog, type Item } from '../data/catalog'
 import type { Factory } from '../simulation/production'
-import { directions, outputs, type Building } from '../simulation/world'
+import { directions, fastBelt, outputs, type Building } from '../simulation/world'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -67,11 +67,17 @@ class Pool {
   }
 }
 type Point = { x: number; z: number }
-type Path = { item: Item; points: Point[] }
+type Path = { item: Item; points: Point[]; fast: boolean }
+// Position along a path in [0, 1]. Band Mk2 paths follow the 2- and 3-tick simulation steps.
+export function segment(tick: number, fraction: number, fast: boolean) {
+  const r = tick % 5
+  if (!fast) return Math.min(1, (r + fraction) / 5)
+  return Math.min(1, r < 2 ? (r + fraction) / 2 : (r - 2 + fraction) / 3)
+}
 function track(b: Building, t: number): Point {
   let x = 0,
     z = 4 * t - 2
-  if (b.kind === 'curve') {
+  if (b.kind === 'curve' || b.kind === 'curve_mk2') {
     x = (b.left ? -1 : 1) * 2 * t * t
     z = -2 * (1 - t) * (1 - t)
   }
@@ -152,7 +158,8 @@ export class AnimatedFactory {
           ? track(to, t * 0.25)
           : port(to, entrance, 2 - (junction(to) ? 2 : 0.78) * t),
       )
-      this.paths.push({ item, points: [...exit, ...entry.slice(1)] })
+      const fast = fastBelt(from.kind) || fastBelt(to.kind)
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast })
     }
     for (const b of w.sorted()) {
       b.slots.forEach((item, slot) => {
@@ -161,7 +168,7 @@ export class AnimatedFactory {
           slot === 1 && w.advanced.has(b.id)
             ? samples((t) => track(b, 0.25 + 0.5 * t))
             : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
-        this.paths.push({ item, points })
+        this.paths.push({ item, points, fast: fastBelt(b.kind) })
       })
       if (b.slots.length || sending.has(b.id)) continue
       const waiting = b.queue
@@ -169,19 +176,23 @@ export class AnimatedFactory {
         : items.find((k) => b.output[k])
       // 2x2 buildings have no 1x1 exit yet; their waiting goods are not drawn.
       const exit = outputs(b)[0]
-      if (waiting && exit !== undefined) this.paths.push({ item: waiting, points: [port(b, exit, 1.55)] })
+      if (waiting && exit !== undefined)
+        this.paths.push({ item: waiting, points: [port(b, exit, 1.55)], fast: false })
     }
   }
   draw(w: Factory, cam: FreeCamera, fraction: number) {
-    const interval = Math.floor(w.tick / 5)
+    // Extra Mk2 transfer phase at tick % 5 = 2 changes the paths too.
+    const interval = Math.floor(w.tick / 5) * 2 + (w.tick % 5 >= 2 ? 1 : 0)
     if (this.owner !== w || this.updated !== interval || this.revision !== w.revision)
       this.updatePaths(w, interval)
-    const t = Math.min(1, ((w.tick % 5) + fraction) / 5)
+    const slow = segment(w.tick, fraction, false),
+      quick = segment(w.tick, fraction, true)
     this.visible = 0
     const forward = cam.getForwardRay().direction,
       p = cam.position
-    for (const { item, points } of this.paths) {
-      const progress = t * (points.length - 1),
+    for (const { item, points, fast } of this.paths) {
+      const t = fast ? quick : slow,
+        progress = t * (points.length - 1),
         index = Math.floor(progress),
         a = points[index],
         b = points[index + 1] ?? a,

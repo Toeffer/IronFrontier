@@ -10,6 +10,7 @@ import { catalog, kinds, portTable } from '../data/catalog'
 import {
   acceptsSide,
   directions,
+  fastBelt,
   mergerInputs,
   outputs,
   type Building,
@@ -44,12 +45,13 @@ export class FactoryView {
       hot = material(scene, 'Ofen', '#ff8441', true),
       rubber = material(scene, 'Gurt', '#273239'),
       teal = material(scene, 'Gehäuse', '#437476'),
-      brick = material(scene, 'Ziegel', '#9c3d2b')
+      brick = material(scene, 'Ziegel', '#9c3d2b'),
+      rail = material(scene, 'Schiene Mk2', '#3d8ea8')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
     for (const kind of kinds)
-      for (const left of kind === 'curve' ? [false, true] : [false]) {
+      for (const left of kind === 'curve' || kind === 'curve_mk2' ? [false, true] : [false]) {
         const parts: Mesh[] = []
         function box(
           w: number,
@@ -87,25 +89,29 @@ export class FactoryView {
           parts.push(b)
           return b
         }
-        const conveyor = kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger'
+        const conveyor =
+          kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
         if (conveyor) {
-          const sign = left ? -1 : 1
-          if (kind === 'curve') {
+          const sign = left ? -1 : 1,
+            // Band Mk2: steel-blue side rails and a second cross stripe.
+            edge = fastBelt(kind) ? rail : ochre
+          if (kind === 'curve' || kind === 'curve_mk2') {
             box(1.46, 0.36, 2.1, 0, 0.42, -0.95, rubber)
             box(2.07, 0.36, 1.46, sign * 0.97, 0.42, 0, rubber)
             for (const d of [-1, 1]) {
-              box(0.12, 0.18, 1.5, d * 0.77, 0.62, -1.23, ochre)
-              box(1.5, 0.18, 0.12, sign * 1.23, 0.62, d * 0.77, ochre)
+              box(0.12, 0.18, 1.5, d * 0.77, 0.62, -1.23, edge)
+              box(1.5, 0.18, 0.12, sign * 1.23, 0.62, d * 0.77, edge)
             }
           } else {
             box(1.55, 0.38, 4, 0, 0.42, 0, rubber)
             for (const x of [-0.84, 0.84]) {
               if (kind === 'merger')
                 for (const z of [-1.4, 1.4]) box(0.13, 0.22, 1.2, x, 0.61, z, ochre)
-              else box(0.13, 0.22, 4, x, 0.61, 0, ochre)
+              else box(0.13, 0.22, 4, x, 0.61, 0, edge)
             }
           }
           for (const z of [-1.4, -0.78]) box(1.35, 0.025, 0.1, 0, 0.625, z, steel)
+          if (fastBelt(kind)) for (const z of [-0.2, 0.2]) box(1.35, 0.025, 0.1, 0, 0.625, z, rail)
           if (kind === 'splitter') {
             box(4, 0.35, 1.45, 0, 0.43, 0, rubber)
             box(1.7, 0.2, 1.65, 0, 0.53, 0, teal)
@@ -329,7 +335,7 @@ export class FactoryView {
     this.removalOutline.setEnabled(false)
   }
   private model(p: Placement) {
-    return this.templates.get(p.kind + (p.kind === 'curve' && p.left ? 'L' : ''))!
+    return this.templates.get(p.kind + ((p.kind === 'curve' || p.kind === 'curve_mk2') && p.left ? 'L' : ''))!
   }
   private centre(p: Placement) {
     const size = catalog[p.kind].size

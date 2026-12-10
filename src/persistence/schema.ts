@@ -1,4 +1,4 @@
-import { SessionWorld } from '../simulation/objectives'
+import { motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
@@ -28,7 +28,7 @@ import {
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 5,
+    schemaVersion: 6,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -42,7 +42,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     followUp: w.followUp,
     researched: w.researched,
     research: w.research,
-    phases: { completed: w.completedPhases, delivered: w.phaseDelivered },
+    phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -252,6 +252,14 @@ function from3(o: Record<string, unknown>): Record<string, unknown> {
 function from4(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 5, lines: [] }
 }
+function from5(o: Record<string, unknown>): Record<string, unknown> {
+  const phases = record(o.phases, 'Phasen')
+  return {
+    ...o,
+    schemaVersion: 6,
+    phases: { ...phases, motorTest: { start: null, count: 0, streak: 0 } },
+  }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -280,6 +288,19 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
   }
 }
+function motorTest(v: unknown, tick: number): MotorTest {
+  const t = record(v, 'Motortest')
+  const start = t.start === null ? null : integer(t.start, 'Motortest', tick)
+  check(start === null || start >= tick - motorWindow, 'Motortest')
+  const count = integer(t.count, 'Motortest', 100000)
+  const streak = integer(t.streak, 'Motortest', motorWindows)
+  // States advanceMotorTest can reach: waiting (null, 0, 0), open window (start, n, < windows), passed (null, 0, windows).
+  check(
+    start === null ? count === 0 && (streak === 0 || streak === motorWindows) : streak < motorWindows,
+    'Motortest',
+  )
+  return { start, count, streak }
+}
 export function decode(text: string) {
   check(
     typeof text === 'string' &&
@@ -293,13 +314,15 @@ export function decode(text: string) {
       o.schemaVersion === 2 ||
       o.schemaVersion === 3 ||
       o.schemaVersion === 4 ||
-      o.schemaVersion === 5,
+      o.schemaVersion === 5 ||
+      o.schemaVersion === 6,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
   if (o.schemaVersion === 2) o = from2(o)
   if (o.schemaVersion === 3) o = from3(o)
   if (o.schemaVersion === 4) o = from4(o)
+  if (o.schemaVersion === 5) o = from5(o)
   integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -342,15 +365,26 @@ export function decode(text: string) {
   w.completedPhases = [...completedPhases]
   const phase = w.phase
   w.phaseDelivered = bag(phaseState.delivered, total(phase?.goal ?? {}), 'Phasenlieferung')
+  w.motorTest = motorTest(phaseState.motorTest, w.tick)
   check(
     phase
       ? items.every((k) => (w.phaseDelivered[k] ?? 0) <= (phase.goal[k] ?? 0)) &&
-          !items.every((k) => (w.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
+          (!items.every((k) => (w.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0)) ||
+            (phase.id === 'electromechanics' && w.motorTest.streak < motorWindows))
       : total(w.phaseDelivered) === 0,
     'Phasenlieferung',
   )
   // Before the buildings: tech-unlocked kinds and recipes are validated against it.
   restoreResearch(w, o.researched, o.research)
+  // Imported saves: delivery and the motor test only where research and phase allow them (D-29).
+  const testing = phase?.id === 'electromechanics' && w.researched.includes('industrial_mastery')
+  check(!phase?.research || w.researched.includes(phase.research) || total(w.phaseDelivered) === 0, 'Phasenlieferung')
+  check(
+    w.completedPhases.includes('electromechanics')
+      ? w.motorTest.streak === motorWindows
+      : testing || (w.motorTest.start === null && w.motorTest.streak === 0),
+    'Motortest',
+  )
   check(Array.isArray(o.buildings) && o.buildings.length <= 4096, 'Gebäudeliste')
   for (const entry of o.buildings) {
     const b = building(entry, w)

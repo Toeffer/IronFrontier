@@ -3,6 +3,7 @@ import {
   accepts,
   directions,
   connectsOutput,
+  fastBelt,
   mergerInputs,
   outPorts,
   type Building,
@@ -18,6 +19,8 @@ import {
   limits,
   type Bag,
   type Item,
+  type Kind,
+  type Recipe,
 } from '../data/catalog'
 import { ore } from '../core/terrain'
 export type Handoff = { from: Building; to: Building; direction: number; item: Item }
@@ -41,6 +44,9 @@ export class Factory extends World {
   readonly history = new Map<number, { tick: number; count: number }[]>()
   readonly stored: Bag = {}
   readonly produced: Bag = {}
+  // Completed jobs of the last 3000 ticks for the statistics (D-28). Not saved.
+  readonly ledger: { tick: number; id: number; kind: Kind; recipe: Recipe | null; output: Bag; consumed: Bag }[] = []
+  ledgerStart: number | null = null
   power() {
     if (this.powerRevision === this.revision) return
     this.powerRevision = this.revision
@@ -155,8 +161,20 @@ export class Factory extends World {
     const r = this.process(b)
     if (!r) return 'Rezept fehlt'
     if (b.job) return 'Arbeitet'
-    if (outputFull(b, r)) return 'Output blockiert'
+    if (outputFull(b, r)) {
+      const blocked = items.filter((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
+      return blocked.some((k) => !this.connected(b, k)) ? 'Ausgang ohne Anschluss' : 'Output blockiert'
+    }
     return affords(b.input, r.input) ? 'Bereit' : 'Wartet auf Input'
+  }
+  // An out port that may emit k leads into a building that accepts from it.
+  private connected(b: Building, k: Item) {
+    return outPorts(b).some((port) => {
+      if (port.item && port.item !== k) return false
+      const [dx, dz] = directions[port.dir]
+      const dest = this.at(port.x + dx, port.z + dz)
+      return Boolean(dest && accepts(dest, port.x + dx, port.z + dz, (port.dir + 2) % 4))
+    })
   }
   rate(b: Building) {
     return (this.history.get(b.id) ?? []).reduce(
@@ -175,6 +193,14 @@ export class Factory extends World {
       if (--b.job.remaining > 0) return
       add(b.output, r.output)
       add(this.produced, r.output)
+      this.ledger.push({
+        tick: this.tick,
+        id: b.id,
+        kind: b.kind,
+        recipe: b.recipe,
+        output: r.output,
+        consumed: b.job.consumed,
+      })
       b.job = null
       this.completed(b)
       const history = (this.history.get(b.id) ?? []).filter((e) => e.tick > this.tick - 600)
@@ -205,19 +231,36 @@ export class Factory extends World {
     }
   }
   step() {
+    if (this.ledgerStart === null) this.ledgerStart = this.tick
     this.tick++
+    if (this.tick % 600 === 0)
+      this.ledger.splice(0, this.ledger.filter((e) => e.tick <= this.tick - 3000).length)
     this.power()
     this.fuel()
     for (const b of this.sorted()) this.produce(b)
-    if (this.tick % 5 === 0) this.transfer()
+    if (this.tick % 5 === 0) this.transfer(false)
+    else if (this.tick % 5 === 2) this.transfer(true)
   }
-  private transfer() {
-    this.advanced.clear()
-    this.handoffs.length = 0
+  // The main phase moves every belt. The extra phase (tick mod 5 = 2) moves only Mk2 belts and
+  // deliveries into Mk2 belts, so a Mk2 link moves twice per 5 ticks (D-27).
+  private transfer(fast: boolean) {
+    if (fast) {
+      for (const id of this.advanced) {
+        const kind = this.buildings.get(id)?.kind
+        if (kind && fastBelt(kind)) this.advanced.delete(id)
+      }
+      const kept = this.handoffs.filter((h) => !fastBelt(h.from.kind) && !fastBelt(h.to.kind))
+      this.handoffs.length = 0
+      this.handoffs.push(...kept)
+    } else {
+      this.advanced.clear()
+      this.handoffs.length = 0
+    }
     const reserved = new Set<number>(),
       moves: (() => void)[] = []
     const mergerOffers = new Map<number, { priority: number; move: () => void }>()
     for (const b of this.sorted()) {
+      if (fast && (b.kind === 'belt' || b.kind === 'curve')) continue
       if (b.slots.length === 2 && b.slots[0] && !b.slots[1]) {
         const item = b.slots[0]
         moves.push(() => {
@@ -239,6 +282,7 @@ export class Factory extends World {
           !item ||
           !dest ||
           reserved.has(dest.id) ||
+          (fast && !fastBelt(b.kind) && !fastBelt(dest.kind)) ||
           !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4) ||
           !this.canReceive(dest, item)
         )

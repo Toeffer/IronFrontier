@@ -393,3 +393,63 @@ pre {
   background: #152729e8;
   font-variant-numeric: tabular-nums;
 }
+#panel[data-screen='statistics'] section {
+  width: min(960px, 94vw);
+}
+.stats-head,
+.stats-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.stats-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b5c8bf;
+}
+.stats-filter select,
+.stats-filter input {
+  margin: 3px 0;
+}
+.stats-filter input {
+  width: 6em;
+  background: #294042;
+  border: 1px solid #59716a;
+  color: var(--paper);
+  padding: 7px 8px;
+}
+.stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.stats th,
+.stats td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid #405752;
+  vertical-align: top;
+}
+.stats th {
+  color: #b5c8bf;
+  font-weight: 600;
+  border-bottom-color: #496060;
+}
+.stats th.num,
+.stats td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.stats td.num {
+  color: #ffcb78;
+}
+.plan-list {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-variant-numeric: tabular-nums;
+}

@@ -3,7 +3,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { Scene } from '@babylonjs/core/scene'
-import { AnimatedFactory } from '../../src/rendering/animated'
+import { AnimatedFactory, segment } from '../../src/rendering/animated'
 import { Connections } from '../../src/rendering/connections'
 import { Mesh, Vector3 } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
@@ -118,4 +118,18 @@ it('verbindet ein 2×2-Stahlwerk am Stahlausgang mit einem Förderband in Drehri
   } finally {
     engine.dispose()
   }
+})
+
+it('animiert Band Mk1 über fünf Ticks und Band Mk2 über den aktuellen 2- oder 3-Tick-Schritt', () => {
+  expect(segment(0, 0, false)).toBe(0)
+  expect(segment(1, 0.5, false)).toBeCloseTo(0.3)
+  expect(segment(2, 0, false)).toBeCloseTo(0.4)
+  expect(segment(4, 1, false)).toBe(1)
+  // Mk2 steps: tick 0 and 1 cover 0..0.5 of the path, tick 2..4 cover 0.5..1 in 3 ticks.
+  expect(segment(0, 0, true)).toBe(0)
+  expect(segment(1, 0, true)).toBeCloseTo(0.5)
+  expect(segment(2, 0, true)).toBe(0)
+  expect(segment(3, 0, true)).toBeCloseTo(1 / 3)
+  expect(segment(4, 0.5, true)).toBeCloseTo(2.5 / 3)
+  expect(segment(4, 1, true)).toBe(1)
 })

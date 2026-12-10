@@ -9,4 +9,6 @@ Synthetische Spielstände für Regressionstests des Speicherformats (`src/persis
 
 | `v4-030-phase-a.json` | Commit `6e0c4bc` („V0.3 Paket C: Rohstoffe, Forschung, Phase A“), Schema 4 | 4 | Endstand des Phase-A-Durchlaufs aus `tests/integration/phase-a.test.ts` auf Basis von `v2-020-follow-up.json`: Forschungsstation, Vermessung, Bauwesen und Kohleaufbereitung erforscht, Koks- und Betonlinie, Phase A geliefert. Danach 300 weitere Ticks, damit Bänder und Maschinen Ware tragen. Tick 6045, 20 Gebäude. |
 
+| `v5-040-phase-b.json` | Commit `f232828` („V0.3 Paket D: Stahl, Koks, Netz, Forschung, Phase B“), Schema 5 | 5 | Endstand des Phase-B-Durchlaufs aus `tests/integration/phase-b.test.ts` auf Basis von `v4-030-phase-a.json`: Phasen A und B geliefert, 8 Technologien erforscht. Danach 300 weitere Ticks. Tick 14205, 74 Gebäude, 3 Stromleitungen. |
+
 Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Testdatei `tests/integration/save-fixtures.test.ts` lädt sie.

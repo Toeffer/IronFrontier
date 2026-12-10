@@ -28,6 +28,14 @@ Stand 0.2.0, 10.12.2026. Die Zahlen stammen aus `src/data/catalog.ts` und `src/d
 - Die Referenzlinie mit 5 Motoren/min braucht 60 Eisenerz, 30 Kohle (nur für Koks) und 25 Kupfererz pro Minute. Das ist die gesamte Eisenkapazität von 0.2.0; zusätzliche Felder sind vorgeschlagen (D-04). Das Pflichtziel von mindestens 1 Motor/min braucht etwa ein Fünftel davon.
 - Die Ziel- und Forschungsmengen aus `TECHNOLOGY_TREE.md` und `V0.3_INDUSTRIAL_REVOLUTION.md` sind Startwerte. Nach dem ersten Spieltest wird hier mit Begründung festgehalten, was sich ändert.
 
+## Gemessene Motorenlinie (Paket E, Simulation)
+
+`tests/integration/motor-line.test.ts` baut Phase C ab dem Ende von Phase B nur mit Spielbefehlen auf. Gemessen wird die Simulation, keine Spielzeit eines Menschen.
+- Ein Stahlwerk liefert 20 Stahl/min, also 10 Platten/min. Ein Motor braucht 3 Platten, die Linie ist damit stahlbegrenzt bei 10/3 ≈ 3,33 Motoren/min.
+- Gemessen sind 2 aufeinanderfolgende 5-min-Fenster mit je 50/3 Motoren ±1. Die Statistik zeigt für „Motor montieren“ 3,33/min ±0,2.
+- Für 5 Motoren/min nennt der Planer 1,5 Stahlwerke, also ein zweites. Der Stabilitätstest von Phase C verlangt nur 1 Motor/min.
+- Die Schlacke wird zu Zuschlag verarbeitet und eingelagert, damit das Stahlwerk nicht stehen bleibt.
+
 ## Im Spieltest zu erfassen
 
 Grundlage ist `MASTER_GAME_DESIGN.md`, die Daten bleiben lokal ohne Telemetrie:
