@@ -7,4 +7,6 @@ Synthetische Spielstände für Regressionstests des Speicherformats (`src/persis
 | `v1-m7-running-factory.json` | Commit `ae390854` („M7 – Lokaler MVP-Release“), Schema V0.1 | 1 | Laufende Fabrik mit Generator, zwei Eisen-/Kupferlinien (Miner, Band, Schmelzer, Konstrukteur, Lager). Nach 1505 Ticks: Bänder mit Ware, Lager mit Produkten, sechs Maschinen mit laufendem Auftrag. Noch nichts geliefert. |
 | `v2-020-follow-up.json` | Commit `cf860f3` („0.2.0 – Einführung, Draufsicht und Folgeaufträge“), Schema V0.2 | 2 | Gleiche Fabrik, Grundauftrag erfüllt (`won`), Folgeauftrag „Zweite Eisenlinie“ angenommen und mit Teillieferung von 5 Platten begonnen. Einführungsstatus wie im Spiel entstanden. Nach 3805 Ticks: Bänder mit Ware, Lager mit Produkten, laufende Aufträge. |
 
-Beide Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Testdatei `tests/integration/save-fixtures.test.ts` lädt beide.
+| `v4-030-phase-a.json` | Commit `6e0c4bc` („V0.3 Paket C: Rohstoffe, Forschung, Phase A“), Schema 4 | 4 | Endstand des Phase-A-Durchlaufs aus `tests/integration/phase-a.test.ts` auf Basis von `v2-020-follow-up.json`: Forschungsstation, Vermessung, Bauwesen und Kohleaufbereitung erforscht, Koks- und Betonlinie, Phase A geliefert. Danach 300 weitere Ticks, damit Bänder und Maschinen Ware tragen. Tick 6045, 20 Gebäude. |
+
+Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Testdatei `tests/integration/save-fixtures.test.ts` lädt sie.

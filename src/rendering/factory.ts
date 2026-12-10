@@ -1,17 +1,28 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
-import { catalog, kinds } from '../data/catalog'
-import { acceptsSide, mergerInputs, outputs, type Building, type Placement, type World } from '../simulation/world'
+import { catalog, kinds, portTable } from '../data/catalog'
+import {
+  acceptsSide,
+  directions,
+  mergerInputs,
+  outputs,
+  type Building,
+  type Placement,
+  type World,
+} from '../simulation/world'
 import { Connections } from './connections'
 export class FactoryView {
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building }>()
   private connections: Connections
+  private powerLines: LinesMesh | null = null
+  private lineKey = ''
   private revision = -1
   private owner: World | null = null
   private ghost: Mesh | null = null
@@ -106,9 +117,21 @@ export class FactoryView {
               for (const x of [-1.38, 1.38]) box(1.18, 0.19, 0.13, x, 0.64, z, ochre)
           }
         } else {
-          box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
-          for (const x of [-1.35, 1.35])
-            for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
+          if (catalog[kind].size === 2) {
+            box(7, 0.24, 7, 0, 0.13, 0, steel)
+            for (const x of [-3.2, 3.2])
+              for (const z of [-3.2, 3.2]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
+            for (const s of [-3.48, 3.48]) {
+              box(0.13, 0.12, 6.96, s, 0.5, 0, light)
+              box(6.96, 0.12, 0.13, 0, 0.5, s, light)
+            }
+          } else if (kind === 'power_pole') {
+            box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
+          } else {
+            box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
+            for (const x of [-1.35, 1.35])
+              for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
+          }
           if (kind === 'miner') {
             box(2.6, 0.64, 2.75, 0, 0.76, 0, teal)
             for (const x of [-1.03, 1.03]) box(0.29, 3.1, 0.38, x, 2.04, -0.2, ochre)
@@ -166,6 +189,43 @@ export class FactoryView {
             cyl(0.1, 2, 0, 2.8, 0, light)
             cyl(1.2, 0.18, 0, 3.8, 0, ochre, 0.4)
           }
+          if (kind === 'steelworks') {
+            box(5.8, 2.6, 5.4, 0, 1.4, 0, brick)
+            box(6, 0.26, 5.6, 0, 2.8, 0, steel)
+            cyl(1.6, 4.6, 1.9, 3, -1, steel, 1.1).rotation.z = 0.12
+            cyl(0.7, 5.2, -2.1, 3.3, -1.6, steel, 0.5)
+            cyl(0.8, 0.2, -2.1, 5.95, -1.6, ochre)
+            box(1, 0.8, 0.14, -2, 1, 2.73, hot)
+            box(1.1, 0.14, 1.6, 2, 1.3, 3.2, steel)
+            box(0.12, 1.3, 0.12, 2.5, 0.65, 2.6, steel)
+          }
+          if (kind === 'assembler') {
+            box(5.8, 2.4, 5.8, 0, 1.3, 0, teal)
+            box(6, 0.18, 6, 0, 2.5, 0, light)
+            for (const z of [-2.92, 2.92]) box(5.9, 0.14, 0.12, 0, 1.9, z, light)
+            box(2.6, 0.5, 1.4, 0, 0.9, 0, steel)
+            box(2.7, 0.08, 1.5, 0, 1.19, 0, light)
+            for (const x of [-2.3, 2.3]) {
+              box(0.3, 0.3, 5.4, x, 3.4, 0, ochre)
+              for (const z of [-2.5, 2.5]) box(0.3, 3, 0.3, x, 1.75, z, ochre)
+            }
+            box(4.9, 0.36, 0.5, 0, 3.4, 0, ochre)
+            box(0.6, 0.45, 0.6, 0, 2.9, 0, steel)
+          }
+          if (kind === 'coal_generator') {
+            cyl(1.5, 2.6, 0, 1.3, 0.1, teal).rotation.x = Math.PI / 2
+            for (const z of [-0.9, 0.9]) cyl(1.56, 0.14, 0, 1.3, 0.1 + z, light).rotation.x = Math.PI / 2
+            cyl(0.42, 2, 0.6, 3, -0.5, steel, 0.34)
+            cyl(0.52, 0.16, 0.6, 4.05, -0.5, ochre)
+            box(1.5, 0.9, 0.8, 0, 1.25, -1.4, teal)
+            box(1.6, 0.14, 0.9, 0, 1.75, -1.4, ochre)
+            box(0.9, 0.6, 0.1, 0, 0.85, 1.42, hot)
+          }
+          if (kind === 'power_pole') {
+            cyl(0.3, 6.2, 0, 3.4, 0, steel, 0.2)
+            box(2.6, 0.2, 0.22, 0, 6.1, 0, ochre)
+            for (const x of [-1.1, 1.1]) cyl(0.2, 0.36, x, 6.28, 0, light)
+          }
           const port = { kind, left, rotation: 0, x: 0, z: 0 }
           for (const d of [0, 2]) {
             if (!outputs(port).includes(d) && !acceptsSide(port, d)) continue
@@ -174,7 +234,31 @@ export class FactoryView {
             for (const x of [-0.74, 0.74])
               box(0.11, 0.19, 0.68, x, 0.66, sign * 1.61, ochre)
           }
-          for (const side of [-1, 1]) {
+          // Size guard: portTable['constructor'] would be Object.prototype.constructor.
+          for (const port of catalog[kind].size === 2 ? (portTable[kind] ?? []) : []) {
+            // Local side s points to rotation-0 direction directions[s]; stubs are drawn at rotation 0.
+            const [dx, dz] = directions[port.side],
+              cx = (port.u - 0.5) * 4 + dx * 1.62,
+              cz = (port.v - 0.5) * 4 + dz * 1.62,
+              turn = (port.side % 2) * (Math.PI / 2),
+              lateral = port.side % 2 ? [0, 1] : [1, 0]
+            box(1.46, 0.31, 0.69, cx, 0.49, cz, rubber, turn)
+            for (const l of [-0.74, 0.74])
+              box(0.11, 0.19, 0.68, cx + lateral[0] * l, 0.66, cz + lateral[1] * l, ochre, turn)
+            if (port.io === 'out')
+              for (const side of [-1, 1])
+                box(
+                  0.105,
+                  0.055,
+                  0.58,
+                  cx + side * dz * 0.16,
+                  0.69,
+                  cz - side * dx * 0.16,
+                  light,
+                  (port.side * Math.PI) / 2 - side * 0.64,
+                )
+          }
+          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' ? [-1, 1] : []) {
             const x = side * 1.48
             box(0.13, 0.12, 2.66, x, 0.5, 0, light)
             for (const z of [-1.12, -0.87, -0.62]) box(0.15, 0.16, 0.12, x, 0.65, z, ochre)
@@ -247,9 +331,47 @@ export class FactoryView {
   private model(p: Placement) {
     return this.templates.get(p.kind + (p.kind === 'curve' && p.left ? 'L' : ''))!
   }
+  private centre(p: Placement) {
+    const size = catalog[p.kind].size
+    return { x: p.x * 4 + size * 2, z: p.z * 4 + size * 2 }
+  }
   private position(mesh: AbstractMesh, p: Placement) {
-    mesh.position.set(p.x * 4 + 2, 0, p.z * 4 + 2)
+    const c = this.centre(p)
+    mesh.position.set(c.x, 0, c.z)
     mesh.rotation.y = (p.rotation * Math.PI) / 2
+  }
+  // Power lines run between attach points: pole crossarm height, or footprint centre for other buildings.
+  private syncLines(w: World) {
+    const key = w.lines.map((pair) => pair.join('-')).join(',')
+    if (key === this.lineKey) return
+    this.lineKey = key
+    this.powerLines?.dispose()
+    this.powerLines = null
+    const paths = w.lines.flatMap(([a, b]) => {
+      const from = w.buildings.get(a),
+        to = w.buildings.get(b)
+      if (!from || !to) return []
+      const p = this.attach(from),
+        q = this.attach(to)
+      return [
+        Array.from({ length: 5 }, (_, i) => {
+          const t = i / 4
+          return new Vector3(
+            p.x + (q.x - p.x) * t,
+            p.y + (q.y - p.y) * t - 0.6 * Math.sin(Math.PI * t),
+            p.z + (q.z - p.z) * t,
+          )
+        }),
+      ]
+    })
+    if (!paths.length) return
+    this.powerLines = CreateLineSystem('Leitungen', { lines: paths }, this.scene)
+    this.powerLines.color = Color3.FromHexString('#2a2f33')
+    this.powerLines.isPickable = false
+  }
+  private attach(b: Building) {
+    const c = this.centre(b)
+    return { x: c.x, y: b.kind === 'power_pole' ? 6.3 : 3, z: c.z }
   }
   sync(w: World) {
     if (this.owner !== w) {
@@ -259,6 +381,9 @@ export class FactoryView {
       }
       this.units.clear()
       this.connections.clear()
+      this.powerLines?.dispose()
+      this.powerLines = null
+      this.lineKey = ''
       this.revision = -1
       this.owner = w
     }
@@ -284,6 +409,7 @@ export class FactoryView {
         changed.push(b)
       }
     this.connections.sync(w, changed)
+    this.syncLines(w)
   }
   preview(p: Placement | null, ok = false) {
     const key = p ? p.kind + (p.left ? 'L' : '') : ''
@@ -301,8 +427,12 @@ export class FactoryView {
       this.position(this.ghost, p)
       this.ghost.material = ok ? this.green : this.red
     }
-    this.ring.setEnabled(p?.kind === 'generator')
-    if (p) this.ring.position.set(p.x * 4 + 2, 0, p.z * 4 + 2)
+    this.ring.setEnabled(p?.kind === 'generator' || p?.kind === 'power_pole')
+    this.ring.scaling.setAll(p?.kind === 'power_pole' ? 0.5 : 1)
+    if (p) {
+      const c = this.centre(p)
+      this.ring.position.set(c.x, 0, c.z)
+    }
     return this.connections.preview(this.owner, p, ok)
   }
   markRemoval(id?: number, blocked = false) {

@@ -28,13 +28,14 @@ import {
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 4,
+    schemaVersion: 5,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
     tick: w.tick,
     nextBuildingId: w.nextId,
     buildings: w.sorted(),
+    lines: w.lines,
     inventory: w.inventory,
     delivered: w.delivered,
     completedFollowUps: w.completedFollowUps,
@@ -105,7 +106,13 @@ function building(v: unknown, world: SessionWorld): Building {
   const machine = Object.values(recipes).some((r) => r.machine === kind)
   const input = bag(
       o.input,
-      kind === 'storage' ? limits.storage : machine ? limits.buffer * items.length : 0,
+      kind === 'storage'
+        ? limits.storage
+        : machine
+          ? limits.buffer * items.length
+          : kind === 'coal_generator'
+            ? limits.fuel
+            : 0,
       'Eingang',
       machine ? limits.buffer : limits.storage,
     ),
@@ -120,7 +127,7 @@ function building(v: unknown, world: SessionWorld): Building {
     : kind === 'miner'
       ? { input: {} as Bag, output: { [ore(x, z)!]: 1 } as Bag, ticks: 20 }
       : null
-  if (kind !== 'storage')
+  if (kind !== 'storage' && kind !== 'coal_generator')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
@@ -175,6 +182,10 @@ function building(v: unknown, world: SessionWorld): Building {
     check(!o.outlet || world.researched.includes('logistics_1'), 'Lagerausgang')
     fields.outlet = o.outlet as Outlet
   } else check(o.outlet === undefined, 'Lagerausgang')
+  if (kind === 'coal_generator') {
+    check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
+    fields.burn = integer(o.burn, 'Brennzähler', limits.burn)
+  } else check(o.burn === undefined, 'Brennzähler')
   return fields
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
@@ -238,6 +249,9 @@ function from3(o: Record<string, unknown>): Record<string, unknown> {
     buildings,
   }
 }
+function from4(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 5, lines: [] }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -275,12 +289,17 @@ export function decode(text: string) {
   )
   let o = record(JSON.parse(text), 'Format')
   check(
-    o.schemaVersion === 1 || o.schemaVersion === 2 || o.schemaVersion === 3 || o.schemaVersion === 4,
+    o.schemaVersion === 1 ||
+      o.schemaVersion === 2 ||
+      o.schemaVersion === 3 ||
+      o.schemaVersion === 4 ||
+      o.schemaVersion === 5,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
   if (o.schemaVersion === 2) o = from2(o)
   if (o.schemaVersion === 3) o = from3(o)
+  if (o.schemaVersion === 4) o = from4(o)
   integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -340,6 +359,19 @@ export function decode(text: string) {
       'Doppelte ID, Zelle oder ID-Folge',
     )
     w.index(b)
+  }
+  check(Array.isArray(o.lines) && o.lines.length <= 4096, 'Leitung')
+  for (const line of o.lines) {
+    check(
+      Array.isArray(line) &&
+        line.length === 2 &&
+        line.every((id) => Number.isSafeInteger(id)) &&
+        line[0] < line[1],
+      'Leitung',
+    )
+    const [a, b] = line
+    check(w.linkable(a, b) === 'ok', 'Leitung')
+    w.lines.push([a, b])
   }
   restoreFollowUp(w, o.followUp)
   const guide = record(o.guide, 'Einführung')

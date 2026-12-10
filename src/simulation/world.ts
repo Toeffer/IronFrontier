@@ -29,6 +29,8 @@ export type Building = Placement & {
   cursor: number
   queue?: Item[]
   outlet?: Outlet
+  // Coal generators only: ticks left on the coal that is burning now.
+  burn?: number
 }
 export const directions = [
   [0, 1],
@@ -85,7 +87,11 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
       ? b.outlet
         ? [0]
         : []
-      : b.kind === 'generator' || catalog[b.kind].size === 2
+      : b.kind === 'generator' ||
+      b.kind === 'coal_generator' ||
+      b.kind === 'power_pole' ||
+      b.kind === 'research_lab' ||
+      catalog[b.kind].size === 2
         ? []
         : b.kind === 'splitter'
           ? [0, 3, 1]
@@ -97,7 +103,13 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
 export function acceptsSide(b: Placement, d: number) {
   if (catalog[b.kind].size === 2) return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
-  return b.kind !== 'miner' && b.kind !== 'generator' && (b.rotation + 2) % 4 === d
+  return (
+    b.kind !== 'miner' &&
+    b.kind !== 'generator' &&
+    b.kind !== 'power_pole' &&
+    b.kind !== 'research_lab' &&
+    (b.rotation + 2) % 4 === d
+  )
 }
 export function connectsOutput(from: Placement, to: Placement, direction: number) {
   return outputs(from).includes(direction) && acceptsSide(to, (direction + 2) % 4)
@@ -122,6 +134,12 @@ export const errors = {
   researching: 'Es läuft bereits eine Forschung',
   lab: 'Forschungsstation fehlt',
   materials: 'Material fehlt in Inventar und Lagern',
+  line: 'Leitungen verbinden einen Strommast mit einem Mast, Verbraucher oder Kohlegenerator',
+  reach: 'Leitung länger als 32 m',
+  linked: 'Leitung besteht bereits',
+  wired: 'Gebäude hat bereits eine Leitung',
+  fuel: 'Keine Kohle im Inventar',
+  tank: 'Brennstoffpuffer voll',
 }
 export type Result = keyof typeof errors
 export class World {
@@ -130,6 +148,8 @@ export class World {
   inventory: Bag = { ...starter }
   buildings = new Map<number, Building>()
   cells = new Map<number, Building>()
+  // Each pair is stored with the smaller building id first.
+  lines: [number, number][] = []
   revision = 0
   private orderedRevision = -1
   private ordered: Building[] = []
@@ -183,6 +203,7 @@ export class World {
       cursor: 0,
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
       ...(p.kind === 'storage' ? { outlet: null } : {}),
+      ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
     })
     return 'ok'
   }
@@ -195,6 +216,7 @@ export class World {
     add(refund, catalog[b.kind].cost)
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
     for (const item of b.queue ?? []) add(refund, { [item]: 1 })
+    add(refund, { copper_wire: this.lines.filter(([x, z]) => x === id || z === id).length })
     const shortage = Math.max(0, total(refund) + total(this.inventory) - limits.player)
     return { result: shortage ? 'space' : 'ok', refund, shortage, building: b } as const
   }
@@ -204,6 +226,7 @@ export class World {
     const b = quote.building
     add(this.inventory, quote.refund)
     this.buildings.delete(id)
+    this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
     for (const c of footprint(b)) this.cells.delete(c.z * 64 + c.x)
     this.revision++
     return 'ok'
@@ -247,6 +270,59 @@ export class World {
     b.output = {}
     b.job = null
     b.recipe = id
+    return 'ok'
+  }
+  // Rule check shared by connect and save loading (D-24).
+  linkable(a: number, b: number): Result {
+    const x = this.buildings.get(a),
+      y = this.buildings.get(b)
+    if (!x || !y || a === b) return 'missing'
+    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || catalog[k].mw > 0
+    if (x.kind !== 'power_pole' && y.kind !== 'power_pole') return 'line'
+    if (!usable(x.kind) || !usable(y.kind)) return 'line'
+    const [lo, hi] = a < b ? [a, b] : [b, a]
+    if (this.lines.some(([p, q]) => p === lo && q === hi)) return 'linked'
+    const wired = [x, y].some(
+      (e) => e.kind !== 'power_pole' && this.lines.some(([p, q]) => p === e.id || q === e.id),
+    )
+    if (wired) return 'wired'
+    const dx = x.x * 4 + catalog[x.kind].size * 2 - (y.x * 4 + catalog[y.kind].size * 2),
+      dz = x.z * 4 + catalog[x.kind].size * 2 - (y.z * 4 + catalog[y.kind].size * 2)
+    if (Math.hypot(dx, dz) > limits.line) return 'reach'
+    return 'ok'
+  }
+  connect(a: number, b: number, range: number): Result {
+    if (!Number.isFinite(range) || range > limits.build || range < 0) return 'range'
+    const result = this.linkable(a, b)
+    if (result !== 'ok') return result
+    if (!affords(this.inventory, { copper_wire: 1 })) return 'cost'
+    add(this.inventory, { copper_wire: 1 }, -1)
+    this.lines.push([Math.min(a, b), Math.max(a, b)])
+    this.revision++
+    return 'ok'
+  }
+  disconnect(a: number, b: number, range: number): Result {
+    if (!Number.isFinite(range) || range > limits.build || range < 0) return 'range'
+    const lo = Math.min(a, b),
+      hi = Math.max(a, b),
+      index = this.lines.findIndex(([p, q]) => p === lo && q === hi)
+    if (index < 0) return 'missing'
+    if (total(this.inventory) >= limits.player) return 'space'
+    this.lines.splice(index, 1)
+    add(this.inventory, { copper_wire: 1 })
+    this.revision++
+    return 'ok'
+  }
+  // Manual emergency start: fills the coal buffer from the inventory (like withdraw, but inward).
+  refuel(b: Building): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'coal_generator') return 'missing'
+    const coal = this.inventory.coal ?? 0
+    if (!coal) return 'fuel'
+    const room = limits.fuel - (b.input.coal ?? 0)
+    if (room <= 0) return 'tank'
+    const n = Math.min(coal, room)
+    add(this.inventory, { coal: n }, -1)
+    add(b.input, { coal: n })
     return 'ok'
   }
   withdraw(b: Building): Result {

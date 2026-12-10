@@ -7,6 +7,7 @@ import { AnimatedFactory } from '../../src/rendering/animated'
 import { Connections } from '../../src/rendering/connections'
 import { Mesh, Vector3 } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
+import { SessionWorld } from '../../src/simulation/objectives'
 
 it('zeichnet die direkte Übergabe am Zellrand und blendet fertigen Transport aus', () => {
   const engine = new NullEngine()
@@ -86,6 +87,34 @@ it('zeichnet die seitliche Warenübergabe und den Ausgang des Durchgangslagers',
       expect(position.z).toBeCloseTo(z)
     }
     expect(w.at(28, 30)?.input.iron_plate).toBe(1)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('verbindet ein 2×2-Stahlwerk am Stahlausgang mit einem Förderband in Drehrichtung', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      w = new SessionWorld()
+    w.researched.push('steelmaking')
+    w.inventory = { iron_plate: 120, iron_rod: 90, copper_wire: 60, iron_ore: 30, concrete: 10 }
+    expect(w.place(
+      { x: 33, z: 33, rotation: 1, left: false, kind: 'steelworks' },
+      { x: 33, z: 33, range: 6, px: 33 * 4 - 6, pz: 33 * 4 + 2 },
+    )).toBe('ok')
+    // Rotation 1 moves the steel port (local u 0, v 1) to cell (34, 34), facing +x.
+    expect(w.place(
+      { x: 35, z: 34, rotation: 1, left: false, kind: 'belt' },
+      { x: 35, z: 34, range: 6, px: 35 * 4 - 6, pz: 34 * 4 + 2 },
+    )).toBe('ok')
+    const connections = new Connections(scene)
+    connections.sync(w, w.sorted())
+    const bridge = scene.getMeshByName('Förderstege') as Mesh
+    expect(bridge.thinInstanceCount).toBe(1)
+    const position = bridge.thinInstanceGetWorldMatrices()[0].getTranslation()
+    expect(position.x).toBeCloseTo(140)
+    expect(position.z).toBeCloseTo(138)
   } finally {
     engine.dispose()
   }

@@ -130,6 +130,10 @@ export const recipes = {
   ),
 }
 export type Recipe = keyof typeof recipes
+// The workbench only crafts what smelter and constructor make (D-26).
+export function handCraftable(id: Recipe) {
+  return recipes[id].machine === 'smelter' || recipes[id].machine === 'constructor'
+}
 function building(label: string, cost: Bag, mw = 0, size: 1 | 2 = 1, unlock?: Tech) {
   return { label, cost, mw, size, unlock }
 }
@@ -148,11 +152,14 @@ export const catalog = {
   steelworks: building('Stahlwerk', { iron_plate: 20, iron_rod: 12, concrete: 10 }, 10, 2, 'steelmaking'),
   assembler: building('Montageanlage', { steel_ingot: 12, iron_plate: 8, copper_wire: 10 }, 8, 2, 'assembly'),
   research_lab: building('Forschungsstation', { iron_plate: 10, iron_rod: 8, copper_wire: 10 }, 4),
+  coal_generator: building('Kohlegenerator', { iron_plate: 12, iron_rod: 8, copper_wire: 10, concrete: 4 }, 0, 1, 'power_grid'),
+  power_pole: building('Strommast', { iron_rod: 2, copper_wire: 2 }, 0, 1, 'power_grid'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
-// 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C).
-export const CONTENT_VERSION = 3
+// 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
+// 4 = coal generator and power pole (package D).
+export const CONTENT_VERSION = 4
 export type PortDef = { u: 0 | 1; v: 0 | 1; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -179,6 +186,9 @@ export const limits = {
   radius: 64,
   build: 12,
   interact: 4,
+  fuel: 30,
+  burn: 100,
+  line: 32,
 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal

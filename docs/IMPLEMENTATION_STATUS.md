@@ -7,9 +7,10 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.2.0 = V0.2, Commit `cf860f3` auf `main`, nach GitHub gepusht |
-| Aktiver Release | V0.3 in Arbeit. Erledigt sind Paket A (Audit, Fixtures, Regression), B (Datenmodell) und C (Rohstoffe, Forschung, Phase A). Nach der MVP-Lieferung ist Phase A „Mechanisierung“ spielbar. Stahlwerk, Montageanlage und die übrigen Forschungen bleiben gesperrt (D-18, D-19). |
-| Save-Schema | 4 mit `contentVersion` 3 und `terrainVersion` 2. Schema 1–3 werden über reine Migrationen 1→2→3→4 gelesen und beim nächsten Speichern als Schema 4 geschrieben (D-12). |
+| Aktiver Release | V0.3 in Arbeit. Erledigt sind Paket A (Audit, Fixtures, Regression), B (Datenmodell), C (Rohstoffe, Forschung, Phase A) und D (Stahl, Stromnetz, Phase B). Nach der MVP-Lieferung sind Phase A „Mechanisierung“ und Phase B „Industrialisierung“ spielbar. Die Elektromechanik (`industrial_electrics`, `logistics_2`, `industrial_mastery`) bleibt gesperrt (D-23). |
+| Save-Schema | 5 mit `contentVersion` 4 und `terrainVersion` 2. Schema 1–4 werden über reine Migrationen 1→2→3→4→5 gelesen und beim nächsten Speichern als Schema 5 geschrieben (D-12). |
 | Letzte vollständige Prüfung | Am 10.12.2026 auf 0.2.0 bestanden: Typecheck, Lint, Vitest 32/32, Build (Cache `ffee141b102c8b4f7699`), Edge-E2E 21/21, Spieldurchlauf in 6,3 min. Das Release-ZIP ist byteweise gleich mit `dist/`. |
+| Paket D | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 124/124 in 22 Dateien, Build (Cache `7ebbbac80524d09ef7b5`), Edge-E2E 22/22. Im laufenden Spiel geprüft: Modelle von Stahlwerk, Montageanlage, Kohlegenerator und Strommast, Leitungen, 2×2-Bauvorschau mit einrastendem Anschluss, Generatormenü mit Netzdiagnose, Phase B an Station und HUD. Neu sind:<br>• Kohlegenerator, Strommast und Leitungen als eigenes Netz neben der Funkversorgung; eine Kohle brennt 100 Ticks (D-24).<br>• Erforschbar sind zusätzlich Stromnetz, Stahlerzeugung, Fortgeschrittene Fertigung, Rückgewinnung und Montage, also 9 von 12 Knoten (D-23).<br>• Phase B mit 20 Rahmen und 30 Stahlträgern (D-25).<br>• Die Werkbank fertigt nur Schmelzer- und Konstruktorrezepte (D-26, angenommen).<br>• Schema 5, `contentVersion` 4, Fixture `v4-030-phase-a.json` (Schema 4, Ende von Phase A).<br>• Tests `power-grid` (Leitungsregeln, Brennstoffende, Notstart, Überlast, Netztrennung, Schwarzstart, Funkvorrang, Speichern mitten im Brennintervall) und `phase-b` (spielt Phase B ab dem Fixture nur mit Spielbefehlen durch, mit dem Stahlwerk am Kohlenetz); E2E `power-grid`. |
 | Paket C | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 104/104 in 20 Dateien, Build, Edge-E2E 21/21. Im laufenden Spiel geprüft: neue Felder, Forschungsmenü, Forschung bis zum Scanner, Phase-A-Anzeige an Station und HUD, Lagermenü, Modelle von Koksofen und Forschungsstation. Neu sind:<br>• 6 Vorkommen mit `terrainVersion` 2: je 2 Kohle und Kalkstein, je 1 fernes Eisen- und Kupferfeld (D-03, D-04).<br>• Forschung mit Forschungsstation und Graph aus 12 Knoten; erforschbar sind Vermessung, Bauwesen, Logistik I und Kohleaufbereitung (D-19, D-20).<br>• Scanner, Lagerausgang mit Filter (D-22), Phase A mit eigenem Lieferzähler (D-21).<br>• Schema 4.<br>• Tests `deposits`, `research`, `tech`, `scanner`, `storage-outlet` und `phase-a`; `phase-a.test.ts` spielt Phase A nur mit Spielbefehlen durch, vom gewonnenen V0.2-Stand bis zur Lieferung.<br>• Der Goldtest prüft zusätzlich, dass migrierte Spielstände leere Forschung, leere Phasen und geschlossene Lagerausgänge haben. |
 | Paket B | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 68/68 in 14 Dateien, Build, Edge-E2E 21/21. Im laufenden Spiel zeigen Baukatalog, Werkbank und Inventar nur V0.2-Inhalte. Neu sind:<br>• V0.3-Katalog (17 Waren, 15 Rezepte, Koksofen, Stahlwerk, Montageanlage), gesperrt.<br>• 2×2-Gebäude mit Porttabellen (D-17) und Maschinenpuffer je Warenart (D-13).<br>• Vorkommen als Daten mit Ladeprüfung nach D-03.<br>• Schema 3 mit Migrationskette.<br>• Goldtest: Beide Fixtures laufen 10.000 Ticks und müssen genau den mit 0.2.0 aufgezeichneten Zustand erreichen.<br>• Tests `footprint.test.ts` (Ports in allen 4 Drehungen, Platzierung, Abriss) und `multi-cell.test.ts` (Stahl und Schlacke getrennt, Stau und Wiederanlauf, Montageanlage, 10.000 Ticks deterministisch, Speichern und Laden mitten im Lauf). |
 | Paket A | Neu sind `tests/fixtures/saves/` mit echten Spielständen in Schema 1 (erzeugt aus Commit `ae39085`) und Schema 2 (aus `cf860f3`) sowie `tests/integration/save-fixtures.test.ts`. Vitest besteht jetzt 38/38 Tests in 12 Dateien. |
@@ -61,14 +62,14 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 | Statistik | teilweise | Paket E |
 | Kohle, Kalkstein, Scanner | vorhanden seit Paket C | – |
 | Fundamente | fehlt | nach P1 verschoben, D-09 |
-| Mehrfacheingang, 2 × 2-Gebäude | Simulation und Spielstand vorhanden (Paket B, D-17); Modelle, Bauvorschau und Warenanimation fehlen | Darstellung mit Paket D/E, Feinschliff in F |
-| Forschung | vorhanden seit Paket C, 4 von 12 Knoten erforschbar | Paket D und E schalten die übrigen frei |
-| Kabelnetz, Kohlegenerator | fehlt | Paket D, D-11 |
+| Mehrfacheingang, 2 × 2-Gebäude | vorhanden: Simulation und Spielstand seit Paket B (D-17), Modelle, Bauvorschau und Anschlüsse seit Paket D | Warenanimation an 2×2-Ausgängen fehlt (Paket F) |
+| Forschung | vorhanden seit Paket C, 9 von 12 Knoten erforschbar seit Paket D | Paket E schaltet die übrigen drei frei |
+| Kabelnetz, Kohlegenerator | vorhanden seit Paket D, D-11 und D-24 | – |
 | Band Mk2 | fehlt | Paket E, D-10 |
 
-## Save-Schema 4
+## Save-Schema 5
 
-Das JSON-Objekt enthält diese Felder: `schemaVersion` (4), `contentVersion` (3), `terrainVersion` (2, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`. Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange.
+Das JSON-Objekt enthält diese Felder: `schemaVersion` (5), `contentVersion` (4), `terrainVersion` (2, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `lines`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`, Kohlegeneratoren ihren Brennzähler `burn`. `lines` enthält die Leitungen als Paare von Gebäude-IDs, die kleinere zuerst; beim Laden gelten dieselben Regeln wie beim Verlegen (D-24). Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange.
 
 Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäude dürfen nur nicht auf den V0.2-Feldern stehen; auf später hinzugekommenen Vorkommen bleiben sie als „verdeckt“ erhalten (D-03).
 
@@ -87,20 +88,20 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 | A | V0.2-Audit, Fixtures, Regression | **erledigt** am 10.12.2026 |
 | B | Kataloge, Mehrfach-Ein- und Ausgänge, 2 × 2-Gebäude, Schema 3 mit Migrationskette, versionierte Vorkommen | **erledigt** am 10.12.2026 |
 | C | Kohle, Kalkstein, Scanner, Lagerausgang, Freischaltlogik, dazu Forschung und Phase A (D-19) | **erledigt** am 10.12.2026 |
-| D | Stahl, Stromnetz, Kohlegenerator, Phase B | offen, als Nächstes |
-| E | Assembler, Motorenkette, Band Mk2, Statistik | offen |
+| D | Stahl, Stromnetz, Kohlegenerator, Montageanlage, Phase B (D-23) | **erledigt** am 10.12.2026 |
+| E | Motorenkette, Band Mk2, Statistik, Phase C | offen, als Nächstes |
 | F | Vertical Slice, UI und Audio, Performance | offen |
 | G | Einführung, Abschluss, Balance, Regression, Release | offen |
 
 ### Nächste drei Aufgaben
 
-1. **Paket D:**
-   - Stahlwerk mit Schlackeausgang erforschbar machen (`steelmaking`, `power_grid` in `implemented`).
-   - Blockout-Modell, Bauvorschau und Warenanimation für 2×2-Gebäude.
-   - Kabelnetz mit Masten und Kohlegenerator (D-11).
-   - Phase B mit Zwischenziel 20 Rahmen und 30 Stahlträger.
-   - Akzeptanz: Stau, Blackout und Schwarzstart sind getestet, Phase B ist durchspielbar.
-2. **Paket E:** Montageanlage, Motorenkette, Band Mk2 (D-10), Statistik, Phase C.
+1. **Paket E:**
+   - `industrial_electrics` mit Kabel, Spulen, Rotor, Stator und Motor in der Montageanlage.
+   - `logistics_2` mit Band Mk2 und 120/min (D-10, Test T04).
+   - Statistik mit 60-s- und 5-min-Fenster und ein einfacher Planer.
+   - `industrial_mastery` und Phase C mit Abschlussziel.
+   - Akzeptanz: Motorenlinie mit nachgewiesenem Ist-Durchsatz, P0-Spielziel erreichbar.
+2. **Paket F:** Vertical Slice mit Feinschliff der Modelle, Warenanimation an 2×2-Ausgängen und am Lagerausgang, Screenshot-Set und Performance-Protokoll.
 3. **Vor Paket G:** Ein menschlicher Spieltest von 0.2.0 und später von V0.3, mit Zeiten im Balancebericht.
 
 ## Architektur (Ist)

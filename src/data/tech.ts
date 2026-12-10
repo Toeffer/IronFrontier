@@ -23,7 +23,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['coal_processing'],
     cost: { copper_wire: 20, iron_plate: 10, coal: 10 },
     ticks: 400,
-    extras: ['Strommast und Leitung', 'Kohlegenerator'],
+    extras: ['Stromleitung', 'Netzdiagnose'],
   },
   steelmaking: { label: 'Stahlerzeugung', requires: ['coal_processing'], cost: { iron_ingot: 20, coke: 10 }, ticks: 400, extras: [] },
   advanced_fabrication: {
@@ -70,8 +70,18 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
   },
 }
 
-// D-19: grows with packages D and E. Only these nodes can be researched.
-export const implemented: Tech[] = ['surveying', 'civil_works', 'logistics_1', 'coal_processing']
+// D-19, D-23: grows with package E. Only these nodes can be researched.
+export const implemented: Tech[] = [
+  'surveying',
+  'civil_works',
+  'logistics_1',
+  'coal_processing',
+  'power_grid',
+  'steelmaking',
+  'advanced_fabrication',
+  'process_recovery',
+  'assembly',
+]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.
 export function unlocks(tech: Tech): string[] {

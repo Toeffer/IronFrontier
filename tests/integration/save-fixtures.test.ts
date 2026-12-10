@@ -88,12 +88,14 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     delete state.schemaVersion
     delete state.contentVersion
     delete state.terrainVersion
-    // V0.3 research, phase and outlet fields are new state; the V0.2 golden predates them.
+    // V0.3 research, phase, outlet and line fields are new state; the V0.2 golden predates them.
     // Assert their migration defaults first, then strip them.
     expect(state.researched).toEqual([])
     expect(state.research).toBeNull()
     expect(state.phases).toEqual({ completed: [], delivered: {} })
     for (const b of state.buildings) if (b.kind === 'storage') expect(b.outlet).toBeNull()
+    expect(state.lines).toEqual([])
+    delete state.lines
     delete state.researched
     delete state.research
     delete state.phases
@@ -105,10 +107,27 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
 it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () => {
   const { world, pose } = decode(load(fixtures.v1))
   const migrated = encode(world, pose)
-  expect(JSON.parse(migrated).schemaVersion).toBe(4)
+  expect(JSON.parse(migrated).schemaVersion).toBe(5)
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
+})
+
+it('V0.3-Spielstand Schema 4 wird auf Schema 5 gehoben und behält seinen Zustand', () => {
+  const text = load('v4-030-phase-a.json')
+  const before = JSON.parse(text)
+  const { world, pose } = decode(text)
+  expect(world.lines).toEqual([])
+  expect(world.buildings.size).toBe(before.buildings.length)
+  expect(world.inventory).toEqual(before.inventory)
+  expect(world.researched).toEqual(before.researched)
+  expect(world.completedPhases).toEqual(before.phases.completed)
+  const migrated = JSON.parse(encode(world, pose))
+  expect(migrated.schemaVersion).toBe(5)
+  expect(migrated.lines).toEqual([])
+  const again = decode(JSON.stringify(migrated))
+  expect(again.world.buildings.size).toBe(before.buildings.length)
+  expect(again.world.lines).toEqual([])
 })
 
 it.each(Object.entries(fixtures))('Spielstand %s: decode → encode → decode → encode ist byteweise stabil', (_key, name) => {

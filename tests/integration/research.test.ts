@@ -182,3 +182,56 @@ it('decode lehnt ungültige Forschung ab', () => {
   const ovenRaw = JSON.parse(encode(oven, spawn))
   expect(() => decode(JSON.stringify({ ...ovenRaw, researched: ['surveying'] }))).toThrow()
 })
+
+it('nach Stahlerzeugung sind Stahlwerk und Stahlrezept nutzbar', () => {
+  const w = labWorld()
+  w.inventory.iron_ingot = 20
+  w.inventory.coke = 10
+  researchTo(w, 'surveying')
+  researchTo(w, 'coal_processing')
+  expect(w.canBuild('steelworks')).toBe(false)
+  expect(w.canUseRecipe('make_steel')).toBe(false)
+  researchTo(w, 'steelmaking')
+  expect(w.canBuild('steelworks')).toBe(true)
+  expect(w.canUseRecipe('make_steel')).toBe(true)
+})
+
+it('nach Montage sind Montageanlage und Rahmen nutzbar, Spulen bleiben gesperrt', () => {
+  const w = labWorld()
+  w.inventory.iron_ingot = 20
+  w.inventory.coke = 10
+  w.inventory.steel_ingot = 20
+  w.inventory.steel_plate = 10
+  w.inventory.screw = 20
+  for (const tech of ['surveying', 'coal_processing', 'steelmaking', 'advanced_fabrication', 'logistics_1'] as const)
+    researchTo(w, tech)
+  expect(w.canBuild('assembler')).toBe(false)
+  researchTo(w, 'assembly')
+  expect(w.canBuild('assembler')).toBe(true)
+  expect(w.canUseRecipe('make_frame')).toBe(true)
+  expect(w.canUseRecipe('make_coil')).toBe(false)
+})
+
+it('nach Stromnetz sind Kohlegenerator und Strommast baubar', () => {
+  const w = labWorld()
+  w.inventory.coal = 10
+  researchTo(w, 'surveying')
+  researchTo(w, 'coal_processing')
+  expect(w.canBuild('coal_generator')).toBe(false)
+  expect(w.canBuild('power_pole')).toBe(false)
+  researchTo(w, 'power_grid')
+  expect(w.canBuild('coal_generator')).toBe(true)
+  expect(w.canBuild('power_pole')).toBe(true)
+})
+
+it('Werkbank fertigt nur Schmelzer- und Konstruktorrezepte (D-26)', () => {
+  const w = labWorld()
+  w.inventory.limestone = 2
+  w.inventory.coal = 2
+  researchTo(w, 'surveying')
+  researchTo(w, 'civil_works')
+  researchTo(w, 'coal_processing')
+  expect(w.craft('make_coke')).toBe('recipe')
+  expect(w.craft('make_concrete')).toBe('ok')
+  expect(w.inventory.concrete).toBe(11)
+})

@@ -14,6 +14,7 @@ import {
   add,
   catalog,
   goal,
+  handCraftable,
   items,
   products,
   recipes,
@@ -271,7 +272,7 @@ export class SessionWorld extends Factory {
     return result
   }
   craft(id: Recipe) {
-    if (!this.canUseRecipe(id)) return 'recipe' as const
+    if (!this.canUseRecipe(id) || !handCraftable(id)) return 'recipe' as const
     const result = super.craft(id)
     if (result === 'ok' && id === 'smelt_iron') this.flags.crafted = true
     return result

@@ -75,7 +75,7 @@ it('Phase A ist durchspielbar', () => {
 
   expect(w.completedPhases).toEqual(['mechanization'])
   expect(w.phaseDelivered).toEqual({})
-  expect(w.phase).toBeUndefined()
+  expect(w.phase?.id).toBe('industrialization')
 })
 
 it('Phasenstand wird gespeichert und beim Laden geprüft', () => {
@@ -89,5 +89,5 @@ it('Phasenstand wird gespeichert und beim Laden geprüft', () => {
   expect(() => load({ completed: [], delivered: { concrete: 30, coke: 15 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: ['mechanization'], delivered: { concrete: 1 } })).toThrow('Phasenlieferung')
   expect(() => load({ completed: ['unbekannt'], delivered: {} })).toThrow(/Phase$/)
-  expect(decode(JSON.stringify({ ...raw, phases: { completed: ['mechanization'], delivered: {} } })).world.phase).toBeUndefined()
+  expect(decode(JSON.stringify({ ...raw, phases: { completed: ['mechanization'], delivered: {} } })).world.phase?.id).toBe('industrialization')
 })

@@ -2,24 +2,38 @@ import type { Scene } from '@babylonjs/core/scene'
 import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { CreateBox, Mesh, material } from './landscape'
 import {
-  acceptsSide,
-  connectsOutput,
+  accepts,
   directions,
-  outputs,
+  footprint,
+  outPorts,
+  type Building,
   type Placement,
   type World,
 } from '../simulation/world'
 
 type Link = { x: number; z: number; direction: number }
-type Cell = Pick<Placement, 'x' | 'z'>
 
-function between(a: Placement, b: Placement, direction: number): Link | null {
+// Link across the edge from cell (x, z) towards `direction`; a and b are the buildings on either side.
+function link(
+  a: Placement | null | undefined,
+  b: Placement | null | undefined,
+  x: number,
+  z: number,
+  direction: number,
+): Link | null {
+  if (!a || !b || a === b) return null
   const [dx, dz] = directions[direction],
-    opposite = (direction + 2) % 4
-  const x = a.x * 4 + 2 + dx * 2,
-    z = a.z * 4 + 2 + dz * 2
-  if (connectsOutput(a, b, direction)) return { x, z, direction }
-  if (connectsOutput(b, a, opposite)) return { x, z, direction: opposite }
+    opposite = (direction + 2) % 4,
+    nx = x + dx,
+    nz = z + dz,
+    mx = x * 4 + 2 + dx * 2,
+    mz = z * 4 + 2 + dz * 2
+  const isOut = (p: Placement, cx: number, cz: number, d: number) =>
+    outPorts(p).some((port) => port.x === cx && port.z === cz && port.dir === d)
+  if (isOut(a, x, z, direction) && accepts(b, nx, nz, opposite))
+    return { x: mx, z: mz, direction }
+  if (isOut(b, nx, nz, opposite) && accepts(a, x, z, direction))
+    return { x: mx, z: mz, direction: opposite }
   return null
 }
 
@@ -58,7 +72,7 @@ export class Connections {
   constructor(scene: Scene) {
     this.mesh = model(scene, false)
     const ghost = model(scene, true)
-    this.previews = [ghost, ...Array.from({ length: 3 }, () => ghost.clone('Anschlussvorschau'))]
+    this.previews = [ghost, ...Array.from({ length: 7 }, () => ghost.clone('Anschlussvorschau'))]
   }
 
   clear() {
@@ -67,17 +81,16 @@ export class Connections {
     this.preview(null, null, false)
   }
 
-  sync(w: World, changed: Cell[]) {
+  sync(w: World, changed: Building[]) {
     if (!changed.length) return
-    for (const { x, z } of changed)
-      directions.forEach(([dx, dz], direction) => {
-        const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2)
-        const a = w.at(x, z),
-          b = w.at(x + dx, z + dz),
-          link = a && b && between(a, b, direction)
-        if (link) this.links.set(key, link)
-        else this.links.delete(key)
-      })
+    for (const building of changed)
+      for (const { x, z } of footprint(building))
+        directions.forEach(([dx, dz], direction) => {
+          const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2)
+          const found = link(w.at(x, z), w.at(x + dx, z + dz), x, z, direction)
+          if (found) this.links.set(key, found)
+          else this.links.delete(key)
+        })
     this.mesh.isVisible = this.links.size > 0
     if (!this.mesh.isVisible) return
     const buffer = new Float32Array(this.links.size * 16),
@@ -99,27 +112,34 @@ export class Connections {
     this.notice = ''
     for (const m of this.previews) m.isVisible = false
     if (!p || !w || !valid) return this.notice
+    const cells = footprint(p)
     let count = 0,
       wrong = ''
-    directions.forEach(([dx, dz], direction) => {
-      const neighbor = w.at(p.x + dx, p.z + dz)
-      if (!neighbor) return
-      const link = between(p, neighbor, direction)
-      if (link) {
-        const m = this.previews[count++]
-        m.position.set(link.x, 0, link.z)
-        m.rotation.y = (link.direction * Math.PI) / 2
-        m.isVisible = true
-        return
-      }
-      const opposite = (direction + 2) % 4,
-        out = outputs(p).includes(direction),
-        neighborOut = outputs(neighbor).includes(opposite)
-      if (out && neighborOut) wrong = 'Ausgang trifft Ausgang'
-      else if (acceptsSide(p, direction) && acceptsSide(neighbor, opposite))
-        wrong = 'Eingang trifft Eingang'
-      else if (out || neighborOut) wrong = 'Gegenüberliegender Eingang fehlt'
-    })
+    for (const { x, z } of cells)
+      directions.forEach(([dx, dz], direction) => {
+        const nx = x + dx,
+          nz = z + dz
+        if (cells.some((c) => c.x === nx && c.z === nz)) return
+        const neighbor = w.at(nx, nz)
+        if (!neighbor) return
+        const found = link(p, neighbor, x, z, direction)
+        if (found) {
+          const m = this.previews[count++]
+          m.position.set(found.x, 0, found.z)
+          m.rotation.y = (found.direction * Math.PI) / 2
+          m.isVisible = true
+          return
+        }
+        const opposite = (direction + 2) % 4,
+          out = outPorts(p).some((port) => port.x === x && port.z === z && port.dir === direction),
+          neighborOut = outPorts(neighbor).some(
+            (port) => port.x === nx && port.z === nz && port.dir === opposite,
+          )
+        if (out && neighborOut) wrong = 'Ausgang trifft Ausgang'
+        else if (accepts(p, x, z, direction) && accepts(neighbor, nx, nz, opposite))
+          wrong = 'Eingang trifft Eingang'
+        else if (out || neighborOut) wrong = 'Gegenüberliegender Eingang fehlt'
+      })
     const connected =
       count === 1 ? '1 Anschluss rastet ein' : count ? count + ' Anschlüsse rasten ein' : ''
     this.notice = [connected, wrong].filter(Boolean).join(' · ')

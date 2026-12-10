@@ -5,6 +5,7 @@ Dieses Dokument präzisiert und korrigiert den Masterplan in `IRON_FRONTIER_MAST
 Jede Entscheidung trägt einen Status:
 - **festgelegt:** durch Code oder Spielstandkompatibilität erzwungen.
 - **angenommen:** Vorschlag, vom Auftraggeber am 10.12.2026 bestätigt.
+- **vorgeschlagen:** Vorschlag aus der Umsetzung, die Bestätigung des Auftraggebers steht aus.
 
 ## D-01 Rangfolge der Dokumente · festgelegt
 
@@ -205,3 +206,56 @@ Die vorhandenen Folgeauftrags-Freischaltungen bleiben unverändert (D-05).
 - Auch ohne Scanner sind alle Vorkommen im Gelände sichtbar und von Hand abbaubar.
 
 **Speicherformat:** Schema 4 ergänzt den Forschungsstand, die laufende Forschung, den Phasenfortschritt und `outlet` (D-12).
+
+## D-23 Die Montageanlage kommt in Paket D · festgelegt
+
+**Ist:** Der Plan legt die Montageanlage in Paket E. Das Ziel von Phase B (20 Rahmen) braucht aber das Rezept „Rahmen montieren“, und das läuft nur in der Montageanlage.
+
+**Entscheidung:**
+- Paket D macht `power_grid`, `steelmaking`, `advanced_fabrication`, `process_recovery` und `assembly` erforschbar und liefert Phase B.
+- `assembly` bringt die Montageanlage und „Rahmen montieren“. Die übrigen Montagerezepte kommen mit `industrial_electrics`.
+- Paket E liefert `industrial_electrics`, `logistics_2` (Band Mk2), `industrial_mastery`, die Statistik und Phase C.
+
+## D-24 Kohlegenerator, Strommast und Leitung · festgelegt (technisch)
+
+Präzisiert D-11.
+
+**Gebäude:**
+- **Kohlegenerator** (`coal_generator`): 1×1, 12 P + 8 R + 10 W + 4 B, liefert 40 MW. Er nimmt Kohle hinten an, wie jede 1×1-Maschine, und hat keinen Ausgang. Sein Brennstoffpuffer fasst 30 Kohle.
+- **Strommast** (`power_pole`): 1×1, 2 R + 2 W, ohne Warenanschlüsse.
+- Beide schaltet `power_grid` frei.
+
+**Leitung:**
+- Eine Leitung verbindet zwei Gebäude. Ein Ende ist immer ein Strommast. Das andere ist ein Strommast, ein Kohlegenerator oder ein Verbraucher, also ein Gebäude mit Stromlast.
+- Funkgeneratoren lassen sich nicht anschließen.
+- Die Leitung ist höchstens 32 m lang, gemessen von Footprint-Mitte zu Footprint-Mitte.
+- Ein Strommast trägt beliebig viele Leitungen, jedes andere Gebäude höchstens eine.
+- Jede Leitung kostet 1 Kupferdraht. Beim Trennen und beim Abriss eines Endes kommt der Draht zurück; das Abrissangebot zählt ihn mit.
+
+**Netz und Brennstoff:**
+- Ein Netz ist eine Zusammenhangskomponente aus Leitungen.
+- **Last:** Sie ist die installierte Last, also die Summe der Stromlasten aller Verbraucher im Netz, ob sie gerade arbeiten oder nicht.
+- **Leistung:** 40 MW je Kohlegenerator, der noch brennt oder Kohle im Puffer hat.
+- **Betrieb:** Vor der Produktion jedes Ticks läuft ein Netz, wenn die Last über 0 liegt und die Leistung nicht übersteigt.
+- **Verbrauch:** Bei laufendem Netz nimmt jeder gezählte Generator, dessen Brennzähler 0 ist, 1 Kohle aus dem Puffer und setzt den Zähler auf 100. Danach sinkt der Zähler jedes gezählten Generators um 1.
+  - Eine Kohle brennt also 100 Ticks (10 s), das sind 6 Kohle je Minute.
+  - Ein Netz ohne Last oder mit Überlast verbraucht nichts.
+- Verbraucher mit Leitung bekommen Strom nur aus ihrem Netz; das Netz hat Vorrang vor der Funkversorgung. Verbraucher ohne Leitung bleiben bei der Funkversorgung.
+
+**Start:**
+- **Notstart:** Im Menü des Generators füllt der Spieler Kohle aus dem Inventar nach, bis zu 30 Stück.
+- **Schwarzstart:** Ein Kohle-Miner an der Funkversorgung beliefert den Generator über ein Band.
+
+**Speicherformat:** Schema 5 ergänzt die Leitungsliste und den Brennzähler der Kohlegeneratoren. `contentVersion` steigt auf 4.
+
+## D-25 Phase B · festgelegt
+
+- Nach Phase A ist Phase B „Industrialisierung“ aktiv. Spielstände mit abgeschlossener Phase A steigen direkt ein.
+- **Ziel:** 20 Rahmen und 30 Stahlträger, an der Station aus den Lagern geliefert. Das Ziel hat einen eigenen Zähler wie in Phase A (D-21).
+- **Nach Phase B:** Die Station meldet, dass Phase C mit dem nächsten Ausbau folgt (Paket E).
+
+## D-26 Die Werkbank fertigt nur Schmelzer- und Konstruktorrezepte · angenommen
+
+**Ist:** Die Werkbank bietet jedes freigeschaltete Rezept an. Stahl, Koks und Rahmen ließen sich damit ohne Koksofen, Stahlwerk und Montageanlage von Hand herstellen, und Phase B bräuchte keine Fabrik.
+
+**Entscheidung:** Die Werkbank zeigt nur Rezepte von Schmelzer und Konstruktor. Koks, Stahl und Rahmen entstehen nur in ihrer Maschine.
