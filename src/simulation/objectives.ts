@@ -2,7 +2,17 @@ import { Factory } from './production'
 import { directions, outputs, type Aim, type Building, type Placement, type Result } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { ore } from '../core/terrain'
-import { add, goal, products, type Product, type Recipe, type Bag, type Kind } from '../data/catalog'
+import {
+  add,
+  catalog,
+  goal,
+  products,
+  recipes,
+  type Product,
+  type Recipe,
+  type Bag,
+  type Kind,
+} from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 
 export type FollowUpProgress = {
@@ -41,8 +51,16 @@ export class SessionWorld extends Factory {
     return guideStep(this, this.guide, this.flags.gathered, this.flags.crafted)
   }
   canBuild(kind: Kind) {
+    // Tech unlocks arrive with package D; until then they stay locked.
+    if (catalog[kind].unlock) return false
     const reward = followUps.find((order) => 'unlock' in order && order.unlock === kind)
     return !reward || this.completedFollowUps.includes(reward.id)
+  }
+  canUseRecipe(id: Recipe) {
+    return !recipes[id].unlock
+  }
+  setRecipe(b: Building, id: Recipe, clearBuffers = false) {
+    return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
   }
   check(p: Placement, a: Aim): Result {
     return this.canBuild(p.kind) ? super.check(p, a) : 'locked'
@@ -171,6 +189,7 @@ export class SessionWorld extends Factory {
     return result
   }
   craft(id: Recipe) {
+    if (!this.canUseRecipe(id)) return 'recipe' as const
     const result = super.craft(id)
     if (result === 'ok' && id === 'smelt_iron') this.flags.crafted = true
     return result

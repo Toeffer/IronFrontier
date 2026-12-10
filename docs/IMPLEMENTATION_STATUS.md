@@ -7,9 +7,10 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.2.0 = V0.2, Commit `cf860f3` auf `main`, nach GitHub gepusht |
-| Aktiver Release | V0.3 ist nicht begonnen. Paket A (Audit, Fixtures, Regression) ist erledigt. |
-| Save-Schema | 2. Schema 1 wird gelesen und beim nächsten Speichern übernommen. |
+| Aktiver Release | V0.3 in Arbeit. Paket A (Audit, Fixtures, Regression) und Paket B (Datenmodell) sind erledigt. Im Spiel ist noch nichts Neues sichtbar, alle V0.3-Inhalte sind bis zur Forschung gesperrt (D-18). |
+| Save-Schema | 3 mit `contentVersion` 2 und `terrainVersion` 1. Schema 1 und 2 werden über reine Migrationen 1→2→3 gelesen und beim nächsten Speichern als Schema 3 geschrieben (D-12). |
 | Letzte vollständige Prüfung | Am 10.12.2026 auf 0.2.0 bestanden: Typecheck, Lint, Vitest 32/32, Build (Cache `ffee141b102c8b4f7699`), Edge-E2E 21/21, Spieldurchlauf in 6,3 min. Das Release-ZIP ist byteweise gleich mit `dist/`. |
+| Paket B | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 68/68 in 14 Dateien, Build, Edge-E2E 21/21. Im laufenden Spiel zeigen Baukatalog, Werkbank und Inventar nur V0.2-Inhalte. Neu sind:<br>• V0.3-Katalog (17 Waren, 15 Rezepte, Koksofen, Stahlwerk, Montageanlage), gesperrt.<br>• 2×2-Gebäude mit Porttabellen (D-17) und Maschinenpuffer je Warenart (D-13).<br>• Vorkommen als Daten mit Ladeprüfung nach D-03.<br>• Schema 3 mit Migrationskette.<br>• Goldtest: Beide Fixtures laufen 10.000 Ticks und müssen genau den mit 0.2.0 aufgezeichneten Zustand erreichen.<br>• Tests `footprint.test.ts` (Ports in allen 4 Drehungen, Platzierung, Abriss) und `multi-cell.test.ts` (Stahl und Schlacke getrennt, Stau und Wiederanlauf, Montageanlage, 10.000 Ticks deterministisch, Speichern und Laden mitten im Lauf). |
 | Paket A | Neu sind `tests/fixtures/saves/` mit echten Spielständen in Schema 1 (erzeugt aus Commit `ae39085`) und Schema 2 (aus `cf860f3`) sowie `tests/integration/save-fixtures.test.ts`. Vitest besteht jetzt 38/38 Tests in 12 Dateien. |
 
 ## Start und Prüfung
@@ -59,7 +60,7 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 | Statistik | teilweise | Paket E |
 | Kohle, Kalkstein, Scanner | fehlt | Paket C, D-03 |
 | Fundamente | fehlt | nach P1 verschoben, D-09 |
-| Mehrfacheingang, 2 × 2-Gebäude | fehlt | Paket B |
+| Mehrfacheingang, 2 × 2-Gebäude | Simulation und Spielstand vorhanden (Paket B, D-17); Modelle, Bauvorschau und Warenanimation fehlen | Darstellung mit Paket D/E, Feinschliff in F |
 | Forschung | fehlt | Paket D |
 | Kabelnetz, Kohlegenerator | fehlt | Paket D, D-11 |
 | Band Mk2 | fehlt | Paket E, D-10 |
@@ -83,8 +84,8 @@ Die Ladeprüfung verlangt, dass Miner nur auf Erz stehen und alle anderen Gebäu
 | Paket | Inhalt | Status |
 |---|---|---|
 | A | V0.2-Audit, Fixtures, Regression | **erledigt** am 10.12.2026 |
-| B | Kataloge, Mehrfach-Ein- und Ausgänge, 2 × 2-Gebäude, Schema 3 mit Migrationskette, versionierte Vorkommen | offen, als Nächstes |
-| C | Kohle, Kalkstein, Scanner, Lagerausgang, Freischaltlogik | offen |
+| B | Kataloge, Mehrfach-Ein- und Ausgänge, 2 × 2-Gebäude, Schema 3 mit Migrationskette, versionierte Vorkommen | **erledigt** am 10.12.2026 |
+| C | Kohle, Kalkstein, Scanner, Lagerausgang, Freischaltlogik | offen, als Nächstes |
 | D | Koks, Stahl, Stromnetz, Forschung | offen |
 | E | Assembler, Motorenkette, Band Mk2, Statistik | offen |
 | F | Vertical Slice, UI und Audio, Performance | offen |
@@ -92,12 +93,14 @@ Die Ladeprüfung verlangt, dass Miner nur auf Erz stehen und alle anderen Gebäu
 
 ### Nächste drei Aufgaben
 
-1. **Paket B:**
-   - Rezept- und Gebäudedaten auf mehrere Ein- und Ausgänge umstellen, mit Footprint und Ports je Zelle.
-   - Schema 3 mit den reinen Migrationen 1→2→3 einführen.
-   - Vorkommen als Daten mit `terrainVersion` 2 führen (D-03, D-12).
-   - Akzeptanz: Beide Fixtures laden verlustfrei, und 10.000 Ticks bleiben deterministisch.
-2. **Paket C:** Felder für Kohle und Kalkstein (je mindestens 2) und zusätzliche Eisen- und Kupferfelder (D-04), Scanner, Lagerausgang (D-07) und Freischaltungen (D-05).
+1. **Paket C:**
+   - Felder für Kohle und Kalkstein (je mindestens 2) und zusätzliche Eisen- und Kupferfelder (D-04). Dazu kommen ihre Darstellung im Gelände und `terrainVersion` 2 mit dem D-03-Migrationstest.
+   - Scanner, Lagerausgang (D-07) und Freischaltungen (D-05).
+   - Das Speicherformat steigt dabei auf Schema 4.
+2. **Paket D:**
+   - Forschung entsperrt die Inhalte aus D-18.
+   - Blockout-Modelle und Bauvorschau für 2×2-Gebäude, Warenanimation an 2×2-Ausgängen.
+   - Die Ziffernleiste im HUD vergibt ab dem 11. Gebäudetyp doppelte Ziffern; das ordnen, sobald neue Gebäude baubar werden.
 3. **Vor Paket G:** Ein menschlicher Spieltest von 0.2.0 und später von V0.3, mit Zeiten im Balancebericht.
 
 ## Architektur (Ist)

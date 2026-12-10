@@ -119,6 +119,9 @@ Der Planordner bleibt unter `IRON_FRONTIER_MASTER_HANDOVER/`. Unter `reference/`
 - Gelesen wird über reine Migrationen 1→2→3 vor einer einzigen Validierung des aktuellen Schemas.
 - Neuere, unbekannte Versionen werden weiter unverändert abgelehnt.
 - Die Fixtures in `tests/fixtures/saves/` werden nie verändert, nur ergänzt.
+- **Ergänzung (Paket B):** Jedes Paket, das das Speicherformat ändert, erhöht `schemaVersion` um eins und ergänzt eine reine Migration. So bleiben auch Spielstände aus Zwischenständen ladbar. Paket B schreibt Schema 3, neu ist nur `contentVersion`.
+- `contentVersion` zählt den Datenkatalog: 1 ist der V0.2-Katalog, 2 der V0.3-Katalog aus Paket B. Ein Spielstand mit höherer Inhaltsversion wird abgelehnt. Ändert sich eine ID, braucht es eine Zuordnungstabelle in der Migration.
+- `tests/fixtures/saves/golden-10000-ticks.json` hält den Zustand beider Fixtures nach 10.000 Ticks fest, aufgezeichnet mit dem Code von 0.2.0. Der Goldtest weist nach, dass sich das V0.2-Verhalten nicht ändert.
 
 ## D-13 Maschinenpuffer bleibt bei 20 je Warenart · festgelegt
 
@@ -135,3 +138,27 @@ Der Miner fördert das Erz seiner Zelle (`production.ts`). Miner auf Kohle und K
 ## D-16 Prozedurale Modelle · festgelegt bis zur Tool-Freigabe
 
 Blender ist auf diesem Rechner nicht installiert. V0.3-Modelle entstehen wie bisher prozedural in Babylon (`src/rendering/`). Ein GLB-Workflow folgt erst nach einer genehmigten Installation.
+
+## D-17 Mehrzellengebäude und Ports · festgelegt
+
+- Footprints sind quadratisch: 1×1 oder 2×2. Der Ankerpunkt ist die kleinste Ecke (x, z). Die Drehung ändert die belegten Zellen nicht, sondern dreht nur die Ports um die Mitte.
+- Lokales System: u zeigt nach rechts, v nach vorn. Lokale Seite 0 ist vorn, 1 rechts, 2 hinten, 3 links. Die lokale Seite s zeigt in Weltrichtung (Drehung + s) mod 4, wie bei der 1×1-Konvention.
+- Die Ports der 2×2-Gebäude stehen als Tabelle im Katalog (`portTable`):
+  - **Stahlwerk:** zwei Eingänge hinten; Ausgänge vorn, links nur Stahlbarren, rechts nur Schlacke.
+  - **Montageanlage:** drei Eingänge (hinten links, hinten rechts, links hinten); ein Ausgang vorn rechts.
+- Jeder Eingang nimmt jede Zutat des eingestellten Rezepts an. Ein Ausgang mit Warenfilter gibt nur diese Ware ab, einer ohne Filter die erste vorhandene Ware in Katalogreihenfolge.
+- Ein Gebäude gibt je Transferschritt höchstens eine Ware ab, wie bisher. Maschinenpuffer gelten je Warenart (D-13). Ein voller Nebenausgang blockiert den Jobstart, ohne dass Material verloren geht.
+- Die alte 1×1-Konvention (`outputs`, `acceptsSide`) bleibt für alle V0.2-Gebäude unverändert.
+- Die Stromreichweite wird von Footprint-Mitte zu Footprint-Mitte gemessen. Für 1×1-Gebäude ist das dasselbe wie bisher.
+
+## D-18 V0.3-Katalog bleibt bis zur Forschung gesperrt · festgelegt
+
+Paket B legt die 17 neuen Waren, 15 Rezepte sowie Koksofen, Stahlwerk und Montageanlage als Daten an. Jedes neue Rezept und Gebäude trägt die Tech-ID aus `TECHNOLOGY_TREE.md` als `unlock`.
+
+Bis Paket D die Forschung liefert, gilt:
+- `canBuild` und `canUseRecipe` sind für alles mit `unlock` falsch.
+- Baukatalog, Werkbank und Maschinenmenü blenden gesperrte Inhalte aus. Das Inventar zeigt neue Waren erst ab einem Bestand.
+- Spielstände mit gesperrten Gebäuden oder Rezepten werden abgelehnt.
+
+Die vorhandenen Folgeauftrags-Freischaltungen bleiben unverändert (D-05).
+

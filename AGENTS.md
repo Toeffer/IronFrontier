@@ -19,6 +19,10 @@ Git-Status, docs/IMPLEMENTATION_STATUS.md und docs/DECISIONS.md prüfen. Pakete 
 ## Prüfung
 Prüfen mit npm run typecheck, npm run lint, npm test, npm run build und npm run test:e2e. Vor einem Release zusätzlich npm run test:playthrough ausführen.
 
+Unter Windows Vitest mit großem Laufwerksbuchstaben starten (PowerShell oder `C:\...`). Aus Git Bash heraus (`/c/...`) meldet Vitest sonst „failed to find the current suite“.
+
+tests/fixtures/saves/golden-10000-ticks.json hält das V0.2-Verhalten nach 10.000 Ticks fest. Schlägt der Goldtest fehl, hat sich altes Verhalten geändert; die Datei wird nicht angepasst.
+
 npm run benchmark überschreibt docs/benchmark-*.json. Den Benchmark nur für eine gewollte Messung starten.
 
 Ergebnisse, Entscheidungen und offene Abnahmen in docs/IMPLEMENTATION_STATUS.md, docs/DECISIONS.md und docs/RELEASE_NOTES.md nachtragen.

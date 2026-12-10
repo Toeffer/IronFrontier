@@ -44,6 +44,9 @@ it('persists the practice band, quotes an atomic refund and advances after leavi
 
 it('only enables the guide in pre-guide saves when the player chooses it', () => {
   const old = JSON.parse(encode(practiceWorld(), spawn))
+  // Schema 2 has no guide key; the migration adds it with the guide disabled.
+  old.schemaVersion = 2
+  delete old.contentVersion
   delete old.guide
   const { world } = decode(JSON.stringify(old))
   expect(world.guidance()).toBeNull()

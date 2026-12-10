@@ -356,13 +356,16 @@ export async function game() {
       '<p>' +
         total(world.inventory) +
         ' / 500 Stück</p><dl>' +
+        // The first seven items are V0.2 stock; newer items appear once they are in the inventory.
         items
+          .filter((k, i) => i < 7 || (world.inventory[k] ?? 0) > 0)
           .map(
             (k) => '<div><dt>' + names[k] + '</dt><dd>' + (world.inventory[k] ?? 0) + '</dd></div>',
           )
           .join('') +
         '</dl><h2>Werkbank</h2>' +
         Object.entries(recipes)
+          .filter(([id]) => world.canUseRecipe(id as Recipe))
           .map(([id, r]) =>
             button(
               'craft/' + id,
@@ -382,17 +385,21 @@ export async function game() {
       '<div class="catalog">' +
         kinds
           .map((k, i) =>
-            button(
-              'select/' + k,
-              '<strong>' +
-                ((i + 1) % 10) +
-                '　' +
-                catalog[k].label +
-                '</strong><small>' +
-                (world.canBuild(k) ? describe(catalog[k].cost) : 'Freischaltung per Folgeauftrag') +
-                '</small>',
-              !world.canBuild(k),
-            ),
+            catalog[k].unlock && !world.canBuild(k)
+              ? ''
+              : button(
+                  'select/' + k,
+                  '<strong>' +
+                    ((i + 1) % 10) +
+                    '　' +
+                    catalog[k].label +
+                    '</strong><small>' +
+                    (world.canBuild(k)
+                      ? describe(catalog[k].cost)
+                      : 'Freischaltung per Folgeauftrag') +
+                    '</small>',
+                  !world.canBuild(k),
+                ),
           )
           .join('') +
         '</div>' +
@@ -481,7 +488,9 @@ export async function game() {
     world.power()
     const r = world.process(b),
       g = b.kind === 'generator' ? b.id : world.source.get(b.id)
-    const recipesFor = Object.entries(recipes).filter(([, v]) => v.machine === b.kind)
+    const recipesFor = Object.entries(recipes).filter(
+      ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
+    )
     menu(
       'machine',
       catalog[b.kind].label,

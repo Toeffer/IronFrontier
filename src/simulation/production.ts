@@ -1,4 +1,13 @@
-import { World, outputs, directions, connectsOutput, mergerInputs, type Building } from './world'
+import {
+  World,
+  accepts,
+  directions,
+  connectsOutput,
+  mergerInputs,
+  outPorts,
+  type Building,
+  type Port,
+} from './world'
 import {
   add,
   total,
@@ -12,6 +21,11 @@ import {
 } from '../data/catalog'
 import { ore } from '../core/terrain'
 export type Handoff = { from: Building; to: Building; direction: number; item: Item }
+
+// Per item type (D-13): one full output type blocks the job start.
+function outputFull(b: Building, r: { output: Bag }) {
+  return items.some((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
+}
 
 export class Factory extends World {
   readonly advanced = new Set<number>()
@@ -34,8 +48,13 @@ export class Factory extends World {
       if (!load) continue
       let best: Building | undefined,
         distance = Infinity
+      // Half-cell centres: 2x + size. Times 4 keeps 1x1 distances identical to the V0.2 metric.
+      const cx = 2 * b.x + catalog[b.kind].size,
+        cz = 2 * b.z + catalog[b.kind].size
       for (const g of generators) {
-        const d = ((b.x - g.x) ** 2 + (b.z - g.z) ** 2) * 16
+        const gx = 2 * g.x + catalog[g.kind].size,
+          gz = 2 * g.z + catalog[g.kind].size,
+          d = ((cx - gx) ** 2 + (cz - gz) ** 2) * 4
         if (d <= limits.radius ** 2 && d < distance) {
           best = g
           distance = d
@@ -68,7 +87,7 @@ export class Factory extends World {
     const r = this.process(b)
     if (!r) return 'Rezept fehlt'
     if (b.job) return 'Arbeitet'
-    if (total(b.output) + total(r.output) > limits.buffer) return 'Output blockiert'
+    if (outputFull(b, r)) return 'Output blockiert'
     return affords(b.input, r.input) ? 'Bereit' : 'Wartet auf Input'
   }
   rate(b: Building) {
@@ -94,7 +113,7 @@ export class Factory extends World {
       history.push({ tick: this.tick, count: total(r.output) })
       this.history.set(b.id, history)
     }
-    if (affords(b.input, r.input) && total(b.output) + total(r.output) <= limits.buffer) {
+    if (affords(b.input, r.input) && !outputFull(b, r)) {
       add(b.input, r.input, -1)
       b.job = { consumed: { ...r.input }, remaining: r.ticks }
     }
@@ -121,18 +140,19 @@ export class Factory extends World {
         })
       }
       const slot = b.slots.length - 1
-      const item = slot >= 0 ? b.slots[slot] : b.queue ? b.queue[0] : items.find((k) => b.output[k])
-      if (!item) continue
-      const ports = outputs(b)
+      const ports = outPorts(b)
       for (let i = 0; i < ports.length; i++) {
         const index = ((b.kind === 'splitter' ? b.cursor : 0) + i) % ports.length,
-          dir = ports[index],
+          port = ports[index],
+          dir = port.dir,
           [dx, dz] = directions[dir],
-          dest = this.at(b.x + dx, b.z + dz)
+          item = this.portItem(b, port),
+          dest = this.at(port.x + dx, port.z + dz)
         if (
+          !item ||
           !dest ||
           reserved.has(dest.id) ||
-          !connectsOutput(b, dest, dir) ||
+          !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4) ||
           !this.canReceive(dest, item)
         )
           continue
@@ -180,10 +200,19 @@ export class Factory extends World {
     const dest = this.at(b.x + dx, b.z + dz)
     return !dest || !connectsOutput(b, dest, b.rotation) || !this.canReceive(dest, item)
   }
+  private portItem(b: Building, port: Port): Item | null {
+    const slot = b.slots.length - 1
+    if (slot >= 0) return b.slots[slot]
+    if (b.queue) return b.queue[0] ?? null
+    if (port.item) return b.output[port.item] ? port.item : null
+    return items.find((k) => b.output[k]) ?? null
+  }
   private canReceive(b: Building, item: Item) {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
-    return b.recipe && recipes[b.recipe].input[item] && total(b.input) < limits.buffer
+    return Boolean(
+      b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
+    )
   }
 }

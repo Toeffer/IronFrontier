@@ -1,3 +1,5 @@
+import type { Item } from '../data/catalog'
+
 export const SEED = 9146,
   SIZE = 64,
   CELL = 4
@@ -10,9 +12,22 @@ export function random(seed: number) {
     return seed / 4294967296
   }
 }
-export function ore(x: number, z: number) {
-  if (z !== 30 && z !== 31) return null
-  return x === 24 ? ('iron_ore' as const) : x === 38 ? ('copper_ore' as const) : null
+// Deposits are data (D-03). A deposit with since > version does not exist yet.
+export const TERRAIN_VERSION = 1
+export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
+  { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
+  { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
+]
+const depositMaps = new Map<number, Map<string, Item>>()
+export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | null {
+  let map = depositMaps.get(version)
+  if (!map) {
+    map = new Map()
+    for (const d of deposits)
+      if (d.since <= version) for (const [cx, cz] of d.cells) map.set(cx + ',' + cz, d.item)
+    depositMaps.set(version, map)
+  }
+  return map.get(x + ',' + z) ?? null
 }
 export function buildable(x: number, z: number) {
   return (

@@ -1,0 +1,484 @@
+{
+ "v1-m7-running-factory.json": {
+  "seed": 9146,
+  "tick": 11505,
+  "nextBuildingId": 12,
+  "buildings": [
+   {
+    "id": 1,
+    "kind": "generator",
+    "x": 31,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 2,
+    "kind": "miner",
+    "x": 24,
+    "z": 31,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": {
+     "consumed": {},
+     "remaining": 16
+    },
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 3,
+    "kind": "belt",
+    "x": 24,
+    "z": 32,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [
+     "iron_ore",
+     null
+    ],
+    "cursor": 0
+   },
+   {
+    "id": 4,
+    "kind": "smelter",
+    "x": 24,
+    "z": 33,
+    "rotation": 0,
+    "left": false,
+    "recipe": "smelt_iron",
+    "input": {},
+    "output": {},
+    "job": {
+     "consumed": {
+      "iron_ore": 1
+     },
+     "remaining": 11
+    },
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 5,
+    "kind": "constructor",
+    "x": 24,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": "make_plate",
+    "input": {
+     "iron_ingot": 1
+    },
+    "output": {},
+    "job": {
+     "consumed": {
+      "iron_ingot": 2
+     },
+     "remaining": 16
+    },
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 6,
+    "kind": "storage",
+    "x": 24,
+    "z": 35,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {
+     "iron_plate": 285
+    },
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 7,
+    "kind": "miner",
+    "x": 38,
+    "z": 31,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {
+     "copper_ore": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 8,
+    "kind": "belt",
+    "x": 38,
+    "z": 32,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [
+     "copper_ore",
+     "copper_ore"
+    ],
+    "cursor": 0
+   },
+   {
+    "id": 9,
+    "kind": "smelter",
+    "x": 38,
+    "z": 33,
+    "rotation": 0,
+    "left": false,
+    "recipe": "smelt_copper",
+    "input": {
+     "copper_ore": 20
+    },
+    "output": {
+     "copper_ingot": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 10,
+    "kind": "constructor",
+    "x": 38,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": "make_wire",
+    "input": {
+     "copper_ingot": 20
+    },
+    "output": {
+     "copper_wire": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 11,
+    "kind": "storage",
+    "x": 38,
+    "z": 35,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {
+     "copper_wire": 300
+    },
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   }
+  ],
+  "inventory": {
+   "iron_plate": 22,
+   "iron_rod": 13,
+   "copper_wire": 24,
+   "iron_ingot": 1
+  },
+  "delivered": {},
+  "completedFollowUps": [],
+  "followUp": null,
+  "tutorial": {
+   "gathered": true,
+   "crafted": true,
+   "miner": true,
+   "beltIngot": true,
+   "skip": false
+  },
+  "guide": {
+   "enabled": false,
+   "zoomed": false,
+   "practiceBand": null,
+   "practice": "build"
+  },
+  "produced": {
+   "iron_ore": 575,
+   "copper_ore": 242,
+   "iron_ingot": 573,
+   "copper_ingot": 200,
+   "copper_wire": 320,
+   "iron_plate": 285
+  },
+  "stored": {
+   "copper_wire": 300,
+   "iron_plate": 285
+  },
+  "player": {
+   "x": 126,
+   "y": 1.75,
+   "z": 126,
+   "yaw": -1.6,
+   "pitch": 0.06
+  }
+ },
+ "v2-020-follow-up.json": {
+  "seed": 9146,
+  "tick": 13805,
+  "nextBuildingId": 12,
+  "buildings": [
+   {
+    "id": 1,
+    "kind": "generator",
+    "x": 31,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 2,
+    "kind": "miner",
+    "x": 24,
+    "z": 31,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {
+     "iron_ore": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 3,
+    "kind": "belt",
+    "x": 24,
+    "z": 32,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [
+     "iron_ore",
+     "iron_ore"
+    ],
+    "cursor": 0
+   },
+   {
+    "id": 4,
+    "kind": "smelter",
+    "x": 24,
+    "z": 33,
+    "rotation": 0,
+    "left": false,
+    "recipe": "smelt_iron",
+    "input": {
+     "iron_ore": 20
+    },
+    "output": {
+     "iron_ingot": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 5,
+    "kind": "constructor",
+    "x": 24,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": "make_rod",
+    "input": {
+     "iron_ingot": 20
+    },
+    "output": {
+     "iron_rod": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 6,
+    "kind": "storage",
+    "x": 24,
+    "z": 35,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {
+     "iron_rod": 300
+    },
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 7,
+    "kind": "miner",
+    "x": 38,
+    "z": 31,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {
+     "copper_ore": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 8,
+    "kind": "belt",
+    "x": 38,
+    "z": 32,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {},
+    "output": {},
+    "job": null,
+    "slots": [
+     "copper_ore",
+     "copper_ore"
+    ],
+    "cursor": 0
+   },
+   {
+    "id": 9,
+    "kind": "smelter",
+    "x": 38,
+    "z": 33,
+    "rotation": 0,
+    "left": false,
+    "recipe": "smelt_copper",
+    "input": {
+     "copper_ore": 20
+    },
+    "output": {
+     "copper_ingot": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 10,
+    "kind": "constructor",
+    "x": 38,
+    "z": 34,
+    "rotation": 0,
+    "left": false,
+    "recipe": "make_wire",
+    "input": {
+     "copper_ingot": 20
+    },
+    "output": {
+     "copper_wire": 20
+    },
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   },
+   {
+    "id": 11,
+    "kind": "storage",
+    "x": 38,
+    "z": 35,
+    "rotation": 0,
+    "left": false,
+    "recipe": null,
+    "input": {
+     "copper_wire": 300
+    },
+    "output": {},
+    "job": null,
+    "slots": [],
+    "cursor": 0
+   }
+  ],
+  "inventory": {
+   "iron_plate": 22,
+   "iron_rod": 13,
+   "copper_wire": 24,
+   "iron_ingot": 4
+  },
+  "delivered": {
+   "iron_plate": 60,
+   "copper_wire": 60,
+   "iron_rod": 30
+  },
+  "completedFollowUps": [],
+  "followUp": {
+   "id": "second-iron-line",
+   "delivered": {
+    "iron_plate": 5
+   },
+   "qualified": false,
+   "activity": {}
+  },
+  "tutorial": {
+   "gathered": true,
+   "crafted": true,
+   "miner": true,
+   "beltIngot": true,
+   "skip": false
+  },
+  "guide": {
+   "enabled": true,
+   "zoomed": false,
+   "practice": "build",
+   "practiceBand": null
+  },
+  "produced": {
+   "iron_ore": 565,
+   "copper_ore": 272,
+   "iron_ingot": 523,
+   "copper_ingot": 230,
+   "copper_wire": 380,
+   "iron_plate": 65,
+   "iron_rod": 350
+  },
+  "stored": {
+   "copper_wire": 360,
+   "iron_plate": 65,
+   "iron_rod": 330
+  },
+  "player": {
+   "x": 126,
+   "y": 1.75,
+   "z": 126,
+   "yaw": -1.6,
+   "pitch": 0.06
+  }
+ }
+}

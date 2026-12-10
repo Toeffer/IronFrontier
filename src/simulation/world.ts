@@ -4,6 +4,7 @@ import {
   catalog,
   items,
   limits,
+  portTable,
   recipes,
   starter,
   total,
@@ -39,9 +40,45 @@ export function slotCount(kind: Kind) {
   if (kind === 'belt' || kind === 'curve') return 2
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
 }
+export function footprint(p: { kind: Kind; x: number; z: number }) {
+  const cells = [{ x: p.x, z: p.z }]
+  if (catalog[p.kind].size === 2)
+    cells.push({ x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }, { x: p.x + 1, z: p.z + 1 })
+  return cells
+}
+// Local cell (u, v) to world cell; the footprint centre is the fixed point of every rotation.
+function toWorld(p: Placement, u: number, v: number) {
+  const a = u - 0.5,
+    b = v - 0.5,
+    right = directions[(p.rotation + 1) % 4],
+    forward = directions[p.rotation]
+  return {
+    x: p.x + 0.5 + a * right[0] + b * forward[0],
+    z: p.z + 0.5 + a * right[1] + b * forward[1],
+  }
+}
+export type Port = { x: number; z: number; dir: number; item?: Item }
+export function outPorts(b: Placement): Port[] {
+  if (catalog[b.kind].size === 1) return outputs(b).map((dir) => ({ x: b.x, z: b.z, dir }))
+  return (portTable[b.kind] ?? [])
+    .filter((port) => port.io === 'out')
+    .map((port) => ({
+      ...toWorld(b, port.u, port.v),
+      dir: (b.rotation + port.side) % 4,
+      item: port.item,
+    }))
+}
+export function accepts(b: Placement, x: number, z: number, side: number) {
+  if (catalog[b.kind].size === 1) return acceptsSide(b, side)
+  return (portTable[b.kind] ?? []).some((port) => {
+    if (port.io !== 'in' || (b.rotation + port.side) % 4 !== side) return false
+    const cell = toWorld(b, port.u, port.v)
+    return cell.x === x && cell.z === z
+  })
+}
 export function outputs(b: Placement) {
   const local =
-    b.kind === 'storage' || b.kind === 'generator'
+    b.kind === 'storage' || b.kind === 'generator' || catalog[b.kind].size === 2
       ? []
       : b.kind === 'splitter'
         ? [0, 3, 1]
@@ -51,6 +88,7 @@ export function outputs(b: Placement) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
+  if (catalog[b.kind].size === 2) return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return b.kind !== 'miner' && b.kind !== 'generator' && (b.rotation + 2) % 4 === d
 }
@@ -95,7 +133,7 @@ export class World {
   }
   index(b: Building) {
     this.buildings.set(b.id, b)
-    this.cells.set(b.z * 64 + b.x, b)
+    for (const c of footprint(b)) this.cells.set(c.z * 64 + c.x, b)
     this.revision++
   }
   check(p: Placement, a: Aim): Result {
@@ -107,11 +145,15 @@ export class World {
       p.z !== a.z
     )
       return 'range'
-    if (!buildable(p.x, p.z)) return 'ground'
-    if (this.at(p.x, p.z)) return 'occupied'
-    if (Math.abs(p.x * 4 + 2 - a.px) < 2.33 && Math.abs(p.z * 4 + 2 - a.pz) < 2.33) return 'player'
+    const cells = footprint(p),
+      size = catalog[p.kind].size
+    if (!cells.every((c) => buildable(c.x, c.z))) return 'ground'
+    if (cells.some((c) => this.at(c.x, c.z))) return 'occupied'
+    const near = (cell: number, player: number) =>
+      player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
+    if (near(p.x, a.px) && near(p.z, a.pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
-    if (Boolean(ore(p.x, p.z)) !== (p.kind === 'miner')) return 'ore'
+    if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner')) return 'ore'
     return affords(this.inventory, catalog[p.kind].cost) ? 'ok' : 'cost'
   }
   place(p: Placement, a: Aim): Result {
@@ -149,7 +191,7 @@ export class World {
     const b = quote.building
     add(this.inventory, quote.refund)
     this.buildings.delete(id)
-    this.cells.delete(b.z * 64 + b.x)
+    for (const c of footprint(b)) this.cells.delete(c.z * 64 + c.x)
     this.revision++
     return 'ok'
   }

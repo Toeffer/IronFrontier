@@ -12,6 +12,23 @@ const palette: Record<Item, string> = {
   iron_plate: '#c3cfda',
   iron_rod: '#a1b7bb',
   copper_wire: '#e79657',
+  coal: '#2b2e31',
+  limestone: '#d8d2bd',
+  coke: '#5c5853',
+  concrete: '#a7a59e',
+  steel_ingot: '#8e9aa0',
+  slag: '#4a4137',
+  aggregate: '#9b8f7d',
+  steel_plate: '#aab5bb',
+  steel_beam: '#7f8c93',
+  screw: '#b8b0a0',
+  gear: '#6f7a80',
+  frame: '#56636a',
+  cable: '#3c4a52',
+  copper_coil: '#d4753e',
+  rotor: '#5d6b73',
+  stator: '#8a6a4a',
+  electric_motor: '#4f6a6e',
 }
 class Pool {
   data = new Float32Array(16 * 32)
@@ -150,7 +167,9 @@ export class AnimatedFactory {
       const waiting = b.queue
         ? b.queue.length === 1 && receiving.has(b.id) ? undefined : b.queue[0]
         : items.find((k) => b.output[k])
-      if (waiting) this.paths.push({ item: waiting, points: [port(b, outputs(b)[0], 1.55)] })
+      // 2x2 buildings have no 1x1 exit yet; their waiting goods are not drawn.
+      const exit = outputs(b)[0]
+      if (waiting && exit !== undefined) this.paths.push({ item: waiting, points: [port(b, exit, 1.55)] })
     }
   }
   draw(w: Factory, cam: FreeCamera, fraction: number) {

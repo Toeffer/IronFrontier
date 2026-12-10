@@ -1,7 +1,8 @@
 import { SessionWorld } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
-import { buildable, SEED, ore, type Pose } from '../core/terrain'
+import { buildable, SEED, TERRAIN_VERSION, ore, type Pose } from '../core/terrain'
 import {
+  CONTENT_VERSION,
   kinds,
   recipes,
   items,
@@ -14,12 +15,13 @@ import {
   type Recipe,
   type Item,
 } from '../data/catalog'
-import { mergerInputs, slotCount, type Building } from '../simulation/world'
+import { footprint, mergerInputs, slotCount, type Building } from '../simulation/world'
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 2,
-    terrainVersion: 1,
+    schemaVersion: 3,
+    contentVersion: CONTENT_VERSION,
+    terrainVersion: TERRAIN_VERSION,
     seed: SEED,
     tick: w.tick,
     nextBuildingId: w.nextId,
@@ -50,12 +52,12 @@ function number(v: unknown, field: string, min: number, max: number) {
   check(typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max, field)
   return v
 }
-function bag(v: unknown, cap: number, field: string): Bag {
+function bag(v: unknown, cap: number, field: string, each = cap): Bag {
   const obj = record(v, field),
     result: Bag = {}
   for (const [k, n] of Object.entries(obj)) {
     check(items.includes(k as Item), field)
-    const count = integer(n, field, cap)
+    const count = integer(n, field, each)
     if (count) result[k as Item] = count
   }
   check(total(result) <= cap, field)
@@ -70,19 +72,37 @@ function building(v: unknown, world: SessionWorld): Building {
   check(kinds.includes(kind) && world.canBuild(kind), 'Gebäudetyp oder Freischaltung')
   const x = integer(o.x, 'Raster', 63),
     z = integer(o.z, 'Raster', 63)
-  check(buildable(x, z) && Boolean(ore(x, z)) === (kind === 'miner'), 'Baugrund')
+  const cells = footprint({ kind, x, z })
+  check(
+    cells.every((c) => buildable(c.x, c.z)) &&
+      (kind === 'miner'
+        ? Boolean(ore(x, z))
+        : cells.every((c) => !ore(c.x, c.z, 1))),
+    'Baugrund',
+  )
   check(typeof o.left === 'boolean', 'Kurve')
   const recipe = o.recipe as Recipe | null
   check(
     recipe === null ||
       (typeof recipe === 'string' &&
         Object.hasOwn(recipes, recipe) &&
-        recipes[recipe].machine === kind),
+        recipes[recipe].machine === kind &&
+        world.canUseRecipe(recipe)),
     'Rezept',
   )
-  const machine = kind === 'smelter' || kind === 'constructor'
-  const input = bag(o.input, kind === 'storage' ? 300 : machine ? 20 : 0, 'Eingang'),
-    output = bag(o.output, machine || kind === 'miner' ? 20 : 0, 'Ausgang')
+  const machine = Object.values(recipes).some((r) => r.machine === kind)
+  const input = bag(
+      o.input,
+      kind === 'storage' ? limits.storage : machine ? limits.buffer * items.length : 0,
+      'Eingang',
+      machine ? limits.buffer : limits.storage,
+    ),
+    output = bag(
+      o.output,
+      machine || kind === 'miner' ? limits.buffer * items.length : 0,
+      'Ausgang',
+      machine || kind === 'miner' ? limits.buffer : 0,
+    )
   const r = recipe
     ? recipes[recipe]
     : kind === 'miner'
@@ -97,8 +117,12 @@ function building(v: unknown, world: SessionWorld): Building {
   if (o.job !== null) {
     const j = record(o.job, 'Auftrag')
     check(r, 'Auftragsrezept')
-    const consumed = bag(j.consumed, 20, 'Auftragsmaterial')
-    check(sameBag(consumed, r.input) && total(output) + total(r.output) <= 20, 'Reservierung')
+    const consumed = bag(j.consumed, limits.buffer * items.length, 'Auftragsmaterial', limits.buffer)
+    check(
+      sameBag(consumed, r.input) &&
+        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer),
+      'Reservierung',
+    )
     job = { remaining: integer(j.remaining, 'Restzeit', r.ticks, 1), consumed }
   }
   const count = slotCount(kind)
@@ -169,6 +193,18 @@ function restoreFollowUp(world: SessionWorld, value: unknown) {
   }
   world.followUp = progress
 }
+// Pure migrations: each returns a new object and never mutates its input.
+function from1(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 2, completedFollowUps: [], followUp: null }
+}
+function from2(o: Record<string, unknown>): Record<string, unknown> {
+  // Same guide that decode() produced for a missing guide in V0.2.
+  const guide =
+    o.guide === undefined
+      ? { enabled: false, zoomed: false, practiceBand: null, practice: 'build' }
+      : o.guide
+  return { ...o, schemaVersion: 3, contentVersion: 1, guide }
+}
 export function decode(text: string) {
   check(
     typeof text === 'string' &&
@@ -176,9 +212,16 @@ export function decode(text: string) {
       new TextEncoder().encode(text).length <= MAX_BYTES,
     'Dateigröße',
   )
-  const o = record(JSON.parse(text), 'Format')
-  check(o.schemaVersion === 1 || o.schemaVersion === 2, 'Schemaversion ' + String(o.schemaVersion))
-  check(o.seed === SEED && o.terrainVersion === 1, 'Geländeversion')
+  let o = record(JSON.parse(text), 'Format')
+  check(
+    o.schemaVersion === 1 || o.schemaVersion === 2 || o.schemaVersion === 3,
+    'Schemaversion ' + String(o.schemaVersion),
+  )
+  if (o.schemaVersion === 1) o = from1(o)
+  if (o.schemaVersion === 2) o = from2(o)
+  integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
+  check(o.seed === SEED, 'Geländeversion')
+  integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   const w = new SessionWorld()
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
@@ -197,45 +240,37 @@ export function decode(text: string) {
     check(typeof value === 'boolean', 'Schichtbuch')
     w.flags[k] = value
   }
-  if (o.schemaVersion === 2) {
-    const completed = o.completedFollowUps
-    check(
-      Array.isArray(completed) &&
-        completed.length <= followUps.length &&
-        (!completed.length || w.won) &&
-        completed.every((id, i) => id === followUps[i].id),
-      'Auftragsabschlüsse',
-    )
-    w.completedFollowUps = [...completed]
-  }
+  const completed = o.completedFollowUps
+  check(
+    Array.isArray(completed) &&
+      completed.length <= followUps.length &&
+      (!completed.length || w.won) &&
+      completed.every((id, i) => id === followUps[i].id),
+    'Auftragsabschlüsse',
+  )
+  w.completedFollowUps = [...completed]
   check(Array.isArray(o.buildings) && o.buildings.length <= 4096, 'Gebäudeliste')
   for (const entry of o.buildings) {
     const b = building(entry, w)
     check(
-      !w.buildings.has(b.id) && !w.at(b.x, b.z) && w.nextId > b.id,
+      !w.buildings.has(b.id) && footprint(b).every((c) => !w.at(c.x, c.z)) && w.nextId > b.id,
       'Doppelte ID, Zelle oder ID-Folge',
     )
     w.index(b)
   }
-  if (o.schemaVersion === 2) restoreFollowUp(w, o.followUp)
-  if (o.guide === undefined) {
-    w.guide.enabled = false
-  } else {
-    const guide = record(o.guide, 'Einführung')
-    check(typeof guide.enabled === 'boolean' && typeof guide.zoomed === 'boolean', 'Einführung')
-    const { practice } = guide
-    check(practice === 'build' || practice === 'exit' || practice === 'done', 'Abrissübung')
-    const practiceBand =
-      guide.practiceBand === null
-        ? null
-        : integer(guide.practiceBand, 'Übungsband', w.nextId - 1, 1)
-    check(
-      practiceBand === null ||
-        (practice === 'build' && w.buildings.get(practiceBand)?.kind === 'belt'),
-      'Übungsband',
-    )
-    w.guide = { enabled: guide.enabled, zoomed: guide.zoomed, practice, practiceBand }
-  }
+  restoreFollowUp(w, o.followUp)
+  const guide = record(o.guide, 'Einführung')
+  check(typeof guide.enabled === 'boolean' && typeof guide.zoomed === 'boolean', 'Einführung')
+  const { practice } = guide
+  check(practice === 'build' || practice === 'exit' || practice === 'done', 'Abrissübung')
+  const practiceBand =
+    guide.practiceBand === null ? null : integer(guide.practiceBand, 'Übungsband', w.nextId - 1, 1)
+  check(
+    practiceBand === null ||
+      (practice === 'build' && w.buildings.get(practiceBand)?.kind === 'belt'),
+    'Übungsband',
+  )
+  w.guide = { enabled: guide.enabled, zoomed: guide.zoomed, practice, practiceBand }
   const p = record(o.player, 'Spieler'),
     pose = {
       x: number(p.x, 'Position', 0.3, 255.7),
