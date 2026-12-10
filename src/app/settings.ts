@@ -1,13 +1,56 @@
-import type {Renderer} from '../rendering/engine'
-export const profiles={Low:{scale:.7,shadows:0,distance:100},Medium:{scale:.85,shadows:1024,distance:160},High:{scale:1,shadows:2048,distance:220}}
-export type Profile=keyof typeof profiles
-export type Settings={profile:Profile,scale:number,shadows:number,distance:number,sensitivity:number,volume:number,mute:boolean,diagnostics:boolean,renderer:Renderer}
-export function readSettings():Settings{
- const defaults:Settings={profile:'Medium',...profiles.Medium,sensitivity:1,volume:.45,mute:false,diagnostics:false,renderer:'auto'}
- try{
-   const o=JSON.parse(localStorage.getItem('iron-frontier.settings')??'null');if(!o)return defaults
-   const num=(v:unknown,min:number,max:number,f:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?v:f
-   return {profile:Object.hasOwn(profiles,o.profile)?o.profile:'Medium',scale:num(o.scale,.5,1.5,.85),distance:num(o.distance,80,360,160),shadows:[0,1024,2048].includes(o.shadows)?o.shadows:1024,sensitivity:num(o.sensitivity,.3,3,1),volume:num(o.volume,0,1,.45),mute:o.mute===true,diagnostics:o.diagnostics===true,renderer:['webgl2','webgpu','auto'].includes(o.renderer)?o.renderer:'auto'}
- }catch{return defaults}
+import type { Renderer } from '../rendering/engine'
+export const profiles = {
+  Low: { scale: 0.7, shadows: 0, distance: 100 },
+  Medium: { scale: 0.85, shadows: 1024, distance: 160 },
+  High: { scale: 1, shadows: 2048, distance: 220 },
 }
-export function persistSettings(s:Settings){try{localStorage.setItem('iron-frontier.settings',JSON.stringify(s));return true}catch{return false}}
+export type Profile = keyof typeof profiles
+export type Settings = {
+  profile: Profile
+  scale: number
+  shadows: number
+  distance: number
+  sensitivity: number
+  volume: number
+  mute: boolean
+  diagnostics: boolean
+  renderer: Renderer
+}
+export function readSettings(): Settings {
+  const defaults: Settings = {
+    profile: 'Medium',
+    ...profiles.Medium,
+    sensitivity: 1,
+    volume: 0.45,
+    mute: false,
+    diagnostics: false,
+    renderer: 'auto',
+  }
+  try {
+    const o = JSON.parse(localStorage.getItem('iron-frontier.settings') ?? 'null')
+    if (!o) return defaults
+    const num = (v: unknown, min: number, max: number, f: number) =>
+      typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : f
+    return {
+      profile: Object.hasOwn(profiles, o.profile) ? o.profile : 'Medium',
+      scale: num(o.scale, 0.5, 1.5, 0.85),
+      distance: num(o.distance, 80, 360, 160),
+      shadows: [0, 1024, 2048].includes(o.shadows) ? o.shadows : 1024,
+      sensitivity: num(o.sensitivity, 0.3, 3, 1),
+      volume: num(o.volume, 0, 1, 0.45),
+      mute: o.mute === true,
+      diagnostics: o.diagnostics === true,
+      renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',
+    }
+  } catch {
+    return defaults
+  }
+}
+export function persistSettings(s: Settings) {
+  try {
+    localStorage.setItem('iron-frontier.settings', JSON.stringify(s))
+    return true
+  } catch {
+    return false
+  }
+}

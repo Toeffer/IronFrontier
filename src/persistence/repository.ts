@@ -1,33 +1,85 @@
-import {decode} from './schema'
-function open():Promise<IDBDatabase>{
- return new Promise((resolve,reject)=>{
-   const request=indexedDB.open('iron-frontier',1)
-   request.onupgradeneeded=()=>request.result.createObjectStore('slots')
-   request.onerror=()=>reject(request.error)
-   request.onblocked=()=>reject(Error('Datenbank durch ein anderes Fenster gesperrt'))
-   request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)}
- })
+import { decode } from './schema'
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('iron-frontier', 1)
+    let blocked = false
+    request.onupgradeneeded = () => request.result.createObjectStore('slots')
+    request.onerror = () => reject(request.error)
+    request.onblocked = () => {
+      blocked = true
+      reject(Error('Datenbank durch ein anderes Fenster gesperrt'))
+    }
+    request.onsuccess = () => {
+      const db = request.result
+      if (blocked) {
+        db.close()
+        return
+      }
+      db.onversionchange = () => db.close()
+      resolve(db)
+    }
+  })
 }
-function valid(value:unknown):value is string{if(typeof value!=='string')return false;try{decode(value);return true}catch{return false}}
-export async function readSlot(){
- const db=await open()
- try{return await new Promise<{raw:string|null,backup:boolean,damaged:boolean}>((resolve,reject)=>{
-   const tx=db.transaction('slots','readonly'),store=tx.objectStore('slots'),main=store.get('main'),backup=store.get('backup')
-   tx.oncomplete=()=>{const a=main.result,b=backup.result
-     resolve(valid(a)?{raw:a,backup:false,damaged:false}:valid(b)?{raw:b,backup:true,damaged:true}:{raw:null,backup:false,damaged:a!==undefined||b!==undefined})}
-   tx.onabort=()=>reject(tx.error)
- })}finally{db.close()}
+function valid(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  try {
+    decode(value)
+    return true
+  } catch {
+    return false
+  }
 }
-export async function writeSlot(raw:string){
- decode(raw)
- const db=await open()
- try{await new Promise<void>((resolve,reject)=>{
-   const tx=db.transaction('slots','readwrite'),store=tx.objectStore('slots'),old=store.get('main')
-   old.onsuccess=()=>{if(valid(old.result))store.put(old.result,'backup');store.put(raw,'main')}
-   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error??Error('Speichern abgebrochen'))
- })}finally{db.close()}
+export async function readSlot() {
+  const db = await open()
+  try {
+    return await new Promise<{ raw: string | null; backup: boolean; damaged: boolean }>(
+      (resolve, reject) => {
+        const tx = db.transaction('slots', 'readonly'),
+          store = tx.objectStore('slots'),
+          main = store.get('main'),
+          backup = store.get('backup')
+        tx.oncomplete = () => {
+          const a = main.result,
+            b = backup.result
+          resolve(
+            valid(a)
+              ? { raw: a, backup: false, damaged: false }
+              : valid(b)
+                ? { raw: b, backup: true, damaged: true }
+                : { raw: null, backup: false, damaged: a !== undefined || b !== undefined },
+          )
+        }
+        tx.onabort = () => reject(tx.error)
+      },
+    )
+  } finally {
+    db.close()
+  }
 }
-export function download(raw:string){
- const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a')
- a.href=url;a.download='iron-frontier.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+export async function writeSlot(raw: string) {
+  decode(raw)
+  const db = await open()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('slots', 'readwrite'),
+        store = tx.objectStore('slots'),
+        old = store.get('main')
+      old.onsuccess = () => {
+        if (valid(old.result)) store.put(old.result, 'backup')
+        store.put(raw, 'main')
+      }
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error ?? Error('Speichern abgebrochen'))
+    })
+  } finally {
+    db.close()
+  }
+}
+export function download(raw: string) {
+  const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' })),
+    a = document.createElement('a')
+  a.href = url
+  a.download = 'iron-frontier.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
