@@ -244,6 +244,28 @@ export class FactoryView {
             cyl(0.58, 0.85, 0, 2.4, 0, steel)
             box(1.16, 0.22, 0.96, 0, 1.91, 0, ochre)
           }
+          // D-48: the back half is the hall, the front left bay is the vehicle connection, the front right holds the containers.
+          if (kind === 'freight_depot') {
+            box(7, 0.12, 7, 0, 0.31, 0, concrete)
+            for (const x of [-3.7, -0.3]) box(0.12, 0.03, 3.4, x, 0.385, 2, light)
+            for (const z of [0.3, 3.7]) box(3.4, 0.03, 0.12, -2, 0.385, z, light)
+            box(0.12, 0.03, 2.2, -2, 0.385, 2, ochre)
+            box(6.6, 2.6, 3.6, 0, 1.67, -2, teal)
+            box(6.8, 0.2, 3.8, 0, 3.07, -2, steel)
+            for (const x of [-0.8, 0.8, 2.4]) box(0.16, 2.6, 0.16, x, 1.67, -0.12, ochre)
+            for (const x of [-2, 2]) box(1.2, 1.26, 0.06, x, 1, -3.83, rubber)
+            box(2, 0.5, 0.8, -2.2, 0.62, -0.3, concrete)
+            box(1.6, 1.5, 0.06, -2.2, 1.6, -0.2, light)
+            for (const x of [-3, -1.4]) box(0.25, 0.28, 0.2, x, 0.72, 0.2, rubber)
+            box(3.2, 0.25, 0.3, -2, 3.5, 3.4, steel)
+            for (const x of [-3.4, -0.6]) box(0.22, 3.1, 0.22, x, 1.92, 3.4, steel)
+            box(0.4, 0.5, 0.4, -2, 2.85, 3.4, ochre)
+            cyl(0.05, 0.5, -2, 2.35, 3.4, steel)
+            box(2.4, 1, 1.6, 2.3, 0.87, 2.3, ochre)
+            box(2.4, 1, 1.6, 2.3, 1.87, 2.3, teal)
+            box(2.4, 1, 1.2, 2.3, 0.87, 0.6, rubber)
+            for (const x of [-0.8, 0, 0.8]) box(0.1, 0.9, 0.06, 2.3 + x, 1.87, 3.16, light)
+          }
           if (kind === 'storage') {
             box(2.95, 2.27, 2.94, 0, 1.52, 0, teal)
             for (const z of [-1.12, -0.38, 0.38, 1.12]) box(3.04, 2.39, 0.14, 0, 1.52, z, ochre)

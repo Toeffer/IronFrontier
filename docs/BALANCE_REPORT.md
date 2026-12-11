@@ -1,5 +1,15 @@
 # Balancebericht
 
+## V0.6 Paket A · Startwerte der Logistik
+
+Noch ungemessen, aus der Spezifikation abgeleitet (D-48):
+- Ladeplatz 120 Stück pro Minute, also 1 Stück alle 5 Ticks. Eine LKW-Ladung mit 100 Stück braucht damit 50 s zum Beladen und 50 s zum Entladen.
+- Frachtdepot 1.200 Stück: das sind zwölf LKW-Ladungen oder drei Waggons mit je 400 Stück.
+- Forschung Depots: 30 Stahlträger, 20 Rahmen, 5 Computer, 90 s. Das Depot selbst kostet 20 Stahlträger, 20 Stahlplatten, 8 Rahmen und 20 Beton.
+- Fahrwerk aus 4 Stahlträgern, 4 Kugellagern und einem Elektromotor in 24 s; Lokomotive aus 2 Fahrwerken, 4 Elektromotoren und einem Controller in 60 s.
+
+Fahrzeiten, Verbrauch und Kapazitäten werden in Paket B an der Strecke Werk–Ostregion gemessen.
+
 ## V0.5 Paket D · Elektronikauftrag im Abnahmetest
 
 Der Abnahmetest startet an der V0.4-Fixture und stellt Waren früherer Stufen sowie Halbleiter aus Lagern bereit (D-47). Gezählt in Simulationsticks ab dem Laden, 600 Ticks sind eine Minute:

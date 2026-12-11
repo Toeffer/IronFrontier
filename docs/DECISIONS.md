@@ -877,3 +877,71 @@ Setzt Paket D von V0.5 um.
 - Die Leistungsmessung bekommt das Szenario `electronics` auf Basis der neuen Fixture, analog zur Chemiefabrik von V0.4.
 - Dazu kommen Paket für Browser und Desktop, App-Test mit Hülle und tragbarer EXE, Spieldurchlauf und Screenshot-Satz.
 - Der menschliche Spieltest bleibt offen. Er misst Dauer und Verständlichkeit des Elektronikauftrags und der Regler.
+
+## D-48 Regionen, Frachtdepot und Frachtaufträge · vorgeschlagen
+
+Setzt Paket A von V0.6 um. Die Fahrzeuge folgen in Paket B. Bis dahin entstehen Frachtaufträge nur über die Simulationsschnittstelle der Tests.
+
+**Regionen:**
+- Die Karte hat schon zwei Regionen (D-39): das **Werk** und die **Ostregion**. Die Grenze ist der Grat des Höhenzugs bei x 64, also bei 256 m. Jede Hälfte des Passes gehört zu ihrer Seite.
+- Die Rohstoffe ergänzen sich bereits. Eisen, Kupfer, Kohle und Kalkstein gibt es nur im Werk. Öl, Wasser, Schwefel, Salz, Quarz und Seltenerderz gibt es nur in der Ostregion. Das Gelände bleibt unverändert.
+- Die Adresse eines Gebäudes ist seine Region plus seine Zelle. Sie wird aus der Position berechnet und nicht gespeichert. Sternsystem, Himmelskörper und Ebene stehen bis V2.0 fest. Alte Spielstände haben damit automatisch gültige Adressen.
+
+**Frachtdepot (2 × 2 Zellen, Forschung „Depots“):**
+- Hinten nimmt es Waren von zwei Bändern an. Vorne rechts gibt es sie wie ein Lager über einen Ausgang ab: geschlossen, alle Waren oder eine Ware.
+- Es fasst 1.200 Stück. Ein Warenfilter beschränkt den Eingang auf eine Ware.
+- Der **Mindestpuffer** ist eine Stückzahl je Ware. So viel bleibt für den Ort, Frachtaufträge dürfen diesen Rest nicht reservieren.
+- Vorne links liegt der Fahrzeuganschluss. Er hat einen Ladeplatz, der 120 Stück pro Minute bewegt (1 Stück alle 5 Ticks), und wird in Paket B von Fahrzeugen angefahren.
+- Depotbestand zählt nicht als Lager für Forschung und Lieferaufträge. Messstellen messen Depots noch nicht.
+
+**Frachtauftrag:**
+- Felder:
+  - `id`;
+  - `route` (in Paket A immer leer);
+  - Herkunfts- und Zieldepot;
+  - `reservation`: im Herkunftsdepot reservierte, noch nicht geladene Ware;
+  - `cargo`: geladene Ware;
+  - `travel`: Fahrzeit in Ticks;
+  - `departureTick` und `arrivalTick`;
+  - `status`.
+- **Anlegen:** Herkunft und Ziel sind zwei verschiedene Depots. Die Ware muss frei verfügbar sein: Bestand minus Reservierungen minus Mindestpuffer. Das Ziel muss sie annehmen. Das Anlegen ist atomar, Teilmengen gibt es nicht.
+- **Ablauf:**
+  1. Beladen: reservierte Ware geht über den Ladeplatz auf die Fracht.
+  2. Fahrt: Abfahrt, sobald alles geladen ist. Die Ankunft ist Abfahrt plus Fahrzeit.
+  3. Entladen: Ware geht über den Ladeplatz des Ziels ins Depot.
+  4. Wenn das Ziel voll ist, wartet der Auftrag. Es geht keine Ware verloren.
+- **Ladeplatz:** Je Depot bewegt alle 5 Ticks nur ein Auftrag ein Stück. Es ist der Auftrag mit der kleinsten ID, der gerade etwas bewegen kann. Ein wartender Auftrag blockiert den Platz also nicht.
+- **Abbrechen:**
+  - Beim Beladen wird die Reservierung frei. Schon geladene Ware geht zurück ins Herkunftsdepot.
+  - Unterwegs kehrt die Fracht um und braucht für die Rückfahrt so lange wie die bisherige Fahrt, mindestens einen Tick.
+  - Beim Entladen fährt der Rest die volle Strecke zurück.
+  - Zurück im Herkunftsdepot wird entladen, sobald Platz ist. Dabei gilt der Warenfilter nicht.
+- **Eigentum:**
+  - Jede Ware liegt an genau einer Stelle: im Depot oder auf genau einer Fracht.
+  - Reservierte Ware bleibt bis zum Laden im Depot. Ausgang und Entnahme geben nur freie Ware heraus.
+  - Ein Depot mit offenen Aufträgen lässt sich nicht abreißen.
+- **Ablauf im Tick:** Die Frachtphase läuft nach den Bändern und vor den Reglern. Erst kommen die Ankünfte, dann alle 5 Ticks die Ladeplätze.
+- **Grenzen:** höchstens 128 offene Aufträge; Fahrzeit 1 bis 36.000 Ticks (1 h).
+
+**Daten für V0.6:**
+- **Waren und Rezepte:**
+  - Kugellager: Montageanlage, 1 Stahlplatte + 2 Zahnräder → 2, 6 s.
+  - Fahrwerk: Montageanlage, 4 Stahlträger + 4 Kugellager + 1 Elektromotor → 1, 24 s.
+  - Batteriezelle: Chemiewerk, 1 Salz + 1 Kunststoff + 5 L Säure → 2, 20 s.
+  - Frachtcontainer: Montageanlage, 4 Stahlplatten + 1 Rahmen → 1, 12 s.
+  - Schiene: Montageanlage, 1 Stahlträger + 1 Kabel → 2, 6 s.
+  - Lokomotive: Montageanlage, 2 Fahrwerke + 4 Elektromotoren + 1 Controller → 1, 60 s.
+- **Forschung:** Depots → Frachtfahrzeuge → Schienenverkehr → Regionale Disposition.
+  - Depots setzt Rechentechnik voraus. Kosten: 30 Stahlträger, 20 Rahmen, 5 Computer; 90 s.
+  - Nur Depots ist in Paket A erforschbar. Die anderen drei sind als Daten angelegt und werden mit ihren Paketen freigegeben (D-18).
+  - Blueprints sind P1 und noch nicht angelegt.
+- **Frachtdepot kostet:** 20 Stahlträger, 20 Stahlplatten, 8 Rahmen und 20 Beton. Es braucht keinen Strom.
+
+**Spielstand:**
+- Schema 9 bringt das Feld `freight` mit `nextOrderId` und den offenen Aufträgen. Inhaltsversion 10 bringt die V0.6-Daten.
+- Ältere Spielstände erhalten eine leere Auftragsliste.
+- Die Ladeprüfung verlangt:
+  - die Reservierungen je Depot und Ware liegen nicht über dem Bestand;
+  - der Zustand passt zu den Ticks;
+  - Herkunft und Ziel sind vorhandene Depots;
+  - jede ID ist eindeutig und kleiner als `nextOrderId`.

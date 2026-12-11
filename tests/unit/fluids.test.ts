@@ -322,7 +322,7 @@ describe('Fluidrezepte in Planung und Statistik', () => {
     const fluidIds = (Object.keys(recipes) as Recipe[]).filter(
       (id) => Object.keys(recipes[id].fluidIn).length || Object.keys(recipes[id].fluidOut).length,
     )
-    expect(fluidIds).toHaveLength(7)
+    expect(fluidIds).toHaveLength(8)
     for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[])
       expect(plan(item, 1).machines.some((m) => m.recipe === id)).toBe(true)
     expect(plan('fuel', 10, { heavy_oil: 'recover_residue' }).machines.map((m) => m.recipe)).toContain('recover_residue')
@@ -335,6 +335,7 @@ describe('Fluidrezepte in Planung und Statistik', () => {
       [10, 20],
       [20, 30],
       [44, 20],
+      [50, 40],
     ]
     fluidIds.forEach((id, i) => {
       put(w, recipes[id].machine, spots[i][0], spots[i][1]).recipe = id

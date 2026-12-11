@@ -18,9 +18,10 @@ const ids: Tech[] = [
 ]
 const v04: Tech[] = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry']
 const v05: Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
+const v06: Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
-  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05].sort())
+  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05, ...v06].sort())
   expect(new Set(ids).size).toBe(12)
 })
 
@@ -45,7 +46,7 @@ it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen',
 })
 
 it('T05 implementiert alle Knoten der Fertigung und Chemie', () => {
-  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05].sort())
+  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05, 'depots'].sort())
 })
 
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {

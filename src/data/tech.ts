@@ -138,12 +138,42 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 900,
     extras: ['Sensoren und Regler'],
   },
+  depots: {
+    label: 'Depots',
+    requires: ['computing'],
+    cost: { steel_beam: 30, frame: 20, computer: 5 },
+    ticks: 900,
+    extras: ['Depotbuchhaltung: Bestand, reserviert, unterwegs'],
+  },
+  freight_vehicles: {
+    label: 'Frachtfahrzeuge',
+    requires: ['depots'],
+    cost: { freight_container: 10, electric_motor: 20, pcb: 10 },
+    ticks: 900,
+    extras: [],
+  },
+  rail_transport: {
+    label: 'Schienenverkehr',
+    requires: ['freight_vehicles'],
+    cost: { vehicle_chassis: 4, rail: 40, controller: 5 },
+    ticks: 1200,
+    extras: [],
+  },
+  regional_dispatch: {
+    label: 'Regionale Disposition',
+    requires: ['rail_transport', 'programmable_control'],
+    cost: { computer: 10, freight_container: 20, locomotive: 1 },
+    ticks: 1200,
+    extras: [],
+  },
 }
 
 export const chemistryTechs: readonly Tech[] = [
   'fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry',
 ]
 export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
+// V0.6: packages B–D add freight_vehicles, rail_transport and regional_dispatch (D-48).
+export const logisticsTechs: readonly Tech[] = ['depots']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [
@@ -161,6 +191,7 @@ export const implemented: Tech[] = [
   'industrial_mastery',
   ...chemistryTechs,
   ...electronicsTechs,
+  ...logisticsTechs,
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

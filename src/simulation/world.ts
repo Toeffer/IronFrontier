@@ -15,6 +15,20 @@ import {
 } from '../data/catalog'
 import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
+// D-48: loading → transit → unloading; an abort turns into returning → restoring.
+export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
+export type Order = {
+  id: number
+  route: null
+  source: number
+  destination: number
+  reservation: Bag
+  cargo: Bag
+  travel: number
+  departureTick: number | null
+  arrivalTick: number | null
+  status: FreightStatus
+}
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
@@ -42,6 +56,8 @@ export type Building = Placement & {
   drain?: boolean
   // D-46: sensor filter (null = all goods), busy ticks and last block's utilisation in %.
   item?: Item | null
+  // D-48: freight depot minimum buffer per item; the depot filter is item, its exit outlet.
+  reserve?: number
   busy?: number
   level?: number
   // D-46: controller rule and its automatic state (true = frei).
@@ -149,6 +165,13 @@ export const errors = {
   rotation: 'Drehung ungültig',
   ore: 'Miner benötigen Erz, Pumpen ein passendes Vorkommen. Andere Gebäude brauchen freien Boden.',
   space: 'Inventar voll',
+  orders: 'Depot hat offene Frachtaufträge',
+  freight: 'Ware im Depot nicht frei verfügbar',
+  filter: 'Zieldepot nimmt diese Ware nicht an',
+  route: 'Herkunft und Ziel müssen zwei verschiedene Frachtdepots sein',
+  returning: 'Auftrag kehrt bereits zurück',
+  backlog: 'Höchstens 128 offene Frachtaufträge',
+  reserve: 'Mindestpuffer ganzzahlig von 0 bis 1200',
   missing: 'Ziel fehlt',
   recipe: 'Rezept unzulässig',
   busy: 'Rezeptwechsel mit Warenrückgabe bestätigen',
@@ -182,6 +205,9 @@ export class World {
   inventory: Bag = { ...starter }
   buildings = new Map<number, Building>()
   cells = new Map<number, Building>()
+  // D-48: open freight orders in id order.
+  orders: Order[] = []
+  nextOrderId = 1
   // Each pair is stored with the smaller building id first.
   lines: [number, number][] = []
   // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
@@ -198,6 +224,12 @@ export class World {
   }
   at(x: number, z: number) {
     return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get(z * WIDTH + x) : undefined
+  }
+  // D-48: goods held back in the depot for open orders, by item.
+  reserved(id: number): Bag {
+    const bag: Bag = {}
+    for (const o of this.orders) if (o.source === id) add(bag, o.reservation)
+    return bag
   }
   index(b: Building) {
     this.buildings.set(b.id, b)
@@ -247,6 +279,7 @@ export class World {
       cursor: 0,
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
       ...(p.kind === 'storage' ? { outlet: null } : {}),
+      ...(p.kind === 'freight_depot' ? { outlet: null, item: null, reserve: 0 } : {}),
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
@@ -263,6 +296,8 @@ export class World {
     if (!b) return { result: 'missing' } as const
     if (!Number.isFinite(range) || range > limits.build || range < 0)
       return { result: 'range' } as const
+    if (b.kind === 'freight_depot' && this.orders.some((o) => o.source === id || o.destination === id))
+      return { result: 'orders' } as const
     const refund = this.machineGoods(b)
     add(refund, catalog[b.kind].cost)
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
@@ -416,15 +451,27 @@ export class World {
   withdraw(b: Building): Result {
     let room = limits.player - total(this.inventory)
     if (!room) return 'space'
+    const reserved = this.reserved(b.id)
     for (const bag of [b.output, b.input])
       for (const k of items) {
-        const n = Math.min(room, bag[k] ?? 0)
-        if (n) {
+        const keep = bag === b.input ? (reserved[k] ?? 0) : 0
+        const n = Math.min(room, (bag[k] ?? 0) - keep)
+        if (n > 0) {
           add(this.inventory, { [k]: n })
           add(bag, { [k]: n }, -1)
           room -= n
         }
       }
+    return 'ok'
+  }
+  setDepot(b: Building, patch: { item?: Item | null; reserve?: number }): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'freight_depot') return 'missing'
+    const item = patch.item === undefined ? b.item : patch.item
+    if (item && !items.includes(item)) return 'missing'
+    const reserve = patch.reserve ?? b.reserve ?? 0
+    if (!Number.isInteger(reserve) || reserve < 0 || reserve > limits.depot) return 'reserve'
+    b.item = item
+    b.reserve = reserve
     return 'ok'
   }
 }

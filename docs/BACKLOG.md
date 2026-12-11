@@ -54,3 +54,12 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Paket C:** erledigt. Messstelle und Regler schalten Maschinen, Splitter-Routen und Eingänge von Zusammenführern mit Hysterese, Priorität und Handbetrieb (D-46).
 - **Paket D:** erledigt. Elektronikauftrag nach dem Chemieauftrag, Planer mit alternativen Rezepten, Auslastung und Energiebedarf, Fixture und Messung der Elektronikfabrik (D-47).
 - **Spielerabnahme:** Elektronikauftrag mit bestehendem Spielstand durchspielen. Bauzeit, Engpässe und die Verständlichkeit von Messstelle und Regler erfassen.
+
+## 7. V0.6 „Regional Logistics“
+
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.6_LOGISTICS.md). Stand:
+- **Paket A:** erledigt. Regionen, Frachtdepot, Frachtaufträge mit Reservierung, Abbruch und Rückgabe, V0.6-Daten und Save-Schema 9 (D-48).
+- **Paket B:** LKW mit Kapazität, Route über Wegpunkte, Verbrauch, Warten und Karte; erzeugt Frachtaufträge über die Schnittstelle aus Paket A.
+- **Paket C:** Schienen, Bahnhöfe, Blockreservierung, Fahrplan, Lokomotiven.
+- **Paket D:** regionale Versorgung mit Sollbedarf und Lieferquote, Prioritäten, Übersicht, Stressfixture mit zwei Regionen.
+- **Offen aus Paket A:** Depot-Inspektor live aktualisieren; Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots.

@@ -35,14 +35,17 @@ import {
   mergerInputs,
   slotCount,
   type Building,
+  type FreightStatus,
+  type Order,
   type Outlet,
   type Rule,
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
 export const MAX_BYTES = 5 * 1024 * 1024
+const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 8,
+    schemaVersion: 9,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -59,6 +62,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
     chemistry: w.chemistry,
     electronics: w.electronics,
+    freight: { nextOrderId: w.nextOrderId, orders: w.orders },
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -138,13 +142,15 @@ function building(v: unknown, world: SessionWorld): Building {
       o.input,
       kind === 'storage' || kind === 'polymer_depot'
         ? limits.storage
+        : kind === 'freight_depot'
+          ? limits.depot
         : machine
           ? limits.buffer * items.length
           : kind === 'coal_generator'
             ? limits.fuel
             : 0,
       'Eingang',
-      machine ? limits.buffer : limits.storage,
+      machine ? limits.buffer : kind === 'freight_depot' ? limits.depot : limits.storage,
     ),
     output = bag(
       o.output,
@@ -159,7 +165,7 @@ function building(v: unknown, world: SessionWorld): Building {
       : null
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
-  else if (kind !== 'storage' && kind !== 'coal_generator')
+  else if (kind !== 'storage' && kind !== 'freight_depot' && kind !== 'coal_generator')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
@@ -247,7 +253,7 @@ function building(v: unknown, world: SessionWorld): Building {
     )
     fields.queue = [...o.queue]
   } else check(o.queue === undefined, 'Durchgangslager')
-  if (kind === 'storage') {
+  if (kind === 'storage' || kind === 'freight_depot') {
     check(
       o.outlet === null || o.outlet === 'all' || items.includes(o.outlet as Item),
       'Lagerausgang',
@@ -270,7 +276,12 @@ function building(v: unknown, world: SessionWorld): Building {
     fields.item = o.item as Item | null
     fields.busy = integer(o.busy, 'Messstelle', 100)
     fields.level = integer(o.level, 'Messstelle', 100)
-  } else check(o.item === undefined && o.busy === undefined && o.level === undefined, 'Messstelle')
+  } else check(o.busy === undefined && o.level === undefined && (o.item === undefined || kind === 'freight_depot'), 'Messstelle')
+  if (kind === 'freight_depot') {
+    check(o.item === null || items.includes(o.item as Item), 'Depotfilter')
+    fields.item = o.item as Item | null
+    fields.reserve = integer(o.reserve, 'Mindestpuffer', limits.depot)
+  } else check(o.reserve === undefined, 'Mindestpuffer')
   if (kind === 'signal_controller') {
     const rule = record(o.rule, 'Regel')
     check(Object.keys(rule).length === 7 && validRule(rule as Rule), 'Regel')
@@ -280,6 +291,65 @@ function building(v: unknown, world: SessionWorld): Building {
     fields.on = o.on
   } else check(o.rule === undefined && o.on === undefined, 'Regler')
   return fields
+}
+// D-48: open freight orders; every stored state must be one the simulation can reach.
+function restoreFreight(w: SessionWorld, value: unknown) {
+  const freight = record(value, 'Fracht')
+  w.nextOrderId = integer(freight.nextOrderId, 'Fracht', Number.MAX_SAFE_INTEGER - 1, 1)
+  check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
+  const depot = (v: unknown) => {
+    const b = w.buildings.get(v as number)
+    check(b?.kind === 'freight_depot', 'Frachtauftrag')
+    return b.id
+  }
+  let last = 0
+  for (const entry of freight.orders) {
+    const o = record(entry, 'Frachtauftrag')
+    check(Object.keys(o).length === 10, 'Frachtauftrag')
+    const id = integer(o.id, 'Frachtauftrag', w.nextOrderId - 1, 1)
+    check(id > last && o.route === null, 'Frachtauftrag')
+    last = id
+    const source = depot(o.source),
+      destination = depot(o.destination)
+    check(source !== destination, 'Frachtauftrag')
+    const reservation = bag(o.reservation, limits.depot, 'Frachtauftrag'),
+      cargo = bag(o.cargo, limits.depot, 'Frachtauftrag'),
+      travel = integer(o.travel, 'Frachtauftrag', limits.travel, 1),
+      status = o.status as FreightStatus
+    check(freightStatuses.includes(status), 'Frachtauftrag')
+    const departureTick = o.departureTick === null ? null : integer(o.departureTick, 'Frachtauftrag'),
+      arrivalTick = o.arrivalTick === null ? null : integer(o.arrivalTick, 'Frachtauftrag')
+    const idle = total(reservation) === 0 && total(cargo) >= 1
+    const valid: Record<FreightStatus, boolean> = {
+      loading: departureTick === null && arrivalTick === null && total(reservation) >= 1,
+      transit:
+        idle && departureTick !== null && arrivalTick !== null && departureTick <= w.tick && w.tick < arrivalTick && arrivalTick - departureTick === travel,
+      unloading:
+        idle && departureTick !== null && arrivalTick !== null && arrivalTick - departureTick === travel && arrivalTick <= w.tick,
+      returning:
+        idle && departureTick !== null && arrivalTick !== null && departureTick <= w.tick && w.tick < arrivalTick && arrivalTick - departureTick >= 1 && arrivalTick - departureTick <= travel,
+      restoring: idle && (departureTick === null ? arrivalTick === null : arrivalTick !== null && arrivalTick <= w.tick),
+    }
+    check(valid[status], 'Frachtauftrag')
+    const order: Order = {
+      id,
+      route: null,
+      source,
+      destination,
+      reservation,
+      cargo,
+      travel,
+      departureTick,
+      arrivalTick,
+      status,
+    }
+    w.orders.push(order)
+  }
+  for (const d of w.buildings.values()) {
+    if (d.kind !== 'freight_depot') continue
+    const reserved = w.reserved(d.id)
+    check(items.every((k) => (reserved[k] ?? 0) <= (d.input[k] ?? 0)), 'Reservierung')
+  }
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
   if (value === null) return
@@ -359,6 +429,9 @@ function from6(o: Record<string, unknown>): Record<string, unknown> {
 function from7(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 8 }
 }
+function from8(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 9, freight: { nextOrderId: 1, orders: [] } }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -416,7 +489,8 @@ export function decode(text: string) {
       o.schemaVersion === 5 ||
       o.schemaVersion === 6 ||
       o.schemaVersion === 7 ||
-      o.schemaVersion === 8,
+      o.schemaVersion === 8 ||
+      o.schemaVersion === 9,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -426,6 +500,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 5) o = from5(o)
   if (o.schemaVersion === 6) o = from6(o)
   if (o.schemaVersion === 7) o = from7(o)
+  if (o.schemaVersion === 8) o = from8(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -520,6 +595,7 @@ export function decode(text: string) {
   check(controllers.length <= limits.controllers, 'Regler')
   for (const c of controllers)
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
+  restoreFreight(w, o.freight)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
   check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')

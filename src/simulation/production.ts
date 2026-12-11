@@ -30,6 +30,7 @@ import { fluidAt, ore, WIDTH } from '../core/terrain'
 import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
+import { stepFreight } from './freight'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -204,6 +205,7 @@ export class Factory extends World {
       return effective(b) ? 'Frei' : 'Gesperrt'
     }
     if (b.kind === 'power_pole') return 'Strommast'
+    if (b.kind === 'freight_depot') return total(b.input) >= limits.depot ? 'Voll' : 'Bereit'
     if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
     if (b.kind === 'tank' || b.kind === 'fuel_storage') return b.drain ? 'Ablassmodus' : 'Bereit'
     if (b.kind === 'coal_generator') {
@@ -335,6 +337,8 @@ export class Factory extends World {
     this.moveFluid()
     if (this.tick % 5 === 0) this.transfer(false)
     else if (this.tick % 5 === 2) this.transfer(true)
+    // D-48: freight phase after the belts, before the controllers.
+    stepFreight(this)
     this.signals()
   }
   pumpProduction(window: 600 | 3000, kind?: Kind) {
@@ -453,7 +457,7 @@ export class Factory extends World {
   }
   override demolitionQuote(id: number, range: number) {
     const quote = super.demolitionQuote(id, range)
-    if (quote.result === 'missing' || quote.result === 'range') return quote
+    if (quote.result === 'missing' || quote.result === 'range' || quote.result === 'orders') return quote
     const plan = this.drainPlan(quote.building, true)
     return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
   }
@@ -551,7 +555,7 @@ export class Factory extends World {
         const move = () => {
           if (slot >= 0) b.slots[slot] = null
           else if (b.queue) b.queue.shift()
-          else if (b.kind === 'storage') add(b.input, { [item]: 1 }, -1)
+          else if (b.kind === 'storage' || b.kind === 'freight_depot') add(b.input, { [item]: 1 }, -1)
           else add(b.output, { [item]: 1 }, -1)
           if (dest.slots.length) {
             dest.slots[0] = item
@@ -699,19 +703,23 @@ export class Factory extends World {
     const slot = b.slots.length - 1
     if (slot >= 0) return b.slots[slot]
     if (b.queue) return b.queue[0] ?? null
-    if (b.kind === 'storage') return this.outletItem(b)
+    if (b.kind === 'storage' || b.kind === 'freight_depot') return this.outletItem(b)
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
   }
   private outletItem(b: Building): Item | null {
-    if (b.outlet === 'all') return items.find((k) => b.input[k]) ?? null
-    if (b.outlet && (b.input[b.outlet] ?? 0) > 0) return b.outlet
+    // D-48: reserved goods of a freight depot never leave by belt.
+    const kept: Bag = b.kind === 'freight_depot' ? this.reserved(b.id) : {}
+    const free = (k: Item) => (b.input[k] ?? 0) - (kept[k] ?? 0)
+    if (b.outlet === 'all') return items.find((k) => free(k) > 0) ?? null
+    if (b.outlet && free(b.outlet) > 0) return b.outlet
     return null
   }
   private canReceive(b: Building, item: Item) {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
+    if (b.kind === 'freight_depot') return (b.item == null || b.item === item) && total(b.input) < limits.depot
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
     return Boolean(

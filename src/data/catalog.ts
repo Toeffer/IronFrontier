@@ -39,6 +39,12 @@ export const names = {
   computer: 'Computer',
   sensor: 'Sensor',
   controller: 'Controller',
+  bearing: 'Kugellager',
+  vehicle_chassis: 'Fahrwerk',
+  battery_cell: 'Batteriezelle',
+  freight_container: 'Frachtcontainer',
+  rail: 'Schiene',
+  locomotive: 'Lokomotive',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -99,6 +105,10 @@ export type Tech =
   | 'circuit_boards'
   | 'computing'
   | 'programmable_control'
+  | 'depots'
+  | 'freight_vehicles'
+  | 'rail_transport'
+  | 'regional_dispatch'
 function recipe(
   label: string,
   machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler',
@@ -219,6 +229,27 @@ export const recipes = {
     150,
     'programmable_control',
   ),
+  make_bearing: recipe('Kugellager fertigen', 'assembler', { steel_plate: 1, gear: 2 }, { bearing: 2 }, 60, 'freight_vehicles'),
+  make_chassis: recipe('Fahrwerk montieren', 'assembler', { steel_beam: 4, bearing: 4, electric_motor: 1 }, { vehicle_chassis: 1 }, 240, 'freight_vehicles'),
+  make_battery_cell: recipe(
+    'Batteriezellen herstellen',
+    'chemical_plant',
+    { salt: 1, plastic: 1 },
+    { battery_cell: 2 },
+    200,
+    'freight_vehicles',
+    { fluidIn: { acid: 5000 } },
+  ),
+  make_container: recipe('Frachtcontainer bauen', 'assembler', { steel_plate: 4, frame: 1 }, { freight_container: 1 }, 120, 'depots'),
+  make_rail: recipe('Schienen walzen', 'assembler', { steel_beam: 1, cable: 1 }, { rail: 2 }, 60, 'rail_transport'),
+  make_locomotive: recipe(
+    'Lokomotive montieren',
+    'assembler',
+    { vehicle_chassis: 2, electric_motor: 4, controller: 1 },
+    { locomotive: 1 },
+    600,
+    'rail_transport',
+  ),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -272,13 +303,15 @@ export const catalog = {
   ),
   signal_sensor: building('Messstelle', { sensor: 1, cable: 2, steel_plate: 2 }, 0, 1, 'programmable_control'),
   signal_controller: building('Regler', { controller: 1, cable: 4, steel_plate: 2 }, 0, 1, 'programmable_control'),
+  freight_depot: building('Frachtdepot', { steel_beam: 20, steel_plate: 20, frame: 8, concrete: 20 }, 0, 2, 'depots'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
-// 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order.
-export const CONTENT_VERSION = 9
+// 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,
+// 10 = V0.6 data and freight orders, package A.
+export const CONTENT_VERSION = 10
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -325,6 +358,11 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 0, v: 0, side: 3, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ],
+  freight_depot: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }
 export const limits = {
@@ -340,6 +378,9 @@ export const limits = {
   burn: 100,
   line: 32,
   controllers: 64,
+  depot: 1200,
+  orders: 128,
+  travel: 36000,
 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal

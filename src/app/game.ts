@@ -27,6 +27,8 @@ import {
   motorWindow,
   motorWindows,
 } from '../simulation/objectives'
+import { abortOrder, incomingAt, orderState } from '../simulation/freight'
+import { regionOf, regions } from '../data/regions'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -43,6 +45,7 @@ import {
   items,
   names,
   recipes,
+  add,
   describe,
   total,
   affords,
@@ -1028,10 +1031,60 @@ export async function game() {
       })
       .join('')
   }
+  // D-48: freight depot with its stock, reservations, incoming goods and freight orders.
+  function depotMenu(b: Building) {
+    const reserved = world.reserved(b.id),
+      incoming = incomingAt(world, b.id),
+      orders = world.orders.filter((o) => o.source === b.id || o.destination === b.id),
+      transit = world.orders.filter((o) => o.destination === b.id && o.status === 'transit'),
+      next = Math.min(...transit.map((o) => o.arrivalTick!)),
+      free = total(b.input) - total(reserved)
+    const rows = orders
+      .slice(0, 8)
+      .map((o) => {
+        const src = world.buildings.get(o.source)!,
+          dst = world.buildings.get(o.destination)!,
+          goods: Bag = { ...o.reservation }
+        add(goods, o.cargo)
+        const closing = o.status === 'returning' || o.status === 'restoring'
+        return (
+          '<p>#' + o.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] + ' · ' +
+          listing(goods) + ' · ' + orderState(world, o) + '</p>' +
+          button('abort-order/' + o.id, 'Abbrechen', closing)
+        )
+      })
+      .join('')
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>' + regions[regionOf(b.x)] + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
+        '<p>Füllstand · ' + total(b.input) + ' / ' + limits.depot + ' Stück</p><p>' + describe(b.input) + '</p>' +
+        '<p>Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
+        '<p>Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
+        (transit.length ? ' · nächste Ankunft in ' + Math.ceil((next - world.tick) / 10) + ' s' : '') + '</p>' +
+        '<h2>Frachtaufträge</h2>' +
+        (orders.length
+          ? rows + (orders.length > 8 ? '<p>+' + (orders.length - 8) + ' weitere</p>' : '')
+          : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') +
+        '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
+        items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+        '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="1200" step="1" value="' +
+        (b.reserve ?? 0) + '"></label></div>' +
+        button('depot/apply', 'Einstellungen übernehmen') +
+        outletRows(b) +
+        '<p class="machine-note">Reservierte Ware bleibt bis zum Laden im Depot und geht nie über den Ausgang. Der Mindestpuffer bleibt in der Region. Abriss nur ohne offene Aufträge.</p>' +
+        button('withdraw', 'Waren entnehmen', free <= 0) +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function inspect(b: Building) {
     inspected = b.id
     if (b.kind === 'research_lab') {
       researchMenu(b)
+      return
+    }
+    if (b.kind === 'freight_depot') {
+      depotMenu(b)
       return
     }
     if (fluidKinds.includes(b.kind)) {
@@ -1758,6 +1811,27 @@ export async function game() {
         const r = world.setOutlet(b, id === 'closed' ? null : (id as Outlet))
         inspect(b)
         feedback(r === 'ok' ? 'Lagerausgang geändert' : errors[r])
+      }
+    }
+    if (verb === 'depot') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const item = (el('depot-item') as HTMLSelectElement).value
+        const r = world.setDepot(b, {
+          item: item === 'all' ? null : (item as Item),
+          reserve: (el('depot-reserve') as HTMLInputElement).valueAsNumber,
+        })
+        // A rejected entry stays in the field so the player can correct it.
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Einstellungen übernommen' : errors[r])
+      }
+    }
+    if (verb === 'abort-order') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = abortOrder(world, Number(id))
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Auftrag abgebrochen · Fracht kehrt zurück' : errors[r])
       }
     }
     if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {

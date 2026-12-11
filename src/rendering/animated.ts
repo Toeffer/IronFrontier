@@ -44,6 +44,12 @@ const palette: Record<Item, string> = {
   computer: '#3e4a52',
   sensor: '#c9a6c4',
   controller: '#5a6c7a',
+  bearing: '#b7c2c8',
+  vehicle_chassis: '#4b5a62',
+  battery_cell: '#7fb08a',
+  freight_container: '#2f6e8c',
+  rail: '#8c949a',
+  locomotive: '#3a4650',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {

@@ -194,7 +194,7 @@ export class SessionWorld extends Factory {
     return this.won ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
   }
   setOutlet(b: Building, value: Outlet): Result {
-    if (this.buildings.get(b.id) !== b || b.kind !== 'storage') return 'missing'
+    if (this.buildings.get(b.id) !== b || (b.kind !== 'storage' && b.kind !== 'freight_depot')) return 'missing'
     if (!this.researched.includes('logistics_1')) return 'prerequisite'
     if (value !== null && value !== 'all' && !items.includes(value)) return 'recipe'
     b.outlet = value
