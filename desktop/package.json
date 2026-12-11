@@ -1,0 +1,13 @@
+{
+  "name": "iron-frontier-desktop",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Prototyp: Desktop-Hülle für das Release in ../dist",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}

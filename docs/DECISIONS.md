@@ -342,3 +342,26 @@ Leuchten haben alle Maschinen mit Strombedarf sowie Generator und Kohlegenerator
 - Paket G ändert keine Mengen, Raten oder Kosten. Ohne menschlichen Spieltest gäbe es dafür keine Grundlage. Die rechnerischen Untergrenzen je Phase stehen im BALANCE_REPORT.
 - Offen bleiben der menschliche Spieltest (Hypothese 3–5 h Erstspielzeit), die Messung auf der RTX 5060 und die Auslieferung über HTTPS.
 - Die Anpassungen aus dem Spieltest kommen als 0.3.x.
+
+## D-35 Windows-Desktop-App als Hauptplattform · angenommen
+
+Weicht von der Spezifikation ab: Dort ist die PWA im Browser bevorzugt, eine native Desktop-Hülle ist erst als P1 vorgesehen.
+
+**Ist:** Im Browser zeigten sich am 11.12.2026 drei Grenzen, die das Spiel nicht selbst beheben kann:
+- **Grafik:** Edge wählt auf Laptops mit zwei Grafikchips die integrierte Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Umstellen lässt sich das nur in den Windows-Einstellungen, auf dem Firmenrechner nur mit Adminrechten.
+- **Maus:** Nach Esc im Spiel gibt der Browser die Maus frei und verlangt einen Klick. In Chrome klappt laut Auftraggeber auch das Schließen von Menüs mit Esc nicht ohne Klick; die Korrektur aus 0.3.1 wirkt nur in Edge.
+- **Spielstände:** Sie liegen im Browserspeicher. Wer die Browserdaten löscht, löscht sie mit.
+
+**Prototyp:** `desktop/` mit Electron 45.7.0 lädt das unveränderte Release aus `dist/` über ein eigenes sicheres Schema `app://` und startet mit `--force_high_performance_gpu`. Die Seite hat keine Node-Rechte (`contextIsolation`, `sandbox`). Auf dem Zielgerät:
+- WebGPU auf der RTX 5060 mit etwa 240 FPS, ohne Einstellung durch den Spieler.
+- Esc schließt Menüs und die Pause ohne zusätzlichen Klick. Vom Auftraggeber mit echter Tastatur bestätigt.
+- Spielstände überleben den Neustart der App.
+- Die unsignierte App startet auf dem Firmenrechner.
+
+**Vorschlag:**
+- Die Windows-Desktop-App wird Hauptplattform. Das Browser-Release entsteht weiter aus demselben Build und bleibt für Tests in Edge und Chrome und zur Weitergabe per Link erhalten.
+- Die Hülle bleibt dünn: kein Spielcode in Electron, keine Node-Rechte für die Seite.
+- Abnahme von V0.3: Die Auslieferung über HTTPS entfällt als Bedingung. An ihre Stelle tritt der Start der Desktop-App auf dem Zielgerät, erfüllt am 11.12.2026. Offen bleibt der menschliche Spieltest.
+- Nächster Schritt als eigener Release 0.3.2: Service Worker in der App abschalten (er scheitert unter `app://` und ist dort überflüssig), Statuszeile „Desktop-App“, automatischer Test der App (Start, Grafik, Spielstand nach Neustart) und ein tragbares Release als Ordner mit `IronFrontier.exe`, ohne Installer.
+- Offen bleiben Codesignatur, automatische Updates und ein Installer.
+- Spielstände ziehen per JSON-Export und Import aus dem Browser in die App.
