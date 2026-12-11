@@ -54,7 +54,7 @@ test('Chemielieferung bleibt offline erhalten und schließt über das Stationsme
   await expect(panel).toContainText('Kautschuk 50/50')
   await page.screenshot({ path: testInfo.outputPath('chemie-abschluss.jpg'), type: 'jpeg', quality: 90 })
   await button(page, 'Weiterspielen').click()
-  await expect(page.locator('#mission')).toContainText('Chemieauftrag abgeschlossen')
+  await expect(page.locator('#mission')).toContainText('Elektronikauftrag · Leiterplatten 0/100')
 })
 
 test('Chemieanlage und Rohrinfrastruktur sind in der Ostregion sichtbar', async ({ page }, testInfo) => {

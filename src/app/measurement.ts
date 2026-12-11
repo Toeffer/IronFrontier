@@ -9,6 +9,7 @@ import { percentile } from '../core/metrics'
 import { benchmarkWorld } from './benchmark'
 import { decode } from '../persistence/schema'
 import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delivery.json?url'
+import electronicsFixture from '../../tests/fixtures/saves/v8-070-electronics-contract.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -29,7 +30,7 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     (software ? ' · Software-Renderer laut Browser' : '')
 }
 export async function measure(
-  scenario: 300 | 1000 | 'chemistry',
+  scenario: 300 | 1000 | 'chemistry' | 'electronics',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -40,14 +41,22 @@ export async function measure(
   overhead = false,
 ) {
   const chemistry = scenario === 'chemistry'
-  const w = chemistry ? decode(await (await fetch(chemistryFixture)).text()).world : benchmarkWorld(scenario)
+  const electronics = scenario === 'electronics'
+  const fabric = chemistry || electronics
+  const w = chemistry || electronics
+    ? decode(await (await fetch(chemistry ? chemistryFixture : electronicsFixture)).text()).world
+    : benchmarkWorld(scenario)
   const count = w.buildings.size
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
-  const view = chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
+  const view = electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
   if (chemistry) {
     land.camera.position.set(293, 56, 70)
     land.camera.setTarget(new Vector3(321, 0, 139))
+  } else if (electronics) {
+    // Factory cells x 80–86, z 10–19 (electronics-contract test); cell × 4 m + 2 m centre: x 322–346, z 42–78.
+    land.camera.position.set(300, 56, 22)
+    land.camera.setTarget(new Vector3(334, 0, 60))
   } else {
     land.camera.position.set(132, 105, 46)
     land.camera.setTarget(new Vector3(131, 0, 109))
@@ -60,12 +69,12 @@ export async function measure(
     camera = overview.camera
   }
   factory.sync(w)
-  if (chemistry && backend === 'webgl2') await import('@babylonjs/core/Engines/Extensions/engine.query')
-  const gpu = chemistry && engine.getCaps().timerQuery ? engine.getGPUFrameTimeCounter() : null
+  if (fabric && backend === 'webgl2') await import('@babylonjs/core/Engines/Extensions/engine.query')
+  const gpu = fabric && engine.getCaps().timerQuery ? engine.getGPUFrameTimeCounter() : null
   if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>' + (chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '<section><h2>' + (electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
     '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
@@ -100,7 +109,7 @@ export async function measure(
       out.textContent = 'Aufwärmen · ' + Math.ceil((10000 - elapsed) / 1000) + ' s'
     } else if (!done) {
       frames.push(ms)
-      if (chemistry) cpuRender.push(performance.now() - renderStart)
+      if (fabric) cpuRender.push(performance.now() - renderStart)
       if (gpu && gpu.count !== gpuRead) {
         gpuRead = gpu.count
         if (gpu.current > 0) gpuFrames.push(gpu.current / 1e6)
@@ -124,13 +133,13 @@ export async function measure(
         medianFrameMs: percentile(frames, 0.5),
         p95FrameMs: percentile(frames, 0.95),
         p95TickMs: percentile(ticks, 0.95),
-        ...(chemistry ? {
+        ...(fabric ? {
           p95CpuRenderMs: percentile(cpuRender, 0.95),
           p95GpuMs: gpuFrames.length ? percentile(gpuFrames, 0.95) : null,
           gpuSamples: gpuFrames.length,
-          activeFluidTicks,
-          fluidNetworks: w.fluidNetworks().length,
         } : {}),
+        ...(chemistry ? { activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
+        ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,

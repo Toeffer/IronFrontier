@@ -98,8 +98,11 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     // Spills are new in schema 7 and empty here; the V0.2 golden predates them.
     expect(state.spills).toEqual([])
     expect(state.chemistry).toEqual({ polymers: {}, fuelMl: 0 })
+    // Content 9 adds the electronics order; the V0.2 golden predates it.
+    expect(state.electronics).toEqual({ delivered: {} })
     delete state.spills
     delete state.chemistry
+    delete state.electronics
     delete state.lines
     delete state.researched
     delete state.research
@@ -123,7 +126,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 8, contentVersion: 8, terrainVersion: 4 })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 8, contentVersion: 9, terrainVersion: 4, electronics: { delivered: {} } })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -240,4 +243,45 @@ it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit d
   expect(world.completedPhases).toEqual(['mechanization', 'industrialization', 'electromechanics'])
   expect(world.phase).toBeUndefined()
   expect(world.guidance()).toBeNull()
+})
+
+it('liest den Elektronik-Abnahmestand (Schema 8, Inhalt 9) und bewahrt ihn über Ticks', () => {
+  const text = load('v8-070-electronics-contract.json')
+  const { world, pose } = decode(text)
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 8, contentVersion: 9 })
+  expect(world.electronics.delivered).toEqual({ computer: 10 })
+  expect(world.canDeliverElectronics).toBe(true)
+  expect(world.electronicsComplete).toBe(false)
+  expect([...world.buildings.values()].some((b) => b.kind === 'signal_sensor')).toBe(true)
+  expect([...world.buildings.values()].some((b) => b.kind === 'signal_controller')).toBe(true)
+  for (let i = 0; i < 600; i++) world.step()
+  const again = decode(encode(world, pose))
+  for (let i = 0; i < 100; i++) {
+    world.step()
+    again.world.step()
+  }
+  expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(encode(world, pose)))
+})
+
+it('lehnt Elektroniklieferungen über dem Ziel, fremde Waren und Lieferungen vor dem Chemieabschluss ab', () => {
+  const base = JSON.parse(load('v8-070-electronics-contract.json'))
+  for (const change of [
+    { electronics: { delivered: { computer: 31 } } },
+    { electronics: { delivered: { iron_plate: 1 } } },
+    // Chemistry order still open while computers are already delivered (D-47).
+    { chemistry: { polymers: { plastic: 40 }, fuelMl: 15_500 } },
+  ])
+    expect(() => decode(JSON.stringify({ ...base, ...change }))).toThrow('Elektroniklieferung')
+})
+
+it('ältere Spielstände laden mit leerem Elektronikauftrag', () => {
+  for (const name of [
+    'v1-m7-running-factory.json',
+    'v2-020-follow-up.json',
+    'v4-030-phase-a.json',
+    'v5-040-phase-b.json',
+    'v6-050-phase-c-delivery.json',
+    'v7-060-chemistry-delivery.json',
+  ])
+    expect(decode(load(name)).world.electronics, name).toEqual({ delivered: {} })
 })

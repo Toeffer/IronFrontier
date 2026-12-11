@@ -12,7 +12,15 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.3.2 | `7f5910b` | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
 | 0.4.0 = V0.4 | A `307d6eb` · B `c0a862d` · C `e730907` · D `7f69ae3` | Chemieindustrie mit Rohrnetzen, Ostregion, Raffinerie, Polymeranlage, Chemiewerk, Forschung, Fluidraten und abschließendem Chemieauftrag |
 | 0.4.1 | `6b0f5f6` | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
-| 0.5.0 = V0.5, in Arbeit | A `5c6eda8` · B `c7bdc46` · C Commit „V0.5 Paket C“ | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46) |
+| 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D Release-Commit „V0.5 Paket D“ | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
+
+## 0.5.0 – Electronics & Automation
+
+Nach Industriechemie führt ein neuer Forschungszweig von Quarz und Seltenerderz über Silizium, Wafer und Halbleiter zu Leiterplatten, Prozessoren und Computern. Fünf neue Anlagen haben eigene Modelle. Mit Programmierbarer Steuerung kommen Messstelle und Regler dazu: Sie schalten Maschinen, Splitter-Routen und Eingänge von Zusammenführern nach Lagerbestand, Auslastung oder Netzreserve, mit Hysterese, Priorität und Handbetrieb. Nach dem Chemieauftrag nimmt die Station 100 Leiterplatten, 30 Computer und 10 Controller ab. Der Planer zeigt alternative Rezepte, Auslastung und Energiebedarf.
+
+Der portable Windows-Build hat Produktversion 0.5.0 und liegt unter `desktop/out/0.5.0/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 94 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d30555dc8f541123015`, ZIP-SHA-256 `23520fd74010df2a9aa05926342ba2f4f4c4768e0dd37179bbb1f48f88231c19`.
+
+Geprüft: Typecheck, Lint, Vitest 351/351 in 45 Dateien, Build (Cache `3d30555dc8f541123015`, 93 Cache-Einträge), Edge-E2E 30/30, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Spielstände bis Schema 7 laden über die Migrationskette; die neue Fixture hält eine laufende Elektronikfabrik mitten im Auftrag fest. Der menschliche Spieltest für V0.4 und V0.5 steht aus. [Entwicklungsstand](IMPLEMENTATION_STATUS.md) · [Leistung](PERFORMANCE.md) · [Entscheidungen D-44 bis D-47](DECISIONS.md)
 
 ## 0.4.1 – Stoffbilanz und Desktop-Import
 

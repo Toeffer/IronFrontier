@@ -277,8 +277,8 @@ export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
-// 7 = V0.4 chemistry order, 8 = V0.5 data, package A.
-export const CONTENT_VERSION = 8
+// 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order.
+export const CONTENT_VERSION = 9
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

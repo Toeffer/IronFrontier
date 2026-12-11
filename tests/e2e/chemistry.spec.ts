@@ -69,7 +69,7 @@ test('Chemieanlagen im Baukatalog, Raffinerie-Inspektor und Fluidplaner', async 
   await expect(panel).toContainText('Rohöl 60 L/min · 1 Pumpen')
   await expect(panel).toContainText('Restfluid 10 L/min')
   await page.locator('#plan-item').selectOption('fuel')
-  await page.locator('#plan-heavy-oil').selectOption('recover_residue')
+  await page.locator('#plan-alt-heavy_oil').selectOption('recover_residue')
   await button('Berechnen').click()
   await expect(panel.locator('tr', { hasText: 'Restfluid aufbereiten' })).toBeVisible()
 })

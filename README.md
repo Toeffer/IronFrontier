@@ -1,11 +1,11 @@
 # Iron Frontier
-Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 384 × 256 m großen Landschaft baust du eine automatisierte Versorgung auf. Nach der ersten Lieferung entwickelt sich dein Werk über Stahl, Elektromotoren und Forschung bis zur chemischen Industrie.
+Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 384 × 256 m großen Landschaft baust du eine automatisierte Versorgung auf. Nach der ersten Lieferung entwickelt sich dein Werk über Stahl, Elektromotoren und Forschung bis zur chemischen Industrie und zur Elektronik.
 
 ![Startmenü im laufenden Spiel](docs/screenshots/titel.jpg)
 
 ## Starten
 
-Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.4.1. Der lokale portable Windows-Build liegt unter `desktop\out\0.4.1\IronFrontier-win32-x64\IronFrontier.exe`. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
+Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.5.0. Der lokale portable Windows-Build liegt unter `desktop\out\0.5.0\IronFrontier-win32-x64\IronFrontier.exe`. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
 **Spieler** öffnen die Adresse des statisch bereitgestellten Builds in einem Desktop-Browser. Aktuelle Windows-Versionen von Edge und Chrome sind die Zielbrowser. Ein Klick auf **Neues Spiel** oder **Fortsetzen** aktiviert die Maussteuerung. Verweigert der Browser Pointer Lock, zeigt das Spiel den Grund an. Für Spieler genügen Browser und freigegebene HTTPS-Adresse.
 
 **Entwicklung** wurde mit Node 24.18.0 und npm 11.16.0 unter Windows geprüft. Im Projektordner ausführen:
@@ -81,7 +81,7 @@ Die **Stoffbilanz** zeigt die Förderung aus Vorkommen, die Erzeugung und den Ve
 
 Fördere Kunststoff und Kautschuk mit Bändern ins **Polymer-Lieferdepot**. Leite Brennstoff über Rohre ins **Brennstofflager**. An der Versorgungsstation gibst du daraus **100 Kunststoff, 50 Kautschuk und 100 L Brennstoff** ab. Die Station speichert Teillieferungen und zeigt nach der Schlusslieferung den Abschluss. [Chemiefabrik](docs/screenshots/v04-chemiefabrik.jpg) · [Auftrag an der Station](docs/screenshots/v04-chemieauftrag.jpg)
 
-## Elektronik (V0.5, in Arbeit)
+## Elektronik (V0.5)
 
 Nach **Industriechemie** erforschst du Siliziumverarbeitung, Halbleiter, Leiterplatten und Rechentechnik. Am Nord- und Südrand der Ostregion liegen Quarz und Seltenerderz.
 - Der **Siliziumofen** macht aus Quarz und Koks Silizium.
@@ -97,6 +97,10 @@ Mit **Programmierbarer Steuerung** baut der Elektronikassembler Sensoren und Con
 - Der **Regler** schaltet die Maschine, den Splitter oder den Zusammenführer direkt vor ihm. Im Inspektor wählst du die Messstelle, eine untere und eine obere Grenze, die Richtung, die Priorität und Automatik oder Handbetrieb.
 
 Zwischen den Grenzen behält der Regler seinen Zustand, so flattert nichts. Schalten mehrere Regler dasselbe Ziel, entscheidet der Handbetrieb vor der Automatik, dann die Priorität. Eine gesperrte Maschine zieht keinen Strom. So lässt sich bei knapper Netzreserve Last abwerfen.
+
+Nach dem Chemieauftrag wartet an der Station der **Elektronikauftrag**: 100 Leiterplatten, 30 Computer und 10 Controller aus deinen Lagern. Der **Planer** in der Produktionsstatistik rechnet dafür Maschinen, Auslastung und Energiebedarf aus und lässt dich zwischen alternativen Rezepten wählen.
+
+![Elektronikfabrik mit Messstelle und Regler](docs/screenshots/v05-elektronikfabrik.jpg)
 
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.

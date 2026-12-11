@@ -1,5 +1,14 @@
 # Balancebericht
 
+## V0.5 Paket D · Elektronikauftrag im Abnahmetest
+
+Der Abnahmetest startet an der V0.4-Fixture und stellt Waren früherer Stufen sowie Halbleiter aus Lagern bereit (D-47). Gezählt in Simulationsticks ab dem Laden, 600 Ticks sind eine Minute:
+- Forschung von Siliziumverarbeitung bis Programmierbare Steuerung: 3.900 Ticks, also 6,5 min.
+- Erster Computer nach 5.100 Ticks, 30 Computer nach 9.309, 10 Controller nach 11.709.
+- 100 Leiterplatten liegen nach 19.048 Ticks bereit; damit ist der Auftrag nach etwa 32 min abgeschlossen.
+
+Den Takt bestimmen die Leiterplatten. Der Regler hält das Lager des Prozessor-Assemblers zwischen 10 und 25 Stück und schaltet die Linie dabei dreimal ab und wieder an. Die übrigen Leiterplatten liefert die ungeregelte zweite Linie. Der Planer zeigt für 4 Computer pro Minute die ganze Kette ab Erz mit 209 MW, also 6 Generatoren. Die Dauer für Spieler misst der Spieltest.
+
 ## V0.5 Paket B · gemessene Elektronikkette
 
 Die Startwerte aus D-44 sind im Spiel und in D-45 bestätigt.

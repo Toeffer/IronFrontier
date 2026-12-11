@@ -169,6 +169,8 @@ it.each([
   ['pcb_line', 'make_pcb', 10],
   ['electronics_assembler', 'make_processor', 5],
   ['electronics_assembler', 'make_computer', 4],
+  ['electronics_assembler', 'make_sensor', 6],
+  ['electronics_assembler', 'make_controller', 4],
 ] as const)('%s mit %s liefert voll versorgt %i Stück pro Minute (D-44)', (kind, id, perMinute) => {
   const w = new SessionWorld()
   w.researched = [...implemented]

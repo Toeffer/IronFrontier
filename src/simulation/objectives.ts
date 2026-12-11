@@ -30,6 +30,7 @@ import {
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
+import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { phases, type PhaseId } from '../data/phases'
 
@@ -93,6 +94,7 @@ export class SessionWorld extends Factory {
   completedPhases: PhaseId[] = []
   phaseDelivered: Bag = {}
   chemistry = { polymers: {} as Bag, fuelMl: 0 }
+  electronics = { delivered: {} as Bag }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
   get guideComplete() {
@@ -371,6 +373,16 @@ export class SessionWorld extends Factory {
     }
     this.chemistry.fuelMl += target
     return target
+  }
+  get canDeliverElectronics() {
+    return this.chemistryComplete
+  }
+  get electronicsComplete() {
+    return Object.entries(electronicsGoal).every(([k, n]) => (this.electronics.delivered[k as Item] ?? 0) === n)
+  }
+  deliverElectronics(k: Item, quantity: number) {
+    if (!this.canDeliverElectronics) return 0
+    return this.deliverFromStorage(k, quantity, electronicsGoal, this.electronics.delivered)
   }
   deliver(k: Product, quantity: number) {
     if (this.won) return 0

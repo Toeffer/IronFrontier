@@ -1,5 +1,21 @@
 # Leistungsprüfung
 
+## V0.5 Elektronikfabrik (11.12.2026)
+
+Edge, Windows, NVIDIA GeForce RTX 5060 Laptop GPU. Der Browser meldete für WebGPU `blackwell` und für WebGL 2 den NVIDIA-Gerätenamen über ANGLE/D3D11. Gemessen wurde headless nach 10 s Aufwärmzeit und über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickte von (300, 56, 22) auf (334, 0, 60). Die Testwelt ist die Fixture `v8-070-electronics-contract.json` mit 254 Gebäuden, 138 Bandzellen, der Elektronikfabrik und einem Regler.
+
+| Messwert | WebGPU | WebGL 2 |
+|---|---:|---:|
+| Mittlere FPS | 224,4 | 238,7 |
+| Framezeit Median / p95 | 4,4 / 5,5 ms | 4,2 / 4,8 ms |
+| Simulationsschritt auf der CPU p95 | 0,4 ms | 0,4 ms |
+| CPU-Zeit für Darstellung und Renderaufruf p95 | 5,2 ms | 4,5 ms |
+| GPU-Zeit p95 | keine Zeitstempel im Browserlauf | 2,13 ms aus 7.149 Messwerten |
+| Draw Calls im letzten Messbild | 580 | 580 |
+| Verworfene Ticks | 0 | 0 |
+
+Die Regelengine kostet im Simulationsschritt messbar nichts: Er liegt wie in der Chemiefabrik bei 0,4 ms (p95). In PowerShell `$env:IRON_FRONTIER_BENCHMARK_ELECTRONICS='1'` setzen und `npm.cmd run benchmark` ausführen, für WebGL 2 zusätzlich `$env:IRON_FRONTIER_BENCHMARK_RENDERER='webgl2'`. Ohne die Variable laufen die Referenzfabriken mit 300 und 1.000 Gebäuden. [WebGPU-Rohdaten](benchmark-electronics-webgpu.json) · [WebGL-2-Rohdaten](benchmark-electronics-webgl2.json)
+
 ## V0.4 Chemiefabrik (11.12.2026)
 
 Edge 158.0.4370.61, Windows, Ryzen 9 8940HX, NVIDIA GeForce RTX 5060 Laptop GPU, Treiber 596.36. Der Browser meldete für WebGPU `blackwell` und für WebGL 2 den vollständigen NVIDIA-Gerätenamen über ANGLE/D3D11. Gemessen wurde headless nach 10 s Aufwärmzeit und über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickte von (293, 56, 70) auf (321, 0, 139). Die Testwelt umfasst 235 Gebäude, 138 Bandzellen und 11 Fluidnetze. In beiden Läufen flossen Fluide in allen 601 beobachteten Simulationsticks.

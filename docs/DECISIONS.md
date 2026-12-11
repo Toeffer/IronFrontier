@@ -841,3 +841,39 @@ Neu gebaut gilt: keine Messstelle, Grenzen 50 und 100, Richtung „Auffüllen“
 - Spielstände mit Schema 7 laden unverändert; sie enthalten weder Messstellen noch Regler.
 
 **Modelle:** Die Messstelle ist ein Mast mit Anzeigetafel und Fühlerarm zum Ziel (384 Dreiecke). Der Regler ist ein Schaltschrank mit Signalpanel und Kabelkanal zum Ziel (348 Dreiecke). Tafel und Panel zeigen nach hinten, also zum Spieler, der hinter dem Gerät steht. Die Signalsäule sitzt oben.
+
+## D-47 Elektronikauftrag, Planer und Release 0.5.0 · vorgeschlagen
+
+Setzt Paket D von V0.5 um.
+
+**Elektronikauftrag:**
+- Nach dem Chemieauftrag zeigt das Schichtbuch der Versorgungsstation den Elektronikauftrag: 100 Leiterplatten, 30 Computer und 10 Controller.
+- Die Station bucht die Waren wie bei den Phasen aus allen normalen Lagern ab. Teillieferungen bleiben gespeichert.
+- Eine eigene Forschungsschwelle gibt es nicht: Liefern kann nur, wer die Waren herstellt. Die Station nennt die nächste offene Elektronikforschung.
+- Nach der Schlusslieferung öffnet sich die Zusammenfassung, und das freie Spiel geht weiter.
+
+**Planer:**
+- **Alternative Rezepte:** Für jede Ware und jedes Fluid mit mehr als einem freigegebenen Herstellrezept zeigt der Planer eine Auswahl. Bisher waren das nur Beton und Schweröl, fest eingebaut.
+- **Auslastung:** Je Rezept zeigt er die exakte und die aufgerundete Maschinenzahl. Die Auslastung ist exakt geteilt durch aufgerundet.
+- **Energiebedarf:** Je Rezept die aufgerundeten Maschinen mal ihrem Strombedarf, dazu Miner und Pumpen. Die Summe steht mit der Zahl der Generatoren zu je 40 MW darunter. Maschinen ziehen auch im Leerlauf vollen Strom; nur ein Regler schaltet ihn ab (D-46).
+
+**Spielstand:**
+- `contentVersion` 9 bringt das additive Feld `electronics` mit den gelieferten Mengen.
+- Ältere Spielstände erhalten einen leeren Elektronikauftrag.
+- Die Ladeprüfung lässt Lieferungen nur nach abgeschlossenem Chemieauftrag und nur bis zur Auftragsmenge zu.
+- Die neue Fixture `v8-070-electronics-contract.json` hält eine laufende Elektronikfabrik mitten im Auftrag fest.
+
+**Abnahmetest:**
+- Er lädt die Release-Fixture von V0.4 und schließt den Chemieauftrag ab. Waren früherer Stufen stellt der Test bereit, wie in D-41 und D-45.
+- Danach baut er eine Elektronikfabrik:
+  - zwei Leiterplattenlinien;
+  - einen Assembler für Prozessoren;
+  - einen Assembler, der erst Computer und dann Controller baut.
+- Halbleiter, Kunststoff, Kupferdraht, Rahmen und Kabel kommen aus Lagern. Die Kette ab Quarz hat Paket B geprüft.
+- Eine Messstelle am Leiterplattenlager des Prozessor-Assemblers schaltet die Leiterplattenlinie, die es füllt, mit Hysterese. Am zweiten Assembler stieg der Bestand zu langsam: Der Assembler puffert selbst 20 Leiterplatten und verbraucht fast alles, was seine Linie liefert.
+- Der Test liefert 100 Leiterplatten, 30 Computer und 10 Controller über die Station. Er speichert mitten im Lauf, lädt neu und vergleicht den weiteren Verlauf.
+
+**Release 0.5.0:**
+- Die Leistungsmessung bekommt das Szenario `electronics` auf Basis der neuen Fixture, analog zur Chemiefabrik von V0.4.
+- Dazu kommen Paket für Browser und Desktop, App-Test mit Hülle und tragbarer EXE, Spieldurchlauf und Screenshot-Satz.
+- Der menschliche Spieltest bleibt offen. Er misst Dauer und Verständlichkeit des Elektronikauftrags und der Regler.

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { items, type Recipe } from '../../src/data/catalog'
+import { catalog, items, recipes, type Recipe } from '../../src/data/catalog'
 import { fluids } from '../../src/data/fluids'
-import { plan } from '../../src/simulation/planner'
+import { alternatives, plan } from '../../src/simulation/planner'
 
 function machines(p: ReturnType<typeof plan>) {
   return Object.fromEntries(p.machines.map((m) => [m.recipe, m.count])) as Partial<Record<Recipe, number>>
@@ -40,11 +40,11 @@ it('Beton über Recyclingbeton erzeugt externen Schlackenbedarf ohne Verrechnung
   const p = plan('concrete', 10, { concrete: 'concrete_recovery' })
   expect(p.external).toEqual({ slag: 10 })
   expect(p.byproducts).toEqual({})
-  expect(p.raw).toEqual([{ item: 'limestone', perMin: 10, miners: 10 / 30 }])
+  expect(p.raw).toEqual([{ item: 'limestone', perMin: 10, miners: 10 / 30, mw: 5 }])
 })
 
 it('Rohstoff als Ziel wird direkt als Miner gerechnet', () => {
-  expect(plan('iron_ore', 30).raw).toEqual([{ item: 'iron_ore', perMin: 30, miners: 1 }])
+  expect(plan('iron_ore', 30).raw).toEqual([{ item: 'iron_ore', perMin: 30, miners: 1, mw: 5 }])
 })
 
 it('jede Ware terminiert', () => {
@@ -54,17 +54,17 @@ it('jede Ware terminiert', () => {
 it('rechnet 20 Kunststoff/min und 4 Kautschuk/min mit getrennten Fluidströmen', () => {
   const plastic = plan('plastic', 20)
   expect(machines(plastic)).toEqual({ make_plastic: 1, refine_crude: 1 })
-  expect(plastic.rawFluids).toEqual([{ fluid: 'crude_oil', perMin: 60, pumps: 1 }])
+  expect(plastic.rawFluids).toEqual([{ fluid: 'crude_oil', perMin: 60, pumps: 1, mw: 8 }])
   expect(plastic.fluidByproducts).toEqual({ residue: 10, heavy_oil: 20 })
   const rubber = plan('rubber', 4)
   expect(machines(rubber)).toEqual({ make_rubber: 1, make_acid: 1 / 6, refine_crude: 0.5 })
   expect(rubber.raw).toEqual([
-    { item: 'sulfur', perMin: 1, miners: 1 / 30 },
-    { item: 'salt', perMin: 2, miners: 2 / 30 },
+    { item: 'sulfur', perMin: 1, miners: 1 / 30, mw: 5 },
+    { item: 'salt', perMin: 2, miners: 2 / 30, mw: 5 },
   ])
   expect(rubber.rawFluids).toEqual([
-    { fluid: 'water', perMin: 10, pumps: 1 / 6 },
-    { fluid: 'crude_oil', perMin: 30, pumps: 0.5 },
+    { fluid: 'water', perMin: 10, pumps: 1 / 6, mw: 4 },
+    { fluid: 'crude_oil', perMin: 30, pumps: 0.5, mw: 8 },
   ])
   expect(rubber.fluidByproducts).toEqual({ heavy_oil: 10 })
 })
@@ -86,4 +86,29 @@ it('plan(pcb, 10) rechnet die Elektronikkette bis Quarz, Seltenerderz und Säure
   expect(raw.quartz).toBeCloseTo(5)
   expect(raw.rare_earth_ore).toBeCloseTo(1.25)
   expect(p.external).toEqual({})
+})
+
+it('alternatives() nennt Waren mit mindestens zwei freigegebenen Rezepten', () => {
+  const alt = alternatives()
+  expect(alt.concrete).toContain('make_concrete')
+  expect(alt.concrete).toContain('concrete_recovery')
+  expect(alt.heavy_oil).toContain('refine_crude')
+  expect(alt.heavy_oil).toContain('recover_residue')
+  for (const [material, ids] of Object.entries(alt)) {
+    expect(ids!.length, material).toBeGreaterThanOrEqual(2)
+    for (const id of ids!)
+      expect(Object.keys({ ...recipes[id].output, ...recipes[id].fluidOut }), material + ' ' + id).toContain(material)
+  }
+})
+
+it('plan(computer, 4) rechnet Auslastung, Leistung und Generatoren', () => {
+  const p = plan('computer', 4)
+  for (const m of p.machines) {
+    expect(m.whole).toBe(Math.ceil(m.count - 1e-6))
+    expect(m.utilization).toBeCloseTo(m.count / m.whole)
+    expect(m.mw).toBe(m.whole * catalog[recipes[m.recipe].machine].mw)
+  }
+  const rows = [...p.machines, ...p.raw, ...p.rawFluids]
+  expect(p.power.mw).toBe(rows.reduce((sum, row) => sum + row.mw, 0))
+  expect(p.power.generators).toBe(Math.ceil(p.power.mw / 40))
 })

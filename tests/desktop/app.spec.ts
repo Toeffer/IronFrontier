@@ -72,7 +72,8 @@ test('Desktop-App setzt den Chemieauftrag fort und liefert aus Speziallagern', a
     await win.locator('[data-act="deliver-fuel"]').click()
     await expect(win.getByRole('heading', { name: 'Chemieauftrag abgeschlossen' })).toBeVisible()
     await button('Weiterspielen').click()
-    await expect(win.locator('#mission')).toContainText('Chemieauftrag abgeschlossen')
+    // Once the chemistry order is complete, the mission line moves on to the electronics order (D-47).
+    await expect(win.locator('#mission')).toContainText('Elektronikauftrag · Leiterplatten 0/100')
   } finally {
     await app.close()
   }

@@ -47,9 +47,10 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 
 ## 6. V0.5 „Electronics & Automation“
 
-[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.5_ELECTRONICS.md). Stand nach Paket C:
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.5_ELECTRONICS.md). Als 0.5.0 umgesetzt:
 - **Daten:** erledigt in Paket A. Waren, Rezepte, Gebäude, Anschlüsse, Forschung und Assetverträge stehen gesperrt im Katalog (D-44).
 - **Vorkommen:** erledigt in Paket A. Quarz und Seltenerderz liegen am Nord- und Südrand der Ostregion (`terrainVersion` 4).
 - **Paket B:** erledigt. Die Elektronikkette ist bis zum Computer baubar, mit Modellen, und ab dem V0.4-Spielstand in der Simulation geprüft (D-45).
 - **Paket C:** erledigt. Messstelle und Regler schalten Maschinen, Splitter-Routen und Eingänge von Zusammenführern mit Hysterese, Priorität und Handbetrieb (D-46).
-- **Paket D:** Planer, Release-Ziel, Spielstand und Regression.
+- **Paket D:** erledigt. Elektronikauftrag nach dem Chemieauftrag, Planer mit alternativen Rezepten, Auslastung und Energiebedarf, Fixture und Messung der Elektronikfabrik (D-47).
+- **Spielerabnahme:** Elektronikauftrag mit bestehendem Spielstand durchspielen. Bauzeit, Engpässe und die Verständlichkeit von Messstelle und Regler erfassen.

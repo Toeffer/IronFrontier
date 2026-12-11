@@ -28,13 +28,14 @@ import {
   motorWindows,
 } from '../simulation/objectives'
 import { statistics, type StatWindow } from '../simulation/statistics'
-import { plan, type Material } from '../simulation/planner'
+import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
+import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
-import { implemented, techs, unlocks } from '../data/tech'
+import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import {
   catalog,
@@ -100,7 +101,7 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const initialGraphics = bench === '300' || bench === 'chemistry' ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
@@ -114,12 +115,12 @@ export async function game() {
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
-  }, bench === 'chemistry')
+  }, bench === 'chemistry' || bench === 'electronics')
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
-  if (bench === '300' || bench === '1000' || bench === 'chemistry') {
+  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics') {
     const overhead = query.get('view') === 'overview'
-    await measure(bench === 'chemistry' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(bench === 'chemistry' || bench === 'electronics' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
@@ -167,9 +168,8 @@ export async function game() {
     statMaterial: Material | undefined
   let planItem: Material = 'electric_motor',
     planRate = 5,
-    planConcrete: Recipe = 'make_concrete',
-    planHeavyOil: Recipe = 'refine_crude',
     planResult: ReturnType<typeof plan> | null = null
+  const planChoice: Partial<Record<Material, Recipe>> = {}
   offlineStatus((label) => {
     offlineLabel = label
     const output = document.getElementById('offline')
@@ -365,6 +365,21 @@ export async function game() {
       fuel / 1000 + '" value="' + fuel / 1000 + '"' + (fuel ? '' : ' disabled') + '></label>' +
       button('deliver-fuel', 'Liefern', !fuel) + '</div>'
   }
+  function electronicsProgress() {
+    const { delivered } = world.electronics
+    return 'Leiterplatten ' + (delivered.pcb ?? 0) + '/' + electronicsGoal.pcb +
+      ' · Computer ' + (delivered.computer ?? 0) + '/' + electronicsGoal.computer +
+      ' · Controller ' + (delivered.controller ?? 0) + '/' + electronicsGoal.controller
+  }
+  function electronicsPanel() {
+    if (world.electronicsComplete)
+      return '<h2>Elektronikauftrag abgeschlossen</h2><p>' + electronicsProgress() + '</p>'
+    const next = electronicsTechs.find((tech) => !world.researched.includes(tech))
+    return '<h2>Elektronikauftrag</h2>' +
+      '<p>Stelle Leiterplatten, Computer und Controller her, lagere sie in normalen Lagern und liefere sie hier ab.</p>' +
+      (next ? '<p>Nächste Forschung · ' + techs[next].label + '.</p>' : '') +
+      deliveryRows(electronicsGoal, world.electronics.delivered, 'deliver-electronics')
+  }
   function phasePanel() {
     const phase = world.phase
     if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>' + summary()
@@ -417,7 +432,7 @@ export async function game() {
       'station',
       'Versorgungsstation',
       (world.won
-        ? (world.phase ? phasePanel() : chemistryPanel() + phasePanel()) + followUpPanel()
+        ? (world.phase ? phasePanel() : (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         journal + history +
         (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
@@ -628,6 +643,7 @@ export async function game() {
       ...items.filter((k) => Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
       ...fluids,
     ]
+    const alternative = alternatives()
     const p = planResult
     const view = statisticsView()
     menu(
@@ -655,26 +671,28 @@ export async function game() {
         '<h2>Planer</h2><div class="stats-filter"><label>Ziel <select id="plan-item">' +
         planItems.map((k) => option(k, materialName(k) + (isFluid(k) ? ' (L/min)' : ' (Stück/min)'), planItem)).join('') +
         '</select></label><label>Rate/min <input type="number" id="plan-rate" min="0.1" step="0.1" value="' +
-        planRate + '"></label><label>Beton <select id="plan-concrete">' +
-        option('make_concrete', recipes.make_concrete.label, planConcrete) +
-        option('concrete_recovery', recipes.concrete_recovery.label, planConcrete) +
-        '</select></label><label>Schweröl <select id="plan-heavy-oil">' +
-        option('refine_crude', recipes.refine_crude.label, planHeavyOil) +
-        option('recover_residue', recipes.recover_residue.label, planHeavyOil) +
-        '</select></label>' +
+        planRate + '"></label>' +
+        (Object.keys(alternative) as Material[]).map((m) =>
+          '<label>' + materialName(m) + ' <select id="plan-alt-' + m + '">' +
+          alternative[m]!.map((id) => option(id, recipes[id].label, planChoice[m] ?? defaultRecipe(m))).join('') +
+          '</select></label>'
+        ).join('') +
         button('stats-plan', 'Berechnen') +
         '</div>' +
         (p
-          ? '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">aufgerundet</th></tr></thead><tbody>' +
+          ? '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">aufgerundet</th>' +
+            '<th class="num">Auslastung</th><th class="num">Strom</th></tr></thead><tbody>' +
             p.machines
               .map((m) => '<tr>' + cell(recipes[m.recipe].label) + cell(fmt2(m.count), true) +
-                cell(String(Math.ceil(m.count - 1e-6)), true) + '</tr>')
+                cell(String(Math.ceil(m.count - 1e-6)), true) + cell(Math.round(m.utilization * 100) + ' %', true) +
+                cell(fmt(m.mw) + ' MW', true) + '</tr>')
               .join('') +
             '</tbody></table>' +
             '<h2>Rohstoffe</h2><ul class="plan-list">' +
-            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner</li>').join('') +
-            p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen</li>').join('') +
-            '</ul><h2>Nebenprodukte</h2><ul class="plan-list">' +
+            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + fmt(r.mw) + ' MW</li>').join('') +
+            p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen · ' + fmt(r.mw) + ' MW</li>').join('') +
+            '</ul><h2>Energiebedarf</h2><p>Gesamt ' + fmt(p.power.mw) + ' MW · ' + p.power.generators +
+            (p.power.generators === 1 ? ' Generator zu ' : ' Generatoren zu je ') + fmt(limits.power) + ' MW</p><h2>Nebenprodukte</h2><ul class="plan-list">' +
             ([
               ...items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>'),
               ...fluids.filter((f) => p.fluidByproducts[f]).map((f) => '<li>' + fluidNames[f] + ' ' + fmt(p.fluidByproducts[f]!) + ' L/min</li>'),
@@ -1214,7 +1232,9 @@ export async function game() {
             .map((k) => names[k] + ' ' + (world.phaseDelivered[k] ?? 0) + '/' + phase.goal[k]),
         ]
       : world.won
-        ? [world.chemistryComplete ? 'Chemieauftrag abgeschlossen' : 'Chemieauftrag · ' + chemistryProgress()]
+        ? [world.chemistryComplete
+            ? world.electronicsComplete ? 'Elektronikauftrag abgeschlossen' : 'Elektronikauftrag · ' + electronicsProgress()
+            : 'Chemieauftrag · ' + chemistryProgress()]
         : []
     if (active && order) {
       const progress = products.filter((k) => order.goal[k])
@@ -1617,10 +1637,10 @@ export async function game() {
       else {
         planItem = (el('plan-item') as HTMLSelectElement).value as Material
         planRate = rate
-        planConcrete = (el('plan-concrete') as HTMLSelectElement).value as Recipe
-        planHeavyOil = (el('plan-heavy-oil') as HTMLSelectElement).value as Recipe
+        for (const m of Object.keys(alternatives()) as Material[])
+          planChoice[m] = (el('plan-alt-' + m) as HTMLSelectElement).value as Recipe
         try {
-          planResult = plan(planItem, planRate, { concrete: planConcrete, heavy_oil: planHeavyOil })
+          planResult = plan(planItem, planRate, planChoice)
           statisticsMenu()
         } catch {
           feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')
@@ -1682,6 +1702,18 @@ export async function game() {
       else {
         station()
         feedback(n ? (fuel ? litres(n) + ' Brennstoff' : n + ' × ' + names[id as Polymer]) + ' geliefert' : 'Keine lieferbare Menge')
+      }
+      if (n) void save(false)
+    }
+    if (verb === 'deliver-electronics' && Object.hasOwn(electronicsGoal, id)) {
+      const k = id as keyof typeof electronicsGoal,
+        n = world.deliverElectronics(k, Number((el('qty-' + k) as HTMLInputElement).value))
+      if (n && world.electronicsComplete)
+        menu('complete', 'Elektronikauftrag abgeschlossen', '<p>' + electronicsProgress() + '</p>' +
+          summary() + button('play', 'Weiterspielen'))
+      else {
+        station()
+        feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       }
       if (n) void save(false)
     }

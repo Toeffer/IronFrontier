@@ -3,6 +3,7 @@ import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
+import { electronicsGoal } from '../data/electronics'
 import {
   buildable,
   DEPTH,
@@ -57,6 +58,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     research: w.research,
     phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
     chemistry: w.chemistry,
+    electronics: w.electronics,
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -486,6 +488,15 @@ export function decode(text: string) {
     const fuelMl = integer(cargo.fuelMl, 'Brennstofflieferung', fuelGoal)
     check(w.canDeliverChemistry || (!total(polymers) && !fuelMl), 'Chemielieferung')
     w.chemistry = { polymers, fuelMl }
+  }
+  // Content 8 and earlier did not have an electronics delivery.
+  if (contentVersion >= 9 || o.electronics !== undefined) {
+    const cargo = record(o.electronics, 'Elektroniklieferung')
+    const delivered = bag(cargo.delivered, total(electronicsGoal), 'Elektroniklieferung')
+    check(Object.keys(delivered).every((k) =>
+      Object.hasOwn(electronicsGoal, k) && delivered[k as keyof typeof electronicsGoal]! <= electronicsGoal[k as keyof typeof electronicsGoal]), 'Elektroniklieferung')
+    check(w.canDeliverElectronics || total(delivered) === 0, 'Elektroniklieferung')
+    w.electronics = { delivered }
   }
   // Imported saves: delivery and the motor test only where research and phase allow them (D-29).
   const testing = phase?.id === 'electromechanics' && w.researched.includes('industrial_mastery')
