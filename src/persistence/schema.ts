@@ -35,11 +35,13 @@ import {
   slotCount,
   type Building,
   type Outlet,
+  type Rule,
 } from '../simulation/world'
+import { validRule } from '../simulation/signals'
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 7,
+    schemaVersion: 8,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -261,6 +263,20 @@ function building(v: unknown, world: SessionWorld): Building {
     fields.filter = o.filter as Fluid | null
   }
   if (kind === 'tank' || kind === 'fuel_storage') fields.drain = o.drain as boolean
+  if (kind === 'signal_sensor') {
+    check(o.item === null || items.includes(o.item as Item), 'Messstelle')
+    fields.item = o.item as Item | null
+    fields.busy = integer(o.busy, 'Messstelle', 100)
+    fields.level = integer(o.level, 'Messstelle', 100)
+  } else check(o.item === undefined && o.busy === undefined && o.level === undefined, 'Messstelle')
+  if (kind === 'signal_controller') {
+    const rule = record(o.rule, 'Regel')
+    check(Object.keys(rule).length === 7 && validRule(rule as Rule), 'Regel')
+    check(rule.sensor === null || (Number.isSafeInteger(rule.sensor) && (rule.sensor as number) >= 1), 'Regel')
+    check(typeof o.on === 'boolean', 'Regler')
+    fields.rule = rule as Rule
+    fields.on = o.on
+  } else check(o.rule === undefined && o.on === undefined, 'Regler')
   return fields
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
@@ -338,6 +354,9 @@ function from5(o: Record<string, unknown>): Record<string, unknown> {
 function from6(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 7, spills: [] }
 }
+function from7(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 8 }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -394,7 +413,8 @@ export function decode(text: string) {
       o.schemaVersion === 4 ||
       o.schemaVersion === 5 ||
       o.schemaVersion === 6 ||
-      o.schemaVersion === 7,
+      o.schemaVersion === 7 ||
+      o.schemaVersion === 8,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -403,6 +423,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 4) o = from4(o)
   if (o.schemaVersion === 5) o = from5(o)
   if (o.schemaVersion === 6) o = from6(o)
+  if (o.schemaVersion === 7) o = from7(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -484,6 +505,10 @@ export function decode(text: string) {
     )
     w.index(b)
   }
+  const controllers = [...w.buildings.values()].filter((b) => b.kind === 'signal_controller')
+  check(controllers.length <= limits.controllers, 'Regler')
+  for (const c of controllers)
+    check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
   check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')

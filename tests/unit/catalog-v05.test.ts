@@ -136,8 +136,8 @@ describe('V0.5-Datenkatalog, Paket A', () => {
     })
   })
 
-  it('Paket B macht die Elektronikkette erforschbar, Programmierbare Steuerung bleibt „in Vorbereitung“', () => {
-    expect(v05Techs.filter((t) => implemented.includes(t))).toEqual(['silicon_processing', 'semiconductors', 'circuit_boards', 'computing'])
+  it('Paket C macht Programmierbare Steuerung erforschbar', () => {
+    expect(v05Techs.filter((t) => implemented.includes(t))).toEqual(v05Techs)
   })
 
   it('jede V0.5-Technologie ist aus dem Start erreichbar: Kosten und Gebäude herstellbar, Rezepte laufen', () => {

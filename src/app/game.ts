@@ -17,7 +17,8 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore, WIDTH } from '../core/terrain'
-import { errors, toWorld, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
+import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { readingOf, type Measure } from '../simulation/signals'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
@@ -58,6 +59,11 @@ function button(action: string, label: string, disabled = false) {
   return (
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
   )
+}
+const signed = (n: number) => String(n).replace('-', '−')
+const readingHeads = { stock: 'Lagerbestand', load: 'Auslastung', reserve: 'Netzreserve' } as const
+function reading(r: { measure: Measure | null; value: number | null; unit: string | null }) {
+  return r.measure && r.value !== null ? readingHeads[r.measure] + ' ' + signed(r.value) + ' ' + r.unit : 'kein Messwert'
 }
 function fluidText(bag: FluidBag, spilled = false) {
   return (Object.keys(bag) as Fluid[])
@@ -924,6 +930,86 @@ export async function game() {
       (b.job?.fluid ? '<p>In der laufenden Charge · ' + fluidText(b.job.fluid) + '</p>' : '')
     )
   }
+  function signalMenu(b: Building) {
+    const info = world.signalInfo(b)
+    if (!info) return
+    if ('readers' in info) {
+      menu(
+        'signal',
+        catalog[b.kind].label,
+        '<p>' + world.status(b) + '</p>' +
+        '<p>' + (info.target ? 'Ziel · ' + catalog[info.target.kind].label + ' #' + info.target.id : 'Kein Messziel · Die Messstelle misst das Gebäude direkt vor ihr.') + '</p>' +
+        '<p>Messwert · ' + reading(info) + '</p>' +
+        (info.measure === 'stock'
+          ? '<div class="stats-filter"><label>Ware <select id="sensor-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
+            items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+            '</select></label></div>' + button('sensor-item/apply', 'Ware übernehmen')
+          : '') +
+        '<p>' + (info.readers.length ? 'Gelesen von · ' + info.readers.map((c) => 'Regler #' + c.id).join(', ') : 'Noch von keinem Regler gelesen.') + '</p>' +
+        button('play', 'Zurück ins Spiel'),
+      )
+      return
+    }
+    const rule = b.rule!,
+      over = info.overruledBy,
+      decision = info.decides
+        ? 'Entscheidet für dieses Ziel.'
+        : 'Überstimmt von Regler #' + over!.id + ' (Priorität ' + over!.rule!.priority + ', ' + (over!.rule!.mode === 'auto' ? 'Automatik' : 'Hand') + ').',
+      sensors = world.sorted().filter((x) => x.kind === 'signal_sensor')
+    menu(
+      'signal',
+      catalog[b.kind].label,
+      '<p>' + world.status(b) + '</p>' +
+      '<p>' + (info.target && info.switch ? 'Ziel · ' + catalog[info.target.kind].label + ' #' + info.target.id : 'Kein schaltbares Ziel · Der Regler schaltet die Maschine, den Splitter oder den Zusammenführer direkt vor ihm.') + '</p>' +
+      '<p>Aktive Regel · ' + info.cause + '</p>' +
+      (info.switch ? '<p>' + decision + '</p>' : '') +
+      '<div class="outlet">' +
+      button('rule-sensor/none', (rule.sensor === null ? '✓ ' : '') + 'Keine Messstelle') +
+      sensors.map((s) => button('rule-sensor/' + s.id, (rule.sensor === s.id ? '✓ ' : '') + 'Messstelle #' + s.id + ' · ' + reading(readingOf(world, s)))).join('') +
+      '</div>' +
+      '<div class="stats-filter">' +
+      '<label>Untere Grenze <input type="number" id="rule-low" step="1" value="' + rule.low + '"></label>' +
+      '<label>Obere Grenze <input type="number" id="rule-high" step="1" value="' + rule.high + '"></label>' +
+      '<label>Priorität <input type="number" id="rule-priority" min="1" max="9" step="1" value="' + rule.priority + '"></label>' +
+      '</div>' +
+      button('rule/limits', 'Grenzen übernehmen') +
+      '<div class="outlet">' +
+      button('rule/fill', (rule.inverse ? '' : '✓ ') + 'Auffüllen · frei bis zur unteren, gesperrt ab der oberen Grenze') +
+      button('rule/guard', (rule.inverse ? '✓ ' : '') + 'Absichern · gesperrt bis zur unteren, frei ab der oberen Grenze') +
+      '</div>' +
+      '<div class="outlet">' +
+      button('rule/auto', (rule.mode === 'auto' ? '✓ ' : '') + 'Automatik') +
+      button('rule/on', (rule.mode === 'on' ? '✓ ' : '') + 'Hand frei') +
+      button('rule/off', (rule.mode === 'off' ? '✓ ' : '') + 'Hand gesperrt') +
+      '</div>' +
+      (info.switch && info.switch !== 'machine'
+        ? '<div class="outlet">' +
+          (info.switch === 'merger' ? ['hinten', 'links', 'rechts'] : ['vorn', 'links', 'rechts'])
+            .map((side, i) => button('route/' + i, (rule.route === i ? '✓ ' : '') + side))
+            .join('') +
+          '</div>'
+        : '') +
+      '<p class="machine-note">Änderungen gelten ab dem nächsten Tick. Höchstens 64 Regler je Spielstand.</p>' +
+      button('play', 'Zurück ins Spiel'),
+    )
+  }
+  // One line per switched route, naming only the controller that decides it (D-46).
+  function gateRows(b: Building) {
+    const gates = world.gateOf(b),
+      sides = b.kind === 'merger' ? ['hinten', 'links', 'rechts'] : ['vorn', 'links', 'rechts']
+    return [...new Set(gates.map((g) => g.route))]
+      .map((route) => {
+        const same = gates.filter((g) => g.route === route),
+          info = world.signalInfo(same[0].controller),
+          cause = info && 'cause' in info ? info.cause : ''
+        const label = b.kind === 'splitter' || b.kind === 'merger' ? 'Route ' + sides[route] : 'Freigabe'
+        return (
+          '<p>' + label + ' · ' + (same[0].open ? 'frei' : 'gesperrt') + ' durch Regler #' + same[0].controller.id +
+          ' · ' + cause + (same.length > 1 ? ' (+' + (same.length - 1) + ' überstimmt)' : '') + '</p>'
+        )
+      })
+      .join('')
+  }
   function inspect(b: Building) {
     inspected = b.id
     if (b.kind === 'research_lab') {
@@ -932,6 +1018,10 @@ export async function game() {
     }
     if (fluidKinds.includes(b.kind)) {
       fluidMenu(b)
+      return
+    }
+    if (b.kind === 'signal_sensor' || b.kind === 'signal_controller') {
+      signalMenu(b)
       return
     }
     if (b.kind === 'polymer_depot') {
@@ -974,6 +1064,7 @@ export async function game() {
               ? 'Ohne Leitung'
               : 'Keine Versorgungszone') +
         '</p>' +
+        gateRows(b) +
         (b.kind === 'coal_generator'
           ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
@@ -1605,6 +1696,28 @@ export async function game() {
               : world.setDrain(b, id === 'on')
         inspect(b)
         feedback(r === 'ok' ? 'Eingestellt' : errors[r])
+      }
+    }
+    if (verb === 'sensor-item' || verb === 'rule-sensor' || verb === 'route' || verb === 'rule') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        let r: Result
+        if (verb === 'sensor-item') {
+          const item = (el('sensor-item') as HTMLSelectElement).value
+          r = world.setSensorItem(b, item === 'all' ? null : (item as Item))
+        } else if (verb === 'rule-sensor') r = world.setRule(b, { sensor: id === 'none' ? null : Number(id) })
+        else if (verb === 'route') r = world.setRule(b, { route: Number(id) as Rule['route'] })
+        else if (id === 'limits')
+          r = world.setRule(b, {
+            low: (el('rule-low') as HTMLInputElement).valueAsNumber,
+            high: (el('rule-high') as HTMLInputElement).valueAsNumber,
+            priority: (el('rule-priority') as HTMLInputElement).valueAsNumber,
+          })
+        else if (id === 'fill' || id === 'guard') r = world.setRule(b, { inverse: id === 'guard' })
+        else r = world.setRule(b, { mode: id as Rule['mode'] })
+        // A rejected entry stays in the fields so the player can correct it.
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Regel übernommen' : errors[r])
       }
     }
     if (verb === 'outlet') {

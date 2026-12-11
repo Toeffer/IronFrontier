@@ -10,6 +10,7 @@ import {
   type Building,
   type Port,
   type Result,
+  type Rule,
 } from './world'
 import {
   add,
@@ -28,6 +29,7 @@ import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, ty
 import { fluidAt, ore, WIDTH } from '../core/terrain'
 import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
+import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -47,10 +49,27 @@ function fluidInFed(b: Building, r: { fluidIn: FluidBag }) {
   return Object.entries(r.fluidIn).every(([f, ml]) => (b.fluid?.[f as Fluid] ?? 0) >= ml!)
 }
 
+// Manual modes decide before automatic ones, then the smaller priority number, then the smaller id (D-46).
+function decisionOrder(x: Building, y: Building) {
+  return (
+    Number(x.rule!.mode === 'auto') - Number(y.rule!.mode === 'auto') ||
+    x.rule!.priority - y.rule!.priority ||
+    x.id - y.id
+  )
+}
+
 export class Factory extends World {
   readonly advanced = new Set<number>()
   readonly handoffs: Handoff[] = []
   private powerRevision = -1
+  private powerSignal = -1
+  // Bumped when a controller switches and by every signal command (D-46).
+  signalRevision = 0
+  private signalCache = -1
+  private sensorList: Building[] = []
+  private controllerList: Building[] = []
+  private gateKey = [-1, -1]
+  private gateMap = new Map<number, { route: number; controller: Building; open: boolean }[]>()
   readonly source = new Map<number, number>()
   readonly loads = new Map<number, number>()
   // Wired networks (D-24): building id to network id, which is the smallest member id.
@@ -82,8 +101,9 @@ export class Factory extends World {
     return this.fluidList
   }
   power() {
-    if (this.powerRevision === this.revision) return
+    if (this.powerRevision === this.revision && this.powerSignal === this.signalRevision) return
     this.powerRevision = this.revision
+    this.powerSignal = this.signalRevision
     this.source.clear()
     this.loads.clear()
     this.network.clear()
@@ -107,7 +127,7 @@ export class Factory extends World {
       const parts = members.map((id) => this.buildings.get(id)!)
       this.gridLoad.set(
         b.id,
-        parts.reduce((sum, m) => sum + catalog[m.kind].mw, 0),
+        parts.reduce((sum, m) => sum + (this.blocked(m) ? 0 : catalog[m.kind].mw), 0),
       )
       this.gridGenerators.set(
         b.id,
@@ -135,7 +155,7 @@ export class Factory extends World {
       }
       if (best) {
         this.source.set(b.id, best.id)
-        this.loads.set(best.id, this.loads.get(best.id)! + load)
+        this.loads.set(best.id, this.loads.get(best.id)! + (this.blocked(b) ? 0 : load))
       }
     }
     for (const id of this.history.keys()) if (!this.buildings.has(id)) this.history.delete(id)
@@ -176,6 +196,13 @@ export class Factory extends World {
     return b.recipe ? recipes[b.recipe] : null
   }
   status(b: Building) {
+    if (b.kind === 'signal_sensor') return readingOf(this, b).value === null ? 'Kein Messziel' : 'Misst'
+    if (b.kind === 'signal_controller') {
+      const target = facing(this, b)
+      if (!target || !switchOf(target)) return 'Kein Ziel'
+      if (b.rule!.mode === 'auto' && (sensedBy(this, b)?.value ?? null) === null) return 'Messwert fehlt'
+      return effective(b) ? 'Frei' : 'Gesperrt'
+    }
     if (b.kind === 'power_pole') return 'Strommast'
     if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
     if (b.kind === 'tank' || b.kind === 'fuel_storage') return b.drain ? 'Ablassmodus' : 'Bereit'
@@ -193,6 +220,7 @@ export class Factory extends World {
           ? 'Überlast'
           : 'Liefert Strom'
         : 'Passiv'
+    if (this.blocked(b)) return 'Durch Regler gesperrt'
     if (!this.powered(b)) return 'Kein Strom'
     if (b.kind === 'research_lab') return 'Forschungsstation'
     if (b.kind === 'water_pump' || b.kind === 'oil_pump') {
@@ -241,7 +269,7 @@ export class Factory extends World {
     return
   }
   private produce(b: Building) {
-    if (!catalog[b.kind].mw || !this.powered(b)) return
+    if (!catalog[b.kind].mw || !this.powered(b) || this.blocked(b)) return
     const r = this.process(b)
     if (!r) return
     if (b.job) {
@@ -307,6 +335,7 @@ export class Factory extends World {
     this.moveFluid()
     if (this.tick % 5 === 0) this.transfer(false)
     else if (this.tick % 5 === 2) this.transfer(true)
+    this.signals()
   }
   pumpProduction(window: 600 | 3000, kind?: Kind) {
     const result: { id: number; fluid: Fluid; ml: number }[] = []
@@ -327,7 +356,7 @@ export class Factory extends World {
       const fluid = this.pumpFluid(b)
       if (!fluid) continue
       const bag = bagOf(b)
-      const ml = this.powered(b) && !Object.keys(bag).some((f) => f !== fluid)
+      const ml = this.powered(b) && !this.blocked(b) && !Object.keys(bag).some((f) => f !== fluid)
         ? Math.min(fluidLimits.pump, fluidLimits.pumpBuffer - (bag[fluid] ?? 0))
         : 0
       if (ml) addFluid(bag, { [fluid]: ml })
@@ -432,6 +461,10 @@ export class Factory extends World {
     const b = this.buildings.get(id),
       plan = b && this.drainPlan(b, true)
     const result = super.demolish(id, range)
+    if (result === 'ok' && b?.kind === 'signal_sensor') {
+      for (const c of this.sorted()) if (c.kind === 'signal_controller' && c.rule!.sensor === id) c.rule!.sensor = null
+      this.signalRevision++
+    }
     if (result !== 'ok' || !b || !plan) return result
     applyChanges(plan.moves)
     this.spillOn(b, plan.spilled)
@@ -509,6 +542,8 @@ export class Factory extends World {
           !dest ||
           reserved.has(dest.id) ||
           (fast && !fastBelt(b.kind) && !fastBelt(dest.kind)) ||
+          (b.kind === 'splitter' && this.routeBlocked(b, index)) ||
+          (dest.kind === 'merger' && this.routeBlocked(dest, mergerInputs(dest.rotation).indexOf((dir + 2) % 4))) ||
           !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4) ||
           !this.canReceive(dest, item)
         )
@@ -550,6 +585,108 @@ export class Factory extends World {
     }
     for (const move of moves) move()
     for (const offer of mergerOffers.values()) offer.move()
+  }
+  private signalLists() {
+    if (this.signalCache === this.revision) return
+    this.signalCache = this.revision
+    const sorted = this.sorted()
+    this.sensorList = sorted.filter((b) => b.kind === 'signal_sensor')
+    this.controllerList = sorted.filter((b) => b.kind === 'signal_controller')
+  }
+  // Candidates per switched building, by route and then decision order (D-46).
+  gates() {
+    if (this.gateKey[0] !== this.revision || this.gateKey[1] !== this.signalRevision) {
+      this.gateKey = [this.revision, this.signalRevision]
+      this.gateMap.clear()
+      this.signalLists()
+      for (const c of this.controllerList) {
+        const target = facing(this, c)
+        if (!target || !switchOf(target)) continue
+        const list = this.gateMap.get(target.id) ?? []
+        list.push({ route: routeOf(c, target), controller: c, open: effective(c) })
+        this.gateMap.set(target.id, list)
+      }
+      for (const list of this.gateMap.values())
+        list.sort((p, q) => p.route - q.route || decisionOrder(p.controller, q.controller))
+    }
+    return this.gateMap
+  }
+  blocked(b: Building) {
+    const first = this.gates().get(b.id)?.[0]
+    return first !== undefined && !first.open && switchOf(b) === 'machine'
+  }
+  routeBlocked(b: Building, route: number) {
+    const first = this.gates().get(b.id)?.find((g) => g.route === route)
+    return first !== undefined && !first.open
+  }
+  gateOf(b: Building) {
+    return this.gates().get(b.id) ?? []
+  }
+  // Sensors read first, then controllers decide on that snapshot (D-46).
+  private signals() {
+    this.signalLists()
+    if (!this.sensorList.length && !this.controllerList.length) return
+    for (const s of this.sensorList) {
+      const t = facing(this, s)
+      if (t && measureOf(t) === 'load' && t.job && this.powered(t) && !this.blocked(t)) s.busy = (s.busy ?? 0) + 1
+      if (this.tick % 100 === 0) {
+        s.level = s.busy ?? 0
+        s.busy = 0
+      }
+    }
+    const snapshot = new Map<number, number | null>()
+    for (const s of this.sensorList) snapshot.set(s.id, readingOf(this, s).value)
+    let changed = false
+    for (const c of this.controllerList) {
+      const rule = c.rule!,
+        value = rule.sensor === null ? null : (snapshot.get(rule.sensor) ?? null)
+      const on = stepRule(rule, value, c.on!)
+      if (on !== c.on) {
+        c.on = on
+        changed = true
+      }
+    }
+    if (changed) this.signalRevision++
+  }
+  setRule(b: Building, patch: Partial<Rule>): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'signal_controller') return 'missing'
+    if (typeof patch.sensor === 'number' && this.buildings.get(patch.sensor)?.kind !== 'signal_sensor') return 'sensor'
+    const rule = { ...b.rule!, ...patch }
+    if (!validRule(rule)) return 'rule'
+    b.rule = rule
+    this.signalRevision++
+    return 'ok'
+  }
+  setSensorItem(b: Building, item: Item | null): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'signal_sensor') return 'missing'
+    if (item !== null && !items.includes(item)) return 'recipe'
+    b.item = item
+    this.signalRevision++
+    return 'ok'
+  }
+  signalInfo(b: Building) {
+    if (b.kind === 'signal_sensor')
+      return {
+        ...readingOf(this, b),
+        readers: this.sorted().filter((c) => c.kind === 'signal_controller' && c.rule?.sensor === b.id),
+      }
+    if (b.kind !== 'signal_controller') return null
+    const target = facing(this, b),
+      sensed = sensedBy(this, b)
+    let decider: Building | null = null
+    if (target) decider = this.gates().get(target.id)?.find((g) => g.route === routeOf(b, target))?.controller ?? null
+    const decides = decider === b
+    return {
+      target,
+      switch: target ? switchOf(target) : null,
+      sensor: sensed?.sensor ?? null,
+      value: sensed?.value ?? null,
+      unit: sensed?.unit ?? null,
+      effective: effective(b),
+      decides,
+      overruledBy: decides ? null : decider,
+      cause: causeOf(b, target, sensed),
+    }
   }
   bufferBlocked(b: Building) {
     const item = b.queue?.[0]

@@ -158,15 +158,22 @@ const armHeight: Partial<Record<Kind, number>> = {
 }
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
-  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve') return null
+  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
   switch (w.status(b)) {
     case 'Arbeitet':
     case 'Liefert Strom':
     case 'Fördert':
+    case 'Frei':
+    case 'Misst':
       return 'work'
     case 'Offen':
+    case 'Gesperrt':
+    case 'Durch Regler gesperrt':
       return 'idle'
     case 'Geschlossen':
+    case 'Kein Ziel':
+    case 'Messwert fehlt':
+    case 'Kein Messziel':
       return 'warn'
     case 'Forschungsstation':
       return 'research' in w && w.research !== null ? 'work' : 'idle'
@@ -208,6 +215,8 @@ export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
   ['semiconductor_fab', { x: 2.6, y: 2.6, z: 2.6 }],
   ['pcb_line', { x: 2.6, y: 2.1, z: 2.6 }],
   ['electronics_assembler', { x: 2.7, y: 1.0, z: 2.7 }],
+  ['signal_sensor', { x: 0.16, y: 2.7, z: 0.16 }],
+  ['signal_controller', { x: 0.4, y: 1.98, z: 0.2 }],
 ])
 export const roofLamp = 3 // height scale of the 0.18 m lamp cylinder
 // Rotates a footprint-local offset with the model instance (rotation.y = turn).

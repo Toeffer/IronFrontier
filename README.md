@@ -90,7 +90,13 @@ Nach **Industriechemie** erforschst du Siliziumverarbeitung, Halbleiter, Leiterp
 - Die **Leiterplattenlinie** bestückt Leiterplatten aus Kunststoff, Kupferdraht und Halbleitern.
 - Der **Elektronikassembler** baut daraus Prozessoren und Computer.
 
-Die Forschung bezahlst du mit Wafern, Halbleitern und Leiterplatten aus deinen Lagern. Ein Halbleiterfertiger reicht nicht für Leiterplattenlinie und Assembler zugleich. Plane dafür parallele Anlagen. Sensoren, Controller und Regler folgen mit Paket C.
+Die Forschung bezahlst du mit Wafern, Halbleitern und Leiterplatten aus deinen Lagern. Ein Halbleiterfertiger reicht nicht für Leiterplattenlinie und Assembler zugleich. Plane dafür parallele Anlagen.
+
+Mit **Programmierbarer Steuerung** baut der Elektronikassembler Sensoren und Controller. Daraus entstehen zwei kleine Geräte:
+- Die **Messstelle** misst das Gebäude direkt vor ihr: den Bestand eines Lagers, die Auslastung einer Maschine oder die Reserve eines Stromnetzes.
+- Der **Regler** schaltet die Maschine, den Splitter oder den Zusammenführer direkt vor ihm. Im Inspektor wählst du die Messstelle, eine untere und eine obere Grenze, die Richtung, die Priorität und Automatik oder Handbetrieb.
+
+Zwischen den Grenzen behält der Regler seinen Zustand, so flattert nichts. Schalten mehrere Regler dasselbe Ziel, entscheidet der Handbetrieb vor der Automatik, dann die Priorität. Eine gesperrte Maschine zieht keinen Strom. So lässt sich bei knapper Netzreserve Last abwerfen.
 
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.

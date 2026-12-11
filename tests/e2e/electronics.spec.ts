@@ -9,7 +9,7 @@ test('Elektronikmaschinen im Baukatalog, Halbleiterfertiger-Inspektor und Planer
   const world = new SessionWorld()
   world.delivered = { ...goal }
   world.guide.enabled = false
-  world.researched = implemented.filter((tech) => tech !== 'computing')
+  world.researched = implemented.filter((tech) => tech !== 'computing' && tech !== 'programmable_control')
   function put(kind: Kind, x: number, z: number) {
     world.inventory = { ...catalog[kind].cost }
     expect(world.place({ kind, x, z, rotation: 0, left: false }, { x, z, px: 0, pz: 0, range: 0 })).toBe('ok')
@@ -42,8 +42,9 @@ test('Elektronikmaschinen im Baukatalog, Halbleiterfertiger-Inspektor und Planer
   await expect(panel.locator('[data-act="select/pcb_line"]')).toBeEnabled()
   await expect(panel.locator('[data-act="select/electronics_assembler"]')).toBeDisabled()
   await expect(panel.locator('[data-act="select/electronics_assembler"]')).toContainText('Rechentechnik')
-  await expect(panel.locator('[data-act="select/signal_sensor"]')).toHaveCount(0)
-  await expect(panel.locator('[data-act="select/signal_controller"]')).toHaveCount(0)
+  await expect(panel.locator('[data-act="select/signal_sensor"]')).toBeDisabled()
+  await expect(panel.locator('[data-act="select/signal_sensor"]')).toContainText('Programmierbare Steuerung')
+  await expect(panel.locator('[data-act="select/signal_controller"]')).toBeDisabled()
   await button('Zurück ins Spiel').click()
   await page.keyboard.press('e')
   await expect(panel.getByRole('heading', { name: 'Halbleiterfertiger' })).toBeVisible()

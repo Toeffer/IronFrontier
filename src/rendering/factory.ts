@@ -23,8 +23,6 @@ import { portMarkers } from './ports'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
-// Signal parts get a functional housing blockout until their detail models follow (D-44, package C).
-const blockouts: Kind[] = ['signal_sensor', 'signal_controller']
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
 function fluidMarkers(kind: Kind, left: boolean) {
   const c = (catalog[kind].size - 1) / 2
@@ -79,7 +77,8 @@ export class FactoryView {
       brick = material(scene, 'Ziegel', '#9c3d2b'),
       rail = material(scene, 'Schiene Mk2', '#3d8ea8'),
       cleanroom = material(scene, 'Reinraum', '#cfd8da'),
-      glass = material(scene, 'Sichtfenster', '#3f6f80')
+      glass = material(scene, 'Sichtfenster', '#3f6f80'),
+      concrete = material(scene, 'Beton', '#8a9294')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
@@ -392,7 +391,24 @@ export class FactoryView {
             box(5.8, 1.16, 1.5, 0, 1.87, 2.9, teal)
             for (const x of [-1.6, 0, 1.6]) box(0.93, 0.36, 0.11, x, 1.91, 3.66, ochre)
           }
-          if (blockouts.includes(kind)) box(4 * catalog[kind].size - 1.5, 2.4, 4 * catalog[kind].size - 1.5, 0, 1.45, 0, teal)
+          if (kind === 'signal_sensor') {
+            box(1.6, 0.3, 1.6, 0, 0.15, 0, concrete)
+            cyl(0.22, 2.3, 0, 1.45, 0, steel)
+            box(0.5, 0.1, 0.5, 0, 2.65, 0, steel)
+            box(0.08, 0.08, 0.3, 0, 2.05, -0.12, steel)
+            box(1.2, 0.8, 0.08, 0, 2.05, -0.25, steel)
+            box(1, 0.6, 0.02, 0, 2.05, -0.31, glass)
+            box(0.12, 0.12, 1.8, 0, 2.3, 0.9, steel)
+            box(0.22, 0.22, 0.22, 0, 2.3, 1.9, light)
+          }
+          if (kind === 'signal_controller') {
+            box(1.3, 1.9, 0.7, 0, 0.95, 0, teal)
+            box(1.36, 0.08, 0.76, 0, 1.94, 0, steel)
+            box(0.8, 0.5, 0.04, 0, 1.25, -0.37, light)
+            for (const x of [-0.26, 0, 0.26]) box(0.14, 0.14, 0.03, x, 1.25, -0.4, ochre)
+            box(0.44, 0.16, 1.65, 0, 0.08, 1.175, steel)
+            box(0.5, 0.03, 1.65, 0, 0.175, 1.175, light)
+          }
           for (const { x, z, side, io } of fluidMarkers(kind, left)) {
             const [dx, dz] = directions[side]
             layPipe(cyl(0.66, 2.12, x - dx * 0.97, 0.9, z - dz * 0.97, steel), side)

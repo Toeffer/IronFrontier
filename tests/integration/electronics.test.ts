@@ -115,7 +115,7 @@ it('baut die Elektronikkette ab dem V0.4-Spielstand und erforscht sie mit eigene
   until('20 Leiterplatten und 20 Halbleiter', () => w.available('pcb') >= 20 && w.available('semiconductor') >= 20, 4000)
   research('computing')
   expect(w.canBuild('signal_sensor')).toBe(false)
-  expect(w.startResearch('programmable_control')).toBe('prerequisite')
+  expect(w.startResearch('programmable_control')).toBe('materials')
 
   put('generator', 86, 29)
   expect(w.setOutlet(forAssembler, 'semiconductor')).toBe('ok')

@@ -339,6 +339,7 @@ export const limits = {
   fuel: 30,
   burn: 100,
   line: 32,
+  controllers: 64,
 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal

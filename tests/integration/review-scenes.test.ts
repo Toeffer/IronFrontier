@@ -112,7 +112,7 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
       put(w, kind, r, false, [x, z])
       if (placed++ % 2 === 1) put(w, 'generator', 0, false, fits('generator', 0, [x + 2, z]) ? [x + 2, z] : [x + 2, z + 1])
     }
-  expect(placed).toBe(20)
+  expect(placed).toBe(28)
 
   expect(storage[0]).toBeGreaterThan(0)
   w.power()

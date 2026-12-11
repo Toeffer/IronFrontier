@@ -765,3 +765,79 @@ Setzt Paket B von V0.5 um und prüft die Startwerte aus D-44 in der Simulation.
 - Messstelle und Regler bleiben bis Paket C Funktions-Blockouts.
 
 **Spielstand:** Das Format ändert sich nicht. Es bleibt bei `contentVersion` 8 und `terrainVersion` 4.
+
+## D-46 Messstelle, Regler und Regelengine · vorgeschlagen
+
+Setzt Paket C von V0.5 um. Legt fest, was Messstelle und Regler messen und schalten, wie die Regeln ausgewertet werden und was gespeichert wird (offen seit D-44).
+
+**Freischaltung:** Programmierbare Steuerung ist erforschbar. Sie gibt Messstelle, Regler und die Rezepte „Sensor bauen“ und „Controller bauen“ frei. Wie die anderen Elektronikknoten gehört sie zu keiner Phase des Leitfadens.
+
+**Strom:** Messstelle und Regler brauchen keinen Strom. Im Maßstab der MW-Anlagen wären sie vernachlässigbar. Bei einem Stromausfall bleibt die Steuerung damit lesbar und behält ihren Zustand.
+
+**Messstelle:** Sie misst das Gebäude auf der Zelle vor ihr, also in ihrer Blickrichtung. Was sie misst, hängt vom Ziel ab:
+
+| Ziel | Messwert | Einheit |
+|---|---|---|
+| Lager | Bestand aller Waren oder einer gewählten Ware | Stück |
+| Maschine mit Rezept oder Miner | Auslastung im letzten abgeschlossenen Block von 100 Ticks: Anteil der Ticks mit Auftrag, Strom und Freigabe | % |
+| Generator, Kohlegenerator, Strommast im Netz | Netzreserve: Leistung minus Last. Beim Generator 40 MW minus Last. | MW |
+
+- Steht etwas anderes oder nichts vor ihr, liefert sie keinen Messwert.
+- Die Blöcke beginnen bei jedem Vielfachen von 100 Ticks. Damit ist die Auslastung auch nach dem Laden identisch.
+
+**Regler:** Er schaltet das Gebäude auf der Zelle vor ihm. Bei 2×2- und 3×3-Anlagen genügt jede Zelle ihrer Fläche.
+- **Maschine** (Strombedarf über 0 MW, außer der Forschungsstation): Freigabe.
+  - Gesperrt heißt: Der laufende Auftrag ruht, es beginnt kein neuer, Pumpen fördern nicht.
+  - Eine gesperrte Maschine zieht keinen Strom. So lässt sich bei knapper Netzreserve Last abwerfen.
+  - Puffer nehmen weiter Waren an und geben fertige Waren weiter ab. Nach der Freigabe läuft der Auftrag weiter.
+- **Splitter:** eine gewählte Route (vorn, links, rechts) sperren. Die übrigen Routen wechseln sich weiter ab.
+- **Zusammenführer:** einen gewählten Eingang (hinten, links, rechts) sperren.
+- Splitter und Zusammenführer haben vier Seiten, davon belegt der Regler eine. Geschaltet wird also zwischen den beiden übrigen Ausgängen bzw. Eingängen.
+- Andere Ziele schaltet er nicht.
+
+**Regel:** Jeder Regler hat genau eine Regel:
+- eine Messstelle;
+- eine untere und eine obere Grenze als ganze Zahlen von −9999 bis 9999, die untere kleiner als die obere;
+- eine Richtung;
+- eine Priorität von 1 (höchste) bis 9;
+- eine Betriebsart: Automatik, Hand frei oder Hand gesperrt;
+- bei Splitter und Zusammenführer die Route.
+
+Neu gebaut gilt: keine Messstelle, Grenzen 50 und 100, Richtung „Auffüllen“, Priorität 5, Automatik, Route vorn bzw. hinten, Zustand frei.
+
+| Richtung | frei bei | gesperrt bei |
+|---|---|---|
+| Auffüllen | Messwert ≤ untere Grenze | Messwert ≥ obere Grenze |
+| Absichern | Messwert ≥ obere Grenze | Messwert ≤ untere Grenze |
+
+- Dazwischen behält der Regler seinen letzten Zustand. Der Abstand der Grenzen ist die Hysterese und verhindert Flattern.
+- Im Handbetrieb rechnet die Automatik weiter. Beim Zurückschalten gilt sofort ihr aktueller Zustand.
+- Ohne Messwert behält er seinen Zustand und zeigt die Ursache „Messwert fehlt“. Das gilt auch ohne gewählte Messstelle.
+- Wird eine Messstelle abgerissen, verlieren die Regler, die sie lesen, ihre Messstelle.
+
+**Auswertung am Ende jedes Ticks**, nach Produktion, Fluiden und Bändern:
+1. Alle Messstellen nehmen in ID-Reihenfolge ihren Messwert auf. Das ist der Snapshot.
+2. Alle Regler bestimmen in ID-Reihenfolge ihren Zustand aus dem Snapshot und ihrem letzten Zustand.
+3. Schalten mehrere Regler dasselbe Ziel (bei Splitter und Zusammenführer dieselbe Route), entscheidet erst der Handbetrieb vor der Automatik, dann die kleinere Prioritätszahl, dann die kleinere Regler-ID. Der Inspektor nennt die überstimmten Regler.
+4. Die Freigaben gelten ab dem nächsten Tick. Das gilt auch für Änderungen im Inspektor.
+
+- Messstellen lesen nie Regler. Signalketten und Zyklen gibt es damit nicht.
+- Steuerung bewegt kein Material. Sie hält Maschinen und Routen nur an.
+- Höchstens 64 Regler je Spielstand.
+
+**Oberfläche:**
+- **Messstelle:** Ziel, Messgröße und aktueller Wert, beim Lager die Warenwahl, dazu die Regler, die sie lesen.
+- **Regler:**
+  - Ziel, gewählte Messstelle, Grenzen, Richtung, Priorität, Betriebsart und Route;
+  - die aktive Regel mit Ursache, zum Beispiel „Lager · Halbleiter 120 Stück ≥ obere Grenze 100 → gesperrt“.
+- **Geschaltete Maschine, geschalteter Splitter oder Zusammenführer:** Freigabe oder gesperrte Route mit dem entscheidenden Regler und seiner Ursache.
+  - Gesperrte Maschinen melden „Durch Regler gesperrt“.
+  - Die Signalsäule des Reglers zeigt frei, gesperrt oder eine Störung (kein Ziel, Messwert fehlt).
+
+**Spielstand:** `schemaVersion` 8.
+- Messstellen speichern `item` (Ware oder `null` für alle), `busy` und `level` für die Auslastung.
+- Regler speichern `rule` mit den Feldern `sensor`, `low`, `high`, `inverse`, `priority`, `mode` und `route` sowie ihren Zustand `on`.
+- Die Freigaben werden beim Laden aus Reglern und Lage neu bestimmt.
+- Spielstände mit Schema 7 laden unverändert; sie enthalten weder Messstellen noch Regler.
+
+**Modelle:** Die Messstelle ist ein Mast mit Anzeigetafel und Fühlerarm zum Ziel (384 Dreiecke). Der Regler ist ein Schaltschrank mit Signalpanel und Kabelkanal zum Ziel (348 Dreiecke). Tafel und Panel zeigen nach hinten, also zum Spieler, der hinter dem Gerät steht. Die Signalsäule sitzt oben.

@@ -20,6 +20,9 @@ export type Aim = { x: number; z: number; range: number; px: number; pz: number 
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
 export type Outlet = Item | 'all' | null
+// D-46: manual override of a controller; 'auto' lets its rule decide.
+export type SignalMode = 'auto' | 'on' | 'off'
+export type Rule = { sensor: number | null; low: number; high: number; inverse: boolean; priority: number; mode: SignalMode; route: 0 | 1 | 2 }
 export type Building = Placement & {
   id: number
   recipe: Recipe | null
@@ -37,6 +40,13 @@ export type Building = Placement & {
   open?: boolean
   filter?: Fluid | null
   drain?: boolean
+  // D-46: sensor filter (null = all goods), busy ticks and last block's utilisation in %.
+  item?: Item | null
+  busy?: number
+  level?: number
+  // D-46: controller rule and its automatic state (true = frei).
+  rule?: Rule
+  on?: boolean
 }
 export const directions = [
   [0, 1],
@@ -158,6 +168,9 @@ export const errors = {
   drain: 'Fluid zuerst ablassen: Im angeschlossenen Netz fehlt ein passender Tank mit Platz.',
   valve: 'Das Ventil enthält noch ein anderes Fluid.',
   binder: 'Kalkstein als Bindemittel fehlt.',
+  controllers: 'Höchstens 64 Regler je Spielstand',
+  rule: 'Grenzen ganzzahlig von −9999 bis 9999, die untere unter der oberen; Priorität 1 bis 9',
+  sensor: 'Messstelle nicht gefunden',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -212,6 +225,11 @@ export class World {
     if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner')) return 'ore'
     const fluid = pumpFluid[p.kind] ?? null
     if (cells.some((c) => fluidAt(c.x, c.z) !== fluid)) return 'ore'
+    if (
+      p.kind === 'signal_controller' &&
+      [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
+    )
+      return 'controllers'
     return affords(this.inventory, catalog[p.kind].cost) ? 'ok' : 'cost'
   }
   place(p: Placement, a: Aim): Result {
@@ -233,6 +251,10 @@ export class World {
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
       ...(p.kind === 'tank' || p.kind === 'fuel_storage' ? { drain: false } : {}),
+      ...(p.kind === 'signal_sensor' ? { item: null, busy: 0, level: 0 } : {}),
+      ...(p.kind === 'signal_controller'
+        ? { rule: { sensor: null, low: 50, high: 100, inverse: false, priority: 5, mode: 'auto' as const, route: 0 as const }, on: true }
+        : {}),
     })
     return 'ok'
   }
