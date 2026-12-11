@@ -596,3 +596,123 @@ Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Vorauss
 - Die Fluidbilanz zählt die tatsächliche Förderung und abgeschlossene Rezepte in beiden Zeitfenstern. Sie zeigt Erzeugung, Verbrauch und Saldo in L/min sowie den Bestand in Gebäuden und laufenden Chargen. Rohrtransporte sind interne Umbuchungen. Lieferung, Leckagen und Reinigung gehören zu den gesonderten Bestandsvorgängen. Die Messhistorie wird nach dem Laden neu aufgebaut.
 - Bei Rückgewinnung zählt das Medium des gesamten Tanknetzes. Die Buchung reserviert das Netzmedium schon beim ersten Tank und überspringt Netze mit anderen oder gemischten Medien. Teilt der Abriss eines Tanks das Netz, bewertet die Buchung die verbleibenden Netzteile einzeln. Der bisherige Ablauf bei fehlendem Platz greift für den Rest.
 - Electron konnte nach dem Dateiimport Pointer Lock für das alte Dokument ablehnen. Nach erfolgreicher Übernahme lädt die Desktop-App das Startmenü neu und zeigt die Importbestätigung am bereits geladenen Spielstand. Der App-Test klickt danach direkt auf **Fortsetzen**.
+
+## D-44 Datenkatalog V0.5 · angenommen
+
+Liefert die Daten, die die V0.5-Spezifikation vor der Implementierung verlangt. Alle Mengen sind Startwerte; Paket B prüft sie in der Simulation gegen den Stand von V0.4.
+
+**Neue Waren:**
+- Rohstoffe für den Miner: `quartz` Quarz und `rare_earth_ore` Seltenerderz.
+- Zwischen- und Endprodukte:
+  - `silicon` Silizium;
+  - `silicon_wafer` Siliziumwafer;
+  - `semiconductor` Halbleiter;
+  - `pcb` Leiterplatte;
+  - `processor` Prozessor;
+  - `computer` Computer;
+  - `sensor` Sensor;
+  - `controller` Controller.
+- Neue Fluide gibt es nicht.
+
+**Vereinfachte Spielchemie:**
+- Koks reduziert Quarz zu Silizium.
+- Seltenerderz dient beim Wafer als Poliermittel, wie Ceroxid in der Industrie, und liefert im Sensor den Magneten.
+- Säure ätzt die Halbleiter.
+
+**Rezepte:**
+
+| Rezept | Anlage | Zutaten | Produkte | Dauer | Forschung |
+|---|---|---|---|---|---|
+| Silizium reduzieren | Siliziumofen | 2 Quarz, 1 Koks | 1 Silizium | 4 s | silicon_processing |
+| Wafer schneiden und polieren | Waferstation | 2 Silizium, 1 Seltenerderz | 4 Siliziumwafer | 12 s | silicon_processing |
+| Halbleiter ätzen | Halbleiterfertiger | 1 Siliziumwafer, 5 L Säure | 2 Halbleiter | 8 s | semiconductors |
+| Leiterplatte bestücken | Leiterplattenlinie | 1 Kunststoff, 2 Kupferdraht, 1 Halbleiter | 1 Leiterplatte | 6 s | circuit_boards |
+| Prozessor fertigen | Elektronikassembler | 1 Leiterplatte, 2 Halbleiter | 1 Prozessor | 12 s | computing |
+| Computer montieren | Elektronikassembler | 1 Prozessor, 2 Leiterplatten, 1 Rahmen | 1 Computer | 15 s | computing |
+| Sensor bauen | Elektronikassembler | 1 Leiterplatte, 1 Halbleiter, 1 Seltenerderz | 1 Sensor | 10 s | programmable_control |
+| Controller bauen | Elektronikassembler | 1 Prozessor, 1 Leiterplatte, 2 Kabel | 1 Controller | 15 s | programmable_control |
+
+**Raten je Anlage und Minute:**
+- Siliziumofen: 15 Silizium aus 30 Quarz und 15 Koks. Ein Miner und ein Koksofen versorgen ihn genau.
+- Waferstation: 20 Wafer aus 10 Silizium und 5 Seltenerderz.
+- Halbleiterfertiger: 15 Halbleiter aus 7,5 Wafern und 37,5 L Säure. Ein Chemiewerk liefert 60 L Säure.
+- Leiterplattenlinie: 10 Leiterplatten.
+- Elektronikassembler: 5 Prozessoren, 4 Computer, 6 Sensoren oder 4 Controller.
+
+**Gebäude:**
+
+| Gebäude | Größe | Baukosten | Strom | Forschung |
+|---|---|---|---|---|
+| Siliziumofen | 2×2 | 30 Stahlplatten, 10 Rahmen, 20 Beton, 20 Kabel | 12 MW | silicon_processing |
+| Waferstation | 2×2 | 20 Stahlplatten, 10 Rahmen, 4 Elektromotoren, 10 Kunststoff | 6 MW | silicon_processing |
+| Halbleiterfertiger | 2×2 | 20 Stahlplatten, 10 Rahmen, 20 Kunststoff, 20 Kabel | 10 MW | semiconductors |
+| Leiterplattenlinie | 2×2 | 20 Stahlplatten, 10 Rahmen, 4 Elektromotoren, 20 Kabel | 8 MW | circuit_boards |
+| Elektronikassembler | 2×2 | 20 Stahlplatten, 10 Rahmen, 6 Elektromotoren, 30 Kabel, 10 Kunststoff | 8 MW | computing |
+| Messstelle | 1×1 | 1 Sensor, 2 Kabel, 2 Stahlplatten | Paket C | programmable_control |
+| Regler | 1×1 | 1 Controller, 4 Kabel, 2 Stahlplatten | Paket C | programmable_control |
+
+- Die fünf Maschinen der ersten Elektronikfabrik kosten keine Elektronik. Sensor und Controller stecken nur in Messstelle und Regler, also nach der letzten Forschung.
+- 2×2 Zellen sind 8 × 8 m und liegen damit im Rahmen des Assetkatalogs (4 × 4 bis 8 × 8 m).
+- Strombedarf und Signalverhalten von Messstelle und Regler legt Paket C fest.
+- Eine Linie aus Siliziumofen, Waferstation, zwei Halbleiterfertigern, zwei Leiterplattenlinien und einem Elektronikassembler braucht 62 MW, also zwei Kohlegeneratoren.
+
+**Anschlüsse:** Lokale Lage wie in D-17 (u rechts, v vorn; Seite 0 vorn, 1 rechts, 2 hinten, 3 links). Jeder Wareneingang nimmt jede Warenzutat an (D-17).
+- **Siliziumofen und Waferstation:** Wareneingänge hinten links und hinten rechts, Warenausgang vorn rechts.
+- **Halbleiterfertiger:** Wareneingang hinten links, Fluideingang für Säure hinten rechts, Warenausgang vorn rechts.
+- **Leiterplattenlinie und Elektronikassembler:** wie die Montageanlage, also Wareneingänge hinten links, hinten rechts und links hinten sowie der Warenausgang vorn rechts.
+- **Messstelle und Regler:** keine Warenanschlüsse. Was sie messen und schalten, legt Paket C fest.
+
+**Forschung:**
+
+| Knoten | Voraussetzung | Kosten | Dauer |
+|---|---|---|---|
+| `silicon_processing` Siliziumverarbeitung | industrial_chemistry | 40 Kunststoff, 20 Rahmen, 10 Elektromotoren | 60 s |
+| `semiconductors` Halbleiter | silicon_processing | 20 Siliziumwafer, 20 Kunststoff, 30 Kabel | 75 s |
+| `circuit_boards` Leiterplatten | semiconductors | 30 Halbleiter, 40 Kupferdraht, 20 Kunststoff | 75 s |
+| `computing` Rechentechnik | circuit_boards | 20 Leiterplatten, 20 Halbleiter, 10 Rahmen | 90 s |
+| `programmable_control` Programmierbare Steuerung | computing | 10 Prozessoren, 20 Leiterplatten, 30 Kabel | 90 s |
+
+- Die Forschung kostet nur Waren, die frühere Knoten schon herstellbar machen.
+- Abweichung vom Technologiebaum: Dort sind polymers und industrial_electrics die Voraussetzung. Hier setzt silicon_processing industrial_chemistry voraus. Der Halbleiterfertiger braucht Säure, und T4 beginnt nach dem Abschluss von V0.4. Beide Knoten des Baums sind darin enthalten.
+- Siliziumverarbeitung blendet Quarz und Seltenerderz im Scanner ein.
+
+**Vorkommen:** Mit `terrainVersion` 4 kommen vier Felder in die Ostregion:
+
+| Rohstoff | Feld | Zellen |
+|---|---|---|
+| Quarz | 1 | x 72–73, z 52–53 |
+| Quarz | 2 | x 78–79, z 15–16 |
+| Seltenerderz | 1 | x 82–83, z 8 |
+| Seltenerderz | 2 | x 77–78, z 54 |
+
+- Die Seltenerden sind bewusst kleiner als die Quarzfelder.
+- Die Felder liegen am Nord- und Südrand der Ostregion. Dort stehen weder die Chemieanlagen der Tests noch die Gebäude der Release-Fixture von V0.4.
+- Gebäude älterer Spielstände auf diesen Zellen bleiben als „verdeckt“ erhalten (D-03).
+- Pflanzen und Steine des bisherigen Geländes bleiben unverändert, weil sie nur am Rand stehen.
+
+**Spielstand:**
+- `contentVersion` 8, `terrainVersion` 4.
+- Ältere Spielstände laden unverändert.
+- Neue Speicherfelder kommen erst mit dem Reglerzustand in Paket C.
+
+**Assetverträge:**
+- **Die fünf Maschinen:** saubere Fertigungskammern mit hellem Gehäuse, Sichtfenster und Signalsäule nach D-31, höchstens 8.000 Dreiecke. Jede ist an der Silhouette erkennbar, nicht nur an der Farbe:
+  - Siliziumofen: Elektrodenturm und Abzug;
+  - Waferstation: Säge- und Polierscheibe;
+  - Halbleiterfertiger: Reinraumkasten mit Säureflansch;
+  - Leiterplattenlinie: durchlaufendes Band im Gehäuse;
+  - Elektronikassembler: Portalgreifer.
+- **Messstelle:** Mast mit Anzeigetafel.
+- **Regler:** Schaltschrank mit Signalpanel.
+- **Paket A** baut nur Funktions-Blockouts mit Anschlussmarkierungen. Detailmodelle folgen nach Spezifikation erst danach.
+
+**Freischaltung wie D-18 und D-37:**
+- Die Daten liegen ab Paket A im Katalog. Die fünf Knoten stehen bis dahin als „in Vorbereitung“ im Forschungsmenü.
+- Erforschbar werden sie mit ihrem Paket: silicon_processing, semiconductors, circuit_boards und computing in B, programmable_control in C.
+
+**Stoffbilanz des Release-Ziels:** Das Ziel lautet 100 Leiterplatten, 30 Computer und 10 Controller. Rechnerisch braucht es dafür:
+- 40 Prozessoren, 210 Leiterplatten, 290 Halbleiter und 145 Wafer;
+- 725 L Säure, 72,5 Silizium, 145 Quarz, 72,5 Koks und 36,25 Seltenerderz;
+- 210 Kunststoff, 420 Kupferdraht, 30 Rahmen und 20 Kabel.
+
+Mit je einer Anlage begrenzt die Leiterplattenlinie auf etwa 21 Minuten. Der Planer in Paket D schlägt parallele Linien vor.

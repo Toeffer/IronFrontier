@@ -23,6 +23,8 @@ import { portMarkers } from './ports'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
+// V0.5 machines and signal parts get a functional housing blockout until their detail models follow (D-44).
+const blockouts: Kind[] = ['silicon_furnace', 'wafer_station', 'semiconductor_fab', 'pcb_line', 'electronics_assembler', 'signal_sensor', 'signal_controller']
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
 function fluidMarkers(kind: Kind, left: boolean) {
   const c = (catalog[kind].size - 1) / 2
@@ -344,6 +346,7 @@ export class FactoryView {
             box(5.8, 1.16, 1.5, 0, 1.87, 2.9, teal)
             for (const x of [-1.6, 0, 1.6]) box(0.93, 0.36, 0.11, x, 1.91, 3.66, ochre)
           }
+          if (blockouts.includes(kind)) box(4 * catalog[kind].size - 1.5, 2.4, 4 * catalog[kind].size - 1.5, 0, 1.45, 0, teal)
           for (const { x, z, side, io } of fluidMarkers(kind, left)) {
             const [dx, dz] = directions[side]
             layPipe(cyl(0.66, 2.12, x - dx * 0.97, 0.9, z - dz * 0.97, steel), side)

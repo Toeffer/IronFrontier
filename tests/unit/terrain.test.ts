@@ -19,7 +19,7 @@ it('Startzone besitzt zwei reproduzierbare Flöze je Metall und freie Korridore'
   }
 })
 it('Version 2 ergänzt Kohle und Kalkstein, ohne die V0.2-Felder zu verändern', () => {
-  expect(TERRAIN_VERSION).toBe(3)
+  expect(TERRAIN_VERSION).toBe(4)
   expect(deposits.slice(0, 2)).toEqual([
     { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
     { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },

@@ -15,7 +15,7 @@ export function random(seed: number) {
   }
 }
 // Deposits are data (D-03). A deposit with since > version does not exist yet.
-export const TERRAIN_VERSION = 3
+export const TERRAIN_VERSION = 4
 export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
   { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
   { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
@@ -29,6 +29,10 @@ export const deposits: { item: Item; since: number; cells: [number, number][] }[
   { item: 'sulfur', since: 3, cells: [[86, 30], [87, 30]] },
   { item: 'salt', since: 3, cells: [[74, 12], [75, 12]] },
   { item: 'salt', since: 3, cells: [[82, 38], [83, 38]] },
+  { item: 'quartz', since: 4, cells: [[72, 52], [73, 52], [72, 53], [73, 53]] },
+  { item: 'quartz', since: 4, cells: [[78, 15], [79, 15], [78, 16], [79, 16]] },
+  { item: 'rare_earth_ore', since: 4, cells: [[82, 8], [83, 8]] },
+  { item: 'rare_earth_ore', since: 4, cells: [[77, 54], [78, 54]] },
 ]
 export const fluidDeposits: { fluid: Fluid; since: number; cells: [number, number][] }[] = [
   { fluid: 'water', since: 3, cells: [[73, 36], [74, 36], [75, 36], [73, 37], [74, 37], [75, 37]] },

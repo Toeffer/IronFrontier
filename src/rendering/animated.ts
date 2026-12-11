@@ -34,6 +34,16 @@ const palette: Record<Item, string> = {
   salt: '#ece8dc',
   plastic: '#c9d6e0',
   rubber: '#3b3a37',
+  quartz: '#e6edf0',
+  rare_earth_ore: '#8e6a88',
+  silicon: '#6b7780',
+  silicon_wafer: '#9fb3bd',
+  semiconductor: '#2f3b44',
+  pcb: '#2c6b3e',
+  processor: '#1f2a33',
+  computer: '#3e4a52',
+  sensor: '#c9a6c4',
+  controller: '#5a6c7a',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {

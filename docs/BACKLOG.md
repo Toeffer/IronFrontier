@@ -1,6 +1,6 @@
 # Priorisierter Backlog
 
-V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
+V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
 ## 1. Externe Abnahmen von V0.3
 
@@ -44,4 +44,12 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Fluidnetz:** Bau und Bedienung sind geprüft. Paket D ergänzt Rohrdetails, sichtbare Tankfüllstände und Ventilhebel für Ego- und Draufsicht.
 - **Chemieanlagen, Statistik und Planer:** Paket C hat alle drei Anlagen und die sechs Rezepte freigeschaltet. Die Produktion ist über zehn simulierte Minuten einschließlich Stoffbilanz geprüft.
 - **Spielerabnahme:** Chemieauftrag mit bestehendem Spielstand durchspielen. Fertigung und Lagerführung sowie die benötigte Zeit bis zur Schlusslieferung erfassen.
-- **V0.5:** Elektronik nach Freigabe beginnen.
+
+## 6. V0.5 „Electronics & Automation“
+
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.5_ELECTRONICS.md). Stand nach Paket A:
+- **Daten:** erledigt in Paket A. Waren, Rezepte, Gebäude, Anschlüsse, Forschung und Assetverträge stehen gesperrt im Katalog (D-44).
+- **Vorkommen:** erledigt in Paket A. Quarz und Seltenerderz liegen am Nord- und Südrand der Ostregion (`terrainVersion` 4).
+- **Paket B:** Elektronikkette baubar machen, Modelle, Simulationstest ab V0.4-Spielstand.
+- **Paket C:** Messstelle, Regler, Regelengine und Oberfläche.
+- **Paket D:** Planer, Release-Ziel, Spielstand und Regression.

@@ -48,7 +48,7 @@ describe('V0.4-Datenkatalog, Paket A', () => {
 
   it('Kunststoff kostet nur Gebäude aus Polymere oder Industriechemie', () => {
     for (const b of Object.values(catalog))
-      if (b.cost.plastic) expect(['polymers', 'industrial_chemistry']).toContain(b.unlock)
+      if (b.cost.plastic) expect(['polymers', 'industrial_chemistry', 'silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']).toContain(b.unlock)
   })
 
   it('jeder Fluidanschluss liegt im Footprint', () => {

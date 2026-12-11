@@ -29,6 +29,16 @@ export const names = {
   salt: 'Salz',
   plastic: 'Kunststoff',
   rubber: 'Kautschuk',
+  quartz: 'Quarz',
+  rare_earth_ore: 'Seltenerderz',
+  silicon: 'Silizium',
+  silicon_wafer: 'Siliziumwafer',
+  semiconductor: 'Halbleiter',
+  pcb: 'Leiterplatte',
+  processor: 'Prozessor',
+  computer: 'Computer',
+  sensor: 'Sensor',
+  controller: 'Controller',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -84,9 +94,14 @@ export type Tech =
   | 'refining'
   | 'polymers'
   | 'industrial_chemistry'
+  | 'silicon_processing'
+  | 'semiconductors'
+  | 'circuit_boards'
+  | 'computing'
+  | 'programmable_control'
 function recipe(
   label: string,
-  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant',
+  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler',
   input: Bag,
   output: Bag,
   ticks: number,
@@ -174,6 +189,36 @@ export const recipes = {
   make_rubber: recipe('Kautschuk herstellen', 'chemical_plant', { salt: 1 }, { rubber: 2 }, 300, 'industrial_chemistry', {
     fluidIn: { light_oil: 10000, acid: 5000 },
   }),
+  make_silicon: recipe('Silizium reduzieren', 'silicon_furnace', { quartz: 2, coke: 1 }, { silicon: 1 }, 40, 'silicon_processing'),
+  make_wafer: recipe('Wafer schneiden und polieren', 'wafer_station', { silicon: 2, rare_earth_ore: 1 }, { silicon_wafer: 4 }, 120, 'silicon_processing'),
+  make_semiconductor: recipe(
+    'Halbleiter ätzen',
+    'semiconductor_fab',
+    { silicon_wafer: 1 },
+    { semiconductor: 2 },
+    80,
+    'semiconductors',
+    { fluidIn: { acid: 5000 } },
+  ),
+  make_pcb: recipe('Leiterplatte bestücken', 'pcb_line', { plastic: 1, copper_wire: 2, semiconductor: 1 }, { pcb: 1 }, 60, 'circuit_boards'),
+  make_processor: recipe('Prozessor fertigen', 'electronics_assembler', { pcb: 1, semiconductor: 2 }, { processor: 1 }, 120, 'computing'),
+  make_computer: recipe('Computer montieren', 'electronics_assembler', { processor: 1, pcb: 2, frame: 1 }, { computer: 1 }, 150, 'computing'),
+  make_sensor: recipe(
+    'Sensor bauen',
+    'electronics_assembler',
+    { pcb: 1, semiconductor: 1, rare_earth_ore: 1 },
+    { sensor: 1 },
+    100,
+    'programmable_control',
+  ),
+  make_controller: recipe(
+    'Controller bauen',
+    'electronics_assembler',
+    { processor: 1, pcb: 1, cable: 2 },
+    { controller: 1 },
+    150,
+    'programmable_control',
+  ),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -214,12 +259,26 @@ export const catalog = {
   chemical_plant: building('Chemiewerk', { steel_beam: 30, frame: 20, electric_motor: 6, cable: 30, concrete: 10 }, 15, 3, 'industrial_chemistry'),
   polymer_depot: building('Polymer-Lieferdepot', { steel_plate: 12, steel_beam: 6, frame: 4 }, 0, 1, 'polymers'),
   fuel_storage: building('Brennstofflager', { steel_plate: 20, steel_beam: 8, frame: 4 }, 0, 1, 'refining'),
+  silicon_furnace: building('Siliziumofen', { steel_plate: 30, frame: 10, concrete: 20, cable: 20 }, 12, 2, 'silicon_processing'),
+  wafer_station: building('Waferstation', { steel_plate: 20, frame: 10, electric_motor: 4, plastic: 10 }, 6, 2, 'silicon_processing'),
+  semiconductor_fab: building('Halbleiterfertiger', { steel_plate: 20, frame: 10, plastic: 20, cable: 20 }, 10, 2, 'semiconductors'),
+  pcb_line: building('Leiterplattenlinie', { steel_plate: 20, frame: 10, electric_motor: 4, cable: 20 }, 8, 2, 'circuit_boards'),
+  electronics_assembler: building(
+    'Elektronikassembler',
+    { steel_plate: 20, frame: 10, electric_motor: 6, cable: 30, plastic: 10 },
+    8,
+    2,
+    'computing',
+  ),
+  signal_sensor: building('Messstelle', { sensor: 1, cable: 2, steel_plate: 2 }, 0, 1, 'programmable_control'),
+  signal_controller: building('Regler', { controller: 1, cable: 4, steel_plate: 2 }, 0, 1, 'programmable_control'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
-// 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A.
-export const CONTENT_VERSION = 7
+// 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
+// 7 = V0.4 chemistry order, 8 = V0.5 data, package A.
+export const CONTENT_VERSION = 8
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -239,6 +298,32 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
   chemical_plant: [
     { u: 0, v: 1, side: 3, io: 'in' },
     { u: 0, v: 2, side: 0, io: 'out' },
+  ],
+  silicon_furnace: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  wafer_station: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  semiconductor_fab: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  pcb_line: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 3, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  electronics_assembler: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 3, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
   ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }

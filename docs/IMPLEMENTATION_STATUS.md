@@ -1,15 +1,16 @@
 # Entwicklungsstand
 
-Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.4 Chemical Industry](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.4_CHEMICAL_INDUSTRY.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
+Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.5 Electronics & Automation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.5_ELECTRONICS.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
 ## Aktueller Stand (11.12.2026)
 
 | Punkt | Stand |
 |---|---|
 | Version | 0.4.1 „Chemical Industry“ als Browser- und Windows-Build. Paket D ist als 0.4.0 in Commit `7f69ae3` gesichert. |
-| Aktiver Release | Pakete A bis D sind umgesetzt. 0.4.1 schließt die Lücken bei Stoffbilanz, Rückgewinnung und Desktop-Import (D-43). Der menschliche V0.4-Spieltest steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
-| Save-Schema | 7 mit `contentVersion` 7 und `terrainVersion` 3. Schema 1–6 werden über die Migrationskette gelesen. Spielstände aus Schema 7 mit Inhaltsversion 6 erhalten einen leeren Chemieauftrag. |
+| Aktiver Release | V0.5 „Electronics & Automation“, am 11.12.2026 vom Auftraggeber freigegeben. Paket A ist umgesetzt (D-44, angenommen). V0.4 ist mit den Paketen A bis D und 0.4.1 umgesetzt; dessen menschlicher Spieltest steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
+| Save-Schema | 7 mit `contentVersion` 8 und `terrainVersion` 4. Schema 1–6 werden über die Migrationskette gelesen. Spielstände aus Schema 7 mit Inhaltsversion 6 erhalten einen leeren Chemieauftrag. |
 | Letzte vollständige Prüfung | Am 11.12.2026 auf 0.4.1 bestanden: Typecheck, Lint, Vitest 303/303 in 39 Dateien, Build (Cache `f6e8d0f63c3cd6e5f42c`, 92 Cache-Einträge), Edge 27/27, Chrome 27/27, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Das Offline-Upgrade von 0.4.0 behielt den laufenden Chemieauftrag. Der Desktop-Test setzt den Auftrag unmittelbar nach dem Import fort und schließt ihn ab. |
+| V0.5 Paket A | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 314/314 in 40 Dateien, Build (Cache `25854bd5cc83402c63dd`, 92 Einträge), Edge-E2E 27/27. Neu sind:<br>• 10 Waren, 8 Rezepte, 5 Maschinen mit 2 × 2 Zellen, Messstelle und Regler sowie 5 Forschungsknoten als gesperrte Daten (D-44). Das Forschungsmenü zeigt die Knoten als „in Vorbereitung“, Bauleiste und Planer blenden die Inhalte aus.<br>• Je zwei Felder Quarz und Seltenerderz am Nord- und Südrand der Ostregion mit `terrainVersion` 4. Der Scanner nennt sie erst nach Siliziumverarbeitung.<br>• Funktions-Blockouts für die neuen Gebäude.<br>• Test `catalog-v05` mit Erreichbarkeit im Forschungsgraph, Stoffbilanz des Release-Ziels, Hersteller und Verwendung jeder Ware sowie den Vorkommen.<br>Im laufenden Spiel in Edge geprüft (1280 × 720): Forschungsmenü mit 22 Knoten, ausgeblendete Bauleiste, die vier Felder mit Schild, Scanner vor und nach Siliziumverarbeitung, Speichern und Laden in der Ostregion. Gegenprobe: Die Tests schlagen fehl, wenn eine Maschine Elektronik kostet, ein Feld ein anderes Vorkommen überdeckt oder die Waferstation weniger Wafer liefert. Die Farbe der Quarzfelder wurde danach von Hellgrau auf Blaugrau geändert, damit sie sich vom Salz abheben. Spieldurchlauf und App-Test nicht wiederholt, weil Paket A nichts Baubares ändert. |
 | Prüfungen für 0.3.2 | Am 11.12.2026 bestanden: Typecheck, Lint, Vitest 201/201 in 33 Dateien, Build (Cache `dab40eab8724482066cf`, 90 Dateien), E2E 24/24 in Edge und 24/24 in Chrome, Spieldurchlauf in 6,3 min, App-Test 1/1 mit `start.cmd`-Hülle und 1/1 mit dem tragbaren `IronFrontier.exe`. Das Release-ZIP ist byteweise gleich mit `dist/`. Das Update von 0.2.0 auf 0.3.0 behielt den Spielstand und startete danach offline. |
 | V0.4 Paket A | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 259/259 in 36 Dateien, Build (Cache `97e8a2ff71ebf9d2268c`, 90 Dateien), Edge-E2E 24/24. Gegenprobe: Die Speichertests schlagen fehl, sobald Rohre wieder ein Fluidfeld erhalten oder Maschinen ohne Rezept Fluid abgeben. Spieldurchlauf und App-Test sind nicht wiederholt, weil Paket A im Spiel nichts Baubares ändert. |
 | V0.4 Paket B | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 291/291 in 38 Dateien, Build (Cache `7193b9903b6c8dea3a7e`, 90 Dateien), Edge-E2E 24/24, Spieldurchlauf 1/1 in 6,3 min. Im Spiel in Edge geprüft: Pass und Ostregion, Pumpe → Rohr → Tank mit 60 L/min, Ventil, Filter, Ablassmodus, Lache mit Bausperre und Reinigung, Speichern und Laden in der Ostregion. Gegenprobe: Die Tests schlagen fehl, wenn die Bausperre auf Lachen fehlt, der Rest beim Auslaufen falsch verteilt wird oder die Positionsgrenze im Spielstand wieder bei 256 m liegt. Das bisherige Gebiet sieht pixelgleich aus wie in Paket A, nur der Höhenzug im Osten reicht weiter. Die Statusleuchte der Pumpen kam nach dieser Prüfung dazu (nur Typecheck, Lint, Vitest und Build wiederholt). App-Test nicht wiederholt. |
@@ -83,7 +84,7 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 
 ## Save-Schema 7
 
-Das JSON-Objekt enthält diese Felder: `schemaVersion` (7), `contentVersion` (7), `terrainVersion` (3, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `chemistry`, `lines`, `spills`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`, Kohlegeneratoren ihren Brennzähler `burn`. `lines` enthält die Leitungen als Paare von Gebäude-IDs, die kleinere zuerst; beim Laden gelten dieselben Regeln wie beim Verlegen (D-24). `phases` enthält abgeschlossene Phasen, die Lieferung der laufenden Phase und den Motortest `motorTest` mit Fensterbeginn, Zählung und Serie (D-29); die Ladeprüfung lässt nur Zustände zu, die das Spiel selbst erreichen kann. Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange. `chemistry` enthält den Fortschritt des Chemieauftrags mit Liefermengen und Abschlussstatus (D-42). Seit Schema 7 speichern Tanks, Ventile, Pumpen und die drei Chemieanlagen ihren Fluidinhalt `fluid` in mL, Ventile zusätzlich `open` und `filter`, Tanks `drain`. Ein laufender Auftrag mit Fluidzutaten hält sie in `job.fluid`. Rohre speichern nichts. `spills` enthält ausgelaufene Lachen als Zelle mit Fluidinhalt in mL; fehlt das Feld, gilt es als leer (D-40). `terrainVersion` 3 bringt die Ostregion (D-39). Fluidnetze werden beim Laden neu berechnet (D-38).
+Das JSON-Objekt enthält diese Felder: `schemaVersion` (7), `contentVersion` (8), `terrainVersion` (4, entspricht `worldGeneratorVersion` im Plan), `seed`, `tick`, `nextBuildingId`, `buildings`, `inventory`, `delivered`, `completedFollowUps`, `followUp`, `researched`, `research`, `phases`, `chemistry`, `lines`, `spills`, `tutorial`, `guide`, `produced`, `stored` und `player`. Lager speichern zusätzlich `outlet`, Kohlegeneratoren ihren Brennzähler `burn`. `lines` enthält die Leitungen als Paare von Gebäude-IDs, die kleinere zuerst; beim Laden gelten dieselben Regeln wie beim Verlegen (D-24). `phases` enthält abgeschlossene Phasen, die Lieferung der laufenden Phase und den Motortest `motorTest` mit Fensterbeginn, Zählung und Serie (D-29); die Ladeprüfung lässt nur Zustände zu, die das Spiel selbst erreichen kann. Jedes Gebäude speichert Typ, Zelle, Drehung, Kurvenrichtung, Rezept, Ein- und Ausgangspuffer, laufenden Auftrag, Bandslots, Cursor und gegebenenfalls die Warteschlange. `chemistry` enthält den Fortschritt des Chemieauftrags mit Liefermengen und Abschlussstatus (D-42). Seit Schema 7 speichern Tanks, Ventile, Pumpen und die drei Chemieanlagen ihren Fluidinhalt `fluid` in mL, Ventile zusätzlich `open` und `filter`, Tanks `drain`. Ein laufender Auftrag mit Fluidzutaten hält sie in `job.fluid`. Rohre speichern nichts. `spills` enthält ausgelaufene Lachen als Zelle mit Fluidinhalt in mL; fehlt das Feld, gilt es als leer (D-40). `terrainVersion` 3 bringt die Ostregion (D-39), `terrainVersion` 4 die Felder für Quarz und Seltenerderz (D-44). `contentVersion` 8 kennzeichnet die Elektronikdaten; neue Speicherfelder bringt erst Paket C. Fluidnetze werden beim Laden neu berechnet (D-38).
 
 Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäude dürfen nur nicht auf den V0.2-Feldern stehen; auf später hinzugekommenen Vorkommen bleiben sie als „verdeckt“ erhalten (D-03).
 
@@ -97,7 +98,19 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 - **Esc mit echter Tastatur:** Die Korrektur aus 0.3.1 ist mit Playwright-Tasten geprüft. Die Bestätigung im eigenen Edge steht aus.
 - **Grafikstart reparieren:** Die Abnahme im ursprünglich betroffenen Chrome-Profil steht seit 0.1.3 aus.
 - **V0.4:** Die Dauer und Verständlichkeit des Chemieauftrags sind im menschlichen Spieltest zu prüfen. Die Benchmarks messen getrennt die CPU-Zeit und die GPU-Zeit, wenn der Browser einen GPU-Zeitstempel liefert.
+- **V0.5:** Der Scanner-Filter für Quarz und Seltenerderz steht in `game.ts` und ist nur im Spiel geprüft, nicht durch einen Test. Das Forschungsmenü zeigt 22 Knoten und muss bei 720 Pixel Höhe gescrollt werden. Die Schilder der neuen Felder sind aus der Nähe nicht gesondert geprüft.
 - **Hauptchunk:** Der Paket-C-Build umfasst 1,60 MB (gzip 408 kB, überwiegend Babylon).
+
+## V0.5-Arbeitspakete
+
+Am 11.12.2026 vom Auftraggeber freigegeben, obwohl der menschliche Spieltest von V0.4 noch aussteht.
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| A | Waren, Rezepte, Gebäude, Anschlüsse und Forschung der Elektronik als gesperrte Daten; Quarz und Seltenerderz mit `terrainVersion` 4; Assetverträge (D-44) | **erledigt** am 11.12.2026, D-44 angenommen |
+| B | Elektronikkette baubar und getestet: Siliziumofen bis Elektronikassembler, Modelle, silicon_processing bis computing | offen |
+| C | Messstelle und Regler, deterministische Regelengine mit Schwelle, Hysterese, Priorität und Übersteuerung, UI, programmable_control | offen |
+| D | Planer mit alternativen Rezepten, Auslastung und Energiebedarf; Release-Ziel 100 Leiterplatten, 30 Computer, 10 Controller; Spielstand und Regression | offen |
 
 ## V0.4-Arbeitspakete
 
@@ -106,7 +119,7 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 | A | Footprints bis 3 × 3, Datenkatalog, Fluidnetz, Schema 7 (D-36 bis D-38) | **erledigt** am 11.12.2026; D-36 bis D-38 angenommen |
 | B | Neue Region mit Öl, Wasser, Schwefel und Salz; Pumpen, Tanks, Rohre, Ventile und UI; Entleerung, Auslaufen und Reinigung; fluid_handling und oil_extraction (D-39, D-40) | **erledigt** am 11.12.2026 |
 | C | Raffinerie, Polymeranlage, Chemiewerk, Nebenprodukte; refining, polymers, industrial_chemistry; Fluidstatistik und Planer (D-41) | **erledigt** am 11.12.2026 |
-| D | Release-Ziel mit Lieferdepot und Brennstofflager, Rohr- und Tankmodelle, Messungen, Migration (D-42) | **erledigt** am 11.12.2026, Release-Commit `7f69ae3` |
+| D | Release-Ziel mit Lieferdepot und Brennstofflager, Rohr- und Tankmodelle, Messungen, Migration (D-42) | **erledigt** am 11.12.2026, Release-Commit `7f69ae3`; Korrekturen 0.4.1 `6b0f5f6` (D-43) |
 
 Der Paket-C-Integrationstest baut die Chemiefabrik auf Basis des migrierten V0.3-Testspielstands, startet die Forschung über reguläre Befehle und verwendet tatsächlich gelagerten Kunststoff für Industriechemie. Die Anlage produziert über zehn simulierte Minuten 200 Kunststoff und 40 Kautschuk. Die Stoffbilanz stimmt je Fluid, und ein Spielstand mitten in der Produktion hat nach weiteren Ticks denselben Zustand wie die Vergleichswelt. Der Browserfall prüft Baufreigaben, Portzuordnung, Schutz beim Rezeptwechsel und den Planer. Die Auswertung steht im [Balancebericht](BALANCE_REPORT.md).
 
@@ -142,9 +155,9 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 ### Nächste drei Aufgaben
 
-1. **V0.4-Spielerabnahme:** Den Chemieauftrag mit einer bestehenden V0.3-Fabrik spielen und Bauzeit, Lagerführung und Engpässe erfassen.
-2. **Balance:** Nach dem Spieltest die 50 Kautschuk und die Kosten für parallele Linien bewerten.
-3. **V0.5:** Elektronik nach Freigabe und gemäß Spezifikation beginnen.
+1. **V0.5 Paket B:** Siliziumverarbeitung bis Rechentechnik erforschbar machen, die fünf Maschinen mit Modellen bauen und die Kette ab einem V0.4-Spielstand in der Simulation prüfen. Die Startwerte aus D-44 gegen die gemessenen Raten bestätigen.
+2. **V0.4-Spielerabnahme:** Den Chemieauftrag mit einer bestehenden V0.3-Fabrik spielen und Bauzeit, Lagerführung und Engpässe erfassen.
+3. **Balance:** Nach dem Spieltest die 50 Kautschuk und die Kosten für parallele Linien bewerten.
 
 ## Architektur (Ist)
 

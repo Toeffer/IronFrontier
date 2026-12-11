@@ -123,7 +123,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual(JSON.parse(raw))
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), contentVersion: 8, terrainVersion: 4 })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -225,7 +225,7 @@ it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
     expect(world.gather(x, z, 0)).toBe('ore')
   }
   const saved = encode(world, pose)
-  expect(JSON.parse(saved).terrainVersion).toBe(3)
+  expect(JSON.parse(saved).terrainVersion).toBe(4)
   const again = decode(saved)
   expect(again.world.buildings.size).toBe(world.buildings.size)
   for (const [x, z] of cells) expect(again.world.at(x, z)?.kind).toBe('storage')

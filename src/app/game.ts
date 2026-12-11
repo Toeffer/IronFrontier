@@ -1297,7 +1297,11 @@ export async function game() {
         scanner,
         'Scanner · ganze Karte · ' +
           scan(position.x, position.z, (x, z) => !world.at(x, z))
-            .filter((s) => world.researched.includes('fluid_handling') || ['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item))
+            .filter((s) => {
+              if (['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item)) return true
+              if (s.item === 'quartz' || s.item === 'rare_earth_ore') return world.researched.includes('silicon_processing')
+              return world.researched.includes('fluid_handling')
+            })
             .map((s) =>
               s.name + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction),
             )

@@ -103,6 +103,41 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 750,
     extras: [],
   },
+  silicon_processing: {
+    label: 'Siliziumverarbeitung',
+    requires: ['industrial_chemistry'],
+    cost: { plastic: 40, frame: 20, electric_motor: 10 },
+    ticks: 600,
+    extras: ['Scanner zeigt Quarz und Seltenerderz'],
+  },
+  semiconductors: {
+    label: 'Halbleiter',
+    requires: ['silicon_processing'],
+    cost: { silicon_wafer: 20, plastic: 20, cable: 30 },
+    ticks: 750,
+    extras: [],
+  },
+  circuit_boards: {
+    label: 'Leiterplatten',
+    requires: ['semiconductors'],
+    cost: { semiconductor: 30, copper_wire: 40, plastic: 20 },
+    ticks: 750,
+    extras: [],
+  },
+  computing: {
+    label: 'Rechentechnik',
+    requires: ['circuit_boards'],
+    cost: { pcb: 20, semiconductor: 20, frame: 10 },
+    ticks: 900,
+    extras: [],
+  },
+  programmable_control: {
+    label: 'Programmierbare Steuerung',
+    requires: ['computing'],
+    cost: { processor: 10, pcb: 20, cable: 30 },
+    ticks: 900,
+    extras: ['Sensoren und Regler'],
+  },
 }
 
 export const chemistryTechs: readonly Tech[] = [

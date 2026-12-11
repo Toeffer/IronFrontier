@@ -100,6 +100,7 @@ export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
     { u: 2, v: 0, side: 2, io: 'in' },
     { u: 2, v: 2, side: 0, io: 'out' },
   ],
+  semiconductor_fab: [{ u: 1, v: 0, side: 2, io: 'in' }],
 }
 
 // Left bends (pipe_curve with left: true) mirror side 1 to side 3.
