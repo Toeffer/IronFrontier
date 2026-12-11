@@ -1,6 +1,6 @@
 # Priorisierter Backlog
 
-V0.3 ist am 11.12.2026 abgenommen. V0.4 ist lokal als 0.4.0 gebaut, die Pakete A bis D sind umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
+V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
 ## 1. Externe Abnahmen von V0.3
 

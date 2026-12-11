@@ -5,7 +5,7 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 384 × 256
 
 ## Starten
 
-Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.4.0. Der lokale portable Windows-Build liegt unter `desktop\out\0.4.0\IronFrontier-win32-x64\IronFrontier.exe`. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
+Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.4.1. Der lokale portable Windows-Build liegt unter `desktop\out\0.4.1\IronFrontier-win32-x64\IronFrontier.exe`. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
 **Spieler** öffnen die Adresse des statisch bereitgestellten Builds in einem Desktop-Browser. Aktuelle Windows-Versionen von Edge und Chrome sind die Zielbrowser. Ein Klick auf **Neues Spiel** oder **Fortsetzen** aktiviert die Maussteuerung. Verweigert der Browser Pointer Lock, zeigt das Spiel den Grund an. Für Spieler genügen Browser und freigegebene HTTPS-Adresse.
 
 **Entwicklung** wurde mit Node 24.18.0 und npm 11.16.0 unter Windows geprüft. Im Projektordner ausführen:
@@ -76,6 +76,8 @@ Der Zusammenführer bündelt bis zu drei Eingänge auf einen Ausgang. Er bedient
 Nach **Industrielle Meisterschaft** erforschst du Fluidtechnik, Ölförderung, Raffination und Polymere. Die Ostregion hinter dem Pass bietet Wasser, Rohöl, Schwefel und Salz. Eine Ölpumpe mit 60 L/min versorgt eine Raffinerie. Führe Leichtöl zur Polymeranlage und Schweröl zu einem Tank oder einer Brennstoffraffinerie. Leite auch das Restfluid der Polymeranlage ab. Beim Rückgewinnen entsteht daraus Schweröl. Volle Ausgänge halten die nächste Charge an.
 
 Mit 30 Kunststoff aus dem Lager kannst du zusammen mit den übrigen Forschungskosten **Industriechemie** starten. Ein Chemiewerk stellt aus Wasser und Schwefel Säure her. Ein zweites bekommt Leichtöl, Säure und Salz und produziert Kautschuk. Die Chemieanlagen sind über **B** baubar. **E** zeigt Rezept, Anschlusszellen, Füllstände und Netzraten. **P** öffnet die Statistik und den Planer. Fluidziele gibst du in Litern pro Minute ein.
+
+Die **Stoffbilanz** zeigt die Förderung aus Vorkommen, die Erzeugung und den Verbrauch in Rezepten sowie den aktuellen Bestand in Gebäuden und laufenden Chargen.
 
 Fördere Kunststoff und Kautschuk mit Bändern ins **Polymer-Lieferdepot**. Leite Brennstoff über Rohre ins **Brennstofflager**. An der Versorgungsstation gibst du daraus **100 Kunststoff, 50 Kautschuk und 100 L Brennstoff** ab. Die Station speichert Teillieferungen und zeigt nach der Schlusslieferung den Abschluss. [Chemiefabrik](docs/screenshots/v04-chemiefabrik.jpg) · [Auftrag an der Station](docs/screenshots/v04-chemieauftrag.jpg)
 

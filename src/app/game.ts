@@ -224,12 +224,19 @@ export async function game() {
   async function loadMenu() {
     try {
       const slot = await readSlot()
+      const imported = location.protocol === 'app:' && query.has('imported')
+      if (imported) {
+        const url = new URL(location.href)
+        url.searchParams.delete('imported')
+        history.replaceState(null, '', url.href)
+      }
       saved = slot.raw
       damaged = slot.damaged
       start()
       if (slot.backup)
         feedback('Hauptslot beschädigt. Fortsetzen lädt die letzte gültige Sicherung.')
       else if (damaged) feedback('Die vorhandenen Spielstände sind beschädigt.')
+      else if (imported && saved) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
     } catch {
       start()
       feedback('Lokaler Speicher ist gesperrt. Ein neues Spiel und JSON-Export sind verfügbar.')
@@ -248,6 +255,13 @@ export async function game() {
         decode(raw)
         if (!confirm('Geprüften Spielstand als Hauptspielstand übernehmen?')) return
         await writeSlot(raw)
+        if (location.protocol === 'app:') {
+          // Electron can reject pointer lock on the old document after the file dialog.
+          const url = new URL(location.href)
+          url.searchParams.set('imported', '1')
+          location.replace(url.href)
+          return
+        }
         saved = raw
         start()
         feedback('Import abgeschlossen. Mit Fortsetzen starten.')
@@ -591,8 +605,11 @@ export async function game() {
           : empty(8)) +
         '</tbody></table>' +
         (s.fluids.length || (statMaterial && isFluid(statMaterial))
-          ? '<table class="stats"><thead><tr><th>Fluide aus Rezepten</th><th class="num">Erzeugt (L/min)</th><th class="num">Verbraucht (L/min)</th></tr></thead><tbody>' +
-            (s.fluids.map((r) => '<tr>' + cell(fluidNames[r.fluid]) + rate(r.produced) + rate(r.consumed) + '</tr>').join('') || empty(3)) +
+          ? '<h2>Stoffbilanz · Fluide</h2>' +
+            '<table class="stats"><thead><tr><th>Fluid</th><th class="num">Erzeugt (L/min)</th><th class="num">Verbraucht (L/min)</th>' +
+            '<th class="num">Saldo (L/min)</th><th class="num">Bestand (L)</th></tr></thead><tbody>' +
+            (s.fluids.map((r) => '<tr>' + cell(fluidNames[r.fluid]) + rate(r.produced) + rate(r.consumed) +
+              rate(r.balance) + cell(litres(r.stockMl), true) + '</tr>').join('') || empty(5)) +
             '</tbody></table>'
           : ''),
     }

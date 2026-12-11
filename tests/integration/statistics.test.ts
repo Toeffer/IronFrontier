@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Kind } from '../../src/data/catalog'
+import { add, catalog, type Kind } from '../../src/data/catalog'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { statistics } from '../../src/simulation/statistics'
 import type { Building } from '../../src/simulation/world'
@@ -98,4 +98,27 @@ it('T09 meldet jeden Blockierungsgrund', () => {
     'Output blockiert': 1,
     'Kein Strom': 1,
   })
+})
+
+it('bilanziert tatsächliche Förderung, Bestand und das Zeitfenster nach Stromausfall', () => {
+  const w = new SessionWorld()
+  w.researched = ['fluid_handling']
+  for (const kind of ['water_pump', 'tank'] as const) add(w.inventory, catalog[kind].cost)
+  const power = place(w, 'generator', 73, 39)
+  const pump = place(w, 'water_pump', 75, 37)
+  place(w, 'tank', 75, 38)
+  run(w, 3000)
+  const filter = { fluid: 'water', kind: 'water_pump' } as const
+  const pumping = statistics(w, 600, filter)
+  expect(pumping.fluids).toEqual([{ fluid: 'water', produced: 60, consumed: 0, balance: 60, stockMl: 0 }])
+  expect(pumping.machines).toMatchObject([{ id: pump.id, fluidRates: [{ fluid: 'water', actual: 60 }] }])
+  expect(statistics(w, 600).fluids[0].stockMl).toBe(300_000)
+  expect(w.demolish(power.id, 0)).toBe('ok')
+  run(w, 600)
+  expect(statistics(w, 600).fluids).toEqual([{ fluid: 'water', produced: 0, consumed: 0, balance: 0, stockMl: 300_000 }])
+  expect(statistics(w, 3000).fluids[0].produced).toBe(48)
+  expect(w.demolish(pump.id, 0)).toBe('ok')
+  expect(statistics(w, 3000, filter).fluids[0].produced).toBe(48)
+  run(w, 3000)
+  expect(statistics(w, 3000, filter).fluids).toEqual([])
 })

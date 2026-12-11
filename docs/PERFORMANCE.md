@@ -15,6 +15,8 @@ Edge 158.0.4370.61, Windows, Ryzen 9 8940HX, NVIDIA GeForce RTX 5060 Laptop GPU,
 
 Der Benchmark verwendet eine eigene Kopie der Schema-7-Fixture. Die Werte gelten für dieses Szenario. In PowerShell `$env:IRON_FRONTIER_BENCHMARK_CHEMISTRY='1'` setzen und `npm.cmd run benchmark` ausführen. Für WebGL 2 zusätzlich `$env:IRON_FRONTIER_BENCHMARK_RENDERER='webgl2'` setzen. [WebGPU-Rohdaten](benchmark-chemistry-webgpu.json) · [WebGL-2-Rohdaten](benchmark-chemistry-webgl2.json)
 
+Die WebGPU-Nachmessung in 0.4.1 verwendete dieselbe Chemiefabrik, Auflösung und GPU. Sie ergab 192,0 FPS im Mittel, 7,6 ms Framezeit p95 und 0,5 ms Simulationszeit p95 mit 601 aktiven Fluidticks und 0 verworfenen Ticks. Parallel liefen Browserregressionen. Der Browser lieferte in diesem WebGPU-Lauf keine GPU-Zeitstempel. [Rohdaten für 0.4.1](benchmark-chemistry-v041-webgpu.json)
+
 ## RTX 5060 (11.12.2026)
 
 Gemessen wurde der gebaute Client 0.3.1 in Edge 158.0.4370.61 (Playwright, Headless, WebGPU), der Laptop hing am Netzteil. Ohne Vorgabe wählt Edge die integrierte AMD-Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Deshalb startet `benchmark.config.ts` Edge mit dem Schalter `--force_high_performance_gpu`. Er braucht keine Adminrechte und ändert keine Windows- oder Browsereinstellung. Der Browser meldete den Adapter **nvidia · blackwell**, also die NVIDIA GeForce RTX 5060 Laptop GPU. Szene, Kamera und Messablauf sind dieselben wie in Paket F.

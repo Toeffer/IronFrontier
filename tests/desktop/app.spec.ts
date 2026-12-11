@@ -62,7 +62,6 @@ test('Desktop-App setzt den Chemieauftrag fort und liefert aus Speziallagern', a
     await button('Spielstand importieren').click({ timeout: 60000 })
     await (await chooser).setFiles(path.resolve('tests/fixtures/saves/v7-060-chemistry-delivery.json'))
     await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
-    await win.reload()
     await button('Fortsetzen').click()
     await expect(win.locator('#hud')).toBeVisible()
     await expect.poll(() => win.evaluate(() => document.pointerLockElement?.id)).toBe('world')

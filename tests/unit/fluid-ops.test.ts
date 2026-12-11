@@ -113,6 +113,20 @@ describe('Abriss: Fluid in Tanks oder auf dem Boden', () => {
     expect(w.demolish(a.id, 0)).toBe('ok')
     expect(held(w)).toEqual(before)
   })
+
+  it('nutzt beim Abriss eines Tanks den getrennten leeren Netzteil', () => {
+    const w = new Factory()
+    const water = put(w, 'tank', 10, 9)
+    const oil = put(w, 'tank', 10, 10)
+    const empty = put(w, 'tank', 10, 11)
+    water.fluid = { water: 500_000 }
+    oil.fluid = { crude_oil: 300_000 }
+    w.inventory = {}
+    expect(w.demolitionQuote(oil.id, 0)).toMatchObject({ toTanks: { crude_oil: 300_000 }, spilled: {} })
+    expect(w.demolish(oil.id, 0)).toBe('ok')
+    expect(water.fluid).toEqual({ water: 500_000 })
+    expect(empty.fluid).toEqual({ crude_oil: 300_000 })
+  })
 })
 
 describe('Rezeptwechsel mit Fluid', () => {
@@ -163,6 +177,36 @@ describe('Rezeptwechsel mit Fluid', () => {
     expect(light.fluid).toEqual({ light_oil: 10_000 })
     expect(heavy.fluid).toEqual({ heavy_oil: 5_000 })
     expect(r.job).toBeNull()
+    expect(w.spills.size).toBe(0)
+  })
+
+  it('schützt ein gefülltes Netz mit einem freien Tank vor einem anderen Medium', () => {
+    const w = new Factory()
+    const refinery = put(w, 'refinery', 30, 40)
+    refinery.recipe = 'refine_crude'
+    refinery.fluid = { heavy_oil: 5000 }
+    const empty = put(w, 'tank', 32, 43)
+    const water = put(w, 'tank', 32, 44)
+    water.fluid = { water: 1000 }
+    w.inventory = {}
+    expect(w.recipeChangeQuote(refinery, 'make_fuel').result).toBe('drain')
+    expect(w.setRecipe(refinery, 'make_fuel')).toBe('drain')
+    expect(empty.fluid).toEqual({})
+    expect(water.fluid).toEqual({ water: 1000 })
+    expect(refinery.fluid).toEqual({ heavy_oil: 5000 })
+  })
+
+  it('behandelt mehrere leere Tanks am selben Netz als gemeinsame Medienreserve', () => {
+    const w = new Factory()
+    const refinery = put(w, 'refinery', 30, 40)
+    refinery.recipe = 'refine_crude'
+    refinery.fluid = { light_oil: 10_000, heavy_oil: 5000 }
+    const a = put(w, 'tank', 31, 39)
+    const b = put(w, 'tank', 31, 38)
+    w.inventory = {}
+    expect(w.setRecipe(refinery, 'make_fuel')).toBe('drain')
+    expect([a.fluid, b.fluid]).toEqual([{}, {}])
+    expect(refinery.fluid).toEqual({ light_oil: 10_000, heavy_oil: 5000 })
     expect(w.spills.size).toBe(0)
   })
 })

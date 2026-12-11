@@ -590,3 +590,9 @@ Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Vorauss
 - Die Station bucht den Auftrag aus den Speziallagern ab. Der Nachweis von zehn stabilen Minuten wird im Abnahmetest geführt. Die Materialien werden auf Milliliter bzw. Stück genau gebucht.
 - Schema 7 bekommt mit Inhaltsversion 7 das additive Feld `chemistry`. Beim Import älterer Spielstände ist der Chemieauftrag leer. Die Validierung prüft Freischaltungen, Lagermedien und Fortschrittsgrenzen.
 - Das Rohrmodell erhält Flansche, Stützen und erkennbare Abzweige. Tank und Brennstofflager zeigen den Füllstand am Modell. Der Ventilhebel liegt bei offenem Ventil in Flussrichtung, bei geschlossenem Ventil quer dazu. Die Anzeige ist auch in der Draufsicht lesbar.
+
+## D-43 Abnahme-Korrekturen für V0.4.1
+
+- Die Fluidbilanz zählt die tatsächliche Förderung und abgeschlossene Rezepte in beiden Zeitfenstern. Sie zeigt Erzeugung, Verbrauch und Saldo in L/min sowie den Bestand in Gebäuden und laufenden Chargen. Rohrtransporte sind interne Umbuchungen. Lieferung, Leckagen und Reinigung gehören zu den gesonderten Bestandsvorgängen. Die Messhistorie wird nach dem Laden neu aufgebaut.
+- Bei Rückgewinnung zählt das Medium des gesamten Tanknetzes. Die Buchung reserviert das Netzmedium schon beim ersten Tank und überspringt Netze mit anderen oder gemischten Medien. Teilt der Abriss eines Tanks das Netz, bewertet die Buchung die verbleibenden Netzteile einzeln. Der bisherige Ablauf bei fehlendem Platz greift für den Rest.
+- Electron konnte nach dem Dateiimport Pointer Lock für das alte Dokument ablehnen. Nach erfolgreicher Übernahme lädt die Desktop-App das Startmenü neu und zeigt die Importbestätigung am bereits geladenen Spielstand. Der App-Test klickt danach direkt auf **Fortsetzen**.

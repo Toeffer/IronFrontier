@@ -30,6 +30,8 @@ import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
+const historyTicks = 3000
+type PumpHistory = { kind: Kind; fluid: Fluid; first: number; last: number; samples: Uint16Array }
 
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
@@ -68,6 +70,7 @@ export class Factory extends World {
   private fluidRevision = -1
   private fluidList: FluidNetwork[] = []
   private pumpList: Building[] = []
+  private readonly pumpHistory = new Map<number, PumpHistory>()
   // Cached per revision like power(); medium, mixed and moved are set by the last tick.
   fluidNetworks(): readonly FluidNetwork[] {
     if (this.fluidRevision !== this.revision) {
@@ -292,8 +295,12 @@ export class Factory extends World {
   step() {
     if (this.ledgerStart === null) this.ledgerStart = this.tick
     this.tick++
-    if (this.tick % 600 === 0)
-      this.ledger.splice(0, this.ledger.filter((e) => e.tick <= this.tick - 3000).length)
+    if (this.tick % 600 === 0) {
+      const cutoff = this.tick - historyTicks
+      this.ledger.splice(0, this.ledger.filter((e) => e.tick <= cutoff).length)
+      for (const [id, history] of this.pumpHistory)
+        if (history.last <= cutoff) this.pumpHistory.delete(id)
+    }
     this.power()
     this.fuel()
     for (const b of this.sorted()) this.produce(b)
@@ -301,30 +308,57 @@ export class Factory extends World {
     if (this.tick % 5 === 0) this.transfer(false)
     else if (this.tick % 5 === 2) this.transfer(true)
   }
+  pumpProduction(window: 600 | 3000, kind?: Kind) {
+    const result: { id: number; fluid: Fluid; ml: number }[] = []
+    for (const [id, history] of this.pumpHistory) {
+      if (kind && kind !== history.kind) continue
+      let ml = 0
+      const from = Math.max(history.first, this.tick - window + 1)
+      for (let tick = from; tick <= history.last; tick++) ml += history.samples[tick % historyTicks]
+      if (ml) result.push({ id, fluid: history.fluid, ml })
+    }
+    return result
+  }
   // Pumps fill first, then every network is planned on the same snapshot and only then booked (D-38).
   private moveFluid() {
     const networks = this.fluidNetworks()
     if (!this.pumpList.length && !networks.length) return
     for (const b of this.pumpList) {
       const fluid = this.pumpFluid(b)
-      if (!fluid || !this.powered(b)) continue
+      if (!fluid) continue
       const bag = bagOf(b)
-      if (Object.keys(bag).some((f) => f !== fluid)) continue
-      addFluid(bag, { [fluid]: Math.min(fluidLimits.pump, fluidLimits.pumpBuffer - (bag[fluid] ?? 0)) })
+      const ml = this.powered(b) && !Object.keys(bag).some((f) => f !== fluid)
+        ? Math.min(fluidLimits.pump, fluidLimits.pumpBuffer - (bag[fluid] ?? 0))
+        : 0
+      if (ml) addFluid(bag, { [fluid]: ml })
+      let history = this.pumpHistory.get(b.id)
+      if (!history && ml) {
+        history = { kind: b.kind, fluid, first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
+        this.pumpHistory.set(b.id, history)
+      }
+      if (history) {
+        history.samples[this.tick % historyTicks] = ml
+        history.last = this.tick
+      }
     }
     applyChanges(networks.flatMap((net) => flowNetwork(net)))
   }
   // Fluid of a building goes to tanks of its networks first, same fluid before empty tanks (D-40).
   // The rest is the spill. Plans on the cached networks; nothing is booked here.
-  private drainPlan(b: Building) {
+  private drainPlan(b: Building, removing = false) {
     const content: FluidBag = { ...(b.fluid ?? {}) }
     if (b.job?.fluid) addFluid(content, b.job.fluid)
+    const moves: Change[] = []
+    const toTanks: FluidBag = {}
+    if (!Object.keys(content).length) return { moves, toTanks, spilled: content }
     const found = new Map<number, Building>()
     const portTanks = new Map<Fluid, Set<number>>()
+    const touched: FluidNetwork[] = []
     const recipe = b.recipe && recipes[b.recipe]
     for (const net of this.fluidNetworks()) {
       const endpoints = net.endpoints.filter((e) => e.b === b)
       if (!endpoints.length) continue
+      touched.push(net)
       for (const tank of net.tanks) if (tank !== b) found.set(tank.id, tank)
       if (recipe)
         for (const e of endpoints) {
@@ -336,19 +370,30 @@ export class Factory extends World {
           portTanks.set(medium, matching)
         }
     }
-    const tanks = [...found.values()].sort((x, y) => x.id - y.id),
-      work = new Map<Building, FluidBag>(tanks.map((t) => [t, { ...bagOf(t) }]))
-    const moves: Change[] = [],
-      toTanks: FluidBag = {}
+    const tanks = [...found.values()].sort((x, y) => x.id - y.id)
+    const work = new Map(tanks.map((t) => [t, { ...t.fluid }]))
+    const allowed = new Map<Building, Set<Fluid>>()
+    // Removing a tank may split its network. Judge each surviving part independently.
+    const groups = removing && b.kind === 'tank' && tanks.length > 1
+      ? buildNetworks(this.sorted().filter((t) => t !== b))
+      : touched
+    for (const group of groups) {
+      const members = group.tanks.filter((t) => work.has(t))
+      const media = new Set(members.flatMap((t) => Object.keys(work.get(t)!) as Fluid[]))
+      for (const tank of members) allowed.set(tank, media)
+    }
     function book(fluid: Fluid, matches: (t: Building, bag: FluidBag) => boolean) {
       for (const t of tanks) {
         const left = content[fluid] ?? 0
         if (!left) break
         const bag = work.get(t)!
         if (!matches(t, bag)) continue
+        const media = allowed.get(t)
+        if (media?.size && (media.size !== 1 || !media.has(fluid))) continue
         const ml = Math.min(left, fluidLimits.tank - (bag[fluid] ?? 0))
         if (!ml) continue
         addFluid(bag, { [fluid]: ml })
+        media?.add(fluid)
         moves.push({ b: t, fluid, ml })
         addFluid(toTanks, { [fluid]: ml })
         addFluid(content, { [fluid]: ml }, -1)
@@ -380,12 +425,12 @@ export class Factory extends World {
   override demolitionQuote(id: number, range: number) {
     const quote = super.demolitionQuote(id, range)
     if (quote.result === 'missing' || quote.result === 'range') return quote
-    const plan = this.drainPlan(quote.building)
+    const plan = this.drainPlan(quote.building, true)
     return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
   }
   override demolish(id: number, range: number): Result {
     const b = this.buildings.get(id),
-      plan = b && this.drainPlan(b)
+      plan = b && this.drainPlan(b, true)
     const result = super.demolish(id, range)
     if (result !== 'ok' || !b || !plan) return result
     applyChanges(plan.moves)

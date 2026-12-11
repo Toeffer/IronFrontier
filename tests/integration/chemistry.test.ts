@@ -149,7 +149,7 @@ it('verarbeitet Öl und Wasser nach V0.3 über alle sechs Chemie-Rezepte mit erh
   expect(w.at(77, 35)?.fluid?.heavy_oil).toBeGreaterThan(0)
   const stats = statistics(w, 3000, { fluid: 'light_oil' })
   expect(stats.recipes.map((r) => r.recipe)).toEqual(['refine_crude', 'make_plastic', 'make_rubber'])
-  expect(stats.fluids).toEqual([{ fluid: 'light_oil', produced: 60, consumed: 60 }])
+  expect(stats.fluids).toMatchObject([{ fluid: 'light_oil', produced: 60, consumed: 60, balance: 0 }])
   expect(stats.recipes[0].fluidRates).toEqual([
     { fluid: 'light_oil', actual: 60, target: 80 },
     { fluid: 'heavy_oil', actual: 30, target: 40 },

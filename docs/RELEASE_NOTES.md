@@ -10,13 +10,22 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.3.0 = V0.3 | Vorbereitung `808bea6` · B `210119d` · C `6e0c4bc` · D `f232828` · E `9e96e39` · F `2c877b2` · G Release-Commit „V0.3 Paket G“ | Drei Industriephasen mit Leitfaden, Forschung, Kohle, Kalkstein, Stahl, Stromnetz, Motorenkette, Band Mk2, Statistik, Save-Schema 6 |
 | 0.3.1 | `6910089` | Fehlendes Baumaterial wird mit Menge genannt, Esc schließt Menüs ohne Pause |
 | 0.3.2 | `7f5910b` | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
-| 0.4.0 = V0.4 | A `307d6eb` · B `c0a862d` · C `e730907` · D Arbeitsstand | Chemieindustrie mit Rohrnetzen, Ostregion, Raffinerie, Polymeranlage, Chemiewerk, Forschung, Fluidraten und abschließendem Chemieauftrag |
+| 0.4.0 = V0.4 | A `307d6eb` · B `c0a862d` · C `e730907` · D `7f69ae3` | Chemieindustrie mit Rohrnetzen, Ostregion, Raffinerie, Polymeranlage, Chemiewerk, Forschung, Fluidraten und abschließendem Chemieauftrag |
+| 0.4.1 | Abnahme-Korrekturen für V0.4 | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
+
+## 0.4.1 – Stoffbilanz und Desktop-Import
+
+Die Produktionsstatistik rechnet die tatsächliche Förderung ein und zeigt Saldo und Bestand je Fluid. Eine Rückgewinnung befüllt nur Tanks in einem kompatiblen Rohrnetz. Trennt ein Tankabriss das Netz, kann der leere Netzteil die Ware aufnehmen. In der Windows-App führt **Fortsetzen** nach einem Import direkt wieder ins Spiel.
+
+Der portable Windows-Build hat Produktversion 0.4.1 und liegt unter `desktop/out/0.4.1/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 93 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `f6e8d0f63c3cd6e5f42c`, ZIP-SHA-256 `ede83743ddc3a56aab3592205a4156f8505c951073b67a35fcdda90fab5af2ac`.
+
+Das Browser-Upgrade von 0.4.0 auf 0.4.1 behielt im Test die Fabrik, Inventar, Forschung und Teillieferung von 40 Kunststoff und 15,5 L Brennstoff. Der Desktop-Test importiert denselben Spielstand über die Oberfläche und schließt den Auftrag unmittelbar über **Fortsetzen** ab. Der menschliche Spieltest für V0.4 steht aus.
 
 ## 0.4.0 – Chemical Industry
 
 Die Versorgungsstation nimmt nach Industriechemie 100 Kunststoff, 50 Kautschuk und 100 L Brennstoff aus den Speziallagern ab. Tankfüllstände und Ventile sind am Modell ablesbar. Der Chemieauftrag lässt sich offline fortsetzen. Die neue Test-Fixture startet mitten in der Lieferung.
 
-Der tragbare lokale Windows-Build liegt unter `desktop/out/0.4.0/IronFrontier-win32-x64` und hat Produktversion 0.4.0. Das [Release-ZIP](../iron-frontier-web.zip) enthält 93 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `336a0f9d1483ada9c8c7`, ZIP-SHA-256 `59c14331531b5f2bf0b6ea26423779d61a51445978cb5fc9fa2e5b25e867e436`.
+Der damalige tragbare Windows-Build liegt unter `desktop/out/0.4.0/IronFrontier-win32-x64` und hat Produktversion 0.4.0. Das ZIP aus Commit `7f69ae3` enthält 93 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen den damaligen Produktionsbuild geprüft. Offline-Cache `336a0f9d1483ada9c8c7`, ZIP-SHA-256 `59c14331531b5f2bf0b6ea26423779d61a51445978cb5fc9fa2e5b25e867e436`.
 
 Die Produktionsprüfung verarbeitet zehn simulierte Minuten lang alle sechs Chemie-Rezepte und bilanziert die Fluide je Sorte. Browser und portable EXE schließen den Auftrag aus einem vorhandenen Spielstand ab. Das echte Browser-Upgrade von 0.3.2 auf 0.4.0 behielt im Test Fabrik, Forschung, Inventar und Lieferstände nach einem Offline-Neustart. Die menschliche V0.4-Abnahme ist offen. [Entwicklungsstand](IMPLEMENTATION_STATUS.md) · [Leistung](PERFORMANCE.md)
 
