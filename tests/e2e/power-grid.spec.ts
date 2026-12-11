@@ -44,13 +44,13 @@ test('Stromleitung verbindet Mast und Konstruktor, der Konstruktor zeigt das Net
   await expect(notice).toContainText('Leitung ab Strommast')
   await look(126, 130, 1.2)
   await click()
-  await expect(notice).toContainText('Leitung verlegt')
+  // The new line puts the constructor on a grid without fuel, so the grid alarm may already have replaced the notice.
+  await expect(notice).toContainText(/Leitung verlegt|Stromnetz ohne Leistung/)
   await page.keyboard.press('e')
   await expect(panel).toContainText('Stromnetz')
 
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
-  await page.mouse.click(1000, 400)
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
   await look(126, 122, 1.2)
   await page.keyboard.press('e')

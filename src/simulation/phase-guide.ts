@@ -1,5 +1,5 @@
 import { deposits, station, TERRAIN_VERSION } from '../core/terrain'
-import { catalog, items, names, type Item, type Kind, type Tech } from '../data/catalog'
+import { catalog, items, listing, names, shortfall, type Item, type Kind, type Tech } from '../data/catalog'
 import { phases, type PhaseId } from '../data/phases'
 import { techs } from '../data/tech'
 import type { GuideStep } from './guide'
@@ -34,14 +34,14 @@ function research(w: SessionWorld, tech: Tech): Entry {
       ),
     }
   const shortage = w.researchShortage(tech)
-  const missing = items.filter((k) => shortage[k]).map((k) => shortage[k] + ' × ' + names[k])
+  const missing = listing(shortage)
   return {
     tech,
     done: w.researched.includes(tech),
     step: step(
       label + ' erforschen',
       'Öffne die Forschungsstation mit E und starte „' + label + '“.' +
-        (missing.length ? ' Es fehlen: ' + missing.join(', ') : ''),
+        (missing ? ' Es fehlen: ' + missing : ''),
       target,
     ),
   }
@@ -67,7 +67,12 @@ function mine(w: SessionWorld, item: Item, title: string, instruction: string): 
 }
 
 function build(w: SessionWorld, kind: Kind, title: string, instruction: string, extra = true): Entry {
-  return { done: extra && w.sorted().some((b) => b.kind === kind), step: step(title, instruction) }
+  const done = extra && w.sorted().some((b) => b.kind === kind)
+  const short = listing(shortfall(w.inventory, catalog[kind].cost))
+  return {
+    done,
+    step: step(title, instruction + (!done && short ? ' Es fehlen im Inventar: ' + short + '.' : '')),
+  }
 }
 
 function deliver(w: SessionWorld, phase: Phase): Entry {

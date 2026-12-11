@@ -8,6 +8,7 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.1.1–0.1.4 | kein eigener Commit, enthalten in `cf860f3` | Einführung, Förderstege, Draufsicht, Grafikstart-Reparatur, Gebäudemenüs, Rezeptwechsel |
 | 0.2.0 = V0.2 | `cf860f3` | Drei Folgeaufträge, Zusammenführer, Durchgangslager, Save-Schema 2 |
 | 0.3.0 = V0.3 | Vorbereitung `808bea6` · B `210119d` · C `6e0c4bc` · D `f232828` · E `9e96e39` · F `2c877b2` · G Release-Commit „V0.3 Paket G“ | Drei Industriephasen mit Leitfaden, Forschung, Kohle, Kalkstein, Stahl, Stromnetz, Motorenkette, Band Mk2, Statistik, Save-Schema 6 |
+| 0.3.1 | Commit „0.3.1“ | Fehlendes Baumaterial wird mit Menge genannt, Esc schließt Menüs ohne Pause |
 
 ## 0.1.0 – MVP (M0–M7)
 
@@ -152,3 +153,25 @@ Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge 
 - Der menschliche Spieltest: Die Erstspielzeit von 3–5 h ist eine Hypothese. Die Startwerte sind nur rechnerisch geprüft (D-34, [BALANCE_REPORT](BALANCE_REPORT.md)).
 - Die Messung auf der RTX 5060.
 - Die Auslieferung über HTTPS.
+
+## 0.3.1 – Korrekturen aus dem ersten Spieltest
+
+Zwei Rückmeldungen des Auftraggebers vom 11.12.2026:
+- **Fehlendes Baumaterial:** Bauhinweis und Meldung nennen jetzt die fehlenden Mengen, zum Beispiel „Baumaterial fehlt im Inventar: 6 × Kupferdraht“. Gebaut wird nur aus dem Inventar, Lager zählen nicht. Baukatalog (B), Auswahl über die Zifferntasten und die Bauschritte des Leitfadens zeigen die Fehlmenge ebenfalls. Stromleitungen melden fehlenden Kupferdraht genauso.
+- **Esc in Menüs:** Esc schloss ein Menü und öffnete gleichzeitig die Pause. Danach reagierte die Maus erst nach einem Klick. Das Spiel nahm die Maus schon beim Drücken von Esc wieder auf, und der Browser gab sie für dieselbe Taste gleich wieder frei. Jetzt nimmt das Spiel die Maus erst beim Loslassen von Esc auf, ohne Klick. Hat dagegen der Browser selbst die Maus per Esc freigegeben (Pause aus dem Spiel heraus), verlangt er weiterhin einen Klick ins Spielfeld oder auf „Fortsetzen“.
+- Der Browsertest `power-grid` erwartete „Leitung verlegt“, obwohl die Netzwarnung diese Meldung im nächsten Takt zu Recht ersetzen kann. Er akzeptiert jetzt beide Meldungen.
+
+### Abnahmebefehle für den Release 0.3.1
+
+| Befehl | Ergebnis |
+|---|---|
+| `npm.cmd run typecheck`, `npm.cmd run lint` | Erfolgreich |
+| `npm.cmd test` | 201 Tests in 33 Dateien bestanden |
+| `npm.cmd run build` | 90 vorberechnete Cache-Einträge, Cache-Version `f7f123c472ddc1cfdd47` |
+| `npm.cmd run test:e2e` | 24/24 in Edge, 24/24 in Chrome (`IRON_FRONTIER_BROWSER=chrome`) |
+| `npm.cmd run test:playthrough` | 1/1 in Edge, frisches Spiel bis zum MVP-Lieferziel in 6,3 Minuten |
+| `npm.cmd run benchmark` | Lauf des Auftraggebers wieder auf `rdna-2`, nicht übernommen (siehe [PERFORMANCE](PERFORMANCE.md)) |
+
+Im sichtbaren Edge geprüft: Baukatalog mit B öffnen, mit Esc schließen. Die Maus ist danach ohne Klick wieder im Spiel, eine Pause erscheint nicht. Die Tasten kamen dabei von Playwright. Ob sie die browsereigene Esc-Behandlung genauso durchlaufen wie eine echte Tastatur, ist offen. Die Bestätigung im eigenen Edge steht aus. Das Update von 0.2.0 auf 0.3.0 wurde für 0.3.1 nicht wiederholt, weil sich weder Service Worker noch Spielstand geändert haben.
+
+Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `716a3d8d340233466f72025180aa0dedc1135aadeb1497ca38dc87b855c8d05e`.

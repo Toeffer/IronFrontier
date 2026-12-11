@@ -49,6 +49,17 @@ export function describe(b: Bag) {
       .join(' · ') || 'Leer'
   )
 }
+export function shortfall(have: Bag, need: Bag): Bag {
+  const short: Bag = {}
+  for (const k of items) if ((need[k] ?? 0) > (have[k] ?? 0)) short[k] = need[k]! - (have[k] ?? 0)
+  return short
+}
+export function listing(b: Bag) {
+  return items
+    .filter((k) => b[k])
+    .map((k) => b[k] + ' × ' + names[k])
+    .join(', ')
+}
 export type Tech =
   | 'surveying'
   | 'civil_works'

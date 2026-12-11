@@ -114,3 +114,15 @@ describe('phase guide done rules on a won world', () => {
     expect(entry(w, 'An der Station liefern').step.instruction).toMatch(/^Liefern erst nach Forschung /)
   })
 })
+
+describe('phase guide build hints', () => {
+  const entry = (w: SessionWorld, title: string) => phaseSteps(w).find((e) => e.step.title === title)!
+
+  it('names the missing inventory items only while the build is open', () => {
+    const w = wonFreshWorld()
+    w.inventory = {}
+    expect(entry(w, 'Forschungsstation bauen').step.instruction).toContain('Es fehlen im Inventar: 10 × Eisenplatte, 8 × Eisenstange, 10 × Kupferdraht.')
+    w.inventory = { iron_plate: 10, iron_rod: 8, copper_wire: 10 }
+    expect(entry(w, 'Forschungsstation bauen').step.instruction).not.toContain('Es fehlen im Inventar')
+  })
+})

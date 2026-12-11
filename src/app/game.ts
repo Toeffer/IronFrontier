@@ -42,6 +42,8 @@ import {
   describe,
   total,
   affords,
+  shortfall,
+  listing,
   handCraftable,
   limits,
   type Bag,
@@ -134,7 +136,8 @@ export async function game() {
     repairing = false
   let mouseDragging = false,
     acquiringPointer = false,
-    menuVersion = 0
+    menuVersion = 0,
+    escapeMenu = -1
   let pointerRelease: Promise<void> | null = null
   let statWindow: StatWindow = 600,
     statKind: Kind | undefined,
@@ -375,6 +378,10 @@ export async function game() {
     if (out) out.textContent = value
     setText(el('notice'), value)
   }
+  function costHint(cost: Bag) {
+    const short = shortfall(world.inventory, cost)
+    return total(short) ? errors.cost + ' im Inventar: ' + listing(short) : errors.cost
+  }
   function releasePointer() {
     if (pointerRelease || document.pointerLockElement !== canvas) return
     pointerRelease = new Promise<void>((resolve) => {
@@ -610,13 +617,16 @@ export async function game() {
             const tech = catalog[k].unlock
             // Techs that are not implemented yet stay hidden (D-19).
             if (tech && !world.canBuild(k) && !implemented.includes(tech)) return ''
+            const short = listing(shortfall(world.inventory, catalog[k].cost))
             return button(
               'select/' + k,
               '<strong>' +
                 (i < 10 ? ((i + 1) % 10) + '　' : '') +
                 catalog[k].label +
                 '</strong><small>' +
-                (world.canBuild(k) ? describe(catalog[k].cost) : lockText(k)) +
+                (world.canBuild(k)
+                  ? describe(catalog[k].cost) + (short ? ' · Fehlt ' + short : '')
+                  : lockText(k)) +
                 '</small>',
               !world.canBuild(k),
             )
@@ -652,8 +662,7 @@ export async function game() {
       return
     }
     if (fromEscape) showWorld()
-    if (acquiringPointer || (fromEscape && !navigator.userActivation?.isActive))
-      return
+    if (acquiringPointer) return
     const requestMenu = menuVersion
     acquiringPointer = true
     try {
@@ -690,7 +699,10 @@ export async function game() {
     }
     setDemolition(false)
     selected = k
-    feedback(catalog[k].label + ' · ' + describe(catalog[k].cost))
+    const short = listing(shortfall(world.inventory, catalog[k].cost))
+    feedback(
+      catalog[k].label + ' · ' + describe(catalog[k].cost) + (short ? ' · Fehlt im Inventar: ' + short : ''),
+    )
     return true
   }
   function markRecipe(verb: 'craft' | 'recipe', recipe: Recipe) {
@@ -977,7 +989,13 @@ export async function game() {
         wiringHint =
           'Leitung ab ' + catalog[first.kind].label + ' · ' + catalog[aimed.kind].label + ' · ' +
           Math.round(Math.hypot(dx, dz)) + ' m / ' + limits.line + ' m · ' +
-          (rule === 'ok' ? 'Linksklick verbindet' : rule === 'linked' ? 'Linksklick trennt' : errors[rule]) +
+          (rule === 'ok'
+            ? 'Linksklick verbindet'
+            : rule === 'linked'
+              ? 'Linksklick trennt'
+              : rule === 'cost'
+                ? costHint({ copper_wire: 1 })
+                : errors[rule]) +
           ' · Rechtsklick beendet'
       }
     }
@@ -992,7 +1010,13 @@ export async function game() {
             '　' +
             ['+Z', '+X', '−Z', '−X'][rotation] +
             '　' +
-            (valid === 'range' && overhead ? blockedHint : valid ? errors[valid] : 'Boden in 12 m anvisieren') +
+            (valid === 'range' && overhead
+              ? blockedHint
+              : valid === 'cost'
+                ? costHint(catalog[selected].cost)
+                : valid
+                  ? errors[valid]
+                  : 'Boden in 12 m anvisieren') +
             (connection ? ' · ' + connection : '') +
             (selected === 'curve' || selected === 'curve_mk2' ? ' · C Richtung' : '') +
             ' · R drehen' +
@@ -1441,7 +1465,7 @@ export async function game() {
       e.preventDefault()
       if (!inSession) start()
       else if (screen === 'world' || screen === 'settings') pause()
-      else void play(true)
+      else escapeMenu = menuVersion // resume on release: the browser's own Esc handling would drop a lock taken on keydown
       return
     }
     if (!playing) return
@@ -1475,6 +1499,10 @@ export async function game() {
   window.addEventListener('keyup', (e) => {
     player.keys.delete(e.code)
     if (e.code === 'KeyE') hold = 0
+    if (e.code === 'Escape' && escapeMenu === menuVersion) {
+      escapeMenu = -1
+      void play(true)
+    }
   })
   document.addEventListener('mousemove', (e) => {
     if (!playing || document.pointerLockElement !== canvas) return
@@ -1548,7 +1576,9 @@ export async function game() {
             r === 'ok'
               ? 'Leitung verlegt' +
                 (wireless ? ' · ' + catalog[world.buildings.get(end!)!.kind].label + ' wechselt von Funk ins Netz' : '')
-              : errors[r],
+              : r === 'cost'
+                ? costHint({ copper_wire: 1 })
+                : errors[r],
           )
         }
       }
@@ -1576,7 +1606,13 @@ export async function game() {
     } else if (selected) {
       const r = h.floor ? world.place(placement(h), h) : 'occupied'
       if (r === 'ok') sound.tone('build')
-      feedback(r === 'ok' ? 'Gebaut · ' + catalog[selected].label : errors[r])
+      feedback(
+        r === 'ok'
+          ? 'Gebaut · ' + catalog[selected].label
+          : r === 'cost'
+            ? costHint(catalog[selected].cost)
+            : errors[r],
+      )
     }
     factory.sync(world)
     refresh()

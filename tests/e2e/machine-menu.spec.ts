@@ -45,26 +45,29 @@ test('Konstruktor wechselt das laufende Rezept und Esc schließt den Inspektor',
   await expect(panel.locator('.feedback')).toContainText('5 × Eisenbarren')
   await expect(panel.locator('.feedback')).toContainText('2 × Eisenplatte')
 
-  // Exercise the branch taken when the previous browser activation has expired.
-  await page.evaluate(() => Object.defineProperty(navigator, 'userActivation', {
-    configurable: true,
-    value: { isActive: false },
-  }))
-  await page.keyboard.press('Escape')
+  // Esc resumes on key release, so the browser's own Esc handling cannot drop the re-lock.
+  await page.keyboard.down('Escape')
+  await expect(panel).toHaveAttribute('data-screen', 'machine')
+  await page.keyboard.up('Escape')
   await expect(panel).toBeHidden()
   await expect(page.locator('#hud')).toBeVisible()
-  await expect(page.locator('#resume-mouse')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+  await expect(page.locator('#resume-mouse')).toBeHidden()
   await page.keyboard.press('Escape')
   await expect(panel).toHaveAttribute('data-screen', 'pause')
   await page.dispatchEvent('body', 'keydown', { code: 'Escape', repeat: true })
   await expect(panel).toHaveAttribute('data-screen', 'pause')
-  await button('Fortsetzen').click()
-  await expect(page.locator('#resume-mouse')).toBeHidden()
-  await page.keyboard.press('e')
-  await expect(button('✓ Stangen ziehen')).toBeVisible()
+
+  // Refused re-lock: the world stays visible and the click prompt returns.
+  await page.locator('#world').evaluate((c) => {
+    ;(c as HTMLCanvasElement).requestPointerLock = () => Promise.reject(new Error('denied'))
+  })
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect(page.locator('#resume-mouse')).toBeVisible()
+  await page.locator('#world').evaluate((c) => {
+    delete (c as Partial<HTMLCanvasElement>).requestPointerLock
+  })
   await page.mouse.click(1000, 400)
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
 })

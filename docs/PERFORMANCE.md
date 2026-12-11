@@ -65,3 +65,5 @@ Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktivier
 
 ## Nächste Hardware-Abnahme
 In einer genehmigten sichtbaren Edge- oder Chrome-Sitzung den im Spiel angezeigten Renderer und die Browserdiagnose mit der GPU-Engine im Task-Manager abgleichen. Nur wenn die RTX 5060 tatsächlich rendert, den Lauf als Zielhardwaremessung beschriften. Es wurden keine Browser-, Windows- oder Unternehmensrichtlinien geändert.
+
+Am 11.12.2026 ließ der Auftraggeber `npm run benchmark` laufen. Der Adapter war wieder `rdna-2`: 300 Gebäude (High) mit 90 FPS im Mittel, 1.000 Gebäude (Medium) mit 126 FPS. Die Werte liegen unter den Messungen aus Paket F und wurden nicht übernommen. Edge wählt ohne Vorgabe die integrierte Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Vor der nächsten Messung in Windows unter Einstellungen → System → Anzeige → Grafik für Microsoft Edge „Hohe Leistung“ wählen und das Netzteil anschließen. Die Ergebnisdatei muss danach einen NVIDIA-Adapter nennen.
