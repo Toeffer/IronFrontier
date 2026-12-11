@@ -27,6 +27,7 @@ export type GuideStep = {
     | 'repair'
     | 'recipe'
     | 'produce'
+    | 'phase'
 }
 
 const iron = [

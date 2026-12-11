@@ -2,14 +2,15 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.3 Industrial Revolution](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.3_INDUSTRIAL_REVOLUTION.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## Aktueller Stand (10.12.2026)
+## Aktueller Stand (11.12.2026)
 
 | Punkt | Stand |
 |---|---|
-| Version | 0.2.0 = V0.2, Commit `cf860f3` auf `main`, nach GitHub gepusht |
-| Aktiver Release | V0.3 in Arbeit. Erledigt sind Paket A (Audit, Fixtures, Regression), B (Datenmodell), C (Rohstoffe, Forschung, Phase A), D (Stahl, Stromnetz, Phase B), E (Elektromechanik, Band Mk2, Statistik, Phase C) und F (Vertical Slice, UI und Audio, Performance). Offen ist Paket G. Nach der MVP-Lieferung sind die Phasen A „Mechanisierung“, B „Industrialisierung“ und C „Elektromechanik“ spielbar, danach folgt das freie Spiel. Alle 12 Forschungsknoten sind erforschbar. |
+| Version | 0.3.0 = V0.3 mit Paket G. Vorgänger: 0.2.0 = V0.2, Commit `cf860f3` |
+| Aktiver Release | V0.3 ist umgesetzt, alle Pakete A bis G sind erledigt. Abgenommen ist V0.3 erst nach den externen Prüfungen: menschlicher Spieltest, Messung auf der RTX 5060 und Auslieferung über HTTPS. Nach der MVP-Lieferung führt ein Leitfaden durch die Phasen A „Mechanisierung“, B „Industrialisierung“ und C „Elektromechanik“. Nach Phase C öffnet sich „Fabrik vollendet“, danach folgt das freie Spiel. Alle 12 Forschungsknoten sind erforschbar. |
 | Save-Schema | 6 mit `contentVersion` 5 und `terrainVersion` 2. Schema 1–5 werden über reine Migrationen 1→2→3→4→5→6 gelesen und beim nächsten Speichern als Schema 6 geschrieben (D-12). |
-| Letzte vollständige Prüfung | Am 10.12.2026 auf 0.2.0 bestanden: Typecheck, Lint, Vitest 32/32, Build (Cache `ffee141b102c8b4f7699`), Edge-E2E 21/21, Spieldurchlauf in 6,3 min. Das Release-ZIP ist byteweise gleich mit `dist/`. |
+| Letzte vollständige Prüfung | Am 11.12.2026 auf 0.3.0 bestanden: Typecheck, Lint, Vitest 198/198 in 32 Dateien, Build (Cache `6e1f2403a9747ee7f438`, 90 Dateien), E2E 24/24 in Edge und 24/24 in Chrome, Spieldurchlauf in 6,3 min. Das Update von 0.2.0 auf 0.3.0 behält den Spielstand und startet danach offline. Das Release-ZIP ist byteweise gleich mit `dist/`. |
+| Paket G | Am 11.12.2026 geprüft: die Befehle der letzten vollständigen Prüfung, dazu das Update von 0.2.0 auf 0.3.0. Für das Update wurde ein importierter Spielstand in Schema 2 mit dem 0.2.0-Release gespeichert, dann auf demselben Origin das neue Release ausgeliefert. Gebäude, Inventar und Lieferstand blieben erhalten, der Stand wurde auf Schema 6 gehoben, und der Offline-Neustart gelang. Dieser Test lief auf dem Build vor den letzten kleinen Korrekturen (Cache `11fdc2c8b7f677fae520`); diese betreffen weder Service Worker noch Spielstand. Im laufenden Spiel geprüft (Edge, 1280 × 720 und 1920 × 1080): Leitfaden in den Phasen A, B und C, Schichtbuch an der Station, „Fabrik vollendet“ nach der letzten Motorlieferung, Weiterspielen und der Umschalter im Pausenmenü. Neu sind:<br>• Leitfaden für die Phasen A bis C. Er leitet jeden Schritt aus dem Spielstand ab: Forschung, gefertigte Waren, Gebäude, Leitungen, Stabilitätstest und Lieferung. Es gibt keine neuen Speicherfelder, und alte Spielstände steigen an ihrem Stand ein (D-33).<br>• Schichtbuch der Station mit den Schritten der aktiven Phase.<br>• Abschlussbildschirm „Fabrik vollendet“ mit Spielzeit, Gebäuden, Forschung, Phasen und Motoren, danach freies Spiel.<br>• Fixture `v6-050-phase-c-delivery.json` (Phase C vor der letzten Lieferung) und Browsertest `complete.spec.ts` für den Abschluss.<br>• Balancebericht mit rechnerischen Untergrenzen je Phase. Die Startwerte bleiben unverändert (D-34).<br>• Version 0.3.0, Release-ZIP und Backlog für 0.3.x und V0.4. |
 | Paket F | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 185/185 in 31 Dateien, Build (Cache `d345bbd1b5f2ea9a6d3a`), Edge-E2E 23/23, Leistungsmessung in vier Läufen (siehe [PERFORMANCE](PERFORMANCE.md)) und Screenshot-Set mit 16 Ansichten (siehe [VISUAL_REVIEW](VISUAL_REVIEW.md)). Im laufenden Spiel geprüft: Waren an den Anschlüssen von 2×2-Maschinen in drei der vier Drehungen, Signalsäulen auf Koksofen und Montageanlage, Warenformen, Statistik bei laufender Fabrik, Layout bei 1280 × 720 und 1920 × 1080, Zielhinweis mit Zustand. Neu sind:<br>• Waren laufen an der echten Anschlusszelle ein und aus, auch bei 2×2-Maschinen. Wartende Ware erscheint an jedem Ausgang, auch am offenen Lagerausgang.<br>• Statusleuchten mit vier Signalklassen. Koksofen, Forschungsstation, Stahlwerk und Montageanlage tragen Signalsäulen auf zwei Dachecken (D-31). Der Zielhinweis nennt den Zustand als Text.<br>• Eigene Formen für die V0.3-Waren.<br>• `tests/unit/port-markers.test.ts` prüft die Anschlussmarkierungen aller Gebäude in allen vier Drehungen gegen die Simulation.<br>• Oberfläche überarbeitet: zentrierte Menüs, 14 px Kleinschrift, umbrechende Bauleiste bei 720p, Maschinenmenü mit Rezept, Leistungsbedarf und Ist/Soll.<br>• Töne für abgeschlossene Forschung und Phase sowie für Überlast und Blackout im Netz, jeweils mit sichtbarer Meldung.<br>• Statistik live; die Fabrik läuft bei offener Statistik weiter (D-30).<br>• Referenzfabrik der Leistungsmessung mit V0.3-Inhalten und `npm run review` für das Screenshot-Set (D-32). |
 | Paket E | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 160/160 in 28 Dateien, Build (Cache `8bde9714fd959f750a0d`), Edge-E2E 23/23. Im laufenden Spiel geprüft: Produktionsstatistik mit Planer bei 1280 × 720 und 1920 × 1080, Band Mk2 und Kurvenband Mk2 mit durchlaufenden Waren, Phase C an der Station. Neu sind:<br>• Industrielle Elektrik, Logistik II und Industrielle Meisterschaft sind erforschbar, damit alle 12 Knoten (D-23).<br>• Motorenkette mit Kabel, Spulen, Rotor, Stator und Motor in Konstruktor und Montageanlage.<br>• Band Mk2 und Kurvenband Mk2 mit 120/min über eine zweite Transferphase (D-27).<br>• Produktionsstatistik (Taste P) mit 60-s- und 5-min-Fenster, Filter nach Maschine und Ware, Soll und Ist je Rezept, Zustand je Maschine und dem Zustand „Ausgang ohne Anschluss“, dazu ein Planer (D-28).<br>• Phase C mit 30 Motoren, 60 Rahmen und 100 Kabeln und einem Stabilitätstest über zwei 5-min-Fenster mit je mindestens 5 Motoren (D-29).<br>• Schema 6, `contentVersion` 5, Fixture `v5-040-phase-b.json` (Schema 5, Ende von Phase B).<br>• Tests `belt-mk2`, `statistics`, `planner`, `motor-test`, `phase-c` und `motor-line`. `motor-line.test.ts` spielt Phase C ab dem Fixture nur mit Spielbefehlen durch, von den Rohstoffen bis zum Abschluss, und misst den Ist-Durchsatz der Motorenlinie. E2E `statistics`. |
 | Paket D | Am 10.12.2026 geprüft: Typecheck, Lint, Vitest 124/124 in 22 Dateien, Build (Cache `7ebbbac80524d09ef7b5`), Edge-E2E 22/22. Im laufenden Spiel geprüft: Modelle von Stahlwerk, Montageanlage, Kohlegenerator und Strommast, Leitungen, 2×2-Bauvorschau mit einrastendem Anschluss, Generatormenü mit Netzdiagnose, Phase B an Station und HUD. Neu sind:<br>• Kohlegenerator, Strommast und Leitungen als eigenes Netz neben der Funkversorgung; eine Kohle brennt 100 Ticks (D-24).<br>• Erforschbar sind zusätzlich Stromnetz, Stahlerzeugung, Fortgeschrittene Fertigung, Rückgewinnung und Montage, also 9 von 12 Knoten (D-23).<br>• Phase B mit 20 Rahmen und 30 Stahlträgern (D-25).<br>• Die Werkbank fertigt nur Schmelzer- und Konstruktorrezepte (D-26, angenommen).<br>• Schema 5, `contentVersion` 4, Fixture `v4-030-phase-a.json` (Schema 4, Ende von Phase A).<br>• Tests `power-grid` (Leitungsregeln, Brennstoffende, Notstart, Überlast, Netztrennung, Schwarzstart, Funkvorrang, Speichern mitten im Brennintervall) und `phase-b` (spielt Phase B ab dem Fixture nur mit Spielbefehlen durch, mit dem Stahlwerk am Kohlenetz); E2E `power-grid`. |
@@ -60,7 +61,7 @@ Status: **vorhanden** · **teilweise** · **fehlt** · **nicht prüfbar**.
 |---|---|---|
 | Merger | vorhanden als Zusammenführer mit denselben Kosten | wiederverwenden, D-05 |
 | Lagerausgang mit Filter | vorhanden seit Paket C, D-22; die wartende Ware am offenen Ausgang ist seit Paket F sichtbar | Das Lagermodell zeigt keinen Ausgangspfeil, weil das gemeinsame Modell nicht vom Ausgangszustand abhängt |
-| Tutorial, Sandbox nach Abschluss | vorhanden | um die Phasen A–C erweitern |
+| Tutorial, Sandbox nach Abschluss | vorhanden. Seit Paket G gibt es den Leitfaden über die Phasen A bis C und den Abschlussbildschirm (D-33). | – |
 | Statistik | vorhanden seit Paket E, D-28; seit Paket F live, die Fabrik läuft bei offener Statistik weiter (D-30) | – |
 | Kohle, Kalkstein, Scanner | vorhanden seit Paket C | – |
 | Fundamente | fehlt | nach P1 verschoben, D-09 |
@@ -77,7 +78,8 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 
 ## Bekannte Grenzen und offene Abnahmen
 
-- **Menschlicher Spieltest:** Für 0.2.0 offen. Er ist die Grundlage für die Balance von V0.3 (siehe [BALANCE_REPORT](BALANCE_REPORT.md)).
+- **Menschlicher Spieltest:** Für 0.2.0 und 0.3.0 offen. Erste Rückmeldung des Auftraggebers am 11.12.2026: Die Einführung funktioniert. Er ist die Grundlage für die Balance (siehe [BALANCE_REPORT](BALANCE_REPORT.md)). Die Startwerte von V0.3 sind ungeprüft (D-34).
+- **Abschluss über den Stabilitätstest:** Phase C kann auch erst schließen, wenn nach vollständiger Lieferung der Stabilitätstest besteht. Den Abschlussbildschirm auf diesem Weg prüft kein Browsertest. Geprüft ist der Weg über die letzte Lieferung.
 - **Auslieferung über HTTPS:** Steht auf einem freigegebenen Origin noch aus. Lokal wurde der Build unter `/fabrik/` geprüft.
 - **RTX 5060:** Die Messung im sichtbaren Browser steht aus (siehe [PERFORMANCE](PERFORMANCE.md)).
 - **Grafikstart reparieren:** Die Abnahme im ursprünglich betroffenen Chrome-Profil steht seit 0.1.3 aus.
@@ -93,13 +95,31 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 | D | Stahl, Stromnetz, Kohlegenerator, Montageanlage, Phase B (D-23) | **erledigt** am 10.12.2026 |
 | E | Motorenkette, Band Mk2, Statistik, Phase C | **erledigt** am 10.12.2026 |
 | F | Vertical Slice, UI und Audio, Performance | **erledigt** am 10.12.2026 |
-| G | Einführung, Abschluss, Balance, Regression, Release | offen, als Nächstes |
+| G | Einführung, Abschluss, Balance, Regression, Release | **erledigt** am 11.12.2026 |
+
+### V0.3-Abnahmetests T01–T11
+
+Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen tragen eigene T-Nummern aus der MVP-Spezifikation.
+
+| Fall | Belegt durch | Lücke |
+|---|---|---|
+| T01 alter Spielstand | `integration/save-fixtures.test.ts` (Schema 1, 2, 4, 5, 6 und Goldstand), `unit/schema.test.ts`, E2E `follow-up`, `save`, `offline` | Das Update von 0.2.0 auf 0.3.0 ist von Hand geprüft, nicht automatisiert |
+| T02 Mehrfacheingang, Nebenausgang | `integration/multi-cell.test.ts` (Schlackestau, Output blockiert), `integration/production.test.ts` | kein eigener Fall „zwei Eingangsarten plus voller Nebenausgang“, die Stahlwerksfälle decken es ab |
+| T03 Merger, Drehungen, Abriss | `integration/follow-up.test.ts`, `integration/production.test.ts`, `integration/multi-cell.test.ts`, `unit/footprint.test.ts`, `integration/storage-outlet.test.ts` | Splitter und Filter nicht in allen vier Drehungen |
+| T04 Band Mk1 und Mk2 | `integration/belt-mk2.test.ts` | – |
+| T05 Forschung | `unit/tech.test.ts`, `integration/research.test.ts` | – |
+| T06 Kohlegenerator, Netze | `integration/power-grid.test.ts`, E2E `power-grid` | – |
+| T07 Motorenlinie | `integration/motor-line.test.ts`, `integration/phase-c.test.ts`, `unit/motor-test.test.ts` | – |
+| T08 Start bis Ziel | Spieldurchlauf `playthrough/contract.spec.ts` bis zum MVP-Ziel, `integration/phase-a/b/c.test.ts`, `unit/guide.test.ts`, `unit/phase-guide.test.ts`, E2E `guide`, `complete` | Kein durchgehender Lauf von einem neuen Spiel bis „Fabrik vollendet“. Die Kette ist aus Fixtures zusammengesetzt |
+| T09 Statistik | `integration/statistics.test.ts`, `unit/planner.test.ts`, E2E `statistics` | – |
+| T10 Prüfbefehle, Offline | alle Prüfbefehle, E2E `offline` und `repair` | siehe T01 |
+| T11 Grafik und Leistung | `npm run benchmark`, `npm run review` (siehe [PERFORMANCE](PERFORMANCE.md), [VISUAL_REVIEW](VISUAL_REVIEW.md)) | Die Messung auf der RTX 5060 ist offen |
 
 ### Nächste drei Aufgaben
 
-1. **Vor Paket G:** Ein menschlicher Spieltest von 0.2.0 und später von V0.3, mit Zeiten im Balancebericht. Er liefert die Zahlen, die Paket G für die Balance braucht.
-2. **Paket G:** Einführung über alle drei Phasen, Abschluss, Balance nach Spieltest, Regression, Offline- und Release-Prüfung.
-3. **Hardware-Abnahmen:** Benchmark auf der RTX 5060 in einem sichtbaren Browser und Auslieferung über HTTPS (siehe [PERFORMANCE](PERFORMANCE.md)).
+1. **Menschlicher Spieltest von 0.3.0:** neues Spiel bis „Fabrik vollendet“ und Einstieg mit einem 0.2.0-Spielstand. Die Zeiten kommen in den Balancebericht.
+2. **Hardware-Abnahmen:** Benchmark auf der RTX 5060 in einem sichtbaren Browser und Auslieferung über HTTPS (siehe [PERFORMANCE](PERFORMANCE.md)).
+3. **0.3.x nach dem Spieltest:** Balance, Leitfaden und offene Grafikpunkte (siehe [BACKLOG](BACKLOG.md)). V0.4 beginnt erst nach der Abnahme von V0.3 und einer neuen Freigabe.
 
 ## Architektur (Ist)
 

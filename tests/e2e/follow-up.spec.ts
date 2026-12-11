@@ -70,7 +70,7 @@ test('Abgeschlossene Schicht migriert und erfüllt Folgeaufträge nach Offline-N
 
   await expect(page.locator('.slots [data-kind="merger"]')).toBeHidden()
   await station()
-  await expect(panel).toContainText('✓ An der Station')
+  await expect(panel).toContainText('Schichtbuch · Phase A · Mechanisierung')
   await button('Folgeauftrag annehmen').click()
   await page.locator('#qty-iron_plate').fill('12')
   await deliver('iron_plate')

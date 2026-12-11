@@ -29,6 +29,7 @@ import { statistics, type StatWindow } from '../simulation/statistics'
 import { plan } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
+import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import { implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
@@ -276,9 +277,33 @@ export async function game() {
       Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
     )
   }
+  function summary() {
+    const seconds = Math.floor(world.tick / 10)
+    const rows: [string, string][] = [
+      ['Spielzeit', Math.floor(seconds / 3600) + ' h ' + String(Math.floor(seconds / 60) % 60).padStart(2, '0') + ' min'],
+      ['Gebäude', String(world.buildings.size)],
+      ['Forschung', world.researched.length + ' / ' + implemented.length],
+      ['Phasen', world.completedPhases.length + ' / ' + phases.length],
+      ['Elektromotoren produziert', String(world.produced.electric_motor ?? 0)],
+    ]
+    return (
+      '<dl>' +
+      rows.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') +
+      '</dl>'
+    )
+  }
+  function finishGame() {
+    menu(
+      'complete',
+      'Fabrik vollendet',
+      '<p>Alle drei Phasen von V0.3 sind abgeschlossen. Die Fabrik läuft im freien Spiel weiter.</p>' +
+        summary() +
+        button('play', 'Weiterspielen'),
+    )
+  }
   function phasePanel() {
     const phase = world.phase
-    if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>'
+    if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>' + summary()
     const locked = Boolean(phase.research && !world.researched.includes(phase.research))
     const delivered = items.every((k) => (world.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
     return (
@@ -315,16 +340,23 @@ export async function game() {
           .map((done) => '<li>✓ ' + done.title + '</li>').join('') +
         '</ul>'
       : ''
+    const journal = world.won
+      ? world.phase
+        ? '<h2>Schichtbuch · ' + world.phase.title + '</h2><ol>' +
+          phaseSteps(world).map(({ step, done }) => '<li>' + (done ? '✓ ' : '') + step.title + '</li>').join('') +
+          '</ol>'
+        : ''
+      : '<h2>Schichtbuch</h2><ol>' +
+        tutorial.map((t, i) => '<li>' + (list[i] ? '✓ ' : '') + t + '</li>').join('') +
+        '</ol>'
     menu(
       'station',
       'Versorgungsstation',
       (world.won
         ? phasePanel() + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
-        '<h2>Schichtbuch</h2><ol>' +
-        tutorial.map((t, i) => '<li>' + (list[i] ? '✓ ' : '') + t + '</li>').join('') +
-        '</ol>' + history +
-        button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden') +
+        journal + history +
+        (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
         button('play', 'Zurück ins Spiel'),
     )
   }
@@ -409,7 +441,7 @@ export async function game() {
         button('save', 'Speichern') +
         button('export', 'JSON exportieren') +
         button('repair-graphics', 'Grafikstart reparieren') +
-        (world.guideComplete
+        (world.guideComplete && !world.phase
           ? ''
           : button(
               'guide',
@@ -998,7 +1030,7 @@ export async function game() {
     )
     setText(el('guide-target'), guideView.show(guidance, player.pose, overhead))
     setText(el('guide-handoff'), now < tutorialHandoffUntil ? tutorialHandoff : '')
-    el('mission').hidden = Boolean(guidance) || celebrating
+    el('mission').hidden = (Boolean(guidance) && guidance?.stage !== 'phase') || celebrating
     el('view-angle').hidden = !overhead && now >= zoomUntil
     setText(el('mission'), missionText())
     el('diag').hidden = !settings.diagnostics
@@ -1079,6 +1111,7 @@ export async function game() {
     )
     sound.done()
     void save(false)
+    if (!world.phase) finishGame()
   }
   function announceResearch() {
     feedback(techs[world.researched[world.researched.length - 1]].label + ' erforscht')
@@ -1295,12 +1328,13 @@ export async function game() {
         completed = world.completedPhases.length,
         n = world.deliverPhase(k, Number((el('qty-' + k) as HTMLInputElement).value))
       station()
-      if (world.completedPhases.length > completed)
+      if (world.completedPhases.length > completed) {
         feedback(
           title + ' abgeschlossen' +
             (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
         )
-      else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+        if (!world.phase) finishGame()
+      } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       if (n) void save(false)
     }
     if (verb === 'outlet') {

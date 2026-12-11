@@ -328,3 +328,17 @@ Leuchten haben alle Maschinen mit Strombedarf sowie Generator und Kohlegenerator
 
 - **Referenzfabrik:** Die Leistungsmessung enthält seit Paket F V0.3-Inhalte, nämlich 2 Stahlwerke, 4 Montageanlagen, einen Koksofen, eine Forschungsstation und 2 Kohlegeneratoren an einem Strommast. Etwa 40–50 % der Bandzellen sind Mk2. Gebäudezahl (300 und 1.000), Bandzahl (220 und 800), Kamera und Messablauf bleiben gleich. Mit den V0.2-Messungen sind die Werte deshalb nur eingeschränkt vergleichbar.
 - **Screenshot-Set:** `npm run review` erzeugt die Ansichten aus Spielständen, die Tests bauen: eine Reihe aller Gebäude in vier Drehungen, eine Überlastszene und die Motorenfabrik aus `motor-line.test.ts`. Die Bilder liegen als JPEG in `art/review/`. `manifest.json` nennt je Bild Renderer, Profil und Commit. Sie gehören nicht zum Release-Build.
+
+## D-33 Leitfaden über die Phasen A bis C und Abschluss · angenommen
+
+- **Leitfaden:** Nach der Schlusslieferung zeigt der Hinweiskasten der Einführung den nächsten Schritt der aktiven Phase, zum Beispiel „Kohleaufbereitung erforschen“, „Kohle fördern“ oder „Stahl kochen“, mit Zielmarkierung, wo es eine gibt. Die Schritte ergeben sich aus dem Spielstand: Forschung, gefertigte Waren, Gebäude, Leitungen, Stabilitätstest und Lieferung. Neue Speicherfelder braucht er nicht, und alte Spielstände steigen an ihrem Stand ein.
+- **Ausblenden:** „Einführung ausblenden“ im Pausenmenü blendet auch den Leitfaden aus.
+- **Schichtbuch:** Die Versorgungsstation zeigt die Schritte der aktiven Phase mit Häkchen.
+- **Abschluss:** Mit dem Abschluss von Phase C öffnet sich „Fabrik vollendet“ mit Spielzeit, Gebäuden, Forschung, Phasen und gefertigten Motoren. Danach läuft das freie Spiel weiter.
+- Ein zweites Stahlwerk schreibt der Leitfaden nicht vor. Ob Spieler es von selbst bauen, soll der Spieltest zeigen (siehe BALANCE_REPORT).
+
+## D-34 V0.3 erscheint als 0.3.0 mit den Startwerten · angenommen
+
+- Paket G ändert keine Mengen, Raten oder Kosten. Ohne menschlichen Spieltest gäbe es dafür keine Grundlage. Die rechnerischen Untergrenzen je Phase stehen im BALANCE_REPORT.
+- Offen bleiben der menschliche Spieltest (Hypothese 3–5 h Erstspielzeit), die Messung auf der RTX 5060 und die Auslieferung über HTTPS.
+- Die Anpassungen aus dem Spieltest kommen als 0.3.x.

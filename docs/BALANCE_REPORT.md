@@ -1,6 +1,6 @@
 # Balancebericht
 
-Stand 0.2.0, 10.12.2026. Die Zahlen stammen aus `src/data/catalog.ts` und `src/data/follow-up.ts`. Spielzeiten gibt es bisher nur aus automatisierten Läufen.
+Stand V0.3, Paket G, 11.12.2026. Die Zahlen stammen aus `src/data/`. Spielzeiten gibt es bisher nur aus automatisierten Läufen, ein menschlicher Spieltest steht aus.
 
 ## Gemessene Spielzeiten
 
@@ -35,6 +35,30 @@ Stand 0.2.0, 10.12.2026. Die Zahlen stammen aus `src/data/catalog.ts` und `src/d
 - Gemessen sind 2 aufeinanderfolgende 5-min-Fenster mit je 50/3 Motoren ±1. Die Statistik zeigt für „Motor montieren“ 3,33/min ±0,2.
 - Für 5 Motoren/min nennt der Planer 1,5 Stahlwerke, also ein zweites. Der Stabilitätstest von Phase C verlangt nur 1 Motor/min.
 - Die Schlacke wird zu Zuschlag verarbeitet und eingelagert, damit das Stahlwerk nicht stehen bleibt.
+
+## V0.3: rechnerische Untergrenzen je Phase (Paket G)
+
+Die Werte sind aus `src/data/catalog.ts`, `src/data/tech.ts` und `src/data/phases.ts` gerechnet. Sie geben die reine Maschinenzeit an. Bauen, Laufwege und Planung kommen beim Menschen hinzu, deshalb ist das keine Spielzeit. An den Startwerten hat Paket G nichts geändert (D-34).
+
+**Forschung**
+- Es läuft immer nur eine Forschung, und nur bei Strom an einer Forschungsstation.
+- Phase A braucht 70 s (Vermessung, Bauwesen, Kohleaufbereitung).
+- Phase B braucht 160 s (Stahlerzeugung, Fortgeschrittene Fertigung, Logistik I, Montage).
+- Phase C braucht 235 s (Stromnetz, Industrielle Elektrik, Logistik II, Rückgewinnung, Industrielle Meisterschaft).
+- Zusammen sind das knapp 8 Minuten.
+
+| Phase | Was die Menge bestimmt | Untergrenze |
+|---|---|---|
+| A · Mechanisierung | 30 Beton und 15 Koks. Ein Kalkstein-Miner liefert 30/min, das reicht für 15 Beton/min. Ein Koksofen braucht 30 Kohle/min für 15 Koks/min. | etwa 2 min Produktion, dazu 70 s Forschung |
+| B · Industrialisierung | Stahl: 70 Träger (30 geliefert, 40 in 20 Rahmen), dazu Forschung und eine Montageanlage, zusammen etwa 190 Stahl. Ein Stahlwerk liefert 20 Stahl/min. | etwa 10 min mit einem Stahlwerk, dazu 160 s Forschung |
+| C · Elektromechanik | Stahl: 100 Rahmen (60 geliefert, 40 für Forschung) brauchen 400 Stahl. 40 Motoren (30 geliefert, 10 für Forschung) brauchen je 3 Stahlplatten, zusammen 240 Stahl. Mit Forschung und weiteren Montageanlagen sind es etwa 690 Stahl. | etwa 35 min mit einem, etwa 17 min mit zwei Stahlwerken. Der Stabilitätstest dauert mindestens 10 min nach Industrieller Meisterschaft und läuft parallel zur Produktion |
+
+**Folgen für den Spieltest**
+- Phasen B und C sind stahlgebunden, zusammen etwa 880 Stahl.
+- Jeder Stahlbarren braucht ein Eisenerz und eine halbe Einheit Koks, also eine Kohle.
+- Mit einem Stahlwerk brauchen B und C zusammen mindestens 45 Minuten Maschinenzeit. Hat der Spieler in dieser Zeit nichts mehr zu bauen, wartet er nur. Das widerspräche der Vorgabe „kein Zwang, bei laufender Fabrik nur zu warten“.
+- Der Spieltest muss deshalb zeigen, ob Spieler das zweite Stahlwerk von selbst bauen. Der Leitfaden nennt es nicht, der Planer zeigt es bei 5 Motoren/min.
+- Erst danach werden die Mengen von Phase C angepasst.
 
 ## Im Spieltest zu erfassen
 

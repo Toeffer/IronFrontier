@@ -9,6 +9,7 @@ import {
   type Result,
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
+import { phaseStep } from './phase-guide'
 import { ore } from '../core/terrain'
 import {
   add,
@@ -95,7 +96,10 @@ export class SessionWorld extends Factory {
     return Boolean(this.stored.iron_plate)
   }
   guidance() {
-    return guideStep(this, this.guide, this.flags.gathered, this.flags.crafted)
+    return (
+      guideStep(this, this.guide, this.flags.gathered, this.flags.crafted) ??
+      (this.won && this.guide.enabled ? phaseStep(this) : null)
+    )
   }
   canBuild(kind: Kind) {
     if (kind === 'research_lab') return this.won

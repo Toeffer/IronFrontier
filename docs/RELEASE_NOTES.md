@@ -7,6 +7,7 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.1.0 = V0.1 | M0 `8b595c6` · M1 `fe30ecc` · M2 `3bdda5a` · M3 `36cbca4` · M4 `09602bd` · M5 `5b6102e` · M6 `4edd0de` · M7 `ae39085` | MVP: Welt, Bauen, zwei Produktionslinien, Lieferziel, Spielstände, Grafik, Offline-Release |
 | 0.1.1–0.1.4 | kein eigener Commit, enthalten in `cf860f3` | Einführung, Förderstege, Draufsicht, Grafikstart-Reparatur, Gebäudemenüs, Rezeptwechsel |
 | 0.2.0 = V0.2 | `cf860f3` | Drei Folgeaufträge, Zusammenführer, Durchgangslager, Save-Schema 2 |
+| 0.3.0 = V0.3 | Vorbereitung `808bea6` · B `210119d` · C `6e0c4bc` · D `f232828` · E `9e96e39` · F `2c877b2` · G Release-Commit „V0.3 Paket G“ | Drei Industriephasen mit Leitfaden, Forschung, Kohle, Kalkstein, Stahl, Stromnetz, Motorenkette, Band Mk2, Statistik, Save-Schema 6 |
 
 ## 0.1.0 – MVP (M0–M7)
 
@@ -117,3 +118,37 @@ Der vollständige Spielverlauf ab einem neuen Spiel bestand auch auf 0.2.0 in 6,
 Die abschließende Browserabnahme bestand alle 21 Edge-Tests und fünf gezielte Chrome-Tests. Der Browserfall zu den Folgeaufträgen prüft einen abgeschlossenen V1-Testspielstand, eine offline fortgesetzte Teillieferung, beide Freischaltungen und den Abschluss im Schichtbuch. Er lief mit Edge/WebGL 2 und Chrome/WebGPU. Ein separater Chrome-Test wechselte auf derselben lokalen Adresse vom gesicherten 0.1.4-Release zu 0.2.0. Nach dem Schließen des alten Tabs aktivierte der Service Worker das Update. Der anschließende Offline-Start erhielt Gebäude, Inventar und Lieferstand.
 
 Die lokale Vorschau auf Port 43971 liefert Version 0.2.0. Die 91 Dateien im [Release-ZIP](../iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `ffee141b102c8b4f7699`. SHA-256 `2310a7f81f61c1712b5f31b0fd69b49b3743e1ef382436c32c0ee3ce8e292e79`. Die Balance der Folgeaufträge ist für einen menschlichen Spieltest offen. Die RTX-Messung ist für einen späteren Ausbau zurückgestellt.
+
+## 0.3.0 – Industrial Revolution (V0.3)
+
+Nach der ursprünglichen Schlusslieferung folgen drei Phasen. Ein Leitfaden zeigt in jeder Phase den nächsten Schritt.
+- **Phase A „Mechanisierung“:** Kohle und Kalkstein, Scanner, Forschungsstation, Beton und Koks.
+- **Phase B „Industrialisierung“:** Stahlwerk mit Schlacke als Nebenprodukt, Stahlträger, Schrauben und Montageanlage für Rahmen.
+- **Phase C „Elektromechanik“:** Kabelnetz mit Kohlegenerator und Strommasten, Motorenkette aus Kabel, Spulen, Rotor, Stator und Motor, Band Mk2 und der Stabilitätstest.
+- Nach Phase C öffnet sich „Fabrik vollendet“, danach geht es im freien Spiel weiter.
+- Alle 12 Forschungsknoten sind erforschbar. Die Produktionsstatistik (Taste P) zeigt 60-s- und 5-min-Fenster, Soll und Ist, Blockierungsgründe und einen Planer.
+- Die Paketberichte stehen in [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md), die Entscheidungen D-17 bis D-34 in [DECISIONS](DECISIONS.md).
+
+**Spielstände**
+- Schema 1, 2, 4 und 5 werden über die Migrationskette auf Schema 6 gehoben. Die Fixtures liegen in `tests/fixtures/saves/`.
+- Der Goldtest über 10.000 Ticks bestätigt, dass gespielte Stände von V0.2 unverändert weiterlaufen.
+- Für das Update von 0.2.0 wurde ein Spielstand in Schema 2 mit dem 0.2.0-Release gespeichert, dann auf demselben Origin 0.3.0 ausgeliefert. Nach dem Schließen des alten Tabs aktivierte der Service Worker die neue Version. Gebäude, Inventar und Lieferstand blieben erhalten, und der Offline-Neustart gelang.
+
+### Abnahmebefehle für den Release 0.3.0
+
+| Befehl | Ergebnis |
+|---|---|
+| `npm.cmd run typecheck`, `npm.cmd run lint` | Erfolgreich |
+| `npm.cmd test` | 198 Tests in 32 Dateien bestanden |
+| `npm.cmd run build` | 90 vorberechnete Cache-Einträge, Cache-Version `6e1f2403a9747ee7f438` |
+| `npm.cmd run test:e2e` | 24/24 in Edge, 24/24 in Chrome (`IRON_FRONTIER_BROWSER=chrome`) |
+| `npm.cmd run test:playthrough` | 1/1 in Edge, frisches Spiel bis zum MVP-Lieferziel in 6,3 Minuten |
+| `npm.cmd run benchmark` | Paket F, vier Läufe auf `rdna-2`, alle über 60 FPS (siehe [PERFORMANCE](PERFORMANCE.md)) |
+| `npm.cmd run review` | Paket F, 16 Ansichten in `art/review/` (siehe [VISUAL_REVIEW](VISUAL_REVIEW.md)) |
+
+Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `bab9715e7ed413a8e4c0f4e24d2af4b866686a3cb222bc5f39726cf128a9ee00`.
+
+**Offen**
+- Der menschliche Spieltest: Die Erstspielzeit von 3–5 h ist eine Hypothese. Die Startwerte sind nur rechnerisch geprüft (D-34, [BALANCE_REPORT](BALANCE_REPORT.md)).
+- Die Messung auf der RTX 5060.
+- Die Auslieferung über HTTPS.

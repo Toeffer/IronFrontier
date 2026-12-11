@@ -193,3 +193,11 @@ it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
   const fresh = { kind: 'storage' as const, x, z, rotation: 0, left: false }
   expect(base.check(fresh, { x, z, range: 0, px: 0, pz: 0 })).toBe('ore')
 })
+
+it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit der Lieferung alle Phasen ab', () => {
+  const { world } = decode(load('v6-050-phase-c-delivery.json'))
+  expect(world.deliverPhase('electric_motor', 30)).toBe(30)
+  expect(world.completedPhases).toEqual(['mechanization', 'industrialization', 'electromechanics'])
+  expect(world.phase).toBeUndefined()
+  expect(world.guidance()).toBeNull()
+})
