@@ -581,3 +581,12 @@ Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Vorauss
 - Die Produktionsstatistik wertet abgeschlossene Chargen aus. Sie zeigt Fluidproduktion und -verbrauch je Sorte in L/min sowie Soll- und Ist-Ausstoß aller Fluidprodukte eines Rezepts. Die Förderrate der Pumpen steht im Pumpenmenü, der Netztransport im jeweiligen Inspektor.
 - Der Planer rechnet den Bedarf in Stück/min und L/min. Schweröl stammt standardmäßig aus Rohöl und kann alternativ aus Restfluid geplant werden. Nebenprodukte erscheinen separat, wie in D-28. Tankgrößen und Rohrnetzkapazitäten bleiben Teil der Anlagenplanung.
 - Schema 7 gilt für die laufenden Chemieanlagen einschließlich aktiver Aufträge und mehrerer Fluide. Die Statistikhistorie entsteht erneut aus dem Betrieb. Paket D bringt das Lieferziel, weitere Modelle für die Infrastruktur und die Release-Abnahme.
+
+## D-42 Chemieauftrag und Speziallager · umgesetzt in V0.4 Paket D
+
+- Nach den drei Industriephasen zeigt das Schichtbuch der Versorgungsstation den Chemieauftrag. Die Abgabe wird mit Industriechemie freigeschaltet. Die Auftragsmengen sind 100 Kunststoff, 50 Kautschuk und 100 L Brennstoff. Teillieferungen bleiben gespeichert. Nach der Schlusslieferung öffnet sich die Zusammenfassung und das freie Spiel geht weiter.
+- Das Polymer-Lieferdepot braucht Polymere sowie 12 Stahlplatten, 6 Stahlträger und 4 Rahmen. Es fasst 300 Stück Kunststoff und Kautschuk. Der rückwärtige Eingang bekommt Ware über die vorhandene Feststofflogistik.
+- Das Brennstofflager braucht Raffination sowie 20 Stahlplatten, 8 Stahlträger und 4 Rahmen. Es fasst 1.000 L Brennstoff. Es nimmt Brennstoff am rückwärtigen Anschluss auf und kann ihn im Ablassmodus am vorderen Anschluss abgeben. Die Anschlüsse gehören zu getrennten Netzen. Beide Lager sind 1 × 1 Zellen groß und passiv.
+- Die Station bucht den Auftrag aus den Speziallagern ab. Der Nachweis von zehn stabilen Minuten wird im Abnahmetest geführt. Die Materialien werden auf Milliliter bzw. Stück genau gebucht.
+- Schema 7 bekommt mit Inhaltsversion 7 das additive Feld `chemistry`. Beim Import älterer Spielstände ist der Chemieauftrag leer. Die Validierung prüft Freischaltungen, Lagermedien und Fortschrittsgrenzen.
+- Das Rohrmodell erhält Flansche, Stützen und erkennbare Abzweige. Tank und Brennstofflager zeigen den Füllstand am Modell. Der Ventilhebel liegt bei offenem Ventil in Flussrichtung, bei geschlossenem Ventil quer dazu. Die Anzeige ist auch in der Draufsicht lesbar.

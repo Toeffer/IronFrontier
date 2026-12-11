@@ -30,6 +30,7 @@ import { statistics, type StatWindow } from '../simulation/statistics'
 import { plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
+import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import { implemented, techs, unlocks } from '../data/tech'
@@ -71,7 +72,7 @@ function spillOf(bag: FluidBag) {
     ml: keys.reduce((n, f) => n + bag[f]!, 0),
   }
 }
-const fluidKinds = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'water_pump', 'oil_pump']
+const fluidKinds = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 function setText(el: HTMLElement, value: string) {
   if (el.textContent !== value) el.textContent = value
 }
@@ -93,7 +94,7 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const initialGraphics = bench === '300' ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  const initialGraphics = bench === '300' || bench === 'chemistry' ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
@@ -107,12 +108,12 @@ export async function game() {
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
-  })
+  }, bench === 'chemistry')
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
-  if (bench === '300' || bench === '1000') {
+  if (bench === '300' || bench === '1000' || bench === 'chemistry') {
     const overhead = query.get('view') === 'overview'
-    measure(bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(bench === 'chemistry' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
@@ -256,10 +257,10 @@ export async function game() {
     }
     input.click()
   }
-  function deliveryRows(target: Bag, delivered: Bag, action: string, locked = false) {
+  function deliveryRows(target: Bag, delivered: Bag, action: string, locked = false, store: 'storage' | 'polymer_depot' = 'storage') {
     return items.filter((k) => target[k]).map((k) => {
       const count = delivered[k] ?? 0
-      const n = locked ? 0 : Math.min(world.available(k), target[k]! - count)
+      const n = locked ? 0 : Math.min(world.available(k, store), target[k]! - count)
       return (
         '<div class="order"><strong>' +
         names[k] + '　' + count + ' / ' + target[k] +
@@ -316,10 +317,33 @@ export async function game() {
     menu(
       'complete',
       'Fabrik vollendet',
-      '<p>Alle drei Phasen von V0.3 sind abgeschlossen. Die Fabrik läuft im freien Spiel weiter.</p>' +
+      '<p>Alle drei Phasen von V0.3 sind abgeschlossen. An der Station wartet der Chemieauftrag.</p>' +
         summary() +
         button('play', 'Weiterspielen'),
     )
+  }
+  function chemistryProgress() {
+    const { polymers, fuelMl } = world.chemistry
+    return 'Kunststoff ' + (polymers.plastic ?? 0) + '/' + polymerGoal.plastic +
+      ' · Kautschuk ' + (polymers.rubber ?? 0) + '/' + polymerGoal.rubber +
+      ' · Brennstoff ' + litres(fuelMl) + ' / ' + litres(fuelGoal)
+  }
+  function chemistryPanel() {
+    if (world.chemistryComplete)
+      return '<h2>Chemieauftrag abgeschlossen</h2><p>' + chemistryProgress() + '</p>'
+    const ready = world.canDeliverChemistry
+    const fuel = ready ? Math.min(world.availableFuel(), fuelGoal - world.chemistry.fuelMl) : 0
+    const next = (['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry'] as const)
+      .find((tech) => !world.researched.includes(tech))
+    return '<h2>Chemieauftrag</h2>' +
+      (ready
+        ? '<p>Fördere Kunststoff und Kautschuk ins Polymer-Lieferdepot und Brennstoff ins Brennstofflager. Gib die Lieferung hier ab.</p>'
+        : '<p>Lieferung nach Forschung Industriechemie. Nächste Forschung · ' + techs[next ?? 'industrial_chemistry'].label + '.</p>') +
+      deliveryRows(polymerGoal, world.chemistry.polymers, 'deliver-polymer', !ready, 'polymer_depot') +
+      '<div class="order"><strong>Brennstoff　' + litres(world.chemistry.fuelMl) + ' / ' + litres(fuelGoal) +
+      '</strong><label>Liter <input type="number" id="qty-fuel" min="0.001" step="0.001" max="' +
+      fuel / 1000 + '" value="' + fuel / 1000 + '"' + (fuel ? '' : ' disabled') + '></label>' +
+      button('deliver-fuel', 'Liefern', !fuel) + '</div>'
   }
   function phasePanel() {
     const phase = world.phase
@@ -373,7 +397,7 @@ export async function game() {
       'station',
       'Versorgungsstation',
       (world.won
-        ? phasePanel() + followUpPanel()
+        ? (world.phase ? phasePanel() : chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         journal + history +
         (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
@@ -805,8 +829,9 @@ export async function game() {
     )
   }
   function fluidMenu(b: Building) {
-    const holder = b.kind === 'valve' || b.kind === 'tank' || b.kind === 'water_pump' || b.kind === 'oil_pump'
-    const capacity = b.kind === 'tank' ? fluidLimits.tank : b.kind === 'valve' ? fluidLimits.valve : fluidLimits.pumpBuffer
+    const tank = b.kind === 'tank' || b.kind === 'fuel_storage'
+    const holder = tank || b.kind === 'valve' || b.kind === 'water_pump' || b.kind === 'oil_pump'
+    const capacity = tank ? fluidLimits.tank : b.kind === 'valve' ? fluidLimits.valve : fluidLimits.pumpBuffer
     const content = b.fluid && Object.keys(b.fluid).length ? spillOf(b.fluid) : null
     const status = world.fluidStatus(b)
     const networks = status.length
@@ -823,6 +848,7 @@ export async function game() {
           '</p>'
         : '') +
         networks +
+        (b.kind === 'fuel_storage' ? '<p>Nur Brennstoff · Eingang hinten, Ablass vorn. Die Abgabe erfolgt an der Versorgungsstation.</p>' : '') +
         (b.kind === 'water_pump' || b.kind === 'oil_pump'
           ? '<p>' + world.status(b) + ' · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
           : '') +
@@ -836,12 +862,12 @@ export async function game() {
               .join('') +
             '</div>'
           : '') +
-        (b.kind === 'tank'
+        (tank
           ? '<div class="outlet">' +
             button('drain/on', (b.drain ? '✓ ' : '') + 'Ablassmodus an') +
             button('drain/off', (b.drain ? '' : '✓ ') + 'Ablassmodus aus') +
             '</div>' +
-            '<p class="machine-note">Im Ablassmodus gibt der Tank sein Fluid an Verbraucher und andere Tanks im Netz ab. So leerst du ihn vor dem Abriss.</p>'
+            '<p class="machine-note">Im Ablassmodus gibt der Behälter sein Fluid an angeschlossene Verbraucher und kompatible Tanks ab.</p>'
           : '') +
         button('play', 'Zurück ins Spiel'),
     )
@@ -889,6 +915,13 @@ export async function game() {
     }
     if (fluidKinds.includes(b.kind)) {
       fluidMenu(b)
+      return
+    }
+    if (b.kind === 'polymer_depot') {
+      menu('machine', catalog[b.kind].label,
+        '<p>Füllstand · ' + total(b.input) + ' / ' + limits.storage + ' Stück</p><p>' + describe(b.input) +
+        '</p><p>Das Depot nimmt Kunststoff und Kautschuk über seinen Bandeingang an. Die Abgabe erfolgt an der Versorgungsstation.</p>' +
+        button('withdraw', 'Waren entnehmen', !total(b.input)) + button('play', 'Zurück ins Spiel'))
       return
     }
     if (b.queue) {
@@ -1072,7 +1105,9 @@ export async function game() {
             .filter((k) => phase.goal[k])
             .map((k) => names[k] + ' ' + (world.phaseDelivered[k] ?? 0) + '/' + phase.goal[k]),
         ]
-      : []
+      : world.won
+        ? [world.chemistryComplete ? 'Chemieauftrag abgeschlossen' : 'Chemieauftrag · ' + chemistryProgress()]
+        : []
     if (active && order) {
       const progress = products.filter((k) => order.goal[k])
         .map((k) => names[k] + ' ' + (active.delivered[k] ?? 0) + '/' + order.goal[k])
@@ -1080,8 +1115,7 @@ export async function game() {
     }
     if (phase)
       return [...parts, order ? 'Folgeauftrag an der Station verfügbar' : 'Folgeaufträge abgeschlossen'].join(' · ')
-    if (order) return 'Freies Bauen · Folgeauftrag an der Station verfügbar'
-    if (world.won) return 'Folgeaufträge abgeschlossen · Freies Bauen'
+    if (world.won) return [...parts, order ? 'Folgeauftrag an der Station verfügbar' : 'Freies Bauen'].join(' · ')
     const next = world.checklist().indexOf(false)
     if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + tutorial[next]
     return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
@@ -1522,6 +1556,21 @@ export async function game() {
         )
         if (!world.phase) finishGame()
       } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+      if (n) void save(false)
+    }
+    if (verb === 'deliver-fuel' || (verb === 'deliver-polymer' && Object.hasOwn(polymerGoal, id))) {
+      const fuel = verb === 'deliver-fuel'
+      const field = el('qty-' + (fuel ? 'fuel' : id)) as HTMLInputElement
+      if (!field) return
+      const amount = field.valueAsNumber
+      const n = fuel ? world.deliverFuel(Math.round(amount * 1000)) : world.deliverPolymer(id as Polymer, amount)
+      if (n && world.chemistryComplete)
+        menu('complete', 'Chemieauftrag abgeschlossen', '<p>' + chemistryProgress() + '</p>' +
+          summary() + button('play', 'Weiterspielen'))
+      else {
+        station()
+        feedback(n ? (fuel ? litres(n) + ' Brennstoff' : n + ' × ' + names[id as Polymer]) + ' geliefert' : 'Keine lieferbare Menge')
+      }
       if (n) void save(false)
     }
     if (verb === 'valve' || verb === 'filter' || verb === 'drain') {

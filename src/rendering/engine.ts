@@ -53,6 +53,7 @@ export async function openScene<T>(
   mode: Renderer,
   scale: number,
   build: (scene: Scene, canvas: HTMLCanvasElement) => T,
+  measureGpu = false,
 ) {
   let reason = ''
   for (const backend of mode === 'auto' ? ['webgpu', 'webgl2'] : [mode]) {
@@ -69,6 +70,7 @@ export async function openScene<T>(
         const gpu = new WebGPUEngine(canvas, {
           antialias: true,
           powerPreference: 'high-performance',
+          ...(measureGpu ? { deviceDescriptor: { requiredFeatures: ['timestamp-query'] } } : {}),
         })
         engine = gpu
         await duringStartup(

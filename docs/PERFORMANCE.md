@@ -1,6 +1,19 @@
 # Leistungsprüfung
 
-Die Messung der V0.4-Referenzanlage mit laufenden Fluidnetzen gehört zu Paket D. Der Paket-C-Integrationstest belegt Durchsatz und Stoffbilanz in Simulationsticks. Die folgenden FPS-Werte stammen aus der V0.3-Referenzfabrik.
+## V0.4 Chemiefabrik (11.12.2026)
+
+Edge 158.0.4370.61, Windows, Ryzen 9 8940HX, NVIDIA GeForce RTX 5060 Laptop GPU, Treiber 596.36. Der Browser meldete für WebGPU `blackwell` und für WebGL 2 den vollständigen NVIDIA-Gerätenamen über ANGLE/D3D11. Gemessen wurde headless nach 10 s Aufwärmzeit und über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickte von (293, 56, 70) auf (321, 0, 139). Die Testwelt umfasst 235 Gebäude, 138 Bandzellen und 11 Fluidnetze. In beiden Läufen flossen Fluide in allen 601 beobachteten Simulationsticks.
+
+| Messwert | WebGPU | WebGL 2 |
+|---|---:|---:|
+| Mittlere FPS | 207,6 | 232,5 |
+| Framezeit p95 | 6,5 ms | 5,0 ms |
+| Simulationsschritt auf der CPU p95 | 0,4 ms | 0,5 ms |
+| CPU-Zeit für Darstellung und Renderaufruf p95 | 5,9 ms | 4,5 ms |
+| GPU-Zeit p95 | keine Zeitstempel im Browserlauf | 3,70 ms aus 6.971 Messwerten |
+| Verworfene Ticks | 0 | 0 |
+
+Der Benchmark verwendet eine eigene Kopie der Schema-7-Fixture. Die Werte gelten für dieses Szenario. In PowerShell `$env:IRON_FRONTIER_BENCHMARK_CHEMISTRY='1'` setzen und `npm.cmd run benchmark` ausführen. Für WebGL 2 zusätzlich `$env:IRON_FRONTIER_BENCHMARK_RENDERER='webgl2'` setzen. [WebGPU-Rohdaten](benchmark-chemistry-webgpu.json) · [WebGL-2-Rohdaten](benchmark-chemistry-webgl2.json)
 
 ## RTX 5060 (11.12.2026)
 

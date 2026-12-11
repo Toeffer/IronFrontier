@@ -73,6 +73,7 @@ function offered(e: Endpoint): Fluid | null {
   const bag = bagOf(b)
   if (b.kind === 'tank') return b.drain && e.port === 0 ? held(bag) : null
   if (e.io !== 'out') return null
+  if (b.kind === 'fuel_storage') return b.drain && bag.fuel ? 'fuel' : null
   if (b.kind === 'valve') return b.open ? held(bag) : null
   if (b.kind === 'water_pump' || b.kind === 'oil_pump') return held(bag)
   if (!b.recipe) return null
@@ -85,6 +86,8 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
   const b = e.b
   if (e.io !== 'in' || !holdsFluid(b.kind)) return 0
   const bag = bagOf(b)
+  if (b.kind === 'fuel_storage')
+    return !b.drain && m === 'fuel' ? Math.min(fluidLimits.tank - (bag.fuel ?? 0), rate) : 0
   if (b.kind === 'valve') {
     if (!b.open || (b.filter ?? m) !== m || Object.keys(bag).some((k) => k !== m)) return 0
     return Math.min(fluidLimits.valve - (bag[m] ?? 0), rate)

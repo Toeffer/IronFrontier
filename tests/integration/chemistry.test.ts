@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { spawn } from '../../src/core/terrain'
 import { add, catalog, recipes, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
@@ -61,7 +61,7 @@ it('verarbeitet Öl und Wasser nach V0.3 über alle sechs Chemie-Rezepte mit erh
   put('pipe_curve', 80, 29)
   put('pipe_curve', 81, 29, 1, true)
   select('refinery', 80, 30, 'make_fuel')
-  put('tank', 80, 33)
+  put('fuel_storage', 80, 33)
 
   research('polymers')
   select('polymer_plant', 77, 28, 'make_plastic')
@@ -77,6 +77,8 @@ it('verarbeitet Öl und Wasser nach V0.3 über alle sechs Chemie-Rezepte mit erh
   research('industrial_chemistry')
   expect((plastic.input.plastic ?? 0) - (w.produced.plastic ?? 0)).toBe(-30)
   expect(w.produced.plastic).toBeGreaterThanOrEqual(beforeResearch)
+  expect(w.demolish(plastic.id, 0)).toBe('ok')
+  put('polymer_depot', 77, 31)
 
   put('generator', 77, 42)
   put('generator', 87, 47)
@@ -88,7 +90,7 @@ it('verarbeitet Öl und Wasser nach V0.3 über alle sechs Chemie-Rezepte mit erh
   put('pipe_curve', 86, 43, 1)
   put('pipe', 86, 42)
   select('chemical_plant', 84, 39, 'make_rubber', 2)
-  put('storage', 86, 38, 2)
+  put('polymer_depot', 86, 38, 2)
   put('miner', 83, 38, 1)
   put('belt', 84, 38, 1)
   put('curve', 85, 38, 1)
@@ -153,4 +155,23 @@ it('verarbeitet Öl und Wasser nach V0.3 über alle sechs Chemie-Rezepte mit erh
     { fluid: 'heavy_oil', actual: 30, target: 40 },
   ])
   expect(Object.values(recipes).filter((r) => r.unlock === 'industrial_chemistry')).toHaveLength(2)
+  step(w, 2000)
+  expect(w.available('plastic', 'polymer_depot')).toBeGreaterThanOrEqual(100)
+  expect(w.available('rubber', 'polymer_depot')).toBeGreaterThanOrEqual(50)
+  expect(w.deliverPolymer('plastic', 40)).toBe(40)
+  expect(w.deliverFuel(15_500)).toBe(15_500)
+  const atStation = { ...spawn, x: 121.5, yaw: -Math.PI / 2, pitch: 0.12 }
+  const deliverySave = encode(w, atStation)
+  if (process.env.IRON_FRONTIER_CHEMISTRY_FIXTURE)
+    writeFileSync(process.env.IRON_FRONTIER_CHEMISTRY_FIXTURE, deliverySave + '\n')
+  w = decode(deliverySave).world
+  expect(w.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
+  expect(w.chemistryComplete).toBe(false)
+  expect(w.deliverPolymer('plastic', 1000)).toBe(60)
+  expect(w.deliverPolymer('rubber', 1000)).toBe(50)
+  expect(w.deliverFuel(1_000_000)).toBe(84_500)
+  expect(w.chemistryComplete).toBe(true)
+  expect(w.deliverFuel(1)).toBe(0)
+  expect(w.deliverPolymer('plastic', 1)).toBe(0)
+  expect(decode(encode(w, atStation)).world.chemistryComplete).toBe(true)
 })

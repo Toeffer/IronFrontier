@@ -29,6 +29,8 @@ import {
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
+import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
+import { addFluid } from '../data/fluids'
 import { phases, type PhaseId } from '../data/phases'
 
 export type FollowUpProgress = {
@@ -90,6 +92,7 @@ export class SessionWorld extends Factory {
   research: { tech: Tech; remaining: number } | null = null
   completedPhases: PhaseId[] = []
   phaseDelivered: Bag = {}
+  chemistry = { polymers: {} as Bag, fuelMl: 0 }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
   get guideComplete() {
@@ -338,8 +341,36 @@ export class SessionWorld extends Factory {
       this.won,
     ]
   }
-  available(k: Item) {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === 'storage' ? (b.input[k] ?? 0) : 0), 0)
+  available(k: Item, kind: 'storage' | 'polymer_depot' = 'storage') {
+    return this.sorted().reduce((sum, b) => sum + (b.kind === kind ? (b.input[k] ?? 0) : 0), 0)
+  }
+  get canDeliverChemistry() {
+    return this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
+  }
+  get chemistryComplete() {
+    return this.chemistry.polymers.plastic === polymerGoal.plastic &&
+      this.chemistry.polymers.rubber === polymerGoal.rubber && this.chemistry.fuelMl === fuelGoal
+  }
+  deliverPolymer(k: Polymer, quantity: number) {
+    if (!this.canDeliverChemistry) return 0
+    return this.deliverFromStorage(k, quantity, polymerGoal, this.chemistry.polymers, 'polymer_depot')
+  }
+  availableFuel() {
+    return this.sorted().reduce((sum, b) => sum + (b.kind === 'fuel_storage' ? (b.fluid?.fuel ?? 0) : 0), 0)
+  }
+  deliverFuel(ml: number) {
+    if (!this.canDeliverChemistry || !Number.isSafeInteger(ml) || ml < 1) return 0
+    const target = Math.min(ml, fuelGoal - this.chemistry.fuelMl, this.availableFuel())
+    let remaining = target
+    for (const b of this.sorted()) {
+      if (!remaining) break
+      if (b.kind !== 'fuel_storage' || !b.fluid?.fuel) continue
+      const taken = Math.min(remaining, b.fluid.fuel)
+      addFluid(b.fluid, { fuel: taken }, -1)
+      remaining -= taken
+    }
+    this.chemistry.fuelMl += target
+    return target
   }
   deliver(k: Product, quantity: number) {
     if (this.won) return 0
@@ -367,15 +398,15 @@ export class SessionWorld extends Factory {
     if (count) this.completeFollowUp()
     return count
   }
-  private deliverFromStorage(k: Item, quantity: number, targetGoal: Bag, delivered: Bag) {
+  private deliverFromStorage(k: Item, quantity: number, targetGoal: Bag, delivered: Bag, kind: 'storage' | 'polymer_depot' = 'storage') {
     if (!Object.hasOwn(targetGoal, k) || !Number.isSafeInteger(quantity) || quantity < 1) return 0
     const rest = (targetGoal[k] ?? 0) - (delivered[k] ?? 0)
     if (rest <= 0) return 0
-    const target = Math.min(quantity, rest, this.available(k))
+    const target = Math.min(quantity, rest, this.available(k, kind))
     let remaining = target
     for (const b of this.sorted()) {
       if (!remaining) break
-      if (b.kind !== 'storage') continue
+      if (b.kind !== kind) continue
       const n = Math.min(remaining, b.input[k] ?? 0)
       if (n) {
         add(b.input, { [k]: n }, -1)

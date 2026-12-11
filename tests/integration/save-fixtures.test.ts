@@ -97,7 +97,9 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     expect(state.lines).toEqual([])
     // Spills are new in schema 7 and empty here; the V0.2 golden predates them.
     expect(state.spills).toEqual([])
+    expect(state.chemistry).toEqual({ polymers: {}, fuelMl: 0 })
     delete state.spills
+    delete state.chemistry
     delete state.lines
     delete state.researched
     delete state.research
@@ -114,6 +116,41 @@ it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () =>
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
+})
+
+it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', () => {
+  const raw = load('v7-060-chemistry-delivery.json')
+  const { world, pose } = decode(raw)
+  expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
+  expect(world.availableFuel()).toBeGreaterThan(84_500)
+  expect(JSON.parse(encode(world, pose))).toEqual(JSON.parse(raw))
+
+  const beforeDelivery = JSON.parse(raw)
+  beforeDelivery.contentVersion = 6
+  delete beforeDelivery.chemistry
+  beforeDelivery.buildings = beforeDelivery.buildings.map((b: { kind: string }) =>
+    b.kind === 'fuel_storage' ? { ...b, kind: 'tank' } :
+    b.kind === 'polymer_depot' ? { ...b, kind: 'storage', outlet: null } : b)
+  const migrated = decode(JSON.stringify(beforeDelivery)).world
+  expect(migrated.chemistry).toEqual({ polymers: {}, fuelMl: 0 })
+  expect(migrated.buildings.size).toBe(world.buildings.size)
+  expect(migrated.availableFuel()).toBe(0)
+  expect(migrated.available('plastic')).toBe(world.available('plastic', 'polymer_depot'))
+})
+
+it('weist ungültige Frachten, Tankinhalte und Lieferzähler ab', () => {
+  const raw = load('v7-060-chemistry-delivery.json')
+  for (const tweak of [
+    (o: ReturnType<typeof JSON.parse>) => { o.chemistry.fuelMl = 100_001 },
+    (o: ReturnType<typeof JSON.parse>) => { o.chemistry.polymers.salt = 1 },
+    (o: ReturnType<typeof JSON.parse>) => { o.chemistry.polymers.rubber = 51 },
+    (o: ReturnType<typeof JSON.parse>) => { o.buildings.find((b: { kind: string }) => b.kind === 'fuel_storage').fluid = { water: 100 } },
+    (o: ReturnType<typeof JSON.parse>) => { o.buildings.find((b: { kind: string }) => b.kind === 'polymer_depot').input = { salt: 100 } },
+  ]) {
+    const invalid = JSON.parse(raw)
+    tweak(invalid)
+    expect(() => decode(JSON.stringify(invalid))).toThrow()
+  }
 })
 
 it('V0.3-Spielstand Schema 4 wird auf Schema 5 gehoben und behält seinen Zustand', () => {

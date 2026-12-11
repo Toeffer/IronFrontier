@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material } from './landscape'
 import { items, catalog, type Item, type Kind } from '../data/catalog'
+import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
 import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
 const palette: Record<Item, string> = {
@@ -238,6 +239,10 @@ export class AnimatedFactory {
   private signals: { b: Building; sig: Signal }[] = []
   private signalOwner: Factory | null = null
   private signalKey = ''
+  private readonly tankLevel: Pool
+  private readonly valveOpen: Pool
+  private readonly valveClosed: Pool
+  private vessels: Building[] = []
   visible = 0
   constructor(s: Scene) {
     for (const k of items) {
@@ -259,6 +264,14 @@ export class AnimatedFactory {
     const arm = CreateBox('Antrieb', { width: 0.96, height: 0.18, depth: 0.23 }, s)
     arm.material = material(s, 'Antriebslack', '#e5b34d')
     this.arm = new Pool(arm)
+    const indicator = (label: string, width: number, height: number, depth: number, colour: string) => {
+      const mesh = CreateBox(label, { width, height, depth }, s)
+      mesh.material = material(s, label, colour, true)
+      return new Pool(mesh)
+    }
+    this.tankLevel = indicator('Tankfüllstand', 0.18, 2.2, 0.09, '#61d8e1')
+    this.valveOpen = indicator('Ventil offen', 0.2, 0.13, 1.05, '#4bd9bd')
+    this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
   }
   private updatePaths(w: Factory, interval: number) {
     this.paths = []
@@ -357,6 +370,7 @@ export class AnimatedFactory {
         const sig = signal(w, b)
         return sig ? [{ b, sig }] : []
       })
+      this.vessels = w.sorted().filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
     }
     for (const { b, sig } of this.signals) {
       const size = catalog[b.kind].size,
@@ -374,6 +388,21 @@ export class AnimatedFactory {
         this.arm.put(cx, armHeight[b.kind] ?? 3.37, cz, (w.tick + fraction) * 0.24)
     }
     for (const p of Object.values(this.lamps)) p.flush()
+    for (const b of this.vessels) {
+      const x = b.x * 4 + 2, z = b.z * 4 + 2
+      const angle = b.rotation * Math.PI / 2
+      if (b.kind === 'valve') {
+        const indicator = b.open ? this.valveOpen : this.valveClosed
+        indicator.put(x, 1.8, z, angle + (b.open ? 0 : Math.PI / 2))
+      } else {
+        const fill = Object.values(b.fluid ?? {}).reduce((sum, ml) => sum + ml, 0) / fluidLimits.tank
+        const offset = spin(1.46, 0.91, b.rotation)
+        if (fill) this.tankLevel.put(x + offset.x, 0.87 + fill * 1.1, z + offset.z, angle, fill)
+      }
+    }
+    this.valveOpen.flush()
+    this.valveClosed.flush()
+    this.tankLevel.flush()
     this.arm.flush()
     for (const p of this.goods.values()) p.flush()
   }

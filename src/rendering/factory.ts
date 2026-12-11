@@ -21,7 +21,7 @@ import {
 import { Connections } from './connections'
 import { portMarkers } from './ports'
 // One-cell fluid infrastructure retains its functional models (D-40).
-const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'water_pump', 'oil_pump']
+const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
 function fluidMarkers(kind: Kind, left: boolean) {
@@ -152,21 +152,41 @@ export class FactoryView {
               for (const x of [-1.38, 1.38]) box(1.18, 0.19, 0.13, x, 0.64, z, ochre)
           }
         } else if (fluidModels.includes(kind)) {
-          // A steel run and a flange per fluid port, a joint at the centre (rotation-0 coordinates).
-          for (const { x, z, side } of fluidMarkers(kind, left)) {
+          for (const { x, z, side, io } of fluidMarkers(kind, left)) {
             const [dx, dz] = directions[side]
-            layPipe(cyl(0.6, 2, x - dx * 0.95, 0.9, z - dz * 0.95, steel), side)
-            layPipe(cyl(0.95, 0.14, x, 0.9, z, this.flange), side)
+            layPipe(cyl(0.66, 2, x - dx * 0.95, 0.9, z - dz * 0.95, rail), side)
+            layPipe(cyl(0.79, 0.17, x - dx * 0.39, 0.9, z - dz * 0.39, steel), side)
+            layPipe(cyl(0.98, 0.19, x - dx * 0.045, 0.9, z - dz * 0.045, this.flange), side)
+            if (kind.startsWith('pipe')) {
+              box(0.82, 0.38, 0.54, x - dx * 0.73, 0.37, z - dz * 0.73, steel, Math.PI / 2 * (side % 2))
+              box(0.91, 0.12, 0.68, x - dx * 0.73, 0.08, z - dz * 0.73, ochre, Math.PI / 2 * (side % 2))
+            }
+            if (io !== 'both')
+              box(0.46, 0.055, 0.13, x - dx * 0.47, 1.27, z - dz * 0.47,
+                io === 'in' ? light : ochre, Math.PI / 2 * (side % 2))
           }
-          if (kind === 'pipe' || kind === 'pipe_curve' || kind === 'pipe_tee') cyl(0.75, 0.75, 0, 0.9, 0, steel)
+          if (kind.startsWith('pipe')) {
+            cyl(0.84, 0.64, 0, 0.9, 0, steel)
+            cyl(0.62, 0.09, 0, 1.25, 0, light)
+          }
           if (kind === 'valve') {
-            cyl(0.18, 0.7, 0, 1.25, 0, steel)
-            cyl(1, 0.12, 0, 1.6, 0, material(scene, 'Handrad', '#c8463c'))
+            box(2.2, 0.15, 2.4, 0, 0.12, 0, steel)
+            cyl(1.6, 0.8, 0, 0.79, 0, teal)
+            cyl(0.29, 0.63, 0, 1.36, 0, steel)
+            cyl(1.25, 0.14, 0, 1.68, 0, steel)
           }
-          if (kind === 'tank') {
-            cyl(3.3, 3.2, 0, 1.6, 0, light)
-            cyl(3.36, 0.3, 0, 1.9, 0, ochre)
-            cyl(3.4, 0.2, 0, 3.3, 0, steel)
+          if (kind === 'tank' || kind === 'fuel_storage') {
+            const fuel = kind === 'fuel_storage'
+            box(3.6, 0.2, 3.5, 0, 0.11, 0, steel)
+            for (const x of [-1.12, 1.12])
+              for (const z of [-1, 1]) box(0.41, 0.39, 0.51, x, 0.32, z, steel)
+            cyl(2.92, 0.32, 0, 0.6, 0, steel, 3.26)
+            cyl(3.26, 2.48, 0, 1.96, 0, fuel ? teal : light)
+            cyl(3.29, 0.31, 0, 3.34, 0, steel, 2.68)
+            for (const y of [0.83, 2.9]) cyl(3.34, 0.14, 0, y, 0, fuel ? ochre : rail)
+            cyl(0.74, 0.34, 0.5, 3.55, -0.5, steel)
+            for (const x of [1.32, 1.59]) box(0.09, 2.28, 0.17, x, 1.95, 0.91, steel)
+            for (const y of [0.82, 3.07]) box(0.36, 0.07, 0.19, 1.46, y, 0.91, steel)
           }
           if (kind === 'water_pump') {
             box(2, 1.3, 1.6, 0, 0.89, 0, teal)
@@ -225,6 +245,15 @@ export class FactoryView {
             box(2.95, 2.27, 2.94, 0, 1.52, 0, teal)
             for (const z of [-1.12, -0.38, 0.38, 1.12]) box(3.04, 2.39, 0.14, 0, 1.52, z, ochre)
             box(3.15, 0.22, 3.18, 0, 2.76, 0, steel)
+          }
+          if (kind === 'polymer_depot') {
+            box(2.99, 2.15, 3.02, 0, 1.48, 0, teal)
+            box(3.29, 0.22, 3.26, 0, 2.61, 0, steel)
+            for (const x of [-1.31, 1.31])
+              for (const z of [-1.53, 1.53]) box(0.16, 2.25, 0.15, x, 1.47, z, ochre)
+            box(1.63, 1.17, 0.14, 0, 1.01, -1.55, rubber)
+            box(1.8, 0.21, 0.18, 0, 1.72, -1.58, ochre)
+            for (const x of [-0.73, 0, 0.73]) box(0.43, 0.54, 0.17, x, 2.01, 1.53, light)
           }
           if (kind === 'buffer') {
             box(1.44, 0.27, 3.18, 0, 0.49, 0, rubber)

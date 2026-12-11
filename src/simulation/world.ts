@@ -101,6 +101,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
         ? [0]
         : []
       : b.kind === 'generator' ||
+      b.kind === 'polymer_depot' ||
       b.kind === 'coal_generator' ||
       b.kind === 'power_pole' ||
       b.kind === 'research_lab' ||
@@ -231,7 +232,7 @@ export class World {
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
-      ...(p.kind === 'tank' ? { drain: false } : {}),
+      ...(p.kind === 'tank' || p.kind === 'fuel_storage' ? { drain: false } : {}),
     })
     return 'ok'
   }
@@ -300,7 +301,7 @@ export class World {
     return 'ok'
   }
   setDrain(b: Building, on: boolean): Result {
-    if (this.buildings.get(b.id) !== b || b.kind !== 'tank') return 'missing'
+    if (this.buildings.get(b.id) !== b || (b.kind !== 'tank' && b.kind !== 'fuel_storage')) return 'missing'
     b.drain = on
     return 'ok'
   }

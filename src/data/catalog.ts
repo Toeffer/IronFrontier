@@ -212,12 +212,14 @@ export const catalog = {
   refinery: building('Raffinerie', { steel_beam: 40, frame: 20, electric_motor: 6, cable: 20, concrete: 20 }, 20, 3, 'refining'),
   polymer_plant: building('Polymeranlage', { steel_beam: 30, frame: 15, electric_motor: 8, cable: 20 }, 15, 3, 'polymers'),
   chemical_plant: building('Chemiewerk', { steel_beam: 30, frame: 20, electric_motor: 6, cable: 30, concrete: 10 }, 15, 3, 'industrial_chemistry'),
+  polymer_depot: building('Polymer-Lieferdepot', { steel_plate: 12, steel_beam: 6, frame: 4 }, 0, 1, 'polymers'),
+  fuel_storage: building('Brennstofflager', { steel_plate: 20, steel_beam: 8, frame: 4 }, 0, 1, 'refining'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A.
-export const CONTENT_VERSION = 6
+export const CONTENT_VERSION = 7
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

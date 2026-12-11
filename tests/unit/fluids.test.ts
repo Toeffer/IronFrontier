@@ -379,6 +379,43 @@ describe('Pumpen', () => {
   })
 })
 
+it('ein Brennstofflager filtert den Eingang und entleert sich am getrennten Ausgang', () => {
+  const w = new Field()
+  const source = put(w, 'tank', 30, 30)
+  const storage = put(w, 'fuel_storage', 30, 31)
+  const target = put(w, 'tank', 30, 32)
+  source.fluid = { water: 5000 }
+  run(w, 10)
+  expect(storage.fluid).toEqual({})
+  expect(source.fluid).toEqual({ water: 5000 })
+  source.fluid = { fuel: 5000 }
+  run(w, 30)
+  expect(storage.fluid).toEqual({ fuel: 5000 })
+  expect(target.fluid).toEqual({})
+  expect(w.setDrain(storage, true)).toBe('ok')
+  run(w, 30)
+  expect(target.fluid).toEqual({ fuel: 5000 })
+  expect(storage.fluid).toEqual({})
+})
+
+it('eine aktive Raffineriecharge übersteht Stromausfall und liefert nach der Wiederkehr', () => {
+  const w = new Field()
+  const power = put(w, 'generator', 31, 25)
+  const refinery = put(w, 'refinery', 30, 28)
+  refinery.recipe = 'refine_crude'
+  refinery.fluid = { crude_oil: 30_000 }
+  run(w, 51)
+  expect(refinery.job?.remaining).toBe(250)
+  w.inventory = {}
+  expect(w.demolish(power.id, 0)).toBe('ok')
+  run(w, 500)
+  expect(refinery.job?.remaining).toBe(250)
+  expect(refinery.job?.fluid).toEqual({ crude_oil: 30_000 })
+  put(w, 'generator', 31, 25)
+  run(w, 250)
+  expect(refinery.fluid).toEqual({ light_oil: 20_000, heavy_oil: 10_000 })
+})
+
 describe('Erhaltung und Determinismus', () => {
   it('erhält die Gesamtmenge in einem geschlossenen System über 1000 Ticks', () => {
     const w = new Field()

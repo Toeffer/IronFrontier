@@ -18,7 +18,7 @@ const [outDir] = await packager({
   executableName: 'IronFrontier',
   platform: 'win32',
   arch: 'x64',
-  out: 'out',
+  out: process.env.IRON_FRONTIER_PACKAGE_OUT ?? 'out',
   overwrite: true,
   prune: true,
   asar: false,

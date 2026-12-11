@@ -81,3 +81,12 @@ Offen für Paket G oder später:
 - Eine Überlast ist am Modell nur über die kleine Leuchte zu sehen (08).
 - Ruhende Signalsäulen wirken fast weiß.
 - Der Messhinweis verdeckt in 09 die Fabrik.
+
+## V0.4 – Chemiefabrik
+
+Die Aufnahmen stammen aus den Browserprüfungen in Edge mit dem laufenden Schema-7-Testspielstand. Die Ego- und Draufsicht wurden in WebGPU bei 1920 × 1080 aufgenommen. Die Station und der Abschluss liefen in WebGL 2 bei 1280 × 720.
+
+- [Raffinerien und Polymeranlage mit Rohrflanschen](screenshots/v04-chemiefabrik.jpg)
+- [Draufsicht auf die Produktionslinie](screenshots/v04-chemiefabrik-draufsicht.jpg)
+- [Chemieauftrag an der Versorgungsstation](screenshots/v04-chemieauftrag.jpg)
+- [Abschluss nach der letzten Lieferung](screenshots/v04-chemie-abschluss.jpg)

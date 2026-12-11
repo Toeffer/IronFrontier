@@ -51,3 +51,30 @@ test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spiels
   await expect(win2.locator('#hud')).toBeVisible()
   await again.close()
 })
+
+test('Desktop-App setzt den Chemieauftrag fort und liefert aus Speziallagern', async ({}, testInfo) => {
+  const app = await launch(testInfo.outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    win.on('dialog', (dialog) => void dialog.accept())
+    const button = (name: string) => win.getByRole('button', { name, exact: true })
+    const chooser = win.waitForEvent('filechooser')
+    await button('Spielstand importieren').click({ timeout: 60000 })
+    await (await chooser).setFiles(path.resolve('tests/fixtures/saves/v7-060-chemistry-delivery.json'))
+    await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
+    await win.reload()
+    await button('Fortsetzen').click()
+    await expect(win.locator('#hud')).toBeVisible()
+    await expect.poll(() => win.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+    await win.keyboard.press('e')
+    await expect(win.locator('#panel')).toHaveAttribute('data-screen', 'station')
+    await win.locator('[data-act="deliver-polymer/plastic"]').click()
+    await win.locator('[data-act="deliver-polymer/rubber"]').click()
+    await win.locator('[data-act="deliver-fuel"]').click()
+    await expect(win.getByRole('heading', { name: 'Chemieauftrag abgeschlossen' })).toBeVisible()
+    await button('Weiterspielen').click()
+    await expect(win.locator('#mission')).toContainText('Chemieauftrag abgeschlossen')
+  } finally {
+    await app.close()
+  }
+})

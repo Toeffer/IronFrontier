@@ -53,9 +53,7 @@ export function addFluid(bag: FluidBag, delta: FluidBag, sign = 1) {
 }
 
 export function litres(ml: number) {
-  const tenths = Math.round(ml / 100)
-  const decimal = tenths % 10 ? ',' + (tenths % 10) : ''
-  return Math.floor(tenths / 10).toLocaleString('de-DE') + decimal + ' L'
+  return (ml / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 }) + ' L'
 }
 
 // Local frame as D-17: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
@@ -81,6 +79,10 @@ export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
   tank: [
     { u: 0, v: 0, side: 0, io: 'both' },
     { u: 0, v: 0, side: 2, io: 'both' },
+  ],
+  fuel_storage: [
+    { u: 0, v: 0, side: 0, io: 'out' },
+    { u: 0, v: 0, side: 2, io: 'in' },
   ],
   water_pump: [{ u: 0, v: 0, side: 0, io: 'out' }],
   oil_pump: [{ u: 0, v: 0, side: 0, io: 'out' }],

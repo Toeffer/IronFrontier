@@ -2,6 +2,7 @@ import { motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simu
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
+import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import {
   buildable,
   DEPTH,
@@ -53,6 +54,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     researched: w.researched,
     research: w.research,
     phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
+    chemistry: w.chemistry,
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -130,7 +132,7 @@ function building(v: unknown, world: SessionWorld): Building {
   const machine = Object.values(recipes).some((r) => r.machine === kind)
   const input = bag(
       o.input,
-      kind === 'storage'
+      kind === 'storage' || kind === 'polymer_depot'
         ? limits.storage
         : machine
           ? limits.buffer * items.length
@@ -151,7 +153,9 @@ function building(v: unknown, world: SessionWorld): Building {
     : kind === 'miner'
       ? { input: {} as Bag, output: { [ore(x, z)!]: 1 } as Bag, ticks: 20 }
       : null
-  if (kind !== 'storage' && kind !== 'coal_generator')
+  if (kind === 'polymer_depot')
+    check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
+  else if (kind !== 'storage' && kind !== 'coal_generator')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
@@ -165,7 +169,9 @@ function building(v: unknown, world: SessionWorld): Building {
         ? f === pump
           ? fluidLimits.pumpBuffer
           : 0
-        : kind === 'tank'
+        : kind === 'fuel_storage'
+          ? f === 'fuel' ? fluidLimits.tank : 0
+          : kind === 'tank'
           ? fluidLimits.tank
           : kind === 'valve'
             ? fluidLimits.valve
@@ -183,7 +189,7 @@ function building(v: unknown, world: SessionWorld): Building {
       'Ventil',
     )
   else check(o.open === undefined && o.filter === undefined, 'Ventil')
-  if (kind === 'tank') check(typeof o.drain === 'boolean', 'Tank')
+  if (kind === 'tank' || kind === 'fuel_storage') check(typeof o.drain === 'boolean', 'Tank')
   else check(o.drain === undefined, 'Tank')
   let job: Building['job'] = null
   if (o.job !== null) {
@@ -254,7 +260,7 @@ function building(v: unknown, world: SessionWorld): Building {
     fields.open = o.open as boolean
     fields.filter = o.filter as Fluid | null
   }
-  if (kind === 'tank') fields.drain = o.drain as boolean
+  if (kind === 'tank' || kind === 'fuel_storage') fields.drain = o.drain as boolean
   return fields
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
@@ -397,7 +403,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 4) o = from4(o)
   if (o.schemaVersion === 5) o = from5(o)
   if (o.schemaVersion === 6) o = from6(o)
-  integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
+  const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   const w = new SessionWorld()
@@ -450,6 +456,16 @@ export function decode(text: string) {
   )
   // Before the buildings: tech-unlocked kinds and recipes are validated against it.
   restoreResearch(w, o.researched, o.research)
+  // Content 6 and earlier did not have a chemistry delivery.
+  if (contentVersion >= 7 || o.chemistry !== undefined) {
+    const cargo = record(o.chemistry, 'Chemielieferung')
+    const polymers = bag(cargo.polymers, total(polymerGoal), 'Polymerlieferung')
+    check(Object.keys(polymers).every((k) =>
+      Object.hasOwn(polymerGoal, k) && polymers[k as Polymer]! <= polymerGoal[k as Polymer]), 'Polymerlieferung')
+    const fuelMl = integer(cargo.fuelMl, 'Brennstofflieferung', fuelGoal)
+    check(w.canDeliverChemistry || (!total(polymers) && !fuelMl), 'Chemielieferung')
+    w.chemistry = { polymers, fuelMl }
+  }
   // Imported saves: delivery and the motor test only where research and phase allow them (D-29).
   const testing = phase?.id === 'electromechanics' && w.researched.includes('industrial_mastery')
   check(!phase?.research || w.researched.includes(phase.research) || total(w.phaseDelivered) === 0, 'Phasenlieferung')

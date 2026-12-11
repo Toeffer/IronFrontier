@@ -1,6 +1,6 @@
 # Priorisierter Backlog
 
-V0.3 ist mit 0.3.0 vollständig umgesetzt ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.3_INDUSTRIAL_REVOLUTION.md)). V0.3 ist am 11.12.2026 abgenommen. V0.4 ist in Arbeit, die Pakete A bis C sind erledigt. [DECISIONS](DECISIONS.md) präzisiert und korrigiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
+V0.3 ist am 11.12.2026 abgenommen. V0.4 ist lokal als 0.4.0 gebaut, die Pakete A bis D sind umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
 ## 1. Externe Abnahmen von V0.3
 
@@ -38,9 +38,10 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 
 ## 5. V0.4 „Chemical Industry“
 
-[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.4_CHEMICAL_INDUSTRY.md). Stand nach Paket C:
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.4_CHEMICAL_INDUSTRY.md). Stand nach Paket D:
 - **Welt:** erledigt in Paket B. Die Ostregion mit Öl, Wasser, Schwefel und Salz liegt hinter einem Pass; alte Zellen und Gebäude bleiben unverändert (D-39).
 - **Footprints:** erledigt in Paket A. Die Spezifikation meint Meter; die drei Chemieanlagen werden 3 × 3 Zellen groß, Pumpen und Tank eine Zelle (D-36).
-- **Fluidnetz:** Simulation in Paket A, Bau und Bedienung in Paket B erledigt (D-38, D-40): Pumpen auf Vorkommen, Rohre, Ventile mit Filter, Tanks mit Ablassmodus, Netzstatus in L/min, Auslaufen mit Reinigung. Offen: Ventilzustand in der Draufsicht, Detailmodelle (Paket D).
+- **Fluidnetz:** Bau und Bedienung sind geprüft. Paket D ergänzt Rohrdetails, sichtbare Tankfüllstände und Ventilhebel für Ego- und Draufsicht.
 - **Chemieanlagen, Statistik und Planer:** Paket C hat alle drei Anlagen und die sechs Rezepte freigeschaltet. Die Produktion ist über zehn simulierte Minuten einschließlich Stoffbilanz geprüft.
-- **Paket D:** Lieferdepot und Brennstofflager mit Release-Ziel, Detailmodelle für Rohr und Tank, Messungen mit laufender Chemiefabrik und eine dauerhafte Schema-7-Release-Fixture.
+- **Spielerabnahme:** Chemieauftrag mit bestehendem Spielstand durchspielen. Fertigung und Lagerführung sowie die benötigte Zeit bis zur Schlusslieferung erfassen.
+- **V0.5:** Elektronik nach Freigabe beginnen.

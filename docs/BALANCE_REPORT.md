@@ -6,6 +6,8 @@ Die Startwerte aus D-37 sind im Spiel. Der Integrationstest lädt einen V0.3-Sta
 
 Die gemessenen Raten für die beiden Raffinerien zusammen liegen bei 60 L/min Leichtöl und 30 L/min Schweröl. Die Polymeranlage verwendet 40 L/min Leichtöl. Die Kautschuklinie verwendet 20 L/min Leichtöl. Ihr Bedarf drosselt die zweite Raffinerie nach dem Auffüllen der Puffer. Ein menschlicher Spieltest mit Bau- und Laufzeiten steht aus.
 
+In Paket D hat der gleiche Test nach dem stabilen Fenster das Lieferdepot und das Brennstofflager weiter befüllt und 100 Kunststoff, 50 Kautschuk und 100 L Brennstoff abgegeben. Eine Polymeranlage benötigt bei 20 Kunststoff/min rechnerisch 5 min für die Liefermenge. Ein Chemiewerk benötigt bei 4 Kautschuk/min 12,5 min. Die Werte gelten nach Anlauf der jeweiligen Linie und bei freien Ausgängen. Parallele Linien können die Produktionszeit verkürzen.
+
 Stand V0.3, Paket G, 11.12.2026. Die Zahlen stammen aus `src/data/`. Spielzeiten gibt es nur aus automatisierten Läufen. Den menschlichen Spieltest meldete der Auftraggeber am 11.12.2026 als erfolgreich, ohne Zeiten je Phase. An den Startwerten ändert sich deshalb nichts.
 
 ## Gemessene Spielzeiten

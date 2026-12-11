@@ -26,6 +26,7 @@ import {
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { fluidAt, ore, WIDTH } from '../core/terrain'
+import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
@@ -174,7 +175,7 @@ export class Factory extends World {
   status(b: Building) {
     if (b.kind === 'power_pole') return 'Strommast'
     if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
-    if (b.kind === 'tank') return b.drain ? 'Ablassmodus' : 'Bereit'
+    if (b.kind === 'tank' || b.kind === 'fuel_storage') return b.drain ? 'Ablassmodus' : 'Bereit'
     if (b.kind === 'coal_generator') {
       const grid = this.grid(b)
       if (!grid) return 'Ohne Leitung'
@@ -478,7 +479,7 @@ export class Factory extends World {
             dest.queue.push(item)
           } else {
             add(dest.input, { [item]: 1 })
-            if (dest.kind === 'storage') add(this.stored, { [item]: 1 })
+            if (dest.kind === 'storage' || dest.kind === 'polymer_depot') add(this.stored, { [item]: 1 })
           }
           this.handoffs.push({ from: b, to: dest, direction: dir, item, x: port.x, z: port.z })
           if (b.kind === 'splitter') b.cursor = (index + 1) % 3
@@ -529,6 +530,7 @@ export class Factory extends World {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
+    if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
     return Boolean(
       b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,

@@ -7,6 +7,8 @@ import { Overview } from '../rendering/overview'
 import { TickClock } from '../core/clock'
 import { percentile } from '../core/metrics'
 import { benchmarkWorld } from './benchmark'
+import { decode } from '../persistence/schema'
+import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delivery.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -26,8 +28,8 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     ' · ' + (adapter || 'Adapter vom Browser nicht gemeldet') +
     (software ? ' · Software-Renderer laut Browser' : '')
 }
-export function measure(
-  count: 300 | 1000,
+export async function measure(
+  scenario: 300 | 1000 | 'chemistry',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -37,30 +39,46 @@ export function measure(
   anim: AnimatedFactory,
   overhead = false,
 ) {
-  const w = benchmarkWorld(count),
-    clock = new TickClock()
-  const profile = count === 300 ? 'High' : 'Medium'
-  land.camera.position.set(132, 105, 46)
-  land.camera.setTarget(new Vector3(131, 0, 109))
+  const chemistry = scenario === 'chemistry'
+  const w = chemistry ? decode(await (await fetch(chemistryFixture)).text()).world : benchmarkWorld(scenario)
+  const count = w.buildings.size
+  const clock = new TickClock()
+  const profile = scenario === 1000 ? 'Medium' : 'High'
+  const view = chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
+  if (chemistry) {
+    land.camera.position.set(293, 56, 70)
+    land.camera.setTarget(new Vector3(321, 0, 139))
+  } else {
+    land.camera.position.set(132, 105, 46)
+    land.camera.setTarget(new Vector3(131, 0, 109))
+  }
   let camera = land.camera
-  if (overhead) {
+  if (view === 'overview') {
     const overview = new Overview(scene)
     overview.enter({ x: 128, y: 1.75, z: 128, yaw: 0, pitch: 0 })
     for (let i = 0; i < 3; i++) overview.zoom(1)
     camera = overview.camera
   }
   factory.sync(w)
+  if (chemistry && backend === 'webgl2') await import('@babylonjs/core/Engines/Extensions/engine.query')
+  const gpu = chemistry && engine.getCaps().timerQuery ? engine.getGPUFrameTimeCounter() : null
+  if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>Referenzfabrik · ' + count + '</h2><p id="measurement"></p></section>'
+    '<section><h2>' + (chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
-    ticks: number[] = []
+    ticks: number[] = [],
+    cpuRender: number[] = [],
+    gpuFrames: number[] = []
   let last = performance.now(),
     elapsed = 0,
     visible = 0,
     baseDropped = 0,
-    done = false
+    done = false,
+    gpuRead = 0,
+    activeFluidTicks = 0
   const loop = () => {
     const now = performance.now(),
       ms = now - last
@@ -69,8 +87,12 @@ export function measure(
     clock.advance(ms, () => {
       const t = performance.now()
       w.step()
-      if (elapsed >= 10000) ticks.push(performance.now() - t)
+      if (elapsed >= 10000) {
+        ticks.push(performance.now() - t)
+        if (chemistry && w.fluidNetworks().some((net) => net.moved > 0)) activeFluidTicks++
+      }
     })
+    const renderStart = performance.now()
     anim.draw(w, camera, clock.remainder / 100)
     scene.render()
     if (elapsed < 10000) {
@@ -78,6 +100,11 @@ export function measure(
       out.textContent = 'Aufwärmen · ' + Math.ceil((10000 - elapsed) / 1000) + ' s'
     } else if (!done) {
       frames.push(ms)
+      if (chemistry) cpuRender.push(performance.now() - renderStart)
+      if (gpu && gpu.count !== gpuRead) {
+        gpuRead = gpu.count
+        if (gpu.current > 0) gpuFrames.push(gpu.current / 1e6)
+      }
       visible += anim.visible
       out.textContent = 'Messung · ' + Math.max(0, Math.ceil((70000 - elapsed) / 1000)) + ' s'
     }
@@ -85,7 +112,7 @@ export function measure(
       done = true
       const result = {
         count,
-        view: overhead ? 'overview' : 'reference',
+        view,
         profile,
         backend,
         gpu: gpuName(engine),
@@ -97,6 +124,13 @@ export function measure(
         medianFrameMs: percentile(frames, 0.5),
         p95FrameMs: percentile(frames, 0.95),
         p95TickMs: percentile(ticks, 0.95),
+        ...(chemistry ? {
+          p95CpuRenderMs: percentile(cpuRender, 0.95),
+          p95GpuMs: gpuFrames.length ? percentile(gpuFrames, 0.95) : null,
+          gpuSamples: gpuFrames.length,
+          activeFluidTicks,
+          fluidNetworks: w.fluidNetworks().length,
+        } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,
