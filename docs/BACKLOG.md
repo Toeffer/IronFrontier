@@ -6,7 +6,7 @@ V0.3 ist mit 0.3.0 vollständig umgesetzt ([Spezifikation](../IRON_FRONTIER_MAST
 
 Diese drei Prüfungen kann kein Coding-Agent selbst erledigen. Laut Masterplan beginnt V0.4 erst nach der Abnahme von V0.3 und einer neuen Freigabe.
 - **Menschlicher Spieltest:** neues Spiel bis zum Abschluss von Phase C, dazu der Einstieg mit einem 0.2.0-Spielstand. Was dabei erfasst wird, steht im [BALANCE_REPORT](BALANCE_REPORT.md).
-- **Messung auf der RTX 5060:** Ablauf siehe [PERFORMANCE](PERFORMANCE.md).
+- **Messung auf der RTX 5060:** erledigt am 11.12.2026, siehe [PERFORMANCE](PERFORMANCE.md).
 - **Auslieferung über HTTPS:** Offline-Neustart, Spielstand und PWA-Installation auf einem vom Eigentümer freigegebenen Origin prüfen.
 
 ## 2. 0.3.x nach dem Spieltest

@@ -175,3 +175,5 @@ Zwei Rückmeldungen des Auftraggebers vom 11.12.2026:
 Im sichtbaren Edge geprüft: Baukatalog mit B öffnen, mit Esc schließen. Die Maus ist danach ohne Klick wieder im Spiel, eine Pause erscheint nicht. Die Tasten kamen dabei von Playwright. Ob sie die browsereigene Esc-Behandlung genauso durchlaufen wie eine echte Tastatur, ist offen. Die Bestätigung im eigenen Edge steht aus. Das Update von 0.2.0 auf 0.3.0 wurde für 0.3.1 nicht wiederholt, weil sich weder Service Worker noch Spielstand geändert haben.
 
 Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `716a3d8d340233466f72025180aa0dedc1135aadeb1497ca38dc87b855c8d05e`.
+
+Nachtrag vom selben Tag: Die Messung auf der RTX 5060 ist nachgeholt. `benchmark.config.ts` startet Edge dafür mit `--force_high_performance_gpu` (siehe [PERFORMANCE](PERFORMANCE.md)).

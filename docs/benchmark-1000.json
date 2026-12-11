@@ -3,7 +3,7 @@
   "view": "reference",
   "profile": "Medium",
   "backend": "webgpu",
-  "gpu": "rdna-2",
+  "gpu": "blackwell",
   "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
   "viewport": [
     1920,
@@ -13,13 +13,13 @@
     1632,
     918
   ],
-  "frames": 9236,
-  "meanFPS": 153.91383758058842,
-  "medianFrameMs": 6.0999999940395355,
-  "p95FrameMs": 11.300000011920929,
-  "p95TickMs": 0.5,
+  "frames": 10812,
+  "meanFPS": 180.1915910591376,
+  "medianFrameMs": 5.300000011920929,
+  "p95FrameMs": 7.200000017881393,
+  "p95TickMs": 0.4000000059604645,
   "dropped": 0,
-  "meanVisibleItems": 614.9574491121698,
+  "meanVisibleItems": 614.9555123936367,
   "drawCalls": 385,
   "belts": 800,
   "produced": {

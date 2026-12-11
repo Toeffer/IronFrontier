@@ -1,5 +1,21 @@
 # Leistungsprüfung
 
+## RTX 5060 (11.12.2026)
+
+Gemessen wurde der gebaute Client 0.3.1 in Edge 158.0.4370.61 (Playwright, Headless, WebGPU), der Laptop hing am Netzteil. Ohne Vorgabe wählt Edge die integrierte AMD-Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Deshalb startet `benchmark.config.ts` Edge mit dem Schalter `--force_high_performance_gpu`. Er braucht keine Adminrechte und ändert keine Windows- oder Browsereinstellung. Der Browser meldete den Adapter **nvidia · blackwell**, also die NVIDIA GeForce RTX 5060 Laptop GPU. Szene, Kamera und Messablauf sind dieselben wie in Paket F.
+
+| Messwert | Referenz 300 | Referenz 1.000 | Draufsicht 300 | Draufsicht 1.000 |
+|---|---:|---:|---:|---:|
+| Profil / Renderauflösung | High · 1920 × 1080 | Medium · 1632 × 918 | High · 1920 × 1080 | Medium · 1632 × 918 |
+| Mittlere FPS | **217,16** | **180,19** | **226,20** | **147,31** |
+| Framezeit Median / p95 | 4,5 / 5,8 ms | 5,3 / 7,2 ms | 4,3 / 5,5 ms | 6,6 / 8,5 ms |
+| Simulationsschritt p95 | 0,2 ms | 0,4 ms | 0,2 ms | 0,7 ms |
+| Verfallene Ticks | 0 | 0 | 0 | 0 |
+| Sichtbare Waren, Mittel | 228,95 | 614,96 | 228,95 | 808,95 |
+| Draw Calls im letzten Messbild | 476 | 385 | 478 | 478 |
+
+Alle vier Läufe übertreffen das Ziel von 60 FPS deutlich, mit unter 9 ms Framezeit (p95) und unter 1 ms je Simulationsschritt (p95). Gemessen wurde headless, die Bildrate ist also nicht an die Bildwiederholrate eines Monitors gebunden. Die Rohdaten stehen in [benchmark-300.json](benchmark-300.json), [benchmark-1000.json](benchmark-1000.json), [benchmark-overview-300.json](benchmark-overview-300.json) und [benchmark-overview-1000.json](benchmark-overview-1000.json).
+
 ## V0.3-Referenzfabrik (Paket F, 10.12.2026)
 
 Gemessen wurde der gebaute Client in Edge 158.0.4370.61 (Playwright, Headless, WebGPU). Der Browser meldete wieder den Adapter **rdna-2**, also die integrierte AMD-Grafik. Die RTX 5060 rendert in dieser Umgebung nicht, die Werte sind deshalb keine Messung auf der Zielhardware. Die Referenzfabrik enthält seit Paket F V0.3-Inhalte (D-32): 2 Stahlwerke, 4 Montageanlagen, einen Koksofen, eine Forschungsstation, ein Kohlenetz und etwa zur Hälfte Mk2-Bänder.
@@ -21,7 +37,7 @@ Mit den V0.2-Messungen vom 9. Dezember sind die Werte nur eingeschränkt verglei
 - Die Zahl der Draw Calls verdreifachte sich, etwa von 156 auf 476. Ursache sind die V0.3-Modelle mit mehreren Materialgruppen, die zusätzlichen Warenformen und vier Leuchtenpools statt zwei. Gebäude, Waren und Leuchten sind weiterhin instanziert.
 - Die Leuchtenzustände berechnet der Renderer seit Paket F einmal pro Takt statt in jedem Bild.
 
-Die Rohdaten stehen in [benchmark-300.json](benchmark-300.json), [benchmark-1000.json](benchmark-1000.json), [benchmark-overview-300.json](benchmark-overview-300.json) und [benchmark-overview-1000.json](benchmark-overview-1000.json).
+Die Rohdaten von Paket F stehen im Git-Verlauf von `docs/benchmark-*.json`.
 
 ## V0.2-Referenzfabrik (9. Dezember 2026, Archiv)
 
@@ -63,7 +79,7 @@ Am 10. Dezember 2026 lief die 256-m-Draufsicht in Edge 158.0.4370.61 auf WebGPU 
 
 Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktiviert `$env:IRON_FRONTIER_BENCHMARK_VIEW='overview'` die Draufsicht für `npm run benchmark`. Die damaligen Rohdaten stehen im Git-Verlauf von `docs/benchmark-overview-*.json`.
 
-## Nächste Hardware-Abnahme
-In einer genehmigten sichtbaren Edge- oder Chrome-Sitzung den im Spiel angezeigten Renderer und die Browserdiagnose mit der GPU-Engine im Task-Manager abgleichen. Nur wenn die RTX 5060 tatsächlich rendert, den Lauf als Zielhardwaremessung beschriften. Es wurden keine Browser-, Windows- oder Unternehmensrichtlinien geändert.
+## Hardware-Abnahme
+Die Messung auf der Zielhardware ist am 11.12.2026 erfolgt (siehe oben). Ein Lauf desselben Tages ohne den Schalter meldete `rdna-2` (300 Gebäude: 90 FPS, 1.000 Gebäude: 126 FPS) und wurde nicht übernommen.
 
-Am 11.12.2026 ließ der Auftraggeber `npm run benchmark` laufen. Der Adapter war wieder `rdna-2`: 300 Gebäude (High) mit 90 FPS im Mittel, 1.000 Gebäude (Medium) mit 126 FPS. Die Werte liegen unter den Messungen aus Paket F und wurden nicht übernommen. Edge wählt ohne Vorgabe die integrierte Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Vor der nächsten Messung in Windows unter Einstellungen → System → Anzeige → Grafik für Microsoft Edge „Hohe Leistung“ wählen und das Netzteil anschließen. Die Ergebnisdatei muss danach einen NVIDIA-Adapter nennen.
+Im normalen Browser entscheiden Browser und Windows über die GPU. Auf Laptops mit zwei Grafikchips kann das Spiel deshalb auf der integrierten Grafik laufen. Abhilfe schaffen die Windows-Grafikeinstellungen oder eine spätere Desktop-Hülle, die den Schalter selbst setzt (P1 laut Spezifikation).

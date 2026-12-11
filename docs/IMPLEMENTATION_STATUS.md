@@ -7,7 +7,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.3.1 = V0.3 mit Korrekturen aus dem ersten Spieltest. Vorgänger: 0.3.0, Commit `03935e5`; 0.2.0 = V0.2, Commit `cf860f3` |
-| Aktiver Release | V0.3 ist umgesetzt, alle Pakete A bis G sind erledigt. Abgenommen ist V0.3 erst nach den externen Prüfungen: menschlicher Spieltest, Messung auf der RTX 5060 und Auslieferung über HTTPS. Nach der MVP-Lieferung führt ein Leitfaden durch die Phasen A „Mechanisierung“, B „Industrialisierung“ und C „Elektromechanik“. Nach Phase C öffnet sich „Fabrik vollendet“, danach folgt das freie Spiel. Alle 12 Forschungsknoten sind erforschbar. |
+| Aktiver Release | V0.3 ist umgesetzt, alle Pakete A bis G sind erledigt. Abgenommen ist V0.3 erst nach den externen Prüfungen: menschlicher Spieltest und Auslieferung über HTTPS. Die Messung auf der RTX 5060 ist am 11.12.2026 erfolgt. Nach der MVP-Lieferung führt ein Leitfaden durch die Phasen A „Mechanisierung“, B „Industrialisierung“ und C „Elektromechanik“. Nach Phase C öffnet sich „Fabrik vollendet“, danach folgt das freie Spiel. Alle 12 Forschungsknoten sind erforschbar. |
 | Save-Schema | 6 mit `contentVersion` 5 und `terrainVersion` 2. Schema 1–5 werden über reine Migrationen 1→2→3→4→5→6 gelesen und beim nächsten Speichern als Schema 6 geschrieben (D-12). |
 | Letzte vollständige Prüfung | Am 11.12.2026 auf 0.3.1 bestanden: Typecheck, Lint, Vitest 201/201 in 33 Dateien, Build (Cache `f7f123c472ddc1cfdd47`, 90 Dateien), E2E 24/24 in Edge und 24/24 in Chrome, Spieldurchlauf in 6,3 min. Das Release-ZIP ist byteweise gleich mit `dist/`. Das Update von 0.2.0 auf 0.3.0 behält den Spielstand und startet danach offline; für 0.3.1 nicht wiederholt, weil sich weder Service Worker noch Spielstand geändert haben. |
 | 0.3.1 | Am 11.12.2026 geprüft: die Befehle der letzten vollständigen Prüfung. Im sichtbaren Edge geprüft: Esc aus dem Baukatalog, fehlende Mengen in Bauhinweis und Baukatalog. Neu sind:<br>• Bauhinweis, Meldung, Baukatalog, Auswahl und die Bauschritte des Leitfadens nennen fehlendes Baumaterial mit Menge, etwa „Baumaterial fehlt im Inventar: 6 × Kupferdraht“. Gebaut wird nur aus dem Inventar.<br>• Esc schließt ein Menü, ohne die Pause zu öffnen. Das Spiel nimmt die Maus erst beim Loslassen von Esc auf, sonst gab der Browser sie für dieselbe Taste gleich wieder frei.<br>• Der Browsertest `power-grid` akzeptiert die Netzwarnung, die „Leitung verlegt“ im nächsten Takt ersetzen kann. |
@@ -82,7 +82,7 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 - **Menschlicher Spieltest:** Für 0.2.0 und 0.3.0 offen. Erste Rückmeldung des Auftraggebers am 11.12.2026: Die Einführung funktioniert; fehlende Materialangaben und das Esc-Verhalten sind in 0.3.1 behoben. Er ist die Grundlage für die Balance (siehe [BALANCE_REPORT](BALANCE_REPORT.md)). Die Startwerte von V0.3 sind ungeprüft (D-34).
 - **Abschluss über den Stabilitätstest:** Phase C kann auch erst schließen, wenn nach vollständiger Lieferung der Stabilitätstest besteht. Den Abschlussbildschirm auf diesem Weg prüft kein Browsertest. Geprüft ist der Weg über die letzte Lieferung.
 - **Auslieferung über HTTPS:** Steht auf einem freigegebenen Origin noch aus. Lokal wurde der Build unter `/fabrik/` geprüft.
-- **RTX 5060:** Die Messung im sichtbaren Browser steht aus. Ein Lauf am 11.12.2026 meldete wieder `rdna-2`, weil Edge die integrierte AMD-Grafik wählt. Vorher Edge in den Windows-Grafikeinstellungen auf „Hohe Leistung“ stellen (siehe [PERFORMANCE](PERFORMANCE.md)).
+- **RTX 5060:** Am 11.12.2026 gemessen, alle vier Läufe zwischen 147 und 226 FPS (siehe [PERFORMANCE](PERFORMANCE.md)). Edge nutzt die RTX nur mit dem Startschalter `--force_high_performance_gpu`, den `benchmark.config.ts` setzt. Im normalen Browser kann das Spiel auf Laptops mit zwei Grafikchips auf der integrierten Grafik laufen.
 - **Esc mit echter Tastatur:** Die Korrektur aus 0.3.1 ist mit Playwright-Tasten geprüft. Die Bestätigung im eigenen Edge steht aus.
 - **Grafikstart reparieren:** Die Abnahme im ursprünglich betroffenen Chrome-Profil steht seit 0.1.3 aus.
 - **Hauptchunk:** Er ist 1,5 MB groß (gzip 382 kB, fast ganz Babylon). Für Offline-Cache und Ladezeit ist das unkritisch.
@@ -115,12 +115,12 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 | T08 Start bis Ziel | Spieldurchlauf `playthrough/contract.spec.ts` bis zum MVP-Ziel, `integration/phase-a/b/c.test.ts`, `unit/guide.test.ts`, `unit/phase-guide.test.ts`, E2E `guide`, `complete` | Kein durchgehender Lauf von einem neuen Spiel bis „Fabrik vollendet“. Die Kette ist aus Fixtures zusammengesetzt |
 | T09 Statistik | `integration/statistics.test.ts`, `unit/planner.test.ts`, E2E `statistics` | – |
 | T10 Prüfbefehle, Offline | alle Prüfbefehle, E2E `offline` und `repair` | siehe T01 |
-| T11 Grafik und Leistung | `npm run benchmark`, `npm run review` (siehe [PERFORMANCE](PERFORMANCE.md), [VISUAL_REVIEW](VISUAL_REVIEW.md)) | Die Messung auf der RTX 5060 ist offen |
+| T11 Grafik und Leistung | `npm run benchmark`, `npm run review` (siehe [PERFORMANCE](PERFORMANCE.md), [VISUAL_REVIEW](VISUAL_REVIEW.md)) | Die RTX 5060 ist headless gemessen, nicht im sichtbaren Browser |
 
 ### Nächste drei Aufgaben
 
 1. **Menschlicher Spieltest von 0.3.0:** neues Spiel bis „Fabrik vollendet“ und Einstieg mit einem 0.2.0-Spielstand. Die Zeiten kommen in den Balancebericht.
-2. **Hardware-Abnahmen:** Benchmark auf der RTX 5060 in einem sichtbaren Browser und Auslieferung über HTTPS (siehe [PERFORMANCE](PERFORMANCE.md)).
+2. **Auslieferung über HTTPS** auf einem freigegebenen Origin. Die RTX-Messung ist erledigt (siehe [PERFORMANCE](PERFORMANCE.md)).
 3. **0.3.x nach dem Spieltest:** Balance, Leitfaden und offene Grafikpunkte (siehe [BACKLOG](BACKLOG.md)). V0.4 beginnt erst nach der Abnahme von V0.3 und einer neuen Freigabe.
 
 ## Architektur (Ist)
