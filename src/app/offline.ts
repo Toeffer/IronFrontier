@@ -52,6 +52,14 @@ export async function restartWithSafeGraphics() {
 
 export function offlineStatus(update: (text: string) => void) {
   if (!import.meta.env.PROD) return
+  // Desktop shell serves the files locally; the worker fails under app://, so drop any old one
+  if (location.protocol === 'app:') {
+    update('Desktop-App · Alle Dateien lokal')
+    void navigator.serviceWorker?.getRegistrations().then((rs) =>
+      rs.forEach((r) => void r.unregister()),
+    )
+    return
+  }
   if (!('serviceWorker' in navigator)) {
     update('Onlinebetrieb · Offline-Speicher nicht verfügbar')
     return

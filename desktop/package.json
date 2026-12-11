@@ -5,9 +5,11 @@
   "description": "Prototyp: Desktop-Hülle für das Release in ../dist",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "package": "node package.mjs"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
     "electron": "45.7.0"
   }
 }

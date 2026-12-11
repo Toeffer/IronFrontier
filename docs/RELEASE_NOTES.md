@@ -8,7 +8,8 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.1.1–0.1.4 | kein eigener Commit, enthalten in `cf860f3` | Einführung, Förderstege, Draufsicht, Grafikstart-Reparatur, Gebäudemenüs, Rezeptwechsel |
 | 0.2.0 = V0.2 | `cf860f3` | Drei Folgeaufträge, Zusammenführer, Durchgangslager, Save-Schema 2 |
 | 0.3.0 = V0.3 | Vorbereitung `808bea6` · B `210119d` · C `6e0c4bc` · D `f232828` · E `9e96e39` · F `2c877b2` · G Release-Commit „V0.3 Paket G“ | Drei Industriephasen mit Leitfaden, Forschung, Kohle, Kalkstein, Stahl, Stromnetz, Motorenkette, Band Mk2, Statistik, Save-Schema 6 |
-| 0.3.1 | Commit „0.3.1“ | Fehlendes Baumaterial wird mit Menge genannt, Esc schließt Menüs ohne Pause |
+| 0.3.1 | `6910089` | Fehlendes Baumaterial wird mit Menge genannt, Esc schließt Menüs ohne Pause |
+| 0.3.2 | Commit „0.3.2“ | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
 
 ## 0.1.0 – MVP (M0–M7)
 
@@ -177,3 +178,33 @@ Im sichtbaren Edge geprüft: Baukatalog mit B öffnen, mit Esc schließen. Die M
 Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `716a3d8d340233466f72025180aa0dedc1135aadeb1497ca38dc87b855c8d05e`.
 
 Nachtrag vom selben Tag: Die Messung auf der RTX 5060 ist nachgeholt. `benchmark.config.ts` startet Edge dafür mit `--force_high_performance_gpu` (siehe [PERFORMANCE](PERFORMANCE.md)).
+
+## 0.3.2 – Windows-Desktop-App
+
+Seit D-35 ist die Windows-Desktop-App die Hauptplattform. Sie ist eine dünne Electron-Hülle um dasselbe Release, das auch im Browser läuft:
+- Sie rendert auf Laptops mit zwei Grafikchips auf der starken Grafikkarte, ohne Einstellung durch den Spieler. Auf dem Zielgerät: WebGPU auf der RTX 5060 mit etwa 240 FPS.
+- Esc schließt Menüs und die Pause ohne zusätzlichen Klick.
+- Spielstände liegen unter `%APPDATA%\iron-frontier-desktop` und überstehen das Löschen von Browserdaten. Spielstände aus dem Browser ziehen per JSON-Export und Import um.
+- Das Startmenü meldet „Desktop-App · Alle Dateien lokal“; einen Service Worker braucht die App nicht.
+- Das tragbare Release entsteht mit `npm run package` in `desktop/` als Ordner `desktop\out\IronFrontier-win32-x64` mit `IronFrontier.exe` (etwa 362 MB, ohne Installer). Weitergegeben wird der ganze Ordner. Er liegt nicht im Repo.
+
+### Abnahmebefehle für den Release 0.3.2
+
+| Befehl | Ergebnis |
+|---|---|
+| `npm.cmd run typecheck`, `npm.cmd run lint` | Erfolgreich |
+| `npm.cmd test` | 201 Tests in 33 Dateien bestanden |
+| `npm.cmd run build` | 90 vorberechnete Cache-Einträge, Cache-Version `dab40eab8724482066cf` |
+| `npm.cmd run test:e2e` | 24/24 in Edge, 24/24 in Chrome (`IRON_FRONTIER_BROWSER=chrome`) |
+| `npm.cmd run test:playthrough` | 1/1 in Edge, frisches Spiel bis zum MVP-Lieferziel in 6,3 Minuten |
+| `npm.cmd run package` in `desktop/` | `IronFrontier.exe` mit Dateiversion 0.3.2 |
+| `npm.cmd run test:desktop` | 1/1 mit der Hülle aus `desktop/`, 1/1 mit `IronFrontier.exe` (`IRON_FRONTIER_DESKTOP_EXE`); beide meldeten „Aktive Grafik · WebGPU · nvidia · blackwell“ |
+
+Geprüft wurde außerdem, dass die App nur Dateien aus dem Spielordner ausliefert, auch bei kodierten Pfaden und Laufwerksbuchstaben, und dass die Spielseite keine Node-Rechte hat. Esc und die Grafik hat der Auftraggeber im Prototyp mit echter Tastatur bestätigt.
+
+Das [Release-ZIP](../iron-frontier-web.zip) für den Browser enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `ea1115ff91b8f5157d09797e80a2cdcbbec6a06761c378ca9b6b0e37ec948264`.
+
+Der Auftraggeber meldete den Spieltest am 11.12.2026 als erfolgreich. Damit ist V0.3 abgenommen.
+
+**Offen**
+- Codesignatur, automatische Updates, Installer und ein eigenes Programmsymbol.

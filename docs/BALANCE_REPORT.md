@@ -1,6 +1,6 @@
 # Balancebericht
 
-Stand V0.3, Paket G, 11.12.2026. Die Zahlen stammen aus `src/data/`. Spielzeiten gibt es bisher nur aus automatisierten Läufen, ein menschlicher Spieltest steht aus.
+Stand V0.3, Paket G, 11.12.2026. Die Zahlen stammen aus `src/data/`. Spielzeiten gibt es nur aus automatisierten Läufen. Den menschlichen Spieltest meldete der Auftraggeber am 11.12.2026 als erfolgreich, ohne Zeiten je Phase. An den Startwerten ändert sich deshalb nichts.
 
 ## Gemessene Spielzeiten
 

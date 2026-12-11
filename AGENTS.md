@@ -17,7 +17,7 @@ Git-Status, docs/IMPLEMENTATION_STATUS.md und docs/DECISIONS.md prüfen. Pakete 
 - Alte Spielstände müssen weiter laden. Die Dateien in tests/fixtures/saves nie ändern, nur ergänzen.
 
 ## Prüfung
-Prüfen mit npm run typecheck, npm run lint, npm test, npm run build und npm run test:e2e. Vor einem Release zusätzlich npm run test:playthrough ausführen.
+Prüfen mit npm run typecheck, npm run lint, npm test, npm run build und npm run test:e2e. Vor einem Release zusätzlich npm run test:playthrough ausführen, dazu in desktop/ npm run package und danach npm run test:desktop, einmal ohne und einmal mit IRON_FRONTIER_DESKTOP_EXE auf das tragbare IronFrontier.exe. Der App-Test nutzt ein temporäres Profil; das echte Profil unter %APPDATA%\iron-frontier-desktop gehört dem Spieler.
 
 Unter Windows Vitest mit großem Laufwerksbuchstaben starten (PowerShell oder `C:\...`). Aus Git Bash heraus (`/c/...`) meldet Vitest sonst „failed to find the current suite“.
 

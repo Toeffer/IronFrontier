@@ -1,6 +1,6 @@
 {
   "name": "iron-frontier",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
     "test:playthrough": "playwright test -c playthrough.config.ts",
+    "test:desktop": "playwright test -c desktop.config.ts",
     "benchmark": "playwright test -c benchmark.config.ts",
     "review": "node scripts/review.mjs"
   },
