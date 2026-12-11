@@ -20,10 +20,21 @@ import {
 } from '../simulation/world'
 import { Connections } from './connections'
 import { portMarkers } from './ports'
-// Fluid kinds with blockout models (D-40); the 3 × 3 plants keep their own models for package C.
+// One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
+function fluidMarkers(kind: Kind, left: boolean) {
+  const c = (catalog[kind].size - 1) / 2
+  return fluidPortsOf(kind, left).map(({ u, v, side, io }) => {
+    const [dx, dz] = directions[side]
+    return { x: (u - c) * 4 + dx * 1.95, z: (v - c) * 4 + dz * 1.95, side, io }
+  })
+}
+function layPipe(mesh: Mesh, side: number) {
+  if (side % 2 === 0) mesh.rotation.x = Math.PI / 2
+  else mesh.rotation.z = Math.PI / 2
+}
 const puddleColour: Partial<Record<Fluid, string>> = {
   crude_oil: '#17130f',
   heavy_oil: '#2b1d12',
@@ -142,19 +153,10 @@ export class FactoryView {
           }
         } else if (fluidModels.includes(kind)) {
           // A steel run and a flange per fluid port, a joint at the centre (rotation-0 coordinates).
-          const c = (catalog[kind].size - 1) / 2,
-            // A cylinder stands on Y; a quarter turn lays it on the port's axis.
-            lay = (b: Mesh, side: number) => {
-              if (side % 2 === 0) b.rotation.x = Math.PI / 2
-              else b.rotation.z = Math.PI / 2
-              return b
-            }
-          for (const port of fluidPortsOf(kind, left)) {
-            const [dx, dz] = directions[port.side],
-              x = (port.u - c) * 4,
-              z = (port.v - c) * 4
-            lay(cyl(0.6, 2, x + dx, 0.9, z + dz, steel), port.side)
-            lay(cyl(0.95, 0.14, x + dx * 1.95, 0.9, z + dz * 1.95, this.flange), port.side)
+          for (const { x, z, side } of fluidMarkers(kind, left)) {
+            const [dx, dz] = directions[side]
+            layPipe(cyl(0.6, 2, x - dx * 0.95, 0.9, z - dz * 0.95, steel), side)
+            layPipe(cyl(0.95, 0.14, x, 0.9, z, this.flange), side)
           }
           if (kind === 'pipe' || kind === 'pipe_curve' || kind === 'pipe_tee') cyl(0.75, 0.75, 0, 0.9, 0, steel)
           if (kind === 'valve') {
@@ -276,6 +278,48 @@ export class FactoryView {
             }
             box(4.9, 0.36, 0.5, 0, 3.4, 0, ochre)
             box(0.6, 0.45, 0.6, 0, 2.9, 0, steel)
+          }
+          if (kind === 'refinery') {
+            box(9.25, 1.35, 7.6, 0, 0.94, 0, teal)
+            box(9.4, 0.2, 7.8, 0, 1.67, 0, steel)
+            for (const [x, height] of [[-2.7, 7.6], [1.35, 5.9]]) {
+              cyl(2.2, height, x, height / 2 + 0.45, -1, light, 1.8)
+              for (let y = 2.2; y < height; y += 1.2) cyl(2.32, 0.13, x, y, -1, steel)
+              cyl(1.05, 0.7, x, height + 0.75, -1, ochre, 0.74)
+            }
+            box(0.44, 0.48, 5.8, 4, 2.7, 0, ochre)
+            box(5.3, 0.32, 1.1, -0.65, 4.7, -1, steel)
+            for (const x of [-4, 4]) cyl(1.2, 2.5, x, 1.7, 2.75, teal)
+          }
+          if (kind === 'polymer_plant') {
+            box(9.8, 2.65, 7.5, 0, 1.58, 0, teal)
+            box(10, 0.22, 7.72, 0, 3, 0, steel)
+            for (const x of [-2.7, 0, 2.7]) {
+              layPipe(cyl(1.75, 4.8, x, 3.65, -0.35, light), 0)
+              for (const z of [-2.15, 1.35]) layPipe(cyl(1.83, 0.18, x, 3.65, z, ochre), 0)
+            }
+            box(1.95, 0.23, 2.3, -4, 0.58, 4.42, rubber)
+            box(2, 0.5, 0.38, -4, 1.26, 3.83, ochre)
+            box(6.7, 0.52, 0.12, 0.92, 1.95, 3.77, light)
+          }
+          if (kind === 'chemical_plant') {
+            box(9.8, 1.25, 8.6, 0, 0.92, 0, teal)
+            box(10.03, 0.21, 8.8, 0, 1.62, 0, steel)
+            for (const x of [-2.8, 2.8]) {
+              cyl(3.35, 2.6, x, 2.62, -1, teal)
+              cyl(3.37, 0.66, x, 4.24, -1, light, 1.6)
+              cyl(3.5, 0.18, x, 3.45, -1, ochre)
+              cyl(0.48, 1.02, x, 4.66, -1, steel)
+            }
+            box(1.62, 0.54, 6.4, 0, 3, -0.6, light, Math.PI / 2)
+            box(5.8, 1.16, 1.5, 0, 1.87, 2.9, teal)
+            for (const x of [-1.6, 0, 1.6]) box(0.93, 0.36, 0.11, x, 1.91, 3.66, ochre)
+          }
+          for (const { x, z, side, io } of fluidMarkers(kind, left)) {
+            const [dx, dz] = directions[side]
+            layPipe(cyl(0.66, 2.12, x - dx * 0.97, 0.9, z - dz * 0.97, steel), side)
+            layPipe(cyl(io === 'in' ? 1 : 1.12, 0.24, x - dx * 0.24, 0.9, z - dz * 0.24, light), side)
+            layPipe(cyl(1, 0.16, x, 0.9, z, this.flange), side)
           }
           if (kind === 'coal_generator') {
             cyl(1.5, 2.6, 0, 1.3, 0.1, teal).rotation.x = Math.PI / 2
@@ -496,18 +540,14 @@ export class FactoryView {
         this.ghost.isVisible = true
         this.ghost.isPickable = false
         // Flanges as own meshes, so the ghost tint does not hide the fluid ports.
-        if (fluidModels.includes(p.kind))
-          for (const port of fluidPortsOf(p.kind, p.left)) {
-            const [dx, dz] = directions[port.side],
-              c = (catalog[p.kind].size - 1) / 2,
-              f = CreateCylinder('Fluidanschluss', { diameterBottom: 0.95, diameterTop: 0.95, height: 0.14, tessellation: 12 }, this.scene)
-            f.parent = this.ghost
-            f.position.set((port.u - c) * 4 + dx * 1.95, 0.9, (port.v - c) * 4 + dz * 1.95)
-            if (port.side % 2 === 0) f.rotation.x = Math.PI / 2
-            else f.rotation.z = Math.PI / 2
-            f.material = this.flange
-            f.isPickable = false
-          }
+        for (const { x, z, side } of fluidMarkers(p.kind, p.left)) {
+          const flange = CreateCylinder('Fluidanschluss', { diameter: 0.95, height: 0.14, tessellation: 12 }, this.scene)
+          flange.parent = this.ghost
+          flange.position.set(x, 0.9, z)
+          layPipe(flange, side)
+          flange.material = this.flange
+          flange.isPickable = false
+        }
       }
     }
     if (this.ghost && p) {

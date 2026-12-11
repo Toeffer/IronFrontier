@@ -13,6 +13,14 @@ export type Fluid = keyof typeof fluidNames
 export type FluidBag = Partial<Record<Fluid, number>>
 export const fluids = Object.keys(fluidNames) as Fluid[]
 
+export function isFluid(value: string): value is Fluid {
+  return Object.hasOwn(fluidNames, value)
+}
+
+export function recipeFluidAt(recipe: { fluidIn: FluidBag; fluidOut: FluidBag }, io: 'in' | 'out', index: number) {
+  return (Object.keys(io === 'in' ? recipe.fluidIn : recipe.fluidOut) as Fluid[])[index]
+}
+
 // Rates are per tick (0.1 s): 100 mL is 60 L/min.
 export const fluidLimits = {
   pump: 100,

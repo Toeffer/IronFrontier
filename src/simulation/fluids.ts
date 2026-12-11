@@ -1,5 +1,5 @@
 import { recipes } from '../data/catalog'
-import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { directions, toWorld, type Building } from './world'
 
 // One fluid port of a building. k is the index among the ports with the same io (D-37 table order).
@@ -76,7 +76,7 @@ function offered(e: Endpoint): Fluid | null {
   if (b.kind === 'valve') return b.open ? held(bag) : null
   if (b.kind === 'water_pump' || b.kind === 'oil_pump') return held(bag)
   if (!b.recipe) return null
-  const key = Object.keys(recipes[b.recipe].fluidOut)[e.k] as Fluid | undefined
+  const key = recipeFluidAt(recipes[b.recipe], 'out', e.k)
   return key && (bag[key] ?? 0) > 0 ? key : null
 }
 
@@ -91,7 +91,7 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
   }
   if (b.recipe) {
     const recipe = recipes[b.recipe]
-    if (Object.keys(recipe.fluidIn)[e.k] !== m) return 0
+    if (recipeFluidAt(recipe, 'in', e.k) !== m) return 0
     return Math.max(0, Math.min(2 * recipe.fluidIn[m]! - (bag[m] ?? 0), rate))
   }
   return 0

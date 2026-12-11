@@ -41,10 +41,9 @@ describe('V0.4-Datenkatalog, Paket A', () => {
     expect(done.size).toBe(ids.length)
   })
 
-  it('Fluidtechnik und Ölförderung sind implementiert, die übrigen drei nicht', () => {
-    expect(implemented).toContain('fluid_handling')
-    expect(implemented).toContain('oil_extraction')
-    for (const id of ['refining', 'polymers', 'industrial_chemistry'] as const) expect(implemented).not.toContain(id)
+  it('alle fünf Chemieknoten sind erforschbar', () => {
+    for (const id of ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry'] as const)
+      expect(implemented).toContain(id)
   })
 
   it('Kunststoff kostet nur Gebäude aus Polymere oder Industriechemie', () => {

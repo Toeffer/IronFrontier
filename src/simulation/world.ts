@@ -159,6 +159,9 @@ export const errors = {
   binder: 'Kalkstein als Bindemittel fehlt.',
 }
 export type Result = keyof typeof errors
+type RecipeChangeQuote =
+  | { result: 'missing' | 'recipe' | 'drain' }
+  | { result: 'ok' | 'space'; refund: Bag; shortage: number; toTanks?: FluidBag }
 export class World {
   tick = 0
   nextId = 1
@@ -315,7 +318,7 @@ export class World {
     if (b.job) add(goods, b.job.consumed)
     return goods
   }
-  recipeChangeQuote(b: Building, id: Recipe) {
+  recipeChangeQuote(b: Building, id: Recipe): RecipeChangeQuote {
     if (this.buildings.get(b.id) !== b) return { result: 'missing' } as const
     if (recipes[id]?.machine !== b.kind) return { result: 'recipe' } as const
     const refund = b.recipe === id ? {} : this.machineGoods(b)

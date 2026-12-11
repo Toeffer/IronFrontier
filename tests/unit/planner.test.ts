@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { items, type Recipe } from '../../src/data/catalog'
+import { fluids } from '../../src/data/fluids'
 import { plan } from '../../src/simulation/planner'
 
 function machines(p: ReturnType<typeof plan>) {
@@ -47,7 +48,25 @@ it('Rohstoff als Ziel wird direkt als Miner gerechnet', () => {
 })
 
 it('jede Ware terminiert', () => {
-  for (const item of items) expect(() => plan(item, 1)).not.toThrow()
+  for (const item of [...items, ...fluids]) expect(() => plan(item, 1)).not.toThrow()
+})
+
+it('rechnet 20 Kunststoff/min und 4 Kautschuk/min mit getrennten Fluidströmen', () => {
+  const plastic = plan('plastic', 20)
+  expect(machines(plastic)).toEqual({ make_plastic: 1, refine_crude: 1 })
+  expect(plastic.rawFluids).toEqual([{ fluid: 'crude_oil', perMin: 60, pumps: 1 }])
+  expect(plastic.fluidByproducts).toEqual({ residue: 10, heavy_oil: 20 })
+  const rubber = plan('rubber', 4)
+  expect(machines(rubber)).toEqual({ make_rubber: 1, make_acid: 1 / 6, refine_crude: 0.5 })
+  expect(rubber.raw).toEqual([
+    { item: 'sulfur', perMin: 1, miners: 1 / 30 },
+    { item: 'salt', perMin: 2, miners: 2 / 30 },
+  ])
+  expect(rubber.rawFluids).toEqual([
+    { fluid: 'water', perMin: 10, pumps: 1 / 6 },
+    { fluid: 'crude_oil', perMin: 30, pumps: 0.5 },
+  ])
+  expect(rubber.fluidByproducts).toEqual({ heavy_oil: 10 })
 })
 
 it('ungültige Wahl wirft', () => {

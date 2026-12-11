@@ -16,10 +16,9 @@ const ids: Tech[] = [
   'process_recovery',
   'industrial_mastery',
 ]
+const v04: Tech[] = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry']
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
-  // The five V0.4 nodes are in the registry; the last three are not implemented yet (D-18, D-36 to D-40).
-  const v04 = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry']
   expect(Object.keys(techs).sort()).toEqual([...ids, ...v04].sort())
   expect(new Set(ids).size).toBe(12)
 })
@@ -44,8 +43,8 @@ it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen',
     for (const r of techs[id].requires) expect(implemented).toContain(r)
 })
 
-it('T05 implementiert alle zwölf Knoten und die zwei Fluid-Knoten', () => {
-  expect([...implemented].sort()).toEqual([...ids, 'fluid_handling', 'oil_extraction'].sort())
+it('T05 implementiert alle Knoten der Fertigung und Chemie', () => {
+  expect([...implemented].sort()).toEqual([...ids, ...v04].sort())
 })
 
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {

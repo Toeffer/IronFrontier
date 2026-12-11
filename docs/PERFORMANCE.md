@@ -1,5 +1,7 @@
 # Leistungsprüfung
 
+Die Messung der V0.4-Referenzanlage mit laufenden Fluidnetzen gehört zu Paket D. Der Paket-C-Integrationstest belegt Durchsatz und Stoffbilanz in Simulationsticks. Die folgenden FPS-Werte stammen aus der V0.3-Referenzfabrik.
+
 ## RTX 5060 (11.12.2026)
 
 Gemessen wurde der gebaute Client 0.3.1 in Edge 158.0.4370.61 (Playwright, Headless, WebGPU), der Laptop hing am Netzteil. Ohne Vorgabe wählt Edge die integrierte AMD-Grafik, obwohl das Spiel die Hochleistungs-GPU anfordert. Deshalb startet `benchmark.config.ts` Edge mit dem Schalter `--force_high_performance_gpu`. Er braucht keine Adminrechte und ändert keine Windows- oder Browsereinstellung. Der Browser meldete den Adapter **nvidia · blackwell**, also die NVIDIA GeForce RTX 5060 Laptop GPU. Szene, Kamera und Messablauf sind dieselben wie in Paket F.

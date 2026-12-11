@@ -1,10 +1,11 @@
 import { ore } from '../core/terrain'
 import { add, catalog, items, recipes, total, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
+import { addFluid, fluids, type Fluid, type FluidBag } from '../data/fluids'
 import type { Factory } from './production'
 
 export const windows = [600, 3000] as const
 export type StatWindow = (typeof windows)[number]
-export type StatFilter = { kind?: Kind; item?: Item }
+export type StatFilter = { kind?: Kind; item?: Item; fluid?: Fluid }
 
 // Ledger counts become rates per minute (600 ticks). span is the observed part of the window.
 export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}) {
@@ -15,30 +16,32 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
     (e) => e.tick > w.tick - window && (!filter.kind || e.kind === filter.kind),
   )
   const made: Bag = {},
-    used: Bag = {}
+    used: Bag = {},
+    fluidMade: FluidBag = {},
+    fluidUsed: FluidBag = {}
   for (const e of entries) {
     add(made, e.output)
     add(used, e.consumed)
+    if (e.fluidOut) addFluid(fluidMade, e.fluidOut)
+    if (e.fluidIn) addFluid(fluidUsed, e.fluidIn)
   }
   const itemRows = items
-    .filter((k) => (!filter.item || k === filter.item) && (made[k] || used[k]))
+    .filter((k) => !filter.fluid && (!filter.item || k === filter.item) && (made[k] || used[k]))
     .map((k) => ({ item: k, produced: rate(made[k] ?? 0), consumed: rate(used[k] ?? 0) }))
+  const fluidRows = fluids
+    .filter((f) => !filter.item && (!filter.fluid || f === filter.fluid) && (fluidMade[f] || fluidUsed[f]))
+    .map((f) => ({ fluid: f, produced: rate((fluidMade[f] ?? 0) / 1000), consumed: rate((fluidUsed[f] ?? 0) / 1000) }))
 
   const building = w.sorted()
+  const involves = (r: (typeof recipes)[Recipe]) =>
+    (!filter.item || r.input[filter.item] || r.output[filter.item]) &&
+    (!filter.fluid || r.fluidIn[filter.fluid] || r.fluidOut[filter.fluid])
   const byRecipe = new Map<Recipe, typeof building>()
   for (const b of building)
     if (b.recipe && (!filter.kind || b.kind === filter.kind))
       byRecipe.set(b.recipe, [...(byRecipe.get(b.recipe) ?? []), b])
-  // Fluid recipes have no item output yet; their rates come with the fluid UI (package B).
   const recipeRows = (Object.keys(recipes) as Recipe[])
-    .filter(
-      (id) =>
-        Object.keys(recipes[id].output).length &&
-        !Object.keys(recipes[id].fluidIn).length &&
-        !Object.keys(recipes[id].fluidOut).length &&
-        byRecipe.has(id),
-    )
-    .filter((id) => !filter.item || recipes[id].input[filter.item] || recipes[id].output[filter.item])
+    .filter((id) => byRecipe.has(id) && involves(recipes[id]))
     .map((id) => {
       const r = recipes[id],
         main = Object.keys(r.output)[0] as Item,
@@ -48,28 +51,40 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
         const s = w.status(b)
         states[s] = (states[s] ?? 0) + 1
       }
-      const actual = entries
-        .filter((e) => e.recipe === id)
-        .reduce((n, e) => n + (e.output[main] ?? 0), 0)
+      const completed = entries.filter((e) => e.recipe === id).length
+      const perMin = (amount: number) => ({
+        target: (list.length * amount * 600) / r.ticks,
+        actual: rate(completed * amount),
+      })
       return {
         recipe: id,
         machines: list.length,
-        target: (list.length * (r.output[main] ?? 0) * 600) / r.ticks,
-        actual: rate(actual),
+        ...perMin(r.output[main] ?? 0),
+        fluidRates: (Object.keys(r.fluidOut) as Fluid[]).map((fluid) => ({
+          fluid,
+          ...perMin(r.fluidOut[fluid]! / 1000),
+        })),
         states,
       }
     })
 
   const madeBy = new Map<number, number>()
-  for (const e of entries) madeBy.set(e.id, (madeBy.get(e.id) ?? 0) + total(e.output))
+  const fluidBy = new Map<number, FluidBag>()
+  for (const e of entries) {
+    madeBy.set(e.id, (madeBy.get(e.id) ?? 0) + total(e.output))
+    if (e.fluidOut && Object.keys(e.fluidOut).length) {
+      const bag = fluidBy.get(e.id) ?? {}
+      addFluid(bag, e.fluidOut)
+      fluidBy.set(e.id, bag)
+    }
+  }
   const machines = building
     .filter((b) => catalog[b.kind].mw > 0 && b.kind !== 'research_lab')
     .filter((b) => {
       if (filter.kind && b.kind !== filter.kind) return false
-      if (!filter.item) return true
-      if (b.kind === 'miner') return ore(b.x, b.z) === filter.item
-      const r = b.recipe ? recipes[b.recipe] : null
-      return Boolean(r && (r.input[filter.item] || r.output[filter.item]))
+      if (!filter.item && !filter.fluid) return true
+      if (b.kind === 'miner') return Boolean(filter.item && ore(b.x, b.z) === filter.item)
+      return Boolean(b.recipe && involves(recipes[b.recipe]))
     })
     .map((b) => ({
       id: b.id,
@@ -80,6 +95,10 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       input: { ...b.input },
       output: { ...b.output },
       actual: rate(madeBy.get(b.id) ?? 0),
+      fluid: { ...b.fluid },
+      fluidRates: Object.entries(fluidBy.get(b.id) ?? {}).map(([fluid, ml]) => ({
+        fluid: fluid as Fluid, actual: rate(ml / 1000),
+      })),
     }))
 
   return {
@@ -87,6 +106,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
     observed,
     warming: observed < window,
     items: itemRows,
+    fluids: fluidRows,
     recipes: recipeRows,
     machines,
   }

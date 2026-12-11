@@ -1,11 +1,11 @@
 # Iron Frontier
-Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 256 × 256 m großen Landschaft baust du aus zwei Erzsorten eine automatisierte Versorgung auf. Die Station verlangt 60 Eisenplatten, 30 Eisenstangen und 60 Kupferdraht aus deinen Lagern. Danach kannst du frei weiterbauen und drei Folgeaufträge annehmen.
+Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 384 × 256 m großen Landschaft baust du eine automatisierte Versorgung auf. Nach der ersten Lieferung entwickelt sich dein Werk über Stahl, Elektromotoren und Forschung bis zur chemischen Industrie.
 
 ![Startmenü im laufenden Spiel](docs/screenshots/titel.jpg)
 
 ## Starten
 
-Das fertige [Release-ZIP](iron-frontier-web.zip) enthält den vollständigen statischen Build. Die [Aufnahme einer laufenden Kupferlinie](docs/screenshots/kupferlinie.jpg) stammt aus der automatisierten Spielrunde.
+Das [Release-ZIP](iron-frontier-web.zip) enthält den letzten freigegebenen statischen Build. Für den V0.4-Zwischenstand zuerst `npm.cmd run build` im Projektordner ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Zwischenstand aus. Die [Aufnahme einer laufenden Kupferlinie](docs/screenshots/kupferlinie.jpg) stammt aus der automatisierten Spielrunde.
 **Spieler** öffnen die Adresse des statisch bereitgestellten Builds in einem Desktop-Browser. Aktuelle Windows-Versionen von Edge und Chrome sind die Zielbrowser. Ein Klick auf **Neues Spiel** oder **Fortsetzen** aktiviert die Maussteuerung. Verweigert der Browser Pointer Lock, zeigt das Spiel den Grund an. Für Spieler genügen Browser und freigegebene HTTPS-Adresse.
 
 **Entwicklung** wurde mit Node 24.18.0 und npm 11.16.0 unter Windows geprüft. Im Projektordner ausführen:
@@ -70,6 +70,12 @@ Nach der Schlusslieferung kannst du an der Versorgungsstation den ersten Folgeau
 | Versandpuffer | Verbinde Zusammenführer, Durchgangslager und Endlager in benachbarten Zellen. Gib jeweils mindestens zehn Stück an den nächsten Anschluss weiter. |
 
 Der Zusammenführer bündelt bis zu drei Eingänge auf einen Ausgang. Er bedient die verfügbaren Eingänge reihum. Das Durchgangslager puffert bis zu 100 Stück und gibt sie in Eingangsreihenfolge aus. **E** zeigt Füllstand, nächste Ware und Ausgangsstatus. Lieferungen an der Station kommen aus Endlagern. Beide Gebäude übernehmen bei passender Drehung Waren von benachbarten Anschlüssen und brauchen keinen Strom.
+
+## Chemische Industrie
+
+Nach **Industrielle Meisterschaft** erforschst du Fluidtechnik, Ölförderung, Raffination und Polymere. Die Ostregion hinter dem Pass bietet Wasser, Rohöl, Schwefel und Salz. Eine Ölpumpe mit 60 L/min versorgt eine Raffinerie. Führe Leichtöl zur Polymeranlage und Schweröl zu einem Tank oder einer Brennstoffraffinerie. Leite auch das Restfluid der Polymeranlage ab. Beim Rückgewinnen entsteht daraus Schweröl. Volle Ausgänge halten die nächste Charge an.
+
+Mit 30 Kunststoff aus dem Lager kannst du zusammen mit den übrigen Forschungskosten **Industriechemie** starten. Ein Chemiewerk stellt aus Wasser und Schwefel Säure her. Ein zweites bekommt Leichtöl, Säure und Salz und produziert Kautschuk. Die Chemieanlagen sind über **B** baubar. **E** zeigt Rezept, Anschlusszellen, Füllstände und Netzraten. **P** öffnet die Statistik und den Planer. Fluidziele gibst du in Litern pro Minute ein.
 
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.

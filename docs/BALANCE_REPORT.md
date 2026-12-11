@@ -1,5 +1,11 @@
 # Balancebericht
 
+## V0.4 Paket C · gemessener Simulationslauf
+
+Die Startwerte aus D-37 sind im Spiel. Der Integrationstest lädt einen V0.3-Stand vor der Schlusslieferung, schließt diese ab und betreibt in der Ostregion Öl- und Wasserpumpen, Schwefel- und Salzminer sowie Anlagen für alle sechs Rezepte. Der Zeitraum von zehn simulierten Minuten nach dem Anlauf ergibt **200 Kunststoff und 40 Kautschuk**. Im Brennstofftank liegen am Ende mehr als 100 L und die Restfluid-Rückgewinnung füllt einen eigenen Schweröltank. Die Rechnung mit Startbestand, Fördermenge, Rezeptverbrauch und Rezeptprodukten stimmt für jedes Fluid auf den Milliliter mit dem Endbestand überein. Laufende Chargen zählen zum Bestand.
+
+Die gemessenen Raten für die beiden Raffinerien zusammen liegen bei 60 L/min Leichtöl und 30 L/min Schweröl. Die Polymeranlage verwendet 40 L/min Leichtöl. Die Kautschuklinie verwendet 20 L/min Leichtöl. Ihr Bedarf drosselt die zweite Raffinerie nach dem Auffüllen der Puffer. Ein menschlicher Spieltest mit Bau- und Laufzeiten steht aus.
+
 Stand V0.3, Paket G, 11.12.2026. Die Zahlen stammen aus `src/data/`. Spielzeiten gibt es nur aus automatisierten Läufen. Den menschlichen Spieltest meldete der Auftraggeber am 11.12.2026 als erfolgreich, ohne Zeiten je Phase. An den Startwerten ändert sich deshalb nichts.
 
 ## Gemessene Spielzeiten

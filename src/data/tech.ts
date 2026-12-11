@@ -105,7 +105,11 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
   },
 }
 
-// D-19, D-23, D-27 to D-29: all twelve nodes since package E. Only these nodes can be researched.
+export const chemistryTechs: readonly Tech[] = [
+  'fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry',
+]
+
+// Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [
   'surveying',
   'civil_works',
@@ -119,8 +123,7 @@ export const implemented: Tech[] = [
   'industrial_electrics',
   'logistics_2',
   'industrial_mastery',
-  'fluid_handling',
-  'oil_extraction',
+  ...chemistryTechs,
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

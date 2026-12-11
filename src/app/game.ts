@@ -17,8 +17,8 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore, WIDTH } from '../core/terrain'
-import { errors, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
-import { fluidLimits, fluidNames, fluids, litres, type Fluid, type FluidBag } from '../data/fluids'
+import { errors, toWorld, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
+import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
   tutorial,
@@ -27,7 +27,7 @@ import {
   motorWindows,
 } from '../simulation/objectives'
 import { statistics, type StatWindow } from '../simulation/statistics'
-import { plan } from '../simulation/planner'
+import { plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
 import { phaseSteps } from '../simulation/phase-guide'
@@ -58,10 +58,9 @@ function button(action: string, label: string, disabled = false) {
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
   )
 }
-// Fluid bag as text; water seeps away (D-40).
-function fluidText(bag: FluidBag) {
+function fluidText(bag: FluidBag, spilled = false) {
   return (Object.keys(bag) as Fluid[])
-    .map((f) => (f === 'water' ? 'Wasser versickert' : fluidNames[f] + ' ' + litres(bag[f]!)))
+    .map((f) => (spilled && f === 'water' ? 'Wasser versickert' : fluidNames[f] + ' ' + litres(bag[f]!)))
     .join(' · ')
 }
 // The fluid with the most mL on a spill cell, and the spill's total mL.
@@ -79,6 +78,7 @@ function setText(el: HTMLElement, value: string) {
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
 const fmt2 = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const materialName = (material: Material) => isFluid(material) ? fluidNames[material] : names[material]
 const cell = (text: string, num = false) => '<td' + (num ? ' class="num"' : '') + '>' + text + '</td>'
 const option = (value: string, label: string, current: string | undefined) =>
   '<option value="' + value + '"' + (value === (current ?? '') ? ' selected' : '') + '>' + label + '</option>'
@@ -157,10 +157,11 @@ export async function game() {
   let pointerRelease: Promise<void> | null = null
   let statWindow: StatWindow = 600,
     statKind: Kind | undefined,
-    statItem: Item | undefined
-  let planItem: Item = 'electric_motor',
+    statMaterial: Material | undefined
+  let planItem: Material = 'electric_motor',
     planRate = 5,
     planConcrete: Recipe = 'make_concrete',
+    planHeavyOil: Recipe = 'refine_crude',
     planResult: ReturnType<typeof plan> | null = null
   offlineStatus((label) => {
     offlineLabel = label
@@ -510,9 +511,11 @@ export async function game() {
     if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
   }
   function statisticsView() {
-    const s = statistics(world, statWindow, { kind: statKind, item: statItem })
+    const filter = statMaterial && (isFluid(statMaterial) ? { fluid: statMaterial } : { item: statMaterial })
+    const s = statistics(world, statWindow, { kind: statKind, ...filter })
     // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
-    const rate = (n: number) => cell(s.observed < 100 ? '–' : fmt(n), true)
+    const rateText = (n: number) => s.observed < 100 ? '–' : fmt(n)
+    const rate = (n: number) => cell(rateText(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
     return {
       note: s.warming
@@ -529,11 +532,16 @@ export async function game() {
         '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">Soll/min</th><th class="num">Ist/min</th><th>Zustände</th></tr></thead><tbody>' +
         (s.recipes.length
           ? s.recipes
-              .map((r) =>
-                '<tr>' + cell(recipes[r.recipe].label) + cell(String(r.machines), true) +
-                cell(fmt(r.target), true) + rate(r.actual) +
-                cell(Object.entries(r.states).map(([st, n]) => n + ' × ' + st).join(' · ')) + '</tr>',
-              )
+              .map((r) => {
+                const side = (measure: 'target' | 'actual') => [
+                  ...(r.target ? [(measure === 'target' ? fmt(r.target) : rateText(r.actual)) + ' Stück'] : []),
+                  ...r.fluidRates.map((f) =>
+                    fluidNames[f.fluid] + ' ' + (measure === 'target' ? fmt(f.target) : rateText(f.actual)) + ' L'),
+                ].join('<br>')
+                return '<tr>' + cell(recipes[r.recipe].label) + cell(String(r.machines), true) +
+                  cell(side('target'), true) + cell(side('actual'), true) +
+                  cell(Object.entries(r.states).map(([st, n]) => n + ' × ' + st).join(' · ')) + '</tr>'
+              })
               .join('')
           : empty(5)) +
         '</tbody></table>' +
@@ -547,21 +555,32 @@ export async function game() {
                   '<tr>' + cell(String(m.id), true) + cell(catalog[m.kind].label) +
                   cell(m.recipe ? recipes[m.recipe].label : deposit ? names[deposit] : '–') +
                   cell(m.status) + cell(m.powered ? 'ja' : 'nein') +
-                  cell(describe(m.input)) + cell(describe(m.output)) + rate(m.actual) + '</tr>'
+                  cell(describe(m.input)) +
+                  cell([describe(m.output), fluidText(m.fluid)].filter(Boolean).join('<br>')) +
+                  cell([
+                    ...(m.actual || !m.fluidRates.length ? [rateText(m.actual) + ' Stück'] : []),
+                    ...m.fluidRates.map((f) => fluidNames[f.fluid] + ' ' + rateText(f.actual) + ' L'),
+                  ].join('<br>'), true) + '</tr>'
                 )
               })
               .join('')
           : empty(8)) +
-        '</tbody></table>',
+        '</tbody></table>' +
+        (s.fluids.length || (statMaterial && isFluid(statMaterial))
+          ? '<table class="stats"><thead><tr><th>Fluide aus Rezepten</th><th class="num">Erzeugt (L/min)</th><th class="num">Verbraucht (L/min)</th></tr></thead><tbody>' +
+            (s.fluids.map((r) => '<tr>' + cell(fluidNames[r.fluid]) + rate(r.produced) + rate(r.consumed) + '</tr>').join('') || empty(3)) +
+            '</tbody></table>'
+          : ''),
     }
   }
   function statisticsMenu() {
-    // Locked techs stay hidden (D-19), so V0.4 buildings and products do not show before research.
+    // The planner can forecast any implemented production path before it is researched.
     const shown = (tech?: Tech) => !tech || implemented.includes(tech)
     const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab' && shown(catalog[k].unlock))
-    const planItems = items.filter((k) =>
-      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock)),
-    )
+    const planItems: Material[] = [
+      ...items.filter((k) => Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
+      ...fluids,
+    ]
     const p = planResult
     const view = statisticsView()
     menu(
@@ -575,22 +594,26 @@ export async function game() {
         '<div class="stats-filter"><label>Maschinen <select id="stats-kind">' +
         option('', 'Alle Maschinen', statKind) +
         kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
-        '</select></label><label>Ware <select id="stats-item">' +
-        option('', 'Alle Waren', statItem) +
+        '</select></label><label>Material <select id="stats-item">' +
+        option('', 'Alle Waren und Fluide', statMaterial) +
         items
           .filter((k, i) => i < 7 || Object.values(recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
-          .map((k) => option(k, names[k], statItem))
+          .map((k) => option(k, names[k], statMaterial))
           .join('') +
+        '<optgroup label="Fluide">' + fluids.map((f) => option(f, fluidNames[f], statMaterial)).join('') + '</optgroup>' +
         '</select></label>' +
         button('stats-filter', 'Filter anwenden') +
         '</div>' +
         '<div id="stats-live">' + view.tables + '</div>' +
         '<h2>Planer</h2><div class="stats-filter"><label>Ziel <select id="plan-item">' +
-        planItems.map((k) => option(k, names[k], planItem)).join('') +
+        planItems.map((k) => option(k, materialName(k) + (isFluid(k) ? ' (L/min)' : ' (Stück/min)'), planItem)).join('') +
         '</select></label><label>Rate/min <input type="number" id="plan-rate" min="0.1" step="0.1" value="' +
         planRate + '"></label><label>Beton <select id="plan-concrete">' +
         option('make_concrete', recipes.make_concrete.label, planConcrete) +
         option('concrete_recovery', recipes.concrete_recovery.label, planConcrete) +
+        '</select></label><label>Schweröl <select id="plan-heavy-oil">' +
+        option('refine_crude', recipes.refine_crude.label, planHeavyOil) +
+        option('recover_residue', recipes.recover_residue.label, planHeavyOil) +
         '</select></label>' +
         button('stats-plan', 'Berechnen') +
         '</div>' +
@@ -603,15 +626,20 @@ export async function game() {
             '</tbody></table>' +
             '<h2>Rohstoffe</h2><ul class="plan-list">' +
             p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner</li>').join('') +
+            p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen</li>').join('') +
             '</ul><h2>Nebenprodukte</h2><ul class="plan-list">' +
-            (items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>').join('') || '<li>Keine</li>') +
+            ([
+              ...items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>'),
+              ...fluids.filter((f) => p.fluidByproducts[f]).map((f) => '<li>' + fluidNames[f] + ' ' + fmt(p.fluidByproducts[f]!) + ' L/min</li>'),
+            ].join('') || '<li>Keine</li>') +
             '</ul>' +
-            (items.some((k) => p.external[k])
+            (items.some((k) => p.external[k]) || fluids.some((f) => p.externalFluids[f])
               ? '<h2>Fremdbedarf ohne Hauptrezept</h2><ul class="plan-list">' +
                 items.filter((k) => p.external[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.external[k]!) + '/min</li>').join('') +
+                fluids.filter((f) => p.externalFluids[f]).map((f) => '<li>' + fluidNames[f] + ' ' + fmt(p.externalFluids[f]!) + ' L/min</li>').join('') +
                 '</ul>'
               : '') +
-            '<p class="machine-note">Nebenprodukte und Fremdbedarf werden nicht verrechnet.</p>'
+            '<p class="machine-note">Nebenprodukte und Fremdbedarf separat einplanen.</p>'
           : '') +
         button('play', 'Zurück ins Spiel'),
     )
@@ -783,13 +811,7 @@ export async function game() {
     const status = world.fluidStatus(b)
     const networks = status.length
       ? status
-          .map((s) =>
-            s.mixed
-              ? '<p>Netz · gemischt, blockiert</p>'
-              : s.medium
-                ? '<p>Netz · ' + fluidNames[s.medium] + ' · ' + fmt(s.perMinute) + ' L/min</p>'
-                : '<p>Netz · leer</p>',
-          )
+          .map((s) => '<p>Netz · ' + fluidNetworkText(s) + '</p>')
           .join('')
       : '<p>Nicht an ein Rohrnetz angeschlossen</p>'
     menu(
@@ -802,7 +824,7 @@ export async function game() {
         : '') +
         networks +
         (b.kind === 'water_pump' || b.kind === 'oil_pump'
-          ? '<p>Förderleistung · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
+          ? '<p>' + world.status(b) + ' · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
           : '') +
         (b.kind === 'valve'
           ? '<div class="outlet">' +
@@ -822,6 +844,41 @@ export async function game() {
             '<p class="machine-note">Im Ablassmodus gibt der Tank sein Fluid an Verbraucher und andere Tanks im Netz ab. So leerst du ihn vor dem Abriss.</p>'
           : '') +
         button('play', 'Zurück ins Spiel'),
+    )
+  }
+  function fluidNetworkText(net?: ReturnType<SessionWorld['fluidStatus']>[number]) {
+    if (!net) return 'Ohne Rohranschluss'
+    if (net.mixed) return 'Netz gemischt, blockiert'
+    return net.medium ? fluidNames[net.medium] + ' · ' + fmt(net.perMinute) + ' L/min' : 'Netz leer'
+  }
+  function fluidRecipeRows(b: Building) {
+    const ports = fluidPortsOf(b.kind, b.left)
+    if (!ports.length) return ''
+    const networks = world.fluidStatus(b)
+    const recipe = b.recipe && recipes[b.recipe]
+    return (
+      '<h2>Fluidanschlüsse</h2><table class="stats"><thead><tr><th>Anschluss</th><th>Puffer</th><th>Rohrnetz</th></tr></thead><tbody>' +
+      ports.map((port, index) => {
+        if (port.io === 'both') return ''
+        const k = ports.slice(0, index).filter((other) => other.io === port.io).length
+        const fluid = recipe ? recipeFluidAt(recipe, port.io, k) : undefined
+        const { x, z } = toWorld(b, port.u, port.v)
+        const side = ['+Z', '+X', '−Z', '−X'][(b.rotation + port.side) % 4]
+        const label = (port.io === 'in' ? 'Eingang' : 'Ausgang') + ' ' + (k + 1) +
+          ' · ' + x + '/' + z + ' ' + side
+        const net = networks.find((s) => s.ports.includes(index))
+        if (!recipe || !fluid)
+          return '<tr>' + cell(label) + cell(recipe ? 'Für dieses Rezept frei' : 'Rezept wählen') +
+            cell(fluidNetworkText(net)) + '</tr>'
+        const amount = (port.io === 'in' ? recipe.fluidIn : recipe.fluidOut)[fluid]!
+        const buffer = fluidNames[fluid] + ' · ' + litres(b.fluid?.[fluid] ?? 0) + ' / ' + litres(amount * 2)
+        const target = fmt(amount * 0.6 / recipe.ticks) + ' L/min'
+        const rate = port.io === 'out' ? 'Ist ' + fmt(world.fluidRate(b, fluid)) + ' / Soll ' + target : 'Bedarf ' + target
+        const mismatch = net?.medium && net.medium !== fluid ? ' · anderes Medium' : ''
+        return '<tr>' + cell(label) + cell(buffer + '<br>' + rate) + cell(fluidNetworkText(net) + mismatch) + '</tr>'
+      }).join('') +
+      '</tbody></table>' +
+      (b.job?.fluid ? '<p>In der laufenden Charge · ' + fluidText(b.job.fluid) + '</p>' : '')
     )
   }
   function inspect(b: Building) {
@@ -889,23 +946,23 @@ export async function game() {
         (b.recipe ? '<p>Rezept · ' + recipes[b.recipe].label + '</p>' : '') +
         (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + catalog[b.kind].mw + ' MW</p>' : '') +
         (r
-          ? '<p>' +
-            describe(r.output) +
-            ' · Zyklus ' +
+          ? '<p>Zyklus ' +
             (b.job ? r.ticks - b.job.remaining : 0) +
             ' / ' +
             r.ticks +
-            ' Ticks · Ist ' +
-            world.rate(b) +
-            ' / Soll ' +
-            (600 * total(r.output)) / r.ticks +
-            ' Stück/min</p>'
+            ' Ticks' +
+            (total(r.output) ? ' · ' + describe(r.output) + ' · Ist ' + world.rate(b) +
+              ' / Soll ' + fmt((600 * total(r.output)) / r.ticks) + ' Stück/min' : '') + '</p>'
           : '') +
+        fluidRecipeRows(b) +
         recipesFor
           .map(([id, v]) => button('recipe/' + id, (id === b.recipe ? '✓ ' : '') + v.label))
           .join('') +
         (recipesFor.length && (b.job || total(b.input) || total(b.output))
           ? '<p class="machine-note">Beim Rezeptwechsel kommen Pufferwaren und Zutaten des laufenden Auftrags ins Inventar.</p>'
+          : '') +
+        (fluidPortsOf(b.kind).length
+          ? '<p class="machine-note">Bei einem Rezeptwechsel brauchen vorhandene Fluide Platz in passenden Tanks.</p>'
           : '') +
         (b.kind === 'storage' ? outletRows(b) : '') +
         (b.kind === 'power_pole'
@@ -1048,7 +1105,7 @@ export async function game() {
         ' · Rückgabe: ' +
         describe(quote.refund) +
         (Object.keys(quote.toTanks).length ? ' · In Tanks: ' + fluidText(quote.toTanks) : '') +
-        (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled) : '') +
+        (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '') +
         ' · Rechtsklick beendet'
     } else if (demolition && current?.station) {
       removalHint = 'Die Versorgungsstation bleibt stehen · Rechtsklick beendet'
@@ -1322,14 +1379,17 @@ export async function game() {
       return
     }
     const returning = total(quote.refund) > 0
-    if (returning && !confirm(
-      'Auf „' + recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet. ' +
-      'Zurück ins Inventar: ' + describe(quote.refund) + '.',
+    const tanks = quote.toTanks ? fluidText(quote.toTanks) : ''
+    if ((returning || tanks) && !confirm(
+      'Auf „' + recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet.' +
+      (returning ? '\nIns Inventar · ' + describe(quote.refund) : '') +
+      (tanks ? '\nIn Tanks · ' + tanks : ''),
     )) return
     const result = world.setRecipe(b, recipe, returning)
     inspect(b)
     feedback(result === 'ok'
-      ? 'Rezept übernommen' + (returning ? ' · Zurück im Inventar: ' + describe(quote.refund) : '')
+      ? 'Rezept übernommen' + (returning ? ' · Zurück im Inventar: ' + describe(quote.refund) : '') +
+        (tanks ? ' · In Tanks: ' + tanks : '')
       : errors[result])
   }
   panel.onclick = (e) => {
@@ -1402,18 +1462,23 @@ export async function game() {
     }
     if (verb === 'stats-filter') {
       statKind = ((el('stats-kind') as HTMLSelectElement).value || undefined) as Kind | undefined
-      statItem = ((el('stats-item') as HTMLSelectElement).value || undefined) as Item | undefined
+      statMaterial = ((el('stats-item') as HTMLSelectElement).value || undefined) as Material | undefined
       statisticsMenu()
     }
     if (verb === 'stats-plan') {
       const rate = Number((el('plan-rate') as HTMLInputElement).value)
-      if (!(rate >= 0.1)) feedback('Die Rate muss mindestens 0,1 pro Minute betragen.')
+      if (!Number.isFinite(rate) || rate < 0.1) feedback('Die Rate muss mindestens 0,1 pro Minute betragen.')
       else {
-        planItem = (el('plan-item') as HTMLSelectElement).value as Item
+        planItem = (el('plan-item') as HTMLSelectElement).value as Material
         planRate = rate
         planConcrete = (el('plan-concrete') as HTMLSelectElement).value as Recipe
-        planResult = plan(planItem, planRate, { concrete: planConcrete })
-        statisticsMenu()
+        planHeavyOil = (el('plan-heavy-oil') as HTMLSelectElement).value as Recipe
+        try {
+          planResult = plan(planItem, planRate, { concrete: planConcrete, heavy_oil: planHeavyOil })
+          statisticsMenu()
+        } catch {
+          feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')
+        }
       }
     }
     if (verb === 'select') {
@@ -1712,7 +1777,7 @@ export async function game() {
       feedback(
         r === 'ok' && quote.result === 'ok'
           ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
-            (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled) : '')
+            (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '')
           : errors[r],
       )
     } else if (selected) {

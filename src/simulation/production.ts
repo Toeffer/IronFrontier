@@ -24,7 +24,7 @@ import {
   type Kind,
   type Recipe,
 } from '../data/catalog'
-import { addFluid, fluidLimits, fluids, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { fluidAt, ore, WIDTH } from '../core/terrain'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
@@ -55,11 +55,14 @@ export class Factory extends World {
   readonly gridLoad = new Map<number, number>()
   readonly gridGenerators = new Map<number, Building[]>()
   readonly running = new Set<number>()
-  readonly history = new Map<number, { tick: number; count: number }[]>()
+  readonly history = new Map<number, { tick: number; count: number; fluid?: FluidBag }[]>()
   readonly stored: Bag = {}
   readonly produced: Bag = {}
   // Completed jobs of the last 3000 ticks for the statistics (D-28). Not saved.
-  readonly ledger: { tick: number; id: number; kind: Kind; recipe: Recipe | null; output: Bag; consumed: Bag }[] = []
+  readonly ledger: {
+    tick: number; id: number; kind: Kind; recipe: Recipe | null
+    output: Bag; consumed: Bag; fluidOut?: FluidBag; fluidIn?: FluidBag
+  }[] = []
   ledgerStart: number | null = null
   private fluidRevision = -1
   private fluidList: FluidNetwork[] = []
@@ -224,6 +227,12 @@ export class Factory extends World {
       0,
     )
   }
+  fluidRate(b: Building, fluid: Fluid) {
+    return (this.history.get(b.id) ?? []).reduce(
+      (ml, e) => ml + (e.tick > this.tick - 600 ? (e.fluid?.[fluid] ?? 0) : 0),
+      0,
+    ) / 1000
+  }
   protected completed(_b: Building) {
     return
   }
@@ -243,11 +252,13 @@ export class Factory extends World {
         recipe: b.recipe,
         output: r.output,
         consumed: b.job.consumed,
+        fluidIn: b.job.fluid,
+        fluidOut: r.fluidOut,
       })
       b.job = null
       this.completed(b)
       const history = (this.history.get(b.id) ?? []).filter((e) => e.tick > this.tick - 600)
-      history.push({ tick: this.tick, count: total(r.output) })
+      history.push({ tick: this.tick, count: total(r.output), fluid: r.fluidOut })
       this.history.set(b.id, history)
     }
     if (affords(b.input, r.input) && !outputFull(b, r) && fluidOutRoom(b, r) && fluidInFed(b, r)) {
@@ -308,31 +319,45 @@ export class Factory extends World {
     const content: FluidBag = { ...(b.fluid ?? {}) }
     if (b.job?.fluid) addFluid(content, b.job.fluid)
     const found = new Map<number, Building>()
-    for (const net of this.fluidNetworks())
-      if (net.endpoints.some((e) => e.b === b)) for (const t of net.tanks) if (t !== b) found.set(t.id, t)
+    const portTanks = new Map<Fluid, Set<number>>()
+    const recipe = b.recipe && recipes[b.recipe]
+    for (const net of this.fluidNetworks()) {
+      const endpoints = net.endpoints.filter((e) => e.b === b)
+      if (!endpoints.length) continue
+      for (const tank of net.tanks) if (tank !== b) found.set(tank.id, tank)
+      if (recipe)
+        for (const e of endpoints) {
+          if (e.io === 'both') continue
+          const medium = recipeFluidAt(recipe, e.io, e.k)
+          if (!medium) continue
+          const matching = portTanks.get(medium) ?? new Set<number>()
+          for (const tank of net.tanks) matching.add(tank.id)
+          portTanks.set(medium, matching)
+        }
+    }
     const tanks = [...found.values()].sort((x, y) => x.id - y.id),
       work = new Map<Building, FluidBag>(tanks.map((t) => [t, { ...bagOf(t) }]))
     const moves: Change[] = [],
-      toTanks: FluidBag = {},
-      spilled: FluidBag = {}
-    for (const f of fluids) {
-      let left = content[f] ?? 0
-      const only = (t: Building) => Object.keys(work.get(t)!).length > 0 && Object.keys(work.get(t)!).every((k) => k === f)
-      const order = [...tanks.filter(only), ...tanks.filter((t) => !Object.keys(work.get(t)!).length)]
-      for (const t of order) {
+      toTanks: FluidBag = {}
+    function book(fluid: Fluid, matches: (t: Building, bag: FluidBag) => boolean) {
+      for (const t of tanks) {
+        const left = content[fluid] ?? 0
         if (!left) break
-        const bag = work.get(t)!,
-          n = Math.min(left, fluidLimits.tank - (bag[f] ?? 0))
-        if (n > 0) {
-          addFluid(bag, { [f]: n })
-          moves.push({ b: t, fluid: f, ml: n })
-          addFluid(toTanks, { [f]: n })
-          left -= n
-        }
+        const bag = work.get(t)!
+        if (!matches(t, bag)) continue
+        const ml = Math.min(left, fluidLimits.tank - (bag[fluid] ?? 0))
+        if (!ml) continue
+        addFluid(bag, { [fluid]: ml })
+        moves.push({ b: t, fluid, ml })
+        addFluid(toTanks, { [fluid]: ml })
+        addFluid(content, { [fluid]: ml }, -1)
       }
-      if (left) spilled[f] = left
     }
-    return { moves, toTanks, spilled }
+    // Reserve compatible tanks first, then empty ones on the recipe port before off-port spare tanks.
+    for (const f of fluids) book(f, (_, bag) => Boolean(bag[f]))
+    for (const f of fluids) book(f, (t, bag) => !Object.keys(bag).length && Boolean(portTanks.get(f)?.has(t.id)))
+    for (const f of fluids) book(f, (_, bag) => !Object.keys(bag).length)
+    return { moves, toTanks, spilled: content }
   }
   // The former footprint takes the spill evenly; the remainder goes to the first cells. Water seeps away.
   private spillOn(b: Building, spilled: FluidBag) {
@@ -367,14 +392,23 @@ export class Factory extends World {
     return 'ok'
   }
   // A machine that holds fluid can only change its recipe if the fluid fits into tanks (D-40).
+  override recipeChangeQuote(b: Building, id: Recipe) {
+    const quote = super.recipeChangeQuote(b, id)
+    if (quote.result !== 'ok' || b.recipe === id || (!b.job?.fluid && !Object.keys(b.fluid ?? {}).length))
+      return quote
+    const { toTanks, spilled } = this.drainPlan(b)
+    if (Object.keys(spilled).length) return { result: 'drain' } as const
+    return { ...quote, toTanks }
+  }
   override setRecipe(b: Building, id: Recipe, clearBuffers = false): Result {
-    if (b.recipe === id || this.recipeChangeQuote(b, id).result !== 'ok') return super.setRecipe(b, id, clearBuffers)
-    const plan = this.drainPlan(b)
-    if (!plan.moves.length && !Object.keys(plan.spilled).length) return super.setRecipe(b, id, clearBuffers)
-    if (Object.keys(plan.spilled).length) return 'drain'
+    if (b.recipe === id || (!b.job?.fluid && !Object.keys(b.fluid ?? {}).length))
+      return super.setRecipe(b, id, clearBuffers)
+    const quote = this.recipeChangeQuote(b, id)
+    if (quote.result !== 'ok') return quote.result
+    const { moves } = this.drainPlan(b)
     const result = super.setRecipe(b, id, clearBuffers)
     if (result !== 'ok') return result
-    applyChanges(plan.moves)
+    applyChanges(moves)
     b.fluid = {}
     return 'ok'
   }
@@ -382,7 +416,10 @@ export class Factory extends World {
   fluidStatus(b: Building) {
     return this.fluidNetworks()
       .filter((net) => net.endpoints.some((e) => e.b === b) && net.endpoints.some((e) => e.b !== b))
-      .map((net) => ({ medium: net.medium, mixed: net.mixed, perMinute: net.moved * 0.6 }))
+      .map((net) => ({
+        medium: net.medium, mixed: net.mixed, perMinute: net.moved * 0.6,
+        ports: net.endpoints.filter((e) => e.b === b).map((e) => e.port),
+      }))
   }
   // The main phase moves every belt. The extra phase (tick mod 5 = 2) moves only Mk2 belts and
   // deliveries into Mk2 belts, so a Mk2 link moves twice per 5 ticks (D-27).

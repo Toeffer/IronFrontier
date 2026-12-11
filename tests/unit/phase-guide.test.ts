@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { goal } from '../../src/data/catalog'
-import { implemented } from '../../src/data/tech'
+import { chemistryTechs, implemented } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
 import { phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
 import { motorWindows, type SessionWorld } from '../../src/simulation/objectives'
@@ -27,7 +27,7 @@ describe('phase guide steps', () => {
       return phaseSteps(w).flatMap((entry) => (entry.tech ? [entry.tech] : []))
     })
     // The fluid nodes belong to no phase (D-40), so the guide does not list them.
-    const guided = implemented.filter((t) => t !== 'fluid_handling' && t !== 'oil_extraction')
+    const guided = implemented.filter((t) => !chemistryTechs.includes(t))
     expect(techs.sort()).toEqual([...guided].sort())
   })
 

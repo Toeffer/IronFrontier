@@ -142,6 +142,29 @@ describe('Rezeptwechsel mit Fluid', () => {
     expect(tank.fluid).toEqual({ heavy_oil: 20_000 })
     expect(held(w)).toEqual(before)
   })
+
+  it('kündigt die vollständige Rückgewinnung an und bevorzugt die Tanks an den Rezeptports', () => {
+    const w = new Factory()
+    const r = put(w, 'refinery', 30, 40)
+    r.recipe = 'refine_crude'
+    r.job = { remaining: 150, consumed: {}, fluid: { crude_oil: 30_000 } }
+    r.fluid = { light_oil: 10_000, heavy_oil: 5_000 }
+    const heavy = put(w, 'tank', 32, 43)
+    const light = put(w, 'tank', 30, 43)
+    const crude = put(w, 'tank', 31, 39)
+    w.inventory = {}
+    expect(w.recipeChangeQuote(r, 'make_fuel')).toMatchObject({
+      result: 'ok',
+      toTanks: { crude_oil: 30_000, light_oil: 10_000, heavy_oil: 5_000 },
+    })
+    expect(crude.fluid).toEqual({})
+    expect(w.setRecipe(r, 'make_fuel')).toBe('ok')
+    expect(crude.fluid).toEqual({ crude_oil: 30_000 })
+    expect(light.fluid).toEqual({ light_oil: 10_000 })
+    expect(heavy.fluid).toEqual({ heavy_oil: 5_000 })
+    expect(r.job).toBeNull()
+    expect(w.spills.size).toBe(0)
+  })
 })
 
 describe('Reinigung', () => {

@@ -318,13 +318,14 @@ describe('Maschinen mit Fluidrezept', () => {
 })
 
 describe('Fluidrezepte in Planung und Statistik', () => {
-  it('lässt die Fluidrezepte in Planung und Statistik weg', () => {
+  it('berücksichtigt die sechs Fluidrezepte in Planung und Statistik', () => {
     const fluidIds = (Object.keys(recipes) as Recipe[]).filter(
       (id) => Object.keys(recipes[id].fluidIn).length || Object.keys(recipes[id].fluidOut).length,
     )
     expect(fluidIds).toHaveLength(6)
     for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[])
-      expect(plan(item, 1).machines.some((m) => fluidIds.includes(m.recipe))).toBe(false)
+      expect(plan(item, 1).machines.some((m) => m.recipe === id)).toBe(true)
+    expect(plan('fuel', 10, { heavy_oil: 'recover_residue' }).machines.map((m) => m.recipe)).toContain('recover_residue')
     const w = new Field()
     const spots = [
       [10, 10],
@@ -337,8 +338,25 @@ describe('Fluidrezepte in Planung und Statistik', () => {
     fluidIds.forEach((id, i) => {
       put(w, recipes[id].machine, spots[i][0], spots[i][1]).recipe = id
     })
-    expect(statistics(w, 600).recipes).toEqual([])
+    expect(statistics(w, 600).recipes.map((r) => r.recipe)).toEqual(fluidIds)
   })
+})
+
+it('ein einzelner blockierter Nebenausgang hält weitere Chargen an und lässt sich entstauen', () => {
+  const w = new Field()
+  put(w, 'generator', 31, 25)
+  put(w, 'oil_pump', 31, 27)
+  const refinery = put(w, 'refinery', 30, 28)
+  refinery.recipe = 'refine_crude'
+  const light = put(w, 'tank', 30, 31)
+  run(w, 1700)
+  expect(w.status(refinery)).toBe('Fluidausgang blockiert')
+  expect(refinery.fluid?.heavy_oil).toBe(20_000)
+  expect(light.fluid).toEqual({ light_oil: 40_000 })
+  const heavy = put(w, 'tank', 32, 31)
+  run(w, 800)
+  expect(heavy.fluid?.heavy_oil).toBeGreaterThan(20_000)
+  expect(light.fluid?.light_oil).toBeGreaterThan(40_000)
 })
 
 describe('Pumpen', () => {

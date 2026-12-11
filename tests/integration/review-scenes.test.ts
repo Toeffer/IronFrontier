@@ -74,7 +74,7 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
-    if (kind === 'miner' || kind === 'water_pump' || kind === 'oil_pump') continue
+    if (['miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])
     if (kind === 'curve' || kind === 'curve_mk2') for (let r = 0; r < 4; r++) entries.push([kind, r, true])
@@ -89,6 +89,13 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
     if (kind === 'storage' && !storage[0] && at[1] >= 12) storage = at
     if (i % 3 === 2) put(w, 'generator', 0, false, slot(1))
   })
+  for (const [r, z] of [7, 17, 27, 49].entries()) {
+    for (const [i, kind] of (['refinery', 'polymer_plant', 'chemical_plant'] as const).entries()) {
+      const x = 72 + 7 * i
+      put(w, kind, r, false, [x, z])
+      put(w, 'generator', 0, false, [x + 1, r === 0 ? z + 3 : z - 1])
+    }
+  }
 
   expect(storage[0]).toBeGreaterThan(0)
   w.power()

@@ -573,3 +573,11 @@ Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Vorauss
   - Rohr, Rohrbogen, T-Stück, Ventil, Tank und Pumpen kommen als Funktionsmodelle (Blockout). Die Detailmodelle folgen in Paket D.
 - **Forschung:** Fluidtechnik und Ölförderung werden erforschbar. Raffination, Polymere und Industriechemie bleiben „in Vorbereitung“ bis Paket C.
 - **Spielstand:** Schema 7 erhält das Feld `spills` mit Zelle und Fluidinhalt in mL. Fehlt es in einem Spielstand der Entwicklungsfassung, gilt es als leer. Die Migration 6→7 legt es leer an.
+
+## D-41 Chemieanlagen, Diagnose und Planer · umgesetzt in V0.4 Paket C
+
+- Raffination, Polymere und Industriechemie schalten die drei Anlagen und sechs Rezepte aus D-37 frei. Forschung nutzt das vorhandene Labor und vorhandene Feststofflager. Kunststoff für Industriechemie stammt aus der Polymeranlage.
+- Die Inspektoren zeigen die tatsächlichen Rasterzellen der Fluidports, Rezeptmedium, Menge, Kapazität und Netzstatus. Beim Rezeptwechsel zeigt die Bestätigung an, welche Waren und Fluide zurückgegeben werden. Die Entleerung nimmt zuerst Tanks mit passendem Inhalt und bevorzugt unter leeren Tanks die Anschlüsse des bisherigen Rezepts.
+- Die Produktionsstatistik wertet abgeschlossene Chargen aus. Sie zeigt Fluidproduktion und -verbrauch je Sorte in L/min sowie Soll- und Ist-Ausstoß aller Fluidprodukte eines Rezepts. Die Förderrate der Pumpen steht im Pumpenmenü, der Netztransport im jeweiligen Inspektor.
+- Der Planer rechnet den Bedarf in Stück/min und L/min. Schweröl stammt standardmäßig aus Rohöl und kann alternativ aus Restfluid geplant werden. Nebenprodukte erscheinen separat, wie in D-28. Tankgrößen und Rohrnetzkapazitäten bleiben Teil der Anlagenplanung.
+- Schema 7 gilt für die laufenden Chemieanlagen einschließlich aktiver Aufträge und mehrerer Fluide. Die Statistikhistorie entsteht erneut aus dem Betrieb. Paket D bringt das Lieferziel, weitere Modelle für die Infrastruktur und die Release-Abnahme.
