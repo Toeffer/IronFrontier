@@ -3,7 +3,6 @@ import { catalog, kinds, recipes, type Kind, type Recipe, type Tech } from '../.
 import { fluids, fluidPorts, fluidPortsOf, litres, type Fluid } from '../../src/data/fluids'
 import { implemented, techs } from '../../src/data/tech'
 
-const v04 = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry'] as const
 const chemistry = ['refinery', 'polymer_plant', 'chemical_plant'] as const
 
 describe('V0.4-Datenkatalog, Paket A', () => {
@@ -42,8 +41,10 @@ describe('V0.4-Datenkatalog, Paket A', () => {
     expect(done.size).toBe(ids.length)
   })
 
-  it('die fünf neuen Technologien sind nicht implementiert', () => {
-    for (const id of v04) expect(implemented).not.toContain(id)
+  it('Fluidtechnik und Ölförderung sind implementiert, die übrigen drei nicht', () => {
+    expect(implemented).toContain('fluid_handling')
+    expect(implemented).toContain('oil_extraction')
+    for (const id of ['refining', 'polymers', 'industrial_chemistry'] as const) expect(implemented).not.toContain(id)
   })
 
   it('Kunststoff kostet nur Gebäude aus Polymere oder Industriechemie', () => {

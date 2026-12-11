@@ -1,5 +1,5 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
-import { ground, spawn, station, type Pose } from '../core/terrain'
+import { DEPTH, ground, spawn, station, WIDTH, type Pose } from '../core/terrain'
 import type { Landscape } from '../rendering/landscape'
 const fieldsOfView = [35, 49, 64.17, 74, 85]
 const dragLimit = 96
@@ -81,7 +81,7 @@ export class Controller {
     }
   }
   blocked(x: number, z: number) {
-    if (x < 0.4 || z < 0.4 || x > 255.6 || z > 255.6) return true
+    if (x < 0.4 || z < 0.4 || x > WIDTH * 4 - 0.4 || z > DEPTH * 4 - 0.4) return true
     for (const a of [-0.32, 0.32])
       for (const b of [-0.32, 0.32]) {
         const cx = Math.floor((x + a) / 4),

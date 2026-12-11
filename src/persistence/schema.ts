@@ -2,8 +2,17 @@ import { motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simu
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
-import { buildable, SEED, TERRAIN_VERSION, ore, type Pose } from '../core/terrain'
-import { fluidLimits, fluids, holdsFluid, type Fluid, type FluidBag } from '../data/fluids'
+import {
+  buildable,
+  DEPTH,
+  fluidAt,
+  SEED,
+  TERRAIN_VERSION,
+  ore,
+  WIDTH,
+  type Pose,
+} from '../core/terrain'
+import { fluidLimits, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import {
   CONTENT_VERSION,
   kinds,
@@ -48,6 +57,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     guide: w.guide,
     produced: w.produced,
     stored: w.stored,
+    spills: [...w.spills].sort(([a], [b]) => a - b).map(([key, fluid]) => ({ x: key % WIDTH, z: Math.floor(key / WIDTH), fluid })),
     player: pose,
   })
 }
@@ -92,17 +102,16 @@ function fluidBag(v: unknown, field: string, cap: (f: Fluid) => number = () => N
 function sameFluid(a: FluidBag, b: FluidBag) {
   return fluids.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
 }
-// Pumps take only their own fluid (D-38); deposits and their output come in package B.
-const pumped: Record<string, Fluid | undefined> = { water_pump: 'water', oil_pump: 'crude_oil' }
 function building(v: unknown, world: SessionWorld): Building {
   const o = record(v, 'Gebäude'),
     kind = o.kind as Kind
   check(kinds.includes(kind) && world.canBuild(kind), 'Gebäudetyp oder Freischaltung')
-  const x = integer(o.x, 'Raster', 63),
-    z = integer(o.z, 'Raster', 63)
+  const x = integer(o.x, 'Raster', WIDTH - 1),
+    z = integer(o.z, 'Raster', DEPTH - 1)
   const cells = footprint({ kind, x, z })
+  const deposit = pumpFluid[kind] ?? null
   check(
-    cells.every((c) => buildable(c.x, c.z)) &&
+    cells.every((c) => buildable(c.x, c.z) && fluidAt(c.x, c.z) === deposit) &&
       (kind === 'miner'
         ? Boolean(ore(x, z))
         : cells.every((c) => !ore(c.x, c.z, 1))),
@@ -150,7 +159,7 @@ function building(v: unknown, world: SessionWorld): Building {
   const fluidRecipe = recipe ? recipes[recipe] : null
   let fluid: FluidBag | undefined
   if (holdsFluid(kind)) {
-    const pump = pumped[kind]
+    const pump = pumpFluid[kind]
     fluid = fluidBag(o.fluid, 'Flüssigkeit', (f) =>
       pump
         ? f === pump
@@ -321,7 +330,7 @@ function from5(o: Record<string, unknown>): Record<string, unknown> {
   }
 }
 function from6(o: Record<string, unknown>): Record<string, unknown> {
-  return { ...o, schemaVersion: 7 }
+  return { ...o, schemaVersion: 7, spills: [] }
 }
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
@@ -459,6 +468,20 @@ export function decode(text: string) {
     )
     w.index(b)
   }
+  // Spills sit on free buildable ground only, and never hold water (D-40).
+  const spills = o.spills ?? []
+  check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')
+  for (const entry of spills) {
+    const s = record(entry, 'Lache'),
+      x = integer(s.x, 'Lache', WIDTH - 1),
+      z = integer(s.z, 'Lache', DEPTH - 1),
+      fluid = fluidBag(s.fluid, 'Lache', () => fluidLimits.tank)
+    check(
+      buildable(x, z) && !w.at(x, z) && !w.spills.has(z * WIDTH + x) && !fluid.water && Object.keys(fluid).length > 0,
+      'Lache',
+    )
+    w.spills.set(z * WIDTH + x, fluid)
+  }
   check(Array.isArray(o.lines) && o.lines.length <= 4096, 'Leitung')
   for (const line of o.lines) {
     check(
@@ -487,9 +510,9 @@ export function decode(text: string) {
   w.guide = { enabled: guide.enabled, zoomed: guide.zoomed, practice, practiceBand }
   const p = record(o.player, 'Spieler'),
     pose = {
-      x: number(p.x, 'Position', 0.3, 255.7),
+      x: number(p.x, 'Position', 0.3, WIDTH * 4 - 0.3),
       y: number(p.y, 'Höhe', 0, 50),
-      z: number(p.z, 'Position', 0.3, 255.7),
+      z: number(p.z, 'Position', 0.3, DEPTH * 4 - 0.3),
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),
     }

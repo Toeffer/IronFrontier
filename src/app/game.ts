@@ -16,8 +16,9 @@ import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
-import { ore } from '../core/terrain'
+import { ore, WIDTH } from '../core/terrain'
 import { errors, type Aim, type Outlet, type Placement, type Building } from '../simulation/world'
+import { fluidLimits, fluidNames, fluids, litres, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
   tutorial,
@@ -57,6 +58,21 @@ function button(action: string, label: string, disabled = false) {
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
   )
 }
+// Fluid bag as text; water seeps away (D-40).
+function fluidText(bag: FluidBag) {
+  return (Object.keys(bag) as Fluid[])
+    .map((f) => (f === 'water' ? 'Wasser versickert' : fluidNames[f] + ' ' + litres(bag[f]!)))
+    .join(' · ')
+}
+// The fluid with the most mL on a spill cell, and the spill's total mL.
+function spillOf(bag: FluidBag) {
+  const keys = Object.keys(bag) as Fluid[]
+  return {
+    main: keys.reduce((a, f) => ((bag[f] ?? 0) > (bag[a] ?? 0) ? f : a)),
+    ml: keys.reduce((n, f) => n + bag[f]!, 0),
+  }
+}
+const fluidKinds = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'water_pump', 'oil_pump']
 function setText(el: HTMLElement, value: string) {
   if (el.textContent !== value) el.textContent = value
 }
@@ -760,10 +776,62 @@ export async function game() {
         button('play', 'Zurück ins Spiel'),
     )
   }
+  function fluidMenu(b: Building) {
+    const holder = b.kind === 'valve' || b.kind === 'tank' || b.kind === 'water_pump' || b.kind === 'oil_pump'
+    const capacity = b.kind === 'tank' ? fluidLimits.tank : b.kind === 'valve' ? fluidLimits.valve : fluidLimits.pumpBuffer
+    const content = b.fluid && Object.keys(b.fluid).length ? spillOf(b.fluid) : null
+    const status = world.fluidStatus(b)
+    const networks = status.length
+      ? status
+          .map((s) =>
+            s.mixed
+              ? '<p>Netz · gemischt, blockiert</p>'
+              : s.medium
+                ? '<p>Netz · ' + fluidNames[s.medium] + ' · ' + fmt(s.perMinute) + ' L/min</p>'
+                : '<p>Netz · leer</p>',
+          )
+          .join('')
+      : '<p>Nicht an ein Rohrnetz angeschlossen</p>'
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      (holder
+        ? '<p>Füllstand · ' +
+          (content ? fluidNames[content.main] + ' ' + litres(content.ml) + ' / ' + litres(capacity) : 'leer') +
+          '</p>'
+        : '') +
+        networks +
+        (b.kind === 'water_pump' || b.kind === 'oil_pump'
+          ? '<p>Förderleistung · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
+          : '') +
+        (b.kind === 'valve'
+          ? '<div class="outlet">' +
+            button('valve/open', (b.open ? '✓ ' : '') + 'Offen') +
+            button('valve/closed', (b.open ? '' : '✓ ') + 'Geschlossen') +
+            button('filter/none', (b.filter ? '' : '✓ ') + 'Kein Filter') +
+            fluids
+              .map((f) => button('filter/' + f, (b.filter === f ? '✓ ' : '') + 'Nur ' + fluidNames[f]))
+              .join('') +
+            '</div>'
+          : '') +
+        (b.kind === 'tank'
+          ? '<div class="outlet">' +
+            button('drain/on', (b.drain ? '✓ ' : '') + 'Ablassmodus an') +
+            button('drain/off', (b.drain ? '' : '✓ ') + 'Ablassmodus aus') +
+            '</div>' +
+            '<p class="machine-note">Im Ablassmodus gibt der Tank sein Fluid an Verbraucher und andere Tanks im Netz ab. So leerst du ihn vor dem Abriss.</p>'
+          : '') +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function inspect(b: Building) {
     inspected = b.id
     if (b.kind === 'research_lab') {
       researchMenu(b)
+      return
+    }
+    if (fluidKinds.includes(b.kind)) {
+      fluidMenu(b)
       return
     }
     if (b.queue) {
@@ -975,7 +1043,13 @@ export async function game() {
       const action = quote.shortage
         ? 'Inventar voll · ' + quote.shortage + ' freie Plätze fehlen'
         : 'Linksklick entfernt ' + catalog[quote.building.kind].label
-      removalHint = action + ' · Rückgabe: ' + describe(quote.refund) + ' · Rechtsklick beendet'
+      removalHint =
+        action +
+        ' · Rückgabe: ' +
+        describe(quote.refund) +
+        (Object.keys(quote.toTanks).length ? ' · In Tanks: ' + fluidText(quote.toTanks) : '') +
+        (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled) : '') +
+        ' · Rechtsklick beendet'
     } else if (demolition && current?.station) {
       removalHint = 'Die Versorgungsstation bleibt stehen · Rechtsklick beendet'
     } else if (quote?.result === 'range') {
@@ -983,6 +1057,8 @@ export async function game() {
     }
     const deposit = current?.floor && ore(current.x, current.z)
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
+    const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
+    const spillInfo = spill ? spillOf(spill) : null
     const first = wireStart === null ? null : world.buildings.get(wireStart)!
     let wiringHint = 'Stromleitung · erstes Ende anklicken: Strommast, Verbraucher oder Kohlegenerator · Rechtsklick beendet'
     if (first) {
@@ -1023,7 +1099,7 @@ export async function game() {
                   ? errors[valid]
                   : 'Boden in 12 m anvisieren') +
             (connection ? ' · ' + connection : '') +
-            (selected === 'curve' || selected === 'curve_mk2' ? ' · C Richtung' : '') +
+            (selected === 'curve' || selected === 'curve_mk2' || selected === 'pipe_curve' ? ' · C Richtung' : '') +
             ' · R drehen' +
             (aimed ? ' · F Abreißen' : '')
           : aimed
@@ -1035,6 +1111,8 @@ export async function game() {
               ' · ' + interact + ' · F Abreißen'
             : current?.station
               ? 'Versorgungsstation · ' + interact
+              : spillInfo
+                ? fluidNames[spillInfo.main] + '-Lache ' + litres(spillInfo.ml) + ' · ' + (current!.range <= 4 ? 'E reinigen' : interact) + ' · ' + Math.ceil(spillInfo.ml / 20000) + ' Kalkstein'
               : deposit
                 ? names[deposit] + ' · ' + (current!.range <= 4 ? 'E zum Sammeln halten' : interact)
                 : overhead
@@ -1111,8 +1189,9 @@ export async function game() {
         scanner,
         'Scanner · ganze Karte · ' +
           scan(position.x, position.z, (x, z) => !world.at(x, z))
+            .filter((s) => world.researched.includes('fluid_handling') || ['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item))
             .map((s) =>
-              names[s.item] + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction),
+              s.name + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction),
             )
             .join(' · '),
       )
@@ -1191,18 +1270,32 @@ export async function game() {
     }
     samples.tick(performance.now() - t)
     if (player.keys.has('KeyE')) current = target()
+    const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
     if (
       player.keys.has('KeyE') &&
       current?.floor &&
       current.range <= 4 &&
-      ore(current.x, current.z)
+      (spill || ore(current.x, current.z))
     ) {
       const key = current.x + ',' + current.z
       if (key !== holdCell) hold = 0
       holdCell = key
       if (++hold >= 10) {
-        const r = world.gather(current.x, current.z, current.range)
-        feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : errors[r])
+        if (spill) {
+          const r = world.clean(current.x, current.z, current.range),
+            rest = world.spills.get(current.z * WIDTH + current.x)
+          const s = rest ? spillOf(rest) : null
+          feedback(
+            s && (r === 'ok' || r === 'binder')
+              ? 'Noch ' + litres(s.ml) + ' ' + fluidNames[s.main] + ' · ' + (Math.ceil(s.ml / 20000) - (world.inventory.limestone ?? 0)) + ' Kalkstein fehlen'
+              : r === 'ok'
+                ? 'Lache gereinigt'
+                : errors[r],
+          )
+        } else {
+          const r = world.gather(current.x, current.z, current.range)
+          feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : errors[r])
+        }
         hold = 0
       }
     } else hold = 0
@@ -1365,6 +1458,19 @@ export async function game() {
         if (!world.phase) finishGame()
       } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       if (n) void save(false)
+    }
+    if (verb === 'valve' || verb === 'filter' || verb === 'drain') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r =
+          verb === 'valve'
+            ? world.setValve(b, id === 'open')
+            : verb === 'filter'
+              ? world.setFilter(b, id === 'none' ? null : (id as Fluid))
+              : world.setDrain(b, id === 'on')
+        inspect(b)
+        feedback(r === 'ok' ? 'Eingestellt' : errors[r])
+      }
     }
     if (verb === 'outlet') {
       const b = world.buildings.get(inspected)
@@ -1605,7 +1711,8 @@ export async function game() {
       if (r === 'ok') sound.tone('remove')
       feedback(
         r === 'ok' && quote.result === 'ok'
-          ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund)
+          ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
+            (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled) : '')
           : errors[r],
       )
     } else if (selected) {

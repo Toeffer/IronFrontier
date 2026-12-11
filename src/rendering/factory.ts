@@ -6,7 +6,9 @@ import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/l
 import '@babylonjs/core/Meshes/instancedMesh'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
-import { catalog, kinds } from '../data/catalog'
+import { catalog, kinds, type Kind } from '../data/catalog'
+import { fluidPortsOf, type Fluid } from '../data/fluids'
+import { WIDTH } from '../core/terrain'
 import {
   acceptsSide,
   directions,
@@ -18,6 +20,18 @@ import {
 } from '../simulation/world'
 import { Connections } from './connections'
 import { portMarkers } from './ports'
+// Fluid kinds with blockout models (D-40); the 3 × 3 plants keep their own models for package C.
+const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'water_pump', 'oil_pump']
+// Curves and fluid bends come in a left and a right variant.
+const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
+const puddleColour: Partial<Record<Fluid, string>> = {
+  crude_oil: '#17130f',
+  heavy_oil: '#2b1d12',
+  light_oil: '#8a6a2a',
+  fuel: '#b07a1f',
+  residue: '#4a3b2a',
+  acid: '#b8c43a',
+}
 export class FactoryView {
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building }>()
@@ -34,11 +48,15 @@ export class FactoryView {
   private blockedColor = Color3.FromHexString('#ff7366')
   private green
   private red
+  private flange
+  private puddles: Mesh[] = []
+  private puddleMaterials = new Map<Fluid, StandardMaterial>()
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
   ) {
     this.connections = new Connections(scene)
+    this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
       light = material(scene, 'Kantenschutz', '#d9ceaa'),
@@ -51,7 +69,7 @@ export class FactoryView {
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
     for (const kind of kinds)
-      for (const left of kind === 'curve' || kind === 'curve_mk2' ? [false, true] : [false]) {
+      for (const left of bends(kind) ? [false, true] : [false]) {
         const parts: Mesh[] = []
         function box(
           w: number,
@@ -121,6 +139,44 @@ export class FactoryView {
             box(1.48, 0.07, 1.48, 0, 0.63, 0, teal)
             for (const z of [-0.78, 0.78])
               for (const x of [-1.38, 1.38]) box(1.18, 0.19, 0.13, x, 0.64, z, ochre)
+          }
+        } else if (fluidModels.includes(kind)) {
+          // A steel run and a flange per fluid port, a joint at the centre (rotation-0 coordinates).
+          const c = (catalog[kind].size - 1) / 2,
+            // A cylinder stands on Y; a quarter turn lays it on the port's axis.
+            lay = (b: Mesh, side: number) => {
+              if (side % 2 === 0) b.rotation.x = Math.PI / 2
+              else b.rotation.z = Math.PI / 2
+              return b
+            }
+          for (const port of fluidPortsOf(kind, left)) {
+            const [dx, dz] = directions[port.side],
+              x = (port.u - c) * 4,
+              z = (port.v - c) * 4
+            lay(cyl(0.6, 2, x + dx, 0.9, z + dz, steel), port.side)
+            lay(cyl(0.95, 0.14, x + dx * 1.95, 0.9, z + dz * 1.95, this.flange), port.side)
+          }
+          if (kind === 'pipe' || kind === 'pipe_curve' || kind === 'pipe_tee') cyl(0.75, 0.75, 0, 0.9, 0, steel)
+          if (kind === 'valve') {
+            cyl(0.18, 0.7, 0, 1.25, 0, steel)
+            cyl(1, 0.12, 0, 1.6, 0, material(scene, 'Handrad', '#c8463c'))
+          }
+          if (kind === 'tank') {
+            cyl(3.3, 3.2, 0, 1.6, 0, light)
+            cyl(3.36, 0.3, 0, 1.9, 0, ochre)
+            cyl(3.4, 0.2, 0, 3.3, 0, steel)
+          }
+          if (kind === 'water_pump') {
+            box(2, 1.3, 1.6, 0, 0.89, 0, teal)
+            cyl(0.9, 0.9, 0, 1.75, 0, steel)
+            cyl(0.6, 1.8, 0, 0.9, -1.1, steel)
+          }
+          if (kind === 'oil_pump') {
+            box(3, 0.3, 2.4, 0, 0.15, 0, steel)
+            for (const x of [-0.7, 0.7]) box(0.18, 2.9, 0.18, x, 1.6, 0, ochre)
+            box(3.6, 0.2, 0.3, 0, 3.1, 0, steel)
+            box(0.9, 0.7, 0.6, 1.6, 3.1, 0, ochre)
+            box(0.9, 0.9, 0.6, -1.5, 3, 0, steel)
           }
         } else {
           if (catalog[kind].size > 1) {
@@ -332,7 +388,7 @@ export class FactoryView {
     this.removalOutline.setEnabled(false)
   }
   private model(p: Placement) {
-    return this.templates.get(p.kind + ((p.kind === 'curve' || p.kind === 'curve_mk2') && p.left ? 'L' : ''))!
+    return this.templates.get(p.kind + (bends(p.kind) && p.left ? 'L' : ''))!
   }
   private centre(p: Placement) {
     const size = catalog[p.kind].size
@@ -413,6 +469,21 @@ export class FactoryView {
       }
     this.connections.sync(w, changed)
     this.syncLines(w)
+    this.syncSpills(w)
+  }
+  // One flat puddle per spill cell, coloured by its largest fluid. Not pickable, so E still aims at the floor.
+  private syncSpills(w: World) {
+    for (const m of this.puddles) m.dispose()
+    this.puddles = [...w.spills].map(([key, bag]) => {
+      const main = (Object.keys(bag) as Fluid[]).reduce((a, f) => ((bag[f] ?? 0) > (bag[a] ?? 0) ? f : a))
+      if (!this.puddleMaterials.has(main))
+        this.puddleMaterials.set(main, material(this.scene, 'Lache ' + main, puddleColour[main] ?? '#4a3b2a'))
+      const m = CreateBox('Lache', { width: 3.4, height: 0.1, depth: 3.4 }, this.scene)
+      m.position.set((key % WIDTH) * 4 + 2, 0.05, Math.floor(key / WIDTH) * 4 + 2)
+      m.material = this.puddleMaterials.get(main)!
+      m.isPickable = false
+      return m
+    })
   }
   preview(p: Placement | null, ok = false) {
     const key = p ? p.kind + (p.left ? 'L' : '') : ''
@@ -424,6 +495,19 @@ export class FactoryView {
         this.ghost = this.model(p).clone('Bauvorschau')
         this.ghost.isVisible = true
         this.ghost.isPickable = false
+        // Flanges as own meshes, so the ghost tint does not hide the fluid ports.
+        if (fluidModels.includes(p.kind))
+          for (const port of fluidPortsOf(p.kind, p.left)) {
+            const [dx, dz] = directions[port.side],
+              c = (catalog[p.kind].size - 1) / 2,
+              f = CreateCylinder('Fluidanschluss', { diameterBottom: 0.95, diameterTop: 0.95, height: 0.14, tessellation: 12 }, this.scene)
+            f.parent = this.ghost
+            f.position.set((port.u - c) * 4 + dx * 1.95, 0.9, (port.v - c) * 4 + dz * 1.95)
+            if (port.side % 2 === 0) f.rotation.x = Math.PI / 2
+            else f.rotation.z = Math.PI / 2
+            f.material = this.flange
+            f.isPickable = false
+          }
       }
     }
     if (this.ghost && p) {

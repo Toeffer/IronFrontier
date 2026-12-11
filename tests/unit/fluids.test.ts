@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { items, recipes, type Bag, type Item, type Kind, type Recipe } from '../../src/data/catalog'
-import { type Fluid } from '../../src/data/fluids'
+import { pumpFluid as fluidOfPump, type Fluid } from '../../src/data/fluids'
 import { plan } from '../../src/simulation/planner'
 import { Factory } from '../../src/simulation/production'
 import { statistics } from '../../src/simulation/statistics'
-import { directions, toWorld, type Building, type Placement } from '../../src/simulation/world'
+import {
+  directions,
+  toWorld,
+  type Aim,
+  type Building,
+  type Placement,
+  type Result,
+} from '../../src/simulation/world'
 
 const stocked: Bag = Object.fromEntries(items.map((k) => [k, 1000]))
 
@@ -43,15 +50,20 @@ function fluidTotal(w: Factory) {
   return sum
 }
 
+// Flow tests put pumps on fixed cells beside their pipes; the deposit rule for pumps is tested in terrain-east.test.ts.
 class Field extends Factory {
+  check(p: Placement, a: Aim): Result {
+    const r = super.check(p, a)
+    return r === 'ore' && fluidOfPump[p.kind] ? 'ok' : r
+  }
   protected pumpFluid(b: Building): Fluid | null {
-    return b.kind === 'oil_pump' ? 'crude_oil' : null
+    return fluidOfPump[b.kind] ?? null
   }
 }
 
 describe('Rohrnetz: Topologie', () => {
   it('verbindet eine gerade Rohrkette von der Pumpe bis zum Tank', () => {
-    const w = new Factory()
+    const w = new Field()
     put(w, 'water_pump', 10, 10)
     put(w, 'pipe', 10, 11)
     put(w, 'tank', 10, 12)
@@ -61,7 +73,7 @@ describe('Rohrnetz: Topologie', () => {
   })
 
   it('verbindet einen linken Rohrbogen auf der linken Seite, nicht auf der rechten', () => {
-    const w = new Factory()
+    const w = new Field()
     const curve = put(w, 'pipe_curve', 20, 20, 0, true)
     const left = put(w, 'pipe', 19, 20, 1)
     const right = put(w, 'pipe', 21, 20, 3)
@@ -71,7 +83,7 @@ describe('Rohrnetz: Topologie', () => {
   })
 
   it('verbindet ein T-Stück an allen drei Seiten', () => {
-    const w = new Factory()
+    const w = new Field()
     const tee = put(w, 'pipe_tee', 30, 30)
     const back = put(w, 'pipe', 30, 29)
     const left = put(w, 'pipe', 29, 30, 1)
@@ -80,7 +92,7 @@ describe('Rohrnetz: Topologie', () => {
   })
 
   it('verbindet ein quer liegendes Rohr nicht', () => {
-    const w = new Factory()
+    const w = new Field()
     const pump = put(w, 'water_pump', 10, 10)
     put(w, 'pipe', 10, 11, 1)
     expect(networkOf(w, pump.id)).toBeUndefined()
@@ -93,7 +105,7 @@ describe('Rohrnetz: Topologie', () => {
     [2, [41, 43]],
     [3, [43, 41]],
   ])('verbindet den Fluideingang der Raffinerie in Drehung %i', (rotation, [x, z]) => {
-    const w = new Factory()
+    const w = new Field()
     const r = refinery(w, 40, 40, rotation)
     const pipe = put(w, 'pipe', x, z, rotation)
     const net = networkOf(w, r.id)!
@@ -102,7 +114,7 @@ describe('Rohrnetz: Topologie', () => {
   })
 
   it('verbindet zwei Maschinen, deren Anschlüsse sich berühren, ohne Rohr', () => {
-    const w = new Factory()
+    const w = new Field()
     const a = refinery(w, 30, 30)
     const b = refinery(w, 29, 33)
     expect(ids(networkOf(w, a.id)!)).toContain(b.id)
@@ -111,8 +123,8 @@ describe('Rohrnetz: Topologie', () => {
 
 describe('Rohrnetz: Transport', () => {
   it('bewegt gepufferte Pumpenflüssigkeit in den Raffinerieeingang, höchstens 200 mL je Tick', () => {
-    const w = new Factory()
-    put(w, 'generator', 25, 25)
+    const w = new Field()
+    // Unpowered, so the pump does not refill its buffer while the test drains it.
     const pump = put(w, 'oil_pump', 31, 27)
     pump.fluid = { crude_oil: 1000 }
     put(w, 'pipe', 31, 28)
@@ -127,7 +139,7 @@ describe('Rohrnetz: Transport', () => {
   })
 
   it('begrenzt zwei volle Pumpen auf einem Netz auf 200 mL je Tick', () => {
-    const w = new Factory()
+    const w = new Field()
     const p1 = put(w, 'oil_pump', 31, 27)
     const tank = put(w, 'tank', 31, 28)
     const p2 = put(w, 'oil_pump', 31, 29, 2)
@@ -143,7 +155,7 @@ describe('Rohrnetz: Transport', () => {
 
 describe('Rohrnetz: Tanks', () => {
   it('füllt einen Tank mit Überschuss bis zur Kapazität', () => {
-    const w = new Factory()
+    const w = new Field()
     const pump = put(w, 'oil_pump', 31, 27)
     const tank = put(w, 'tank', 31, 28)
     pump.fluid = { crude_oil: 1000 }
@@ -154,7 +166,7 @@ describe('Rohrnetz: Tanks', () => {
   })
 
   it('gibt Tankinhalt bei Fehlbedarf ab', () => {
-    const w = new Factory()
+    const w = new Field()
     const tank = put(w, 'tank', 31, 28)
     put(w, 'pipe', 31, 29)
     const r = refinery(w, 30, 30)
@@ -165,7 +177,7 @@ describe('Rohrnetz: Tanks', () => {
   })
 
   it('leert einen Tank im Entleerungsmodus in einen anderen Tank', () => {
-    const w = new Factory()
+    const w = new Field()
     const source = put(w, 'tank', 31, 28)
     source.drain = true
     put(w, 'pipe', 31, 29)
@@ -179,7 +191,7 @@ describe('Rohrnetz: Tanks', () => {
 
 describe('Rohrnetz: Medium', () => {
   it('erkennt gemischte Tanks und bewegt nichts', () => {
-    const w = new Factory()
+    const w = new Field()
     const a = put(w, 'tank', 31, 28)
     const b = put(w, 'tank', 31, 29)
     a.fluid = { crude_oil: 500 }
@@ -194,7 +206,7 @@ describe('Rohrnetz: Medium', () => {
   })
 
   it('lässt eine Quelle eines zweiten Fluids warten, solange das Netz das erste führt', () => {
-    const w = new Factory()
+    const w = new Field()
     const oil = put(w, 'oil_pump', 31, 27)
     const tank = put(w, 'tank', 31, 28)
     const water = put(w, 'water_pump', 31, 29, 2)
@@ -220,7 +232,7 @@ describe('Rohrnetz: Ventil', () => {
   }
 
   it('lässt Fluid einen Tick nach dem Eingang und einen Tick später am Ausgang erscheinen', () => {
-    const w = new Factory()
+    const w = new Field()
     const { valve, r } = line(w)
     w.step()
     expect(valve.fluid).toEqual({ crude_oil: 200 })
@@ -231,7 +243,7 @@ describe('Rohrnetz: Ventil', () => {
   })
 
   it('sperrt ein geschlossenes Ventil', () => {
-    const w = new Factory()
+    const w = new Field()
     const { pump, valve, r } = line(w)
     valve.open = false
     run(w, 10)
@@ -240,7 +252,7 @@ describe('Rohrnetz: Ventil', () => {
   })
 
   it('filtert andere Fluide aus', () => {
-    const w = new Factory()
+    const w = new Field()
     const { pump, valve, r } = line(w)
     valve.filter = 'water'
     run(w, 10)
@@ -249,7 +261,7 @@ describe('Rohrnetz: Ventil', () => {
   })
 
   it('fließt nicht von vorn nach hinten', () => {
-    const w = new Factory()
+    const w = new Field()
     const buffer = put(w, 'tank', 31, 26)
     put(w, 'pipe', 31, 27)
     const valve = put(w, 'valve', 31, 28)
@@ -265,7 +277,7 @@ describe('Rohrnetz: Ventil', () => {
 
 describe('Maschinen mit Fluidrezept', () => {
   it('gibt aus einer Maschine ohne Rezept kein Fluid ab, auch wenn Inhalt liegt', () => {
-    const w = new Factory()
+    const w = new Field()
     const a = put(w, 'refinery', 30, 30)
     a.fluid = { crude_oil: 5000 }
     const out = toWorld(a, 0, 2)
@@ -279,7 +291,7 @@ describe('Maschinen mit Fluidrezept', () => {
   })
 
   it('startet mit Strom und 30 L Rohöl und liefert 20 L Leichtöl und 10 L Schweröl', () => {
-    const w = new Factory()
+    const w = new Field()
     put(w, 'generator', 25, 25)
     const r = refinery(w, 30, 30)
     r.fluid = { crude_oil: 30000 }
@@ -292,7 +304,7 @@ describe('Maschinen mit Fluidrezept', () => {
   })
 
   it('blockiert bei zwei vollen Chargen am Ausgang und startet keine dritte', () => {
-    const w = new Factory()
+    const w = new Field()
     put(w, 'generator', 25, 25)
     const r = refinery(w, 30, 30)
     r.fluid = { crude_oil: 90000 }
@@ -313,7 +325,7 @@ describe('Fluidrezepte in Planung und Statistik', () => {
     expect(fluidIds).toHaveLength(6)
     for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[])
       expect(plan(item, 1).machines.some((m) => fluidIds.includes(m.recipe))).toBe(false)
-    const w = new Factory()
+    const w = new Field()
     const spots = [
       [10, 10],
       [20, 20],
@@ -351,7 +363,7 @@ describe('Pumpen', () => {
 
 describe('Erhaltung und Determinismus', () => {
   it('erhält die Gesamtmenge in einem geschlossenen System über 1000 Ticks', () => {
-    const w = new Factory()
+    const w = new Field()
     const buffer = put(w, 'tank', 31, 26)
     put(w, 'pipe', 31, 27)
     const tank = put(w, 'tank', 31, 28)

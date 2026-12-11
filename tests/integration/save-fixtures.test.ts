@@ -95,6 +95,9 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     expect(state.phases).toEqual({ completed: [], delivered: {}, motorTest: { start: null, count: 0, streak: 0 } })
     for (const b of state.buildings) if (b.kind === 'storage') expect(b.outlet).toBeNull()
     expect(state.lines).toEqual([])
+    // Spills are new in schema 7 and empty here; the V0.2 golden predates them.
+    expect(state.spills).toEqual([])
+    delete state.spills
     delete state.lines
     delete state.researched
     delete state.research
@@ -185,7 +188,7 @@ it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
     expect(world.gather(x, z, 0)).toBe('ore')
   }
   const saved = encode(world, pose)
-  expect(JSON.parse(saved).terrainVersion).toBe(2)
+  expect(JSON.parse(saved).terrainVersion).toBe(3)
   const again = decode(saved)
   expect(again.world.buildings.size).toBe(world.buildings.size)
   for (const [x, z] of cells) expect(again.world.at(x, z)?.kind).toBe('storage')

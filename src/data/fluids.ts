@@ -1,3 +1,4 @@
+import type { Kind } from './catalog'
 // D-37, D-38: fluids are never items. They live in pumps, valves, tanks and machines, in mL.
 export const fluidNames = {
   water: 'Wasser',
@@ -20,6 +21,13 @@ export const fluidLimits = {
   tank: 1_000_000,
   valve: 200,
 }
+
+// The fluid a pump takes from its deposit (D-39); a pump on any other fluid stays idle.
+// Null prototype: the kind 'constructor' must not find Object.prototype.constructor.
+export const pumpFluid: Partial<Record<Kind, Fluid>> = Object.assign(Object.create(null), {
+  water_pump: 'water',
+  oil_pump: 'crude_oil',
+})
 
 // Pipe pieces store nothing (D-38); every other kind with fluid ports holds a bag.
 export function holdsFluid(kind: string) {

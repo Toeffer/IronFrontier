@@ -139,11 +139,16 @@ const armHeight: Partial<Record<Kind, number>> = {
 }
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
-  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator') return null
+  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve') return null
   switch (w.status(b)) {
     case 'Arbeitet':
     case 'Liefert Strom':
+    case 'Fördert':
       return 'work'
+    case 'Offen':
+      return 'idle'
+    case 'Geschlossen':
+      return 'warn'
     case 'Forschungsstation':
       return 'research' in w && w.research !== null ? 'work' : 'idle'
     case 'Kein Strom':
@@ -155,6 +160,10 @@ export function signal(w: Factory, b: Building): Signal | null {
     case 'Kein Brennstoff':
     case 'Ohne Leitung':
     case 'Ohne Verbraucher':
+    case 'Puffer voll':
+    case 'Kein Vorkommen':
+    case 'Wartet auf Fluid':
+    case 'Fluidausgang blockiert':
       return 'warn'
     case 'Rezept fehlt':
     case 'Bereit':

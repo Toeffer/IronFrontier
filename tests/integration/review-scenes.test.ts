@@ -73,8 +73,9 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
 
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
-    // V0.4 kinds stay locked until their techs are implemented (D-18).
-    if (kind === 'miner' || (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock))) continue
+    // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
+    if (kind === 'miner' || kind === 'water_pump' || kind === 'oil_pump') continue
+    if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])
     if (kind === 'curve' || kind === 'curve_mk2') for (let r = 0; r < 4; r++) entries.push([kind, r, true])
   }

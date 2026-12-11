@@ -26,7 +26,9 @@ describe('phase guide steps', () => {
       w.completedPhases = [...done]
       return phaseSteps(w).flatMap((entry) => (entry.tech ? [entry.tech] : []))
     })
-    expect(techs.sort()).toEqual([...implemented].sort())
+    // The fluid nodes belong to no phase (D-40), so the guide does not list them.
+    const guided = implemented.filter((t) => t !== 'fluid_handling' && t !== 'oil_extraction')
+    expect(techs.sort()).toEqual([...guided].sort())
   })
 
   it('starts phase A with the research station', () => {

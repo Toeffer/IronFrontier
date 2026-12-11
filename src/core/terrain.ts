@@ -2,7 +2,8 @@ import type { Item } from '../data/catalog'
 import type { Fluid } from '../data/fluids'
 
 export const SEED = 9146,
-  SIZE = 64,
+  WIDTH = 96,
+  DEPTH = 64,
   CELL = 4
 export const station = { x: 29, z: 31 }
 export const spawn = { x: 126, y: 1.75, z: 126, yaw: -1.6, pitch: 0.06 }
@@ -14,7 +15,7 @@ export function random(seed: number) {
   }
 }
 // Deposits are data (D-03). A deposit with since > version does not exist yet.
-export const TERRAIN_VERSION = 2
+export const TERRAIN_VERSION = 3
 export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
   { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
   { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
@@ -24,6 +25,16 @@ export const deposits: { item: Item; since: number; cells: [number, number][] }[
   { item: 'limestone', since: 2, cells: [[10, 47], [11, 47], [10, 48], [11, 48]] },
   { item: 'iron_ore', since: 2, cells: [[12, 13], [13, 13], [12, 14], [13, 14]] },
   { item: 'copper_ore', since: 2, cells: [[49, 47], [50, 47], [49, 48], [50, 48]] },
+  { item: 'sulfur', since: 3, cells: [[76, 44], [77, 44]] },
+  { item: 'sulfur', since: 3, cells: [[86, 30], [87, 30]] },
+  { item: 'salt', since: 3, cells: [[74, 12], [75, 12]] },
+  { item: 'salt', since: 3, cells: [[82, 38], [83, 38]] },
+]
+export const fluidDeposits: { fluid: Fluid; since: number; cells: [number, number][] }[] = [
+  { fluid: 'water', since: 3, cells: [[73, 36], [74, 36], [75, 36], [73, 37], [74, 37], [75, 37]] },
+  { fluid: 'water', since: 3, cells: [[85, 12], [86, 12], [85, 13], [86, 13]] },
+  { fluid: 'crude_oil', since: 3, cells: [[79, 22], [80, 22], [79, 23], [80, 23]] },
+  { fluid: 'crude_oil', since: 3, cells: [[83, 47], [84, 47], [83, 48], [84, 48]] },
 ]
 const depositMaps = new Map<number, Map<string, Item>>()
 export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | null {
@@ -36,23 +47,35 @@ export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | nul
   }
   return map.get(x + ',' + z) ?? null
 }
-// Package B adds the fluid deposits; until then no pump has anything to pump.
-export function fluidAt(_x: number, _z: number): Fluid | null {
-  return null
+const fluidMaps = new Map<number, Map<string, Fluid>>()
+export function fluidAt(x: number, z: number, version = TERRAIN_VERSION): Fluid | null {
+  let map = fluidMaps.get(version)
+  if (!map) {
+    map = new Map()
+    for (const d of fluidDeposits)
+      if (d.since <= version) for (const [cx, cz] of d.cells) map.set(cx + ',' + cz, d.fluid)
+    fluidMaps.set(version, map)
+  }
+  return map.get(x + ',' + z) ?? null
 }
+// 0 inside the pass (z 110–142 m), 1 outside; the eastern ridge stands only where this is 1.
+const pass = (z: number) => Math.min(1, Math.max(0, (Math.abs(z - 126) - 16) / 12))
 export function buildable(x: number, z: number) {
   return (
     Number.isInteger(x) &&
     Number.isInteger(z) &&
-    x >= 7 &&
     z >= 7 &&
-    x <= 56 &&
     z <= 56 &&
+    ((x >= 7 && x <= 56) || (x >= 71 && x <= 88) || (x >= 57 && x <= 70 && z >= 28 && z <= 34)) &&
     (x !== station.x || z !== station.z)
   )
 }
 export function vertexHeight(x: number, z: number) {
-  const rim = Math.max(0, 28 - Math.min(x, z, 256 - x, 256 - z))
+  const rim = Math.max(
+    0,
+    28 - Math.min(x, z, WIDTH * 4 - x, DEPTH * 4 - z),
+    (28 - Math.abs(x - 256)) * pass(z),
+  )
   return rim * (0.36 + 0.14 * Math.sin(x * 0.073) + 0.13 * Math.cos(z * 0.085))
 }
 export function ground(x: number, z: number) {
@@ -66,14 +89,32 @@ export function ground(x: number, z: number) {
     l = vertexHeight(a + 4, b + 4)
   return u + v <= 1 ? h + (j - h) * u + (k - h) * v : l + (k - l) * (1 - u) + (j - l) * (1 - v)
 }
+// The old square keeps its V0.3 draws; no prop stands in the pass (D-39). The east has its own stream.
 export function props(seed: number) {
   const rand = random(seed)
-  return Array.from({ length: 540 }, () => {
+  const old = Array.from({ length: 540 }, () => {
     const x = rand() * 256,
       z = rand() * 256,
       size = 0.65 + rand() * 1.25,
       angle = rand() * 6.28,
       tree = rand() > 0.26
     return { x, z, size, angle, tree }
-  }).filter((p) => Math.min(p.x, p.z, 256 - p.x, 256 - p.z) < 24)
+  }).filter(
+    (p) =>
+      Math.min(p.x, p.z, 256 - p.x, 256 - p.z) < 24 && !(Math.abs(p.x - 256) < 28 && pass(p.z) < 1),
+  )
+  const east = random(seed + 1)
+  const eastern = Array.from({ length: 270 }, () => {
+    const x = 256 + east() * 128,
+      z = east() * 256,
+      size = 0.65 + east() * 1.25,
+      angle = east() * 6.28,
+      tree = east() > 0.26
+    return { x, z, size, angle, tree }
+  }).filter(
+    (p) =>
+      Math.min(WIDTH * 4 - p.x, p.z, DEPTH * 4 - p.z) < 24 ||
+      (Math.abs(p.x - 256) < 24 && pass(p.z) === 1),
+  )
+  return [...old, ...eastern]
 }

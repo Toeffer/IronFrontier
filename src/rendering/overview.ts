@@ -2,12 +2,13 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import type { Scene } from '@babylonjs/core/scene'
-import { CELL, SIZE, ground, type Pose } from '../core/terrain'
+import { CELL, DEPTH, WIDTH, ground, type Pose } from '../core/terrain'
 import { limits } from '../data/catalog'
 import { Color3, Vector3 } from './landscape'
 
-const spans = [32, 64, 128, 256]
-const mapSize = SIZE * CELL
+const spans = [32, 64, 128, 256, 384]
+const mapWidth = WIDTH * CELL,
+  mapDepth = DEPTH * CELL
 const clamp = (n: number, lower: number, upper: number) => Math.min(upper, Math.max(lower, n))
 
 export class Overview {
@@ -19,7 +20,7 @@ export class Overview {
 
   constructor(private readonly scene: Scene) {
     this.fog = scene.fogEnabled
-    this.camera = new FreeCamera('Draufsicht', new Vector3(mapSize / 2, 60, mapSize / 2), scene)
+    this.camera = new FreeCamera('Draufsicht', new Vector3(mapWidth / 2, 60, mapDepth / 2), scene)
     this.camera.mode = Camera.ORTHOGRAPHIC_CAMERA
     this.camera.rotation.x = Math.PI / 2
     this.camera.minZ = 0.1
@@ -107,10 +108,10 @@ export class Overview {
 
   private pan(dx: number, dz: number) {
     const c = this.camera,
-      x = Math.min(mapSize / 2, c.orthoRight ?? 0),
-      z = Math.min(mapSize / 2, c.orthoTop ?? 0)
-    c.position.x = clamp(c.position.x + dx, x, mapSize - x)
-    c.position.z = clamp(c.position.z + dz, z, mapSize - z)
+      x = Math.min(mapWidth / 2, c.orthoRight ?? 0),
+      z = Math.min(mapDepth / 2, c.orthoTop ?? 0)
+    c.position.x = clamp(c.position.x + dx, x, mapWidth - x)
+    c.position.z = clamp(c.position.z + dz, z, mapDepth - z)
   }
 
   zoom(direction: number) {

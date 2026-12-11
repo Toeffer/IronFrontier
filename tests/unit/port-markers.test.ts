@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { portMarkers } from '../../src/rendering/ports'
 import { catalog, items, kinds, type Kind } from '../../src/data/catalog'
-import { ore } from '../../src/core/terrain'
+import { fluidAt, ore } from '../../src/core/terrain'
+import { pumpFluid } from '../../src/data/fluids'
 import { Factory } from '../../src/simulation/production'
 import { accepts, directions, outPorts } from '../../src/simulation/world'
 
@@ -10,12 +11,13 @@ const anchor = 33
 // Every item, so the V0.4 kinds are placeable too.
 const stock = Object.fromEntries(items.map((item) => [item, 999]))
 
-// Miners need ore under them, so they try the first ore cells instead of the shared anchor.
+// Miners need ore and pumps their fluid under them, so they try those cells instead of the shared anchor.
 function anchors(kind: Kind) {
-  if (kind !== 'miner') return [[anchor, anchor]]
+  if (kind !== 'miner' && !pumpFluid[kind]) return [[anchor, anchor]]
   const cells: number[][] = []
   for (let x = 0; x < 128 && cells.length < 50; x++)
-    for (let z = 0; z < 128 && cells.length < 50; z++) if (ore(x, z)) cells.push([x, z])
+    for (let z = 0; z < 128 && cells.length < 50; z++)
+      if (kind === 'miner' ? ore(x, z) : fluidAt(x, z) === pumpFluid[kind]) cells.push([x, z])
   return cells
 }
 

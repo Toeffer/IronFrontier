@@ -27,8 +27,12 @@ import {
   station,
   spawn,
   deposits,
+  fluidDeposits,
+  WIDTH,
+  DEPTH,
 } from '../core/terrain'
 import type { Item } from '../data/catalog'
+import type { Fluid } from '../data/fluids'
 export { Vector3, Color3, Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus }
 export function material(s: Scene, name: string, hex: string, glow = false) {
   const m = new StandardMaterial(name, s)
@@ -58,23 +62,25 @@ export function landscape(s: Scene) {
   const shadow = new ShadowGenerator(1024, sun)
   shadow.usePercentageCloserFiltering = true
   shadow.bias = 0.001
+  // The east region draws from its own streams, so the draws of the old area match V0.3 (D-39).
   const rand = random(SEED),
+    eastRand = random(SEED + 1),
     pos: number[] = [],
     idx: number[] = [],
     colors: number[] = [],
     normals: number[] = [],
     uv: number[] = []
   skyDome(s)
-  for (let z = 0; z <= 64; z++)
-    for (let x = 0; x <= 64; x++) {
+  for (let z = 0; z <= DEPTH; z++)
+    for (let x = 0; x <= WIDTH; x++) {
       pos.push(x * 4, vertexHeight(x * 4, z * 4), z * 4)
       uv.push(x * 0.75, z * 0.75)
       const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
-      const v = 0.07 * rand() + 0.04 * Math.sin(x * 0.4 + z * 0.2)
+      const v = 0.07 * (x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
       colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
-      if (x < 64 && z < 64) {
-        const i = z * 65 + x
-        idx.push(i, i + 1, i + 65, i + 1, i + 66, i + 65)
+      if (x < WIDTH && z < DEPTH) {
+        const i = z * (WIDTH + 1) + x
+        idx.push(i, i + 1, i + WIDTH + 1, i + 1, i + WIDTH + 2, i + WIDTH + 1)
       }
     }
   VertexData.ComputeNormals(pos, idx, normals)
@@ -159,12 +165,16 @@ export function landscape(s: Scene) {
     true,
   )
   const markers: number[][] = []
-  for (let i = 2; i < 256; i += 8)
+  for (let i = 2; i < WIDTH * 4; i += 8)
     for (const [x, z] of [
       [i, 0.3],
-      [i, 255.7],
+      [i, DEPTH * 4 - 0.3],
+    ])
+      markers.push([x, ground(x, z) + 0.65, z, 0.24, 1.3, 0.24, 0])
+  for (let i = 2; i < DEPTH * 4; i += 8)
+    for (const [x, z] of [
       [0.3, i],
-      [255.7, i],
+      [WIDTH * 4 - 0.3, i],
     ])
       markers.push([x, ground(x, z) + 0.65, z, 0.24, 1.3, 0.24, 0])
   batch(CreateBox('Grenzmarken', {}, s), material(s, 'Grenzocker', '#dfae50'), markers)
@@ -175,13 +185,20 @@ export function landscape(s: Scene) {
       k = rand()
     grasses.push([x, ground(x, z) + 0.12, z, 0.2 + k * 0.22, 0.28 + k * 0.35, 0.27, k * 7])
   }
+  const eastGrass = random(SEED + 2)
+  for (let i = 0; i < 1150; i++) {
+    const x = 256 + eastGrass() * 128,
+      z = eastGrass() * 256,
+      k = eastGrass()
+    grasses.push([x, ground(x, z) + 0.12, z, 0.2 + k * 0.22, 0.28 + k * 0.35, 0.27, k * 7])
+  }
   batch(cone('Gräser'), material(s, 'Gras', '#80894b'), grasses)
   const ridges: number[][] = []
   for (let i = 0; i < 83; i++) {
     const a = i * 0.23,
       d = 151 + rand() * 57
     ridges.push([
-      128 + Math.sin(a) * d,
+      128 + Math.sin(a) * d + 128 * Math.max(0, Math.sin(a)),
       -5,
       128 + Math.cos(a) * d,
       16 + rand() * 33,
@@ -226,33 +243,29 @@ export function landscape(s: Scene) {
       const grille = box('Lüftung', 0.08, 0.07, 0.29, sx + side * 1.3, 1.35, sz + offset, steel)
       grille.metadata = { station: true }
     }
-  const floz: Partial<Record<Item, { abbr: string; label: string; sign: string; patch: string }>> = {
+  const floz: Partial<
+    Record<Item | Fluid, { abbr: string; label: string; sign: string; patch: string }>
+  > = {
     iron_ore: { abbr: 'Fe', label: 'EISENFLÖZ', sign: '#9bbab5', patch: '#857e79' },
     copper_ore: { abbr: 'Cu', label: 'KUPFERFLÖZ', sign: '#e5a56a', patch: '#b77141' },
     coal: { abbr: 'C', label: 'KOHLEFLÖZ', sign: '#a9a39a', patch: '#34322f' },
     limestone: { abbr: 'Ca', label: 'KALKSTEIN', sign: '#e8e1cc', patch: '#cfc8b4' },
+    sulfur: { abbr: 'S', label: 'SCHWEFEL', sign: '#e9d66b', patch: '#c8ad35' },
+    salt: { abbr: 'NaCl', label: 'SALZ', sign: '#f3f1ea', patch: '#dcd8cc' },
+    water: { abbr: 'H₂O', label: 'WASSER', sign: '#bfe3f0', patch: '#3d7896' },
+    crude_oil: { abbr: 'ÖL', label: 'ROHÖL', sign: '#c9b48a', patch: '#17130f' },
   }
-  deposits.forEach((d, i) => {
-    const xs = d.cells.map(([x]) => x),
-      zs = d.cells.map(([, z]) => z)
+  // Mast and sign at the north-west corner of a field.
+  const survey = (cells: [number, number][], f: { abbr: string; label: string; sign: string }, n: number) => {
+    const xs = cells.map(([x]) => x),
+      zs = cells.map(([, z]) => z)
     const px = (Math.min(...xs) + Math.max(...xs) + 1) * 2,
       pz = Math.min(...zs) * 4 + 0.4
     const mast = box('Messpfahl', 0.13, 2.4, 0.13, px, 1.2, pz, amber)
     mast.isPickable = false
-    const f = floz[d.item]!
-    sign(
-      s,
-      f.abbr + '  /  ' + String(i + 1).padStart(2, '0'),
-      f.label,
-      1.8,
-      0.66,
-      px,
-      2.27,
-      pz,
-      Math.PI,
-      f.sign,
-    )
-  })
+    sign(s, f.abbr + '  /  ' + String(n).padStart(2, '0'), f.label, 1.8, 0.66, px, 2.27, pz, Math.PI, f.sign)
+  }
+  deposits.forEach((d, i) => survey(d.cells, floz[d.item]!, i + 1))
   for (const d of deposits)
     for (const [x, z] of d.cells) {
       const m = material(s, 'Erz' + x + z, floz[d.item]!.patch)
@@ -270,6 +283,25 @@ export function landscape(s: Scene) {
         b.metadata = { ore: true }
       }
     }
+  fluidDeposits.forEach((d, i) => {
+    const f = floz[d.fluid]!,
+      m = material(s, f.label, f.patch)
+    survey(d.cells, f, deposits.length + i + 1)
+    for (const [x, z] of d.cells) {
+      if (d.fluid === 'water') box('Wasser', 3.9, 0.06, 3.9, x * 4 + 2, 0.04, z * 4 + 2, m).metadata = { ore: true }
+      else {
+        const patch = box('Ölfeld', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m)
+        patch.metadata = { ore: true }
+        for (let k = 0; k < 3; k++) {
+          const b = CreateIcoSphere('Ölblase', { radius: 0.4 + rand() * 0.2, subdivisions: 1, flat: true }, s)
+          b.scaling.y = 0.65
+          b.position.set(x * 4 + 0.7 + rand() * 2.6, 0.14, z * 4 + 0.7 + rand() * 2.6)
+          b.material = m
+          b.metadata = { ore: true }
+        }
+      }
+    }
+  })
   return { camera, shadow, decor, terrain }
 }
 export type Landscape = ReturnType<typeof landscape>

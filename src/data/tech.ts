@@ -119,6 +119,8 @@ export const implemented: Tech[] = [
   'industrial_electrics',
   'logistics_2',
   'industrial_mastery',
+  'fluid_handling',
+  'oil_extraction',
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

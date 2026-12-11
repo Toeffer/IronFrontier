@@ -5,9 +5,11 @@ import {
   connectsOutput,
   fastBelt,
   mergerInputs,
+  footprint,
   outPorts,
   type Building,
   type Port,
+  type Result,
 } from './world'
 import {
   add,
@@ -22,9 +24,9 @@ import {
   type Kind,
   type Recipe,
 } from '../data/catalog'
-import { addFluid, fluidLimits, type Fluid, type FluidBag } from '../data/fluids'
-import { fluidAt, ore } from '../core/terrain'
-import { applyChanges, bagOf, buildNetworks, flowNetwork, type FluidNetwork } from './fluids'
+import { addFluid, fluidLimits, fluids, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { fluidAt, ore, WIDTH } from '../core/terrain'
+import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 
@@ -168,6 +170,8 @@ export class Factory extends World {
   }
   status(b: Building) {
     if (b.kind === 'power_pole') return 'Strommast'
+    if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
+    if (b.kind === 'tank') return b.drain ? 'Ablassmodus' : 'Bereit'
     if (b.kind === 'coal_generator') {
       const grid = this.grid(b)
       if (!grid) return 'Ohne Leitung'
@@ -200,12 +204,10 @@ export class Factory extends World {
     if (!affords(b.input, r.input)) return 'Wartet auf Input'
     return fluidInFed(b, r) ? 'Bereit' : 'Wartet auf Fluid'
   }
-  // The fluid under a pump if it matches the pump (D-38); deposits are package B.
+  // The fluid under a pump if it matches the pump (D-38, D-39).
   protected pumpFluid(b: Building): Fluid | null {
-    const fluid = fluidAt(b.x, b.z)
-    return (b.kind === 'water_pump' && fluid === 'water') || (b.kind === 'oil_pump' && fluid === 'crude_oil')
-      ? fluid
-      : null
+    const f = pumpFluid[b.kind]
+    return f && fluidAt(b.x, b.z) === f ? f : null
   }
   // An out port that may emit k leads into a building that accepts from it.
   private connected(b: Building, k: Item) {
@@ -299,6 +301,88 @@ export class Factory extends World {
       addFluid(bag, { [fluid]: Math.min(fluidLimits.pump, fluidLimits.pumpBuffer - (bag[fluid] ?? 0)) })
     }
     applyChanges(networks.flatMap((net) => flowNetwork(net)))
+  }
+  // Fluid of a building goes to tanks of its networks first, same fluid before empty tanks (D-40).
+  // The rest is the spill. Plans on the cached networks; nothing is booked here.
+  private drainPlan(b: Building) {
+    const content: FluidBag = { ...(b.fluid ?? {}) }
+    if (b.job?.fluid) addFluid(content, b.job.fluid)
+    const found = new Map<number, Building>()
+    for (const net of this.fluidNetworks())
+      if (net.endpoints.some((e) => e.b === b)) for (const t of net.tanks) if (t !== b) found.set(t.id, t)
+    const tanks = [...found.values()].sort((x, y) => x.id - y.id),
+      work = new Map<Building, FluidBag>(tanks.map((t) => [t, { ...bagOf(t) }]))
+    const moves: Change[] = [],
+      toTanks: FluidBag = {},
+      spilled: FluidBag = {}
+    for (const f of fluids) {
+      let left = content[f] ?? 0
+      const only = (t: Building) => Object.keys(work.get(t)!).length > 0 && Object.keys(work.get(t)!).every((k) => k === f)
+      const order = [...tanks.filter(only), ...tanks.filter((t) => !Object.keys(work.get(t)!).length)]
+      for (const t of order) {
+        if (!left) break
+        const bag = work.get(t)!,
+          n = Math.min(left, fluidLimits.tank - (bag[f] ?? 0))
+        if (n > 0) {
+          addFluid(bag, { [f]: n })
+          moves.push({ b: t, fluid: f, ml: n })
+          addFluid(toTanks, { [f]: n })
+          left -= n
+        }
+      }
+      if (left) spilled[f] = left
+    }
+    return { moves, toTanks, spilled }
+  }
+  // The former footprint takes the spill evenly; the remainder goes to the first cells. Water seeps away.
+  private spillOn(b: Building, spilled: FluidBag) {
+    const cells = footprint(b)
+    for (const f of fluids) {
+      const ml = spilled[f] ?? 0
+      if (!ml || f === 'water') continue
+      cells.forEach((c, i) => {
+        const part = Math.floor(ml / cells.length) + (i < ml % cells.length ? 1 : 0)
+        if (!part) return
+        const key = c.z * WIDTH + c.x,
+          bag = this.spills.get(key) ?? {}
+        addFluid(bag, { [f]: part })
+        this.spills.set(key, bag)
+      })
+    }
+    this.revision++
+  }
+  override demolitionQuote(id: number, range: number) {
+    const quote = super.demolitionQuote(id, range)
+    if (quote.result === 'missing' || quote.result === 'range') return quote
+    const plan = this.drainPlan(quote.building)
+    return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
+  }
+  override demolish(id: number, range: number): Result {
+    const b = this.buildings.get(id),
+      plan = b && this.drainPlan(b)
+    const result = super.demolish(id, range)
+    if (result !== 'ok' || !b || !plan) return result
+    applyChanges(plan.moves)
+    this.spillOn(b, plan.spilled)
+    return 'ok'
+  }
+  // A machine that holds fluid can only change its recipe if the fluid fits into tanks (D-40).
+  override setRecipe(b: Building, id: Recipe, clearBuffers = false): Result {
+    if (b.recipe === id || this.recipeChangeQuote(b, id).result !== 'ok') return super.setRecipe(b, id, clearBuffers)
+    const plan = this.drainPlan(b)
+    if (!plan.moves.length && !Object.keys(plan.spilled).length) return super.setRecipe(b, id, clearBuffers)
+    if (Object.keys(plan.spilled).length) return 'drain'
+    const result = super.setRecipe(b, id, clearBuffers)
+    if (result !== 'ok') return result
+    applyChanges(plan.moves)
+    b.fluid = {}
+    return 'ok'
+  }
+  // Each network the building touches with another building: its medium, whether it is mixed and the flow in L/min (600 ticks, mL).
+  fluidStatus(b: Building) {
+    return this.fluidNetworks()
+      .filter((net) => net.endpoints.some((e) => e.b === b) && net.endpoints.some((e) => e.b !== b))
+      .map((net) => ({ medium: net.medium, mixed: net.mixed, perMinute: net.moved * 0.6 }))
   }
   // The main phase moves every belt. The extra phase (tick mod 5 = 2) moves only Mk2 belts and
   // deliveries into Mk2 belts, so a Mk2 link moves twice per 5 ticks (D-27).

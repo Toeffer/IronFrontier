@@ -508,3 +508,68 @@ Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Vorauss
 - Schema 7 speichert je Gebäude den Fluidinhalt in mL, beim Ventil Zustand und Filter, beim Tank den Entleerungsmodus und beim laufenden Auftrag die verbrauchten Fluide.
 - Netze werden nicht gespeichert, sondern beim Laden neu berechnet.
 - `contentVersion` steigt auf 6. Die Migration 6→7 ergänzt nichts.
+
+## D-39 Ostregion mit Öl, Wasser, Schwefel und Salz · angenommen
+
+**Frage:** Die Spezifikation verlangt Öl- und Wasservorkommen in einer neuen, erreichbaren Region. D-36 legt fest, dass dafür die Welt wächst und nicht das Raster.
+
+**Vorschlag:**
+- **Welt:** Sie wächst nach Osten von 64 × 64 auf 96 × 64 Zellen, also 384 × 256 m. Alle bisherigen Koordinaten bleiben gleich.
+- **Höhenzug und Pass:** Der Höhenzug am bisherigen Ostrand bleibt stehen und trennt die Ostregion vom Werk. Ein Pass in der Verlängerung der Stationsstraße (Zeilen z 28–34) verbindet beide Flächen. Durch ihn laufen Bänder, Rohre und Leitungen. Über den Höhenzug kann man auch zu Fuß gehen, bebauen lässt er sich nicht.
+- **Bebaubar:**
+  - wie bisher x 7–56,
+  - der Pass x 57–70 bei z 28–34,
+  - die Ostregion x 71–88,
+  - jeweils innerhalb z 7–56.
+- **Alte Spielstände:** Neu bebaubar wird nur Land, das bisher nicht bebaubar war. Alte Spielstände bleiben deshalb gültig, ihr Werk bleibt unverändert.
+- **Vorkommen:** Sie liegen in der Ostregion und gelten ab `terrainVersion` 3 (D-03). Je Rohstoff gibt es zwei Felder an verschiedenen Orten:
+
+| Rohstoff | Feld 1 (x, z) | Feld 2 (x, z) |
+|---|---|---|
+| Wasser | 73–75, 36–37 | 85–86, 12–13 |
+| Rohöl | 79–80, 22–23 | 83–84, 47–48 |
+| Schwefel | 76–77, 44 | 86–87, 30 |
+| Salz | 74–75, 12 | 82–83, 38 |
+
+- **Förderung:**
+  - Wasser- und Ölpumpe stehen nur auf dem passenden Vorkommen. Andere Gebäude stehen nicht auf Öl oder Wasser.
+  - Schwefel und Salz baut der Miner ab (D-15). Man kann sie auch von Hand sammeln.
+- **Zugang:** Die Region ist von Anfang an begehbar. Die Pumpen schalten sich erst mit Fluidtechnik und Ölförderung frei.
+- **Scanner:** Er zeigt zusätzlich Schwefel, Salz, Wasser und Rohöl.
+
+## D-40 Entleerung, Auslaufen und Reinigung · angenommen
+
+**Frage:** Die Spezifikation verlangt die sichere Entleerung in kompatible Tanks und schließt eine kostenlose Entsorgung aus.
+
+**Vorschlag:**
+- **Erst in Tanks:** Beim Abriss fließen Puffer und Fluid eines laufenden Auftrags zuerst in Tanks der angeschlossenen Netze.
+  - Ein Tank kommt in Frage, wenn er dasselbe Fluid enthält oder leer ist.
+  - Tanks mit demselben Fluid kommen zuerst an die Reihe, danach leere Tanks, jeweils nach Gebäude-ID.
+  - Ein leerer Tank nimmt nur ein Fluid auf.
+  - Der Tank, der abgerissen wird, ist kein Ziel.
+- **Der Rest läuft aus:** Was keinen Tank findet, läuft auf die frei gewordene Grundfläche aus. Das gilt für Tank, Ventil, Pumpe und Chemieanlage.
+  - Wasser versickert ohne Folgen.
+  - Alle anderen Fluide bilden eine Lache, gleichmäßig verteilt auf die Zellen der Grundfläche.
+- **Warnung:** Im Abrissmodus nennt der Hinweis vorher, wie viel Fluid in Tanks fließt und wie viel ausläuft.
+- **Lache:**
+  - Auf einer Zelle mit Lache kann man nichts bauen. Die Bauprüfung meldet: „Verschmutzte Fläche: erst reinigen.“
+  - Die Lache bleibt, bis sie gereinigt ist, und wird im Spielstand gespeichert.
+- **Reinigung:**
+  - Man zielt auf die Lache und reinigt sie mit derselben Taste wie beim Sammeln von Hand.
+  - Als Bindemittel dient Kalkstein. 1 Kalkstein bindet 20 L.
+  - Reicht der Kalkstein nicht, wird nur ein Teil der Lache gereinigt.
+  - Die Entsorgung kostet also Material und ist nicht kostenlos.
+- **Rezeptwechsel:** Eine Maschine bleibt beim Rezeptwechsel stehen, ihr Fluid kann also nicht auslaufen.
+  - Das Fluid fließt in passende Tanks.
+  - Ohne Platz dort wird der Wechsel abgelehnt mit „Fluid zuerst ablassen: Im angeschlossenen Netz fehlt ein passender Tank mit Platz.“
+  - Betrifft erst die Chemieanlagen aus Paket C.
+- **Rohre:** Sie speichern nichts (D-38) und laufen nicht aus.
+- **Bedienung:**
+  - Das Gebäudemenü zeigt den Füllstand in L.
+  - Es zeigt für jedes angeschlossene Netz das Medium und den Durchsatz in L/min.
+  - Am Ventil stellt man offen oder zu und den Filter ein, am Tank den Ablassmodus. Über den Ablassmodus leert man einen Tank in andere Tanks des Netzes, bevor man ihn abreißt.
+- **Bauvorschau und Modelle:**
+  - Die Bauvorschau zeigt Fluidanschlüsse in eigener Farbe.
+  - Rohr, Rohrbogen, T-Stück, Ventil, Tank und Pumpen kommen als Funktionsmodelle (Blockout). Die Detailmodelle folgen in Paket D.
+- **Forschung:** Fluidtechnik und Ölförderung werden erforschbar. Raffination, Polymere und Industriechemie bleiben „in Vorbereitung“ bis Paket C.
+- **Spielstand:** Schema 7 erhält das Feld `spills` mit Zelle und Fluidinhalt in mL. Fehlt es in einem Spielstand der Entwicklungsfassung, gilt es als leer. Die Migration 6→7 legt es leer an.

@@ -13,8 +13,8 @@ import {
   type Item,
   type Recipe,
 } from '../data/catalog'
-import { buildable, ore } from '../core/terrain'
-import { fluidPortsOf, holdsFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
+import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
@@ -136,7 +136,7 @@ export const errors = {
   cost: 'Baumaterial fehlt',
   locked: 'Gebäude durch einen Folgeauftrag freischalten',
   rotation: 'Drehung ungültig',
-  ore: 'Miner benötigen Erz. Andere Gebäude brauchen freien Boden.',
+  ore: 'Miner benötigen Erz, Pumpen ein passendes Vorkommen. Andere Gebäude brauchen freien Boden.',
   space: 'Inventar voll',
   missing: 'Ziel fehlt',
   recipe: 'Rezept unzulässig',
@@ -153,6 +153,10 @@ export const errors = {
   wired: 'Gebäude hat bereits eine Leitung',
   fuel: 'Keine Kohle im Inventar',
   tank: 'Brennstoffpuffer voll',
+  spill: 'Verschmutzte Fläche: erst reinigen.',
+  drain: 'Fluid zuerst ablassen: Im angeschlossenen Netz fehlt ein passender Tank mit Platz.',
+  valve: 'Das Ventil enthält noch ein anderes Fluid.',
+  binder: 'Kalkstein als Bindemittel fehlt.',
 }
 export type Result = keyof typeof errors
 export class World {
@@ -163,6 +167,8 @@ export class World {
   cells = new Map<number, Building>()
   // Each pair is stored with the smaller building id first.
   lines: [number, number][] = []
+  // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
+  spills = new Map<number, FluidBag>()
   revision = 0
   private orderedRevision = -1
   private ordered: Building[] = []
@@ -174,11 +180,11 @@ export class World {
     return this.ordered
   }
   at(x: number, z: number) {
-    return x >= 0 && x < 64 && z >= 0 && z < 64 ? this.cells.get(z * 64 + x) : undefined
+    return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get(z * WIDTH + x) : undefined
   }
   index(b: Building) {
     this.buildings.set(b.id, b)
-    for (const c of footprint(b)) this.cells.set(c.z * 64 + c.x, b)
+    for (const c of footprint(b)) this.cells.set(c.z * WIDTH + c.x, b)
     this.revision++
   }
   check(p: Placement, a: Aim): Result {
@@ -194,11 +200,14 @@ export class World {
       size = catalog[p.kind].size
     if (!cells.every((c) => buildable(c.x, c.z))) return 'ground'
     if (cells.some((c) => this.at(c.x, c.z))) return 'occupied'
+    if (cells.some((c) => this.spills.has(c.z * WIDTH + c.x))) return 'spill'
     const near = (cell: number, player: number) =>
       player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
     if (near(p.x, a.px) && near(p.z, a.pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
     if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner')) return 'ore'
+    const fluid = pumpFluid[p.kind] ?? null
+    if (cells.some((c) => fluidAt(c.x, c.z) !== fluid)) return 'ore'
     return affords(this.inventory, catalog[p.kind].cost) ? 'ok' : 'cost'
   }
   place(p: Placement, a: Aim): Result {
@@ -243,7 +252,7 @@ export class World {
     add(this.inventory, quote.refund)
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
-    for (const c of footprint(b)) this.cells.delete(c.z * 64 + c.x)
+    for (const c of footprint(b)) this.cells.delete(c.z * WIDTH + c.x)
     this.revision++
     return 'ok'
   }
@@ -253,6 +262,43 @@ export class World {
     if (!item || this.at(x, z)) return 'ore'
     if (total(this.inventory) >= limits.player) return 'space'
     add(this.inventory, { [item]: 1 })
+    return 'ok'
+  }
+  // Binder: 1 limestone per 20 L (D-40). Cleans as much as the limestone allows.
+  clean(x: number, z: number, range: number): Result {
+    if (!Number.isFinite(range) || range > limits.interact || range < 0) return 'range'
+    const key = z * WIDTH + x,
+      bag = this.spills.get(key)
+    if (!bag) return 'missing'
+    const ml = Object.values(bag).reduce((n, v) => n + v!, 0),
+      use = Math.min(Math.ceil(ml / 20000), this.inventory.limestone ?? 0)
+    if (!use) return 'binder'
+    let left = Math.min(ml, use * 20000)
+    for (const f of fluids) {
+      const n = Math.min(left, bag[f] ?? 0)
+      if (n) addFluid(bag, { [f]: n }, -1)
+      left -= n
+    }
+    if (!Object.keys(bag).length) this.spills.delete(key)
+    add(this.inventory, { limestone: use }, -1)
+    this.revision++
+    return 'ok'
+  }
+  // The valve and tank flags are read on every tick, so the cached networks need no rebuild (D-38).
+  setValve(b: Building, open: boolean): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'valve') return 'missing'
+    b.open = open
+    return 'ok'
+  }
+  setFilter(b: Building, fluid: Fluid | null): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'valve') return 'missing'
+    if (fluid && Object.keys(b.fluid ?? {}).some((f) => f !== fluid)) return 'valve'
+    b.filter = fluid
+    return 'ok'
+  }
+  setDrain(b: Building, on: boolean): Result {
+    if (this.buildings.get(b.id) !== b || b.kind !== 'tank') return 'missing'
+    b.drain = on
     return 'ok'
   }
   craft(id: Recipe): Result {
