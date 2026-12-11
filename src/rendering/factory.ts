@@ -23,8 +23,8 @@ import { portMarkers } from './ports'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
-// V0.5 machines and signal parts get a functional housing blockout until their detail models follow (D-44).
-const blockouts: Kind[] = ['silicon_furnace', 'wafer_station', 'semiconductor_fab', 'pcb_line', 'electronics_assembler', 'signal_sensor', 'signal_controller']
+// Signal parts get a functional housing blockout until their detail models follow (D-44, package C).
+const blockouts: Kind[] = ['signal_sensor', 'signal_controller']
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
 function fluidMarkers(kind: Kind, left: boolean) {
   const c = (catalog[kind].size - 1) / 2
@@ -77,7 +77,9 @@ export class FactoryView {
       rubber = material(scene, 'Gurt', '#273239'),
       teal = material(scene, 'Gehäuse', '#437476'),
       brick = material(scene, 'Ziegel', '#9c3d2b'),
-      rail = material(scene, 'Schiene Mk2', '#3d8ea8')
+      rail = material(scene, 'Schiene Mk2', '#3d8ea8'),
+      cleanroom = material(scene, 'Reinraum', '#cfd8da'),
+      glass = material(scene, 'Sichtfenster', '#3f6f80')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
@@ -309,6 +311,50 @@ export class FactoryView {
             }
             box(4.9, 0.36, 0.5, 0, 3.4, 0, ochre)
             box(0.6, 0.45, 0.6, 0, 2.9, 0, steel)
+          }
+          if (kind === 'silicon_furnace') {
+            box(5.8, 2.4, 5.8, 0, 1.2, 0, teal)
+            box(3.4, 0.7, 0.12, 0, 1.6, 2.93, glass)
+            box(1, 0.6, 0.12, -1.8, 0.7, 2.93, hot)
+            for (const x of [-1.6, 0, 1.6]) cyl(0.42, 3.6, x, 4.2, -1.6, steel, 0.36)
+            box(4, 0.25, 0.25, 0, 5.88, -1.6, steel)
+            box(2.2, 0.4, 2.2, 1.8, 2.6, 1.4, steel)
+            cyl(0.6, 2.8, 1.8, 4.2, 1.4, steel, 0.5)
+            cyl(0.7, 0.15, 1.8, 5.6, 1.4, ochre)
+          }
+          if (kind === 'wafer_station') {
+            box(5.8, 2, 5.8, 0, 1, 0, cleanroom)
+            box(3.4, 0.8, 0.12, 0, 1.1, 2.93, glass)
+            cyl(2, 0.14, -1.2, 3, -0.8, steel).rotation.x = Math.PI / 2
+            cyl(0.3, 0.6, 1.6, 2.3, -1, steel)
+            cyl(2.2, 0.16, 1.6, 2.68, -1, rail)
+            cyl(1.7, 0.08, 1.6, 2.8, -1, light)
+          }
+          if (kind === 'semiconductor_fab') {
+            box(5.8, 2.6, 3.2, 0, 1.3, 1.3, cleanroom)
+            box(4.1, 2.6, 2.6, -0.85, 1.3, -1.6, cleanroom)
+            box(4.2, 0.7, 0.12, -0.6, 1.5, 2.93, glass)
+            box(1.6, 0.12, 1.6, 2.1, 0.06, -2.1, ochre)
+          }
+          if (kind === 'pcb_line') {
+            box(5.8, 0.3, 5.8, 0, 0.15, 0, steel)
+            box(1.1, 0.3, 8, 0, 0.45, 0, rubber)
+            for (const x of [-1.3, 1.3]) box(0.4, 1.5, 5.8, x, 1.05, 0, cleanroom)
+            box(0.12, 0.7, 3.2, 1.53, 1.05, 0, glass)
+            box(5.8, 0.3, 5.8, 0, 1.95, 0, cleanroom)
+          }
+          if (kind === 'electronics_assembler') {
+            box(5.8, 1, 5.8, 0, 0.5, 0, cleanroom)
+            box(4, 0.4, 0.12, 0, 0.6, 2.93, glass)
+            for (const x of [-2.3, 2.3]) {
+              for (const z of [-2.5, 2.5]) box(0.3, 0.8, 0.3, x, 1.4, z, steel)
+              box(0.3, 0.3, 5.4, x, 2, 0, ochre)
+            }
+            box(5, 0.4, 0.5, 0, 2.35, 0, light)
+            box(1, 0.8, 0.9, 0, 2.95, 0, teal)
+            cyl(0.3, 1.3, 0, 1.9, 0, steel)
+            box(0.6, 0.2, 0.6, 0, 1.2, 0, steel)
+            for (const x of [-0.25, 0.25]) box(0.14, 0.5, 0.14, x, 0.85, 0, ochre)
           }
           if (kind === 'refinery') {
             box(9.25, 1.35, 7.6, 0, 0.94, 0, teal)

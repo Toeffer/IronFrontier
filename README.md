@@ -81,6 +81,17 @@ Die **Stoffbilanz** zeigt die Förderung aus Vorkommen, die Erzeugung und den Ve
 
 Fördere Kunststoff und Kautschuk mit Bändern ins **Polymer-Lieferdepot**. Leite Brennstoff über Rohre ins **Brennstofflager**. An der Versorgungsstation gibst du daraus **100 Kunststoff, 50 Kautschuk und 100 L Brennstoff** ab. Die Station speichert Teillieferungen und zeigt nach der Schlusslieferung den Abschluss. [Chemiefabrik](docs/screenshots/v04-chemiefabrik.jpg) · [Auftrag an der Station](docs/screenshots/v04-chemieauftrag.jpg)
 
+## Elektronik (V0.5, in Arbeit)
+
+Nach **Industriechemie** erforschst du Siliziumverarbeitung, Halbleiter, Leiterplatten und Rechentechnik. Am Nord- und Südrand der Ostregion liegen Quarz und Seltenerderz.
+- Der **Siliziumofen** macht aus Quarz und Koks Silizium.
+- Die **Waferstation** schneidet daraus mit Seltenerderz als Poliermittel Wafer.
+- Der **Halbleiterfertiger** ätzt Wafer mit Säure aus dem Chemiewerk zu Halbleitern.
+- Die **Leiterplattenlinie** bestückt Leiterplatten aus Kunststoff, Kupferdraht und Halbleitern.
+- Der **Elektronikassembler** baut daraus Prozessoren und Computer.
+
+Die Forschung bezahlst du mit Wafern, Halbleitern und Leiterplatten aus deinen Lagern. Ein Halbleiterfertiger reicht nicht für Leiterplattenlinie und Assembler zugleich. Plane dafür parallele Anlagen. Sensoren, Controller und Regler folgen mit Paket C.
+
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.
 

@@ -73,3 +73,17 @@ it('ungültige Wahl wirft', () => {
   expect(() => plan('concrete', 1, { concrete: 'make_steel' })).toThrow()
   expect(() => plan('concrete', 1, { concrete: 'unbekannt' as Recipe })).toThrow()
 })
+
+it('plan(pcb, 10) rechnet die Elektronikkette bis Quarz, Seltenerderz und Säure (D-44)', () => {
+  const p = plan('pcb', 10)
+  const m = machines(p)
+  expect(m.make_pcb).toBeCloseTo(1)
+  expect(m.make_semiconductor).toBeCloseTo(2 / 3)
+  expect(m.make_wafer).toBeCloseTo(0.25)
+  expect(m.make_silicon).toBeCloseTo(1 / 6)
+  expect(m.make_acid).toBeCloseTo(25 / 60)
+  const raw = Object.fromEntries(p.raw.map((r) => [r.item, r.perMin]))
+  expect(raw.quartz).toBeCloseTo(5)
+  expect(raw.rare_earth_ore).toBeCloseTo(1.25)
+  expect(p.external).toEqual({})
+})

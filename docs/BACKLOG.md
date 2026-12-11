@@ -50,6 +50,6 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 [Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.5_ELECTRONICS.md). Stand nach Paket A:
 - **Daten:** erledigt in Paket A. Waren, Rezepte, Gebäude, Anschlüsse, Forschung und Assetverträge stehen gesperrt im Katalog (D-44).
 - **Vorkommen:** erledigt in Paket A. Quarz und Seltenerderz liegen am Nord- und Südrand der Ostregion (`terrainVersion` 4).
-- **Paket B:** Elektronikkette baubar machen, Modelle, Simulationstest ab V0.4-Spielstand.
+- **Paket B:** erledigt. Die Elektronikkette ist bis zum Computer baubar, mit Modellen, und ab dem V0.4-Spielstand in der Simulation geprüft (D-45).
 - **Paket C:** Messstelle, Regler, Regelengine und Oberfläche.
 - **Paket D:** Planer, Release-Ziel, Spielstand und Regression.

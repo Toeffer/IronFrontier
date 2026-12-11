@@ -1,5 +1,30 @@
 # Balancebericht
 
+## V0.5 Paket B · gemessene Elektronikkette
+
+Die Startwerte aus D-44 sind im Spiel und in D-45 bestätigt.
+
+**Einzelne Anlagen:** Voll versorgt liefert jede Anlage in vier simulierten Minuten genau ihre Rate:
+- Siliziumofen 15 Silizium/min, Waferstation 20 Wafer/min, Halbleiterfertiger 15 Halbleiter/min;
+- Leiterplattenlinie 10 Leiterplatten/min;
+- Elektronikassembler 5 Prozessoren/min oder 4 Computer/min.
+
+**Kette ab dem V0.4-Spielstand:**
+- Der Integrationstest beginnt mit der Release-Fixture von V0.4. Er erforscht die vier Knoten mit Wafern, Halbleitern und Leiterplatten aus der eigenen Produktion.
+- Am Nordrand der Ostregion laufen:
+  - je ein Miner für Quarz und Seltenerderz;
+  - Siliziumofen, Waferstation und Halbleiterfertiger;
+  - ein Chemiewerk für Säure;
+  - eine Leiterplattenlinie und ein Elektronikassembler für Prozessoren.
+- Zehn Minuten nach dem Anlauf ergeben 100 Silizium, 200 Wafer, 150 Halbleiter, 75 Leiterplatten und 37 bis 38 Prozessoren.
+
+**Engpässe:**
+- Die Waferstation nimmt nur 10 Silizium/min ab. Der Ofen könnte 15 liefern.
+- Der eine Halbleiterfertiger teilt seine 15 Halbleiter/min zwischen Leiterplattenlinie und Assembler auf. Diese bräuchten zusammen 20.
+- Das Chemiewerk liefert mehr Säure, als der Fertiger verbraucht, und staut sich zurück.
+
+**Release-Ziel:** Für 100 Leiterplatten, 30 Computer und 10 Controller braucht es parallele Halbleiterfertiger und Leiterplattenlinien. Bau- und Laufzeiten erfasst der menschliche Spieltest.
+
 ## V0.4 Paket C · gemessener Simulationslauf
 
 Die Startwerte aus D-37 sind im Spiel. Der Integrationstest lädt einen V0.3-Stand vor der Schlusslieferung, schließt diese ab und betreibt in der Ostregion Öl- und Wasserpumpen, Schwefel- und Salzminer sowie Anlagen für alle sechs Rezepte. Der Zeitraum von zehn simulierten Minuten nach dem Anlauf ergibt **200 Kunststoff und 40 Kautschuk**. Im Brennstofftank liegen am Ende mehr als 100 L und die Restfluid-Rückgewinnung füllt einen eigenen Schweröltank. Die Rechnung mit Startbestand, Fördermenge, Rezeptverbrauch und Rezeptprodukten stimmt für jedes Fluid auf den Milliliter mit dem Endbestand überein. Laufende Chargen zählen zum Bestand.

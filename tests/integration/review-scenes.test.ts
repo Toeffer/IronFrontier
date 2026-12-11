@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { buildable, ore, type Pose } from '../../src/core/terrain'
 import { catalog, goal, items, kinds, type Bag, type Kind } from '../../src/data/catalog'
 import { followUps } from '../../src/data/follow-up'
-import { implemented } from '../../src/data/tech'
+import { electronicsTechs, implemented } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 
@@ -71,11 +71,13 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
     throw Error('Aufstellung zu klein')
   }
 
+  const electronics = kinds.filter((kind) => electronicsTechs.includes(catalog[kind].unlock!))
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
     if (['miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
+    if (electronics.includes(kind)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])
     if (kind === 'curve' || kind === 'curve_mk2') for (let r = 0; r < 4; r++) entries.push([kind, r, true])
   }
@@ -96,6 +98,21 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
       put(w, 'generator', 0, false, [x + 1, r === 0 ? z + 3 : z - 1])
     }
   }
+  // The V0.5 machines stand in the east between the chemistry rows, a generator in the gap after every second.
+  const east: [number, number][] = []
+  for (const z of [31, 34, 37, 40, 43]) for (const x of [71, 74, 77, 80, 83, 86]) east.push([x, z])
+  const fits = (kind: Kind, rotation: number, [x, z]: [number, number]) =>
+    w.check({ kind, x, z, rotation, left: false }, aim(x, z)) === 'ok'
+  let next = 0,
+    placed = 0
+  for (const kind of electronics)
+    for (let r = 0; r < 4; r++) {
+      while (!fits(kind, r, east[next])) if (++next >= east.length) throw Error('Ostaufstellung zu klein')
+      const [x, z] = east[next++]
+      put(w, kind, r, false, [x, z])
+      if (placed++ % 2 === 1) put(w, 'generator', 0, false, fits('generator', 0, [x + 2, z]) ? [x + 2, z] : [x + 2, z + 1])
+    }
+  expect(placed).toBe(20)
 
   expect(storage[0]).toBeGreaterThan(0)
   w.power()

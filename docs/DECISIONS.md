@@ -716,3 +716,52 @@ Liefert die Daten, die die V0.5-Spezifikation vor der Implementierung verlangt. 
 - 210 Kunststoff, 420 Kupferdraht, 30 Rahmen und 20 Kabel.
 
 Mit je einer Anlage begrenzt die Leiterplattenlinie auf etwa 21 Minuten. Der Planer in Paket D schlägt parallele Linien vor.
+
+## D-45 Elektronikkette und gemessene Raten · angenommen
+
+Setzt Paket B von V0.5 um und prüft die Startwerte aus D-44 in der Simulation.
+
+**Freischaltung:**
+- Siliziumverarbeitung, Halbleiter, Leiterplatten und Rechentechnik sind erforschbar.
+- Programmierbare Steuerung bleibt bis Paket C „in Vorbereitung“. Messstelle und Regler bleiben bis dahin verborgen.
+- Wie die Fluidknoten (D-40) gehören die Elektronikknoten zu keiner Phase des Leitfadens.
+
+**Raten:** Voll versorgt liefert jede Anlage in der Simulation genau die Werte aus D-44. Die Werte bleiben unverändert.
+
+| Anlage | Rezept | Stück pro Minute |
+|---|---|---|
+| Siliziumofen | Silizium reduzieren | 15 Silizium |
+| Waferstation | Wafer schneiden und polieren | 20 Siliziumwafer |
+| Halbleiterfertiger | Halbleiter ätzen | 15 Halbleiter |
+| Leiterplattenlinie | Leiterplatte bestücken | 10 Leiterplatten |
+| Elektronikassembler | Prozessor fertigen | 5 Prozessoren |
+| Elektronikassembler | Computer montieren | 4 Computer |
+
+**Kette ab dem V0.4-Spielstand:**
+- Der Integrationstest lädt die Release-Fixture von V0.4 und baut am Nordrand der Ostregion die Kette von Quarz bis Prozessor auf. Säure kommt aus einem neuen Chemiewerk am nördlichen Wasser.
+- Die Forschung bezahlt Wafer, Halbleiter und Leiterplatten aus den Lagern der Kette. Waren früherer Stufen stellt der Test bereit, wie in D-41.
+- Gemessen über zehn Minuten nach dem Anlauf:
+  - 100 Silizium und 200 Wafer;
+  - 150 Halbleiter;
+  - 75 Leiterplatten und 37 bis 38 Prozessoren.
+- Für Quarz, Seltenerderz, Koks und alle Elektronikwaren stimmt die Änderung des Bestands genau mit den abgeschlossenen Chargen überein.
+- Ein Spielstand mitten in der Produktion ergibt nach 100 weiteren Ticks denselben Zustand wie die Vergleichswelt.
+
+**Engpässe dieser Aufstellung:**
+- Die Waferstation nimmt 10 Silizium pro Minute ab. Der Siliziumofen läuft deshalb mit zwei Dritteln seiner Rate.
+- Ein Halbleiterfertiger liefert 15 Halbleiter pro Minute. Leiterplattenlinie und Prozessorfertigung bräuchten zusammen 20. Beide laufen deshalb unter ihrer vollen Rate.
+- Für volle Raten braucht es parallele Anlagen. Diese schlägt der Planer in Paket D vor.
+
+**Fluideingang:** Ein Rezept mit nur einem Fluid nimmt es am ersten Fluideingang an. Beim Chemiewerk ist das hinten links. Eine Pumpe am zweiten Eingang hinten rechts führt zu „Wartet auf Fluid“. Der Inspektor zeigt das Medium je Eingang.
+
+**Modelle:**
+- Die fünf Maschinen erfüllen die Assetverträge aus D-44 mit 348 bis 540 Dreiecken je Anlage. Jede trägt zwei Signalsäulen auf gegenüberliegenden Dachecken.
+- Die Silhouetten:
+  - Siliziumofen: Elektrodenturm und Abzug;
+  - Waferstation: senkrechte Sägescheibe und Polierteller;
+  - Halbleiterfertiger: Reinraumkasten mit freier Ecke am Säureflansch;
+  - Leiterplattenlinie: durchlaufendes Band im Gehäuse;
+  - Elektronikassembler: Portalgreifer.
+- Messstelle und Regler bleiben bis Paket C Funktions-Blockouts.
+
+**Spielstand:** Das Format ändert sich nicht. Es bleibt bei `contentVersion` 8 und `terrainVersion` 4.

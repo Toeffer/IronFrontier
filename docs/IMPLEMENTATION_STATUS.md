@@ -7,10 +7,11 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.4.1 „Chemical Industry“ als Browser- und Windows-Build. Paket D ist als 0.4.0 in Commit `7f69ae3` gesichert. |
-| Aktiver Release | V0.5 „Electronics & Automation“, am 11.12.2026 vom Auftraggeber freigegeben. Paket A ist umgesetzt (D-44, angenommen). V0.4 ist mit den Paketen A bis D und 0.4.1 umgesetzt; dessen menschlicher Spieltest steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
+| Aktiver Release | V0.5 „Electronics & Automation“, am 11.12.2026 vom Auftraggeber freigegeben. Paket A ist umgesetzt (D-44, angenommen), Paket B ebenfalls (D-45, angenommen). V0.4 ist mit den Paketen A bis D und 0.4.1 umgesetzt; dessen menschlicher Spieltest steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
 | Save-Schema | 7 mit `contentVersion` 8 und `terrainVersion` 4. Schema 1–6 werden über die Migrationskette gelesen. Spielstände aus Schema 7 mit Inhaltsversion 6 erhalten einen leeren Chemieauftrag. |
 | Letzte vollständige Prüfung | Am 11.12.2026 auf 0.4.1 bestanden: Typecheck, Lint, Vitest 303/303 in 39 Dateien, Build (Cache `f6e8d0f63c3cd6e5f42c`, 92 Cache-Einträge), Edge 27/27, Chrome 27/27, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Das Offline-Upgrade von 0.4.0 behielt den laufenden Chemieauftrag. Der Desktop-Test setzt den Auftrag unmittelbar nach dem Import fort und schließt ihn ab. |
 | V0.5 Paket A | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 314/314 in 40 Dateien, Build (Cache `25854bd5cc83402c63dd`, 92 Einträge), Edge-E2E 27/27. Neu sind:<br>• 10 Waren, 8 Rezepte, 5 Maschinen mit 2 × 2 Zellen, Messstelle und Regler sowie 5 Forschungsknoten als gesperrte Daten (D-44). Das Forschungsmenü zeigt die Knoten als „in Vorbereitung“, Bauleiste und Planer blenden die Inhalte aus.<br>• Je zwei Felder Quarz und Seltenerderz am Nord- und Südrand der Ostregion mit `terrainVersion` 4. Der Scanner nennt sie erst nach Siliziumverarbeitung.<br>• Funktions-Blockouts für die neuen Gebäude.<br>• Test `catalog-v05` mit Erreichbarkeit im Forschungsgraph, Stoffbilanz des Release-Ziels, Hersteller und Verwendung jeder Ware sowie den Vorkommen.<br>Im laufenden Spiel in Edge geprüft (1280 × 720): Forschungsmenü mit 22 Knoten, ausgeblendete Bauleiste, die vier Felder mit Schild, Scanner vor und nach Siliziumverarbeitung, Speichern und Laden in der Ostregion. Gegenprobe: Die Tests schlagen fehl, wenn eine Maschine Elektronik kostet, ein Feld ein anderes Vorkommen überdeckt oder die Waferstation weniger Wafer liefert. Die Farbe der Quarzfelder wurde danach von Hellgrau auf Blaugrau geändert, damit sie sich vom Salz abheben. Spieldurchlauf und App-Test nicht wiederholt, weil Paket A nichts Baubares ändert. |
+| V0.5 Paket B | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 323/323 in 42 Dateien, Build (Cache `afdfb190ab6465fa0ef2`, 92 Einträge), Edge-E2E 28/28, Spieldurchlauf 1/1 in 6,3 min. Gegenprobe: Die Tests schlagen fehl, wenn die Leiterplattenlinie einen Tick langsamer arbeitet, ein Rohrbogen der Säureleitung fehlt oder die Elektronikforschung nicht freigeschaltet ist. Im Spiel in Edge geprüft: die fünf Modelle aus mehreren Blickwinkeln, Signalsäulen, Anschlussstutzen und Säureflansch. Der Desktop-Test ist nicht wiederholt. Neu sind:<br>• Siliziumverarbeitung, Halbleiter, Leiterplatten und Rechentechnik sind erforschbar. Die fünf Maschinen sind mit Modellen baubar (D-45).<br>• Der Integrationstest baut die Kette ab der V0.4-Fixture auf und bezahlt die Forschung aus eigener Produktion. Raten und Engpässe stehen im [Balancebericht](BALANCE_REPORT.md).<br>• Der Browsertest prüft Bauleiste, Inspektor des Halbleiterfertigers und Planer. |
 | Prüfungen für 0.3.2 | Am 11.12.2026 bestanden: Typecheck, Lint, Vitest 201/201 in 33 Dateien, Build (Cache `dab40eab8724482066cf`, 90 Dateien), E2E 24/24 in Edge und 24/24 in Chrome, Spieldurchlauf in 6,3 min, App-Test 1/1 mit `start.cmd`-Hülle und 1/1 mit dem tragbaren `IronFrontier.exe`. Das Release-ZIP ist byteweise gleich mit `dist/`. Das Update von 0.2.0 auf 0.3.0 behielt den Spielstand und startete danach offline. |
 | V0.4 Paket A | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 259/259 in 36 Dateien, Build (Cache `97e8a2ff71ebf9d2268c`, 90 Dateien), Edge-E2E 24/24. Gegenprobe: Die Speichertests schlagen fehl, sobald Rohre wieder ein Fluidfeld erhalten oder Maschinen ohne Rezept Fluid abgeben. Spieldurchlauf und App-Test sind nicht wiederholt, weil Paket A im Spiel nichts Baubares ändert. |
 | V0.4 Paket B | Am 11.12.2026 geprüft: Typecheck, Lint, Vitest 291/291 in 38 Dateien, Build (Cache `7193b9903b6c8dea3a7e`, 90 Dateien), Edge-E2E 24/24, Spieldurchlauf 1/1 in 6,3 min. Im Spiel in Edge geprüft: Pass und Ostregion, Pumpe → Rohr → Tank mit 60 L/min, Ventil, Filter, Ablassmodus, Lache mit Bausperre und Reinigung, Speichern und Laden in der Ostregion. Gegenprobe: Die Tests schlagen fehl, wenn die Bausperre auf Lachen fehlt, der Rest beim Auslaufen falsch verteilt wird oder die Positionsgrenze im Spielstand wieder bei 256 m liegt. Das bisherige Gebiet sieht pixelgleich aus wie in Paket A, nur der Höhenzug im Osten reicht weiter. Die Statusleuchte der Pumpen kam nach dieser Prüfung dazu (nur Typecheck, Lint, Vitest und Build wiederholt). App-Test nicht wiederholt. |
@@ -98,7 +99,13 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 - **Esc mit echter Tastatur:** Die Korrektur aus 0.3.1 ist mit Playwright-Tasten geprüft. Die Bestätigung im eigenen Edge steht aus.
 - **Grafikstart reparieren:** Die Abnahme im ursprünglich betroffenen Chrome-Profil steht seit 0.1.3 aus.
 - **V0.4:** Die Dauer und Verständlichkeit des Chemieauftrags sind im menschlichen Spieltest zu prüfen. Die Benchmarks messen getrennt die CPU-Zeit und die GPU-Zeit, wenn der Browser einen GPU-Zeitstempel liefert.
-- **V0.5:** Der Scanner-Filter für Quarz und Seltenerderz steht in `game.ts` und ist nur im Spiel geprüft, nicht durch einen Test. Das Forschungsmenü zeigt 22 Knoten und muss bei 720 Pixel Höhe gescrollt werden. Die Schilder der neuen Felder sind aus der Nähe nicht gesondert geprüft.
+- **V0.5:**
+  - Der Scanner-Filter für Quarz und Seltenerderz steht in `game.ts` und ist nur im Spiel geprüft, nicht durch einen Test.
+  - Das Forschungsmenü zeigt 22 Knoten und muss bei 720 Pixel Höhe gescrollt werden.
+  - Die Schilder der neuen Felder sind aus der Nähe nicht gesondert geprüft.
+  - Ein Halbleiterfertiger versorgt Leiterplattenlinie und Prozessorfertigung nicht gleichzeitig mit voller Rate (D-45).
+  - Ein Rezept mit nur einem Fluid nimmt es nur am ersten Fluideingang an. Ob Spieler das verstehen, zeigt der Spieltest.
+  - Die Sägescheibe der Waferstation ist von vorn durch das Gehäuse verdeckt. Die Signalsäulen des Elektronikassemblers stehen auf der Bodenplatte unter dem Portal.
 - **Hauptchunk:** Der Paket-C-Build umfasst 1,60 MB (gzip 408 kB, überwiegend Babylon).
 
 ## V0.5-Arbeitspakete
@@ -108,7 +115,7 @@ Am 11.12.2026 vom Auftraggeber freigegeben, obwohl der menschliche Spieltest von
 | Paket | Inhalt | Status |
 |---|---|---|
 | A | Waren, Rezepte, Gebäude, Anschlüsse und Forschung der Elektronik als gesperrte Daten; Quarz und Seltenerderz mit `terrainVersion` 4; Assetverträge (D-44) | **erledigt** am 11.12.2026, D-44 angenommen |
-| B | Elektronikkette baubar und getestet: Siliziumofen bis Elektronikassembler, Modelle, silicon_processing bis computing | offen |
+| B | Elektronikkette baubar und getestet: Siliziumofen bis Elektronikassembler, Modelle, silicon_processing bis computing (D-45) | **erledigt** am 11.12.2026, D-45 angenommen |
 | C | Messstelle und Regler, deterministische Regelengine mit Schwelle, Hysterese, Priorität und Übersteuerung, UI, programmable_control | offen |
 | D | Planer mit alternativen Rezepten, Auslastung und Energiebedarf; Release-Ziel 100 Leiterplatten, 30 Computer, 10 Controller; Spielstand und Regression | offen |
 
@@ -155,7 +162,7 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 ### Nächste drei Aufgaben
 
-1. **V0.5 Paket B:** Siliziumverarbeitung bis Rechentechnik erforschbar machen, die fünf Maschinen mit Modellen bauen und die Kette ab einem V0.4-Spielstand in der Simulation prüfen. Die Startwerte aus D-44 gegen die gemessenen Raten bestätigen.
+1. **V0.5 Paket C:** Messstelle und Regler mit deterministischer Regelengine, Schwelle, Hysterese, Priorität und manueller Übersteuerung. Dazu die Oberfläche mit aktiver Regel und Ursache sowie Programmierbare Steuerung erforschbar machen.
 2. **V0.4-Spielerabnahme:** Den Chemieauftrag mit einer bestehenden V0.3-Fabrik spielen und Bauzeit, Lagerführung und Engpässe erfassen.
 3. **Balance:** Nach dem Spieltest die 50 Kautschuk und die Kosten für parallele Linien bewerten.
 

@@ -136,8 +136,8 @@ describe('V0.5-Datenkatalog, Paket A', () => {
     })
   })
 
-  it('keine V0.5-Technologie ist implementiert, alle zeigen „in Vorbereitung“', () => {
-    for (const t of v05Techs) expect(implemented).not.toContain(t)
+  it('Paket B macht die Elektronikkette erforschbar, Programmierbare Steuerung bleibt „in Vorbereitung“', () => {
+    expect(v05Techs.filter((t) => implemented.includes(t))).toEqual(['silicon_processing', 'semiconductors', 'circuit_boards', 'computing'])
   })
 
   it('jede V0.5-Technologie ist aus dem Start erreichbar: Kosten und Gebäude herstellbar, Rezepte laufen', () => {

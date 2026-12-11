@@ -150,6 +150,11 @@ const armHeight: Partial<Record<Kind, number>> = {
   refinery: 1.83,
   polymer_plant: 3.15,
   chemical_plant: 2.47,
+  silicon_furnace: 2.4,
+  wafer_station: 2.0,
+  semiconductor_fab: 2.6,
+  pcb_line: 2.1,
+  electronics_assembler: 3.35,
 }
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
@@ -198,6 +203,11 @@ export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
   ['refinery', { x: -4.43, y: 1.77, z: 3.5 }],
   ['polymer_plant', { x: -4.72, y: 3.11, z: 3.48 }],
   ['chemical_plant', { x: -4.65, y: 1.74, z: 4.05 }],
+  ['silicon_furnace', { x: -2.6, y: 2.4, z: 2.6 }],
+  ['wafer_station', { x: -2.6, y: 2.0, z: 2.6 }],
+  ['semiconductor_fab', { x: 2.6, y: 2.6, z: 2.6 }],
+  ['pcb_line', { x: 2.6, y: 2.1, z: 2.6 }],
+  ['electronics_assembler', { x: 2.7, y: 1.0, z: 2.7 }],
 ])
 export const roofLamp = 3 // height scale of the 0.18 m lamp cylinder
 // Rotates a footprint-local offset with the model instance (rotation.y = turn).

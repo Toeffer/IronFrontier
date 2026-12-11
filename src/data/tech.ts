@@ -143,6 +143,8 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
 export const chemistryTechs: readonly Tech[] = [
   'fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry',
 ]
+// programmable_control follows in V0.5 package C with sensors and controllers (D-44).
+export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [
@@ -159,6 +161,7 @@ export const implemented: Tech[] = [
   'logistics_2',
   'industrial_mastery',
   ...chemistryTechs,
+  ...electronicsTechs,
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.
