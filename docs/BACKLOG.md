@@ -1,10 +1,10 @@
 # Priorisierter Backlog
 
-V0.3 ist mit 0.3.0 vollständig umgesetzt ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.3_INDUSTRIAL_REVOLUTION.md)). V0.3 ist am 11.12.2026 abgenommen. [DECISIONS](DECISIONS.md) präzisiert und korrigiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
+V0.3 ist mit 0.3.0 vollständig umgesetzt ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.3_INDUSTRIAL_REVOLUTION.md)). V0.3 ist am 11.12.2026 abgenommen. V0.4 ist in Arbeit, Paket A ist erledigt. [DECISIONS](DECISIONS.md) präzisiert und korrigiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
 ## 1. Externe Abnahmen von V0.3
 
-Alle erledigt oder entfallen. Laut Masterplan beginnt V0.4 erst nach einer neuen Freigabe.
+Alle erledigt oder entfallen. V0.4 ist am 11.12.2026 freigegeben.
 - **Menschlicher Spieltest:** am 11.12.2026 vom Auftraggeber als erfolgreich gemeldet. Spielzeiten je Phase wurden nicht erfasst (siehe [BALANCE_REPORT](BALANCE_REPORT.md)).
 - **Messung auf der RTX 5060:** erledigt am 11.12.2026, siehe [PERFORMANCE](PERFORMANCE.md).
 - **Auslieferung über HTTPS:** seit D-35 keine Abnahmebedingung mehr; nur noch nötig, falls das Browser-Release öffentlich ausgeliefert wird.
@@ -36,10 +36,11 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - Fundamente (D-09).
 - Weitere Rohstoffe, Rezepte und Forschungsknoten über den P0-Umfang hinaus.
 
-## 5. Vorarbeiten für V0.4 „Chemical Industry“
+## 5. V0.4 „Chemical Industry“
 
-Erst nach Freigabe beginnen ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.4_CHEMICAL_INDUSTRY.md)). Was der Ist-Stand dafür noch nicht kann:
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.4_CHEMICAL_INDUSTRY.md). Stand nach Paket A:
 - **Welt:** Öl und Wasser liegen laut Spezifikation in einer neuen erreichbaren Region. Die Welt ist bisher nicht erweitert (D-14). Eine deterministische Erweiterung mit Generator- oder Regionskennung muss alte Zellen und Gebäude unverändert lassen.
-- **Footprints:** Bisher gibt es Gebäude mit 1×1 und 2×2 Zellen und Porttabellen. Die Spezifikation nennt 4×4 für Ölpumpe und Tank und 8×8 für Raffinerie, Polymeranlage und Chemiewerk. Vor V0.4 ist zu klären, ob Zellen oder Meter gemeint sind; eine Zelle misst 4 m.
-- **Fluidnetz:** Es kommt als eigene Schicht neben Bändern und Stromnetz, mit ganzzahligen Millilitern je Tick und einem Medium je Netz.
-- **Spielstand:** Schema 7 mit Migration 6→7 und neuen Fixtures. Die bestehenden Fixtures bleiben unverändert.
+- **Footprints:** erledigt in Paket A. Die Spezifikation meint Meter; die drei Chemieanlagen werden 3 × 3 Zellen groß, Pumpen und Tank eine Zelle (D-36).
+- **Fluidnetz:** Die Simulation ist in Paket A erledigt (D-38). Offen für Paket B: Pumpen an Vorkommen binden (`fluidAt` liefert noch nichts), Baubarkeit, Modelle, Netzstatus und die sichere Entleerung. Bis dahin würden Abriss und Rezeptwechsel Fluid verwerfen; im Spiel ist das nicht erreichbar, weil nichts davon baubar ist.
+- **Statistik und Planer:** Sie lassen die sechs Fluidrezepte noch aus. Fluidraten in L/min folgen mit der Oberfläche in Paket B und C.
+- **Spielstand:** Schema 7 mit Migration 6→7 ist erledigt. Neue Fixtures folgen, sobald Fluide im Spiel erreichbar sind. Die bestehenden Fixtures bleiben unverändert.

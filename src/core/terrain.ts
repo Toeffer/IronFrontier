@@ -1,4 +1,5 @@
 import type { Item } from '../data/catalog'
+import type { Fluid } from '../data/fluids'
 
 export const SEED = 9146,
   SIZE = 64,
@@ -34,6 +35,10 @@ export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | nul
     depositMaps.set(version, map)
   }
   return map.get(x + ',' + z) ?? null
+}
+// Package B adds the fluid deposits; until then no pump has anything to pump.
+export function fluidAt(_x: number, _z: number): Fluid | null {
+  return null
 }
 export function buildable(x: number, z: number) {
   return (

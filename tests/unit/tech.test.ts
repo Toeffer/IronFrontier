@@ -18,7 +18,9 @@ const ids: Tech[] = [
 ]
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
-  expect(Object.keys(techs).sort()).toEqual([...ids].sort())
+  // The five V0.4 nodes are in the registry but not implemented yet (D-18, D-36 to D-38).
+  const v04 = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry']
+  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04].sort())
   expect(new Set(ids).size).toBe(12)
 })
 
@@ -49,7 +51,7 @@ it('T05 implementiert alle zwölf Knoten', () => {
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {
   for (const id of ids) expect(unlocks(id).length).toBeGreaterThan(0)
   for (const b of Object.values(catalog))
-    if (b.unlock) expect(ids).toContain(b.unlock)
+    if (b.unlock) expect(Object.keys(techs)).toContain(b.unlock)
   for (const r of Object.values(recipes))
-    if (r.unlock) expect(ids).toContain(r.unlock)
+    if (r.unlock) expect(Object.keys(techs)).toContain(r.unlock)
 })

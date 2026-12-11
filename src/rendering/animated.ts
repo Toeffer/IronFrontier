@@ -29,6 +29,10 @@ const palette: Record<Item, string> = {
   rotor: '#5d6b73',
   stator: '#8a6a4a',
   electric_motor: '#4f6a6e',
+  sulfur: '#d8c44a',
+  salt: '#ece8dc',
+  plastic: '#c9d6e0',
+  rubber: '#3b3a37',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {

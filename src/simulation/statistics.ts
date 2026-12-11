@@ -29,8 +29,15 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
   for (const b of building)
     if (b.recipe && (!filter.kind || b.kind === filter.kind))
       byRecipe.set(b.recipe, [...(byRecipe.get(b.recipe) ?? []), b])
+  // Fluid recipes have no item output yet; their rates come with the fluid UI (package B).
   const recipeRows = (Object.keys(recipes) as Recipe[])
-    .filter((id) => byRecipe.has(id))
+    .filter(
+      (id) =>
+        Object.keys(recipes[id].output).length &&
+        !Object.keys(recipes[id].fluidIn).length &&
+        !Object.keys(recipes[id].fluidOut).length &&
+        byRecipe.has(id),
+    )
     .filter((id) => !filter.item || recipes[id].input[filter.item] || recipes[id].output[filter.item])
     .map((id) => {
       const r = recipes[id],

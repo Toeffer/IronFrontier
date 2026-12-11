@@ -540,9 +540,11 @@ export async function game() {
     }
   }
   function statisticsMenu() {
-    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab')
+    // Locked techs stay hidden (D-19), so V0.4 buildings and products do not show before research.
+    const shown = (tech?: Tech) => !tech || implemented.includes(tech)
+    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab' && shown(catalog[k].unlock))
     const planItems = items.filter((k) =>
-      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k),
+      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock)),
     )
     const p = planResult
     const view = statisticsView()
@@ -559,7 +561,10 @@ export async function game() {
         kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
         '</select></label><label>Ware <select id="stats-item">' +
         option('', 'Alle Waren', statItem) +
-        items.map((k) => option(k, names[k], statItem)).join('') +
+        items
+          .filter((k, i) => i < 7 || Object.values(recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
+          .map((k) => option(k, names[k], statItem))
+          .join('') +
         '</select></label>' +
         button('stats-filter', 'Filter anwenden') +
         '</div>' +

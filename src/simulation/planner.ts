@@ -2,7 +2,13 @@ import { deposits } from '../core/terrain'
 import { recipes, type Bag, type Item, type Recipe } from '../data/catalog'
 
 const rawItems = new Set<Item>(deposits.map((d) => d.item))
-const recipeIds = Object.keys(recipes) as Recipe[]
+// Fluid recipes have no item output yet; the planner skips them until the fluid UI (package B).
+const recipeIds = (Object.keys(recipes) as Recipe[]).filter(
+  (id) =>
+    Object.keys(recipes[id].output).length &&
+    !Object.keys(recipes[id].fluidIn).length &&
+    !Object.keys(recipes[id].fluidOut).length,
+)
 
 // Bag values are fractional here: machine counts and rates per minute, not whole items.
 export function plan(target: Item, perMin: number, choice: Partial<Record<Item, Recipe>> = {}) {

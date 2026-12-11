@@ -1,0 +1,91 @@
+// D-37, D-38: fluids are never items. They live in pumps, valves, tanks and machines, in mL.
+export const fluidNames = {
+  water: 'Wasser',
+  crude_oil: 'Rohöl',
+  heavy_oil: 'Schweröl',
+  light_oil: 'Leichtöl',
+  fuel: 'Brennstoff',
+  residue: 'Restfluid',
+  acid: 'Säure',
+} as const
+export type Fluid = keyof typeof fluidNames
+export type FluidBag = Partial<Record<Fluid, number>>
+export const fluids = Object.keys(fluidNames) as Fluid[]
+
+// Rates are per tick (0.1 s): 100 mL is 60 L/min.
+export const fluidLimits = {
+  pump: 100,
+  pumpBuffer: 1000,
+  rate: 200,
+  tank: 1_000_000,
+  valve: 200,
+}
+
+// Pipe pieces store nothing (D-38); every other kind with fluid ports holds a bag.
+export function holdsFluid(kind: string) {
+  return fluidPortsOf(kind).length > 0 && !['pipe', 'pipe_curve', 'pipe_tee'].includes(kind)
+}
+
+// Like add() in catalog.ts: a key that reaches zero is deleted.
+export function addFluid(bag: FluidBag, delta: FluidBag, sign = 1) {
+  for (const k of fluids)
+    if (delta[k]) {
+      const n = (bag[k] ?? 0) + sign * delta[k]!
+      if (n) bag[k] = n
+      else delete bag[k]
+    }
+}
+
+export function litres(ml: number) {
+  const tenths = Math.round(ml / 100)
+  const decimal = tenths % 10 ? ',' + (tenths % 10) : ''
+  return Math.floor(tenths / 10).toLocaleString('de-DE') + decimal + ' L'
+}
+
+// Local frame as D-17: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
+export type FluidPortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out' | 'both' }
+export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
+  pipe: [
+    { u: 0, v: 0, side: 0, io: 'both' },
+    { u: 0, v: 0, side: 2, io: 'both' },
+  ],
+  pipe_curve: [
+    { u: 0, v: 0, side: 2, io: 'both' },
+    { u: 0, v: 0, side: 1, io: 'both' },
+  ],
+  pipe_tee: [
+    { u: 0, v: 0, side: 2, io: 'both' },
+    { u: 0, v: 0, side: 3, io: 'both' },
+    { u: 0, v: 0, side: 1, io: 'both' },
+  ],
+  valve: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 0, io: 'out' },
+  ],
+  tank: [
+    { u: 0, v: 0, side: 0, io: 'both' },
+    { u: 0, v: 0, side: 2, io: 'both' },
+  ],
+  water_pump: [{ u: 0, v: 0, side: 0, io: 'out' }],
+  oil_pump: [{ u: 0, v: 0, side: 0, io: 'out' }],
+  refinery: [
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 2, side: 0, io: 'out' },
+    { u: 2, v: 2, side: 0, io: 'out' },
+  ],
+  polymer_plant: [
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 2, side: 0, io: 'out' },
+  ],
+  chemical_plant: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 2, side: 0, io: 'out' },
+  ],
+}
+
+// Left bends (pipe_curve with left: true) mirror side 1 to side 3.
+export function fluidPortsOf(kind: string, left = false): FluidPortDef[] {
+  const ports = Object.hasOwn(fluidPorts, kind) ? fluidPorts[kind]! : []
+  return left ? ports.map((port) => (port.side === 1 ? { ...port, side: 3 } : port)) : ports
+}

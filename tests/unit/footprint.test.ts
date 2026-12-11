@@ -144,3 +144,39 @@ describe('Platzierung und Abriss von 2×2-Gebäuden', () => {
     expect(w.inventory).toEqual(before)
   })
 })
+
+describe('3×3-Footprint und Ports der Chemieanlage', () => {
+  it('belegt neun Zellen ab der kleinsten Ecke', () => {
+    const cells = footprint(piece('chemical_plant', 30, 40))
+    expect(cells).toHaveLength(9)
+    expect(cells[0]).toEqual({ x: 30, z: 40 })
+    expect(cells[8]).toEqual({ x: 32, z: 42 })
+  })
+
+  // The centre cell (31, 41) is fixed; in-port is one cell back from centre on the left, out-port two cells forward.
+  it.each([
+    [0, { x: 30, z: 41, side: 3 }, { x: 30, z: 42, dir: 0 }],
+    [1, { x: 31, z: 42, side: 0 }, { x: 32, z: 42, dir: 1 }],
+    [2, { x: 32, z: 41, side: 1 }, { x: 32, z: 40, dir: 2 }],
+    [3, { x: 31, z: 40, side: 2 }, { x: 30, z: 40, dir: 3 }],
+  ])('Drehung %i: Wareneingang und Warenausgang', (rotation, input, output) => {
+    const b = piece('chemical_plant', 30, 40, rotation)
+    expect(acceptedPairs(b)).toEqual([[input.x, input.z, input.side]])
+    expect(outPorts(b)).toEqual([{ x: output.x, z: output.z, dir: output.dir }])
+  })
+
+  it('Chemieanlage ist 3×3 platzierbar und belegt alle neun Zellen', () => {
+    const w = new World()
+    w.inventory = { steel_beam: 30, frame: 20, electric_motor: 6, cable: 30, concrete: 10 }
+    expect(w.place(piece('chemical_plant', 30, 40), aim(30, 40))).toBe('ok')
+    for (let z = 40; z < 43; z++) for (let x = 30; x < 33; x++) expect(w.at(x, z)).toBeDefined()
+  })
+
+  it('Fluid-only-Kinds nehmen am Warenverkehr nicht teil', () => {
+    for (const kind of ['pipe', 'pipe_tee', 'tank'] as const) {
+      const b = piece(kind, 30, 40)
+      expect(outPorts(b)).toEqual([])
+      for (let side = 0; side < 4; side++) expect(accepts(b, 30, 40, side)).toBe(false)
+    }
+  })
+})

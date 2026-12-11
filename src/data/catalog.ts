@@ -1,3 +1,5 @@
+import type { FluidBag } from './fluids'
+
 export const names = {
   iron_ore: 'Eisenerz',
   copper_ore: 'Kupfererz',
@@ -23,6 +25,10 @@ export const names = {
   rotor: 'Rotor',
   stator: 'Stator',
   electric_motor: 'Elektromotor',
+  sulfur: 'Schwefel',
+  salt: 'Salz',
+  plastic: 'Kunststoff',
+  rubber: 'Kautschuk',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -73,15 +79,21 @@ export type Tech =
   | 'logistics_2'
   | 'process_recovery'
   | 'industrial_mastery'
+  | 'fluid_handling'
+  | 'oil_extraction'
+  | 'refining'
+  | 'polymers'
+  | 'industrial_chemistry'
 function recipe(
   label: string,
-  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler',
+  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant',
   input: Bag,
   output: Bag,
   ticks: number,
   unlock?: Tech,
+  fluids: { fluidIn?: FluidBag; fluidOut?: FluidBag } = {},
 ) {
-  return { label, machine, input, output, ticks, unlock }
+  return { label, machine, input, output, ticks, unlock, fluidIn: fluids.fluidIn ?? {}, fluidOut: fluids.fluidOut ?? {} }
 }
 export const recipes = {
   smelt_iron: recipe('Eisen schmelzen', 'smelter', { iron_ore: 1 }, { iron_ingot: 1 }, 20),
@@ -139,13 +151,36 @@ export const recipes = {
     120,
     'industrial_electrics',
   ),
+  refine_crude: recipe('Rohöl destillieren', 'refinery', {}, {}, 300, 'refining', {
+    fluidIn: { crude_oil: 30000 },
+    fluidOut: { light_oil: 20000, heavy_oil: 10000 },
+  }),
+  make_fuel: recipe('Brennstoff raffinieren', 'refinery', {}, {}, 200, 'refining', {
+    fluidIn: { heavy_oil: 20000 },
+    fluidOut: { fuel: 20000 },
+  }),
+  recover_residue: recipe('Restfluid aufbereiten', 'refinery', {}, {}, 200, 'polymers', {
+    fluidIn: { residue: 20000 },
+    fluidOut: { heavy_oil: 10000 },
+  }),
+  make_plastic: recipe('Kunststoff polymerisieren', 'polymer_plant', {}, { plastic: 10 }, 300, 'polymers', {
+    fluidIn: { light_oil: 20000 },
+    fluidOut: { residue: 5000 },
+  }),
+  make_acid: recipe('Säure ansetzen', 'chemical_plant', { sulfur: 2 }, {}, 200, 'industrial_chemistry', {
+    fluidIn: { water: 20000 },
+    fluidOut: { acid: 20000 },
+  }),
+  make_rubber: recipe('Kautschuk herstellen', 'chemical_plant', { salt: 1 }, { rubber: 2 }, 300, 'industrial_chemistry', {
+    fluidIn: { light_oil: 10000, acid: 5000 },
+  }),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
 export function handCraftable(id: Recipe) {
   return recipes[id].machine === 'smelter' || recipes[id].machine === 'constructor'
 }
-function building(label: string, cost: Bag, mw = 0, size: 1 | 2 = 1, unlock?: Tech) {
+function building(label: string, cost: Bag, mw = 0, size: 1 | 2 | 3 = 1, unlock?: Tech) {
   return { label, cost, mw, size, unlock }
 }
 export const catalog = {
@@ -167,13 +202,23 @@ export const catalog = {
   power_pole: building('Strommast', { iron_rod: 2, copper_wire: 2 }, 0, 1, 'power_grid'),
   belt_mk2: building('Band Mk2', { steel_plate: 1 }, 0, 1, 'logistics_2'),
   curve_mk2: building('Kurvenband Mk2', { steel_plate: 1 }, 0, 1, 'logistics_2'),
+  pipe: building('Rohr', { steel_plate: 1 }, 0, 1, 'fluid_handling'),
+  pipe_curve: building('Rohrbogen', { steel_plate: 1 }, 0, 1, 'fluid_handling'),
+  pipe_tee: building('T-Stück', { steel_plate: 2 }, 0, 1, 'fluid_handling'),
+  valve: building('Ventil', { steel_plate: 2, gear: 2 }, 0, 1, 'fluid_handling'),
+  tank: building('Tank', { steel_plate: 20, steel_beam: 4 }, 0, 1, 'fluid_handling'),
+  water_pump: building('Wasserpumpe', { steel_beam: 6, electric_motor: 1, cable: 4 }, 4, 1, 'fluid_handling'),
+  oil_pump: building('Ölpumpe', { steel_beam: 10, frame: 4, electric_motor: 2, cable: 6 }, 8, 1, 'oil_extraction'),
+  refinery: building('Raffinerie', { steel_beam: 40, frame: 20, electric_motor: 6, cable: 20, concrete: 20 }, 20, 3, 'refining'),
+  polymer_plant: building('Polymeranlage', { steel_beam: 30, frame: 15, electric_motor: 8, cable: 20 }, 15, 3, 'polymers'),
+  chemical_plant: building('Chemiewerk', { steel_beam: 30, frame: 20, electric_motor: 6, cable: 30, concrete: 10 }, 15, 3, 'industrial_chemistry'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
-// 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E).
-export const CONTENT_VERSION = 5
-export type PortDef = { u: 0 | 1; v: 0 | 1; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
+// 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A.
+export const CONTENT_VERSION = 6
+export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
   steelworks: [
@@ -187,6 +232,11 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 1, v: 0, side: 2, io: 'in' },
     { u: 0, v: 0, side: 3, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  polymer_plant: [{ u: 0, v: 2, side: 0, io: 'out' }],
+  chemical_plant: [
+    { u: 0, v: 1, side: 3, io: 'in' },
+    { u: 0, v: 2, side: 0, io: 'out' },
   ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }

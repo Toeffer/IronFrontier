@@ -107,7 +107,7 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
 it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () => {
   const { world, pose } = decode(load(fixtures.v1))
   const migrated = encode(world, pose)
-  expect(JSON.parse(migrated).schemaVersion).toBe(6)
+  expect(JSON.parse(migrated).schemaVersion).toBe(7)
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
@@ -123,7 +123,7 @@ it('V0.3-Spielstand Schema 4 wird auf Schema 5 gehoben und behält seinen Zustan
   expect(world.researched).toEqual(before.researched)
   expect(world.completedPhases).toEqual(before.phases.completed)
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(6)
+  expect(migrated.schemaVersion).toBe(7)
   expect(migrated.lines).toEqual([])
   const again = decode(JSON.stringify(migrated))
   expect(again.world.buildings.size).toBe(before.buildings.length)
@@ -140,7 +140,7 @@ it('V0.3-Spielstand Schema 5 (Phase B abgeschlossen, Phase C aktiv) wird auf Sch
   expect(world.phase?.id).toBe('electromechanics')
   expect(world.motorTest).toEqual({ start: null, count: 0, streak: 0 })
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(6)
+  expect(migrated.schemaVersion).toBe(7)
   expect(migrated.phases.motorTest).toEqual({ start: null, count: 0, streak: 0 })
   const again = decode(JSON.stringify(migrated))
   expect(again.world.phase?.id).toBe('electromechanics')

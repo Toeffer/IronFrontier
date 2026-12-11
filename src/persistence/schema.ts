@@ -3,6 +3,7 @@ import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
 import { buildable, SEED, TERRAIN_VERSION, ore, type Pose } from '../core/terrain'
+import { fluidLimits, fluids, holdsFluid, type Fluid, type FluidBag } from '../data/fluids'
 import {
   CONTENT_VERSION,
   kinds,
@@ -28,7 +29,7 @@ import {
 export const MAX_BYTES = 5 * 1024 * 1024
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 6,
+    schemaVersion: 7,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -79,6 +80,20 @@ function bag(v: unknown, cap: number, field: string, each = cap): Bag {
 function sameBag(a: Bag, b: Bag) {
   return items.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
 }
+function fluidBag(v: unknown, field: string, cap: (f: Fluid) => number = () => Number.MAX_SAFE_INTEGER): FluidBag {
+  const obj = record(v, field),
+    result: FluidBag = {}
+  for (const [k, n] of Object.entries(obj)) {
+    check(fluids.includes(k as Fluid), field)
+    result[k as Fluid] = integer(n, field, cap(k as Fluid), 1)
+  }
+  return result
+}
+function sameFluid(a: FluidBag, b: FluidBag) {
+  return fluids.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
+}
+// Pumps take only their own fluid (D-38); deposits and their output come in package B.
+const pumped: Record<string, Fluid | undefined> = { water_pump: 'water', oil_pump: 'crude_oil' }
 function building(v: unknown, world: SessionWorld): Building {
   const o = record(v, 'Gebäude'),
     kind = o.kind as Kind
@@ -132,17 +147,56 @@ function building(v: unknown, world: SessionWorld): Building {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
     }
+  const fluidRecipe = recipe ? recipes[recipe] : null
+  let fluid: FluidBag | undefined
+  if (holdsFluid(kind)) {
+    const pump = pumped[kind]
+    fluid = fluidBag(o.fluid, 'Flüssigkeit', (f) =>
+      pump
+        ? f === pump
+          ? fluidLimits.pumpBuffer
+          : 0
+        : kind === 'tank'
+          ? fluidLimits.tank
+          : kind === 'valve'
+            ? fluidLimits.valve
+            : 2 * Math.max(fluidRecipe?.fluidIn[f] ?? 0, fluidRecipe?.fluidOut[f] ?? 0),
+    )
+    // Tanks, valves and pumps hold one fluid; a machine holds what its recipe moves.
+    check(fluidRecipe || Object.keys(fluid).length <= 1, 'Flüssigkeit')
+  } else check(o.fluid === undefined, 'Flüssigkeit')
+  const [held] = Object.keys(fluid ?? {}) as Fluid[]
+  if (kind === 'valve')
+    check(
+      typeof o.open === 'boolean' &&
+        (o.filter === null || fluids.includes(o.filter as Fluid)) &&
+        (!o.filter || !held || held === o.filter),
+      'Ventil',
+    )
+  else check(o.open === undefined && o.filter === undefined, 'Ventil')
+  if (kind === 'tank') check(typeof o.drain === 'boolean', 'Tank')
+  else check(o.drain === undefined, 'Tank')
   let job: Building['job'] = null
   if (o.job !== null) {
     const j = record(o.job, 'Auftrag')
     check(r, 'Auftragsrezept')
     const consumed = bag(j.consumed, limits.buffer * items.length, 'Auftragsmaterial', limits.buffer)
+    const takes = fluidRecipe?.fluidIn ?? {}
+    const jobFluid = Object.keys(takes).length ? fluidBag(j.fluid, 'Auftragsflüssigkeit') : undefined
+    check(jobFluid ? sameFluid(jobFluid, takes) : j.fluid === undefined, 'Auftragsflüssigkeit')
+    const content: FluidBag = fluid ?? {},
+      makes: FluidBag = fluidRecipe?.fluidOut ?? {}
     check(
       sameBag(consumed, r.input) &&
-        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer),
+        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer) &&
+        fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f]),
       'Reservierung',
     )
-    job = { remaining: integer(j.remaining, 'Restzeit', r.ticks, 1), consumed }
+    job = {
+      remaining: integer(j.remaining, 'Restzeit', r.ticks, 1),
+      consumed,
+      ...(jobFluid ? { fluid: jobFluid } : {}),
+    }
   }
   const count = slotCount(kind)
   check(
@@ -186,6 +240,12 @@ function building(v: unknown, world: SessionWorld): Building {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
     fields.burn = integer(o.burn, 'Brennzähler', limits.burn)
   } else check(o.burn === undefined, 'Brennzähler')
+  if (fluid) fields.fluid = fluid
+  if (kind === 'valve') {
+    fields.open = o.open as boolean
+    fields.filter = o.filter as Fluid | null
+  }
+  if (kind === 'tank') fields.drain = o.drain as boolean
   return fields
 }
 function restoreFollowUp(world: SessionWorld, value: unknown) {
@@ -260,6 +320,9 @@ function from5(o: Record<string, unknown>): Record<string, unknown> {
     phases: { ...phases, motorTest: { start: null, count: 0, streak: 0 } },
   }
 }
+function from6(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 7 }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -315,7 +378,8 @@ export function decode(text: string) {
       o.schemaVersion === 3 ||
       o.schemaVersion === 4 ||
       o.schemaVersion === 5 ||
-      o.schemaVersion === 6,
+      o.schemaVersion === 6 ||
+      o.schemaVersion === 7,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -323,6 +387,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 3) o = from3(o)
   if (o.schemaVersion === 4) o = from4(o)
   if (o.schemaVersion === 5) o = from5(o)
+  if (o.schemaVersion === 6) o = from6(o)
   integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)

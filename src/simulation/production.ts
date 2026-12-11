@@ -22,13 +22,24 @@ import {
   type Kind,
   type Recipe,
 } from '../data/catalog'
-import { ore } from '../core/terrain'
+import { addFluid, fluidLimits, type Fluid, type FluidBag } from '../data/fluids'
+import { fluidAt, ore } from '../core/terrain'
+import { applyChanges, bagOf, buildNetworks, flowNetwork, type FluidNetwork } from './fluids'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
   return items.some((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
+}
+
+// A full fluid output blocks the start: one more batch must still fit in two batches (D-38).
+function fluidOutRoom(b: Building, r: { fluidOut: FluidBag }) {
+  return Object.entries(r.fluidOut).every(([f, ml]) => (b.fluid?.[f as Fluid] ?? 0) + ml! <= 2 * ml!)
+}
+
+function fluidInFed(b: Building, r: { fluidIn: FluidBag }) {
+  return Object.entries(r.fluidIn).every(([f, ml]) => (b.fluid?.[f as Fluid] ?? 0) >= ml!)
 }
 
 export class Factory extends World {
@@ -48,6 +59,19 @@ export class Factory extends World {
   // Completed jobs of the last 3000 ticks for the statistics (D-28). Not saved.
   readonly ledger: { tick: number; id: number; kind: Kind; recipe: Recipe | null; output: Bag; consumed: Bag }[] = []
   ledgerStart: number | null = null
+  private fluidRevision = -1
+  private fluidList: FluidNetwork[] = []
+  private pumpList: Building[] = []
+  // Cached per revision like power(); medium, mixed and moved are set by the last tick.
+  fluidNetworks(): readonly FluidNetwork[] {
+    if (this.fluidRevision !== this.revision) {
+      this.fluidRevision = this.revision
+      const sorted = this.sorted()
+      this.fluidList = buildNetworks(sorted)
+      this.pumpList = sorted.filter((b) => b.kind === 'water_pump' || b.kind === 'oil_pump')
+    }
+    return this.fluidList
+  }
   power() {
     if (this.powerRevision === this.revision) return
     this.powerRevision = this.revision
@@ -138,7 +162,8 @@ export class Factory extends World {
     }
   }
   process(b: Building) {
-    if (b.kind === 'miner') return { input: {}, output: { [ore(b.x, b.z)!]: 1 } as Bag, ticks: 20 }
+    if (b.kind === 'miner')
+      return { input: {}, output: { [ore(b.x, b.z)!]: 1 } as Bag, ticks: 20, fluidIn: {}, fluidOut: {} }
     return b.recipe ? recipes[b.recipe] : null
   }
   status(b: Building) {
@@ -159,6 +184,11 @@ export class Factory extends World {
         : 'Passiv'
     if (!this.powered(b)) return 'Kein Strom'
     if (b.kind === 'research_lab') return 'Forschungsstation'
+    if (b.kind === 'water_pump' || b.kind === 'oil_pump') {
+      const fluid = this.pumpFluid(b)
+      if (!fluid) return 'Kein Vorkommen'
+      return (b.fluid?.[fluid] ?? 0) >= fluidLimits.pumpBuffer ? 'Puffer voll' : 'Fördert'
+    }
     const r = this.process(b)
     if (!r) return 'Rezept fehlt'
     if (b.job) return 'Arbeitet'
@@ -166,7 +196,16 @@ export class Factory extends World {
       const blocked = items.filter((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
       return blocked.some((k) => !this.connected(b, k)) ? 'Ausgang ohne Anschluss' : 'Output blockiert'
     }
-    return affords(b.input, r.input) ? 'Bereit' : 'Wartet auf Input'
+    if (!fluidOutRoom(b, r)) return 'Fluidausgang blockiert'
+    if (!affords(b.input, r.input)) return 'Wartet auf Input'
+    return fluidInFed(b, r) ? 'Bereit' : 'Wartet auf Fluid'
+  }
+  // The fluid under a pump if it matches the pump (D-38); deposits are package B.
+  protected pumpFluid(b: Building): Fluid | null {
+    const fluid = fluidAt(b.x, b.z)
+    return (b.kind === 'water_pump' && fluid === 'water') || (b.kind === 'oil_pump' && fluid === 'crude_oil')
+      ? fluid
+      : null
   }
   // An out port that may emit k leads into a building that accepts from it.
   private connected(b: Building, k: Item) {
@@ -193,6 +232,7 @@ export class Factory extends World {
     if (b.job) {
       if (--b.job.remaining > 0) return
       add(b.output, r.output)
+      if (Object.keys(r.fluidOut).length) addFluid(bagOf(b), r.fluidOut)
       add(this.produced, r.output)
       this.ledger.push({
         tick: this.tick,
@@ -208,9 +248,13 @@ export class Factory extends World {
       history.push({ tick: this.tick, count: total(r.output) })
       this.history.set(b.id, history)
     }
-    if (affords(b.input, r.input) && !outputFull(b, r)) {
+    if (affords(b.input, r.input) && !outputFull(b, r) && fluidOutRoom(b, r) && fluidInFed(b, r)) {
       add(b.input, r.input, -1)
       b.job = { consumed: { ...r.input }, remaining: r.ticks }
+      if (Object.keys(r.fluidIn).length) {
+        addFluid(bagOf(b), r.fluidIn, -1)
+        b.job.fluid = { ...r.fluidIn }
+      }
     }
   }
   // Burns one coal per 100 ticks in each generator of a running network (D-24).
@@ -239,8 +283,22 @@ export class Factory extends World {
     this.power()
     this.fuel()
     for (const b of this.sorted()) this.produce(b)
+    this.moveFluid()
     if (this.tick % 5 === 0) this.transfer(false)
     else if (this.tick % 5 === 2) this.transfer(true)
+  }
+  // Pumps fill first, then every network is planned on the same snapshot and only then booked (D-38).
+  private moveFluid() {
+    const networks = this.fluidNetworks()
+    if (!this.pumpList.length && !networks.length) return
+    for (const b of this.pumpList) {
+      const fluid = this.pumpFluid(b)
+      if (!fluid || !this.powered(b)) continue
+      const bag = bagOf(b)
+      if (Object.keys(bag).some((f) => f !== fluid)) continue
+      addFluid(bag, { [fluid]: Math.min(fluidLimits.pump, fluidLimits.pumpBuffer - (bag[fluid] ?? 0)) })
+    }
+    applyChanges(networks.flatMap((net) => flowNetwork(net)))
   }
   // The main phase moves every belt. The extra phase (tick mod 5 = 2) moves only Mk2 belts and
   // deliveries into Mk2 belts, so a Mk2 link moves twice per 5 ticks (D-27).

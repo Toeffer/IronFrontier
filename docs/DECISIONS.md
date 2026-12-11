@@ -365,3 +365,146 @@ Weicht von der Spezifikation ab: Dort ist die PWA im Browser bevorzugt, eine nat
 - Nächster Schritt als eigener Release 0.3.2: Service Worker in der App abschalten (er scheitert unter `app://` und ist dort überflüssig), Statuszeile „Desktop-App“, automatischer Test der App (Start, Grafik, Spielstand nach Neustart) und ein tragbares Release als Ordner mit `IronFrontier.exe`, ohne Installer.
 - Offen bleiben Codesignatur, automatische Updates und ein Installer.
 - Spielstände ziehen per JSON-Export und Import aus dem Browser in die App.
+
+## D-36 Gebäudegrößen in V0.4 · angenommen
+
+**Frage:** Die Spezifikation nennt Ölpumpe und Tank 4×4, Raffinerie, Polymeranlage und Chemiewerk 8×8, ohne Einheit.
+
+**Befund:** Der Plan meint Meter. Der Assetkatalog rechnet in Metern auf dem 4-m-Raster und führt Stahlwerk und Montageanlage als „8×8 m Footprint“, die Chemie als „4×4 bis 8×8 m“. Wörtlich genommen wären Pumpe und Tank eine Zelle groß, die drei Chemieanlagen 2×2 Zellen und damit so groß wie das Stahlwerk.
+
+**Maßstab heute:**
+- **4 m, eine Zelle:** Miner, Schmelzer, Konstruktor, Lager, Koksofen, Kohlegenerator, Forschungsstation, Bänder.
+- **8 m, 2×2 Zellen:** Stahlwerk, Montageanlage.
+
+**Vorschlag:**
+
+| Gebäude | Plan | Vorschlag | Vergleich |
+|---|---|---|---|
+| Rohr, Rohrbogen, T-Stück, Ventil | – | 1×1 Zelle, 4 m | wie die Bänder |
+| Wasserpumpe, Ölpumpe | Ölpumpe 4×4 m | 1×1 Zelle, 4 m | wie der Miner, der ebenfalls auf einer Vorkommenszelle fördert |
+| Tank | 4×4 m | 1×1 Zelle, 4 m | wie das Lager |
+| Raffinerie, Polymeranlage, Chemiewerk | 8×8 m | 3×3 Zellen, 12 m | anderthalbfache Kante und 2,25-fache Fläche des Stahlwerks |
+
+Die drei Chemieanlagen weichen vom Plan ab:
+- Eine Raffinerie mit Destillationskolonne ist eine Großanlage. In Fabrikspielen ist sie meist anderthalb- bis zweimal so breit wie eine Montagemaschine. Auf dem 4-m-Raster entspricht das 3×3 Zellen.
+- 3×3 Zellen bieten Platz für bis zu fünf getrennte Waren- und Fluidanschlüsse, die das Chemiewerk braucht.
+- 4×4 Zellen (16 m) hätten die vierfache Fläche des Stahlwerks; 8×8 Zellen (32 m) belegten 64 Zellen je Anlage.
+
+**Raster und bestehende Gebäude bleiben unverändert:**
+- **Raster:** Das 4-m-Raster trägt alle Größen. Ein feineres Raster würde jede Koordinate aller Spielstände verschieben und das Bandtempo je Zelle ändern, ohne etwas zu gewinnen.
+- **Bestehende Gebäude:** Ihre Größen passen zu diesem Maßstab. Der einzige Ausreißer ist der Kohlegenerator mit 4 m. Ihn zu vergrößern würde alte Spielstände mit Nachbargebäuden ungültig machen, und die Spezifikation verlangt die V0.3-Feststofflogistik unverändert. Große Kraftwerke kommen mit V0.7.
+- **Footprints:** Sie werden allgemein quadratisch n×n (bisher 1×1 und 2×2). D-17 gilt sinngemäß: Anker ist die kleinste Ecke, Ports drehen um die Mitte, bei 3×3 um die Mittelzelle.
+- **Welt:** Öl und Wasser liegen laut Spezifikation in einer neuen Region. Dafür wächst in Paket B die Welt, nicht das Raster.
+
+## D-37 Datenkatalog V0.4 · angenommen
+
+Liefert die Daten, die die Spezifikation vor der Implementierung verlangt. Alle Mengen sind Startwerte; die Balance folgt nach Test.
+
+**Fluide:**
+- `water` Wasser, `crude_oil` Rohöl, `heavy_oil` Schweröl, `light_oil` Leichtöl, `fuel` Brennstoff, `residue` Restfluid, `acid` Säure.
+- Intern in ganzen Millilitern, in der Anzeige in Litern.
+- Fluide sind keine Waren. Sie liegen nie im Inventar, in Lagern oder auf Bändern. Auch Brennstoff ist ein Fluid; das Lieferziel nennt ihn in Litern.
+
+**Neue Waren:** `sulfur` Schwefel und `salt` Salz als Rohstoffe für den Miner, `plastic` Kunststoff, `rubber` Kautschuk. `industrial_gas` bleibt reserviert, weil Gase nicht zu P0 gehören.
+
+**Raten:** Ein Tick dauert 0,1 s, 60 L/min sind 100 mL je Tick.
+- Ölpumpe 60 L/min bei 8 MW, Wasserpumpe 60 L/min bei 4 MW. Jede Pumpe puffert 1 L.
+- Ein Rohrnetz befördert insgesamt höchstens 120 L/min (200 mL je Tick), jeder Anschluss ebenso.
+- Ein Tank fasst 1.000 L, ein Ventil puffert 0,2 L.
+- Maschinen puffern je Fluid zwei Chargen des eingestellten Rezepts.
+
+**Rezepte:**
+
+| Rezept | Anlage | Zutaten | Produkte | Dauer | Forschung |
+|---|---|---|---|---|---|
+| Rohöl destillieren | Raffinerie | 30 L Rohöl | 20 L Leichtöl, 10 L Schweröl | 30 s | refining |
+| Brennstoff raffinieren | Raffinerie | 20 L Schweröl | 20 L Brennstoff | 20 s | refining |
+| Restfluid aufbereiten | Raffinerie | 20 L Restfluid | 10 L Schweröl | 20 s | polymers |
+| Kunststoff polymerisieren | Polymeranlage | 20 L Leichtöl | 10 Kunststoff, 5 L Restfluid | 30 s | polymers |
+| Säure ansetzen | Chemiewerk | 20 L Wasser, 2 Schwefel | 20 L Säure | 20 s | industrial_chemistry |
+| Kautschuk herstellen | Chemiewerk | 10 L Leichtöl, 5 L Säure, 1 Salz | 2 Kautschuk | 30 s | industrial_chemistry |
+
+Jedes Nebenprodukt hat eine Verwendung: Schweröl wird Brennstoff, Restfluid wird Schweröl, Säure geht in den Kautschuk. Beim Kautschuk lässt Salz mit Säure den Latex gerinnen; das ist vereinfachte Spielchemie.
+
+**Gebäude:**
+
+| Gebäude | Größe | Baukosten | Strom | Forschung |
+|---|---|---|---|---|
+| Rohr, Rohrbogen | 1×1 | 1 Stahlplatte | – | fluid_handling |
+| T-Stück | 1×1 | 2 Stahlplatten | – | fluid_handling |
+| Ventil | 1×1 | 2 Stahlplatten, 2 Zahnräder | – | fluid_handling |
+| Tank | 1×1 | 20 Stahlplatten, 4 Stahlträger | – | fluid_handling |
+| Wasserpumpe | 1×1 | 6 Stahlträger, 1 Elektromotor, 4 Kabel | 4 MW | fluid_handling |
+| Ölpumpe | 1×1 | 10 Stahlträger, 4 Rahmen, 2 Elektromotoren, 6 Kabel | 8 MW | oil_extraction |
+| Raffinerie | 3×3 | 40 Stahlträger, 20 Rahmen, 6 Elektromotoren, 20 Kabel, 20 Beton | 20 MW | refining |
+| Polymeranlage | 3×3 | 30 Stahlträger, 15 Rahmen, 8 Elektromotoren, 20 Kabel | 15 MW | polymers |
+| Chemiewerk | 3×3 | 30 Stahlträger, 20 Rahmen, 6 Elektromotoren, 30 Kabel, 10 Beton | 15 MW | industrial_chemistry |
+
+Kein Gebäude kostet Kunststoff. Lieferdepot und Brennstofflager kommen mit dem Release-Ziel in Paket D.
+
+**Anschlüsse:** Lokale Lage wie in D-17: Seite 0 vorn, 1 rechts, 2 hinten, 3 links.
+- **Rohrteile:** Das Rohr hat Anschlüsse vorn und hinten, der Rohrbogen hinten und rechts (gespiegelt links), das T-Stück hinten, links und rechts.
+- **Tank:** vorn und hinten.
+- **Rohrteile und Tank** verbinden ihre Anschlüsse intern.
+- **Ventil:** Eingang hinten, Ausgang vorn.
+- **Pumpen:** Ausgang vorn.
+- **Raffinerie:** Fluideingang hinten Mitte, Fluidausgänge vorn links und vorn rechts.
+- **Polymeranlage:** Fluideingang hinten Mitte, Warenausgang vorn links, Fluidausgang vorn rechts.
+- **Chemiewerk:** Fluideingänge hinten links und hinten rechts, Wareneingang links Mitte, Warenausgang vorn links, Fluidausgang vorn rechts.
+- **Zuordnung:** Der k-te Fluideingang gehört zur k-ten Fluidzutat des Rezepts, der k-te Fluidausgang zum k-ten Fluidprodukt. Ein Wareneingang nimmt jede Warenzutat an (D-17).
+
+**Forschung:**
+
+| Knoten | Voraussetzung | Kosten | Dauer |
+|---|---|---|---|
+| `fluid_handling` Fluidtechnik | industrial_mastery | 30 Stahlplatten, 20 Zahnräder, 20 Kabel | 45 s |
+| `oil_extraction` Ölförderung | fluid_handling | 20 Stahlträger, 10 Rahmen, 10 Elektromotoren | 60 s |
+| `refining` Raffination | oil_extraction | 20 Rahmen, 10 Elektromotoren, 30 Kabel | 60 s |
+| `polymers` Polymere | refining | 30 Stahlplatten, 10 Rahmen, 10 Elektromotoren | 60 s |
+| `industrial_chemistry` Industriechemie | polymers | 30 Kunststoff, 10 Elektromotoren, 30 Kabel | 75 s |
+
+Abweichung vom Technologiebaum: Dort sind steelmaking und power_grid die Voraussetzung. Hier setzt fluid_handling industrial_mastery voraus, damit T3 nach dem Abschluss von V0.3 beginnt. Die Baukosten brauchen ohnehin Elektromotoren und Rahmen.
+
+**Freischaltung wie D-18:** Die Daten liegen ab Paket A im Katalog. Die fünf Knoten stehen bis dahin als „in Vorbereitung“ im Forschungsmenü. Erforschbar werden sie mit ihrem Paket: fluid_handling und oil_extraction in B, die übrigen drei in C.
+
+**Durchsatz:** Eine Ölpumpe versorgt eine Raffinerie mit 60 L/min. Deren 40 L/min Leichtöl versorgen eine Polymeranlage, die 20 Kunststoff je Minute liefert.
+
+## D-38 Fluidnetz und Tickmodell · angenommen
+
+**Netz:**
+- Zwei Fluidanschlüsse sind verbunden, wenn sie auf benachbarten Zellen einander gegenüberliegen.
+- Ein Netz ist eine Zusammenhangskomponente aus solchen Verbindungen und den internen Verbindungen von Rohrteilen und Tanks. Auch zwei Maschinen, deren Anschlüsse sich direkt berühren, bilden ein Netz.
+- Die Kennung eines Netzes ist sein kleinster Anschluss, geordnet nach Gebäude-ID und Anschlussnummer.
+- Rohre speichern nichts. Fluid liegt nur in Pumpen, Ventilen, Tanks und Maschinen, deshalb lassen sich Rohre ohne Verlust umbauen.
+
+**Medium:**
+- Ein Netz führt je Tick genau ein Fluid.
+- Hat ein Tank im Netz Inhalt, bestimmt er das Medium. Enthalten Tanks verschiedene Fluide, ist das Netz gemischt und befördert nichts, bis der Spieler es trennt.
+- Sonst bestimmt die erste Quelle mit Inhalt das Medium.
+- Quellen und Ziele anderer Fluide warten. Nichts vermischt sich.
+
+**Ablauf je Tick,** nach der Produktion:
+1. Jede Pumpe mit Strom fördert auf ihrem Vorkommen 100 mL in ihren Puffer.
+2. Alle Netze rechnen mit dem Zustand zu Tickbeginn:
+   - **Angebot:** Quellen sind Pumpen, Ventilausgänge, Maschinenausgänge und Tanks im Entleerungsmodus, je höchstens 200 mL.
+   - **Bedarf:** Ziele sind Maschineneingänge und offene Ventileingänge mit passendem Filter, je bis zur Puffergrenze und höchstens 200 mL.
+3. **Fluss:** Direkt fließt das Minimum aus Angebot, Bedarf und 200 mL. Ein Überschuss geht in die Tanks, ein Fehlbedarf kommt aus den Tanks, beides innerhalb der 200 mL.
+4. **Reihenfolge:** Quellen und Ziele kommen in der festen Reihenfolge ihrer Anschlüsse dran, Tanks nach ID.
+5. **Buchung:** Erst wenn alle Netze gerechnet sind, wird gebucht. So wandert nichts im selben Tick durch ein Ventil weiter.
+
+**Maschinen:**
+- Ein Rezept startet nur mit einer vollständigen Charge aller Waren und Fluide und nur, wenn jeder Ausgang Platz für eine Charge hat.
+- Ein voller Fluidausgang stoppt das Rezept; so blockieren Nebenprodukte.
+
+**Ventil:** Es fließt nur von hinten nach vorn. Das Ventil ist offen oder geschlossen und kann einen Medienfilter tragen. Es trennt zwei Netze.
+
+**Tank:**
+- Er ist Puffer seines Netzes und hält ein Fluid zugleich. Leer nimmt er wieder jedes Fluid an.
+- Im Entleerungsmodus gibt er nur ab, an Ziele und andere Tanks.
+
+**Sichere Entleerung (ab Paket B):** Bei Abriss oder Rezeptwechsel wandert Fluid aus dem Puffer in kompatible Tanks der angeschlossenen Netze. Passt es nicht hinein, wird der Abriss oder Wechsel abgelehnt. Fluid verschwindet nie.
+
+**Speicherformat:**
+- Schema 7 speichert je Gebäude den Fluidinhalt in mL, beim Ventil Zustand und Filter, beim Tank den Entleerungsmodus und beim laufenden Auftrag die verbrauchten Fluide.
+- Netze werden nicht gespeichert, sondern beim Laden neu berechnet.
+- `contentVersion` steigt auf 6. Die Migration 6→7 ergänzt nichts.

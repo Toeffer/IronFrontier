@@ -9,7 +9,8 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.2.0 = V0.2 | `cf860f3` | Drei Folgeaufträge, Zusammenführer, Durchgangslager, Save-Schema 2 |
 | 0.3.0 = V0.3 | Vorbereitung `808bea6` · B `210119d` · C `6e0c4bc` · D `f232828` · E `9e96e39` · F `2c877b2` · G Release-Commit „V0.3 Paket G“ | Drei Industriephasen mit Leitfaden, Forschung, Kohle, Kalkstein, Stahl, Stromnetz, Motorenkette, Band Mk2, Statistik, Save-Schema 6 |
 | 0.3.1 | `6910089` | Fehlendes Baumaterial wird mit Menge genannt, Esc schließt Menüs ohne Pause |
-| 0.3.2 | Commit „0.3.2“ | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
+| 0.3.2 | `7f5910b` | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
+| 0.4.0 = V0.4, in Arbeit | A Commit „V0.4 Paket A“ | Datenkatalog der Chemie, Footprints bis 3 × 3, Fluidnetz, Schema 7; im Spiel noch nicht baubar |
 
 ## 0.1.0 – MVP (M0–M7)
 

@@ -14,9 +14,10 @@ import {
   type Recipe,
 } from '../data/catalog'
 import { buildable, ore } from '../core/terrain'
+import { fluidPortsOf, holdsFluid, type Fluid, type FluidBag } from '../data/fluids'
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
-export type Job = { remaining: number; consumed: Bag }
+export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
 export type Outlet = Item | 'all' | null
 export type Building = Placement & {
@@ -31,6 +32,11 @@ export type Building = Placement & {
   outlet?: Outlet
   // Coal generators only: ticks left on the coal that is burning now.
   burn?: number
+  // V0.4 (D-38): fluid content in mL; valve state and filter; tank drain mode.
+  fluid?: FluidBag
+  open?: boolean
+  filter?: Fluid | null
+  drain?: boolean
 }
 export const directions = [
   [0, 1],
@@ -50,20 +56,21 @@ export function slotCount(kind: Kind) {
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
 }
 export function footprint(p: { kind: Kind; x: number; z: number }) {
-  const cells = [{ x: p.x, z: p.z }]
-  if (catalog[p.kind].size === 2)
-    cells.push({ x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }, { x: p.x + 1, z: p.z + 1 })
+  const n = catalog[p.kind].size,
+    cells: { x: number; z: number }[] = []
+  for (let dz = 0; dz < n; dz++) for (let dx = 0; dx < n; dx++) cells.push({ x: p.x + dx, z: p.z + dz })
   return cells
 }
 // Local cell (u, v) to world cell; the footprint centre is the fixed point of every rotation.
-function toWorld(p: Placement, u: number, v: number) {
-  const a = u - 0.5,
-    b = v - 0.5,
+export function toWorld(p: Placement, u: number, v: number) {
+  const c = (catalog[p.kind].size - 1) / 2,
+    a = u - c,
+    b = v - c,
     right = directions[(p.rotation + 1) % 4],
     forward = directions[p.rotation]
   return {
-    x: p.x + 0.5 + a * right[0] + b * forward[0],
-    z: p.z + 0.5 + a * right[1] + b * forward[1],
+    x: p.x + c + a * right[0] + b * forward[0],
+    z: p.z + c + a * right[1] + b * forward[1],
   }
 }
 export type Port = { x: number; z: number; dir: number; item?: Item }
@@ -86,6 +93,8 @@ export function accepts(b: Placement, x: number, z: number, side: number) {
   })
 }
 export function outputs(b: Placement & { outlet?: Outlet }) {
+  // Fluid kinds take no part in item logistics (D-37).
+  if (fluidPortsOf(b.kind).length) return []
   const local =
     b.kind === 'storage'
       ? b.outlet
@@ -95,7 +104,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
       b.kind === 'coal_generator' ||
       b.kind === 'power_pole' ||
       b.kind === 'research_lab' ||
-      catalog[b.kind].size === 2
+      catalog[b.kind].size > 1
         ? []
         : b.kind === 'splitter'
           ? [0, 3, 1]
@@ -105,7 +114,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
-  if (catalog[b.kind].size === 2) return false
+  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length) return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
@@ -208,6 +217,9 @@ export class World {
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
       ...(p.kind === 'storage' ? { outlet: null } : {}),
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
+      ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
+      ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
+      ...(p.kind === 'tank' ? { drain: false } : {}),
     })
     return 'ok'
   }

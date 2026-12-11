@@ -1,7 +1,7 @@
 # Iron Frontier
 
 ## Maßgebliche Dokumente
-Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation des aktiven Releases liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/; derzeit ist das V0.3_INDUSTRIAL_REVOLUTION.md.
+Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation des aktiven Releases liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/; derzeit ist das V0.4_CHEMICAL_INDUSTRY.md.
 
 docs/DECISIONS.md korrigiert und präzisiert den Plan anhand des Ist-Stands. Bei Widersprüchen hat es Vorrang vor den Plandokumenten.
 

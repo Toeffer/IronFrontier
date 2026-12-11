@@ -68,6 +68,41 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 600,
     extras: ['Industrielles Lieferziel'],
   },
+  fluid_handling: {
+    label: 'Fluidtechnik',
+    requires: ['industrial_mastery'],
+    cost: { steel_plate: 30, gear: 20, cable: 20 },
+    ticks: 450,
+    extras: ['Rohrnetz mit Netzstatus'],
+  },
+  oil_extraction: {
+    label: 'Ölförderung',
+    requires: ['fluid_handling'],
+    cost: { steel_beam: 20, frame: 10, electric_motor: 10 },
+    ticks: 600,
+    extras: [],
+  },
+  refining: {
+    label: 'Raffination',
+    requires: ['oil_extraction'],
+    cost: { frame: 20, electric_motor: 10, cable: 30 },
+    ticks: 600,
+    extras: [],
+  },
+  polymers: {
+    label: 'Polymere',
+    requires: ['refining'],
+    cost: { steel_plate: 30, frame: 10, electric_motor: 10 },
+    ticks: 600,
+    extras: [],
+  },
+  industrial_chemistry: {
+    label: 'Industriechemie',
+    requires: ['polymers'],
+    cost: { plastic: 30, electric_motor: 10, cable: 30 },
+    ticks: 750,
+    extras: [],
+  },
 }
 
 // D-19, D-23, D-27 to D-29: all twelve nodes since package E. Only these nodes can be researched.

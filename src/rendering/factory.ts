@@ -123,13 +123,16 @@ export class FactoryView {
               for (const x of [-1.38, 1.38]) box(1.18, 0.19, 0.13, x, 0.64, z, ochre)
           }
         } else {
-          if (catalog[kind].size === 2) {
-            box(7, 0.24, 7, 0, 0.13, 0, steel)
-            for (const x of [-3.2, 3.2])
-              for (const z of [-3.2, 3.2]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
-            for (const s of [-3.48, 3.48]) {
-              box(0.13, 0.12, 6.96, s, 0.5, 0, light)
-              box(6.96, 0.12, 0.13, 0, 0.5, s, light)
+          if (catalog[kind].size > 1) {
+            // Plate and posts scale with the footprint: 4 m per cell, 0.5 m short of each edge.
+            const span = 4 * catalog[kind].size - 1,
+              half = span / 2
+            box(span, 0.24, span, 0, 0.13, 0, steel)
+            for (const x of [-half + 0.3, half - 0.3])
+              for (const z of [-half + 0.3, half - 0.3]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
+            for (const s of [-half + 0.02, half - 0.02]) {
+              box(0.13, 0.12, span - 0.04, s, 0.5, 0, light)
+              box(span - 0.04, 0.12, 0.13, 0, 0.5, s, light)
             }
           } else if (kind === 'power_pole') {
             box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
@@ -241,7 +244,7 @@ export class FactoryView {
               box(0.11, 0.19, 0.68, x, 0.66, sign * 1.61, ochre)
           }
           // Stubs are drawn at rotation 0; the instance rotation turns them with the model.
-          for (const m of catalog[kind].size === 2 ? portMarkers(kind, left) : []) {
+          for (const m of catalog[kind].size > 1 ? portMarkers(kind, left) : []) {
             const [dx, dz] = directions[m.dir],
               turn = (m.dir % 2) * (Math.PI / 2),
               lateral = m.dir % 2 ? [0, 1] : [1, 0]

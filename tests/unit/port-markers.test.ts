@@ -1,20 +1,14 @@
 import { expect, it } from 'vitest'
 import { portMarkers } from '../../src/rendering/ports'
-import { catalog, kinds, type Kind } from '../../src/data/catalog'
+import { catalog, items, kinds, type Kind } from '../../src/data/catalog'
 import { ore } from '../../src/core/terrain'
 import { Factory } from '../../src/simulation/production'
 import { accepts, directions, outPorts } from '../../src/simulation/world'
 
 // Each kind is placed at anchor (33, 33) in a fresh factory; markers are rotated like the model instance.
 const anchor = 33
-const stock = {
-  iron_plate: 999,
-  iron_rod: 999,
-  copper_wire: 999,
-  steel_ingot: 999,
-  steel_plate: 999,
-  concrete: 999,
-}
+// Every item, so the V0.4 kinds are placeable too.
+const stock = Object.fromEntries(items.map((item) => [item, 999]))
 
 // Miners need ore under them, so they try the first ore cells instead of the shared anchor.
 function anchors(kind: Kind) {
