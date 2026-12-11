@@ -7,6 +7,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder'
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
@@ -28,7 +29,7 @@ import {
   deposits,
 } from '../core/terrain'
 import type { Item } from '../data/catalog'
-export { Vector3, Color3, Mesh, CreateBox, CreateCylinder, CreateIcoSphere }
+export { Vector3, Color3, Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus }
 export function material(s: Scene, name: string, hex: string, glow = false) {
   const m = new StandardMaterial(name, s)
   m.diffuseColor = Color3.FromHexString(hex)

@@ -6,18 +6,18 @@ import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/l
 import '@babylonjs/core/Meshes/instancedMesh'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
-import { catalog, kinds, portTable } from '../data/catalog'
+import { catalog, kinds } from '../data/catalog'
 import {
   acceptsSide,
   directions,
   fastBelt,
-  mergerInputs,
   outputs,
   type Building,
   type Placement,
   type World,
 } from '../simulation/world'
 import { Connections } from './connections'
+import { portMarkers } from './ports'
 export class FactoryView {
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building }>()
@@ -240,28 +240,25 @@ export class FactoryView {
             for (const x of [-0.74, 0.74])
               box(0.11, 0.19, 0.68, x, 0.66, sign * 1.61, ochre)
           }
-          // Size guard: portTable['constructor'] would be Object.prototype.constructor.
-          for (const port of catalog[kind].size === 2 ? (portTable[kind] ?? []) : []) {
-            // Local side s points to rotation-0 direction directions[s]; stubs are drawn at rotation 0.
-            const [dx, dz] = directions[port.side],
-              cx = (port.u - 0.5) * 4 + dx * 1.62,
-              cz = (port.v - 0.5) * 4 + dz * 1.62,
-              turn = (port.side % 2) * (Math.PI / 2),
-              lateral = port.side % 2 ? [0, 1] : [1, 0]
-            box(1.46, 0.31, 0.69, cx, 0.49, cz, rubber, turn)
+          // Stubs are drawn at rotation 0; the instance rotation turns them with the model.
+          for (const m of catalog[kind].size === 2 ? portMarkers(kind, left) : []) {
+            const [dx, dz] = directions[m.dir],
+              turn = (m.dir % 2) * (Math.PI / 2),
+              lateral = m.dir % 2 ? [0, 1] : [1, 0]
+            box(1.46, 0.31, 0.69, m.x, 0.49, m.z, rubber, turn)
             for (const l of [-0.74, 0.74])
-              box(0.11, 0.19, 0.68, cx + lateral[0] * l, 0.66, cz + lateral[1] * l, ochre, turn)
-            if (port.io === 'out')
+              box(0.11, 0.19, 0.68, m.x + lateral[0] * l, 0.66, m.z + lateral[1] * l, ochre, turn)
+            if (m.io === 'out')
               for (const side of [-1, 1])
                 box(
                   0.105,
                   0.055,
                   0.58,
-                  cx + side * dz * 0.16,
+                  m.x + side * dz * 0.16,
                   0.69,
-                  cz - side * dx * 0.16,
+                  m.z - side * dx * 0.16,
                   light,
-                  (port.side * Math.PI) / 2 - side * 0.64,
+                  (m.dir * Math.PI) / 2 - side * 0.64,
                 )
           }
           for (const side of catalog[kind].size === 1 && kind !== 'power_pole' ? [-1, 1] : []) {
@@ -274,12 +271,9 @@ export class FactoryView {
             }
           }
         }
-        const outgoing = outputs({ kind, left, rotation: 0, x: 0, z: 0 })
-        const incoming = kind === 'merger' ? mergerInputs(0) : []
-        for (const d of [...outgoing, ...incoming]) {
-          const portAngle = (d * Math.PI) / 2,
-            input = incoming.includes(d),
-            angle = portAngle + (input ? Math.PI : 0),
+        for (const m of catalog[kind].size === 1 ? portMarkers(kind, left) : []) {
+          const portAngle = (m.dir * Math.PI) / 2,
+            angle = portAngle + (m.io === 'in' ? Math.PI : 0),
             sz = Math.cos(portAngle),
             sx = Math.sin(portAngle)
           for (const side of [-1, 1])
@@ -287,9 +281,9 @@ export class FactoryView {
               0.105,
               0.055,
               0.58,
-              sx * 1.53 + side * sz * 0.16,
+              m.x + side * sz * 0.16,
               conveyor || kind === 'buffer' ? 0.69 : 1.02,
-              sz * 1.53 - side * sx * 0.16,
+              m.z - side * sx * 0.16,
               light,
               angle - side * 0.64,
             )

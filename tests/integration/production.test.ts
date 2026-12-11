@@ -93,9 +93,9 @@ it('meldet Übergaben an Maschinen und Lager genau einmal pro Intervall', () => 
   constructor.output = { iron_plate: 1 }
   run(w, 5)
   expect(w.handoffs).toEqual([
-    { from: curve, to: smelter, direction: 1, item: 'iron_ore' },
-    { from: smelter, to: constructor, direction: 1, item: 'iron_ingot' },
-    { from: constructor, to: storage, direction: 1, item: 'iron_plate' },
+    expect.objectContaining({ from: curve, to: smelter, direction: 1, item: 'iron_ore' }),
+    expect.objectContaining({ from: smelter, to: constructor, direction: 1, item: 'iron_ingot' }),
+    expect.objectContaining({ from: constructor, to: storage, direction: 1, item: 'iron_plate' }),
   ])
   expect(smelter.input).toEqual({ iron_ore: 1 })
   expect(constructor.input).toEqual({ iron_ingot: 1 })
@@ -136,7 +136,9 @@ it('T09 verteilt reihum und überspringt belegte Ausgänge', () => {
   b.slots[0] = 'iron_rod'
   run(w, 5)
   expect(dest[1].input.iron_rod).toBe(3)
-  expect(w.handoffs).toEqual([{ from: b, to: dest[1], direction: 3, item: 'iron_rod' }])
+  expect(w.handoffs).toEqual([
+    expect.objectContaining({ from: b, to: dest[1], direction: 3, item: 'iron_rod' }),
+  ])
   dest[1].input = { iron_plate: 300 }
   b.slots[0] = 'iron_rod'
   run(w, 5)

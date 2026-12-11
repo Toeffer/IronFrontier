@@ -1,9 +1,9 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
-import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, material } from './landscape'
-import { items, catalog, type Item } from '../data/catalog'
+import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material } from './landscape'
+import { items, catalog, type Item, type Kind } from '../data/catalog'
 import type { Factory } from '../simulation/production'
-import { directions, fastBelt, outputs, type Building } from '../simulation/world'
+import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -30,6 +30,54 @@ const palette: Record<Item, string> = {
   stator: '#8a6a4a',
   electric_motor: '#4f6a6e',
 }
+// Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
+const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {
+  coal: [0.19, 2],
+  limestone: [0.23, 1],
+  coke: [0.21, 2],
+  slag: [0.2, 1],
+  aggregate: [0.17, 2],
+}
+// Each item stays under 150 triangles and 0.3 to 0.55 m across, except the V0.2 shapes, which are unchanged.
+function shape(k: Item, s: Scene): Mesh {
+  if (k.endsWith('ore')) return CreateIcoSphere(k, { subdivisions: 1, flat: true, radius: 0.35 }, s)
+  // Babylon reads subdivisions 0 as 4, so 1 is the coarsest sphere (20 faces).
+  const rock = rocks[k]
+  if (rock) return CreateIcoSphere(k, { subdivisions: rock[1], flat: true, radius: rock[0] }, s)
+  switch (k) {
+    case 'copper_wire':
+    case 'cable':
+      return CreateCylinder(k, { height: 0.32, diameter: 0.55, tessellation: 12 }, s)
+    case 'screw':
+      return CreateCylinder(k, { height: 0.36, diameter: 0.14, tessellation: 6 }, s)
+    case 'gear':
+      return CreateCylinder(k, { height: 0.1, diameter: 0.48, tessellation: 12 }, s)
+    case 'copper_coil':
+      return CreateCylinder(k, { height: 0.22, diameter: 0.5, tessellation: 12 }, s)
+    case 'rotor':
+      return CreateCylinder(k, { height: 0.14, diameter: 0.46, tessellation: 12 }, s)
+    case 'electric_motor':
+      return CreateCylinder(k, { height: 0.3, diameter: 0.5, tessellation: 12 }, s)
+    case 'stator':
+      return CreateTorus(k, { diameter: 0.5, thickness: 0.14, tessellation: 7 }, s)
+    case 'concrete':
+      return CreateBox(k, { size: 0.42 }, s)
+    case 'steel_beam':
+      return CreateBox(k, { width: 0.16, height: 0.16, depth: 0.8 }, s)
+    case 'frame':
+      return CreateBox(k, { width: 0.5, height: 0.12, depth: 0.5 }, s)
+    default:
+      return CreateBox(
+        k,
+        {
+          width: k === 'iron_rod' ? 0.18 : 0.57,
+          height: k === 'iron_plate' || k === 'steel_plate' ? 0.09 : 0.21,
+          depth: 0.8,
+        },
+        s,
+      )
+  }
+}
 class Pool {
   data = new Float32Array(16 * 32)
   count = 0
@@ -39,7 +87,7 @@ class Pool {
     mesh.isVisible = false
     mesh.thinInstanceSetBuffer('matrix', this.data, 16, false)
   }
-  put(x: number, y: number, z: number, angle = 0) {
+  put(x: number, y: number, z: number, angle = 0, height = 1) {
     if (this.count * 16 >= this.data.length) {
       const a = new Float32Array(this.data.length * 2)
       a.set(this.data)
@@ -51,7 +99,7 @@ class Pool {
       s = Math.sin(angle)
     this.data[i] = c
     this.data[i + 2] = -s
-    this.data[i + 5] = 1
+    this.data[i + 5] = height
     this.data[i + 8] = s
     this.data[i + 10] = c
     this.data[i + 12] = x
@@ -68,6 +116,65 @@ class Pool {
 }
 type Point = { x: number; z: number }
 type Path = { item: Item; points: Point[]; fast: boolean }
+export type Signal = 'work' | 'warn' | 'error' | 'idle'
+const signalColor: Record<Signal, string> = {
+  work: '#53CFD0',
+  warn: '#F2C34D',
+  error: '#E65C58',
+  idle: '#8A969B',
+}
+// Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
+const armHeight: Partial<Record<Kind, number>> = {
+  miner: 2.45,
+  constructor: 1.68,
+  coke_oven: 1.5,
+  steelworks: 2.0,
+  assembler: 2.0,
+  research_lab: 1.2,
+  coal_generator: 1.3,
+}
+// Lamp class of a building, or null for buildings without a lamp.
+export function signal(w: Factory, b: Building): Signal | null {
+  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator') return null
+  switch (w.status(b)) {
+    case 'Arbeitet':
+    case 'Liefert Strom':
+      return 'work'
+    case 'Forschungsstation':
+      return 'research' in w && w.research !== null ? 'work' : 'idle'
+    case 'Kein Strom':
+    case 'Überlast':
+      return 'error'
+    case 'Wartet auf Input':
+    case 'Output blockiert':
+    case 'Ausgang ohne Anschluss':
+    case 'Kein Brennstoff':
+    case 'Ohne Leitung':
+    case 'Ohne Verbraucher':
+      return 'warn'
+    case 'Rezept fehlt':
+    case 'Bereit':
+      return 'idle'
+    default:
+      return null
+  }
+}
+// Roof lamps: a corner and its diagonal opposite, local to the footprint centre at rotation 0, y = roof
+// top. The old 1x1 corner (1.25, 1.05, 1.25) lies inside these bodies, and one flat lamp hides behind
+// the roof edge seen from the ground, so these are 0.54 m columns on two corners clear of chimneys and posts.
+// A Map, not an object literal: lampSpot['constructor'] would be Object.prototype.constructor.
+export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
+  ['coke_oven', { x: -1.3, y: 2.21, z: 1.3 }],
+  ['research_lab', { x: -1.2, y: 1.8, z: 1.2 }],
+  ['steelworks', { x: -2.6, y: 2.93, z: 2.5 }],
+  ['assembler', { x: -2.75, y: 2.59, z: 2.75 }],
+])
+export const roofLamp = 3 // height scale of the 0.18 m lamp cylinder
+// Rotates a footprint-local offset with the model instance (rotation.y = turn).
+function spin(x: number, z: number, rotation: number) {
+  const a = (rotation * Math.PI) / 2
+  return { x: x * Math.cos(a) + z * Math.sin(a), z: -x * Math.sin(a) + z * Math.cos(a) }
+}
 // Position along a path in [0, 1]. Band Mk2 paths follow the 2- and 3-tick simulation steps.
 export function segment(tick: number, fraction: number, fast: boolean) {
   const r = tick % 5
@@ -87,9 +194,10 @@ function track(b: Building, t: number): Point {
     z: 4 * b.z + 2 + z * Math.cos(a) - x * Math.sin(a),
   }
 }
-function port(b: Building, direction: number, distance: number): Point {
+// Point at a distance from the centre of cell (x, z) in a direction.
+function at(x: number, z: number, direction: number, distance: number): Point {
   const [dx, dz] = directions[direction]
-  return { x: 4 * b.x + 2 + dx * distance, z: 4 * b.z + 2 + dz * distance }
+  return { x: 4 * x + 2 + dx * distance, z: 4 * z + 2 + dz * distance }
 }
 function samples(path: (t: number) => Point) {
   return Array.from({ length: 5 }, (_, i) => path(i / 4))
@@ -97,31 +205,24 @@ function samples(path: (t: number) => Point) {
 function junction(b: Building) {
   return b.kind === 'splitter' || b.kind === 'merger'
 }
+function portKey(x: number, z: number, direction: number) {
+  return `${x},${z},${direction}`
+}
 export class AnimatedFactory {
   private goods = new Map<Item, Pool>()
-  private live: Pool
-  private off: Pool
+  private lamps: Record<Signal, Pool>
   private arm: Pool
   private paths: Path[] = []
   private owner: Factory | null = null
   private updated = -1
   private revision = -1
+  private signals: { b: Building; sig: Signal }[] = []
+  private signalOwner: Factory | null = null
+  private signalKey = ''
   visible = 0
   constructor(s: Scene) {
     for (const k of items) {
-      const m = k.endsWith('ore')
-        ? CreateIcoSphere(k, { subdivisions: 1, flat: true, radius: 0.35 }, s)
-        : k === 'copper_wire'
-          ? CreateCylinder(k, { height: 0.32, diameter: 0.55, tessellation: 12 }, s)
-          : CreateBox(
-              k,
-              {
-                width: k === 'iron_rod' ? 0.18 : 0.57,
-                height: k === 'iron_plate' ? 0.09 : 0.21,
-                depth: 0.8,
-              },
-              s,
-            )
+      const m = shape(k, s)
       m.material = material(s, k, palette[k])
       this.goods.set(k, new Pool(m))
     }
@@ -130,8 +231,12 @@ export class AnimatedFactory {
       m.material = material(s, n, c, true)
       return new Pool(m)
     }
-    this.live = lamp('Betriebsleuchte', '#86efad')
-    this.off = lamp('Wartelicht', '#ff8d4a')
+    this.lamps = {
+      work: lamp('Betriebsleuchte', signalColor.work),
+      warn: lamp('Warnleuchte', signalColor.warn),
+      error: lamp('Störungsleuchte', signalColor.error),
+      idle: lamp('Ruheleuchte', signalColor.idle),
+    }
     const arm = CreateBox('Antrieb', { width: 0.96, height: 0.18, depth: 0.23 }, s)
     arm.material = material(s, 'Antriebslack', '#e5b34d')
     this.arm = new Pool(arm)
@@ -142,21 +247,26 @@ export class AnimatedFactory {
     this.updated = interval
     this.revision = w.revision
     const receiving = new Set<number>(),
-      sending = new Set<number>()
-    for (const { from, to, direction, item } of w.handoffs) {
+      sent = new Set<string>()
+    for (const { from, to, direction, item, x, z } of w.handoffs) {
       if (!w.buildings.has(from.id) || !w.buildings.has(to.id)) continue
       receiving.add(to.id)
-      sending.add(from.id)
+      sent.add(portKey(x, z, direction))
       const entrance = (direction + 2) % 4
       const exit = samples((t) =>
         from.slots.length === 2
           ? track(from, 0.75 + t * 0.25)
-          : port(from, direction, junction(from) ? 2 * t : 1.55 + 0.45 * t),
+          : at(x, z, direction, junction(from) ? 2 * t : 1.55 + 0.45 * t),
       )
       const entry = samples((t) =>
         to.slots.length === 2
           ? track(to, t * 0.25)
-          : port(to, entrance, 2 - (junction(to) ? 2 : 0.78) * t),
+          : at(
+              x + directions[direction][0],
+              z + directions[direction][1],
+              entrance,
+              2 - (junction(to) ? 2 : 0.78) * t,
+            ),
       )
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
       this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast })
@@ -170,14 +280,16 @@ export class AnimatedFactory {
             : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
         this.paths.push({ item, points, fast: fastBelt(b.kind) })
       })
-      if (b.slots.length || sending.has(b.id)) continue
-      const waiting = b.queue
-        ? b.queue.length === 1 && receiving.has(b.id) ? undefined : b.queue[0]
-        : items.find((k) => b.output[k])
-      // 2x2 buildings have no 1x1 exit yet; their waiting goods are not drawn.
-      const exit = outputs(b)[0]
-      if (waiting && exit !== undefined)
-        this.paths.push({ item: waiting, points: [port(b, exit, 1.55)], fast: false })
+      if (b.slots.length) continue
+      for (const port of outPorts(b)) {
+        // A port that sent this interval already draws the moving item.
+        if (sent.has(portKey(port.x, port.z, port.dir))) continue
+        // A buffer with one queued item that is being received is not drawn.
+        if (b.queue?.length === 1 && receiving.has(b.id)) continue
+        const item = w.portItem(b, port)
+        if (item)
+          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false })
+      }
     }
   }
   draw(w: Factory, cam: FreeCamera, fraction: number) {
@@ -199,7 +311,8 @@ export class AnimatedFactory {
         blend = progress - index,
         x = a.x + (b.x - a.x) * blend,
         z = a.z + (b.z - a.z) * blend,
-        y = item.endsWith('ore') ? 1.02 : 0.86,
+        rock = rocks[item],
+        y = item.endsWith('ore') ? 1.02 : rock ? 0.64 + rock[0] : 0.86,
         dx = x - p.x,
         dy = y - p.y,
         dz = z - p.z,
@@ -216,26 +329,32 @@ export class AnimatedFactory {
       this.visible++
       this.goods.get(item)!.put(x, y, z)
     }
-    for (const b of w.sorted())
-      if (catalog[b.kind].mw || b.kind === 'generator') {
-        const x = b.x * 4 + 2,
-          z = b.z * 4 + 2,
-          active = b.job && w.powered(b),
-          lamp =
-            active || (b.kind === 'generator' && (w.loads.get(b.id) ?? 0) <= 40)
-              ? this.live
-              : this.off
-        lamp.put(x + 1.25, 1.05, z + 1.25)
-        if (active)
-          this.arm.put(
-            x,
-            b.kind === 'miner' ? 2.45 : b.kind === 'constructor' ? 1.68 : 3.37,
-            z,
-            (w.tick + fraction) * 0.24,
-          )
-      }
-    this.live.flush()
-    this.off.flush()
+    // status() is not free: the lamp classes are recomputed once per tick or rebuild, not per frame.
+    const key = w.tick + ':' + w.revision
+    if (this.signalOwner !== w || this.signalKey !== key) {
+      this.signalOwner = w
+      this.signalKey = key
+      this.signals = w.sorted().flatMap((b) => {
+        const sig = signal(w, b)
+        return sig ? [{ b, sig }] : []
+      })
+    }
+    for (const { b, sig } of this.signals) {
+      const size = catalog[b.kind].size,
+        cx = b.x * 4 + size * 2,
+        cz = b.z * 4 + size * 2,
+        spot = lampSpot.get(b.kind)
+      if (spot)
+        for (const side of [1, -1]) {
+          const o = spin(side * spot.x, side * spot.z, b.rotation)
+          this.lamps[sig].put(cx + o.x, spot.y + 0.09 * roofLamp, cz + o.z, 0, roofLamp)
+        }
+      // V0.2 machines keep their fixed world corner.
+      else this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
+      if (sig === 'work' && b.job)
+        this.arm.put(cx, armHeight[b.kind] ?? 3.37, cz, (w.tick + fraction) * 0.24)
+    }
+    for (const p of Object.values(this.lamps)) p.flush()
     this.arm.flush()
     for (const p of this.goods.values()) p.flush()
   }

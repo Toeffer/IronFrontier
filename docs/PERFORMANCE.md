@@ -1,4 +1,30 @@
 # Leistungsprüfung
+
+## V0.3-Referenzfabrik (Paket F, 10.12.2026)
+
+Gemessen wurde der gebaute Client in Edge 158.0.4370.61 (Playwright, Headless, WebGPU). Der Browser meldete wieder den Adapter **rdna-2**, also die integrierte AMD-Grafik. Die RTX 5060 rendert in dieser Umgebung nicht, die Werte sind deshalb keine Messung auf der Zielhardware. Die Referenzfabrik enthält seit Paket F V0.3-Inhalte (D-32): 2 Stahlwerke, 4 Montageanlagen, einen Koksofen, eine Forschungsstation, ein Kohlenetz und etwa zur Hälfte Mk2-Bänder.
+
+| Messwert | Referenz 300 | Referenz 1.000 | Draufsicht 300 | Draufsicht 1.000 |
+|---|---:|---:|---:|---:|
+| Profil / Renderauflösung | High · 1920 × 1080 | Medium · 1632 × 918 | High · 1920 × 1080 | Medium · 1632 × 918 |
+| Mittlere FPS | **131,89** | **153,91** | **169,35** | **127,88** |
+| Framezeit Median / p95 | 7,0 / 14,0 ms | 6,1 / 11,3 ms | 5,3 / 11,1 ms | 7,4 / 11,8 ms |
+| Simulationsschritt p95 | 0,4 ms | 0,5 ms | 0,3 ms | 0,5 ms |
+| Verfallene Ticks | 0 | 0 | 0 | 0 |
+| Sichtbare Waren, Mittel | 228,95 | 614,96 | 228,96 | 808,95 |
+| Draw Calls im letzten Messbild | 476 | 385 | 478 | 478 |
+
+Auf diesem Adapter liegen alle vier Läufe über 60 FPS, unter 25 ms Framezeit (p95) und unter 5 ms je Simulationsschritt (p95).
+
+Mit den V0.2-Messungen vom 9. Dezember sind die Werte nur eingeschränkt vergleichbar:
+- Die Szene ist eine andere, und die Läufe fanden an verschiedenen Tagen statt. Dass die Bildrate der Referenzfabrik von 56,85 auf 131,89 FPS stieg, lässt sich deshalb nicht der Software zuschreiben. Die Draufsicht mit 1.000 Gebäuden fiel von 177,12 auf 127,88 FPS.
+- Die Zahl der Draw Calls verdreifachte sich, etwa von 156 auf 476. Ursache sind die V0.3-Modelle mit mehreren Materialgruppen, die zusätzlichen Warenformen und vier Leuchtenpools statt zwei. Gebäude, Waren und Leuchten sind weiterhin instanziert.
+- Die Leuchtenzustände berechnet der Renderer seit Paket F einmal pro Takt statt in jedem Bild.
+
+Die Rohdaten stehen in [benchmark-300.json](benchmark-300.json), [benchmark-1000.json](benchmark-1000.json), [benchmark-overview-300.json](benchmark-overview-300.json) und [benchmark-overview-1000.json](benchmark-overview-1000.json).
+
+## V0.2-Referenzfabrik (9. Dezember 2026, Archiv)
+
 Am 9. Dezember 2026 lief der gebaute Client lokal in Edge 158.0.4370.61 (Playwright, Headless, WebGPU). CPU: AMD Ryzen 9 8940HX. Der Browser meldete den Adapter **rdna-2**, auch mit angeforderter Hochleistungs-GPU. Windows meldete über `nvidia-smi` zusätzlich eine NVIDIA GeForce RTX 5060 Laptop GPU mit Treiber 596.36. Damit bleibt die Messung auf dieser GPU offen.
 
 | Messwert | Referenzfabrik | Stresstest |
@@ -16,11 +42,12 @@ Am 9. Dezember 2026 lief der gebaute Client lokal in Edge 158.0.4370.61 (Playwri
 Die Referenz unterschreitet auf dem vom Browser gewählten Adapter das 60-FPS-Ziel. Die p95-Grenzen von 25 ms pro Bild und 5 ms pro Simulationsschritt wurden eingehalten. Der Stresstest lag über seinem 30-FPS-Ziel. Laufzeitbedingungen im normalen sichtbaren Browser, Energieprofil und andere Prozesse können die Werte verändern.
 
 ## Reproduktion
-`npm run build` und `npm run benchmark` ausführen. Alternativ im Hauptmenü **Einstellungen → Leistungsmessung** öffnen. Ein eigener Seitenaufruf erzeugt eine isolierte Fabrik. Er öffnet keinen Save-Slot. Je Größe laufen 10 s Aufwärmphase und 60 s Messzeit. Feste Kamera bei (132, 105, 46), Ziel (131, 0, 109). WebGPU/WebGL und Profil stehen im Ergebnis. Die JSON-Rohdaten liegen in [benchmark-300.json](benchmark-300.json) und [benchmark-1000.json](benchmark-1000.json).
 
-Jede Fabrik enthält zwei produzierende Linien mit Erzabbau, Generator, Schmelzern, Konstruktoren und Lagern. Geschlossene, portkorrekte Transportstrecken bewegen zusätzliche Waren. Die Tests zählen die Gebäude, prüfen alle Bandausgänge und verlangen echte Platten- und Drahtproduktion. Die Szene verwendet über 2.300 dünne Instanzen für die Vegetation, gemeinsame Maschinenmodelle und wiederverwendbare Matrixpuffer für Waren. Gezählt werden Banditems im Sichtkegel. Statuslampen sind getrennt.
+`npm run build` und `npm run benchmark` ausführen. Alternativ im Hauptmenü **Einstellungen → Leistungsmessung** öffnen. Ein eigener Seitenaufruf erzeugt eine isolierte Fabrik. Er öffnet keinen Save-Slot. Je Größe laufen 10 s Aufwärmphase und 60 s Messzeit. Feste Kamera bei (132, 105, 46), Ziel (131, 0, 109). WebGPU/WebGL und Profil stehen im Ergebnis. Die JSON-Rohdaten der jeweils letzten Messung liegen in `docs/benchmark-*.json`; frühere Stände stehen im Git-Verlauf.
 
-## Draufsicht in 0.1.2
+Jede Fabrik enthält seit Paket F den V0.3-Block aus D-32 und zwei produzierende Linien mit Erzabbau, Generator, Schmelzern, Konstruktoren und Lagern. Geschlossene, portkorrekte Transportstrecken bewegen zusätzliche Waren. Die Tests zählen die Gebäude, prüfen alle Bandausgänge und verlangen echte Platten- und Drahtproduktion. Die Szene verwendet über 2.300 dünne Instanzen für die Vegetation, gemeinsame Maschinenmodelle und wiederverwendbare Matrixpuffer für Waren. Gezählt werden Banditems im Sichtkegel. Statuslampen sind getrennt.
+
+## Draufsicht in 0.1.2 (Archiv)
 
 Am 10. Dezember 2026 lief die 256-m-Draufsicht in Edge 158.0.4370.61 auf WebGPU mit dem Browseradapter `rdna-2`. Das Fenster maß 1920 × 1080 Pixel. Je Fabrik folgten auf 10 Sekunden Aufwärmzeit 60 Sekunden Messzeit.
 
@@ -34,7 +61,7 @@ Am 10. Dezember 2026 lief die 256-m-Draufsicht in Edge 158.0.4370.61 auf WebGPU 
 | Verworfene Ticks | 0 | 0 |
 | Draw Calls im letzten Messbild | 163 | 163 |
 
-Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktiviert `$env:IRON_FRONTIER_BENCHMARK_VIEW='overview'` die Draufsicht für `npm run benchmark`. Die Rohdaten stehen in [benchmark-overview-300.json](benchmark-overview-300.json) und [benchmark-overview-1000.json](benchmark-overview-1000.json).
+Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktiviert `$env:IRON_FRONTIER_BENCHMARK_VIEW='overview'` die Draufsicht für `npm run benchmark`. Die damaligen Rohdaten stehen im Git-Verlauf von `docs/benchmark-overview-*.json`.
 
 ## Nächste Hardware-Abnahme
 In einer genehmigten sichtbaren Edge- oder Chrome-Sitzung den im Spiel angezeigten Renderer und die Browserdiagnose mit der GPU-Engine im Task-Manager abgleichen. Nur wenn die RTX 5060 tatsächlich rendert, den Lauf als Zielhardwaremessung beschriften. Es wurden keine Browser-, Windows- oder Unternehmensrichtlinien geändert.

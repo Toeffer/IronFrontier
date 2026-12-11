@@ -21,7 +21,9 @@ body {
   background: #142426;
   font:
     16px/1.45 'Segoe UI',
+    Arial,
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 canvas {
   display: block;
@@ -35,6 +37,7 @@ canvas {
   inset: 0;
   display: grid;
   align-content: center;
+  justify-items: center;
   padding: 4vh 5vw;
   background: linear-gradient(90deg, #081b1eeb, #0c212955 64%, #182c3005);
 }
@@ -45,7 +48,8 @@ section {
   background: #14282af5;
   padding: clamp(20px, 3vw, 38px);
   border: 1px solid #71847880;
-  border-top: 4px solid var(--amber);
+  border-top: 2px solid var(--amber);
+  border-radius: 8px;
   box-shadow: 0 12px 50px #1022214d;
 }
 h1,
@@ -99,8 +103,10 @@ a {
 small {
   display: block;
   color: #b5c8bf;
+  font-size: 14px;
 }
 #panel[data-screen='start'] {
+  justify-items: start;
   background: linear-gradient(90deg, #0c211ff5 0%, #13251ee3 21%, #182c2466 47%, transparent 73%);
 }
 #panel[data-screen='start'] section {
@@ -215,12 +221,13 @@ footer {
   background: #152729e8;
   padding: 10px 16px;
   border: 1px solid #78938288;
+  border-radius: 8px;
 }
 aside {
   top: 18px;
   left: 18px;
   max-width: min(630px, 70vw);
-  border-left: 3px solid var(--amber);
+  border-left: 1px solid var(--amber);
 }
 aside b {
   font-size: 14px;
@@ -236,16 +243,17 @@ footer {
 }
 .slots {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   margin: 6px auto 0;
 }
 .slots span {
-  flex: 1;
+  flex: 1 0 auto;
   background: #273c39;
   border-bottom: 2px solid #677b6e;
   padding: 4px 8px;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 .slots b {
   display: block;
@@ -264,7 +272,7 @@ footer {
 }
 #follow-up-activity {
   padding: 8px 12px;
-  border-left: 2px solid #78c4ad;
+  border-left: 1px solid #78c4ad;
   background: #193433;
 }
 dl,

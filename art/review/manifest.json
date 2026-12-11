@@ -1,0 +1,134 @@
+{
+  "commit": "9e96e39 + Arbeitsstand",
+  "generated": "2026-12-10T22:46:13.762Z",
+  "entries": [
+    {
+      "file": "01_spawn.jpg",
+      "view": "Neues Spiel, erste Person am Startpunkt",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "02_machine_lineup.jpg",
+      "view": "Maschinenaufstellung: alle Arten in vier Drehungen, Überblick von Süden",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "02b_machine_lineup_close.jpg",
+      "view": "Maschinenaufstellung aus der Nähe: 2 × 2 Maschinen und Koksofen mit Statuslampen",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "03_active_iron_line.jpg",
+      "view": "Laufende Eisenlinie im Phase-B-Stand (Fixture v5)",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "04_belt_curve_splitter.jpg",
+      "view": "Förderbänder, Kurven und Splitter der Plattenlinie",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "05_build_ghost_invalid.jpg",
+      "view": "Bauvorschau auf belegte Zelle: rotes Geistbild mit Grund",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "06_machine_panel.jpg",
+      "view": "Maschinenmenü des laufenden Stahlwerks",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "07_inventory_720p.jpg",
+      "view": "Inventar bei 1280 × 720",
+      "resolution": "1280×720",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "08_overload.jpg",
+      "view": "Generator mit über 40 MW Verbrauch, Hinweis Überlast",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "09_benchmark_300.jpg",
+      "view": "Leistungsmessung, Referenzfabrik mit 300 Gebäuden nach 15 s Aufwärmen",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "High (?benchmark=300 erzwingt High)",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "10_webgl_fallback.jpg",
+      "view": "WebGL-2-Fallback mit dem Phase-B-Stand (Fixture v5)",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGL 2 · ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "11_research.jpg",
+      "view": "Forschungsmenü an der Forschungsstation",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "12_statistics_bottleneck.jpg",
+      "view": "Produktionsstatistik mit wartenden und blockierten Maschinen",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "13_motor_plant.jpg",
+      "view": "Fertige Phase-C-Motorenfabrik im Betrieb",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "14_station_phase_c.jpg",
+      "view": "Versorgungsstation in Phase C",
+      "resolution": "1920×1080",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    },
+    {
+      "file": "15_hud_720p.jpg",
+      "view": "HUD bei 1280 × 720 im Phase-B-Stand",
+      "resolution": "1280×720",
+      "renderer": "Aktive Grafik · WebGPU · amd · rdna-2",
+      "profile": "Medium",
+      "commit": "9e96e39 + Arbeitsstand"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { catalog, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
-import { decode } from '../../src/persistence/schema'
+import { decode, encode } from '../../src/persistence/schema'
 import type { SessionWorld } from '../../src/simulation/objectives'
 import { plan } from '../../src/simulation/planner'
 import { statistics } from '../../src/simulation/statistics'
@@ -57,6 +57,28 @@ function research(w: SessionWorld, tech: Tech) {
   runUntil(w, () => w.researched.includes(tech), 5000)
 }
 const recipe = (w: SessionWorld, b: Building, id: Recipe) => expect(w.setRecipe(b, id, true)).toBe('ok')
+
+// Visual review poses: a standing cell with free neighbours in a distance band around a target cell.
+function standing(w: SessionWorld, [tx, tz]: [number, number], near: number, far: number, side: (dz: number) => boolean) {
+  const open = (x: number, z: number) => x >= 7 && z >= 7 && x <= 56 && z <= 56 && !w.at(x, z)
+  const mid = (near + far) / 2
+  const cells: [number, number][] = []
+  for (let x = 7; x <= 56; x++)
+    for (let z = 7; z <= 56; z++) {
+      const d = Math.hypot(x - tx, z - tz)
+      if (d >= near && d <= far && side(z - tz) && open(x, z) && open(x + 1, z) && open(x - 1, z) && open(x, z + 1) && open(x, z - 1))
+        cells.push([x, z])
+    }
+  expect(cells.length).toBeGreaterThan(0)
+  const off = ([x, z]: [number, number]) => Math.abs(Math.hypot(x - tx, z - tz) - mid)
+  return cells.sort((a, b) => off(a) - off(b))[0]
+}
+// Eye height 1.75, looking from one cell centre at another; world units are 4 per cell.
+function viewFrom([x, z]: [number, number], [tx, tz]: [number, number], y: number) {
+  const dx = (tx - x) * 4,
+    dz = (tz - z) * 4
+  return { x: x * 4 + 2, y: 1.75, z: z * 4 + 2, yaw: Math.atan2(dx, dz), pitch: Math.atan2(1.75 - y, Math.hypot(dx, dz)) }
+}
 
 it('Phase C ist mit einer Motorenlinie aus Rohstoffen durchspielbar', () => {
   const w = decode(v5).world
@@ -190,4 +212,15 @@ it('Phase C ist mit einer Motorenlinie aus Rohstoffen durchspielbar', () => {
   expect(w.deliverPhase('electric_motor', 30)).toBe(30)
   expect(w.completedPhases).toEqual(['mechanization', 'industrialization', 'electromechanics'])
   expect(w.phase).toBeUndefined()
+
+  // Visual review (npm run review): look from the south edge (cell 27, 38) over the motor plant.
+  const reviewDir = process.env.IRON_FRONTIER_REVIEW_DIR
+  if (reviewDir) {
+    // Overview: standing north of the motor assemblers (cells 20..25, 11..17), looking south over the plant.
+    const north = standing(w, [22, 14], 4, 7, (dz) => dz < 0)
+    writeFileSync(join(reviewDir, 'motor-plant.json'), encode(w, viewFrom(north, [22, 14], 1)))
+    // Close view: the plate splitter (22, 17) with its curves, from the south at eye height, aimed slightly down.
+    const south = standing(w, [22, 17], 1.5, 2.5, (dz) => dz > 0)
+    writeFileSync(join(reviewDir, 'motor-splitter.json'), encode(w, viewFrom(south, [22, 17], 0.6)))
+  }
 }, 60000)

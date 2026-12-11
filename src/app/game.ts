@@ -60,6 +60,7 @@ function setText(el: HTMLElement, value: string) {
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
 const fmt2 = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const cell = (text: string, num = false) => '<td' + (num ? ' class="num"' : '') + '>' + text + '</td>'
 const option = (value: string, label: string, current: string | undefined) =>
   '<option value="' + value + '"' + (value === (current ?? '') ? ' selected' : '') + '>' + label + '</option>'
 export async function game() {
@@ -123,7 +124,8 @@ export async function game() {
   let guideCelebrationUntil = 0
   let tutorialHandoff = '',
     tutorialHandoffUntil = 0
-  let lastMenuFrame = -Infinity
+  let lastMenuFrame = -Infinity,
+    statsLiveAt = 0
   let settingsFromStart = true,
     inSession = false,
     offlineLabel = ''
@@ -375,7 +377,8 @@ export async function game() {
     sound.ambient(0)
     panel.innerHTML =
       '<section><h1>' + title + '</h1>' + body + '<p class="feedback" role="status"></p></section>'
-    panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+    // Without preventScroll, focusing a deep button scrolls the heading out of view.
+    panel.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true })
   }
   function start() {
     overview.leave(content.camera)
@@ -451,36 +454,16 @@ export async function game() {
     )
     if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
   }
-  function statisticsMenu() {
+  function statisticsView() {
     const s = statistics(world, statWindow, { kind: statKind, item: statItem })
-    const cell = (text: string, num = false) => '<td' + (num ? ' class="num"' : '') + '>' + text + '</td>'
     // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
     const rate = (n: number) => cell(s.observed < 100 ? '–' : fmt(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
-    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab')
-    const planItems = items.filter((k) =>
-      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k),
-    )
-    const p = planResult
-    menu(
-      'statistics',
-      'Produktionsstatistik',
-      '<div class="stats-head">' +
-        button('stats-window/600', (statWindow === 600 ? '✓ ' : '') + '60 s') +
-        button('stats-window/3000', (statWindow === 3000 ? '✓ ' : '') + '5 min') +
-        (s.warming
-          ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
-          : '') +
-        '</div>' +
-        '<div class="stats-filter"><label>Maschinen <select id="stats-kind">' +
-        option('', 'Alle Maschinen', statKind) +
-        kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
-        '</select></label><label>Ware <select id="stats-item">' +
-        option('', 'Alle Waren', statItem) +
-        items.map((k) => option(k, names[k], statItem)).join('') +
-        '</select></label>' +
-        button('stats-filter', 'Filter anwenden') +
-        '</div>' +
+    return {
+      note: s.warming
+        ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
+        : '',
+      tables:
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
         (s.items.length
           ? s.items
@@ -514,7 +497,34 @@ export async function game() {
               })
               .join('')
           : empty(8)) +
-        '</tbody></table>' +
+        '</tbody></table>',
+    }
+  }
+  function statisticsMenu() {
+    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab')
+    const planItems = items.filter((k) =>
+      Object.values(recipes).some((r) => Object.keys(r.output)[0] === k),
+    )
+    const p = planResult
+    const view = statisticsView()
+    menu(
+      'statistics',
+      'Produktionsstatistik',
+      '<div class="stats-head">' +
+        button('stats-window/600', (statWindow === 600 ? '✓ ' : '') + '60 s') +
+        button('stats-window/3000', (statWindow === 3000 ? '✓ ' : '') + '5 min') +
+        '<span id="stats-warm">' + view.note + '</span>' +
+        '</div>' +
+        '<div class="stats-filter"><label>Maschinen <select id="stats-kind">' +
+        option('', 'Alle Maschinen', statKind) +
+        kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
+        '</select></label><label>Ware <select id="stats-item">' +
+        option('', 'Alle Waren', statItem) +
+        items.map((k) => option(k, names[k], statItem)).join('') +
+        '</select></label>' +
+        button('stats-filter', 'Filter anwenden') +
+        '</div>' +
+        '<div id="stats-live">' + view.tables + '</div>' +
         '<h2>Planer</h2><div class="stats-filter"><label>Ziel <select id="plan-item">' +
         planItems.map((k) => option(k, names[k], planItem)).join('') +
         '</select></label><label>Rate/min <input type="number" id="plan-rate" min="0.1" step="0.1" value="' +
@@ -545,6 +555,12 @@ export async function game() {
           : '') +
         button('play', 'Zurück ins Spiel'),
     )
+  }
+  // Only the measured tables change; filters, planner and buttons keep focus and scroll position.
+  function refreshStatistics() {
+    const view = statisticsView()
+    el('stats-warm').innerHTML = view.note
+    el('stats-live').innerHTML = view.tables
   }
   function lockText(k: Kind) {
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
@@ -753,6 +769,8 @@ export async function game() {
             '</dd></div><div><dt>Ausgang</dt><dd>' +
             describe(b.output) +
             '</dd></div></dl>') +
+        (b.recipe ? '<p>Rezept · ' + recipes[b.recipe].label + '</p>' : '') +
+        (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + catalog[b.kind].mw + ' MW</p>' : '') +
         (r
           ? '<p>' +
             describe(r.output) +
@@ -760,9 +778,9 @@ export async function game() {
             (b.job ? r.ticks - b.job.remaining : 0) +
             ' / ' +
             r.ticks +
-            ' Ticks · ' +
+            ' Ticks · Ist ' +
             world.rate(b) +
-            ' / ' +
+            ' / Soll ' +
             (600 * total(r.output)) / r.ticks +
             ' Stück/min</p>'
           : '') +
@@ -948,7 +966,12 @@ export async function game() {
             ' · R drehen' +
             (aimed ? ' · F Abreißen' : '')
           : aimed
-            ? catalog[aimed.kind].label + ' · ' + interact + ' · F Abreißen'
+            ? catalog[aimed.kind].label +
+              // Lamp buildings show their status as text, not only as a colour.
+              (catalog[aimed.kind].mw > 0 || aimed.kind === 'generator' || aimed.kind === 'coal_generator'
+                ? ' · ' + world.status(aimed)
+                : '') +
+              ' · ' + interact + ' · F Abreißen'
             : current?.station
               ? 'Versorgungsstation · ' + interact
               : deposit
@@ -1054,17 +1077,46 @@ export async function game() {
       phases.find((p) => p.id === done)!.title + ' abgeschlossen' +
         (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
     )
+    sound.done()
     void save(false)
+  }
+  function announceResearch() {
+    feedback(techs[world.researched[world.researched.length - 1]].label + ' erforscht')
+    sound.done()
+  }
+  // Grid states that count as trouble: a network without power, or a wireless generator above its limit.
+  let gridWorld: SessionWorld | null = null,
+    gridAlarm = new Set<string>()
+  function checkGrids() {
+    world.power()
+    const alarm = new Set<string>()
+    for (const [id, load] of world.gridLoad) if (load > 0 && !world.running.has(id)) alarm.add('n' + id)
+    for (const [id, load] of world.loads) if (load > limits.power) alarm.add('g' + id)
+    const known = gridWorld === world,
+      fresh = [...alarm].filter((key) => !gridAlarm.has(key))
+    gridWorld = world
+    gridAlarm = alarm
+    // A freshly loaded world sets the baseline silently.
+    if (!known || !fresh.length) return
+    feedback(
+      fresh.some((key) => key[0] === 'g')
+        ? 'Generator überlastet'
+        : 'Stromnetz ohne Leistung · Brennstoff nachfüllen oder Verbraucher prüfen',
+    )
+    sound.warn()
   }
   function step() {
     const t = performance.now()
     const plateWasStored = world.guideComplete
     const completed = world.completedFollowUps.length
     const phasesDone = world.completedPhases.length
+    const researchDone = world.researched.length
     world.step()
     if (world.completedFollowUps.length > completed) announceFollowUp()
     // Phase C can complete during play, when its stability test passes after the delivery.
     if (world.completedPhases.length > phasesDone) announcePhase()
+    if (world.researched.length > researchDone) announceResearch()
+    checkGrids()
     if (world.tick % 5 === 0 && world.guide.enabled && !tutorialHandoff && !plateWasStored) {
       const transfer = world.handoffs.find((h) => h.from.kind === 'miner' && h.item === 'iron_ore')
       if (transfer) {
@@ -1536,6 +1588,13 @@ export async function game() {
         saving = true
         void save().finally(() => (saving = false))
       }
+    } else if (screen === 'statistics' && document.hasFocus()) {
+      // Menus pause the factory; the statistics screen keeps it running so its rates move (D-30).
+      clock.advance(dt, step)
+    }
+    if (screen === 'statistics' && now - statsLiveAt >= 1000) {
+      statsLiveAt = now
+      refreshStatistics()
     }
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
       scene.render()

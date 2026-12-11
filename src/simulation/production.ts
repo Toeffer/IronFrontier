@@ -23,7 +23,8 @@ import {
   type Recipe,
 } from '../data/catalog'
 import { ore } from '../core/terrain'
-export type Handoff = { from: Building; to: Building; direction: number; item: Item }
+// x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
+export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
@@ -300,7 +301,7 @@ export class Factory extends World {
             add(dest.input, { [item]: 1 })
             if (dest.kind === 'storage') add(this.stored, { [item]: 1 })
           }
-          this.handoffs.push({ from: b, to: dest, direction: dir, item })
+          this.handoffs.push({ from: b, to: dest, direction: dir, item, x: port.x, z: port.z })
           if (b.kind === 'splitter') b.cursor = (index + 1) % 3
         }
         if (dest.kind === 'merger') {
@@ -332,7 +333,7 @@ export class Factory extends World {
     const dest = this.at(b.x + dx, b.z + dz)
     return !dest || !connectsOutput(b, dest, b.rotation) || !this.canReceive(dest, item)
   }
-  private portItem(b: Building, port: Port): Item | null {
+  portItem(b: Building, port: Port): Item | null {
     const slot = b.slots.length - 1
     if (slot >= 0) return b.slots[slot]
     if (b.queue) return b.queue[0] ?? null

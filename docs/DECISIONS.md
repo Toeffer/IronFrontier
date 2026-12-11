@@ -306,3 +306,25 @@ Präzisiert D-10.
   - Bestanden ist der Test nach zwei bestandenen Fenstern in Folge, also 10 Minuten mit mindestens 1 Motor pro Minute.
 - **Abschluss:** Phase C ist abgeschlossen, wenn Lieferung und Test erfüllt sind, in beliebiger Reihenfolge. Danach ist freies Spiel.
 - **Speicherformat:** Schema 6 ergänzt `phases.motorTest` mit `start` (Tick oder `null`), `count` und `streak`.
+
+## D-30 Die Simulation läuft bei offener Produktionsstatistik weiter · angenommen
+
+**Ist:** Jedes Menü pausiert die Simulation. Die Statistik zeigte deshalb einen eingefrorenen Stand, und das Anlauffenster füllte sich nur außerhalb des Menüs.
+
+**Regel:** Solange die Produktionsstatistik offen ist und das Fenster den Fokus hat, läuft die Fabrik weiter. Die Tabellen aktualisieren sich etwa einmal pro Sekunde, Filter, Planer und Bildlauf bleiben dabei stehen. Bauen und Bewegen bleiben gesperrt. Alle anderen Menüs pausieren wie bisher.
+
+## D-31 Statusleuchten mit vier Signalklassen · angenommen
+
+Präzisiert `ART_DIRECTION.md` Abschnitt 6.
+
+- **Cyan, arbeitet:** „Arbeitet“, „Liefert Strom“, Forschungsstation bei laufender Forschung.
+- **Gelb, Warnung:** „Wartet auf Input“, „Output blockiert“, „Ausgang ohne Anschluss“, „Kein Brennstoff“, „Ohne Leitung“, „Ohne Verbraucher“.
+- **Rot, Störung:** „Kein Strom“, „Überlast“.
+- **Grau, Ruhe:** „Rezept fehlt“, „Bereit“, Forschungsstation ohne Forschung.
+
+Leuchten haben alle Maschinen mit Strombedarf sowie Generator und Kohlegenerator. Koksofen, Forschungsstation, Stahlwerk und Montageanlage tragen statt der kleinen Leuchte zwei Signalsäulen auf gegenüberliegenden Dachecken, die mitdrehen; so ist aus jeder Richtung eine zu sehen. Die Farbe steht nie allein: Der Zielhinweis nennt den Zustand als Text, zum Beispiel „Schmelzer · Wartet auf Input“.
+
+## D-32 Leistungsmessung und Screenshot-Set für V0.3 · festgelegt (technisch)
+
+- **Referenzfabrik:** Die Leistungsmessung enthält seit Paket F V0.3-Inhalte, nämlich 2 Stahlwerke, 4 Montageanlagen, einen Koksofen, eine Forschungsstation und 2 Kohlegeneratoren an einem Strommast. Etwa 40–50 % der Bandzellen sind Mk2. Gebäudezahl (300 und 1.000), Bandzahl (220 und 800), Kamera und Messablauf bleiben gleich. Mit den V0.2-Messungen sind die Werte deshalb nur eingeschränkt vergleichbar.
+- **Screenshot-Set:** `npm run review` erzeugt die Ansichten aus Spielständen, die Tests bauen: eine Reihe aller Gebäude in vier Drehungen, eine Überlastszene und die Motorenfabrik aus `motor-line.test.ts`. Die Bilder liegen als JPEG in `art/review/`. `manifest.json` nennt je Bild Renderer, Profil und Commit. Sie gehören nicht zum Release-Build.

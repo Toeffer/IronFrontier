@@ -2,6 +2,7 @@ export class Sound {
   private context: AudioContext | null = null
   private gain: GainNode | null = null
   private hum: GainNode | null = null
+  private warnedAt = -Infinity
   volume = 0.45
   mute = false
   unlock() {
@@ -53,6 +54,37 @@ export class Sound {
     }
     oscillator.start()
     oscillator.stop(now + 0.15)
+  }
+  // Soft rising two-note chime: research or phase completed.
+  done() {
+    this.notes([660, 880], 0.12, 'sine', 0.1)
+  }
+  // Low double pulse, at most one per 3 s.
+  warn() {
+    const c = this.context
+    if (!c || c.currentTime - this.warnedAt < 3) return
+    this.warnedAt = c.currentTime
+    this.notes([150, 150], 0.2, 'triangle', 0.14)
+  }
+  private notes(pitches: number[], step: number, type: OscillatorType, peak: number) {
+    const c = this.context
+    if (!c || !this.gain || this.mute) return
+    pitches.forEach((hz, i) => {
+      const oscillator = c.createOscillator(),
+        g = c.createGain(),
+        start = c.currentTime + i * step
+      oscillator.type = type
+      oscillator.frequency.value = hz
+      g.gain.setValueAtTime(peak, start)
+      g.gain.exponentialRampToValueAtTime(0.001, start + step * 0.6)
+      oscillator.connect(g).connect(this.gain!)
+      oscillator.onended = () => {
+        oscillator.disconnect()
+        g.disconnect()
+      }
+      oscillator.start(start)
+      oscillator.stop(start + step)
+    })
   }
   dispose() {
     void this.context?.close().catch(() => {})

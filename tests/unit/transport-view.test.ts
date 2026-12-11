@@ -3,11 +3,13 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { Scene } from '@babylonjs/core/scene'
-import { AnimatedFactory, segment } from '../../src/rendering/animated'
+import { AnimatedFactory, segment, signal } from '../../src/rendering/animated'
 import { Connections } from '../../src/rendering/connections'
 import { Mesh, Vector3 } from '../../src/rendering/landscape'
+import { items } from '../../src/data/catalog'
 import { Factory } from '../../src/simulation/production'
 import { SessionWorld } from '../../src/simulation/objectives'
+import type { Building } from '../../src/simulation/world'
 
 it('zeichnet die direkte Übergabe am Zellrand und blendet fertigen Transport aus', () => {
   const engine = new NullEngine()
@@ -132,4 +134,139 @@ it('animiert Band Mk1 über fünf Ticks und Band Mk2 über den aktuellen 2- oder
   expect(segment(3, 0, true)).toBeCloseTo(1 / 3)
   expect(segment(4, 0.5, true)).toBeCloseTo(2.5 / 3)
   expect(segment(4, 1, true)).toBe(1)
+})
+
+// Steelworks at anchor (33, 33), rotation 1: the steel port is cell (34, 34) facing +x.
+function steelworks(withBelt: boolean) {
+  const w = new SessionWorld()
+  w.researched.push('steelmaking')
+  w.inventory = { iron_plate: 120, iron_rod: 90, copper_wire: 60, iron_ore: 30, concrete: 10 }
+  expect(w.place(
+    { x: 33, z: 33, rotation: 1, left: false, kind: 'steelworks' },
+    { x: 33, z: 33, range: 6, px: 33 * 4 - 6, pz: 33 * 4 + 2 },
+  )).toBe('ok')
+  if (withBelt)
+    expect(w.place(
+      { x: 35, z: 34, rotation: 1, left: false, kind: 'belt' },
+      { x: 35, z: 34, range: 6, px: 35 * 4 - 6, pz: 34 * 4 + 2 },
+    )).toBe('ok')
+  w.at(33, 33)!.output.steel_ingot = 1
+  return w
+}
+
+// Camera above the steel port at (139.55, 138) so the item is inside the frustum.
+function viewSteelPort(scene: Scene) {
+  const camera = new FreeCamera('Test', new Vector3(139, 20, 126), scene)
+  camera.setTarget(new Vector3(139, 0, 138))
+  return camera
+}
+
+it('startet die Übergabe eines 2×2-Stahlwerks am Port und nicht am Ankerfeld', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      w = steelworks(true),
+      camera = viewSteelPort(scene),
+      anim = new AnimatedFactory(scene)
+    scene.render()
+    for (let i = 0; i < 5 && w.handoffs.length === 0; i++) w.step()
+    expect(w.handoffs.length).toBe(1)
+    expect(w.handoffs[0].x).toBe(34)
+    expect(w.handoffs[0].z).toBe(34)
+    anim.draw(w, camera, 0)
+    const steel = scene.getMeshByName('steel_ingot') as Mesh
+    expect(steel.thinInstanceCount).toBe(1)
+    const start = Matrix.FromArray(steel._thinInstanceDataStorage.matrixData!).getTranslation()
+    expect(start.x).toBeCloseTo(139.55)
+    expect(start.z).toBeCloseTo(138)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('zeichnet wartende Ware am Port eines 2×2-Gebäudes ohne Übergabe', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      w = steelworks(false),
+      camera = viewSteelPort(scene),
+      anim = new AnimatedFactory(scene)
+    scene.render()
+    anim.draw(w, camera, 0)
+    expect(w.handoffs.length).toBe(0)
+    const steel = scene.getMeshByName('steel_ingot') as Mesh
+    expect(steel.thinInstanceCount).toBe(1)
+    const at = Matrix.FromArray(steel._thinInstanceDataStorage.matrixData!).getTranslation()
+    expect(at.x).toBeCloseTo(139.55)
+    expect(at.z).toBeCloseTo(138)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('zeichnet den Lagerausgang nur bei offenem Auslass mit Bestand', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      w = new SessionWorld()
+    w.researched.push('logistics_1')
+    w.inventory = { iron_plate: 50, iron_rod: 50 }
+    expect(w.place(
+      { x: 33, z: 33, rotation: 0, left: false, kind: 'storage' },
+      { x: 33, z: 33, range: 6, px: 33 * 4 - 6, pz: 33 * 4 + 2 },
+    )).toBe('ok')
+    const storage = w.at(33, 33)!
+    storage.input.iron_plate = 5
+    const camera = new FreeCamera('Test', new Vector3(134, 20, 124), scene)
+    camera.setTarget(new Vector3(134, 0, 134))
+    const anim = new AnimatedFactory(scene)
+    scene.render()
+    anim.draw(w, camera, 0)
+    const plate = scene.getMeshByName('iron_plate') as Mesh
+    expect(plate.isVisible).toBe(false)
+    expect(w.setOutlet(storage, 'iron_plate')).toBe('ok')
+    anim.draw(w, camera, 0)
+    expect(plate.thinInstanceCount).toBe(1)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it.each([
+  ['Arbeitet', 'work'],
+  ['Liefert Strom', 'work'],
+  ['Kein Strom', 'error'],
+  ['Überlast', 'error'],
+  ['Wartet auf Input', 'warn'],
+  ['Output blockiert', 'warn'],
+  ['Ausgang ohne Anschluss', 'warn'],
+  ['Kein Brennstoff', 'warn'],
+  ['Ohne Leitung', 'warn'],
+  ['Ohne Verbraucher', 'warn'],
+  ['Rezept fehlt', 'idle'],
+  ['Bereit', 'idle'],
+])('ordnet den Status „%s“ der Lampenklasse %s zu', (status, expected) => {
+  const w = { status: () => status } as unknown as Factory
+  expect(signal(w, { kind: 'smelter' } as unknown as Building)).toBe(expected)
+})
+
+it('zeigt die Forschungsstation nur mit laufender Forschung als Arbeit und Strommast ohne Lampe', () => {
+  const lab = { kind: 'research_lab' } as unknown as Building
+  const running = { status: () => 'Forschungsstation', research: { tech: 'steelmaking', remaining: 5 } }
+  const idle = { status: () => 'Forschungsstation', research: null }
+  expect(signal(running as unknown as Factory, lab)).toBe('work')
+  expect(signal(idle as unknown as Factory, lab)).toBe('idle')
+  const pole = { kind: 'power_pole' } as unknown as Building
+  expect(signal({ status: () => 'Strommast' } as unknown as Factory, pole)).toBeNull()
+})
+
+it('hält jede Warenform unter 150 Dreiecken', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    new AnimatedFactory(scene)
+    for (const k of items) expect((scene.getMeshByName(k) as Mesh).getTotalIndices() / 3, k).toBeLessThan(150)
+  } finally {
+    engine.dispose()
+  }
 })
