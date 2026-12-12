@@ -15,7 +15,7 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
 | 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D `0253e60` | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
 | 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D `8dca19a` | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
-| 0.7.1 | Release-Commit „0.7.1“ | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
+| 0.7.1 | `a5c14d8` | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
 
 ## 0.7.1 – Netzkorrektur
 

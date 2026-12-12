@@ -158,7 +158,7 @@ it('Neuladen mitten in der Aus-Phase: Regel, Zustand, Ware und Messwerte bleiben
   }
   expect(ctrl.on).toBe(false)
   const text = encode(w, spawn)
-  expect(JSON.parse(text).schemaVersion).toBe(15)
+  expect(JSON.parse(text).schemaVersion).toBe(16)
   const restored = decode(text).world
   const rc = restored.at(ctrl.x, ctrl.z)!,
     rs = restored.at(sensor.x, sensor.z)!
@@ -306,16 +306,16 @@ it('Netzreserve wirft Last ab: gesperrte Anlage verringert die Generatorlast', {
   const ctrl = put('signal_controller', 38 + dx, 16 + dz, 3)
   expect(w.setRule(ctrl, { sensor: sensor.id, low: 0, high: 12, inverse: true })).toBe('ok')
   w.power()
-  expect(w.loads.get(gen.id)).toBe(42)
+  expect(w.grid(gen)!.load).toBe(42)
   for (let i = 0; i < 5; i++) w.step()
   expect(w.status(f1)).toBe('Durch Regler gesperrt')
-  expect(w.loads.get(gen.id)).toBe(30)
+  expect(w.grid(gen)!.load).toBe(30)
   for (const m of [f2, f3, wafer]) expect(w.powered(m)).toBe(true)
   const on = ctrl.on
   for (let i = 0; i < 600; i++) {
     w.step()
     expect(ctrl.on).toBe(on)
-    expect(w.loads.get(gen.id)).toBe(30)
+    expect(w.grid(gen)!.load).toBe(30)
   }
   expect(w.status(f1)).toBe('Durch Regler gesperrt')
 })

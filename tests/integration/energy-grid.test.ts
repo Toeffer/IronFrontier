@@ -53,35 +53,35 @@ function fuelled(g: Building) {
 }
 
 // Dispatch decisions are read after a step: grid() and powered() show the plan the last tick used.
-it('ohne Speicher und mit Priorität 5 läuft ein überlastetes Netz gar nicht und verbrennt keine Kohle', () => {
+// D-57 prefix: ten 4 MW labs fit 40 MW, so the oldest ten run and the newest is shed; the coal burns.
+it('ohne Speicher und mit Priorität 5 läuft ein überlastetes Netz mit den ältesten Verbrauchern, der neueste wird abgeworfen', () => {
   const w = world()
   const { gens, machines } = net(w, 1, Array<Kind>(11).fill('research_lab'))
   const [g] = gens
   g.input.coal = 30
   for (let i = 0; i < 300; i++) {
     w.step()
-    expect(machines.some((m) => w.powered(m))).toBe(false)
+    machines.forEach((m, n) => expect(w.powered(m)).toBe(n < 10))
   }
-  expect(w.grid(g)).toMatchObject({ load: 44, capacity: 40, served: 0, shed: 44, running: false, servedClass: 0 })
-  expect(g.input.coal).toBe(30)
-  expect(g.burn).toBe(0)
+  expect(w.grid(g)).toMatchObject({ load: 44, capacity: 40, served: 40, shed: 4, running: true })
+  expect(g.input.coal).toBe(27)
 })
 
-it('mit Priorität 5 ohne Speicher entspricht die Versorgung über 3000 Ticke der alten Regel 0 < Last ≤ Kapazität', () => {
+// D-57 prefix: the labs run in id order as far as the fuelled capacity reaches (10 per generator, all 11 at 80 MW).
+it('mit Priorität 5 ohne Speicher läuft in jedem Tick so viel wie die brennenden Generatoren tragen, in Reihenfolge', () => {
   const w = world()
   const { gens, machines } = net(w, 2, Array<Kind>(11).fill('research_lab'))
   gens[0].input.coal = 30
   gens[1].input.coal = 5
-  const seen = new Set<boolean>()
+  const seen = new Set<number>()
   for (let tick = 0; tick < 3000; tick++) {
-    // Old rule, on the state the tick starts from: running iff the load is positive and fits the generators that burn or hold coal.
-    const load = 44,
-      expected = load > 0 && load <= 40 * gens.filter(fuelled).length
-    seen.add(expected)
+    // Served labs, on the state the tick starts from: 4 MW each within the fuelled capacity, at most all 11.
+    const served = Math.min(11, Math.floor((40 * gens.filter(fuelled).length) / 4))
+    seen.add(served)
     w.step()
-    for (const m of machines) expect(w.powered(m)).toBe(expected)
+    machines.forEach((m, n) => expect(w.powered(m)).toBe(n < served))
   }
-  expect([...seen].sort()).toEqual([false, true])
+  expect([...seen].sort()).toEqual([10, 11])
 })
 
 it('Priorität: die erste nicht passende Klasse und alle späteren werden abgeschaltet', () => {
@@ -97,7 +97,7 @@ it('Priorität: die erste nicht passende Klasse und alle späteren werden abgesc
   expect(w.powered(foundry)).toBe(true)
   expect(w.powered(factory)).toBe(false)
   expect(w.powered(cooler)).toBe(false)
-  expect(w.grid(gens[0])).toMatchObject({ load: 60, capacity: 40, served: 30, shed: 30, servedClass: 1 })
+  expect(w.grid(gens[0])).toMatchObject({ load: 60, capacity: 40, served: 30, shed: 30 })
 })
 
 it('Priorität: mit zwei Generatoren (80 MW) laufen alle drei Klassen', () => {
@@ -109,7 +109,7 @@ it('Priorität: mit zwei Generatoren (80 MW) laufen alle drei Klassen', () => {
   machines[2].gridPriority = 9
   w.step()
   for (const m of machines) expect(w.powered(m)).toBe(true)
-  expect(w.grid(gens[0])).toMatchObject({ capacity: 80, served: 60, shed: 0, servedClass: 9 })
+  expect(w.grid(gens[0])).toMatchObject({ capacity: 80, served: 60, shed: 0 })
 })
 
 it('Speicher: Überschuss lädt höchstens 40 MW mit 90 kJ je MW·Tick, Defizit entlädt höchstens 40 MW mit 100 kJ', () => {
@@ -333,9 +333,11 @@ it('Halten über das Speichern: eine gehaltene Klasse läuft nach dem Laden wie 
   // The save keeps inventory within 500 items; the stock was only needed for placing.
   w.inventory = {}
   const saved = JSON.parse(encode(w, spawn))
-  expect(saved.grid).toEqual([[expect.any(Number), 1]])
-  expect(() => decode(JSON.stringify({ ...saved, grid: [[1.5, 1]] }))).toThrow('Netz')
-  expect(() => decode(JSON.stringify({ ...saved, grid: [[1, 10]] }))).toThrow('Netz')
+  // The wired network (lowest id: the pole, last served consumer: the alloy foundry) and the fixture's local network.
+  expect(saved.grid).toContainEqual([expect.any(Number), 1, expect.any(Number)])
+  expect(saved.grid).toHaveLength(2)
+  expect(() => decode(JSON.stringify({ ...saved, grid: [[1.5, 1, 22]] }))).toThrow('Netz')
+  expect(() => decode(JSON.stringify({ ...saved, grid: [[1, 10, 22]] }))).toThrow('Netz')
   const copy = decode(encode(w, spawn)).world
   const at = (b: Building) => copy.at(b.x, b.z)!
   for (let i = 0; i < 3000; i++) {

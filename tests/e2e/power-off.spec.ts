@@ -61,6 +61,8 @@ test('Forschungsstation zeigt den Status und lässt sich vom Netz nehmen und zur
   await expect(panel).toContainText('Vom Netz genommen')
   await expect(panel.locator('.feedback')).toContainText('Vom Netz genommen')
   await expect(button('Wieder ans Netz')).toBeVisible()
+  // D-57: an off lab must not claim power.
+  await expect(panel).not.toContainText('Strom anliegend')
 
   await button('Wieder ans Netz').click()
   await expect(panel.locator('.feedback')).toContainText('Wieder am Netz')

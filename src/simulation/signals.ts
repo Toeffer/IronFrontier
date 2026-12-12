@@ -1,4 +1,4 @@
-import { catalog, limits, names, recipes, total, type Kind } from '../data/catalog'
+import { catalog, names, recipes, total, type Kind } from '../data/catalog'
 import { directions, type Building, type Rule, type World } from './world'
 // Type-only: production.ts imports this module, so a value import back would be a cycle.
 import type { Factory } from './production'
@@ -33,7 +33,6 @@ function valueOf(w: Factory, s: Building, t: Building): number | null {
   if (measure === 'load') return s.level ?? null
   if (measure === 'reserve') {
     w.power()
-    if (t.kind === 'generator') return limits.power - w.loads.get(t.id)!
     const grid = w.grid(t)
     return grid ? grid.capacity - grid.load : null
   }

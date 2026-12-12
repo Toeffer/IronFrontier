@@ -1214,3 +1214,27 @@ Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterie
 **Speicherstand:** Schema 15 (`schemaVersion: 15`, Inhalt unverändert). Gespeichert wird `off: true` nur, wenn gesetzt. Validiert wird nur `true` und nur an Gebäuden mit `mw > 0`. Migration `from14` setzt keine neuen Felder.
 
 **Was unverändert bleibt:** Eine einzelne Überlast eines Generators stoppt weiterhin die ganze Gruppe, ohne Abwurf-Ersatz. Der Abwurf nach Netzpriorität im Leitungsnetz (D-52) und die Regeln für Leitungsnetze bleiben unverändert. Die Goldens und die Spielstand-Fixtures bleiben unverändert.
+
+## D-57 Netz-Vereinheitlichung · vorgeschlagen
+
+**Anlass:** Im Spielbericht zu 0.7.0 hat ein Spieler Funkversorgung und Leitungsnetz als zwei Welten erlebt. Eine Überlast eines Funkgenerators stoppte die ganze Gruppe, ein Leitungsnetz warf dagegen nach Klassen ab. Für denselben Verbraucher galten zwei Regeln, und die Gruppe stand bei jeder Überschreitung vollständig still (D-11, D-52).
+
+**Regel 1, Ortsnetz:** Funkgeneratoren (`generator`) und Verbraucher mit Leistungsbedarf (`mw > 0`), die an keinem Leitungsnetz hängen, bilden einen Graphen. Ein Generator und ein Verbraucher sind benachbart, wenn der Verbraucher in der Reichweite des Generators liegt (die bestehende 64-m-Metrik aus `power()`). Jede zusammenhängende Gruppe mit mindestens einem Generator ist ein Ortsnetz. Seine Nummer ist die kleinste Generator-ID; sie kann keiner Leitungsnetz-Nummer gleichen, weil Funkgeneratoren nicht verdrahtet werden. Leistung: 40 MW je Funkgenerator, ohne Brennstoff. Leitungsnetze haben Vorrang vor der Funkversorgung (D-11). Verbraucher außerhalb jeder Reichweite: "Keine Versorgungszone" wie bisher.
+
+**Regel 2, ein Dispatcher:** Ortsnetze laufen durch `fuel()` wie Leitungsnetze. In ihnen gibt es noch keine Speicherbanken und keine Reaktoren.
+
+**Regel 3, Abwurf als Präfix (ändert D-52 für alle Netze):** Die Verbraucher eines Netzes werden nach (Priorität aufsteigend, ID aufsteigend) geordnet. In dieser Reihenfolge wird jeder Verbraucher versorgt, solange er passt: `mw ≤ Kapazität − versorgt + (Verbraucher ≤ gehaltener Schlüssel ? halten : zuschalten)`. Der erste, der nicht passt, und alle späteren werden abgeworfen. Die versorgte Menge ist immer ein Präfix dieser Reihenfolge: zuerst die höhere Priorität, innerhalb einer Priorität bleiben die älteren Gebäude am Netz, die neuesten fallen zuerst. Ein zusätzlicher Verbraucher wirft damit nur sich selbst (und die später folgenden) ab, nicht die ganze Gruppe. Damit entfällt "Überlast stoppt die ganze Gruppe" aus D-11.
+
+**Regel 4, Hysterese am Präfix:** Der Klassenmerker `servedClass` entfällt. Gespeichert wird der Schlüssel des zuletzt versorgten Verbrauchers `[Priorität, ID]`. "Halten" und "zuschalten" gelten je Verbraucher: Ist sein Schlüssel kleiner oder gleich dem Schlüssel des Vortickes, gilt Halten, sonst Zuschalten. Die Kühlbereitschaft (D-54) und `powered()` nutzen "Schlüssel ≤ gespeicherter Schlüssel" statt "Priorität ≤ servedClass". Die Speicherung erfolgt im Feld `grid` als `[Netz-ID, Priorität, ID]`, sortiert, nur wenn nicht leer.
+
+**Regel 5, unverändert:** Ganzzahlige Energie, Reihenfolge von Laden und Entladen der Banken, Reaktoren, Kühlung, Auslöseregeln, "Vom Netz nehmen" (gesperrte Verbraucher zählen 0 MW und werden übersprungen), Trockenlauf `fuel(false)` ohne Änderung, Kohle brennt, wenn ein Netz versorgt oder eine Bank lädt.
+
+**Regel 6, Status:** Ein abgeworfener Verbraucher an einem laufenden Netz (Leitung oder Ortsnetz) zeigt "Abgeworfen (Priorität n)". Ein Funkgenerator zeigt "Liefert Strom", oder "Überlast", solange sein Ortsnetz etwas abwirft. Ein Kohlegenerator in einem laufenden Netz mit Abwurf zeigt ebenfalls "Überlast". Die Klassenzeilen im Netzblock zeigen je Priorität "versorgt", "teilweise (x von y MW)" oder "abgeworfen" ("kein Strom", wenn das Netz nicht läuft). Die Zeile mit der Anzahl der Verbraucher aus D-52 bleibt.
+
+**Speicherstand:** Schema 16 (`schemaVersion: 16`, Inhalt bleibt 16). Feld `grid`: `[Netz-ID, Priorität, ID]`, validiert als Ganzzahlen, Priorität 1 bis 9. Migration `from15`: jeder Eintrag `[ID, Klasse]` wird `[ID, Klasse, nächste ID − 1]`. Damit gilt jeder bestehende Verbraucher der Klasse und darunter als versorgt, und ein später gebauter Verbraucher braucht die Zuschalt-Regel, was genau gemeint ist.
+
+**Ausgelassen:** Die Verbraucherliste im Menü zeigt weiterhin nur den Netzblock, nicht den Leistungsanteil je Generator. Die Signalmessung "Reserve" eines Funkgenerators liest nun die Netzreserve (Kapazität − Last) wie bei Kohlegeneratoren, nicht mehr die eigene Füllung.
+
+**Was N2 hinzufügt:** Strommasten mit einem eigenen Versorgungsbereich. Sie verbinden Ortsnetze ohne Kabel und bleiben beim Regelsatz von D-57; N1 ändert dafür nichts an den Feldern außer dem Schlüssel `grid`.
+
+**Was unverändert bleibt:** Die Goldens und die Spielstand-Fixtures bleiben in ihren Daten unverändert. Die Fixture `v16-140-local-grid.json` ist neu und kommt aus diesem Paket.

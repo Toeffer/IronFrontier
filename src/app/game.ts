@@ -610,7 +610,7 @@ export async function game() {
             '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0)) + ' MW · Speicher ' +
             mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh' +
             (grid.discharged ? ' · entlädt ' + grid.discharged + ' MW · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + grid.charged + ' MW' : '') + '</p>' +
-            gridClasses(grid.consumers, grid.servedClass, grid.running) +
+            gridClasses(grid.consumers, grid.running) +
             [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
         }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
@@ -894,7 +894,7 @@ export async function game() {
     menu(
       'research',
       'Forschung',
-      '<p>' + (world.powered(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
+      '<p>' + (!b.off && world.powered(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
         (active
           ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
@@ -930,14 +930,24 @@ export async function game() {
     )
   }
   // V0.7 (D-52): demand per priority class; a class is served up to the last one the network carries.
-  function gridClasses(consumers: Building[], servedClass: number, running: boolean) {
-    return [...new Set(consumers.map((m) => m.gridPriority ?? 5))]
+  function gridClasses(consumers: Building[], running: boolean) {
+    const live = consumers.filter((m) => !world.blocked(m))
+    return [...new Set(live.map((m) => m.gridPriority ?? 5))]
       .sort((x, y) => x - y)
-      .map(
-        (p) =>
-          '<p>Priorität ' + p + ' · ' + consumers.filter((m) => (m.gridPriority ?? 5) === p).reduce((sum, m) => sum + catalog[m.kind].mw, 0) +
-          ' MW · ' + (p <= servedClass ? 'versorgt' : running ? 'abgeworfen' : 'kein Strom') + '</p>',
-      )
+      .map((p) => {
+        const members = live.filter((m) => (m.gridPriority ?? 5) === p),
+          need = members.reduce((sum, m) => sum + catalog[m.kind].mw, 0),
+          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + catalog[m.kind].mw, 0),
+          state =
+            served === need
+              ? 'versorgt'
+              : served
+                ? 'teilweise (' + served + ' von ' + need + ' MW)'
+                : running
+                  ? 'abgeworfen'
+                  : 'kein Strom'
+        return '<p>Priorität ' + p + ' · ' + need + ' MW · ' + state + '</p>'
+      })
       .join('')
   }
   // V0.7 (D-52): charge of the bank, its flow in its network (the network's plan, not the bank's own), and the bank spec.
@@ -1362,8 +1372,8 @@ export async function game() {
     }
     world.power()
     const r = world.process(b),
-      g = b.kind === 'generator' ? b.id : world.source.get(b.id),
       grid = world.grid(b),
+      local = Boolean(grid?.generators.some((g) => g.kind === 'generator')),
       wireable = b.kind === 'coal_generator' || b.kind === 'power_pole'
     const recipesFor = Object.entries(recipes).filter(
       ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
@@ -1375,12 +1385,10 @@ export async function game() {
         world.status(b) +
         ' · ' +
         (grid
-          ? 'Stromnetz ' + grid.id + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
-          : g
-            ? 'Generator ' + g + ' · ' + world.loads.get(g) + ' / 40 MW'
-            : wireable
-              ? 'Ohne Leitung'
-              : 'Keine Versorgungszone') +
+          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
+          : wireable
+            ? 'Ohne Leitung'
+            : 'Keine Versorgungszone') +
         '</p>' +
         gateRows(b) +
         (b.kind === 'coal_generator'
@@ -1388,7 +1396,7 @@ export async function game() {
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
             button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
           : '') +
-        (grid && wireable
+        (grid && (wireable || local)
           ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
             ' mit Brennstoff) · ' +
             (grid.reactors.length ? grid.reactors.length + (grid.reactors.length === 1 ? ' Reaktor' : ' Reaktoren') + ' (' + grid.ready.length + ' bereit) · ' : '') +
@@ -1396,7 +1404,7 @@ export async function game() {
             '<p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load + ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
             // Only without shedding: with a class shed the spare MW cannot carry it, so a reserve figure would mislead.
             (grid.shed ? '' : '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0)) + ' MW</p>') +
-            gridClasses(grid.consumers, grid.servedClass, grid.running) +
+            gridClasses(grid.consumers, grid.running) +
             (grid.banks.length
               ? '<p>Speicher ' + mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh · ' +
                 (grid.charged ? 'lädt ' + grid.charged + ' MW' : grid.discharged ? 'entlädt ' + grid.discharged + ' MW' : 'ruht') + '</p>'
@@ -1772,7 +1780,6 @@ export async function game() {
     world.power()
     const alarm = new Set<string>()
     for (const [id, load] of world.gridLoad) if (load > 0 && !world.running.has(id)) alarm.add('n' + id)
-    for (const [id, load] of world.loads) if (load > limits.power) alarm.add('g' + id)
     for (const [id, plan] of world.gridPlan) if (plan.served && (world.gridLoad.get(id) ?? 0) > plan.served) alarm.add('s' + id)
     for (const b of world.sorted()) if (b.kind === 'reactor' && b.tripped) alarm.add('r' + b.id)
     const known = gridWorld === world,
@@ -2411,7 +2418,7 @@ export async function game() {
         } else {
           const end = [start, h.id].find((id) => world.buildings.get(id)!.kind !== 'power_pole')
           world.power()
-          const wireless = end !== undefined && world.source.has(end)
+          const wireless = end !== undefined && (world.grid(world.buildings.get(end)!)?.generators.some((g) => g.kind === 'generator') ?? false)
           const r = world.connect(start, h.id, h.range)
           if (r === 'ok') sound.tone('build')
           feedback(

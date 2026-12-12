@@ -49,7 +49,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 15,
+    schemaVersion: 16,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -81,8 +81,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     produced: w.produced,
     stored: w.stored,
     spills: [...w.spills].sort(([a], [b]) => a - b).map(([key, fluid]) => ({ x: key % WIDTH, z: Math.floor(key / WIDTH), fluid })),
-    // Networks that served a class last tick (D-52); absent when none did.
-    grid: w.lastServed.size ? [...w.lastServed].sort(([a], [b]) => a - b) : undefined,
+    // Networks and the last consumer each served, [networkId, priority, id] (D-52, D-57); absent when none did.
+    grid: w.lastServed.size ? [...w.lastServed].sort(([a], [b]) => a - b).map(([id, [priority, last]]) => [id, priority, last]) : undefined,
     player: pose,
   })
 }
@@ -589,6 +589,14 @@ function from13(o: Record<string, unknown>): Record<string, unknown> {
 function from14(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 15 }
 }
+// V0.7.1 (D-57): a network record [id, class] meant the whole class was served. It becomes [id, class, last id]:
+// every consumer of that class and below has an id up to the newest building, so all of them stay served.
+function from15(o: Record<string, unknown>): Record<string, unknown> {
+  const grid = o.grid ?? []
+  check(Array.isArray(grid) && grid.every((entry) => Array.isArray(entry) && entry.length === 2), 'Netz')
+  const last = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1) - 1
+  return { ...o, schemaVersion: 16, grid: grid.map((entry) => [...entry, last]) }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -657,7 +665,8 @@ export function decode(text: string) {
       o.schemaVersion === 12 ||
       o.schemaVersion === 13 ||
       o.schemaVersion === 14 ||
-      o.schemaVersion === 15,
+      o.schemaVersion === 15 ||
+      o.schemaVersion === 16,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -674,6 +683,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 12) o = from12(o)
   if (o.schemaVersion === 13) o = from13(o)
   if (o.schemaVersion === 14) o = from14(o)
+  if (o.schemaVersion === 15) o = from15(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -825,15 +835,16 @@ export function decode(text: string) {
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),
     }
-  // Networks that served a class last tick (D-52); absent in older saves.
+  // Networks and the last consumer each served (D-52, D-57); absent in older saves.
   const grid = o.grid ?? []
   check(Array.isArray(grid) && grid.length <= 4096, 'Netz')
   for (const entry of grid) {
-    check(Array.isArray(entry) && entry.length === 2, 'Netz')
+    check(Array.isArray(entry) && entry.length === 3, 'Netz')
     const id = integer(entry[0], 'Netz'),
-      served = integer(entry[1], 'Netz', 9)
+      priority = integer(entry[1], 'Netz', 9, 1),
+      last = integer(entry[2], 'Netz')
     check(!w.lastServed.has(id), 'Netz')
-    w.lastServed.set(id, served)
+    w.lastServed.set(id, [priority, last])
   }
   w.power()
   return { world: w, pose }

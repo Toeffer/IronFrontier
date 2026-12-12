@@ -183,7 +183,7 @@ it('Notstart meldet seine Fehler und füllt nur bis zum Puffer', () => {
   expect(w.inventory.coal).toBe(3)
 })
 
-it('Last über 40 MW: keiner im Netz läuft, keine Kohle brennt; ein zweiter Generator bringt den Start', () => {
+it('Last über 40 MW: der neueste Verbraucher wird abgeworfen, die übrigen laufen; ein zweiter Generator bringt alle an', () => {
   const w = world()
   const p = place(w, 'power_pole', 56, 50)
   const labs = spots(w, 'research_lab', 11, 56, 50)
@@ -192,10 +192,12 @@ it('Last über 40 MW: keiner im Netz läuft, keine Kohle brennt; ein zweiter Gen
   expect(w.connect(g1.id, p.id, 5)).toBe('ok')
   g1.input.coal = 5
   run(w, 1)
-  expect(w.status(labs[0])).toBe('Kein Strom')
+  // D-57 prefix: ten 4 MW labs fit the 40 MW generator; the newest one is shed and the generator burns.
+  expect(w.status(labs[0])).toBe('Forschungsstation')
+  expect(w.status(labs[10])).toBe('Abgeworfen (Priorität 5)')
   expect(w.status(g1)).toBe('Überlast')
-  expect(g1.input.coal).toBe(5)
-  expect(g1.burn ?? 0).toBe(0)
+  expect(g1.input.coal).toBe(4)
+  expect(g1.burn).toBe(99)
 
   const [g2] = spots(w, 'coal_generator', 1, 56, 50)
   expect(w.connect(g2.id, p.id, 5)).toBe('ok')
@@ -266,8 +268,8 @@ it('Verbraucher mit Leitung verliert die Funkquelle; die Last am Generator sinkt
   const legacy = place(w, 'generator', 50, 45)
   const lab = place(w, 'research_lab', 54, 45)
   expect(w.powered(lab)).toBe(true)
-  expect(w.source.get(lab.id)).toBe(legacy.id)
-  expect(w.loads.get(legacy.id)).toBe(4)
+  expect(w.network.get(lab.id)).toBe(legacy.id)
+  expect(w.grid(legacy)!.load).toBe(4)
 
   const gen = place(w, 'coal_generator', 50, 49)
   const pole = place(w, 'power_pole', 52, 49)
@@ -275,8 +277,8 @@ it('Verbraucher mit Leitung verliert die Funkquelle; die Last am Generator sinkt
   expect(w.connect(pole.id, lab.id, 5)).toBe('ok')
   gen.input.coal = 5
   run(w, 1)
-  expect(w.source.get(lab.id)).toBeUndefined()
-  expect(w.loads.get(legacy.id)).toBe(0)
+  expect(w.network.get(lab.id)).toBe(Math.min(gen.id, pole.id, lab.id))
+  expect(w.grid(legacy)!.load).toBe(0)
   expect(w.powered(lab)).toBe(true)
 })
 

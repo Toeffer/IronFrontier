@@ -54,7 +54,7 @@ function mutate(text: string, kind: string, patch: Record<string, unknown>) {
 it('S13 speichert Lastpriorität und Speicherladung und lädt sie wieder', () => {
   const { w, gen, foundry, factory, bank } = world()
   const text = encode(w, spawn)
-  expect(JSON.parse(text).schemaVersion).toBe(15)
+  expect(JSON.parse(text).schemaVersion).toBe(16)
   expect(text).toContain('"gridPriority":1')
   expect(text).not.toContain('"gridPriority":5')
   const restored = decode(text).world
@@ -62,6 +62,18 @@ it('S13 speichert Lastpriorität und Speicherladung und lädt sie wieder', () =>
   expect(restored.at(factory.x, factory.z)!.gridPriority).toBeUndefined()
   expect(restored.at(bank.x, bank.z)!.charge).toBe(123456)
   expect(restored.at(gen.x, gen.z)!.charge).toBeUndefined()
+})
+
+// D-57: a schema 15 entry [network, class] meant "the whole class was served"; the migration keeps that meaning.
+it('S16 hebt den Netzstand aus Schema 15 auf [Netz, Klasse, letzte ID]', () => {
+  const { w } = world()
+  w.step()
+  const o = JSON.parse(encode(w, spawn))
+  expect(o.grid.length).toBeGreaterThan(0)
+  const old = o.grid.map(([id, p]: number[]) => [id, p])
+  const text = JSON.stringify({ ...o, schemaVersion: 15, grid: old })
+  const again = JSON.parse(encode(decode(text).world, spawn))
+  expect(again.grid).toEqual(old.map(([id, p]: number[]) => [id, p, o.nextBuildingId - 1]))
 })
 
 it('S13 lehnt ungültige Lastpriorität und Speicherladung ab', () => {

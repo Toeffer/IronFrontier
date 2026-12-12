@@ -43,7 +43,7 @@ it('Verbraucher der abgeworfenen Klasse meldet Abgeworfen mit ihrer Priorität, 
   expect(w.status(low)).toBe('Abgeworfen (Priorität 9)')
   expect(w.powered(high)).toBe(true)
   expect(w.powered(mid)).toBe(true)
-  expect(w.grid(g)).toMatchObject({ capacity: 40, served: 34, shed: 30, servedClass: 5 })
+  expect(w.grid(g)).toMatchObject({ capacity: 40, served: 34, shed: 30 })
 })
 
 it('Priorität 5 löscht das Feld, nur Verbraucher am Netz nehmen eine Priorität an', () => {

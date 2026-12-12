@@ -82,6 +82,6 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 
 Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 - **0.7.1:** erledigt. Zweiter Funkgenerator versorgt mit, Gebäude vom Netz nehmen (D-56).
-- **Paket N1:** offen. Ortsnetze für die Funkversorgung im gemeinsamen Dispatcher, Lastabwurf nach Priorität und Baureihenfolge (D-57).
+- **Paket N1:** erledigt. Ortsnetze für die Funkversorgung im gemeinsamen Dispatcher, Lastabwurf nach Priorität und Baureihenfolge (D-57).
 - **Paket N2:** offen. Strommasten mit Versorgungsfläche; Leitungen nur noch Mast zu Mast und zum Kraftwerk.
 - **Später, wenn es Spieltiefe bringt:** Spannungsebenen mit Leitungskapazität und Umspannwerk für die Ostregion (passt zu V0.8/V0.9); Einsatzreihenfolge der Kraftwerke (Reaktor Grundlast, Kohle bei Bedarf, Speicher für Spitzen); Anfahrzeiten. Bewusst nicht: Leitungsverluste, Frequenz, Blindleistung.

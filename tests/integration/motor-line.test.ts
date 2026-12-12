@@ -172,7 +172,7 @@ it('Phase C ist mit einer Motorenlinie aus Rohstoffen durchspielbar', () => {
   // Every machine has power and no generator is overloaded.
   w.power()
   for (const b of w.sorted()) if (catalog[b.kind].mw) expect(w.powered(b)).toBe(true)
-  for (const load of w.loads.values()) expect(load).toBeLessThanOrEqual(40)
+  for (const b of w.sorted()) if (b.kind === 'generator') expect(w.grid(b)!.load).toBeLessThanOrEqual(w.grid(b)!.capacity)
 
   // Frames for the last research (20) and the delivery (60), then the steel line makes plates for the motors.
   runUntil(w, () => w.available('frame') >= 80, 40000)

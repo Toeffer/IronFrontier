@@ -74,8 +74,7 @@ function nearbyFree(w: Factory, origin: Cell, offsets: readonly (readonly [numbe
 
 function needsPower(w: Factory, machine: Building): GuideStep {
   const label = catalog[machine.kind].label
-  const generatorId = w.source.get(machine.id)
-  const generator = generatorId === undefined ? undefined : w.buildings.get(generatorId)
+  const generator = w.grid(machine)?.generators.find((g) => g.kind === 'generator')
   if (generator)
     return {
       title: 'Generator überlastet',

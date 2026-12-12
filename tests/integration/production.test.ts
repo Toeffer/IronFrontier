@@ -59,7 +59,7 @@ it('T05/T12 produziert beide Linien über zehn Minuten mit exakter Drahtmenge', 
   expect(removed).toBeGreaterThanOrEqual(585)
   expect(removed).toBeLessThanOrEqual(600)
   expect(total(w.at(24, 37)!.input)).toBe(w.stored.iron_plate)
-  expect(w.loads.get(1)).toBe(26)
+  expect(w.grid(w.buildings.get(1)!)!.load).toBe(26)
 })
 it('T06/T07 volle oder inkompatible Ziele lassen Material liegen', () => {
   const w = new Factory(),
@@ -105,18 +105,19 @@ it('meldet Übergaben an Maschinen und Lager genau einmal pro Intervall', () => 
   expect(w.handoffs).toEqual([])
   expect(w.stored.iron_plate).toBe(1)
 })
-it('T08 bewahrt Auftrag bei Überlast und setzt ihn nach Abriss fort', () => {
+// D-57 prefix: 42 MW on a 40 MW generator sheds only the newest smelter; the older miner keeps running.
+it('T08 wirft bei Überlast nur den neuesten Verbraucher ab und setzt ihn nach Abriss wieder ein', () => {
   const w = lines()
   run(w, 10)
-  const miner = w.at(24, 31)!,
-    remaining = miner.job!.remaining
+  const miner = w.at(24, 31)!
   const overload = Array.from({ length: 4 }, (_, i) => machine(w, 'smelter', 31, 30 + i))
   run(w, 40)
-  expect(miner.job!.remaining).toBe(remaining)
-  expect(w.status(miner)).toBe('Kein Strom')
+  expect(w.status(overload[3])).toBe('Abgeworfen (Priorität 5)')
+  expect(w.powered(overload[2])).toBe(true)
+  expect(w.status(miner)).toBe('Arbeitet')
   w.demolish(overload[0].id, 3)
   run(w, 1)
-  expect(miner.job!.remaining).toBe(remaining - 1)
+  expect(w.powered(overload[3])).toBe(true)
 })
 it('T09 verteilt reihum und überspringt belegte Ausgänge', () => {
   const w = new Factory(),
