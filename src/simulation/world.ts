@@ -227,6 +227,7 @@ export const errors = {
   cooling: 'Kühlung fehlt – die Kühlstation braucht Wasser und Strom',
   running: 'Der Reaktor ist nicht abgeschaltet',
   region: 'Der Versorgungshub steht nur in der Ostregion',
+  regionLocked: 'Region noch nicht erschlossen',
   hub: 'Nur ein Versorgungshub je Spielstand',
 }
 export type Result = keyof typeof errors

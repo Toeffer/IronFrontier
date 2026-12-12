@@ -47,7 +47,8 @@ function oldHeight(x: number, z: number) {
 it('Höhe bleibt gegenüber V0.3 unverändert, westlich des Passes und im Westen des Ridges', () => {
   for (let x = 0; x <= 256; x += 4)
     for (let z = 0; z <= 256; z += 4)
-      if (Math.abs(z - 126) >= 28 || x <= 228) expect(vertexHeight(x, z)).toBe(oldHeight(x, z))
+      // V0.9 (D-62): the north ridge changes z 228–256 m inside its pass, which the old formula does not know.
+      if ((Math.abs(z - 126) >= 28 || x <= 228) && (z <= 228 || Math.abs(x - 126) >= 28)) expect(vertexHeight(x, z)).toBe(oldHeight(x, z))
 })
 
 it('Bebaubarkeit im Westen bleibt, nur die Passzellen werden neu freigegeben', () => {
@@ -55,7 +56,9 @@ it('Bebaubarkeit im Westen bleibt, nur die Passzellen werden neu freigegeben', (
     for (let z = 0; z < 64; z++) {
       const old = x >= 7 && x <= 56 && z >= 7 && z <= 56 && (x !== station.x || z !== station.z)
       const pass = x >= 57 && x <= 63 && z >= 28 && z <= 34
-      expect(buildable(x, z), `${x},${z}`).toBe(old || pass)
+      // V0.9 (D-62): the north pass x 28–34, z 57–63 is new land.
+      const northPass = x >= 28 && x <= 34 && z >= 57 && z <= 63
+      expect(buildable(x, z), `${x},${z}`).toBe(old || pass || northPass)
     }
 })
 
@@ -139,7 +142,7 @@ it('Schema: Pumpe auf Wasser und Rohr bei x 88 bleiben erhalten, Baugrund bleibt
   // Saves cap the inventory at 500 items; the stock above is only for placing.
   w.inventory = {}
   const text = encode(w, spawn)
-  expect(JSON.parse(text).terrainVersion).toBe(5)
+  expect(JSON.parse(text).terrainVersion).toBe(6)
   const restored = decode(text).world
   expect(restored.at(73, 36)?.kind).toBe('water_pump')
   expect(restored.at(88, 40)?.kind).toBe('pipe')

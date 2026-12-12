@@ -114,7 +114,7 @@ describe('Platzierung und Abriss von 2×2-Gebäuden', () => {
     const w = rich()
     expect(w.check(piece('steelworks', 56, 40), aim(56, 40))).toBe('ground')
     expect(w.check(piece('steelworks', 6, 40), aim(6, 40))).toBe('ground')
-    expect(w.check(piece('steelworks', 30, 56), aim(30, 56))).toBe('ground')
+    expect(w.check(piece('steelworks', 26, 56), aim(26, 56))).toBe('ground')
   })
 
   it('deckt ein Erzfeld eine Zelle ab, ist der Standort ungeeignet', () => {

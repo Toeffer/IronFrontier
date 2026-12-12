@@ -7,7 +7,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.8.0 „Settlements & Civilization“ als Browser-ZIP und portable Windows-App. |
-| Aktiver Release | V0.8 enthält die Pioniersiedlung, Versorgungsketten, Stadtplanung und den Abschlussauftrag (D-58 bis D-60, vorgeschlagen). Die persönliche Spielerabnahme für V0.4 bis V0.8 steht aus. V0.9 „Planetary Infrastructure“ hat im Autopilot begonnen: Paket A ist erledigt (D-61, vorgeschlagen). |
+| Aktiver Release | V0.8 enthält die Pioniersiedlung, Versorgungsketten, Stadtplanung und den Abschlussauftrag (D-58 bis D-60, vorgeschlagen). Die persönliche Spielerabnahme für V0.4 bis V0.8 steht aus. V0.9 „Planetary Infrastructure“ hat im Autopilot begonnen: Paket A und B1 sind erledigt (D-61, D-62, vorgeschlagen). |
 | Save-Schema | 19 mit `contentVersion` 18 und `terrainVersion` 5. Schema 1–18 laden über die Migrationskette. Schema 19 speichert freigeschaltete Regionen (`regionsUnlocked`, nur wenn abweichend, D-61). Schema 18 ergänzt Streckenzuordnungen, mögliche Eilfracht und die Wertung des Siedlungsauftrags. |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |
@@ -171,7 +171,8 @@ Nach dem Release 0.8.0 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 | Paket | Inhalt | Status |
 |---|---|---|
 | A | Regionsregister mit Grenzen und Ankunftspunkten, Adressen (Heimatsystem · Grenzwelt · Region), Schnellreise über die Logistikkarte, Statistik je Region ohne Doppelzählung, Save-Schema 19 | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 569 in 75 Dateien, Edge-E2E 48/48, Spieldurchlauf 1/1. Gegenprobe: 8 von 10 eingebauten Fehlern fallen auf, einer ist gleichwertig (Migration 18 → 19), einer erst mit einer gesperrten Region prüfbar. D-61 vorgeschlagen |
-| B | Nordregion mit ergänzenden Rohstoffen (terrainVersion 6), planetare Karte, Freischaltung durch Forschung, Waren- und Energieüberblick je Region | offen |
+| B1 | Nordregion (Welt 96 × 96, Grat mit Pass bei z 256 m, terrainVersion 6) mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung für Bauten und Schnellreise, drei weitere Regionsforschungen als Daten | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 580 in 76 Dateien, Edge-E2E 49/49, Spieldurchlauf 1/1. Gegenprobe: Die Tests schlagen fehl, wenn nur die Ankerzelle geprüft wird, die Kartierung den Norden nicht öffnet, `regionOf` x und z vertauscht oder ein Schema-19-Feld den Norden ohne Forschung öffnet. Die freigeschalteten Regionen folgen der Forschung und werden nicht gespeichert. D-62 vorgeschlagen |
+| B2 | Planetare Karte mit Rohstoff-, Infrastruktur-, Waren- und Energieüberblick je Region, gesperrte Regionen ausgegraut | offen |
 | C | Zweite Siedlung, interregionale Aufträge, Infrastrukturmodule für Waren und Strom, inaktive Regionen ohne Darstellung, Gleichheit aktiv und ohne Darstellung | offen |
 | D | Messung mit zehn Regionen, Endziel, Release 0.9.0 | offen |
 
@@ -278,7 +279,7 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 1. **Spielerabnahme V0.8.** Gründung, Lieferzuordnung, Notversorgung und Wiederanlauf in einer bestehenden Fabrik ausprobieren.
 2. **Balance.** Bei 120 Einwohnern benötigt jede Grundversorgung mehr als eine Produktionslinie. Der Spieltest soll zeigen, ob die Engpassanzeige den nötigen Ausbau vermittelt.
-3. **Offene Entscheidungen:** D-46 bis D-61 sind vorgeschlagen und warten auf die Freigabe des Auftraggebers. V0.9 Paket B folgt im Autopilot.
+3. **Offene Entscheidungen:** D-46 bis D-62 sind vorgeschlagen und warten auf die Freigabe des Auftraggebers. V0.9 Paket B2 folgt im Autopilot.
 
 ## Architektur (Ist)
 

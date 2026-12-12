@@ -230,6 +230,35 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 1800,
     extras: ['Notversorgung und Priorität für die Siedlung'],
   },
+  // V0.9 (D-62): the north is unlocked by regional_mapping; the last three are data only until package C.
+  regional_mapping: {
+    label: 'Regionale Kartierung',
+    requires: ['urban_planning', 'rail_transport'],
+    cost: { computer: 20, freight_container: 10, construction_kit: 20 },
+    ticks: 1800,
+    extras: ['Nordregion erschließen', 'Planetare Karte'],
+  },
+  interregional_exchange: {
+    label: 'Interregionaler Austausch',
+    requires: ['regional_mapping'],
+    cost: { locomotive: 2, controller: 20, steel_beam: 80 },
+    ticks: 1800,
+    extras: ['Regionalterminal für Fracht zwischen Regionen'],
+  },
+  planetary_grid: {
+    label: 'Planetares Netz',
+    requires: ['interregional_exchange', 'grid_storage'],
+    cost: { battery: 20, cable: 100, advanced_alloy: 20 },
+    ticks: 1800,
+    extras: ['Überlandleitung zwischen Regionsnetzen'],
+  },
+  planetary_coordination: {
+    label: 'Planetare Koordination',
+    requires: ['planetary_grid'],
+    cost: { computer: 40, construction_kit: 40, battery: 20 },
+    ticks: 2400,
+    extras: ['Zweite Siedlung', 'Planetarer Auftrag'],
+  },
 }
 
 export const chemistryTechs: readonly Tech[] = [
@@ -243,6 +272,8 @@ export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 
 
 export const settlementTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
 export const settlementPlayableTechs = settlementTechs
+// V0.9 (D-62): regional_mapping is playable; the others follow in package C.
+export const regionTechs: readonly Tech[] = ['regional_mapping', 'interregional_exchange', 'planetary_grid', 'planetary_coordination']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [
@@ -266,6 +297,7 @@ export const implemented: Tech[] = [
   'nuclear_fuel',
   'fission',
   ...settlementPlayableTechs,
+  'regional_mapping',
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

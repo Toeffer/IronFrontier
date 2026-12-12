@@ -149,7 +149,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 19, contentVersion: 18, terrainVersion: 5, energy: { delivered: {} }, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 19, contentVersion: 18, terrainVersion: 6, energy: { delivered: {} }, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -251,7 +251,7 @@ it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
     expect(world.gather(x, z, 0)).toBe('ore')
   }
   const saved = encode(world, pose)
-  expect(JSON.parse(saved).terrainVersion).toBe(5)
+  expect(JSON.parse(saved).terrainVersion).toBe(6)
   const again = decode(saved)
   expect(again.world.buildings.size).toBe(world.buildings.size)
   for (const [x, z] of cells) expect(again.world.at(x, z)?.kind).toBe('storage')
@@ -268,7 +268,7 @@ it('V0.7-Energiestand (Schema 13, Gelände 5): Legierungen und Netzspeicher erfo
   const banks = [...world.buildings.values()].filter((b) => b.kind === 'storage_bank')
   expect(banks.length).toBeGreaterThan(0)
   expect(banks.some((b) => (b.charge ?? 0) > 0)).toBe(true)
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 19, contentVersion: 18, terrainVersion: 5 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 19, contentVersion: 18, terrainVersion: 6 })
 })
 
 it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit der Lieferung alle Phasen ab', () => {
@@ -338,7 +338,7 @@ it('liest den Frachtstand (Schema 9) mit Laden, Fahrt und Rückfahrt und bewahrt
     ...saved,
     schemaVersion: 19,
     contentVersion: 18,
-    terrainVersion: 5,
+    terrainVersion: 6,
     energy: { delivered: {} },
     freight: { ...saved.freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] },
   })
@@ -367,7 +367,7 @@ it('liest den LKW-Stand (Schema 10) mit Laden, Fahrt und Leerfahrt und bewahrt i
   // D-50: schema 10 routes and trucks come back with every null and wagons 0; the rest is unchanged.
   expect(migrated.freight.routes.every((r: { every: unknown }) => r.every === null)).toBe(true)
   expect(migrated.freight.vehicles.every((v: { wagons: unknown }) => v.wagons === 0)).toBe(true)
-  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null, energy: undefined }).toEqual({ ...JSON.parse(text), freight: null, terrainVersion: 5, energy: undefined })
+  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null, energy: undefined }).toEqual({ ...JSON.parse(text), freight: null, terrainVersion: 6, energy: undefined })
   expect(encode(decode(once).world, pose)).toBe(once)
   for (let i = 0; i < 2000; i++) world.step()
   expect(() => decode(encode(world, pose))).not.toThrow()
@@ -463,7 +463,7 @@ it('liest die Versorgungskette (Schema 17) und läuft 600 Ticks gleich', { timeo
   const raw = JSON.parse(text)
   const { world, pose } = decode(text)
   expect(world.settlement).toMatchObject({ hub: raw.settlement.hub, population: 50 })
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...raw, schemaVersion: 19, contentVersion: 18 })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...raw, schemaVersion: 19, contentVersion: 18, terrainVersion: 6 })
   const run = () => {
     const { world, pose } = decode(text)
     for (let i = 0; i < 600; i++) world.step()
@@ -478,7 +478,7 @@ it('liest den Siedlungsstand (Schema 17) und läuft über eine Minute gleich', {
   const raw = JSON.parse(text)
   const { world, pose } = decode(text)
   expect(world.settlement).toMatchObject({ hub: raw.settlement.hub, population: 60, full: 3 })
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...raw, schemaVersion: 19, contentVersion: 18 })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...raw, schemaVersion: 19, contentVersion: 18, terrainVersion: 6 })
   const run = () => {
     const { world, pose } = decode(text)
     for (let i = 0; i < 900; i++) world.step()

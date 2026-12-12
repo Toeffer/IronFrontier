@@ -473,7 +473,7 @@ export class Factory extends World {
         id: b.id,
         kind: b.kind,
         recipe: b.recipe,
-        region: regionOf(b.x),
+        region: regionOf(b.x, b.z),
         output: r.output,
         consumed: b.job.consumed,
         fluidIn: b.job.fluid,
@@ -574,17 +574,17 @@ export class Factory extends World {
         if (!r.burn) {
           add(r.input, { nuclear_fuel: 1 }, -1)
           r.burn = fuelBurnTicks
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x), consumed: { nuclear_fuel: 1 }, output: {} })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z), consumed: { nuclear_fuel: 1 }, output: {} })
         }
         addFluid(bagOf(cover.get(r)!), { water: coolingPerTick }, -1)
         const station = cover.get(r)!
-        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
+        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x, station.z), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
       }
       for (const r of ready)
         if (--r.burn! === 0) {
           delete r.burn
           add(r.output, { spent_fuel: 1 })
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x), consumed: {}, output: { spent_fuel: 1 } })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z), consumed: {}, output: { spent_fuel: 1 } })
         }
     }
     if (burn) this.lastServed = nextServed
@@ -633,7 +633,7 @@ export class Factory extends World {
       if (ml) addFluid(bag, { [fluid]: ml })
       let history = this.pumpHistory.get(b.id)
       if (!history && ml) {
-        history = { kind: b.kind, fluid, region: regionOf(b.x), first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
+        history = { kind: b.kind, fluid, region: regionOf(b.x, b.z), first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
         this.pumpHistory.set(b.id, history)
       }
       if (history) {

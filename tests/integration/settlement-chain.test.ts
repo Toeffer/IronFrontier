@@ -21,7 +21,7 @@ const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 
 // Every implemented tech; civic_industry stays locked, so consumer goods have no demand in these tests.
 function world() {
   const w = new SessionWorld()
-  w.researched = implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning')
+  w.researched = implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning' && t !== 'regional_mapping')
   w.guide.enabled = false
   return w
 }

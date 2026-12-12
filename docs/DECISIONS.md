@@ -1342,3 +1342,24 @@ V0.9 behält eine einzige simulierte Welt, die wächst (wie D-39 mit der Ostregi
 - Prüfung: nur bekannte Kennungen, keine Dubletten, Werk und Ostregion immer enthalten.
 - Inhaltsversion und Geländeversion bleiben unverändert. Festgelegt durch Paket A allein: keine Daten ändern sich.
 - Die festen Versionsangaben 18 in den Tests wurden auf 19 gesetzt. Sonst gibt es keine Teständerung.
+
+## D-62 Nordregion und Freischaltung · vorgeschlagen
+
+Setzt Paket B von V0.9 um. Grundlage ist die wachsende Welt aus D-61.
+
+**Regeln:**
+1. **Welt wächst nach Norden:** `DEPTH` steigt von 64 auf 96 Zellen (384 m), `WIDTH` bleibt 96. Der Zellindex `z * WIDTH + x` bestehender Zellen bleibt gleich. `TERRAIN_VERSION` ist 6.
+2. **Relief:** Der Außenrand liegt am neuen Nordrand. Ein Grat bei z 256 m läuft über die ganze Breite, mit einem Pass bei x 126 m (gleiche Form 16/12 m wie der Ostpass, gespiegelt auf x). Der Ostgrat klingt nördlich von z 256 m aus, damit der Norden ein zusammenhängendes Tal ist. Die Höhe bleibt für alle Punkte mit z ≤ 228 m und für alle vorher bebaubaren Punkte gleich. Der Test rechnet die alte Formel als Referenz über die alte 96 × 64 Fläche. Ausgenommen ist der neue Nordpass mit der Rampe, also x 98–154 m bei z 228–256 m (siehe Abweichungen). Props: Die alten Ströme behalten ihre Ziehungen, der Filter bleibt auf den festen 256-m-Zahlen. Props im neuen Pass entfallen. Ein dritter Strom (Seed + 2) besetzt den Nordrand. Die Bodenfarbe der neuen Nordzeilen zieht aus einem eigenen Strom (Seed + 3), sonst verschieben sich alle späteren Zufallsziehungen der Szene, etwa die Erzbrocken, auf die der Durchspieltest zielt.
+3. **Region Nordregion:** Grenzen x 0–95, z 64–95. `Region` ist `'home' | 'east' | 'north'`. `regionOf(x, z)` prüft z ≥ 64 zuerst, dann x ≥ 64 für den Osten. Passhälften gehören zu ihrer Seite (z ≤ 63 Werk). Ankunftszelle (31, 74).
+4. **Bebaubar** kommt hinzu: Nordtal x 7–88, z 71–88 und Nordpass x 28–34, z 57–70. Nur vorher unbebaubares Land wird bebaubar, alte Spielstände bleiben gültig (D-03, D-39).
+5. **Vorkommen** ab Version 6, alle im Nordtal, keines auf dem Pass oder der Ankunftszelle: Wasser 20–22 × 76–77 und 70–71 × 84–85, Kohle 12–13 × 80–81, Eisenerz 40–41 × 74–75, Kalkstein 60–61 × 82–83. Die Ergänzung ist beabsichtigt: Der Norden hat Wasser, Kohle, Eisen und Kalkstein, aber kein Kupfer, Salz, Öl, Quarz, Bauxit, Lithium oder Uran.
+6. **Technologien** (Daten in `src/data/tech.ts`, `regionTechs` wie `settlementTechs`): `regional_mapping` „Regionale Kartierung“ verlangt Stadtplanung und Schienentransport, Kosten Computer 20, Frachtcontainer 10, Baukit 20, 1800 Ticks, Zusätze „Nordregion erschließen“ und „Planetare Karte“. Nur sie ist implementiert. Nur Daten, für Paket C: „Interregionaler Austausch“ (Regionalterminal), „Planetares Netz“ (Überlandleitung), „Planetare Koordination“ (Zweite Siedlung, Planetarer Auftrag) mit den in der Spezifikation genannten Kosten und Zeiten.
+7. **Freischaltung:** Der Norden beginnt gesperrt (`startRegions` ist Werk und Ostregion). Mit abgeschlossener Regionaler Kartierung kommt er hinzu. Ein Bau, dessen Grundfläche eine gesperrte Region berührt, liefert `regionLocked` mit „Region noch nicht erschlossen“. Das gilt für jede Zelle innerhalb der Karte, nicht nur für den Anker, damit ein Bau auf dem Pass nicht über die Grenze ragt. Zellen jenseits des Kartenrands behalten ihre eigene Meldung. Die Schnellreise prüft `canTravel(unlocked, current, target)`. Gehen ist erlaubt, es gibt keine unsichtbaren Wände.
+8. **Spielstände:** Gelände 5 wird weiter akzeptiert, die aktuelle Welt wird wie bisher genutzt (D-03). Die freigeschalteten Regionen folgen allein der Forschung (Werk und Ostregion immer, der Norden mit Regionaler Kartierung) und werden nicht mehr geschrieben; das ersetzt die gespeicherte Liste aus D-61. Das Schema bleibt 19, weil nichts erzwingt, es zu erhöhen. Ein vorhandenes Schema-19-Feld wird weiter geprüft; nennt es den Norden ohne erforschte Regionale Kartierung, wird der Spielstand abgelehnt. Alte Spielstände sehen die Nordvorkommen sofort, weil dort vorher nichts gebaut werden konnte (D-03).
+9. **Oberfläche:** Die Regionsliste (M) zeigt den Norden als „Nordregion · gesperrt · Regionale Kartierung“, nach der Freischaltung wie die anderen. Die Logistikkarte zeigt die größere Welt. Die Settlement-Regeln bleiben: Der Versorgungshub steht nur im Osten.
+
+**Abweichungen von der Spezifikation:**
+- Die Höhen-Referenz schließt die Rampe des Nordpasses (x 98–154 m, nicht nur 110–142 m) bei z 228–256 m aus. Die Rampe nutzt dieselbe 16/12-m-Form wie der Ostpass, dort weicht die Höhe bewusst ab.
+- Der Result-Schlüssel heißt `regionLocked`, weil `locked` schon für Folgeaufträge vergeben ist.
+
+**Offen:** Die Welt wächst auf 96 × 96. Messung und Profiling mit zehn Regionen folgen in Paket D.

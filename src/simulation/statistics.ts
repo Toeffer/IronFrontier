@@ -30,7 +30,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
   const itemRows = items
     .filter((k) => !filter.fluid && (!filter.item || k === filter.item) && (made[k] || used[k]))
     .map((k) => ({ item: k, produced: rate(made[k] ?? 0), consumed: rate(used[k] ?? 0) }))
-  const building = w.sorted().filter((b) => !filter.region || regionOf(b.x) === filter.region)
+  const building = w.sorted().filter((b) => !filter.region || regionOf(b.x, b.z) === filter.region)
   const fluidStock: FluidBag = {}
   for (const b of building) {
     if (filter.kind && b.kind !== filter.kind) continue

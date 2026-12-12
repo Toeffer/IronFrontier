@@ -62,9 +62,10 @@ export function landscape(s: Scene) {
   const shadow = new ShadowGenerator(1024, sun)
   shadow.usePercentageCloserFiltering = true
   shadow.bias = 0.001
-  // The east region draws from its own streams, so the draws of the old area match V0.3 (D-39).
+  // East and north draw from their own streams, so the draws of the old area match V0.3 (D-39, D-62).
   const rand = random(SEED),
     eastRand = random(SEED + 1),
+    northRand = random(SEED + 3),
     pos: number[] = [],
     idx: number[] = [],
     colors: number[] = [],
@@ -76,7 +77,7 @@ export function landscape(s: Scene) {
       pos.push(x * 4, vertexHeight(x * 4, z * 4), z * 4)
       uv.push(x * 0.75, z * 0.75)
       const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
-      const v = 0.07 * (x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
+      const v = 0.07 * (z > 64 ? northRand() : x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
       colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
       if (x < WIDTH && z < DEPTH) {
         const i = z * (WIDTH + 1) + x

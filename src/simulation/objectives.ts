@@ -1,6 +1,7 @@
 import { Factory } from './production'
 import {
   directions,
+  footprint,
   outputs,
   type Aim,
   type Building,
@@ -10,7 +11,7 @@ import {
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { phaseStep } from './phase-guide'
-import { ore } from '../core/terrain'
+import { DEPTH, ore } from '../core/terrain'
 import {
   add,
   catalog,
@@ -34,7 +35,7 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
-import { regionIds, regionOf, type Region } from '../data/regions'
+import { regionOf, startRegions, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, type Settlement } from './settlement'
 import type { Route as SettlementRoute } from './world'
 
@@ -103,8 +104,10 @@ export class SessionWorld extends Factory {
   energy = { delivered: {} as Bag }
   // V0.8 (D-58): null until a supply hub is placed; the hub founds the settlement.
   settlement: Settlement | null = null
-  // V0.9 (D-61): home and east are unlocked from the start; saved only when the list differs from the default.
-  regionsUnlocked: Region[] = [...regionIds]
+  // V0.9 (D-61, D-62): home and east are open from the start, the Nordregion opens with regional_mapping. Derived from research, so never saved.
+  get regionsUnlocked(): Region[] {
+    return this.researched.includes('regional_mapping') ? [...startRegions, 'north'] : [...startRegions]
+  }
   freightAllowance(route: SettlementRoute, urgent: boolean) {
     return settlementAllowance(this, route, urgent)
   }
@@ -180,10 +183,13 @@ export class SessionWorld extends Factory {
   }
   check(p: Placement, a: Aim): Result {
     if (!this.canBuild(p.kind)) return 'locked'
+    // V0.9 (D-62): placing in a locked region is refused; walking there is allowed.
+    // Cells past the map edge keep their own error.
+    if (footprint(p).some((c) => c.z < DEPTH && !this.regionsUnlocked.includes(regionOf(c.x, c.z)))) return 'regionLocked'
     const result = super.check(p, a)
     // V0.8 (D-58): the supply hub stands only in the Ostregion and only one at a time.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result
-    if (regionOf(p.x) !== 'east') return 'region'
+    if (regionOf(p.x, p.z) !== 'east') return 'region'
     return [...this.buildings.values()].some((b) => b.kind === 'supply_hub') ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {

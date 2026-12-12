@@ -3,7 +3,7 @@ import type { Fluid } from '../data/fluids'
 
 export const SEED = 9146,
   WIDTH = 96,
-  DEPTH = 64,
+  DEPTH = 96,
   CELL = 4
 export const station = { x: 29, z: 31 }
 export const spawn = { x: 126, y: 1.75, z: 126, yaw: -1.6, pitch: 0.06 }
@@ -15,7 +15,7 @@ export function random(seed: number) {
   }
 }
 // Deposits are data (D-03). A deposit with since > version does not exist yet.
-export const TERRAIN_VERSION = 5
+export const TERRAIN_VERSION = 6
 export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
   { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
   { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
@@ -40,12 +40,19 @@ export const deposits: { item: Item; since: number; cells: [number, number][] }[
   { item: 'lithium_ore', since: 5, cells: [[76, 7], [77, 7], [76, 8], [77, 8]] },
   { item: 'uranium_ore', since: 5, cells: [[86, 52], [87, 52], [86, 53], [87, 53]] },
   { item: 'uranium_ore', since: 5, cells: [[72, 55], [73, 55], [72, 56], [73, 56]] },
+  // V0.9 (D-62): the Nordregion has water, coal, iron and limestone, but no copper, salt, oil, quartz, bauxite, lithium or uranium.
+  { item: 'coal', since: 6, cells: [[12, 80], [13, 80], [12, 81], [13, 81]] },
+  { item: 'iron_ore', since: 6, cells: [[40, 74], [41, 74], [40, 75], [41, 75]] },
+  { item: 'limestone', since: 6, cells: [[60, 82], [61, 82], [60, 83], [61, 83]] },
 ]
 export const fluidDeposits: { fluid: Fluid; since: number; cells: [number, number][] }[] = [
   { fluid: 'water', since: 3, cells: [[73, 36], [74, 36], [75, 36], [73, 37], [74, 37], [75, 37]] },
   { fluid: 'water', since: 3, cells: [[85, 12], [86, 12], [85, 13], [86, 13]] },
   { fluid: 'crude_oil', since: 3, cells: [[79, 22], [80, 22], [79, 23], [80, 23]] },
   { fluid: 'crude_oil', since: 3, cells: [[83, 47], [84, 47], [83, 48], [84, 48]] },
+  // V0.9 (D-62): north water, in the valley and not on the pass or the arrival cell.
+  { fluid: 'water', since: 6, cells: [[20, 76], [21, 76], [22, 76], [20, 77], [21, 77], [22, 77]] },
+  { fluid: 'water', since: 6, cells: [[70, 84], [71, 84], [70, 85], [71, 85]] },
 ]
 const depositMaps = new Map<number, Map<string, Item>>()
 export function ore(x: number, z: number, version = TERRAIN_VERSION): Item | null {
@@ -75,9 +82,12 @@ export function buildable(x: number, z: number) {
   return (
     Number.isInteger(x) &&
     Number.isInteger(z) &&
-    z >= 7 &&
-    z <= 56 &&
-    ((x >= 7 && x <= 56) || (x >= 71 && x <= 88) || (x >= 57 && x <= 70 && z >= 28 && z <= 34)) &&
+    (
+      (z >= 7 && z <= 56 && ((x >= 7 && x <= 56) || (x >= 71 && x <= 88) || (x >= 57 && x <= 70 && z >= 28 && z <= 34))) ||
+      // V0.9 (D-62): the Nordregion valley and its pass; only land that was unbuildable before.
+      (x >= 7 && x <= 88 && z >= 71 && z <= 88) ||
+      (x >= 28 && x <= 34 && z >= 57 && z <= 70)
+    ) &&
     (x !== station.x || z !== station.z)
   )
 }
@@ -85,7 +95,9 @@ export function vertexHeight(x: number, z: number) {
   const rim = Math.max(
     0,
     28 - Math.min(x, z, WIDTH * 4 - x, DEPTH * 4 - z),
-    (28 - Math.abs(x - 256)) * pass(z),
+    (28 - Math.abs(x - 256)) * pass(z) * Math.min(1, Math.max(0, (272 - z) / 16)),
+    // V0.9 (D-62): the north ridge at z 256 m, with the same pass centred on x 126 m; the east ridge fades out north of z 256 m.
+    (28 - Math.abs(z - 256)) * pass(x),
   )
   return rim * (0.36 + 0.14 * Math.sin(x * 0.073) + 0.13 * Math.cos(z * 0.085))
 }
@@ -112,7 +124,9 @@ export function props(seed: number) {
     return { x, z, size, angle, tree }
   }).filter(
     (p) =>
-      Math.min(p.x, p.z, 256 - p.x, 256 - p.z) < 24 && !(Math.abs(p.x - 256) < 28 && pass(p.z) < 1),
+      Math.min(p.x, p.z, 256 - p.x, 256 - p.z) < 24 &&
+      !(Math.abs(p.x - 256) < 28 && pass(p.z) < 1) &&
+      !(Math.abs(p.z - 256) < 28 && pass(p.x) < 1),
   )
   const east = random(seed + 1)
   const eastern = Array.from({ length: 270 }, () => {
@@ -124,8 +138,21 @@ export function props(seed: number) {
     return { x, z, size, angle, tree }
   }).filter(
     (p) =>
-      Math.min(WIDTH * 4 - p.x, p.z, DEPTH * 4 - p.z) < 24 ||
+      Math.min(WIDTH * 4 - p.x, p.z, 256 - p.z) < 24 ||
       (Math.abs(p.x - 256) < 24 && pass(p.z) === 1),
   )
-  return [...old, ...eastern]
+  // V0.9 (D-62): the north rim has its own stream; the ridge props skip the pass.
+  const north = random(seed + 2)
+  const northern = Array.from({ length: 200 }, () => {
+    const x = north() * WIDTH * 4,
+      z = 256 + north() * 128,
+      size = 0.65 + north() * 1.25,
+      angle = north() * 6.28,
+      tree = north() > 0.26
+    return { x, z, size, angle, tree }
+  }).filter(
+    (p) =>
+      Math.min(p.x, WIDTH * 4 - p.x, DEPTH * 4 - p.z) < 24 || (Math.abs(p.z - 256) < 24 && pass(p.x) === 1),
+  )
+  return [...old, ...eastern, ...northern]
 }

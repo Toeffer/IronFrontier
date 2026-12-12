@@ -132,6 +132,10 @@ export type Tech =
   | 'housing'
   | 'civic_industry'
   | 'urban_planning'
+  | 'regional_mapping'
+  | 'interregional_exchange'
+  | 'planetary_grid'
+  | 'planetary_coordination'
 function recipe(
   label: string,
   machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler' | 'aluminum_plant' | 'alloy_foundry' | 'battery_factory' | 'fuel_plant' | 'farm' | 'water_treatment' | 'food_factory' | 'consumer_goods_factory',

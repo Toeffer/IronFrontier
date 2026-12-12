@@ -72,8 +72,6 @@ export function encode(w: SessionWorld, pose: Pose) {
     energy: w.energy,
     // Absent until a hub is placed, like grid below (V0.8, D-58).
     settlement: w.settlement ?? undefined,
-    // V0.9 (D-61): absent while every region is unlocked, like settlement.
-    regionsUnlocked: w.regionsUnlocked.length === regionIds.length ? undefined : w.regionsUnlocked,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -654,17 +652,19 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
   }
 }
-// V0.9 (D-61): known region ids without duplicates; home and east are always unlocked. Absent means the default.
+// V0.9 (D-61, D-62): the unlocked regions follow research and are no longer written. A schema 19 field is still checked:
+// known ids without duplicates, home and east always, the north only with regional_mapping researched.
 function restoreRegions(w: SessionWorld, value: unknown) {
-  if (value === undefined) return
-  check(Array.isArray(value) && value.every((r) => regionIds.includes(r)) && new Set(value).size === value.length, 'Regionen')
-  check(value.includes('home') && value.includes('east'), 'Regionen')
-  w.regionsUnlocked = regionIds.filter((r) => value.includes(r))
+  const north = w.researched.includes('regional_mapping')
+  if (value !== undefined) {
+    check(Array.isArray(value) && value.every((r) => regionIds.includes(r)) && new Set(value).size === value.length, 'Regionen')
+    check(value.includes('home') && value.includes('east') && (north || !value.includes('north')), 'Regionen')
+  }
 }
 // V0.8 (D-58): the hub is null or the one supply hub, which lies in the Ostregion. Absent means none (schema 16 and encode).
 function restoreSettlement(w: SessionWorld, value: unknown) {
   const hubs = [...w.buildings.values()].filter((b) => b.kind === 'supply_hub')
-  check(hubs.length <= 1 && hubs.every((b) => regionOf(b.x) === 'east'), 'Versorgungshub')
+  check(hubs.length <= 1 && hubs.every((b) => regionOf(b.x, b.z) === 'east'), 'Versorgungshub')
   // D-58: a hub always belongs to the settlement it founded or re-attached.
   if (value === undefined || value === null) {
     check(hubs.length === 0, 'Siedlung')

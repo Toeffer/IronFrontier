@@ -1,6 +1,7 @@
 import { DEPTH, WIDTH, buildable } from '../core/terrain'
 import { catalog } from '../data/catalog'
-import { regionOf, regions, type Region } from '../data/regions'
+import { regionIds, regionOf, regions, type Region } from '../data/regions'
+import { techs } from '../data/tech'
 import { anchor } from '../simulation/roads'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type World } from '../simulation/world'
@@ -95,8 +96,8 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     left = [player.x - fx * 0.6 - fz * 0.5, player.z - fz * 0.6 + fx * 0.5],
     right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
   return (
-    '<svg role="img" aria-label="Logistikkarte" viewBox="0 0 96 64" style="width:100%;max-width:640px;height:auto;display:block">' +
-    '<rect width="96" height="64" fill="#2b3134"/>' +
+    '<svg role="img" aria-label="Logistikkarte" viewBox="0 0 96 96" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<rect width="96" height="96" fill="#2b3134"/>' +
     '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects() + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
     '<g fill="#273239">' + roads + '</g>' +
@@ -104,8 +105,10 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     '<g>' + depots + '</g>' +
     '<g>' + late + '</g>' +
     '<line x1="64" y1="0" x2="64" y2="64" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1"/>' +
+    '<line x1="0" y1="64" x2="96" y2="64" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1"/>' +
     '<text x="2" y="3" font-size="2.6" fill="#e8e2d0">Werk</text>' +
     '<text x="66" y="3" font-size="2.6" fill="#e8e2d0">Ostregion</text>' +
+    '<text x="2" y="67" font-size="2.6" fill="#e8e2d0">Nordregion</text>' +
     trucks +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
     '</svg>'
@@ -127,9 +130,11 @@ export function dispatchLine(w: World, r: Route) {
 export function regionRows(w: World, unlocked: readonly Region[], current: Region) {
   return (
     '<ul class="plan-list">' +
-    unlocked
+    regionIds
       .map((r) => {
-        const count = [...w.buildings.values()].filter((b) => regionOf(b.x) === r).length,
+        // V0.9 (D-62): a locked region is listed with the tech that opens it, without a travel button.
+        if (!unlocked.includes(r)) return '<li>' + regions[r].label + ' · gesperrt · ' + techs.regional_mapping.label + '</li>'
+        const count = [...w.buildings.values()].filter((b) => regionOf(b.x, b.z) === r).length,
           here = r === current
         return (
           '<li>' + regions[r].label + ' · ' + count + ' Gebäude · <button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button></li>'
@@ -156,7 +161,7 @@ export function logisticsList(w: World) {
         const src = w.buildings.get(r.source)!,
           dst = w.buildings.get(r.destination)!
         return (
-          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x)].label + ' → ' + regions[regionOf(dst.x)].label +
+          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x, src.z)].label + ' → ' + regions[regionOf(dst.x, dst.z)].label +
           (r.every !== null ? ' · Takt ' + r.every / 10 + ' s' : '') + ' · ' +
           vehicleCount(src.kind === 'rail_station', w.vehicles.filter((v) => v.route === r.id).length) +
           ' · ' + dispatchLine(w, r) + '</li>'
