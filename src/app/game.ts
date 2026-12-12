@@ -32,8 +32,9 @@ import {
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
-import { dispatchLine, logisticsList, logisticsMap, regionRows } from '../ui/logistics'
-import { canTravel, regionOf, regions, worldLabels, type Region } from '../data/regions'
+import { dispatchLine, logisticsList, logisticsMap, regionFigures, regionRows } from '../ui/logistics'
+import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } from '../data/regions'
+import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -785,9 +786,9 @@ export async function game() {
   function logisticsMenu() {
     menu(
       'logistics',
-      'Logistikkarte',
-      '<div id="logistics-map"></div><div id="logistics-list"></div>' +
-        '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+      'Planetenkarte',
+      '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+        '<div id="logistics-map"></div><div id="logistics-list"></div>' +
         button('play', 'Zurück ins Spiel'),
     )
     shownRegions = ''
@@ -800,11 +801,14 @@ export async function game() {
       return
     }
     const c = content.camera.position
-    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y })
+    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked)
     el('logistics-list').innerHTML = logisticsList(world)
-    // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh.
-    const regionHtml = regionRows(world, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
+    const overviews = Object.fromEntries(regionIds.map((r) => [r, regionOverview(world, r)])) as Record<Region, RegionOverview>
+    // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
+    const regionHtml = regionRows(overviews, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
     if (regionHtml !== shownRegions) el('logistics-regions').innerHTML = (shownRegions = regionHtml)
+    for (const r of world.regionsUnlocked)
+      el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="summary"]')!.textContent = regionFigures(overviews[r])
   }
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {

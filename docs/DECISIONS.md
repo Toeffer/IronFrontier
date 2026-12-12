@@ -1363,3 +1363,18 @@ Setzt Paket B von V0.9 um. Grundlage ist die wachsende Welt aus D-61.
 - Der Result-Schlüssel heißt `regionLocked`, weil `locked` schon für Folgeaufträge vergeben ist.
 
 **Offen:** Die Welt wächst auf 96 × 96. Messung und Profiling mit zehn Regionen folgen in Paket D.
+
+## D-63 Planetenkarte · vorgeschlagen
+
+Setzt Paket B2 von V0.9 um. Die Logistikkarte (M) heißt jetzt Planetenkarte und zeigt je Region einen Überblick.
+
+**Regeln:**
+1. **Freischaltung in der Registry:** Jede Region trägt optional `unlock`, der Norden `regional_mapping`. `regionsUnlocked` ergibt sich daraus: eine Region ist offen, wenn sie keinen Tech verlangt oder der Tech erforscht ist. Das Ergebnis bleibt wie bisher. Die gesperrte Zeile nennt den Tech aus der Registry statt eines festen Namens.
+2. **Überblick je Region** (`regionOverview` in `src/simulation/planet.ts`, reine Daten): Vorkommen (Erze und Fluide mit Vorkommen in der Region, aktuelle Geländeversion, Reihenfolge der Katalogliste), Gebäude, Depots, Bahnhöfe, die drei Waren mit der höchsten Produktionsrate je Minute aus `statistics(w, 3000, { region })` (nur Raten über null) und Strom in MW. Erzeugung gilt wie in `grid().capacity`: 40 MW je Generator, der läuft oder Kohle hält, 200 MW je bereitem Reaktor. Bedarf ist die Summe der Verbraucher der Region ohne abgeschaltete Verbraucher (`!w.blocked(b)`).
+3. **Karte:** Die Regionsgrenzen kommen aus der Registry, mit Namen. Vorkommen erscheinen als kleine Felder (Erz und Fluid je eine Farbe). Eine gesperrte Region liegt unter einem grauen Schleier mit dem Hinweis „gesperrt“; ihre Vorkommen bleiben darunter sichtbar. Spielermarke und Routen bleiben.
+4. **Aufbau des Menüs:** Zuerst die Übersichtstabelle (eine Zeile je Region: Region, Zustand, Vorkommen, Gebäude, Waren, Strom), danach Karte und Routenliste. Die Tabelle wird nur neu gebaut, wenn sich Aufbau oder Zustand ändern (Schaltflächen, Vorkommen). Die Zahlen setzt der 500-ms-Takt als Text, damit ein Klick auf „Hinreisen“ nicht verloren geht. Eine gesperrte Zeile zeigt ihre Vorkommen, aber keine Zahlen.
+5. **Taste M** bleibt die einzige Öffnung. Keine neuen Tasten.
+
+**Warum die Summen je Region gebildet werden:** Die Übersicht soll zeigen, was in einer Region passiert. Eine Region hat Gebäude, Waren und Vorkommen, die sich der Region eindeutig zuordnen lassen. Die Strom-Netze bleiben global (D-61), deshalb ist die Strom-Zahl eine Summe je Region und kein Netz. Ein Netz über den Pass würde sonst einer Region zugeschlagen, die es nur zum Teil versorgt.
+
+**Abweichungen:** Keine Simulation und kein Spielstand geändert. Schema 19 und die Testdaten bleiben.

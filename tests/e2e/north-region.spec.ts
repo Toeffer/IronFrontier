@@ -32,6 +32,33 @@ async function exportSave(page: Page) {
   return JSON.parse(await readFile((await (await downloaded).path())!, 'utf8'))
 }
 
+test('Planetenkarte: Übersicht im Sichtfeld, Nordregion ohne Regionale Kartierung gesperrt', async ({ page }, testInfo) => {
+  const w = new SessionWorld()
+  w.guide.enabled = false
+  const saved = encode(w, spawn)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const panel = page.locator('#panel')
+  const row = (name: string) => panel.locator('#logistics-regions li', { hasText: name })
+
+  await page.goto('./?renderer=webgl2')
+  const chooser = page.waitForEvent('filechooser')
+  await button('Spielstand importieren').click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await (await chooser).setFiles({ name: 'gesperrt.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
+  await button('Fortsetzen').click()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+
+  await page.keyboard.press('m')
+  await expect(panel).toHaveAttribute('data-screen', 'logistics')
+  await expect(panel.getByRole('heading', { name: 'Planetenkarte' })).toBeVisible()
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  for (const name of ['Werk', 'Ostregion', 'Nordregion']) await expect(row(name)).toBeInViewport()
+  await expect(row('Nordregion')).toContainText('gesperrt · Regionale Kartierung')
+  await expect(row('Nordregion').getByRole('button')).toHaveCount(0)
+  await expect(row('Ostregion').getByRole('button', { name: 'Hinreisen', exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('planetenkarte-gesperrt.png') })
+})
+
 test('Nordregion: Hinreise, Tal ansehen und zurück in das Werk', async ({ page }, testInfo) => {
   const saved = encode(northWorld(), spawn)
   expect(decode(saved).world.regionsUnlocked).toEqual(['home', 'east', 'north'])
@@ -49,7 +76,14 @@ test('Nordregion: Hinreise, Tal ansehen und zurück in das Werk', async ({ page 
 
   await page.keyboard.press('m')
   await expect(panel).toHaveAttribute('data-screen', 'logistics')
+  await expect(row('Werk')).toBeInViewport()
   await expect(row('Werk').getByRole('button')).toHaveText('Hier')
+  // The figures are set by the 500 ms refresh; the click follows one, so the rebuilt button is the one clicked.
+  await expect(row('Nordregion')).toContainText('Gebäude')
+  // The refresh only rewrites the figures: the same button element survives two refreshes, so no click is lost.
+  const travel = await row('Nordregion').getByRole('button', { name: 'Hinreisen', exact: true }).elementHandle()
+  await page.waitForTimeout(1100)
+  expect(await travel!.evaluate((b) => b.isConnected)).toBe(true)
   await row('Nordregion').getByRole('button', { name: 'Hinreisen', exact: true }).click()
   await expect(row('Nordregion').getByRole('button')).toHaveText('Hier')
   await expect(row('Nordregion')).toContainText('Gebäude')

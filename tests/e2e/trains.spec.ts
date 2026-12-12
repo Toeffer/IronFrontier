@@ -95,8 +95,8 @@ test('Güterbahnhof: Inspektor, Takt, Zugzuweisung, Logistikkarte und 3D-Modelle
 
   await button('Zurück ins Spiel').click()
   await page.keyboard.press('m')
-  await expect(panel.getByRole('heading', { name: 'Logistikkarte' })).toBeVisible()
-  await expect(page.locator('[aria-label="Logistikkarte"]')).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Planetenkarte' })).toBeVisible()
+  await expect(page.locator('[aria-label="Planetenkarte"]')).toBeVisible()
   await expect(page.locator('[data-vehicle]')).toHaveCount(2)
   await expect(panel).toContainText('Zug #')
   await page.screenshot({ path: testInfo.outputPath('karte-bahn.png') })

@@ -99,8 +99,8 @@ test('LKW-Strecke: Inspektor, Neue Strecke, Logistikkarte und 3D-Modell', async 
 
   await button('Zurück ins Spiel').click()
   await page.keyboard.press('m')
-  await expect(panel.getByRole('heading', { name: 'Logistikkarte' })).toBeVisible()
-  const map = page.locator('[aria-label="Logistikkarte"]')
+  await expect(panel.getByRole('heading', { name: 'Planetenkarte' })).toBeVisible()
+  const map = page.locator('[aria-label="Planetenkarte"]')
   await expect(map).toBeVisible()
   await expect(page.locator('circle[data-vehicle]')).toHaveCount(2)
   await expect(panel).toContainText('Strecke #1')

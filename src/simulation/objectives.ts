@@ -35,7 +35,7 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
-import { regionOf, startRegions, type Region } from '../data/regions'
+import { regionIds, regionOf, regions, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, type Settlement } from './settlement'
 import type { Route as SettlementRoute } from './world'
 
@@ -106,7 +106,10 @@ export class SessionWorld extends Factory {
   settlement: Settlement | null = null
   // V0.9 (D-61, D-62): home and east are open from the start, the Nordregion opens with regional_mapping. Derived from research, so never saved.
   get regionsUnlocked(): Region[] {
-    return this.researched.includes('regional_mapping') ? [...startRegions, 'north'] : [...startRegions]
+    return regionIds.filter((r) => {
+      const tech = regions[r].unlock
+      return !tech || this.researched.includes(tech)
+    })
   }
   freightAllowance(route: SettlementRoute, urgent: boolean) {
     return settlementAllowance(this, route, urgent)

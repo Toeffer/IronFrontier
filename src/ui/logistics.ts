@@ -1,8 +1,9 @@
-import { DEPTH, WIDTH, buildable } from '../core/terrain'
+import { DEPTH, TERRAIN_VERSION, WIDTH, buildable, deposits, fluidDeposits } from '../core/terrain'
 import { catalog } from '../data/catalog'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
 import { techs } from '../data/tech'
 import { anchor } from '../simulation/roads'
+import type { RegionOverview } from '../simulation/planet'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type World } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
@@ -38,7 +39,7 @@ function landRects() {
 }
 
 // D-49 logistics map in cell units (viewBox 0 0 96 64): regions, buildings, roads, depots, rails, trucks, trains and the player.
-export function logisticsMap(w: World, player: { x: number; z: number; yaw: number }) {
+export function logisticsMap(w: World, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[]) {
   let faint = '',
     roads = '',
     rails = '',
@@ -90,13 +91,29 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
       )
     })
     .join('')
+  // V0.9 (D-63): deposits from the terrain data of this version; a locked region is veiled, its deposits stay visible under the veil.
+  let ores = '',
+    liquids = ''
+  for (const d of deposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) ores += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
+  for (const d of fluidDeposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) liquids += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
+  let veil = '',
+    borders = ''
+  for (const r of regionIds) {
+    const g = regions[r],
+      box = 'x="' + g.x0 + '" y="' + g.z0 + '" width="' + (g.x1 - g.x0 + 1) + '" height="' + (g.z1 - g.z0 + 1) + '"'
+    if (!unlocked.includes(r)) veil += '<rect fill="#2b3134" fill-opacity="0.6" ' + box + '/>'
+    borders +=
+      '<rect fill="none" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1" ' + box + '/>' +
+      '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 3) + '" font-size="2.6" fill="#e8e2d0">' + g.label + '</text>' +
+      (unlocked.includes(r) ? '' : '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 7) + '" font-size="3" fill="#e8e2d0">gesperrt</text>')
+  }
   const fx = Math.sin(player.yaw),
     fz = Math.cos(player.yaw),
     tip = [player.x + fx * 1.1, player.z + fz * 1.1],
     left = [player.x - fx * 0.6 - fz * 0.5, player.z - fz * 0.6 + fx * 0.5],
     right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
   return (
-    '<svg role="img" aria-label="Logistikkarte" viewBox="0 0 96 96" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<svg role="img" aria-label="Planetenkarte" viewBox="0 0 96 96" style="width:100%;max-width:640px;height:auto;display:block">' +
     '<rect width="96" height="96" fill="#2b3134"/>' +
     '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects() + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
@@ -104,11 +121,9 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     '<g fill="#a9b2b8">' + rails + '</g>' +
     '<g>' + depots + '</g>' +
     '<g>' + late + '</g>' +
-    '<line x1="64" y1="0" x2="64" y2="64" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1"/>' +
-    '<line x1="0" y1="64" x2="96" y2="64" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1"/>' +
-    '<text x="2" y="3" font-size="2.6" fill="#e8e2d0">Werk</text>' +
-    '<text x="66" y="3" font-size="2.6" fill="#e8e2d0">Ostregion</text>' +
-    '<text x="2" y="67" font-size="2.6" fill="#e8e2d0">Nordregion</text>' +
+    '<g fill="#8a5a2b">' + ores + '</g><g fill="#2f7fb8">' + liquids + '</g>' +
+    veil +
+    borders +
     trucks +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
     '</svg>'
@@ -126,23 +141,43 @@ export function dispatchLine(w: World, r: Route) {
   return q.quota !== null && q.quota < 0.9 ? '<span style="color:var(--amber)">' + line + '</span>' : line
 }
 
-// V0.9 (D-61): one row per unlocked region with its building count and the travel button; the current region is disabled.
-export function regionRows(w: World, unlocked: readonly Region[], current: Region) {
+// V0.9 (D-63): one block per region: name and state, the resources, and for an open region the figures line. Only the structure is
+// rendered here; regionFigures sets the figures line as text, so a click on a travel button survives the 500 ms refresh.
+export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: readonly Region[], current: Region) {
   return (
     '<ul class="plan-list">' +
     regionIds
       .map((r) => {
-        // V0.9 (D-62): a locked region is listed with the tech that opens it, without a travel button.
-        if (!unlocked.includes(r)) return '<li>' + regions[r].label + ' · gesperrt · ' + techs.regional_mapping.label + '</li>'
-        const count = [...w.buildings.values()].filter((b) => regionOf(b.x, b.z) === r).length,
-          here = r === current
+        const open = unlocked.includes(r),
+          here = r === current,
+          // V0.9 (D-62): a locked region is listed with the tech that opens it, without a travel button.
+          state = !open
+            ? 'gesperrt · ' + techs[regions[r].unlock!].label
+            : '<button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button>'
         return (
-          '<li>' + regions[r].label + ' · ' + count + ' Gebäude · <button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button></li>'
+          '<li data-region="' + r + '"><div><strong>' + regions[r].label + '</strong> · ' + state + '</div>' +
+          '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || 'keine') + '</div>' +
+          (open ? '<div data-figure="summary"></div>' : '') +
+          '</li>'
         )
       })
       .join('') +
     '</ul>'
   )
+}
+
+// V0.9 (D-63): the figures line of an open region; depots and stations only when there are some.
+const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+export function regionFigures(o: RegionOverview) {
+  const count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
+  return [
+    o.buildings + ' Gebäude',
+    ...(o.depots ? [count(o.depots, 'Depot', 'Depots')] : []),
+    ...(o.stations ? [count(o.stations, 'Bahnhof', 'Bahnhöfe')] : []),
+    'Strom ' + fmt(o.power.generation) + ' / ' + fmt(o.power.demand) + ' MW',
+    o.goods.length ? o.goods.map((g) => g.label + ' ' + fmt1(g.perMin) + '/min').join(', ') : 'keine Produktion',
+  ].join(' · ')
 }
 
 // The accessible version of the map: routes, trucks and their state.

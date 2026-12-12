@@ -50,7 +50,7 @@ export type GridKey = [number, number]
 // ready: the reactors that are cooled and can burn this tick (D-54).
 type GridPlan = { served: number; servedKey: GridKey | null; charged: number; discharged: number; ready: Building[] }
 // A radius generator needs no fuel; a coal generator supplies while it burns or holds coal (D-24).
-function supplies(g: Building) {
+export function supplies(g: Building) {
   return g.kind === 'generator' || (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0
 }
 // Consumers are served in this order; the shed ones are the last ones.

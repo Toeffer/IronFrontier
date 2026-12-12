@@ -66,3 +66,13 @@ it('Adressen bestehen aus festen Systemkonstanten, Region und Zelle', () => {
   expect(addressOf(80, 10)).toEqual({ system: 'heimat', body: 'grenzwelt', region: 'east' })
   expect(addressOf(31, 74)).toEqual({ system: 'heimat', body: 'grenzwelt', region: 'north' })
 })
+
+it('die Registry nennt den Freischaltungs-Tech je Region: der Norden braucht Regionale Kartierung, Werk und Ostregion keinen (D-63)', () => {
+  expect(regions.home.unlock).toBeUndefined()
+  expect(regions.east.unlock).toBeUndefined()
+  expect(regions.north.unlock).toBe('regional_mapping')
+  const w = new SessionWorld()
+  expect(w.regionsUnlocked).toEqual(['home', 'east'])
+  w.researched.push('regional_mapping')
+  expect(w.regionsUnlocked).toEqual(['home', 'east', 'north'])
+})
