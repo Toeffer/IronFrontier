@@ -1113,3 +1113,48 @@ Setzt Paket A1 von V0.7 um. Die Oberfläche folgt in A2.
 - Reserve = G − V (V = versorgte Last), falls V ≤ G (sonst 0), plus die Restentladung der Banken nach dem Tick: Summe von min(40 MW, floor(Ladung / 100 kJ)). Nie negativ. Die Funktion `gridReserve` in `src/simulation/energy.ts` hält die Formel. Ist eine Klasse abgeworfen, fehlt die Zeile: Die freie Leistung reicht dann nicht für diese Klasse, eine Zahl würde mehr versprechen, als das Netz zuschaltet.
 - Ein Verbraucher, dessen Klasse abgeworfen ist, zeigt „Abgeworfen (Priorität n)“. Läuft das Netz nicht (Überlast, keine Erzeugung), bleibt „Kein Strom“.
 - Das Speicherbank-Menü zeigt Ladezustand (MWh und %), Fluss im Netz, Netz (oder „Ohne Leitung“) und die Bankdaten.
+
+## D-53 Materialketten, Batterien und Netzspeicher spielbar · vorgeschlagen
+
+Setzt Paket B1 von V0.7 um: Simulation, Daten und Tests. Modelle und Baumenü-Visuals folgen in B2; die neuen Gebäude erscheinen bis dahin mit der generischen Darstellung.
+
+**Vorkommen (Gelände 5, `TERRAIN_VERSION` 5):**
+- Bauxit im Werk: Zellen 14–15 × 28–29 und 33–34 × 44–45.
+- Lithiumerz im Osten, nahe dem Salz: Zellen 74–75 × 14–15 (bei Salz 74–75 × 12) und 76–77 × 7–8.
+- Uranerz in den fernen Ecken der Ostregion: Zellen 86–87 × 52–53 und 72–73 × 55–56.
+- Je Rohstoff zwei Felder à 2 × 2 Zellen, ab `since: 5`. Alte Stände (Gelände 1 bis 4) bekommen sie über die Standardversion wie Quarz und Seltenerde bei Version 4. Bestandsgebäude bleiben unberührt.
+- Prüfung: Ein Skript dekodierte alle Speicherstände unter `tests/fixtures/saves` und listete belegte Zellen. Alle gewählten Zellen waren in allen Ständen frei. Danach hat der Test-Lauf gezeigt, dass zwei Zellen mit Tests kollidieren (Förderband-Mk2-Test und Fluidtest bei 12–13 × 20–21, Ostaufstellung der Bildszenen bei 80–81 × 40–41). Sie wurden auf die oben genannten Zellen verlegt.
+
+**Technologien:** `advanced_alloys` und `grid_storage` in `implemented`. `nuclear_fuel` und `fission` bleiben bis Paket C gesperrt.
+
+**Scanner:** Bauxit und Lithiumerz werden nach Fortgeschrittenen Legierungen angezeigt, Uranerz nach Kernbrennstoff.
+
+**Raten (aus `catalog.ts`, 600 / Takte je Minute; Takt = 0,1 s, eine Maschine läuft ohne Geschwindigkeitsfaktor):**
+- Aluminiumwerk, `smelt_aluminum` (60 Takte): 10 Barren/min aus 40 Bauxit und 10 Koks. 60 MW.
+- Legierungswerk, `make_alloy` (120 Takte): 5 Module/min aus 10 Aluminium, 5 Stahl und 5 Kupfer. 30 MW.
+- Batteriefertiger, `make_battery` (240 Takte): 2,5 Batterien/min aus 10 Lithium, 2,5 Aluminium, 5 Batteriezellen und 2,5 Leiterplatten. 20 MW.
+- Miner 5 MW, Kohlegenerator 40 MW, Speicherbank 0 MW Last, 100 MWh, 40 MW Lade- und Entladeleistung.
+- Die Zahlen aus der Vorgabe (10, 5, 2,5) stimmen mit dem Katalog überein.
+
+**Ports (Datenänderung):** Die Rezepte haben drei bzw. vier Zutaten, die Porttabelle hatte aber nur zwei Eingänge am Legierungswerk und zwei am Batteriefertiger. Ergänzt: Legierungswerk ein Eingang links (wie `pcb_line`), Batteriefertiger zwei Eingänge links. Die Gebäude sind neu, keine Spielstände enthalten sie.
+
+**Testkette `tests/integration/energy-materials.test.ts`:** Startstand `v8-070-electronics-contract.json`. Beide Technologien werden über die Regeln erforscht, die Kosten liegen in einem eigenen Lager. Zehn Minuten (6000 Takte) nach 600 Takten Anlauf:
+- Netz A: Aluminiumwerk (60 MW) und zwei Bauxitminer (je 5 MW) mit zwei Kohlegeneratoren (80 MW) über einen Verteiler, Speicherbank. Last 70 MW, Überschuss 10 MW je Takt.
+- Netz B: Legierungswerk (30 MW) mit einem Generator (40 MW).
+- Netz C: Batteriefertiger (20 MW) und ein Lithiumminer (5 MW) mit einem Generator (40 MW).
+- Messung: Aluminiumbarren 100 (Soll 100), Legierungsmodule 50 (Soll 50), Batterien 25 (Soll 25).
+- Materialbilanz (Lagerbestand inkl. Belegung Ende − Anfang = produziert − verbraucht, pro Takt aus dem Auftragsbuch): Bauxit, Lithiumerz, Aluminiumbarren, Legierungsmodul und Batterie stimmen exakt.
+- Energiebilanz: Ladung der Bank gewonnen 5.400.000 kJ = 90 × 60.000 MW·Takte geladen (10 MW × 6000 Takte).
+- Neuladen nach 3000 Takten: Der Spielstand wird gespeichert, geladen und 3000 Takte lang mit dem Original verglichen, jeder Takt als Objekt (die Schlüsselreihenfolge eines geladenen Auftrags ändert sich).
+- Planer: `plan` liefert für 5 Module/min das Legierungswerk (1 Maschine, 30 MW), für 10 Barren/min das Aluminiumwerk (1, 60 MW), für 2,5 Batterien/min den Batteriefertiger (1, 20 MW).
+
+**Spielstand v13:** `v13-120-energy-materials.json` (Generator `IRON_FRONTIER_ENERGY_FIXTURE=1`), 50.122 Bytes, 298 Gebäude, Tick 65.401, Gelände 5, Inhalt 14. Speicherbank mit 5.958.900 kJ Ladung.
+
+**Netzregeln:** Unverändert nach D-52. Die Speicherbank lädt mit 10 MW je Takt aus dem Überschuss, die Generatoren brennen nach D-24.
+
+**Offene Punkte für Paket C:**
+- Uran wird vor `nuclear_fuel` nirgends verbraucht. Die Uranminer haben deshalb in Paket B keinen Nutzen.
+- Netz B und C haben je einen Generator ohne Reserve, bei Ausfall des Kohlestroms fällt das Legierungswerk bzw. der Batteriefertiger aus.
+- Das Lithiumfeld hat nur einen Miner in der Testkette (30/min gegenüber 10/min Bedarf).
+- Die zweite Lithiumzelle 76–77 × 7–8 ist in keiner Kette genutzt.
+- Gespeicherte Ladung wird im Test nicht entladen; das Entladen mit Bilanz prüft erst Paket D.

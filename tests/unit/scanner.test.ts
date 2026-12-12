@@ -39,6 +39,9 @@ it('liefert für jeden Rohstoff einen Eintrag in fester Reihenfolge', () => {
     'crude_oil',
     'quartz',
     'rare_earth_ore',
+    'bauxite',
+    'lithium_ore',
+    'uranium_ore',
   ])
 })
 

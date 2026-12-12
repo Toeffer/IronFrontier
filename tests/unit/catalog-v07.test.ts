@@ -40,8 +40,8 @@ it('V0.7 Technik-Kette: Legierungen → Netzspeicher, Legierungen → Kernbrenns
   expect(energyTechs).toEqual(v07Techs)
 })
 
-it('V0.7 Energietechnik ist noch nicht implementiert', () => {
-  expect(implemented.filter((t) => v07Techs.includes(t))).toEqual([])
+it('V0.7 Energietechnik: nur Legierungen und Netzspeicher sind implementiert (D-53)', () => {
+  expect(implemented.filter((t) => v07Techs.includes(t))).toEqual(['advanced_alloys', 'grid_storage'])
 })
 
 it('V0.7 Gebäude haben Größe, Leistung und Freischaltung wie im Plan', () => {

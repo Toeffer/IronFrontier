@@ -139,7 +139,7 @@ it('Schema: Pumpe auf Wasser und Rohr bei x 88 bleiben erhalten, Baugrund bleibt
   // Saves cap the inventory at 500 items; the stock above is only for placing.
   w.inventory = {}
   const text = encode(w, spawn)
-  expect(JSON.parse(text).terrainVersion).toBe(4)
+  expect(JSON.parse(text).terrainVersion).toBe(5)
   const restored = decode(text).world
   expect(restored.at(73, 36)?.kind).toBe('water_pump')
   expect(restored.at(88, 40)?.kind).toBe('pipe')

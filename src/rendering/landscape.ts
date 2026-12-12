@@ -256,6 +256,9 @@ export function landscape(s: Scene) {
     crude_oil: { abbr: 'ÖL', label: 'ROHÖL', sign: '#c9b48a', patch: '#17130f' },
     quartz: { abbr: 'SiO₂', label: 'QUARZ', sign: '#d7e6f0', patch: '#8fa9bb' },
     rare_earth_ore: { abbr: 'SE', label: 'SELTENE ERDEN', sign: '#c9a6c4', patch: '#8e6a88' },
+    bauxite: { abbr: 'Al', label: 'BAUXITFLÖZ', sign: '#d8a27e', patch: '#8a4f32' },
+    lithium_ore: { abbr: 'Li', label: 'LITHIUMFLÖZ', sign: '#dfe9d2', patch: '#7f9a6e' },
+    uranium_ore: { abbr: 'U', label: 'URANFLÖZ', sign: '#b8e07a', patch: '#4f6b2a' },
   }
   // Mast and sign at the north-west corner of a field.
   const survey = (cells: [number, number][], f: { abbr: string; label: string; sign: string }, n: number) => {

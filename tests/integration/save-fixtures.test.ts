@@ -133,7 +133,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 13, contentVersion: 14, terrainVersion: 4, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 13, contentVersion: 14, terrainVersion: 5, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -235,13 +235,24 @@ it('D-03: Gebäude auf neuen Vorkommen bleiben beim Laden erhalten', () => {
     expect(world.gather(x, z, 0)).toBe('ore')
   }
   const saved = encode(world, pose)
-  expect(JSON.parse(saved).terrainVersion).toBe(4)
+  expect(JSON.parse(saved).terrainVersion).toBe(5)
   const again = decode(saved)
   expect(again.world.buildings.size).toBe(world.buildings.size)
   for (const [x, z] of cells) expect(again.world.at(x, z)?.kind).toBe('storage')
   const [x, z] = cells[0]
   const fresh = { kind: 'storage' as const, x, z, rotation: 0, left: false }
   expect(base.check(fresh, { x, z, range: 0, px: 0, pz: 0 })).toBe('ore')
+})
+
+it('V0.7-Energiestand (Schema 13, Gelände 5): Legierungen und Netzspeicher erforscht, Speicherbank mit Ladung', () => {
+  const text = load('v13-120-energy-materials.json')
+  const { world, pose } = decode(text)
+  expect(JSON.parse(text)).toMatchObject({ schemaVersion: 13, contentVersion: 14, terrainVersion: 5 })
+  expect(world.researched).toEqual(expect.arrayContaining(['advanced_alloys', 'grid_storage']))
+  const banks = [...world.buildings.values()].filter((b) => b.kind === 'storage_bank')
+  expect(banks.length).toBeGreaterThan(0)
+  expect(banks.some((b) => (b.charge ?? 0) > 0)).toBe(true)
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 13, contentVersion: 14, terrainVersion: 5 })
 })
 
 it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit der Lieferung alle Phasen ab', () => {
@@ -311,6 +322,7 @@ it('liest den Frachtstand (Schema 9) mit Laden, Fahrt und Rückfahrt und bewahrt
     ...saved,
     schemaVersion: 13,
     contentVersion: 14,
+    terrainVersion: 5,
     freight: { ...saved.freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] },
   })
   expect(encode(decode(once).world, pose)).toBe(once)
@@ -338,7 +350,7 @@ it('liest den LKW-Stand (Schema 10) mit Laden, Fahrt und Leerfahrt und bewahrt i
   // D-50: schema 10 routes and trucks come back with every null and wagons 0; the rest is unchanged.
   expect(migrated.freight.routes.every((r: { every: unknown }) => r.every === null)).toBe(true)
   expect(migrated.freight.vehicles.every((v: { wagons: unknown }) => v.wagons === 0)).toBe(true)
-  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null }).toEqual({ ...JSON.parse(text), freight: null })
+  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null }).toEqual({ ...JSON.parse(text), freight: null, terrainVersion: 5 })
   expect(encode(decode(once).world, pose)).toBe(once)
   for (let i = 0; i < 2000; i++) world.step()
   expect(() => decode(encode(world, pose))).not.toThrow()

@@ -70,5 +70,7 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 
 [Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.7_ADVANCED_ENERGY.md). Stand:
 - **Paket A:** erledigt. Energieeinheiten, Netzdispatcher mit Lastklassen 1–9, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten und Save-Schema 13 (D-52).
-- **Pakete B bis D:** offen.
+- **Paket B1:** erledigt. Felder für Bauxit, Lithium- und Uranerz (Terrainversion 5), Forschung Fortgeschrittene Legierungen und Netzspeicher, Aluminium-, Legierungs- und Batteriekette mit Kettentest (D-53).
+- **Pakete B2 bis D:** offen.
+- **Offen aus B1:** Scanner-Freigabe als testbare Funktion; Schilder der neuen Felder im Spiel prüfen.
 - **Offen aus A:** Hysterese-Eintrag bei Netzteilung erhalten; Netzpriorität für funkversorgte Gebäude; Klassenlogik von Simulation und Anzeige an einer Stelle; Dispatcher ohne neue Listen je Tick.

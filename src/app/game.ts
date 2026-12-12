@@ -1636,6 +1636,8 @@ export async function game() {
             .filter((s) => {
               if (['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item)) return true
               if (s.item === 'quartz' || s.item === 'rare_earth_ore') return world.researched.includes('silicon_processing')
+              if (s.item === 'bauxite' || s.item === 'lithium_ore') return world.researched.includes('advanced_alloys')
+              if (s.item === 'uranium_ore') return world.researched.includes('nuclear_fuel')
               return world.researched.includes('fluid_handling')
             })
             .map((s) =>

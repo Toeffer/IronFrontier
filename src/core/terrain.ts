@@ -15,7 +15,7 @@ export function random(seed: number) {
   }
 }
 // Deposits are data (D-03). A deposit with since > version does not exist yet.
-export const TERRAIN_VERSION = 4
+export const TERRAIN_VERSION = 5
 export const deposits: { item: Item; since: number; cells: [number, number][] }[] = [
   { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
   { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },
@@ -33,6 +33,13 @@ export const deposits: { item: Item; since: number; cells: [number, number][] }[
   { item: 'quartz', since: 4, cells: [[78, 15], [79, 15], [78, 16], [79, 16]] },
   { item: 'rare_earth_ore', since: 4, cells: [[82, 8], [83, 8]] },
   { item: 'rare_earth_ore', since: 4, cells: [[77, 54], [78, 54]] },
+  // V0.7 (D-53): bauxite in the home region, lithium near the salt and uranium in the remote east corners.
+  { item: 'bauxite', since: 5, cells: [[14, 28], [15, 28], [14, 29], [15, 29]] },
+  { item: 'bauxite', since: 5, cells: [[33, 44], [34, 44], [33, 45], [34, 45]] },
+  { item: 'lithium_ore', since: 5, cells: [[74, 14], [75, 14], [74, 15], [75, 15]] },
+  { item: 'lithium_ore', since: 5, cells: [[76, 7], [77, 7], [76, 8], [77, 8]] },
+  { item: 'uranium_ore', since: 5, cells: [[86, 52], [87, 52], [86, 53], [87, 53]] },
+  { item: 'uranium_ore', since: 5, cells: [[72, 55], [73, 55], [72, 56], [73, 56]] },
 ]
 export const fluidDeposits: { fluid: Fluid; since: number; cells: [number, number][] }[] = [
   { fluid: 'water', since: 3, cells: [[73, 36], [74, 36], [75, 36], [73, 37], [74, 37], [75, 37]] },

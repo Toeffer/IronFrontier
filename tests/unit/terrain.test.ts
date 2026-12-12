@@ -18,8 +18,25 @@ it('Startzone besitzt zwei reproduzierbare Flöze je Metall und freie Korridore'
     expect(ground(98, z * 4)).toBe(0)
   }
 })
+it('Version 5 ergänzt Bauxit, Lithium und Uran an festen Feldern (D-53)', () => {
+  const v5 = deposits.filter((d) => d.since === 5)
+  expect(v5.map((d) => [d.item, d.cells[0]])).toEqual([
+    ['bauxite', [14, 28]],
+    ['bauxite', [33, 44]],
+    ['lithium_ore', [74, 14]],
+    ['lithium_ore', [76, 7]],
+    ['uranium_ore', [86, 52]],
+    ['uranium_ore', [72, 55]],
+  ])
+  for (const d of v5)
+    for (const [x, z] of d.cells) {
+      expect(d.cells.length).toBe(4)
+      expect(ore(x, z)).toBe(d.item)
+      expect(ore(x, z, 4)).toBeNull()
+    }
+})
 it('Version 2 ergänzt Kohle und Kalkstein, ohne die V0.2-Felder zu verändern', () => {
-  expect(TERRAIN_VERSION).toBe(4)
+  expect(TERRAIN_VERSION).toBe(5)
   expect(deposits.slice(0, 2)).toEqual([
     { item: 'iron_ore', since: 1, cells: [[24, 30], [24, 31]] },
     { item: 'copper_ore', since: 1, cells: [[38, 30], [38, 31]] },

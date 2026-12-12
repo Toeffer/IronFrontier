@@ -429,14 +429,18 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 2, v: 0, side: 2, io: 'in' },
     { u: 1, v: 2, side: 0, io: 'out' },
   ],
+  // V0.7 (D-53): the recipes take three and four ingredients, so the ports of pcb_line are added.
   alloy_foundry: [
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 3, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ],
   battery_factory: [
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 3, io: 'in' },
+    { u: 0, v: 1, side: 3, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ],
   fuel_plant: [

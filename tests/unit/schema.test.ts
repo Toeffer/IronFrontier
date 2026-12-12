@@ -35,7 +35,7 @@ it('T14 lehnt fehlerhafte Saves ab und bewahrt die Referenz', () => {
   for (const change of [
     { schemaVersion: 14 },
     { contentVersion: 15 },
-    { terrainVersion: 5 },
+    { terrainVersion: 6 },
     { nextBuildingId: 1 },
     { inventory: { iron_ore: -1 } },
     { inventory: { iron_rod: 501 } },

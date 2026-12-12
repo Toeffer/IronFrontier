@@ -13,6 +13,9 @@ export const scanned: (Item | Fluid)[] = [
   'crude_oil',
   'quartz',
   'rare_earth_ore',
+  'bauxite',
+  'lithium_ore',
+  'uranium_ore',
 ]
 const points = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW']
 export type Scan = { item: Item | Fluid; name: string; metres: number; direction: string }
