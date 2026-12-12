@@ -3,6 +3,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
@@ -68,6 +69,7 @@ export class FactoryView {
   private ghost: Mesh | null = null
   private ghostKey = ''
   private ring
+  private area
   private removalOutline
   private removalColor = Color3.FromHexString('#ffbd69')
   private blockedColor = Color3.FromHexString('#ff7366')
@@ -790,6 +792,22 @@ export class FactoryView {
     this.ring = CreateLines('64 m', { points }, scene)
     this.ring.isPickable = false
     this.ring.setEnabled(false)
+    // 0.7.2 (D-57, N2): the 5 × 5 supply area of a pole (pole cell ± 2 cells) as a light ground tint.
+    this.area = CreatePlane('Mastfläche', { size: 20 }, scene)
+    this.area.rotation.x = Math.PI / 2
+    const tint = material(scene, 'Mastfläche', '#f5ca7a', true)
+    tint.alpha = 0.4
+    tint.backFaceCulling = false
+    this.area.material = tint
+    this.area.isPickable = false
+    this.area.setEnabled(false)
+    // Border in the plane's own space (local -z is up after the rotation), so it follows the plane.
+    const edge = CreateLines('Mastfläche Rand', {
+      points: [[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]].map(([x, y]) => new Vector3(x, y, -0.03)),
+    }, scene)
+    edge.color = Color3.FromHexString('#ffd98a')
+    edge.isPickable = false
+    edge.parent = this.area
     const ringAt = (y: number) => [
       new Vector3(-0.5, y, -0.5),
       new Vector3(0.5, y, -0.5),
@@ -1011,7 +1029,16 @@ export class FactoryView {
       const c = this.centre(p)
       this.ring.position.set(c.x, 0, c.z)
     }
+    this.showArea(p?.kind === 'power_pole' ? p : null)
     return this.connections.preview(this.owner, p, ok)
+  }
+  // 0.7.2 (D-57, N2): the supply area of a pole, while it is placed or inspected.
+  showArea(p: Placement | null) {
+    this.area.setEnabled(Boolean(p))
+    if (p) {
+      const c = this.centre(p)
+      this.area.position.set(c.x, 0.12, c.z)
+    }
   }
   markRemoval(id?: number, blocked = false) {
     const target = id === undefined ? undefined : this.units.get(id)?.mesh

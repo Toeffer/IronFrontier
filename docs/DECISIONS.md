@@ -1238,3 +1238,19 @@ Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterie
 **Was N2 hinzufügt:** Strommasten mit einem eigenen Versorgungsbereich. Sie verbinden Ortsnetze ohne Kabel und bleiben beim Regelsatz von D-57; N1 ändert dafür nichts an den Feldern außer dem Schlüssel `grid`.
 
 **Was unverändert bleibt:** Die Goldens und die Spielstand-Fixtures bleiben in ihren Daten unverändert. Die Fixture `v16-140-local-grid.json` ist neu und kommt aus diesem Paket.
+
+**Masten mit Versorgungsfläche (Paket N2):**
+
+**Regel 1, Versorgungsfläche:** Ein Strommast versorgt jedes Gebäude aus `linkable()` (Verbraucher mit `mw > 0`, Kohlegeneratoren, Speicherbanken, Reaktoren), dessen Footprint eine der 5 × 5 Zellen um den Mast überlappt: Mastzelle ± 2 Zellen, ein 20-m-Quadrat, Randzellen eingeschlossen. Dafür sind weder Leitung noch Kupferdraht nötig.
+
+**Regel 2, Netzzugehörigkeit:** Ein Gebäude mit eigener Leitung gehört zum Netz dieser Leitung. Liegt es sonst in einer oder mehreren Flächen, gehört es zum Netz des Mastes mit der kleinsten ID unter ihnen. Ein Flächenmitglied verbindet nie zwei Netze und fügt keine Mastnetze zusammen; nur Leitungen verbinden Maste. Ein Mast ohne Leitung bildet ein Netz mit seinen Flächenmitgliedern.
+
+**Regel 3, Vorrang:** Leitung oder Fläche zählt als verdrahtet und geht der Funkversorgung vor (D-11). Die Funkversorgung bleibt der Weg für Gebäude außerhalb jeder Fläche und vor dem Stromnetz-Forschungsstand.
+
+**Regel 4, Leitungen unverändert:** Mast zu Mast und Mast zu Gebäude, 32 m, eine Leitung je Nicht-Mast-Gebäude, 1 Kupferdraht. Eine Leitung von einem Mast zu einem Gebäude in seiner eigenen Fläche ist erlaubt.
+
+**Regel 5, Alte Spielstände:** Kein neues Speicherfeld. Die Flächenzugehörigkeit wird beim Laden abgeleitet (`areaPole`, nicht gespeichert). Gebäude, die in der Fläche eines Mastes lagen und bisher per Funk versorgt wurden, gehören nach dem Laden mit 0.7.2 zum Mastnetz. Das gehört in den Release-Hinweis.
+
+**Regel 6, unverändert:** Dispatcher aus N1 (Präfix-Abwurf, Halten und Zuschalten, Feld `grid`), Reaktoren und Kühlung (D-54), „Vom Netz nehmen“ (D-56), ganzzahlige Energie, Trockenlauf `fuel(false)` ohne Änderung. Folge für Reaktoren: Ein Reaktor in einer Mastfläche bleibt beim Kappen seiner Leitung am Netz; erst ohne Leitung und ohne Fläche schaltet er ab (D-54).
+
+**Umsetzung:** `power()` in `src/simulation/production.ts` baut die Netze; die Fläche wird dort aus den Positionen abgeleitet. Bauvorschau und Inspektion eines Mastes zeigen die 5 × 5-Fläche. Die Fläche ist hell getönt und gerandet. Maschinen- und Speicherbankmenü nennen „über Mast m“, das Mastmenü „Versorgt n Gebäude in der Fläche“. Tests: `tests/integration/pole-area.test.ts`, Fixture `v16-150-pole-area.json`.

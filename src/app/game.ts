@@ -950,6 +950,11 @@ export async function game() {
       })
       .join('')
   }
+  // 0.7.2 (D-57, N2): why an unwired building has power: the pole whose area it lies in.
+  function mastText(b: Building) {
+    const mast = world.areaPole.get(b.id)
+    return mast === undefined ? '' : ' · über Mast ' + mast
+  }
   // V0.7 (D-52): charge of the bank, its flow in its network (the network's plan, not the bank's own), and the bank spec.
   function storageMenu(b: Building) {
     const grid = world.grid(b),
@@ -960,7 +965,7 @@ export async function game() {
       catalog[b.kind].label,
       '<p>Ladezustand · ' + mwhText(charge) + ' MWh · ' + Math.round((charge * 100) / bankSpec.capacity) + ' %</p>' +
         '<p>' + flow + '</p>' +
-        '<p>Netz · ' + (grid ? grid.id : 'Ohne Leitung') + '</p>' +
+        '<p>Netz · ' + (grid ? grid.id + mastText(b) : 'Ohne Leitung') + '</p>' +
         '<p>' + mwh(bankSpec.capacity) + ' MWh · ' + bankSpec.rate + ' MW Laden/Entladen · ' + bankSpec.chargeEfficiency + ' % Wirkungsgrad beim Laden</p>' +
         button('play', 'Zurück ins Spiel'),
     )
@@ -1374,7 +1379,8 @@ export async function game() {
     const r = world.process(b),
       grid = world.grid(b),
       local = Boolean(grid?.generators.some((g) => g.kind === 'generator')),
-      wireable = b.kind === 'coal_generator' || b.kind === 'power_pole'
+      wireable = b.kind === 'coal_generator' || b.kind === 'power_pole',
+      supplied = b.kind === 'power_pole' ? [...world.areaPole.values()].filter((pole) => pole === b.id).length : 0
     const recipesFor = Object.entries(recipes).filter(
       ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
     )
@@ -1385,7 +1391,7 @@ export async function game() {
         world.status(b) +
         ' · ' +
         (grid
-          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
+          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
           : wireable
             ? 'Ohne Leitung'
             : 'Keine Versorgungszone') +
@@ -1396,6 +1402,7 @@ export async function game() {
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
             button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
           : '') +
+        (b.kind === 'power_pole' ? '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>' : '') +
         (grid && (wireable || local)
           ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
             ' mit Brennstoff) · ' +
@@ -1452,6 +1459,7 @@ export async function game() {
           : button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output))) +
         button('play', 'Zurück ins Spiel'),
     )
+    factory.showArea(b.kind === 'power_pole' ? b : null)
     const guidance = world.guidance()
     if (
       guidance?.stage === 'recipe' &&

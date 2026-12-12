@@ -48,6 +48,16 @@ function grid(w: SessionWorld) {
   return { g, p, r }
 }
 
+// 0.7.2 (N2): outside the pole's area (x 50–54, z 43–47) a coal generator is "Ohne Leitung", on its edge it joins.
+it('Ein Kohlegenerator außerhalb der Mastfläche meldet „Ohne Leitung“, am Rand gehört er zum Netz', () => {
+  const w = world()
+  place(w, 'power_pole', 52, 45)
+  const out = place(w, 'coal_generator', 52, 53)
+  expect(w.status(out)).toBe('Ohne Leitung')
+  const edge = place(w, 'coal_generator', 54, 45)
+  expect(w.status(edge)).toBe('Kein Brennstoff')
+})
+
 it('Leitungsregeln melden jeden Fehler und buchen nur bei Erfolg', () => {
   const w = world()
   const g = place(w, 'coal_generator', 50, 45)
@@ -56,7 +66,8 @@ it('Leitungsregeln melden jeden Fehler und buchen nur bei Erfolg', () => {
   const legacy = place(w, 'generator', 50, 49)
   const far = place(w, 'power_pole', 52, 53)
   const too = place(w, 'power_pole', 52, 54)
-  expect(w.status(g)).toBe('Ohne Leitung')
+  // 0.7.2 (N2): the generator at 50/45 lies in the pole's 5 × 5 area, so it joins the pole's network without a line.
+  expect(w.status(g)).toBe('Kein Brennstoff')
   expect(w.status(p)).toBe('Strommast')
 
   expect(w.linkable(p.id, p.id)).toBe('missing')

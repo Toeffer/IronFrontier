@@ -418,6 +418,24 @@ it('V0.6 Stressstand (v12): 53 LKW, 6 Züge, Strecken mit Soll, 3000 Ticke mit G
   expect(() => decode(encode(world, pose))).not.toThrow()
 })
 
+// v16-150: two poles with areas and one line; pole 1's network (coal generator 3, eleven smelters 4-14) sheds the newest, 14.
+it('liest den Mastflächen-Stand (Schema 16): das Flächennetz wirft den neuesten Verbraucher ab und läuft Tick für Tick gleich', { timeout: 20000 }, () => {
+  const text = load('v16-150-pole-area.json')
+  expect(JSON.parse(text).grid).toEqual([[1, 5, 13]])
+  const { world, pose } = decode(text)
+  expect(world.areaPole.get(4)).toBe(1)
+  expect([...world.areaPole.values()]).toContain(2)
+  expect(world.network.get(14)).toBe(1)
+  expect(world.grid(world.buildings.get(1)!)).toMatchObject({ id: 1, load: 44, served: 40, shed: 4 })
+  expect(world.status(world.buildings.get(14)!)).toBe('Abgeworfen (Priorität 5)')
+  const copy = decode(text).world
+  for (let i = 0; i < 600; i++) {
+    world.step()
+    copy.step()
+    expect(JSON.parse(encode(copy, pose))).toEqual(JSON.parse(encode(world, pose)))
+  }
+})
+
 // v16: a partly shed local network (id 1) and a partly shed wired network (id 13), each 44 MW on 40 MW.
 it('liest den Ortsnetz-Stand (Schema 16): beide Netze werfen den neuesten Verbraucher ab und laufen Tick für Tick gleich', { timeout: 20000 }, () => {
   const text = load('v16-140-local-grid.json')

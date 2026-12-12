@@ -99,6 +99,8 @@ export class Factory extends World {
   private gateMap = new Map<number, { route: number; controller: Building; open: boolean }[]>()
   // Networks (D-24 wired, D-57 local): building id to network id, the smallest member id (local: the smallest generator id).
   readonly network = new Map<number, number>()
+  // 0.7.2 (D-57, N2): area member building id to the pole whose area it lies in. Derived by power(), not saved.
+  readonly areaPole = new Map<number, number>()
   readonly gridLoad = new Map<number, number>()
   readonly gridGenerators = new Map<number, Building[]>()
   // V0.7 (D-52): unblocked consumers and storage banks per network, and the plan of the last dispatch.
@@ -140,6 +142,7 @@ export class Factory extends World {
     this.powerRevision = this.revision
     this.powerSignal = this.signalRevision
     this.network.clear()
+    this.areaPole.clear()
     this.gridLoad.clear()
     this.gridGenerators.clear()
     this.gridConsumers.clear()
@@ -176,6 +179,8 @@ export class Factory extends World {
         parts.filter((m) => m.kind === 'cooling_station').sort((x, y) => x.id - y.id),
       )
     }
+    // Wired networks (D-24). Pole areas below add members, so registration waits until they are known.
+    const parts = new Map<number, Building[]>()
     for (const b of this.sorted()) {
       if (!adjacent.has(b.id) || this.network.has(b.id)) continue
       const members = [b.id]
@@ -186,8 +191,25 @@ export class Factory extends World {
             this.network.set(next, b.id)
             members.push(next)
           }
-      register(b.id, members.map((id) => this.buildings.get(id)!))
+      parts.set(b.id, members.map((id) => this.buildings.get(id)!))
     }
+    // 0.7.2 (D-57, N2): an unwired usable building in a pole's 5 × 5 area joins the network of the smallest such pole.
+    // Area members add no links, so they never merge pole networks. A pole without lines is its own network.
+    const poles = this.sorted().filter((b) => b.kind === 'power_pole')
+    for (const b of this.sorted()) {
+      const usable = b.kind === 'coal_generator' || b.kind === 'storage_bank' || b.kind === 'reactor' || catalog[b.kind].mw > 0
+      if (!usable || this.network.has(b.id)) continue
+      const size = catalog[b.kind].size,
+        pole = poles.find((p) => b.x < p.x + 3 && b.x + size > p.x - 2 && b.z < p.z + 3 && b.z + size > p.z - 2)
+      if (!pole) continue
+      const id = this.network.get(pole.id) ?? pole.id
+      if (!parts.has(id)) parts.set(id, [pole])
+      this.network.set(pole.id, id)
+      this.network.set(b.id, id)
+      this.areaPole.set(b.id, pole.id)
+      parts.get(id)!.push(b)
+    }
+    for (const [id, members] of parts) register(id, members)
     // 0.7.2 (D-57): radius generators and the unwired consumers in their range form local networks, one per group.
     // A group's id is its smallest generator id, which no wired network has, because generators are never wired.
     const generators = this.sorted().filter((b) => b.kind === 'generator'),

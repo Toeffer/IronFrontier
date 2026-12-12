@@ -54,6 +54,7 @@ test('Stromleitung verbindet Mast und Konstruktor, der Konstruktor zeigt das Net
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
   await look(126, 122, 1.2)
   await page.keyboard.press('e')
-  await expect(panel).toContainText('Ohne Leitung')
+  // 0.7.2 (N2): the generator lies in the 5 × 5 area of the pole, so it is on that pole's network without a line.
+  await expect(panel).toContainText(/Stromnetz \d+ · über Mast \d+/)
   await expect(panel).toContainText('Kohle nachfüllen (Notstart)')
 })

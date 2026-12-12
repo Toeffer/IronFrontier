@@ -339,16 +339,33 @@ it('Spielstände mit belegtem Reaktorausgang bleiben ladbar und prüfen die Lage
   expect(() => decode(JSON.stringify(edited))).toThrow('Eingangsware')
 })
 
-it('Netztrennung schaltet einen brennenden Reaktor ab und Abriss erhält den Brennstoff', () => {
+// 0.7.2 (N2): the reactor lies in the 5 × 5 area of the pole at 77/47, so cutting its line does not take it off the grid.
+it('Netztrennung in einer Versorgungsfläche lässt den Reaktor am Netz und Abriss erhält den Brennstoff', () => {
   const p = plant()
   while (!p.reactor.burn) step(p)
   const line = p.w.lines.find(([a, b]) => a === p.reactor.id || b === p.reactor.id)!
   expect(p.w.demolitionQuote(p.reactor.id, 0).refund?.spent_fuel).toBe(1)
   expect(p.w.disconnect(line[0], line[1], 0)).toBe('ok')
   step(p)
-  expect(p.reactor.tripped).toBe(true)
+  expect(p.w.areaPole.has(p.reactor.id)).toBe(true)
+  expect(p.w.status(p.reactor)).toBe('Liefert Strom')
+  expect(p.reactor.tripped).toBeFalsy()
   expect(p.w.connect(line[0], line[1], 0)).toBe('ok')
   step(p)
+  expect(p.reactor.tripped).toBeFalsy()
+})
+
+// D-54: without line and pole area a burning reactor trips; a new pole in the same place does not restart it.
+it('Ohne Leitung und Mastfläche schaltet ein brennender Reaktor ab und bleibt nach dem Wiederanschluss aus', () => {
+  const p = plant()
+  while (!p.reactor.burn) step(p)
+  expect(p.w.demolish(p.pole.id, 0)).toBe('ok')
+  step(p)
+  expect(p.w.areaPole.has(p.reactor.id)).toBe(false)
+  expect(p.reactor.tripped).toBe(true)
+  put(p.w, 'power_pole', 77, 47)
+  step(p)
+  expect(p.w.areaPole.has(p.reactor.id)).toBe(true)
   expect(p.reactor.tripped).toBe(true)
 })
 

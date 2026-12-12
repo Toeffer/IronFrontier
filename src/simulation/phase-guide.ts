@@ -66,6 +66,11 @@ function mine(w: SessionWorld, item: Item, title: string, instruction: string): 
   }
 }
 
+// 0.7.2 (D-57, N2): a coal generator in a pole's area is wired without a line.
+function coalInPoleArea(w: SessionWorld) {
+  w.power()
+  return [...w.areaPole.keys()].some((id) => w.buildings.get(id)?.kind === 'coal_generator')
+}
 function build(w: SessionWorld, kind: Kind, title: string, instruction: string, extra = true): Entry {
   const done = extra && w.sorted().some((b) => b.kind === kind)
   const short = listing(shortfall(w.inventory, catalog[kind].cost))
@@ -115,7 +120,7 @@ const plans: Record<PhaseId, Plan> = {
   ],
   electromechanics: (w, phase) => [
     research(w, 'power_grid'),
-    build(w, 'coal_generator', 'Kohlegenerator anschließen', 'Kohlegenerator mit Kohle versorgen, im Baumenü (B) „Stromleitung“ wählen und Generator, Strommasten und Verbraucher verbinden.', w.lines.length > 0),
+    build(w, 'coal_generator', 'Kohlegenerator anschließen', 'Kohlegenerator mit Kohle versorgen. Einen Strommast so setzen, dass Generator und Verbraucher in seiner Fläche von 5 × 5 Feldern (20 m) liegen. Was außerhalb liegt, im Baumenü (B) mit „Stromleitung“ verbinden.', w.lines.length > 0 || coalInPoleArea(w)),
     research(w, 'industrial_electrics'),
     research(w, 'logistics_2'),
     research(w, 'process_recovery'),
