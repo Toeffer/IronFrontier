@@ -19,7 +19,7 @@ it('D-51 Schema 11 wird auf 12 gehoben: Soll offen, Priorität 5, Log beginnt be
       Math.floor(world.tick / 600),
     ])
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(14)
+  expect(saved.schemaVersion).toBe(15)
   expect(Object.keys(saved.freight.routes[0])).toEqual([
     'id', 'source', 'destination', 'item', 'wait', 'locked', 'every', 'target', 'priority', 'created', 'log', 'logMinute',
   ])

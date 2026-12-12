@@ -63,6 +63,8 @@ export type Building = Placement & {
   tripped?: boolean
   // V0.7 (D-52): load priority 1 (first served) to 9; absent means 5. Storage banks: stored energy in kJ.
   gridPriority?: number
+  // V0.7.1 (D-56): taken off the grid by the player; set only on buildings that draw power.
+  off?: true
   charge?: number
   // V0.4 (D-38): fluid content in mL; valve state and filter; tank drain mode.
   fluid?: FluidBag

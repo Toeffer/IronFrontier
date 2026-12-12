@@ -49,7 +49,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 14,
+    schemaVersion: 15,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -306,6 +306,11 @@ function building(v: unknown, world: SessionWorld): Building {
   if (o.gridPriority !== undefined) {
     check(catalog[kind].mw > 0, 'Lastpriorität')
     fields.gridPriority = integer(o.gridPriority, 'Lastpriorität', 9, 1)
+  }
+  // V0.7.1 (D-56): written only when the player took the building off the grid; only on buildings that draw power.
+  if (o.off !== undefined) {
+    check(o.off === true && catalog[kind].mw > 0, 'Vom Netz')
+    fields.off = true
   }
   if (kind === 'storage_bank') fields.charge = integer(o.charge, 'Speicherladung', bankSpec.capacity)
   else check(o.charge === undefined, 'Speicherladung')
@@ -580,6 +585,10 @@ function from12(o: Record<string, unknown>): Record<string, unknown> {
 function from13(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 14 }
 }
+// V0.7.1 (D-56): the off switch is a new optional building field; nothing in a version 14 save converts.
+function from14(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 15 }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -647,7 +656,8 @@ export function decode(text: string) {
       o.schemaVersion === 11 ||
       o.schemaVersion === 12 ||
       o.schemaVersion === 13 ||
-      o.schemaVersion === 14,
+      o.schemaVersion === 14 ||
+      o.schemaVersion === 15,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -663,6 +673,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 11) o = from11(o)
   if (o.schemaVersion === 12) o = from12(o)
   if (o.schemaVersion === 13) o = from13(o)
+  if (o.schemaVersion === 14) o = from14(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)

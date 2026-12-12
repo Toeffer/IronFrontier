@@ -14,7 +14,18 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.4.1 | `6b0f5f6` | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
 | 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D `0253e60` | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
-| 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D Release-Commit | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
+| 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D `8dca19a` | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
+| 0.7.1 | Release-Commit „0.7.1“ | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
+
+## 0.7.1 – Netzkorrektur
+
+Befund aus dem Spieltest von 0.7.0: Ein zweiter Generator trug nicht zur Versorgung bei. Nach dem Bau der Forschungsstation lief keine Forschung, und jeder weitere Miner blieb ohne Strom. Ursache: Jeder Verbraucher hing fest am nächsten Generator im Umkreis, auch wenn dieser voll war. Jetzt nimmt ein Verbraucher den nächsten Generator in Reichweite, der noch Leistung frei hat. Nur wenn keiner frei ist, gilt die Überlast wie bisher (D-56).
+
+Jedes Gebäude mit Strombedarf lässt sich im Gebäudemenü vom Netz nehmen und wieder anschließen. Es braucht dann keinen Strom und arbeitet nicht; Puffer, Rezept und Fortschritt bleiben erhalten. Der Spielstand speichert das (Schema 15).
+
+Geprüft: Typecheck, Lint, Vitest 500/500 in 67 Dateien (acht Fixture-Erzeuger übersprungen), Build (Cache `b12131ae1cdf284895c7`, 95 Einträge), Edge-E2E 40/40, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 3/3 und portable EXE 3/3, Produktversion 0.7.1. Release-ZIP mit 96 Dateien, SHA-256 `04caf2cc5c71d03b2f6d58008275048d6be169937bb8e74dad5b15680463c4b1`; ZIP und tragbarer Ordner byteweise gleich mit `dist/`. Kein Benchmark: die Korrektur ändert nur die Stromzuordnung, nicht die Darstellung.
+
+Der portable Windows-Build liegt unter `desktop/out/0.7.1/IronFrontier-win32-x64`.
 
 ## 0.7.0 – Advanced Energy & Materials
 

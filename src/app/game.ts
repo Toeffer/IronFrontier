@@ -878,6 +878,14 @@ export async function game() {
     target.classList.add('guide-recipe')
     target.focus()
   }
+  // V0.7.1 (D-56): the off switch for a building that draws power; every menu that can show one carries it.
+  function powerToggle(b: Building) {
+    return catalog[b.kind].mw
+      ? (b.off ? '<p>' + world.status(b) + '</p>' : '') +
+        button('power-toggle/' + (b.off ? 'on' : 'off'), b.off ? 'Wieder ans Netz' : 'Vom Netz nehmen') +
+          '<p>Pausiert ohne Verlust: Puffer, Rezept und Fortschritt bleiben erhalten.</p>'
+      : ''
+  }
   function researchMenu(b: Building) {
     inspected = b.id
     const active = world.research,
@@ -887,6 +895,7 @@ export async function game() {
       'research',
       'Forschung',
       '<p>' + (world.powered(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
+        powerToggle(b) +
         (active
           ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
             ' Ticks · ' + Math.floor((done * 100) / techs[active.tech].ticks) + ' %</p>' +
@@ -970,6 +979,7 @@ export async function game() {
       'machine',
       catalog[b.kind].label,
       '<p>' + world.status(b) + '</p>' +
+        powerToggle(b) +
         '<p>Wasser · ' + (b.fluid?.water ?? 0) + ' / ' + fluidLimits.pumpBuffer + ' mL</p>' +
         '<p>' + (reactor ? 'Kühlt Reaktor ' + reactor.id : 'Kühlt keinen Reaktor') + '</p>' +
         '<div class="stats-filter"><label>Netzpriorität <select id="grid-priority">' +
@@ -994,6 +1004,7 @@ export async function game() {
     menu(
       'machine',
       catalog[b.kind].label,
+      powerToggle(b) +
       (holder
         ? '<p>Füllstand · ' +
           (content ? fluidNames[content.main] + ' ' + litres(content.ml) + ' / ' + litres(capacity) : 'leer') +
@@ -1407,6 +1418,7 @@ export async function game() {
             '</dd></div></dl>') +
         (b.recipe ? '<p>Rezept · ' + recipes[b.recipe].label + '</p>' : '') +
         (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + catalog[b.kind].mw + ' MW</p>' : '') +
+        powerToggle(b) +
         (r
           ? '<p>Zyklus ' +
             (b.job ? r.ticks - b.job.remaining : 0) +
@@ -2051,6 +2063,14 @@ export async function game() {
               : world.setDrain(b, id === 'on')
         inspect(b)
         feedback(r === 'ok' ? 'Eingestellt' : errors[r])
+      }
+    }
+    if (verb === 'power-toggle') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.setOff(b, id === 'off')
+        inspect(b)
+        feedback(r === 'ok' ? (id === 'off' ? 'Vom Netz genommen' : 'Wieder am Netz') : errors[r])
       }
     }
     if (verb === 'grid-priority') {

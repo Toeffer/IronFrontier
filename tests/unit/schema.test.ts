@@ -33,7 +33,7 @@ it('T14 lehnt fehlerhafte Saves ab und bewahrt die Referenz', () => {
   const w = fixture(),
     raw = encode(w, spawn)
   for (const change of [
-    { schemaVersion: 15 },
+    { schemaVersion: 16 },
     { contentVersion: 17 },
     { terrainVersion: 6 },
     { nextBuildingId: 1 },

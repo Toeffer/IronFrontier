@@ -77,3 +77,11 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Spielerabnahme:** Energieauftrag, Stromnetzdiagnose und Wiederanlauf mit einer bestehenden Fabrik prüfen.
 - **Offen aus B1 und B2:** Scanner-Freigabe als testbare Funktion; Schilder der neuen Felder im Spiel prüfen; Test für verdeckte Bauteile; Statustext der Speicherbank nach Lade- oder Entladefluss statt „Passiv“.
 - **Offen aus A:** Hysterese-Eintrag bei Netzteilung erhalten; Netzpriorität für funkversorgte Gebäude; Klassenlogik von Simulation und Anzeige an einer Stelle; Dispatcher ohne neue Listen je Tick.
+
+## 9. 0.7.2 „Netz-Vereinheitlichung“
+
+Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
+- **0.7.1:** erledigt. Zweiter Funkgenerator versorgt mit, Gebäude vom Netz nehmen (D-56).
+- **Paket N1:** offen. Ortsnetze für die Funkversorgung im gemeinsamen Dispatcher, Lastabwurf nach Priorität und Baureihenfolge (D-57).
+- **Paket N2:** offen. Strommasten mit Versorgungsfläche; Leitungen nur noch Mast zu Mast und zum Kraftwerk.
+- **Später, wenn es Spieltiefe bringt:** Spannungsebenen mit Leitungskapazität und Umspannwerk für die Ostregion (passt zu V0.8/V0.9); Einsatzreihenfolge der Kraftwerke (Reaktor Grundlast, Kohle bei Bedarf, Speicher für Spitzen); Anfahrzeiten. Bewusst nicht: Leitungsverluste, Frequenz, Blindleistung.

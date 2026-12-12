@@ -180,8 +180,9 @@ export class Factory extends World {
     for (const b of this.sorted()) {
       const load = catalog[b.kind].mw
       if (!load || this.network.has(b.id)) continue
-      let best: Building | undefined,
-        distance = Infinity
+      // V0.7.1 (D-56): the nearest generator in range with room takes the consumer; only if none has room, the nearest.
+      const need = this.blocked(b) ? 0 : load,
+        inRange: { g: Building; d: number }[] = []
       // Half-cell centres: 2x + size. Times 4 keeps 1x1 distances identical to the V0.2 metric.
       const cx = 2 * b.x + catalog[b.kind].size,
         cz = 2 * b.z + catalog[b.kind].size
@@ -189,14 +190,14 @@ export class Factory extends World {
         const gx = 2 * g.x + catalog[g.kind].size,
           gz = 2 * g.z + catalog[g.kind].size,
           d = ((cx - gx) ** 2 + (cz - gz) ** 2) * 4
-        if (d <= limits.radius ** 2 && d < distance) {
-          best = g
-          distance = d
-        }
+        if (d <= limits.radius ** 2) inRange.push({ g, d })
       }
+      // Generators come in id order and the sort is stable, so equal distances keep the smaller id first.
+      inRange.sort((x, y) => x.d - y.d)
+      const best = (inRange.find(({ g }) => this.loads.get(g.id)! + need <= limits.power) ?? inRange[0])?.g
       if (best) {
         this.source.set(b.id, best.id)
-        this.loads.set(best.id, this.loads.get(best.id)! + (this.blocked(b) ? 0 : load))
+        this.loads.set(best.id, this.loads.get(best.id)! + need)
       }
     }
     for (const id of this.history.keys()) if (!this.buildings.has(id)) this.history.delete(id)
@@ -251,6 +252,14 @@ export class Factory extends World {
     if (this.buildings.get(b.id) !== b || !catalog[b.kind].mw || !this.grid(b)) return 'missing'
     if (priority === 5) delete b.gridPriority
     else b.gridPriority = priority
+    return 'ok'
+  }
+  // V0.7.1 (D-56): a building off the grid draws nothing and does no work; buffers, recipe and job stay.
+  setOff(b: Building, off: boolean): Result {
+    if (this.buildings.get(b.id) !== b || !catalog[b.kind].mw) return 'missing'
+    if (off) b.off = true
+    else delete b.off
+    this.revision++
     return 'ok'
   }
   // V0.7 (D-54): a cooling station is ready when its network served its class last tick and it holds 100 mL water.
@@ -335,6 +344,7 @@ export class Factory extends World {
           ? 'Überlast'
           : 'Liefert Strom'
         : 'Passiv'
+    if (b.off) return 'Vom Netz genommen'
     if (this.blocked(b)) return 'Durch Regler gesperrt'
     if (!this.powered(b)) {
       // V0.7 (D-52): a consumer on a running network is shed by its class, not cut off by an overload.
@@ -835,6 +845,8 @@ export class Factory extends World {
     return this.gateMap
   }
   blocked(b: Building) {
+    // V0.7.1 (D-56): a building taken off the grid is blocked before any regulator is read.
+    if (b.off) return true
     const first = this.gates().get(b.id)?.[0]
     return first !== undefined && !first.open && switchOf(b) === 'machine'
   }

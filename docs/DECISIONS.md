@@ -1200,3 +1200,17 @@ Setzt Paket C1 von V0.7 um: Simulation, Daten, Speicherstand und Tests. Modelle 
 ## D-55 Energieauftrag und Netzdiagnose · vorgeschlagen
 
 Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterien aus normalen Lagern entgegen. Die Lieferung allein schließt den Auftrag. Der 20-Minuten-Betrieb und die Ausfallbehandlung werden automatisiert geprüft. Inhaltsversion 16 ergänzt `energy.delivered`, ältere Spielstände beginnen mit leerer Lieferung. Die Produktionsstatistik zeigt zusätzlich die Netze mit Leistung, Verbrauch, Reserve, Speicher, Prioritäten und Erzeugern. Neue Abschaltungen und Lastabwürfe erzeugen eine einmalige Warnung.
+
+## D-56 Generatoren füllen sich der Reihe nach, Gebäude vom Netz nehmen · vorgeschlagen
+
+**Spielerbefund (Test von 0.7.0):** Ein zweiter Generator trug nicht zur Versorgung bei. Nach dem Bau der Forschungsstation war keine Forschung möglich, deshalb musste ein Gebäude abgerissen werden; auch der nächste Miner lief nicht. Der Spieler wünscht sich, ein Gebäude vom Netz nehmen zu können, statt es abzureißen.
+
+**Ursache:** Die Funkversorgung ordnete jeden Verbraucher nur dem nächsten Generator in Reichweite zu. Überschritt dieser 40 MW, stand die ganze Gruppe in Überlast, auch wenn ein anderer Generator in Reichweite Leistung frei hatte.
+
+**Regel Generatorzuordnung (0.7.1):** Verbraucher in ID-Reihenfolge. Für jeden Verbraucher gilt: die Generatoren in Reichweite nach Entfernung, dann nach ID, sortieren. Der nächste Generator, dessen Last mit diesem Verbraucher höchstens 40 MW (`limits.power`) ergibt, nimmt ihn. Hat keiner Platz, nimmt der nächste Generator ihn wie bisher, und seine Gruppe steht in Überlast. Ein gesperrter Verbraucher zählt wie bisher 0 MW.
+
+**Regel Vom Netz nehmen:** Das Feld `off: true` steht an Gebäuden mit Leistungsbedarf (`mw > 0`), gleich ob Funk- oder Leitungsversorgung. Ein Gebäude mit `off` gilt als gesperrt, bevor der Regler geprüft wird. Anzeigequirk: Ein abgeschalteter Verbraucher zählt 0 MW und wird deshalb an dem Generator angezeigt, der ihm am nächsten ist, auch wenn dieser ihn nicht versorgt. Es zählt 0 MW, arbeitet nicht, nimmt keine Flüssigkeit auf, und Sensoren sehen es als untätig. Puffer, Rezept und Auftragsfortschritt bleiben erhalten. Status: "Vom Netz genommen" (vor "Durch Regler gesperrt"). Lampe: untätig, nicht Fehler. In jedem Gebäudemenü, das einen Verbraucher zeigen kann (allgemeines Menü, Forschungsstation, Pumpen, Kühlstation): Schaltfläche "Vom Netz nehmen" beziehungsweise "Wieder ans Netz" mit einem Hinweissatz. Der Status "Vom Netz genommen" steht im Menü, solange das Gebäude abgeschaltet ist.
+
+**Speicherstand:** Schema 15 (`schemaVersion: 15`, Inhalt unverändert). Gespeichert wird `off: true` nur, wenn gesetzt. Validiert wird nur `true` und nur an Gebäuden mit `mw > 0`. Migration `from14` setzt keine neuen Felder.
+
+**Was unverändert bleibt:** Eine einzelne Überlast eines Generators stoppt weiterhin die ganze Gruppe, ohne Abwurf-Ersatz. Der Abwurf nach Netzpriorität im Leitungsnetz (D-52) und die Regeln für Leitungsnetze bleiben unverändert. Die Goldens und die Spielstand-Fixtures bleiben unverändert.

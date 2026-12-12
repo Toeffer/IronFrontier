@@ -54,7 +54,7 @@ function mutate(text: string, kind: string, patch: Record<string, unknown>) {
 it('S13 speichert Lastpriorität und Speicherladung und lädt sie wieder', () => {
   const { w, gen, foundry, factory, bank } = world()
   const text = encode(w, spawn)
-  expect(JSON.parse(text).schemaVersion).toBe(14)
+  expect(JSON.parse(text).schemaVersion).toBe(15)
   expect(text).toContain('"gridPriority":1')
   expect(text).not.toContain('"gridPriority":5')
   const restored = decode(text).world

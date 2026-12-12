@@ -205,6 +205,7 @@ export function signal(w: Factory, b: Building): Signal | null {
     case 'Offen':
     case 'Gesperrt':
     case 'Durch Regler gesperrt':
+    case 'Vom Netz genommen':
       return 'idle'
     case 'Geschlossen':
     case 'Kein Ziel':
