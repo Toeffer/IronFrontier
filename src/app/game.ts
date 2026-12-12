@@ -20,7 +20,7 @@ import { ore, WIDTH } from '../core/terrain'
 import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
-import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
+import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
   energyGoal,
@@ -670,10 +670,14 @@ export async function game() {
   function statisticsMenu() {
     // The planner can forecast any implemented production path before it is researched.
     const shown = (tech?: Tech) => !tech || implemented.includes(tech)
+    // V0.8 (D-58): only fluids from a pump or a released recipe; potable water stays hidden until it is buildable.
+    const shownFluids = fluids.filter(
+      (f) => Object.values(pumpFluid).includes(f) || Object.values(recipes).some((r) => f in r.fluidOut && shown(r.unlock)),
+    )
     const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
       ...items.filter((k) => Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
-      ...fluids,
+      ...shownFluids,
     ]
     const alternative = alternatives()
     const p = planResult
@@ -695,7 +699,7 @@ export async function game() {
           .filter((k, i) => i < 7 || Object.values(recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
           .map((k) => option(k, names[k], statMaterial))
           .join('') +
-        '<optgroup label="Fluide">' + fluids.map((f) => option(f, fluidNames[f], statMaterial)).join('') + '</optgroup>' +
+        '<optgroup label="Fluide">' + shownFluids.map((f) => option(f, fluidNames[f], statMaterial)).join('') + '</optgroup>' +
         '</select></label>' +
         button('stats-filter', 'Filter anwenden') +
         '</div>' +

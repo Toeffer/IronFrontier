@@ -194,6 +194,42 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 1800,
     extras: [],
   },
+  // V0.8 (D-58): settlement techs. Not implemented yet (package A); grid_storage stands in for reliable_power.
+  settlement_services: {
+    label: 'Siedlungsversorgung',
+    requires: ['regional_dispatch', 'grid_storage'],
+    cost: { steel_beam: 40, battery: 10, computer: 10 },
+    ticks: 1200,
+    extras: ['Versorgungshub gründet die Pioniersiedlung in der Ostregion'],
+  },
+  water_and_food: {
+    label: 'Wasser und Nahrung',
+    requires: ['settlement_services'],
+    cost: { concrete: 40, pcb: 10, electric_motor: 10 },
+    ticks: 1200,
+    extras: [],
+  },
+  housing: {
+    label: 'Wohnraum',
+    requires: ['water_and_food'],
+    cost: { steel_beam: 40, concrete: 60, frame: 20 },
+    ticks: 1200,
+    extras: [],
+  },
+  civic_industry: {
+    label: 'Zivile Industrie',
+    requires: ['housing'],
+    cost: { plastic: 40, aluminum_ingot: 20, controller: 10 },
+    ticks: 1200,
+    extras: ['Komfortstufe 2: die Siedlung verlangt Konsumgüter'],
+  },
+  urban_planning: {
+    label: 'Stadtplanung',
+    requires: ['civic_industry'],
+    cost: { computer: 20, advanced_alloy: 10, concrete: 80 },
+    ticks: 1800,
+    extras: ['Notversorgung und Priorität für die Siedlung'],
+  },
 }
 
 export const chemistryTechs: readonly Tech[] = [
@@ -204,6 +240,9 @@ export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semicon
 export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
 // V0.7 (D-52): grid_storage follows advanced_alloys (D-53); nuclear_fuel and fission become implemented in package C1 (D-54).
 export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
+
+// V0.8 (D-58): settlement techs, not in implemented until their packages add playable unlocks.
+export const settlementTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [

@@ -62,6 +62,10 @@ const palette: Record<Item, string> = {
   shielding: '#5e5a55',
   nuclear_fuel: '#c7b43a',
   spent_fuel: '#7d7f4a',
+  biomass: '#6f8f3a',
+  food: '#c9a24a',
+  construction_kit: '#8a8f96',
+  consumer_goods: '#5f7fb0',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {

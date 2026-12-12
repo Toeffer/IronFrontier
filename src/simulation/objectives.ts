@@ -34,6 +34,8 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
+import { regionOf } from '../data/regions'
+import { advanceSettlement, newSettlement, type Settlement } from './settlement'
 
 export type FollowUpProgress = {
   id: ContractId
@@ -98,6 +100,8 @@ export class SessionWorld extends Factory {
   chemistry = { polymers: {} as Bag, fuelMl: 0 }
   electronics = { delivered: {} as Bag }
   energy = { delivered: {} as Bag }
+  // V0.8 (D-58): null until a supply hub is placed; the hub founds the settlement.
+  settlement: Settlement | null = null
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
   get guideComplete() {
@@ -169,17 +173,28 @@ export class SessionWorld extends Factory {
     return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
   }
   check(p: Placement, a: Aim): Result {
-    return this.canBuild(p.kind) ? super.check(p, a) : 'locked'
+    if (!this.canBuild(p.kind)) return 'locked'
+    const result = super.check(p, a)
+    // V0.8 (D-58): the supply hub stands only in the Ostregion and only one at a time.
+    if (result !== 'ok' || p.kind !== 'supply_hub') return result
+    if (regionOf(p.x) !== 'east') return 'region'
+    return [...this.buildings.values()].some((b) => b.kind === 'supply_hub') ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {
     const id = this.nextId
     const isPractice = p.kind === 'belt' && this.guidance()?.stage === 'practice-build'
     const result = super.place(p, a)
     if (result === 'ok' && isPractice) this.guide.practiceBand = id
+    // A new hub re-attaches to an existing settlement; only the first one founds it.
+    if (result === 'ok' && p.kind === 'supply_hub') {
+      if (this.settlement) this.settlement.hub = id
+      else this.settlement = newSettlement(id)
+    }
     return result
   }
   demolish(id: number, range: number) {
     const result = super.demolish(id, range)
+    if (result === 'ok' && this.settlement?.hub === id) this.settlement.hub = null
     if (result === 'ok' && this.followUp) delete this.followUp.activity[id]
     if (result === 'ok' && this.guide.practiceBand === id) {
       this.guide.practiceBand = null
@@ -215,6 +230,7 @@ export class SessionWorld extends Factory {
   }
   step() {
     super.step()
+    advanceSettlement(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)
     this.motors = 0

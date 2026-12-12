@@ -20,9 +20,11 @@ const v04: Tech[] = ['fluid_handling', 'oil_extraction', 'refining', 'polymers',
 const v05: Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
 const v06: Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
 const v07: Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
+// V0.8 (D-58): data only in package A, not yet implemented.
+const v08: Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
-  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07].sort())
+  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07, ...v08].sort())
   expect(new Set(ids).size).toBe(12)
 })
 

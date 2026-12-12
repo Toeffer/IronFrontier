@@ -1254,3 +1254,45 @@ Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterie
 **Regel 6, unverändert:** Dispatcher aus N1 (Präfix-Abwurf, Halten und Zuschalten, Feld `grid`), Reaktoren und Kühlung (D-54), „Vom Netz nehmen“ (D-56), ganzzahlige Energie, Trockenlauf `fuel(false)` ohne Änderung. Folge für Reaktoren: Ein Reaktor in einer Mastfläche bleibt beim Kappen seiner Leitung am Netz; erst ohne Leitung und ohne Fläche schaltet er ab (D-54).
 
 **Umsetzung:** `power()` in `src/simulation/production.ts` baut die Netze; die Fläche wird dort aus den Positionen abgeleitet. Bauvorschau und Inspektion eines Mastes zeigen die 5 × 5-Fläche. Die Fläche ist hell getönt und gerandet. Maschinen- und Speicherbankmenü nennen „über Mast m“, das Mastmenü „Versorgt n Gebäude in der Fläche“. Tests: `tests/integration/pole-area.test.ts`, Fixture `v16-150-pole-area.json`.
+
+## D-58 Siedlungsmodell · vorgeschlagen
+
+**Paket A (V0.8):** Daten, Bedarfsmodell und Spielstand 17. Techniken stehen nicht in `implemented`: im normalen Spiel ist nichts davon baubar. Tests setzen `researched` selbst.
+
+**Daten.** Güter: Biomasse `biomass`, Nahrung `food`, Baukit `construction_kit`, Konsumgüter `consumer_goods`. Fluid: Trinkwasser `potable_water` (mL). Rezepte und Gebäude in `src/data/catalog.ts`:
+
+| Rezept | Maschine | Ein → Aus | Ticks |
+|---|---|---|---|
+| Biomasse anbauen | Farm | Wasser 1000 mL → 4 Biomasse | 240 |
+| Wasser aufbereiten | Wasseraufbereitung | Wasser 2400 mL → Trinkwasser 2000 mL | 60 |
+| Nahrung herstellen | Nahrungsmittelfabrik | 4 Biomasse, 1 Salz → 4 Nahrung | 240 |
+| Baukit fertigen | Montageanlage | 2 Stahlplatten, 2 Beton, 1 Rahmen → 1 Baukit | 120 |
+| Konsumgüter fertigen | Konsumgüterfabrik | 2 Kunststoff, 1 Aluminiumbarren, 1 Leiterplatte → 2 Konsumgüter | 300 |
+
+| Gebäude | Kosten | MW | Größe | Freischaltung |
+|---|---|---|---|---|
+| Farm | 20 Eisenplatte, 20 Eisenstange, 20 Beton | 6 | 3 | Wasser und Nahrung |
+| Wasseraufbereitung | 10 Stahlplatte, 20 Beton, 2 Elektromotor, 1 Controller | 8 | 2 | Wasser und Nahrung |
+| Nahrungsmittelfabrik | 10 Stahlplatte, 6 Rahmen, 2 Elektromotor | 10 | 2 | Wasser und Nahrung |
+| Versorgungshub | 30 Stahlträger, 40 Beton, 10 Rahmen, 4 Controller | 1 | 3 | Siedlungsversorgung |
+| Wohnmodul | 50 Baukit, 10 Stahlträger | 1 | 2 | Wohnraum |
+| Konsumgüterfabrik | 20 Stahlplatte, 10 Rahmen, 4 Controller, 10 Kabel | 12 | 2 | Zivile Industrie |
+
+Ausbeute je Minute (600 Ticks): eine Farm plus eine Nahrungsmittelfabrik gibt 10 Nahrung; eine Wasseraufbereitung 20 L Trinkwasser; eine Konsumgüterfabrik 4 Konsumgüter. Jede Kette versorgt 100 Einwohner.
+
+**Techniken** (`settlementTechs`, Reihenfolge): Siedlungsversorgung (benötigt Regionale Disposition und Netzspeicher; `reliable_power` aus dem Baum gibt es nicht, `grid_storage` steht dafür), Wasser und Nahrung, Wohnraum, Zivile Industrie, Stadtplanung. Kosten und Ticks wie in der Spezifikation.
+
+**Siedlung** (`src/simulation/settlement.ts`, Feld `SessionWorld.settlement`, null bis zur Gründung):
+- Der erste Versorgungshub gründet sie: Bevölkerung 20, Attraktivität 100. Er steht nur in der Ostregion (`regionOf` der Ankerzelle, x ≥ 64) und nur einmal. Abriss setzt `hub` auf null; die Siedlung bleibt. Ein neuer Hub hängt sie wieder an, ohne neue Gründung.
+- Wohnraum: 20 mit Hub, 50 je Wohnmodul in der Ostregion. Abgeleitet, nicht gespeichert.
+- Strom je Tick: zählt `powered` +1, wenn Hub und alle Wohnmodule der Ostregion versorgt sind (Abschaltung D-56 oder Blockade zählt als unversorgt).
+- Jede Minute (`tick % 600 === 0`, nach der Produktion): Bedarf je Klasse `floor((Bevölkerung × Rate + Rest) / 100)`, Rest `mod 100`. Die Buchung entnimmt dem Hub höchstens den Vorrat (nie negativ) und schreibt sie als Verbrauch in das Ledger (Art `supply_hub`), damit die Statistik sie zeigt. Quote je Klasse `floor(gebucht × 100 / Bedarf)`, ohne Bedarf 100. Stromquote `floor(versorgte Ticks × 100 / 600)`. Konsumgüter nur nach Ziviler Industrie.
+- Voll (alle Quoten 100): Attraktivität +5 (höchstens 100); ab 5 vollen Minuten in Folge wächst die Bevölkerung um `min(5, Wohnraum − Bevölkerung)`.
+- Knapp (eine Quote unter 100) ab 5 Minuten in Folge: Attraktivität −10 (nicht unter 0), Bevölkerung −2 (nicht unter 10). Liegt die Bevölkerung über dem Wohnraum, fällt sie sonst um 2 je Minute, nie unter den Wohnraum und nie unter 10.
+- Konstanten: `settlementSpec`. Stock-Obergrenzen: 400 je Gut, 200000 mL Trinkwasser (noch nicht durchgesetzt; Paket B nimmt Vorrat an).
+
+**Festlegungen:** Die Stromaufnahme ist fest je Hub und Wohnmodul (1 MW je Baustein). Eine bevölkerungsabhängige Last würde die 32 Stellen berühren, die `catalog[kind].mw` lesen; sie ist auf später verschoben.
+
+**Spielstand 17:** `settlement` wird nur geschrieben, solange eine Siedlung existiert (wie `grid`); Schema 16 erhält `settlement: null`. Prüfung: Stichproben der Felder, höchstens ein Hub, Hub nur in der Ostregion, die Hub-Kennung ist der vorhandene Versorgungshub; ein Hub ohne Siedlung wird abgelehnt. Testspielstand `v17-160-settlement.json`.
+
+**Was B und C ergänzen:** B: Anschlüsse am Hub (Band, Fahrzeug, Fluidzufuhr für Trinkwasser), Vorratsgrenzen beim Einlagern, eine Liste der Wohnmodule statt der Suche über alle Gebäude in jedem Tick; Trinkwasser erscheint erst dann im Planer. C: Lieferaufträge, Prioritäten, Notversorgung (Stadtplanung).

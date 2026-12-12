@@ -8,6 +8,7 @@ export const fluidNames = {
   fuel: 'Brennstoff',
   residue: 'Restfluid',
   acid: 'Säure',
+  potable_water: 'Trinkwasser',
 } as const
 export type Fluid = keyof typeof fluidNames
 export type FluidBag = Partial<Record<Fluid, number>>
@@ -102,6 +103,13 @@ export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
   ],
   semiconductor_fab: [{ u: 1, v: 0, side: 2, io: 'in' }],
   cooling_station: [{ u: 0, v: 0, side: 2, io: 'in' }],
+  // V0.8 (D-58): the farm takes water like the refinery; the treatment plant turns water into potable water.
+  farm: [{ u: 1, v: 0, side: 2, io: 'in' }],
+  water_treatment: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  supply_hub: [{ u: 1, v: 0, side: 2, io: 'in' }],
 }
 
 // Left bends (pipe_curve with left: true) mirror side 1 to side 3.

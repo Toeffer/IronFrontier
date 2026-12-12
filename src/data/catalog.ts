@@ -55,6 +55,10 @@ export const names = {
   shielding: 'Abschirmung',
   nuclear_fuel: 'Brennelement',
   spent_fuel: 'Abgebranntes Brennelement',
+  biomass: 'Biomasse',
+  food: 'Nahrung',
+  construction_kit: 'Baukit',
+  consumer_goods: 'Konsumgüter',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -123,9 +127,14 @@ export type Tech =
   | 'grid_storage'
   | 'nuclear_fuel'
   | 'fission'
+  | 'settlement_services'
+  | 'water_and_food'
+  | 'housing'
+  | 'civic_industry'
+  | 'urban_planning'
 function recipe(
   label: string,
-  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler' | 'aluminum_plant' | 'alloy_foundry' | 'battery_factory' | 'fuel_plant',
+  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler' | 'aluminum_plant' | 'alloy_foundry' | 'battery_factory' | 'fuel_plant' | 'farm' | 'water_treatment' | 'food_factory' | 'consumer_goods_factory',
   input: Bag,
   output: Bag,
   ticks: number,
@@ -292,6 +301,22 @@ export const recipes = {
   make_shielding: recipe('Abschirmung gießen', 'assembler', { concrete: 10, steel_plate: 4, advanced_alloy: 1 }, { shielding: 1 }, 240, 'nuclear_fuel'),
   make_nuclear_fuel: recipe('Brennelement herstellen', 'fuel_plant', { uranium_ore: 10, advanced_alloy: 1 }, { nuclear_fuel: 1 }, 600, 'nuclear_fuel'),
   recover_fuel: recipe('Brennelement aufarbeiten', 'fuel_plant', { spent_fuel: 2 }, { uranium_ore: 5 }, 600, 'fission'),
+  // V0.8 (D-58): settlement chain. One farm and one food factory make 10 food/min; one treatment plant 20 L/min; one goods factory 4/min.
+  grow_biomass: recipe('Biomasse anbauen', 'farm', {}, { biomass: 4 }, 240, 'water_and_food', { fluidIn: { water: 1000 } }),
+  treat_water: recipe('Wasser aufbereiten', 'water_treatment', {}, {}, 60, 'water_and_food', {
+    fluidIn: { water: 2400 },
+    fluidOut: { potable_water: 2000 },
+  }),
+  make_food: recipe('Nahrung herstellen', 'food_factory', { biomass: 4, salt: 1 }, { food: 4 }, 240, 'water_and_food'),
+  make_construction_kit: recipe('Baukit fertigen', 'assembler', { steel_plate: 2, concrete: 2, frame: 1 }, { construction_kit: 1 }, 120, 'housing'),
+  make_consumer_goods: recipe(
+    'Konsumgüter fertigen',
+    'consumer_goods_factory',
+    { plastic: 2, aluminum_ingot: 1, pcb: 1 },
+    { consumer_goods: 2 },
+    300,
+    'civic_industry',
+  ),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -358,6 +383,13 @@ export const catalog = {
   reactor: building('Reaktor', { shielding: 40, advanced_alloy: 30, turbine_component: 10, concrete: 60, controller: 10 }, 0, 3, 'fission'),
   cooling_station: building('Kühlstation', { steel_beam: 20, frame: 10, electric_motor: 6, cable: 10 }, 10, 2, 'fission'),
   spent_fuel_store: building('Abklinglager', { shielding: 20, concrete: 40, steel_beam: 10 }, 0, 2, 'fission'),
+  // V0.8 (D-58): settlement buildings. The hub founds the settlement; the housing module adds 50 places.
+  farm: building('Farm', { iron_plate: 20, iron_rod: 20, concrete: 20 }, 6, 3, 'water_and_food'),
+  water_treatment: building('Wasseraufbereitung', { steel_plate: 10, concrete: 20, electric_motor: 2, controller: 1 }, 8, 2, 'water_and_food'),
+  food_factory: building('Nahrungsmittelfabrik', { steel_plate: 10, frame: 6, electric_motor: 2 }, 10, 2, 'water_and_food'),
+  supply_hub: building('Versorgungshub', { steel_beam: 30, concrete: 40, frame: 10, controller: 4 }, 1, 3, 'settlement_services'),
+  housing_module: building('Wohnmodul', { construction_kit: 50, steel_beam: 10 }, 1, 2, 'housing'),
+  consumer_goods_factory: building('Konsumgüterfabrik', { steel_plate: 20, frame: 10, controller: 4, cable: 10 }, 12, 2, 'civic_industry'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
@@ -366,8 +398,9 @@ export const kinds = Object.keys(catalog) as Kind[]
 // 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,
 // 10 = V0.6 data and freight orders, package A, 11 = V0.6 trucks and roads, package B,
 // 12 = V0.6 rails, stations and trains, package C, 13 = V0.6 regional dispatch, package D,
-// 14 = V0.7 grid dispatcher, 15 = reactors and cooling, 16 = energy delivery.
-export const CONTENT_VERSION = 16
+// 14 = V0.7 grid dispatcher, 15 = reactors and cooling, 16 = energy delivery,
+// 17 = V0.8 settlement data, package A (D-58).
+export const CONTENT_VERSION = 17
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -456,6 +489,23 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  // V0.8 (D-58): the hub takes items on three ports; it has no item output.
+  farm: [{ u: 1, v: 2, side: 0, io: 'out' }],
+  food_factory: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  consumer_goods_factory: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  supply_hub: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
   ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }

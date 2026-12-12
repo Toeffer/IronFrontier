@@ -64,5 +64,5 @@ it('V0.7 Gebäude haben Größe, Leistung und Freischaltung wie im Plan', () => 
 
 it('V0.7 Speicherbank hat keine Warenanschlüsse; Inhaltsversion 15', () => {
   expect(portTable.storage_bank).toBeUndefined()
-  expect(CONTENT_VERSION).toBe(16)
+  expect(CONTENT_VERSION).toBe(17)
 })

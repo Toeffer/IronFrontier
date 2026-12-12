@@ -44,12 +44,14 @@ import {
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
+import { settlementSpec, type Quota, type Settlement } from '../simulation/settlement'
+import { regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 16,
+    schemaVersion: 17,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -68,6 +70,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     chemistry: w.chemistry,
     electronics: w.electronics,
     energy: w.energy,
+    // Absent until a hub is placed, like grid below (V0.8, D-58).
+    settlement: w.settlement ?? undefined,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -159,6 +163,8 @@ function building(v: unknown, world: SessionWorld): Building {
         ? limits.storage
         : isDepot(kind)
           ? depotSpec[kind].capacity
+        : kind === 'supply_hub'
+          ? settlementSpec.stock.item * items.length
         : machine
           ? limits.buffer * items.length
           : kind === 'coal_generator' || kind === 'reactor'
@@ -167,7 +173,7 @@ function building(v: unknown, world: SessionWorld): Building {
               ? spentStoreLimit
               : 0,
       'Eingang',
-      machine ? limits.buffer : isDepot(kind) ? depotSpec[kind].capacity : limits.storage,
+      machine ? limits.buffer : isDepot(kind) ? depotSpec[kind].capacity : kind === 'supply_hub' ? settlementSpec.stock.item : limits.storage,
     ),
     output = bag(
       o.output,
@@ -186,7 +192,7 @@ function building(v: unknown, world: SessionWorld): Building {
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
     check(Object.keys(output).every((k) => k === 'spent_fuel'), 'Ausgangsware')
-  else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator')
+  else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator' && kind !== 'supply_hub')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
@@ -204,6 +210,8 @@ function building(v: unknown, world: SessionWorld): Building {
           ? f === 'water' ? fluidLimits.pumpBuffer : 0
           : kind === 'fuel_storage'
           ? f === 'fuel' ? fluidLimits.tank : 0
+          : kind === 'supply_hub'
+            ? f === 'potable_water' ? settlementSpec.stock.potable_water : 0
           : kind === 'tank'
           ? fluidLimits.tank
           : kind === 'valve'
@@ -597,6 +605,10 @@ function from15(o: Record<string, unknown>): Record<string, unknown> {
   const last = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1) - 1
   return { ...o, schemaVersion: 16, grid: grid.map((entry) => [...entry, last]) }
 }
+// V0.8 (D-58): the settlement is a new field; a version 16 save has no hub and no settlement.
+function from16(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 17, settlement: null }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -628,6 +640,45 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     tech: active.tech,
     remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
   }
+}
+// V0.8 (D-58): the hub is null or the one supply hub, which lies in the Ostregion. Absent means none (schema 16 and encode).
+function restoreSettlement(w: SessionWorld, value: unknown) {
+  const hubs = [...w.buildings.values()].filter((b) => b.kind === 'supply_hub')
+  check(hubs.length <= 1 && hubs.every((b) => regionOf(b.x) === 'east'), 'Versorgungshub')
+  // D-58: a hub always belongs to the settlement it founded or re-attached.
+  if (value === undefined || value === null) {
+    check(hubs.length === 0, 'Siedlung')
+    return
+  }
+  const s = record(value, 'Siedlung')
+  const hub = s.hub === null ? null : integer(s.hub, 'Siedlung')
+  check(hub === (hubs[0]?.id ?? null), 'Siedlung')
+  const acc = record(s.acc, 'Siedlung')
+  let last: Quota | null = null
+  if (s.last !== null) {
+    const q = record(s.last, 'Siedlung')
+    last = {
+      food: integer(q.food, 'Siedlung', 100),
+      potable_water: integer(q.potable_water, 'Siedlung', 100),
+      consumer_goods: q.consumer_goods === null ? null : integer(q.consumer_goods, 'Siedlung', 100),
+      power: integer(q.power, 'Siedlung', 100),
+    }
+  }
+  const settlement: Settlement = {
+    hub,
+    population: integer(s.population, 'Siedlung', 100000, settlementSpec.floor),
+    attractiveness: integer(s.attractiveness, 'Siedlung', 100),
+    full: integer(s.full, 'Siedlung'),
+    short: integer(s.short, 'Siedlung'),
+    acc: {
+      food: integer(acc.food, 'Siedlung', 99),
+      potable_water: integer(acc.potable_water, 'Siedlung', 99),
+      consumer_goods: integer(acc.consumer_goods, 'Siedlung', 99),
+    },
+    powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
+    last,
+  }
+  w.settlement = settlement
 }
 function motorTest(v: unknown, tick: number): MotorTest {
   const t = record(v, 'Motortest')
@@ -666,7 +717,8 @@ export function decode(text: string) {
       o.schemaVersion === 13 ||
       o.schemaVersion === 14 ||
       o.schemaVersion === 15 ||
-      o.schemaVersion === 16,
+      o.schemaVersion === 16 ||
+      o.schemaVersion === 17,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -684,6 +736,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 13) o = from13(o)
   if (o.schemaVersion === 14) o = from14(o)
   if (o.schemaVersion === 15) o = from15(o)
+  if (o.schemaVersion === 16) o = from16(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -786,6 +839,7 @@ export function decode(text: string) {
   check(controllers.length <= limits.controllers, 'Regler')
   for (const c of controllers)
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
+  restoreSettlement(w, o.settlement)
   restoreFreight(w, o.freight)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []

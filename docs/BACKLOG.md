@@ -86,3 +86,12 @@ Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 - **Paket N2:** erledigt. Strommasten mit Versorgungsfläche; Leitungen nur noch zwischen Masten und zu Gebäuden außerhalb der Fläche nötig.
 - **Release 0.7.2:** erledigt am 12.12.2026.
 - **Später, wenn es Spieltiefe bringt:** Spannungsebenen mit Leitungskapazität und Umspannwerk für die Ostregion (passt zu V0.8/V0.9); Einsatzreihenfolge der Kraftwerke (Reaktor Grundlast, Kohle bei Bedarf, Speicher für Spitzen); Anfahrzeiten. Bewusst nicht: Leitungsverluste, Frequenz, Blindleistung.
+
+## 10. V0.8 „Settlements & Civilization“
+
+Im Autopilot nach 0.7.2 begonnen (D-58 vorgeschlagen). Stand:
+- **Paket A:** erledigt. Siedlungsdaten, Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17.
+- **Paket B:** offen. Versorgungsketten, Hub-Anschlüsse, Wohnraum.
+- **Paket C:** offen. Lieferaufträge aus echtem Bedarf, Prioritäten, Notversorgung, Siedlungs-UI.
+- **Paket D:** offen. Erste Siedlung, Abnahmetest, Release 0.8.0.
+- **P1, später:** Medizinbedarf und Servicemodule, bevölkerungsabhängiger Strombedarf.
