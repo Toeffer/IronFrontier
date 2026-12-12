@@ -563,6 +563,78 @@ export class FactoryView {
               box(1.2, 0.15, 0.16, x, 2, 3.05, ochre)
             }
           }
+          if (kind === 'farm') {
+            for (const x of [-3.1, 0, 3.1]) {
+              box(2.55, 0.32, 8.4, x, 0.42, 0, wood)
+              for (let z = -3; z <= 3; z += 1.5) box(1.95, 0.3, 0.62, x, 0.72, z, cell)
+              box(0.1, 0.12, 8.5, x, 1.05, 0, rail)
+            }
+            for (const z of [-4.3, -1.45, 1.45, 4.3]) {
+              for (const x of [-4.75, 4.75]) box(0.18, 2.45, 0.18, x, 1.47, z, steel)
+              box(5.1, 0.12, 0.23, -2.37, 3.22, z, steel).rotation.z = 0.28
+              box(5.1, 0.12, 0.23, 2.37, 3.22, z, steel).rotation.z = -0.28
+            }
+            box(9.7, 0.18, 0.25, 0, 1.18, -4.55, rail)
+            box(1.8, 0.8, 0.6, 0, 0.83, 4.75, teal)
+            for (const sign of [-1, 1]) box(0.39, 1.54, 0.39, sign * 5.12, 1.03, sign * 5.12, steel)
+          }
+          if (kind === 'water_treatment') {
+            for (const x of [-1.72, 1.72]) {
+              cyl(2.75, 1.2, x, 0.92, 0, concrete)
+              cyl(2.4, 0.1, x, 1.56, 0, rail)
+              cyl(0.17, 0.5, x, 1.82, 0, steel)
+              box(1.9, 0.11, 0.15, x, 1.82, 0, railSteel)
+              box(0.62, 1.18, 0.64, x, 0.9, 2.5, teal)
+            }
+            box(5.7, 0.24, 0.24, 0, 1.13, -2.55, rail)
+            for (const x of [-2.7, 2.7]) for (const z of [-2.65, 2.65])
+              box(0.36, 1.34, 0.36, x, 0.94, z, steel)
+          }
+          if (kind === 'food_factory') {
+            box(4.5, 2.48, 5.2, 0.76, 1.52, 0, light)
+            box(4.7, 0.3, 5.4, 0.76, 2.91, 0, steel)
+            box(3.55, 0.58, 0.14, 0.73, 1.78, 2.64, glass)
+            for (const z of [-1.55, 1.4]) {
+              cyl(1.43, 3.4, -2.42, 2.05, z, teal)
+              cyl(1.47, 0.42, -2.42, 3.94, z, steel, 0.55)
+              cyl(1.48, 0.12, -2.42, 1.45, z, light)
+            }
+          }
+          if (kind === 'housing_module') {
+            box(5.8, 4, 4.7, 0, 2.26, 0, light)
+            box(6.1, 0.23, 5, 0, 4.39, 0, teal)
+            for (const y of [1.32, 2.55, 3.77]) {
+              for (const x of [-1.88, 0, 1.88]) for (const z of [-2.38, 2.38])
+                box(1.04, 0.61, 0.08, x, y, z, y === 2.55 ? hot : glass)
+              box(6, 0.13, 0.51, 0, y - 0.46, 2.53, steel)
+            }
+            box(1.15, 2.05, 0.65, 0, 1.28, 2.42, teal)
+            box(2.25, 0.18, 1.04, 0, 2.38, 2.75, ochre)
+          }
+          if (kind === 'supply_hub') {
+            box(9.2, 2.42, 6.4, 0, 1.48, 0, teal)
+            box(9.65, 0.26, 6.8, 0, 2.82, 0, steel)
+            box(5.6, 1.03, 3.45, 0, 3.48, -0.5, light)
+            box(5.17, 0.49, 0.14, 0, 3.51, 1.26, glass)
+            for (const x of [-4, 0, 4]) {
+              box(2.14, 0.21, 1.83, x, 0.41, -4.23, concrete)
+              box(1.8, 1.55, 0.12, x, 1.17, -3.25, steel)
+              box(1.84, 0.16, 0.17, x, 2.09, -3.28, ochre)
+            }
+            for (const x of [-2.05, 0, 2.05]) {
+              box(1.66, 0.6, 0.13, x, 1.64, 3.27, steel)
+            }
+          }
+          if (kind === 'consumer_goods_factory') {
+            box(5.4, 2.2, 5.7, 0.3, 1.37, 0, teal)
+            box(5.6, 0.26, 5.9, 0.3, 2.6, 0, light)
+            for (const x of [-1.72, 0.35, 2.42]) {
+              box(1.22, 0.72, 1.31, x, 1.04, -3, steel)
+              box(1.1, 0.6, 0.12, x, 1.82, 2.88, glass)
+              box(1.4, 0.42, 1.95, x, 2.96, -0.4, ochre)
+            }
+            box(0.85, 0.72, 1.1, -2.91, 1.05, -2, steel)
+          }
           if (kind === 'refinery') {
             box(9.25, 1.35, 7.6, 0, 0.94, 0, teal)
             box(9.4, 0.2, 7.8, 0, 1.67, 0, steel)

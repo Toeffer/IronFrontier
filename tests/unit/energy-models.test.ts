@@ -10,15 +10,16 @@ import type { Factory } from '../../src/simulation/production'
 import type { Building } from '../../src/simulation/world'
 
 const v07: Kind[] = ['aluminum_plant', 'alloy_foundry', 'battery_factory', 'storage_bank', 'fuel_plant', 'reactor', 'cooling_station', 'spent_fuel_store']
+const v08: Kind[] = ['farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory']
 
 // V0.7 (B2): the four energy buildings stay within the triangle budget and have their own silhouettes.
-it('V0.7-Energiemodelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', () => {
+it.each([v07, v08].map((kinds) => ({ kinds })))('Gebäudemodelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', ({ kinds }) => {
   const engine = new NullEngine()
   try {
     const scene = new Scene(engine)
     new FactoryView(scene, {} as Landscape)
     const extents = new Set<string>()
-    for (const kind of v07) {
+    for (const kind of kinds) {
       const model = scene.getMeshByName(catalog[kind].label) as Mesh
       expect(model, kind).toBeDefined()
       expect(model.getTotalIndices() / 3, kind).toBeLessThanOrEqual(8000)
@@ -27,7 +28,7 @@ it('V0.7-Energiemodelle bleiben im Dreiecksbudget und sind an Größe unterschei
       // Centimetre steps: the alloy foundry and the battery factory share a footprint and differ only in height.
       extents.add([size.x, size.y, size.z].map((n) => n.toFixed(2)).join(' x '))
     }
-    expect(extents.size).toBe(v07.length)
+    expect(extents.size).toBe(kinds.length)
   } finally {
     engine.dispose()
   }
@@ -35,12 +36,12 @@ it('V0.7-Energiemodelle bleiben im Dreiecksbudget und sind an Größe unterschei
 
 // Each model fills its footprint like the other buildings: inside it (a model shifted by a cell leaves it) and at least
 // 70 % of it on both axes.
-it('V0.7-Energiemodelle füllen ihre Grundfläche, ohne sie zu verlassen', () => {
+it('Energie- und Siedlungsmodelle füllen ihre Grundfläche, ohne sie zu verlassen', () => {
   const engine = new NullEngine()
   try {
     const scene = new Scene(engine)
     new FactoryView(scene, {} as Landscape)
-    for (const kind of v07) {
+    for (const kind of [...v07, ...v08]) {
       const model = scene.getMeshByName(catalog[kind].label) as Mesh,
         box = model.getBoundingInfo().boundingBox,
         half = (catalog[kind].size * 4) / 2,

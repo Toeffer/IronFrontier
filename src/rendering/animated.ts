@@ -7,6 +7,7 @@ import type { Factory } from '../simulation/production'
 import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ } from './factory'
+import { settlementSpec } from '../simulation/settlement'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -205,6 +206,8 @@ export function signal(w: Factory, b: Building): Signal | null {
     case 'Fördert':
     case 'Frei':
     case 'Misst':
+    case 'Versorgt die Siedlung':
+    case 'Wohnmodul':
       return 'work'
     case 'Offen':
     case 'Gesperrt':
@@ -248,6 +251,12 @@ export function signal(w: Factory, b: Building): Signal | null {
 // the roof edge seen from the ground, so these are 0.54 m columns on two corners clear of chimneys and posts.
 // A Map, not an object literal: lampSpot['constructor'] would be Object.prototype.constructor.
 export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
+  ['farm', { x: 5.12, y: 1.8, z: 5.12 }],
+  ['water_treatment', { x: 2.7, y: 1.61, z: 2.65 }],
+  ['food_factory', { x: 0.7, y: 3.06, z: 2.5 }],
+  ['housing_module', { x: 2.85, y: 4.505, z: 2.25 }],
+  ['supply_hub', { x: 4.5, y: 2.95, z: 3.1 }],
+  ['consumer_goods_factory', { x: 2.38, y: 2.73, z: 2.7 }],
   ['coke_oven', { x: -1.3, y: 2.21, z: 1.3 }],
   ['research_lab', { x: -1.2, y: 1.8, z: 1.2 }],
   ['steelworks', { x: -2.6, y: 2.93, z: 2.5 }],
@@ -327,6 +336,7 @@ export class AnimatedFactory {
   private vessels: Building[] = []
   private banks: Building[] = []
   private spentStores: Building[] = []
+  private hubs: Building[] = []
   visible = 0
   constructor(s: Scene) {
     for (const k of items) {
@@ -458,6 +468,7 @@ export class AnimatedFactory {
       this.vessels = w.sorted().filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
       this.banks = w.sorted().filter((b) => b.kind === 'storage_bank')
       this.spentStores = w.sorted().filter((b) => b.kind === 'spent_fuel_store')
+      this.hubs = w.sorted().filter((b) => b.kind === 'supply_hub')
     }
     for (const { b, sig } of this.signals) {
       const size = catalog[b.kind].size,
@@ -499,6 +510,19 @@ export class AnimatedFactory {
       for (let i = 0; i < count; i++) {
         const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
         this.bankCharge.put(b.x * 4 + 4 + o.x, 2.3, b.z * 4 + 4 + o.z, b.rotation * Math.PI / 2)
+      }
+    }
+    for (const b of this.hubs) {
+      const fills = [
+        (b.input.food ?? 0) / settlementSpec.stock.item,
+        (b.fluid?.potable_water ?? 0) / settlementSpec.stock.potable_water,
+        (b.input.consumer_goods ?? 0) / settlementSpec.stock.item,
+      ]
+      for (const [index, fill] of fills.entries()) {
+        for (let i = 0; i < Math.ceil(fill * 4); i++) {
+          const o = spin((index - 1) * 2.05 - 0.48 + i * 0.32, 3.35, b.rotation)
+          this.bankCharge.put(b.x * 4 + 6 + o.x, 1.64, b.z * 4 + 6 + o.z, b.rotation * Math.PI / 2)
+        }
       }
     }
     this.valveOpen.flush()
