@@ -57,8 +57,10 @@ export type Building = Placement & {
   cursor: number
   queue?: Item[]
   outlet?: Outlet
-  // Coal generators only: ticks left on the coal that is burning now.
+  // Coal generators and reactors: ticks left on the fuel that is burning now.
   burn?: number
+  // V0.7 (D-54): reactors only; a reactor that burned uncooled stays off until it is restarted.
+  tripped?: boolean
   // V0.7 (D-52): load priority 1 (first served) to 9; absent means 5. Storage banks: stored energy in kJ.
   gridPriority?: number
   charge?: number
@@ -219,6 +221,8 @@ export const errors = {
   dispatch: 'Erst Regionale Disposition erforschen',
   target: 'Sollbedarf 1 bis 2400 Stück/min',
   priority: 'Priorität 1 bis 9',
+  cooling: 'Kühlung fehlt – die Kühlstation braucht Wasser und Strom',
+  running: 'Der Reaktor ist nicht abgeschaltet',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -311,6 +315,7 @@ export class World {
       ...(p.kind === 'storage' ? { outlet: null } : {}),
       ...(isDepot(p.kind) ? { outlet: null, item: null, reserve: 0 } : {}),
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
+      ...(p.kind === 'spent_fuel_store' ? { outlet: 'spent_fuel' as const } : {}),
       ...(p.kind === 'storage_bank' ? { charge: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
@@ -339,6 +344,7 @@ export class World {
       return { result: 'orders' } as const
     if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
     const refund = this.machineGoods(b)
+    if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
     add(refund, catalog[b.kind].cost)
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
     for (const item of b.queue ?? []) add(refund, { [item]: 1 })
@@ -440,7 +446,7 @@ export class World {
     const x = this.buildings.get(a),
       y = this.buildings.get(b)
     if (!x || !y || a === b) return 'missing'
-    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || k === 'storage_bank' || catalog[k].mw > 0
+    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || k === 'storage_bank' || k === 'reactor' || catalog[k].mw > 0
     if (x.kind !== 'power_pole' && y.kind !== 'power_pole') return 'line'
     if (!usable(x.kind) || !usable(y.kind)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]

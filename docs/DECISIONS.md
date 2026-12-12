@@ -1164,3 +1164,35 @@ Setzt Paket B1 von V0.7 um: Simulation, Daten und Tests. Modelle und Baumenü-Vi
 - Jedes Modell bleibt in seiner Grundfläche und deckt mindestens 70 % davon in beiden Richtungen; ein Test prüft das.
 - Die Ladeanzeige der Speicherbank hat vier Felder: keines bei 0, eines ab 1 kJ, zwei ab 25 %, drei ab 50 %, vier ab 75 %. Sie dreht sich mit dem Gebäude.
 - Die Lampe der Speicherbank zeigt „läuft“, solange das Netz sie lädt oder entlädt, sonst „ruht“. Der Statustext bleibt „Passiv“.
+
+## D-54 Reaktor, Kühlung und Brennstoffkreislauf · vorgeschlagen
+
+Setzt Paket C1 von V0.7 um: Simulation, Daten, Speicherstand und Tests. Modelle der vier Kernkraftgebäude folgen in C2; bis dahin erscheinen sie mit der generischen Darstellung. Das Menü öffnet sich trotzdem.
+
+**Regeln:**
+1. Reaktor: bereit und brennend liefert er 200 MW ins Netz. Ein Brennelement brennt 3000 Takte (5 min). Danach liegt ein abgebranntes Element im Ausgang. Der Reaktor nimmt nur dann ein neues Element, wenn der Ausgang weniger als 2 abgebrannte Elemente hält.
+2. Lagerkapazität abgebrannter Brennelemente: 40 Stück in der Lagerzelle (`spent_fuel_store`). Ist sie voll, meldet der Reaktor „Ausgang voll“ und läuft nicht weiter.
+3. Kühlung: Eine Kühlstation (2 × 2, 10 MW, Wasseranschluss) ist bereit, wenn ihr Netz in der letzten Verteilung mindestens bis zu ihrer Netzpriorität versorgt war, sie nicht blockiert ist und mindestens 100 mL Wasser im Puffer hat. Bereite Stationen decken Reaktoren je einen, in Objekt-ID-Reihenfolge. Ein brennender Reaktor entnimmt der deckenden Station 100 mL je Takt.
+4. Kühlverlust: Fehlt die Kühlung, während ein Reaktor brennt, schaltet er ab (`tripped`). Der Verlust tritt erst ein, wenn der Puffer der Station unter 100 mL fällt (etwa 10 brennende Takte nach Rohrtrennung), nicht sofort.
+5. Wiederanlauf: nur manuell über den Knopf „Wiederanlauf“ im Reaktormenü, wenn `tripped` gesetzt ist. Kein automatischer Neustart. `restartReactor` liefert `missing` (kein Reaktor), `running` (nicht abgeschaltet), `cooling` (Kühlung fehlt) oder `ok` (Flag gelöscht).
+6. Trockenlauf: `fuel(false)` plant Abschaltungen und Bereitschaft, verändert aber keinen Zustand.
+7. Dispatcher: unverändert in `Factory.fuel()`. Reaktoren sind Kapazität je Netz. Bereitschaft der Kühlung leitet sich nur aus gespeichertem Zustand (`lastServed`, Netzpriorität, Puffer) ab.
+8. Netzpriorität: Pumpe und Kühlstation Priorität 1 (14 MW), Brennstoffwerk und Miner Priorität 2. Kohlegeneratoren tragen den Anlauf, Speicherbanken fangen Lücken auf. Begründung: Die Bankentladung (40 MW je Takt) reicht für Klasse 1 allein nicht aus, wenn der Reaktor steht, und ein zu großes Kühlnetz würde nie anlaufen. Das ist eine Ergänzung, die der Spezifikation fehlte.
+
+**Speicherstand:** Schema 14 (`schemaVersion: 14`, Inhalt 15). Gespeicherte Felder: `burn` (Brennzähler, 0 bis 3000, bei Reaktoren wiederverwendet), `tripped` (nur `true` oder fehlend), `grid` (`lastServed` je Netz). Migration `from13` setzt keine neuen Felder. Validierung je Gebäudeart: Reaktor nimmt nur `nuclear_fuel` im Eingang und höchstens 2 abgebrannte Elemente im Ausgang; abgebrannte Elemente nur im Lagerausgang `spent_fuel`.
+
+**Gemessen (Test a, 6000 brennende Takte, Vorlauf 1 Start):**
+- Leistung 200 MW je Takt bereit (6000 von 6000 Takten bereit).
+- Brennende Takte 6000. Starts im Fenster 2, abgeschlossene Elemente 2.
+- Wasser 600.000 mL = 100 mL × 6000 Takte.
+- Bilanz: Uranerz erzeugt 177 = 67 Lager + 10 × 11 Brennelemente; Brennelemente erzeugt 11 = Lager 8 + Starts 2 + Vorlauf 1; abgebrannte Elemente im Lager 2 = abgeschlossene 2.
+
+**Spielstand v14:** `v14-130-nuclear.json` (Generator `IRON_FRONTIER_NUCLEAR_FIXTURE=1`), 47.117 Bytes, 280 Gebäude, Tick 63.756, Gelände 5, Inhalt 15. Reaktor 277 läuft mit 2 Elementen (Brennzähler 1799). Reaktor 282 ist abgeschaltet, Brennzähler 1800, ein Element im Eingang, ohne Kühlung. Kühlstation 281 hat 1000 mL, Pumpe 279 hat 900 mL. Netze [24, 5] und [259, 5].
+
+**Offene Punkte:**
+- Keine Reihenfolge (Merit Order) zwischen Netzen; Priorität nur über die Zahl.
+- Kein automatischer Neustart; nach Abschaltung braucht es Speicher oder Kohle und den Knopf.
+- Kühlung 1:1 nach ID; ein Reaktor pro bereiter Station.
+- Modelle der vier Kernkraftgebäude in C2.
+
+**Ergänzung zur Prüfung von C1:** Reaktorausgänge mit bis zu zwei abgebrannten Elementen sind im Spielstand zulässig. Beim Abriss wird ein angebrochenes Element als abgebrannt zurückgegeben und benötigt Inventarplatz. Ein brennender Reaktor ohne Netzverbindung schaltet im nächsten Tick ab und muss nach Wiederherstellung der Kühlung manuell gestartet werden. Die Statistik erfasst den Brennstoffstart, abgebrannte Elemente und das verbrauchte Kühlwasser. Das Pumpenmenü erlaubt die Netzpriorität, das Abklinglager zeigt Füllstand und Rückgewinnungspfad.

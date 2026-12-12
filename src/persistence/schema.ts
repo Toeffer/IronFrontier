@@ -43,13 +43,13 @@ import {
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
-import { bankSpec } from '../simulation/energy'
+import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 13,
+    schemaVersion: 14,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -160,17 +160,19 @@ function building(v: unknown, world: SessionWorld): Building {
           ? depotSpec[kind].capacity
         : machine
           ? limits.buffer * items.length
-          : kind === 'coal_generator'
+          : kind === 'coal_generator' || kind === 'reactor'
             ? limits.fuel
-            : 0,
+            : kind === 'spent_fuel_store'
+              ? spentStoreLimit
+              : 0,
       'Eingang',
       machine ? limits.buffer : isDepot(kind) ? depotSpec[kind].capacity : limits.storage,
     ),
     output = bag(
       o.output,
-      machine || kind === 'miner' ? limits.buffer * items.length : 0,
+      machine || kind === 'miner' ? limits.buffer * items.length : kind === 'reactor' ? spentOutputLimit : 0,
       'Ausgang',
-      machine || kind === 'miner' ? limits.buffer : 0,
+      machine || kind === 'miner' ? limits.buffer : kind === 'reactor' ? spentOutputLimit : 0,
     )
   const r = recipe
     ? recipes[recipe]
@@ -179,6 +181,10 @@ function building(v: unknown, world: SessionWorld): Building {
       : null
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
+  else if (kind === 'spent_fuel_store')
+    check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
+  else if (kind === 'reactor')
+    check(Object.keys(output).every((k) => k === 'spent_fuel'), 'Ausgangsware')
   else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
@@ -193,7 +199,9 @@ function building(v: unknown, world: SessionWorld): Building {
         ? f === pump
           ? fluidLimits.pumpBuffer
           : 0
-        : kind === 'fuel_storage'
+        : kind === 'cooling_station'
+          ? f === 'water' ? fluidLimits.pumpBuffer : 0
+          : kind === 'fuel_storage'
           ? f === 'fuel' ? fluidLimits.tank : 0
           : kind === 'tank'
           ? fluidLimits.tank
@@ -274,11 +282,25 @@ function building(v: unknown, world: SessionWorld): Building {
     )
     check(!o.outlet || world.researched.includes('logistics_1'), 'Lagerausgang')
     fields.outlet = o.outlet as Outlet
+  } else if (kind === 'spent_fuel_store') {
+    // V0.7 (D-54): the spent fuel store has a fixed outlet for its only good.
+    check(o.outlet === 'spent_fuel', 'Lagerausgang')
+    fields.outlet = 'spent_fuel'
   } else check(o.outlet === undefined, 'Lagerausgang')
+  if (kind !== 'reactor') check(o.tripped === undefined, 'Abschaltung')
   if (kind === 'coal_generator') {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
     fields.burn = integer(o.burn, 'Brennzähler', limits.burn)
-  } else check(o.burn === undefined, 'Brennzähler')
+  } else if (kind === 'reactor') {
+    // V0.7 (D-54): burn counts the ticks of the element; a reactor element burns 3000 ticks. Written only when above zero.
+    check(Object.keys(input).every((k) => k === 'nuclear_fuel'), 'Eingangsware')
+    if (o.burn !== undefined) fields.burn = integer(o.burn, 'Brennzähler', fuelBurnTicks)
+    if (o.tripped !== undefined) check(o.tripped === true, 'Abschaltung')
+    if (o.tripped) fields.tripped = true
+  } else {
+    check(o.burn === undefined, 'Brennzähler')
+    check(o.tripped === undefined, 'Abschaltung')
+  }
   // V0.7 (D-52): load priority only on buildings that draw power; storage banks hold charge in kJ.
   if (o.gridPriority !== undefined) {
     check(catalog[kind].mw > 0, 'Lastpriorität')
@@ -553,6 +575,10 @@ function from11(o: Record<string, unknown>): Record<string, unknown> {
 function from12(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 13 }
 }
+// V0.7 (D-54): reactor burn, trips and cooling water are new fields; nothing in a version 13 save converts.
+function from13(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 14 }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -619,7 +645,8 @@ export function decode(text: string) {
       o.schemaVersion === 10 ||
       o.schemaVersion === 11 ||
       o.schemaVersion === 12 ||
-      o.schemaVersion === 13,
+      o.schemaVersion === 13 ||
+      o.schemaVersion === 14,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -634,6 +661,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 10) o = from10(o)
   if (o.schemaVersion === 11) o = from11(o)
   if (o.schemaVersion === 12) o = from12(o)
+  if (o.schemaVersion === 13) o = from13(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)

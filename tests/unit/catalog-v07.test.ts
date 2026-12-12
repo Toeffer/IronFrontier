@@ -40,8 +40,8 @@ it('V0.7 Technik-Kette: Legierungen → Netzspeicher, Legierungen → Kernbrenns
   expect(energyTechs).toEqual(v07Techs)
 })
 
-it('V0.7 Energietechnik: nur Legierungen und Netzspeicher sind implementiert (D-53)', () => {
-  expect(implemented.filter((t) => v07Techs.includes(t))).toEqual(['advanced_alloys', 'grid_storage'])
+it('V0.7 Energietechnik: Legierungen, Netzspeicher, Kernbrennstoff und Kernspaltung sind implementiert (D-53, D-54)', () => {
+  expect(implemented.filter((t) => v07Techs.includes(t))).toEqual(['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission'])
 })
 
 it('V0.7 Gebäude haben Größe, Leistung und Freischaltung wie im Plan', () => {
@@ -62,7 +62,7 @@ it('V0.7 Gebäude haben Größe, Leistung und Freischaltung wie im Plan', () => 
   }
 })
 
-it('V0.7 Speicherbank hat keine Warenanschlüsse; Inhaltsversion 14', () => {
+it('V0.7 Speicherbank hat keine Warenanschlüsse; Inhaltsversion 15', () => {
   expect(portTable.storage_bank).toBeUndefined()
-  expect(CONTENT_VERSION).toBe(14)
+  expect(CONTENT_VERSION).toBe(15)
 })

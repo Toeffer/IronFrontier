@@ -202,7 +202,7 @@ export const chemistryTechs: readonly Tech[] = [
 export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
 // V0.6: packages C and D add rail_transport and regional_dispatch (D-48, D-49).
 export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
-// V0.7 (D-52): nuclear_fuel and fission stay out of `implemented` until package C; grid_storage follows advanced_alloys (D-53).
+// V0.7 (D-52): grid_storage follows advanced_alloys (D-53); nuclear_fuel and fission become implemented in package C1 (D-54).
 export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 
 // Only technologies with playable unlocks are researchable (D-18).
@@ -224,6 +224,8 @@ export const implemented: Tech[] = [
   ...logisticsTechs,
   'advanced_alloys',
   'grid_storage',
+  'nuclear_fuel',
+  'fission',
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

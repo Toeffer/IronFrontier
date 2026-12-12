@@ -13,3 +13,13 @@ export function gridReserve(capacity: number, served: number, charges: number[])
   const discharge = charges.reduce((sum, charge) => sum + Math.min(bankSpec.rate, Math.floor(charge / KJ_PER_MW_TICK)), 0)
   return Math.max(0, spare + discharge)
 }
+// V0.7 (D-54): a ready reactor adds 200 MW for as long as it burns; coal stays at 40 MW per generator (D-24).
+export const reactorMW = 200
+// One nuclear_fuel element burns for 3000 ticks (5 min), then one spent_fuel leaves the reactor.
+export const fuelBurnTicks = 3000
+// A cooled, burning reactor takes 100 mL water per tick from its covering cooling station.
+export const coolingPerTick = 100
+// A reactor takes a new element only while its output holds fewer spent elements than this.
+export const spentOutputLimit = 2
+// Capacity of the spent fuel store, in spent elements.
+export const spentStoreLimit = 40

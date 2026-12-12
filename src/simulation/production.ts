@@ -34,7 +34,7 @@ import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, st
 import { stepFreight } from './freight'
 import { roadPath } from './roads'
 import { depotSpec, isDepot } from '../data/vehicles'
-import { bankSpec, KJ_PER_MW_TICK } from './energy'
+import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, reactorMW, spentOutputLimit, spentStoreLimit } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -43,7 +43,8 @@ const chargeKJ = (KJ_PER_MW_TICK * bankSpec.chargeEfficiency) / 100
 // A shed class is switched back on only when the banks can carry it for a minute (600 ticks, D-52).
 const admitKJ = KJ_PER_MW_TICK * 600
 // Per network and tick: MW served to the load classes, the lowest class served, and bank charge moved (MW).
-type GridPlan = { served: number; servedClass: number; charged: number; discharged: number }
+// ready: the reactors that are cooled and can burn this tick (D-54).
+type GridPlan = { served: number; servedClass: number; charged: number; discharged: number; ready: Building[] }
 type PumpHistory = { kind: Kind; fluid: Fluid; first: number; last: number; samples: Uint16Array }
 
 // Per item type (D-13): one full output type blocks the job start.
@@ -91,6 +92,10 @@ export class Factory extends World {
   readonly gridConsumers = new Map<number, Building[]>()
   readonly gridBanks = new Map<number, Building[]>()
   readonly gridPlan = new Map<number, GridPlan>()
+  // V0.7 (D-54): reactors and cooling stations per network, in id order.
+  readonly gridReactors = new Map<number, Building[]>()
+  readonly gridCooling = new Map<number, Building[]>()
+  private reactors: Building[] = []
   readonly running = new Set<number>()
   // V0.7 (D-52): the class each network served last tick. Saved, so a reload dispatches like the run it came from.
   lastServed = new Map<number, number>()
@@ -128,6 +133,9 @@ export class Factory extends World {
     this.gridGenerators.clear()
     this.gridConsumers.clear()
     this.gridBanks.clear()
+    this.gridReactors.clear()
+    this.gridCooling.clear()
+    this.reactors = this.sorted().filter((b) => b.kind === 'reactor')
     const adjacent = new Map<number, number[]>()
     for (const [a, b] of this.lines) {
       adjacent.set(a, [...(adjacent.get(a) ?? []), b])
@@ -157,6 +165,14 @@ export class Factory extends World {
       this.gridGenerators.set(
         b.id,
         parts.filter((m) => m.kind === 'coal_generator').sort((x, y) => x.id - y.id),
+      )
+      this.gridReactors.set(
+        b.id,
+        parts.filter((m) => m.kind === 'reactor').sort((x, y) => x.id - y.id),
+      )
+      this.gridCooling.set(
+        b.id,
+        parts.filter((m) => m.kind === 'cooling_station').sort((x, y) => x.id - y.id),
       )
     }
     const generators = this.sorted().filter((b) => b.kind === 'generator')
@@ -213,10 +229,12 @@ export class Factory extends World {
     return {
       id,
       load,
-      capacity: limits.power * fuelled.length,
+      capacity: limits.power * fuelled.length + reactorMW * plan.ready.length,
       running: this.running.has(id),
       generators,
       fuelled: fuelled.length,
+      reactors: this.gridReactors.get(id)!,
+      ready: plan.ready,
       consumers,
       served: plan.served,
       shed: load - plan.served,
@@ -233,6 +251,47 @@ export class Factory extends World {
     if (this.buildings.get(b.id) !== b || !catalog[b.kind].mw || !this.grid(b)) return 'missing'
     if (priority === 5) delete b.gridPriority
     else b.gridPriority = priority
+    return 'ok'
+  }
+  // V0.7 (D-54): a cooling station is ready when its network served its class last tick and it holds 100 mL water.
+  // Only saved state decides, so a reload gives the same readiness as the run it came from.
+  private coolingReady(s: Building) {
+    const network = this.network.get(s.id)
+    return (
+      network !== undefined &&
+      this.lastServed.has(network) &&
+      (s.gridPriority ?? 5) <= this.lastServed.get(network)! &&
+      !this.blocked(s) &&
+      (s.fluid?.water ?? 0) >= coolingPerTick
+    )
+  }
+  // Ready stations cover reactors one each in id order; a reactor without a station is not cooled.
+  private coolingCover(id: number) {
+    const stations = (this.gridCooling.get(id) ?? []).filter((s) => this.coolingReady(s))
+    return new Map((this.gridReactors.get(id) ?? []).slice(0, stations.length).map((r, i) => [r, stations[i]]))
+  }
+  // The cooling station that cools reactor b now, or null.
+  coolingOf(b: Building): Building | null {
+    this.power()
+    const network = this.network.get(b.id)
+    return network === undefined ? null : (this.coolingCover(network).get(b) ?? null)
+  }
+  // The reactor that cooling station s cools now, or null.
+  coveredBy(s: Building): Building | null {
+    this.power()
+    const network = this.network.get(s.id)
+    if (network === undefined) return null
+    for (const [reactor, station] of this.coolingCover(network)) if (station === s) return reactor
+    return null
+  }
+  // V0.7 (D-54): the player restarts a tripped reactor once cooling is back; nothing restarts on its own.
+  restartReactor(b: Building): Result {
+    this.power()
+    if (this.buildings.get(b.id) !== b || b.kind !== 'reactor') return 'missing'
+    if (!b.tripped) return 'running'
+    if (!this.coolingOf(b)) return 'cooling'
+    delete b.tripped
+    this.revision++
     return 'ok'
   }
   process(b: Building) {
@@ -260,6 +319,16 @@ export class Factory extends World {
       if (grid.load > grid.capacity) return 'Überlast'
       return 'Ohne Verbraucher'
     }
+    // V0.7 (D-54): a reactor is a source; its status names the first missing condition.
+    if (b.kind === 'reactor') {
+      const grid = this.grid(b)
+      if (!grid) return 'Ohne Leitung'
+      if (b.tripped) return 'Abgeschaltet – Kühlung fehlte'
+      if (!this.coolingOf(b)) return 'Kühlung fehlt'
+      if (!b.burn && !b.input.nuclear_fuel) return 'Kein Brennstoff'
+      if (!b.burn && (b.output.spent_fuel ?? 0) >= spentOutputLimit) return 'Ausgang voll'
+      return grid.ready.includes(b) && grid.running ? 'Liefert Strom' : 'Bereit'
+    }
     if (!catalog[b.kind].mw)
       return b.kind === 'generator'
         ? this.loads.get(b.id)! > 40
@@ -273,6 +342,11 @@ export class Factory extends World {
       return network !== undefined && this.running.has(network) ? 'Abgeworfen (Priorität ' + (b.gridPriority ?? 5) + ')' : 'Kein Strom'
     }
     if (b.kind === 'research_lab') return 'Forschungsstation'
+    if (b.kind === 'cooling_station') {
+      if ((b.fluid?.water ?? 0) < coolingPerTick) return 'Kein Wasser'
+      const reactor = this.coveredBy(b)
+      return reactor ? 'Kühlt Reaktor ' + reactor.id : 'Bereit'
+    }
     if (b.kind === 'water_pump' || b.kind === 'oil_pump') {
       const fluid = this.pumpFluid(b)
       if (!fluid) return 'Kein Vorkommen'
@@ -359,14 +433,28 @@ export class Factory extends World {
   private fuel(burn = true) {
     this.running.clear()
     this.gridPlan.clear()
+    if (burn) {
+      for (const reactor of this.reactors)
+        if (reactor.burn && !this.network.has(reactor.id)) reactor.tripped = true
+    }
     const nextServed = new Map<number, number>()
     for (const id of this.gridLoad.keys()) {
       const gens = this.gridGenerators
         .get(id)!
         .filter((g) => (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0)
+      const cover = this.coolingCover(id),
+        ready: Building[] = []
+      for (const r of this.gridReactors.get(id)!) {
+        // V0.7 (D-54): a reactor that burns uncooled trips at the start of the tick; a dry run only plans the trip.
+        const trips = Boolean(r.tripped) || ((r.burn ?? 0) > 0 && !cover.has(r))
+        if (burn && trips) r.tripped = true
+        if (trips || !cover.has(r)) continue
+        if ((r.burn ?? 0) > 0 || ((r.input.nuclear_fuel ?? 0) > 0 && (r.output.spent_fuel ?? 0) < spentOutputLimit))
+          ready.push(r)
+      }
       const banks = this.gridBanks.get(id)!,
         consumers = this.gridConsumers.get(id)!,
-        capacity = limits.power * gens.length
+        capacity = limits.power * gens.length + reactorMW * ready.length
       // A class served last tick stays on while the banks carry it now (keep); a shed class needs a minute of storage (admit).
       const kept = this.lastServed.get(id) ?? 0,
         keep = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / KJ_PER_MW_TICK)), 0),
@@ -402,7 +490,7 @@ export class Factory extends World {
         }
       }
       if (served) this.running.add(id)
-      this.gridPlan.set(id, { served, servedClass, charged, discharged })
+      this.gridPlan.set(id, { served, servedClass, charged, discharged, ready })
       if (servedClass) nextServed.set(id, servedClass)
       if (!burn) continue
       for (const m of moves) m.bank.charge! += m.kJ
@@ -413,6 +501,23 @@ export class Factory extends World {
           g.burn = limits.burn
         }
       for (const g of gens) g.burn!--
+      // V0.7 (D-54): a ready reactor takes an element when it has none, and every burning tick uses 100 mL of cooling water.
+      for (const r of ready) {
+        if (!r.burn) {
+          add(r.input, { nuclear_fuel: 1 }, -1)
+          r.burn = fuelBurnTicks
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, consumed: { nuclear_fuel: 1 }, output: {} })
+        }
+        addFluid(bagOf(cover.get(r)!), { water: coolingPerTick }, -1)
+        const station = cover.get(r)!
+        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
+      }
+      for (const r of ready)
+        if (--r.burn! === 0) {
+          delete r.burn
+          add(r.output, { spent_fuel: 1 })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, consumed: {}, output: { spent_fuel: 1 } })
+        }
     }
     if (burn) this.lastServed = nextServed
   }
@@ -571,7 +676,7 @@ export class Factory extends World {
   }
   override demolitionQuote(id: number, range: number) {
     const quote = super.demolitionQuote(id, range)
-    if (quote.result === 'missing' || quote.result === 'range' || quote.result === 'orders' || quote.result === 'traffic') return quote
+    if (!quote.building) return quote
     const plan = this.drainPlan(quote.building, true)
     return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
   }
@@ -669,7 +774,7 @@ export class Factory extends World {
         const move = () => {
           if (slot >= 0) b.slots[slot] = null
           else if (b.queue) b.queue.shift()
-          else if (b.kind === 'storage' || isDepot(b.kind)) add(b.input, { [item]: 1 }, -1)
+          else if (b.kind === 'storage' || b.kind === 'spent_fuel_store' || isDepot(b.kind)) add(b.input, { [item]: 1 }, -1)
           else add(b.output, { [item]: 1 }, -1)
           if (dest.slots.length) {
             dest.slots[0] = item
@@ -817,7 +922,7 @@ export class Factory extends World {
     const slot = b.slots.length - 1
     if (slot >= 0) return b.slots[slot]
     if (b.queue) return b.queue[0] ?? null
-    if (b.kind === 'storage' || isDepot(b.kind)) return this.outletItem(b)
+    if (b.kind === 'storage' || b.kind === 'spent_fuel_store' || isDepot(b.kind)) return this.outletItem(b)
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
   }
@@ -836,6 +941,8 @@ export class Factory extends World {
     if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
+    if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
+    if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
     return Boolean(
       b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
     )

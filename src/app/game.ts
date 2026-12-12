@@ -19,7 +19,7 @@ import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore, WIDTH } from '../core/terrain'
 import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
-import { bankSpec, gridReserve, mwh } from '../simulation/energy'
+import { bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
@@ -924,6 +924,40 @@ export async function game() {
         button('play', 'Zurück ins Spiel'),
     )
   }
+  // V0.7 (D-54): output, time left on the element, fuel counts, cooling and the restart after a trip.
+  function reactorMenu(b: Building) {
+    const grid = world.grid(b),
+      station = world.coolingOf(b)
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>' + world.status(b) + '</p>' +
+        '<p>Leistung ' + (grid?.ready.includes(b) && grid.running ? reactorMW : 0) + ' MW</p>' +
+        '<p>' + (b.burn ? 'Brennelement noch ' + Math.ceil(b.burn / 10) + ' s' : 'Kein Element im Brennvorgang') + '</p>' +
+        '<p>Brennelemente im Eingang · ' + (b.input.nuclear_fuel ?? 0) + ' · abgebrannt im Ausgang · ' + (b.output.spent_fuel ?? 0) + '</p>' +
+        '<p>' + (station ? 'Kühlung: Station ' + station.id + ' bereit' : 'Kühlung fehlt – Kühlstation mit Wasser und Strom anschließen') + '</p>' +
+        button('reactor-restart', 'Wiederanlauf', !b.tripped) +
+        '<p>Kühlstationen sollten auf Netzpriorität 1 laufen. Ein abgeschalteter Reaktor braucht eine andere Stromquelle (Speicher oder Kohle), damit seine Kühlung wieder anläuft.</p>' +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
+  // V0.7 (D-54): water in the buffer, the status with its reason, the reactor it cools and its load priority.
+  function coolingMenu(b: Building) {
+    const reactor = world.coveredBy(b)
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>' + world.status(b) + '</p>' +
+        '<p>Wasser · ' + (b.fluid?.water ?? 0) + ' / ' + fluidLimits.pumpBuffer + ' mL</p>' +
+        '<p>' + (reactor ? 'Kühlt Reaktor ' + reactor.id : 'Kühlt keinen Reaktor') + '</p>' +
+        '<div class="stats-filter"><label>Netzpriorität <select id="grid-priority">' +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<option value="' + n + '"' + ((b.gridPriority ?? 5) === n ? ' selected' : '') + '>' + n + '</option>').join('') +
+        '</select></label></div>' +
+        button('grid-priority/apply', 'Priorität übernehmen') +
+        '<p>1 bleibt am längsten am Netz, 9 wird zuerst abgeworfen.</p>' +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function fluidMenu(b: Building) {
     const tank = b.kind === 'tank' || b.kind === 'fuel_storage'
     const holder = tank || b.kind === 'valve' || b.kind === 'water_pump' || b.kind === 'oil_pump'
@@ -947,6 +981,11 @@ export async function game() {
         (b.kind === 'fuel_storage' ? '<p>Nur Brennstoff · Eingang hinten, Ablass vorn. Die Abgabe erfolgt an der Versorgungsstation.</p>' : '') +
         (b.kind === 'water_pump' || b.kind === 'oil_pump'
           ? '<p>' + world.status(b) + ' · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
+          : '') +
+        ((b.kind === 'water_pump' || b.kind === 'oil_pump') && world.grid(b)
+          ? '<div class="stats-filter"><label>Netzpriorität <select id="grid-priority">' +
+            [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<option value="' + n + '"' + ((b.gridPriority ?? 5) === n ? ' selected' : '') + '>' + n + '</option>').join('') +
+            '</select></label></div>' + button('grid-priority/apply', 'Priorität übernehmen')
           : '') +
         (b.kind === 'valve'
           ? '<div class="outlet">' +
@@ -1247,8 +1286,23 @@ export async function game() {
       fluidMenu(b)
       return
     }
+    if (b.kind === 'reactor') {
+      reactorMenu(b)
+      return
+    }
+    if (b.kind === 'cooling_station') {
+      coolingMenu(b)
+      return
+    }
     if (b.kind === 'storage_bank') {
       storageMenu(b)
+      return
+    }
+    if (b.kind === 'spent_fuel_store') {
+      menu('machine', catalog[b.kind].label,
+        '<p>Füllstand · ' + (b.input.spent_fuel ?? 0) + ' / 40 abgebrannte Brennelemente</p>' +
+        '<p>Der Ausgang versorgt eine Brennstoffanlage zur Rückgewinnung.</p>' +
+        button('withdraw', 'Waren entnehmen', !total(b.input)) + button('play', 'Zurück ins Spiel'))
       return
     }
     if (b.kind === 'signal_sensor' || b.kind === 'signal_controller') {
@@ -1303,7 +1357,9 @@ export async function game() {
           : '') +
         (grid && wireable
           ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
-            ' mit Brennstoff) · ' + (grid.consumers.length ? grid.consumers.length + ' Verbraucher' : 'ohne Verbraucher') + '</p>' +
+            ' mit Brennstoff) · ' +
+            (grid.reactors.length ? grid.reactors.length + (grid.reactors.length === 1 ? ' Reaktor' : ' Reaktoren') + ' (' + grid.ready.length + ' bereit) · ' : '') +
+            (grid.consumers.length ? grid.consumers.length + ' Verbraucher' : 'ohne Verbraucher') + '</p>' +
             '<p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load + ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
             // Only without shedding: with a class shed the spare MW cannot carry it, so a reserve figure would mislead.
             (grid.shed ? '' : '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0)) + ' MW</p>') +
@@ -2138,6 +2194,14 @@ export async function game() {
         const r = world.refuel(b)
         inspect(b)
         feedback(r === 'ok' ? 'Kohle nachgefüllt' : errors[r])
+      }
+    }
+    if (verb === 'reactor-restart') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.restartReactor(b)
+        inspect(b)
+        feedback(r === 'ok' ? 'Wiederanlauf eingeleitet' : errors[r])
       }
     }
     if (verb === 'craft' && !craftTimer) {

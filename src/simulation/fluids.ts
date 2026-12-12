@@ -88,6 +88,8 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
   const bag = bagOf(b)
   if (b.kind === 'fuel_storage')
     return !b.drain && m === 'fuel' ? Math.min(fluidLimits.tank - (bag.fuel ?? 0), rate) : 0
+  // V0.7 (D-54): a cooling station buffers water only, up to the pump buffer.
+  if (b.kind === 'cooling_station') return m === 'water' ? Math.min(fluidLimits.pumpBuffer - (bag.water ?? 0), rate) : 0
   if (b.kind === 'valve') {
     if (!b.open || (b.filter ?? m) !== m || Object.keys(bag).some((k) => k !== m)) return 0
     return Math.min(fluidLimits.valve - (bag[m] ?? 0), rate)

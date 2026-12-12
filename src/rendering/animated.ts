@@ -191,9 +191,10 @@ export function signal(w: Factory, b: Building): Signal | null {
     const grid = w.grid(b)
     return grid?.charged || grid?.discharged ? 'work' : 'idle'
   }
-  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
+  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'reactor' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
   const status = w.status(b)
   if (status.startsWith('Abgeworfen')) return 'error'
+  if (status.startsWith('Kühlt Reaktor')) return 'work'
   switch (status) {
     case 'Arbeitet':
     case 'Liefert Strom':
@@ -214,8 +215,12 @@ export function signal(w: Factory, b: Building): Signal | null {
       return 'research' in w && w.research !== null ? 'work' : 'idle'
     case 'Kein Strom':
     case 'Überlast':
+    case 'Kühlung fehlt':
+    case 'Abgeschaltet – Kühlung fehlte':
       return 'error'
     case 'Wartet auf Input':
+    case 'Ausgang voll':
+    case 'Kein Wasser':
     case 'Output blockiert':
     case 'Ausgang ohne Anschluss':
     case 'Kein Brennstoff':
