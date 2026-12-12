@@ -12,8 +12,16 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.3.2 | `7f5910b` | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
 | 0.4.0 = V0.4 | A `307d6eb` · B `c0a862d` · C `e730907` · D `7f69ae3` | Chemieindustrie mit Rohrnetzen, Ostregion, Raffinerie, Polymeranlage, Chemiewerk, Forschung, Fluidraten und abschließendem Chemieauftrag |
 | 0.4.1 | `6b0f5f6` | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
-| 0.6.0 = V0.6 (in Arbeit) | A `ff003a8` · B `7a21f84` · C Commit „V0.6 Paket C“ | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50) |
+| 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D Release-Commit „V0.6 Paket D“ | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
+
+## 0.6.0 – Regional Logistics
+
+Die Ostregion wird zur Partnerregion des Werks. Frachtdepots und Güterbahnhöfe führen Bestand, Reservierung und Mindestpuffer. LKW fahren über Fahrwege, Züge mit bis zu vier Waggons über Gleise, mit Blockreservierung und Fahrplan-Takt. Mit Regionaler Disposition bekommt jede Strecke einen Sollbedarf und eine Priorität. Depot-Inspektor und Logistikkarte (M) zeigen die Lieferquote der letzten 15 Minuten. Spielstände bis Schema 11 laden über die Migrationskette.
+
+Der portable Windows-Build hat Produktversion 0.6.0 und liegt unter `desktop/out/0.6.0/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 95 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d7acd99a34b331dee4f`, ZIP-SHA-256 `cf619b3d9cf6d1921db8c1fa4dd2f1e1b4baba6211aaad73c7cdcd2722993b1f`.
+
+Geprüft: Typecheck, Lint, Vitest 437/437 in 56 Dateien, Build (Cache `3d7acd99a34b331dee4f`, 94 Cache-Einträge), Edge-E2E 33/33, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Der Abnahmetest liefert über 15 simulierte Minuten Seltenerderz aus der Ostregion per LKW (Quote 100 %) und Stahlträger per Zug zurück (Quote 207 %), mit Neuladen in der Mitte und exakter Materialbilanz. Der menschliche Spieltest für V0.4 bis V0.6 steht aus. [Entwicklungsstand](IMPLEMENTATION_STATUS.md) · [Leistung](PERFORMANCE.md) · [Entscheidungen](DECISIONS.md)
 
 ## 0.5.0 – Electronics & Automation
 

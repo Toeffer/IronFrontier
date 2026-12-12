@@ -10,6 +10,7 @@ import { benchmarkWorld } from './benchmark'
 import { decode } from '../persistence/schema'
 import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delivery.json?url'
 import electronicsFixture from '../../tests/fixtures/saves/v8-070-electronics-contract.json?url'
+import logisticsFixture from '../../tests/fixtures/saves/v12-110-regional-supply.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -30,7 +31,7 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     (software ? ' · Software-Renderer laut Browser' : '')
 }
 export async function measure(
-  scenario: 300 | 1000 | 'chemistry' | 'electronics',
+  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -42,14 +43,15 @@ export async function measure(
 ) {
   const chemistry = scenario === 'chemistry'
   const electronics = scenario === 'electronics'
-  const fabric = chemistry || electronics
-  const w = chemistry || electronics
-    ? decode(await (await fetch(chemistry ? chemistryFixture : electronicsFixture)).text()).world
+  const logistics = scenario === 'logistics'
+  const fabric = chemistry || electronics || logistics
+  const w = chemistry || electronics || logistics
+    ? decode(await (await fetch(chemistry ? chemistryFixture : electronics ? electronicsFixture : logisticsFixture)).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
-  const view = electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
+  const view = logistics ? 'logistics' : electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
   if (chemistry) {
     land.camera.position.set(293, 56, 70)
     land.camera.setTarget(new Vector3(321, 0, 139))
@@ -57,6 +59,10 @@ export async function measure(
     // Factory cells x 80–86, z 10–19 (electronics-contract test); cell × 4 m + 2 m centre: x 322–346, z 42–78.
     land.camera.position.set(300, 56, 22)
     land.camera.setTarget(new Vector3(334, 0, 60))
+  } else if (logistics) {
+    // Pass cells x 57–70, z 28–34 (regional-supply fixture); cell × 4 m + 2 m: x 230–282, z 114–138. The fixture has 53 trucks and 6 trains; the loop moves them as the game loop does.
+    land.camera.position.set(226, 44, 94)
+    land.camera.setTarget(new Vector3(262, 0, 124))
   } else {
     land.camera.position.set(132, 105, 46)
     land.camera.setTarget(new Vector3(131, 0, 109))
@@ -74,7 +80,7 @@ export async function measure(
   if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>' + (electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '<section><h2>' + (logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
     '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
@@ -103,6 +109,7 @@ export async function measure(
     })
     const renderStart = performance.now()
     anim.draw(w, camera, clock.remainder / 100)
+    factory.moveTrucks(w, clock.remainder / 100)
     scene.render()
     if (elapsed < 10000) {
       baseDropped = clock.dropped
@@ -139,6 +146,7 @@ export async function measure(
           gpuSamples: gpuFrames.length,
         } : {}),
         ...(chemistry ? { activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
+        ...(logistics ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,

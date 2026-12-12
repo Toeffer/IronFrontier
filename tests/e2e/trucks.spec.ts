@@ -69,6 +69,19 @@ test('LKW-Strecke: Inspektor, Neue Strecke, Logistikkarte und 3D-Modell', async 
   await expect(panel).toContainText(/Beladen|Wartet/)
   await page.screenshot({ path: testInfo.outputPath('strecke.png') })
 
+  // The factory keeps running while the inspector is open: a live status line changes without a rebuild.
+  const statusLines = () => panel.locator('[data-live^="vehicle-"], [data-live^="order-"]').allTextContents()
+  const linesBefore = await statusLines()
+  await page.waitForTimeout(2000)
+  expect(await statusLines()).not.toEqual(linesBefore)
+  // The Soll field keeps the typed value and its focus while the status lines refresh.
+  const target = page.locator('#route-target-1')
+  await target.click()
+  await target.pressSequentially('30')
+  await page.waitForTimeout(2000)
+  await expect(target).toHaveValue('30')
+  await expect(target).toBeFocused()
+
   // A wait of 0 s is rejected and the field keeps its value; a valid wait creates the route.
   await page.locator('#route-rule').selectOption('wait')
   await page.locator('#route-wait').fill('0')

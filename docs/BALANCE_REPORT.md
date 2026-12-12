@@ -10,6 +10,13 @@ Noch ungemessen, aus der Spezifikation abgeleitet (D-48):
 
 Fahrzeiten, Verbrauch und Kapazitäten werden in Paket B an der Strecke Werk–Ostregion gemessen.
 
+## V0.6 Paket D · regionale Versorgung im Abnahmetest
+
+Im Abnahmetest fördern zwei Miner am Seltenerdfeld der Ostregion 60 Erz pro Minute ins Ostdepot (D-51):
+- LKW-Strecke Ost → Werk mit Soll 60 Stück/min: 1 LKW erreicht 49 %, 2 LKW 98 %, 3 LKW 100 %. Der Test fährt mit 3 LKW.
+- Zugstrecke Werk → Ost mit Soll 50 Stahlträger/min und 2 Waggons: Ein Umlauf mit 800 Stück deckt die 750 Stück eines 15-Minuten-Fensters. Im Messfenster kamen 1.552 an, also 207 %.
+- Ein Frachtdepot schafft an seinem einzigen Ladeplatz 120 Stück pro Minute für Beladen und Entladen zusammen. Je Depotpaar fahren so nur 4–5 LKW gleichzeitig. Mehr Durchsatz bringen weitere Depotpaare. Die Stressfixture hat 14 Strecken, 53 LKW und 6 Züge, davon 21 in Fahrt.
+
 ## V0.6 Paket C · gemessene Bahnstrecke
 
 Im Kalibriertest stehen die Bahnhöfe bei Zelle 7/13 und 71/13, das Gleis führt in 94 Gleisschritten über den Pass (D-50):

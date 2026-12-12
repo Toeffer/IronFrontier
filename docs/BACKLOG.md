@@ -61,6 +61,7 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Paket A:** erledigt. Regionen, Frachtdepot, Frachtaufträge mit Reservierung, Abbruch und Rückgabe, V0.6-Daten und Save-Schema 9 (D-48).
 - **Paket B:** erledigt. Fahrweg, Strecken mit Laderegel und Sperre, LKW mit Batterieverbrauch, Logistikkarte (D-49).
 - **Paket C:** erledigt. Gleis, Bahnübergang, Güterbahnhof mit zwei Ladeplätzen, Züge mit 1–4 Waggons, Blockreservierung mit Vorrang und Fahrplan-Takt (D-50).
-- **Paket D:** regionale Versorgung mit Sollbedarf und Lieferquote, Prioritäten, Übersicht, Stressfixture mit zwei Regionen.
+- **Paket D:** erledigt als Release 0.6.0. Sollbedarf, Priorität und Lieferquote je Strecke, Live-Inspektor, Abnahmetest mit zwei Regionen, Stressfixture und Messszenario `logistics` (D-51).
+- **Offen aus D:** mehrere Ladeplätze oder größere Stufen für Frachtdepots; Regionalauftrag als Spielziel (P1); Lieferquote je Region; Strecken als Linie entlang des Wegs statt Luftlinie; Fahrzeuge als Instanzen zeichnen, weil 59 geklonte Fahrzeuge rund 1.700 Draw Calls kosten.
 - **Offen aus C:** Signale und Blockabschnitte, damit mehrere Züge einen Weg teilen; beladene und leere Waggons im 3D-Modell unterscheiden; Züge auf der Karte als Kette zeigen.
-- **Offen aus A und B:** Depot-Inspektor live aktualisieren; Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots; LKW nur mit Ladung als Container zeigen; Randsteine des Fahrwegs dämpfen; Test-Hook für die Spielerposition.
+- **Offen aus A und B:** Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots; LKW nur mit Ladung als Container zeigen; Randsteine des Fahrwegs dämpfen; Test-Hook für die Spielerposition.

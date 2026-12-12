@@ -26,7 +26,7 @@ it('V0.6 Technik-Kette: Depots → Frachtfahrzeuge → Schienenverkehr → Regio
   expect(techs.freight_vehicles.requires).toEqual(['depots'])
   expect(techs.rail_transport.requires).toEqual(['freight_vehicles'])
   expect(techs.regional_dispatch.requires).toEqual(['rail_transport', 'programmable_control'])
-  expect(implemented.filter((t) => v06Techs.includes(t))).toEqual(['depots', 'freight_vehicles', 'rail_transport'])
+  expect(implemented.filter((t) => v06Techs.includes(t))).toEqual(['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch'])
 })
 
 it('Frachtdepot ist 2 × 2, braucht keinen Strom und hat drei Anschlüsse', () => {

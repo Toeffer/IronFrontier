@@ -316,7 +316,7 @@ export const kinds = Object.keys(catalog) as Kind[]
 // 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,
 // 10 = V0.6 data and freight orders, package A, 11 = V0.6 trucks and roads, package B,
 // 12 = V0.6 rails, stations and trains, package C.
-export const CONTENT_VERSION = 12
+export const CONTENT_VERSION = 13
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

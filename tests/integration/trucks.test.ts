@@ -130,11 +130,11 @@ it('Strecke ohne Fahrweg, gesperrt und mit Filterkonflikt meldet die Ursache', (
   const v = w.vehicles[0]
   expect(vehicleWait(w, v)).toBe('Kein Fahrweg')
   connect(w, src, dst)
-  expect(setRoute(w, 1, { locked: true })).toBe('ok')
+  expect(setRoute(w, 1, { locked: true }, false)).toBe('ok')
   expect(vehicleWait(w, v)).toBe('Strecke gesperrt')
-  expect(setRoute(w, 1, { locked: false })).toBe('ok')
+  expect(setRoute(w, 1, { locked: false }, false)).toBe('ok')
   expect(w.setDepot(dst, { item: 'steel_plate' })).toBe('ok')
-  expect(setRoute(w, 1, { item: 'steel_beam' })).toBe('ok')
+  expect(setRoute(w, 1, { item: 'steel_beam' }, false)).toBe('ok')
   src.input = { steel_beam: 200 }
   expect(vehicleWait(w, v)).toBe('Ziel nimmt die Ware nicht an')
 })
@@ -168,7 +168,7 @@ it('voll laden: ein LKW fährt mit 100 Stück, verbraucht Batteriezellen und fä
 
 it('Wartezeit 10 s: der LKW fährt nach 100 Ticken mit dem, was frei ist', () => {
   const { w } = line({ steel_beam: 30 }, 1)
-  expect(setRoute(w, 1, { wait: 100 })).toBe('ok')
+  expect(setRoute(w, 1, { wait: 100 }, false)).toBe('ok')
   until(w, () => w.orders.length === 1)
   expect(w.tick).toBe(100)
   expect(w.orders[0].reservation).toEqual({ steel_beam: 30 })

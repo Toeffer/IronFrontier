@@ -31,7 +31,11 @@ export type Order = {
   status: FreightStatus
 }
 // D-49: a route connects two depots by road; wait null = load full, else ticks to leave with what is free.
-export type Route = { id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean; every: number | null }
+// D-51: target in pieces per minute (null = kein Soll), priority 1 (highest) to 9, and the deliveries of the last 16 minutes.
+export type Route = {
+  id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean; every: number | null
+  target: number | null; priority: number; created: number; log: number[]; logMinute: number
+}
 // D-49: order set = busy with it; order null and arrivalTick set = empty return; both null = waiting at the source since `since`.
 // D-50: wagons 0 = truck, 1 to 4 = train.
 export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null; wagons: number }
@@ -209,6 +213,9 @@ export const errors = {
   wait: 'Wartezeit ganzzahlig von 1 bis 3600 s',
   every: 'Takt ganzzahlig von 6 bis 3600 s, nicht zusammen mit einer Wartezeit',
   wagons: 'Züge haben 1 bis 4 Waggons, LKW keine',
+  dispatch: 'Erst Regionale Disposition erforschen',
+  target: 'Sollbedarf 1 bis 2400 Stück/min',
+  priority: 'Priorität 1 bis 9',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =

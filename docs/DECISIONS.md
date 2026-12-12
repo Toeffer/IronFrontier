@@ -1035,3 +1035,31 @@ Setzt Paket C von V0.6 um. Züge nutzen die Frachtaufträge aus D-48 und die Str
 **Spielstand:**
 - Schema 11 ergänzt bei Strecken den Takt `every` und bei Fahrzeugen die Waggonzahl `wagons` (0 = LKW). Inhaltsversion 12.
 - Ältere Spielstände erhalten `every: null` und `wagons: 0`.
+
+## D-51 Regionale Disposition: Sollbedarf, Priorität und Lieferquote · vorgeschlagen
+
+Setzt Paket D1 von V0.6 um. Die Forschung „Regionale Disposition“ (nach Schienenverkehr und Programmiersteuerung) gehört jetzt zur Logistik-Technik und ist erforschbar. Sie braucht Computer, Frachtcontainer und eine Lokomotive wie bisher.
+
+**Sollbedarf und Priorität je Strecke:**
+- Jede Strecke hat ein Soll in Stück je Minute (1 bis 2.400) oder kein Soll, und eine Priorität von 1 (höchste) bis 9. Neue Strecken haben kein Soll und Priorität 5.
+- Soll und Priorität lassen sich nur nach der Forschung ändern. Gesperrte Strecken dürfen sie ändern.
+- Die Priorität wirkt an drei Stellen. Bei gleicher Priorität gilt die alte Reihenfolge nach ID, deshalb bleiben alle bisherigen Tests und der Goldtest unverändert.
+  - **Abfahrt:** Wartende LKW und Züge fahren nach Priorität, dann nach Fahrzeug-ID.
+  - **Ladeplätze:** Jeder Ladeplatz arbeitet die Aufträge nach Priorität, dann nach Auftrags-ID ab. Ein Auftrag mit Priorität 1 bekommt also jeden Zug, bis er voll ist. Niedrige Priorität kann am Ladeplatz länger warten.
+  - **Block:** Unter Zügen, die nur der Block aufhält, fährt zuerst die kleinere Priorität, dann wer am längsten wartet, dann die kleinere ID. Ein Zug, dem Ware, Batteriezellen oder Takt fehlen, hält niemanden auf. Ein Zug mit niedriger Priorität kann dadurch länger am Bahnhof warten als ein älterer Zug.
+- Ein Auftrag ohne Strecke oder mit gelöschter Strecke zählt wie Priorität 5.
+
+**Lieferquote:**
+- Jede Auslieferung am Zieldepot zählt für ihre Strecke in der Minute, in der sie entladen wird. Rückholungen nach einem Abbruch zählen nicht.
+- Die Quote misst nur volle Minuten, höchstens die letzten 15. Vor der ersten vollen Minute steht „misst noch“. Die laufende Minute zählt noch nicht.
+- Quote = Lieferungen ÷ (Soll × Minuten). Ist = Lieferungen ÷ Minuten. Ohne Soll gibt es nur den Ist-Wert.
+- Unter 90 % erscheint die Quote in der Warnfarbe, im Inspektor, in der Logistikliste und als Linie auf der Logistikkarte.
+- Solange der Inspektor eines Depots offen ist, läuft die Fabrik weiter, wie bei Statistik und Logistikkarte. Er aktualisiert seine Statuszeilen alle 500 ms. Eingabefelder und Knöpfe bleiben dabei unverändert, damit halb eingegebene Werte erhalten bleiben. Kommen oder gehen Frachtaufträge, wird nur ihre Liste neu gezeichnet. Kommt eine Strecke oder ein Fahrzeug hinzu oder fällt weg, baut er sich neu auf.
+
+**Spielstand:**
+- Schema 12 ergänzt bei Strecken Soll `target`, Priorität `priority`, Anlagetick `created` und das Lieferlog `log` mit `logMinute`. Inhaltsversion 13.
+- Ältere Spielstände erhalten Soll `null`, Priorität 5, Anlagetick des Spielstands und ein leeres Log, das beim Spielstand beginnt.
+
+**Abnahme und Stressfixture:**
+- Der Abnahmetest liefert über 15 simulierte Minuten Seltenerderz aus der Ostregion per LKW und Stahlträger per Zug zurück, jeweils mit mindestens 90 % des Solls, Neuladen in der Mitte und exakter Materialbilanz.
+- Ein Frachtdepot hat nur einen Ladeplatz. Je Depotpaar fahren deshalb höchstens etwa fünf LKW gleichzeitig. Die Stressfixture `v12-110-regional-supply.json` verlangt daher mindestens 20 fahrende Fahrzeuge statt der zuerst geplanten 30 und nutzt zehn zusätzliche Depotpaare.

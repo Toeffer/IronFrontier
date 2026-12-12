@@ -762,6 +762,9 @@ export class FactoryView {
     return { x: c.x, y: b.kind === 'power_pole' ? 6.3 : 3, z: c.z }
   }
   // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
+  get vehicleMeshes() {
+    return this.trucks.size + this.trains.size
+  }
   moveTrucks(w: World, fraction: number) {
     if (this.truckOwner !== w) {
       for (const m of [...this.trucks.values(), ...this.trains.values()].flat()) {

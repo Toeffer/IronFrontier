@@ -1,5 +1,23 @@
 # Leistungsprüfung
 
+## V0.6 Regionale Logistik (12.12.2026)
+
+Edge, Windows, NVIDIA GeForce RTX 5060 Laptop GPU. Gemessen wurde headless nach 10 s Aufwärmzeit über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickt von (226, 44, 94) auf den Pass bei (262, 0, 124). Die Testwelt ist die Fixture `v12-110-regional-supply.json` mit 523 Gebäuden, 59 Fahrzeugen (53 LKW, 6 Züge) und 14 Strecken. Alle Fahrzeuge werden gezeichnet und bewegt.
+
+| Messwert | WebGPU | WebGL 2 |
+|---|---:|---:|
+| Mittlere FPS | 115,8 | 164,7 |
+| Framezeit Median / p95 | 8,5 / 10,0 ms | 6,0 / 7,0 ms |
+| Simulationsschritt auf der CPU p95 | 0,5 ms | 0,5 ms |
+| CPU-Zeit für Darstellung und Renderaufruf p95 | 9,6 ms | 6,7 ms |
+| GPU-Zeit p95 | keine Zeitstempel im Browserlauf | 4,17 ms aus 4.941 Messwerten |
+| Draw Calls im letzten Messbild | 2.268 | 2.268 |
+| Verworfene Ticks | 0 | 0 |
+
+Die Fahrzeuge bestimmen die Kosten: Ohne sie zeigte dieselbe Szene 533 Draw Calls und 239 FPS. Jeder LKW, jede Lokomotive und jeder Waggon ist ein eigenes geklontes Modell mit Schatten, zusammen rund 1.700 Draw Calls. Fahrzeuge als Instanzen stehen im Backlog. Der Simulationsschritt bleibt mit 0,5 ms (p95) unauffällig.
+
+In PowerShell `$env:IRON_FRONTIER_BENCHMARK_LOGISTICS='1'` setzen und `npm.cmd run benchmark` ausführen, für WebGL 2 zusätzlich `$env:IRON_FRONTIER_BENCHMARK_RENDERER='webgl2'`. [WebGPU-Rohdaten](benchmark-logistics-webgpu.json) · [WebGL-2-Rohdaten](benchmark-logistics-webgl2.json)
+
 ## V0.5 Elektronikfabrik (11.12.2026)
 
 Edge, Windows, NVIDIA GeForce RTX 5060 Laptop GPU. Der Browser meldete für WebGPU `blackwell` und für WebGL 2 den NVIDIA-Gerätenamen über ANGLE/D3D11. Gemessen wurde headless nach 10 s Aufwärmzeit und über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickte von (300, 56, 22) auf (334, 0, 60). Die Testwelt ist die Fixture `v8-070-electronics-contract.json` mit 254 Gebäuden, 138 Bandzellen, der Elektronikfabrik und einem Regler.

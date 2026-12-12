@@ -314,7 +314,7 @@ it('Fahrplan: Abfahrt nur auf Takt-Ticks mit mindestens einem Stück, sonst Hinw
   expect(addRoute(w, x.id, y.id, 'iron_plate', 100, 600)).toBe('every')
   expect(addRoute(w, x.id, y.id, null, null, 30)).toBe('every')
   const r = w.routes[0]
-  expect(setRoute(w, r.id, { wait: 100 })).toBe('every')
+  expect(setRoute(w, r.id, { wait: 100 }, false)).toBe('every')
 })
 
 it('Fahrplan gilt auch für LKW-Strecken', () => {

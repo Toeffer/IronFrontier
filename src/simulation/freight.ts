@@ -52,22 +52,40 @@ export function addRoute(w: World, source: number, destination: number, item: It
   if (item !== null && !items.includes(item)) return 'missing'
   if (!validWait(wait)) return 'wait'
   if (!validEvery(every) || (wait !== null && every !== null)) return 'every'
-  w.routes.push({ id: w.nextRouteId++, source, destination, item, wait, locked: false, every })
+  w.routes.push({
+    id: w.nextRouteId++, source, destination, item, wait, locked: false, every,
+    target: null, priority: 5, created: w.tick, log: new Array<number>(16).fill(0), logMinute: Math.floor(w.tick / 600),
+  })
   return 'ok'
 }
 
-export function setRoute(w: World, id: number, patch: { item?: Item | null; wait?: number | null; every?: number | null; locked?: boolean }): Result {
+// D-51: dispatchOpen says whether regional_dispatch is researched; only then may target or priority change.
+export function setRoute(
+  w: World,
+  id: number,
+  patch: { item?: Item | null; wait?: number | null; every?: number | null; locked?: boolean; target?: number | null; priority?: number },
+  dispatchOpen: boolean,
+): Result {
   const r = w.routes.find((x) => x.id === id)
   if (!r) return 'missing'
   const item = patch.item === undefined ? r.item : patch.item,
     wait = patch.wait === undefined ? r.wait : patch.wait,
-    every = patch.every === undefined ? r.every : patch.every
+    every = patch.every === undefined ? r.every : patch.every,
+    target = patch.target === undefined ? r.target : patch.target,
+    priority = patch.priority === undefined ? r.priority : patch.priority
   if (item !== null && !items.includes(item)) return 'missing'
   if (!validWait(wait)) return 'wait'
   if (!validEvery(every) || (wait !== null && every !== null)) return 'every'
+  if (patch.target !== undefined || patch.priority !== undefined) {
+    if (!dispatchOpen) return 'dispatch'
+    if (target !== null && !(Number.isSafeInteger(target) && target >= 1 && target <= 2400)) return 'target'
+    if (!Number.isSafeInteger(priority) || priority < 1 || priority > 9) return 'priority'
+  }
   r.item = item
   r.wait = wait
   r.every = every
+  r.target = target
+  r.priority = priority
   r.locked = patch.locked ?? r.locked
   return 'ok'
 }
@@ -156,13 +174,19 @@ function blockingTrain(w: World, v: Vehicle, path: { x: number; z: number }[]): 
 // D-50 fairness (assumption): a waiting train yields to an older waiting train on its path, ties by id, but only to one
 // that is ready except for the block. A train stuck on cargo, batteries or a timetable would otherwise block everyone (no hidden deadlock).
 function queuedTrain(w: World, v: Vehicle, path: { x: number; z: number }[]): Vehicle | undefined {
-  return sharing(
-    w,
-    v,
-    path,
-    (o) =>
-      o.order === null && o.arrivalTick === null && (o.since < v.since || (o.since === v.since && o.id < v.id)) && vehicleWait(w, o, true) === null,
-  )
+  return sharing(w, v, path, (o) => o.order === null && o.arrivalTick === null && ahead(w, o, v) && vehicleWait(w, o, true) === null)
+}
+
+// D-51: a route's priority (1 highest to 9); a deleted route counts as the default 5.
+function priorityOf(w: World, route: number | null) {
+  return w.routes.find((x) => x.id === route)?.priority ?? 5
+}
+
+// D-51: a waiting train goes first by route priority, then by the longer wait, then by the smaller id.
+function ahead(w: World, o: Vehicle, v: Vehicle) {
+  const po = priorityOf(w, o.route),
+    pv = priorityOf(w, v.route)
+  return po < pv || (po === pv && (o.since < v.since || (o.since === v.since && o.id < v.id)))
 }
 
 // Null when the vehicle may leave now, else the German cause (D-49, D-50 order of checks). ignoreBlock skips the block check.
@@ -285,6 +309,33 @@ function unload(o: Order, depot: Building, filter: boolean) {
   return true
 }
 
+// D-51: a delivered piece counts for its route in its minute; skipped minutes lose their old buckets (at most 16).
+function logDelivery(w: World, o: Order) {
+  const r = w.routes.find((x) => x.id === o.route)
+  if (!r) return
+  const m = Math.floor(w.tick / 600)
+  if (m > r.logMinute) {
+    for (let k = r.logMinute + 1; k <= m && k <= r.logMinute + 16; k++) r.log[k % 16] = 0
+    r.logMinute = m
+  }
+  r.log[m % 16]! += 1
+}
+
+// D-51: deliveries over the last 15 completed minutes of a route, and their rate and share of the target.
+export function routeQuota(w: World, r: Route) {
+  const c = Math.floor(w.tick / 600),
+    first = Math.max(c - 15, Math.ceil(r.created / 600)),
+    minutes = Math.max(0, c - first)
+  let delivered = 0
+  for (let k = first; k < c; k++) if (k <= r.logMinute && k > r.logMinute - 16) delivered += r.log[k % 16]!
+  return {
+    minutes,
+    delivered,
+    perMinute: minutes ? delivered / minutes : 0,
+    quota: r.target && minutes ? delivered / (r.target * minutes) : null,
+  }
+}
+
 // Arrived vehicles wait again; ready vehicles leave after the bays (D-49, D-50).
 export function stepFreight(w: World) {
   for (const o of w.orders) {
@@ -298,20 +349,25 @@ export function stepFreight(w: World) {
       v.since = w.tick
     }
   if (w.tick % 5 === 0) bays(w)
-  for (const v of w.vehicles) if (v.order === null && v.arrivalTick === null && vehicleWait(w, v) === null) depart(w, v)
+  // D-51: waiting vehicles leave by route priority, then by id; equal priority keeps the id order.
+  for (const v of [...w.vehicles].sort((a, b) => priorityOf(w, a.route) - priorityOf(w, b.route) || a.id - b.id))
+    if (v.order === null && v.arrivalTick === null && vehicleWait(w, v) === null) depart(w, v)
 }
 
 function bays(w: World) {
   // D-48/D-50: a depot moves up to `ports` pieces per cycle. Pass p is open to depots with more than p ports;
   // in each pass the smallest id that can move takes the move, so one order may use both ports.
+  // D-51: orders by route priority, then by id; equal priority keeps the id order.
+  const ordered = [...w.orders].sort((a, b) => priorityOf(w, a.route) - priorityOf(w, b.route) || a.id - b.id)
   for (let pass = 0; pass < 2; pass++) {
     const used = new Set<number>()
-    for (const o of w.orders) {
+    for (const o of ordered) {
       const at = o.status === 'loading' || o.status === 'restoring' ? o.source : o.status === 'unloading' ? o.destination : -1
       const depot = w.buildings.get(at)
       if (!depot || !isDepot(depot.kind) || used.has(at) || depotSpec[depot.kind].ports <= pass) continue
       const moved = o.status === 'loading' ? load(w, o, depot) : unload(o, depot, o.status === 'unloading')
       if (moved) used.add(at)
+      if (moved && o.status === 'unloading') logDelivery(w, o)
     }
   }
   const done = w.orders.filter((o) => (o.status === 'unloading' || o.status === 'restoring') && !total(o.cargo))

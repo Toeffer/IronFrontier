@@ -47,7 +47,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 11,
+    schemaVersion: 12,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -319,7 +319,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
   let lastRoute = 0
   for (const entry of freight.routes) {
     const r = record(entry, 'Strecke')
-    check(Object.keys(r).length === 7, 'Strecke')
+    check(Object.keys(r).length === 12, 'Strecke')
     const id = integer(r.id, 'Strecke', w.nextRouteId - 1, 1)
     check(id > lastRoute, 'Strecke')
     lastRoute = id
@@ -331,7 +331,14 @@ function restoreFreight(w: SessionWorld, value: unknown) {
       every = r.every === null ? null : integer(r.every, 'Strecke', 36000, 60)
     check(wait === null || every === null, 'Strecke')
     check(typeof r.locked === 'boolean', 'Strecke')
-    w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked, every })
+    // D-51: target, priority, creation tick and the delivery log of the last 16 minutes.
+    const target = r.target === null ? null : integer(r.target, 'Strecke', 2400, 1),
+      priority = integer(r.priority, 'Strecke', 9, 1),
+      created = integer(r.created, 'Strecke', w.tick)
+    check(Array.isArray(r.log) && r.log.length === 16, 'Strecke')
+    const log = r.log.map((n) => integer(n, 'Strecke')),
+      logMinute = integer(r.logMinute, 'Strecke', Math.floor(w.tick / 600))
+    w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked, every, target, priority, created, log, logMinute })
   }
   check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
   let last = 0
@@ -515,6 +522,21 @@ function from10(o: Record<string, unknown>): Record<string, unknown> {
   const vehicles = Array.isArray(freight.vehicles) ? freight.vehicles.map((v) => ({ ...record(v, 'LKW'), wagons: 0 })) : freight.vehicles
   return { ...o, schemaVersion: 11, freight: { ...freight, routes, vehicles } }
 }
+// D-51: routes get no target, priority 5 and an empty delivery log that starts at the save's tick.
+function from11(o: Record<string, unknown>): Record<string, unknown> {
+  const freight = record(o.freight, 'Fracht')
+  const routes = Array.isArray(freight.routes)
+    ? freight.routes.map((r) => ({
+        ...record(r, 'Strecke'),
+        target: null,
+        priority: 5,
+        created: o.tick,
+        log: new Array(16).fill(0),
+        logMinute: Math.floor(Number(o.tick) / 600),
+      }))
+    : freight.routes
+  return { ...o, schemaVersion: 12, freight: { ...freight, routes } }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -579,7 +601,8 @@ export function decode(text: string) {
       o.schemaVersion === 8 ||
       o.schemaVersion === 9 ||
       o.schemaVersion === 10 ||
-      o.schemaVersion === 11,
+      o.schemaVersion === 11 ||
+      o.schemaVersion === 12,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -592,6 +615,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 8) o = from8(o)
   if (o.schemaVersion === 9) o = from9(o)
   if (o.schemaVersion === 10) o = from10(o)
+  if (o.schemaVersion === 11) o = from11(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)

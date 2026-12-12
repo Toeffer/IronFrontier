@@ -30,7 +30,7 @@ import {
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
-import { logisticsList, logisticsMap } from '../ui/logistics'
+import { dispatchLine, logisticsList, logisticsMap } from '../ui/logistics'
 import { regionOf, regions } from '../data/regions'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
@@ -107,7 +107,7 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
@@ -121,12 +121,12 @@ export async function game() {
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
-  }, bench === 'chemistry' || bench === 'electronics')
+  }, bench === 'chemistry' || bench === 'electronics' || bench === 'logistics')
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
-  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics') {
+  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics') {
     const overhead = query.get('view') === 'overview'
-    await measure(bench === 'chemistry' || bench === 'electronics' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
@@ -1057,6 +1057,11 @@ export async function game() {
   }
   // D-48/D-50: freight depot or rail station with its stock, reservations, incoming goods and freight orders.
   function depotMenu(b: Building) {
+    menu('machine', catalog[b.kind].label, depotHtml(b))
+    // D-51: the status lines refresh every 500 ms; the form controls keep their state.
+    logisticsTimer = window.setInterval(() => refreshDepot(b), 500)
+  }
+  function depotHtml(b: Building) {
     const rail = b.kind === 'rail_station',
       capacity = depotSpec[b.kind as DepotKind].capacity,
       connection = rail ? ['Gleisanschluss', 'rail_track', 'Gleis fehlt'] : ['Depotanschluss', 'road', 'Fahrweg fehlt'],
@@ -1066,6 +1071,8 @@ export async function game() {
       transit = world.orders.filter((o) => o.destination === b.id && o.status === 'transit'),
       next = Math.min(...transit.map((o) => o.arrivalTick!)),
       free = total(b.input) - total(reserved)
+    // D-51: the Soll and priority fields show once regional dispatch is researched.
+    const dispatchOpen = world.researched.includes('regional_dispatch')
     // D-49: routes from and to this depot, and the depots a new route can reach.
     const a = anchor(b),
       outgoing = world.routes.filter((r) => r.source === b.id),
@@ -1084,6 +1091,13 @@ export async function game() {
             ' · ' + vehicleCount(rail, vehicles.length) + ' · ' +
             (path ? steps(path) + (rail ? ' Gleisschritte' : ' Wegschritte') + ', ' + (steps(path) * ticks) / 10 + ' s Fahrt' : 'kein Fahrweg') +
             (r.locked ? ' · gesperrt' : '') + '</p>' +
+            (dispatchOpen
+              ? '<p data-live="quota-' + r.id + '">' + dispatchLine(world, r) + '</p>' +
+                '<div class="stats-filter"><label>Soll (Stück/min) <input type="number" id="route-target-' + r.id + '" min="1" max="2400" step="1" value="' + (r.target ?? '') + '" placeholder="kein Soll"></label>' +
+                '<label>Priorität <select id="route-priority-' + r.id + '">' +
+                [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<option value="' + n + '"' + (n === r.priority ? ' selected' : '') + '>' + n + '</option>').join('') +
+                '</select></label>' + button('route-dispatch/' + r.id, 'Soll und Priorität übernehmen') + '</div>'
+              : '') +
             (rail
               ? '<label>Waggons <select id="wagons-' + r.id + '">' +
                 [1, 2, 3, 4].map((n) => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + n + '</option>').join('') +
@@ -1093,7 +1107,7 @@ export async function game() {
             button('route-lock/' + r.id, r.locked ? 'Freigeben' : 'Sperren') +
             button('route-remove/' + r.id, 'Löschen', vehicles.length > 0) +
             vehicles
-              .map((v) => '<p>' + vehicleLabel(v) + ' · ' + vehicleState(world, v) + '</p>' +
+              .map((v) => '<p data-live="vehicle-' + v.id + '">' + vehicleLabel(v) + ' · ' + vehicleState(world, v) + '</p>' +
                 button('vehicle-remove/' + v.id, 'Abziehen', v.order !== null || v.arrivalTick !== null))
               .join('')
           )
@@ -1108,24 +1122,22 @@ export async function game() {
         add(goods, o.cargo)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
-          '<p>#' + o.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] + ' · ' +
+          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] + ' · ' +
           listing(goods) + ' · ' + orderState(world, o) + '</p>' +
           button('abort-order/' + o.id, 'Abbrechen', closing)
         )
       })
       .join('')
-    menu(
-      'machine',
-      catalog[b.kind].label,
+    return (
       '<p>' + regions[regionOf(b.x)] + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
-        '<p>Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p>' + describe(b.input) + '</p>' +
-        '<p>Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
-        '<p>Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
+        '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p data-live="goods">' + describe(b.input) + '</p>' +
+        '<p data-live="reserved">Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
+        '<p data-live="incoming">Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
         (transit.length ? ' · nächste Ankunft in ' + Math.ceil((next - world.tick) / 10) + ' s' : '') + '</p>' +
-        '<h2>Frachtaufträge</h2>' +
+        '<h2>Frachtaufträge</h2><div data-orders>' +
         (orders.length
-          ? rows + (orders.length > 8 ? '<p>+' + (orders.length - 8) + ' weitere</p>' : '')
-          : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') +
+          ? rows + (orders.length > 8 ? '<p data-live="order-more">+' + (orders.length - 8) + ' weitere</p>' : '')
+          : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') + '</div>' +
         '<p>' + connection[0] + ' · Zelle ' + a.x + '/' + a.z + (world.at(a.x, a.z)?.kind === connection[1] ? '' : ' · ' + connection[2]) + '</p>' +
         '<h2>Strecken ab hier</h2>' +
         (outgoing.length
@@ -1163,8 +1175,35 @@ export async function game() {
         outletRows(b) +
         '<p class="machine-note">Reservierte Ware bleibt bis zum Laden im Depot und geht nie über den Ausgang. Der Mindestpuffer bleibt in der Region. Abriss nur ohne offene Aufträge.</p>' +
         button('withdraw', 'Waren entnehmen', free <= 0) +
-        button('play', 'Zurück ins Spiel'),
+        button('play', 'Zurück ins Spiel')
     )
+  }
+  // D-51: live parts take the world's state; a changed list of rows rebuilds the inspector instead.
+  function refreshDepot(b: Building) {
+    if (screen !== 'machine' || inspected !== b.id || !world.buildings.has(b.id)) {
+      clearInterval(logisticsTimer)
+      return
+    }
+    const fresh = document.createElement('div')
+    fresh.innerHTML = depotHtml(b)
+    const keys = (root: HTMLElement, orders: boolean) =>
+      [...root.querySelectorAll<HTMLElement>('[data-live]')].map((n) => n.dataset.live!).filter((k) => k.startsWith('order-') === orders).join()
+    if (keys(fresh, false) !== keys(panel, false)) {
+      inspect(b)
+      return
+    }
+    // Orders come and go every cycle: only their block is redrawn, so the form keeps its input.
+    if (keys(fresh, true) !== keys(panel, true))
+      panel.querySelector('[data-orders]')!.innerHTML = fresh.querySelector('[data-orders]')!.innerHTML
+    panel.querySelectorAll<HTMLElement>('[data-live]').forEach((n) => {
+      const html = fresh.querySelector<HTMLElement>('[data-live="' + n.dataset.live + '"]')!.innerHTML
+      // Unchanged parts stay untouched, so a click on a button inside them is never lost to a redraw.
+      if (n.innerHTML !== html) n.innerHTML = html
+    })
+    fresh.querySelectorAll<HTMLButtonElement>('button[data-act]').forEach((n) => {
+      const old = panel.querySelector<HTMLButtonElement>('button[data-act="' + n.dataset.act + '"]')
+      if (old) old.disabled = n.disabled
+    })
   }
   function inspect(b: Building) {
     inspected = b.id
@@ -1959,9 +1998,21 @@ export async function game() {
         route = world.routes.find((x) => x.id === Number(id))
       if (b && route) {
         const locked = !route.locked,
-          r = setRoute(world, route.id, { locked })
+          r = setRoute(world, route.id, { locked }, world.researched.includes('regional_dispatch'))
         if (r === 'ok') inspect(b)
         feedback(r === 'ok' ? (locked ? 'Strecke gesperrt' : 'Strecke freigegeben') : errors[r])
+      }
+    }
+    if (verb === 'route-dispatch') {
+      const b = world.buildings.get(inspected),
+        route = world.routes.find((x) => x.id === Number(id))
+      if (b && route) {
+        // An empty field means no target; a rejected value stays in its field so the player can correct it.
+        const target = (el('route-target-' + route.id) as HTMLInputElement).valueAsNumber,
+          priority = Number((el('route-priority-' + route.id) as HTMLSelectElement).value),
+          r = setRoute(world, route.id, { target: Number.isNaN(target) ? null : target, priority }, world.researched.includes('regional_dispatch'))
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Soll und Priorität übernommen' : errors[r])
       }
     }
     if (verb === 'route-remove') {
@@ -2273,8 +2324,8 @@ export async function game() {
         saving = true
         void save().finally(() => (saving = false))
       }
-    } else if ((screen === 'statistics' || screen === 'logistics') && document.hasFocus()) {
-      // Menus pause the factory; the statistics and logistics screens keep it running so rates and trucks move (D-30, D-49).
+    } else if ((screen === 'statistics' || screen === 'logistics' || (screen === 'machine' && isDepot(world.buildings.get(inspected)?.kind ?? ''))) && document.hasFocus()) {
+      // Menus pause the factory; statistics, logistics and the depot inspector keep it running so rates and vehicles move (D-30, D-49, D-51).
       clock.advance(dt, step)
     }
     if (screen === 'statistics' && now - statsLiveAt >= 1000) {
