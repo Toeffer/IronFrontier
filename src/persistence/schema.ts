@@ -45,13 +45,13 @@ import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { settlementGoal, settlementGoods, settlementSpec, type Quota, type Settlement } from '../simulation/settlement'
-import { regionOf } from '../data/regions'
+import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 18,
+    schemaVersion: 19,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -72,6 +72,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     energy: w.energy,
     // Absent until a hub is placed, like grid below (V0.8, D-58).
     settlement: w.settlement ?? undefined,
+    // V0.9 (D-61): absent while every region is unlocked, like settlement.
+    regionsUnlocked: w.regionsUnlocked.length === regionIds.length ? undefined : w.regionsUnlocked,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -616,6 +618,10 @@ function from16(o: Record<string, unknown>): Record<string, unknown> {
 function from17(o: Record<string, unknown>) {
   return { ...o, schemaVersion: 18 }
 }
+// V0.9 (D-61): the unlocked regions are a new optional field; a version 18 save has the default.
+function from18(o: Record<string, unknown>) {
+  return { ...o, schemaVersion: 19 }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -647,6 +653,13 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     tech: active.tech,
     remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
   }
+}
+// V0.9 (D-61): known region ids without duplicates; home and east are always unlocked. Absent means the default.
+function restoreRegions(w: SessionWorld, value: unknown) {
+  if (value === undefined) return
+  check(Array.isArray(value) && value.every((r) => regionIds.includes(r)) && new Set(value).size === value.length, 'Regionen')
+  check(value.includes('home') && value.includes('east'), 'Regionen')
+  w.regionsUnlocked = regionIds.filter((r) => value.includes(r))
 }
 // V0.8 (D-58): the hub is null or the one supply hub, which lies in the Ostregion. Absent means none (schema 16 and encode).
 function restoreSettlement(w: SessionWorld, value: unknown) {
@@ -738,7 +751,8 @@ export function decode(text: string) {
       o.schemaVersion === 15 ||
       o.schemaVersion === 16 ||
       o.schemaVersion === 17 ||
-      o.schemaVersion === 18,
+      o.schemaVersion === 18 ||
+      o.schemaVersion === 19,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -758,6 +772,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 15) o = from15(o)
   if (o.schemaVersion === 16) o = from16(o)
   if (o.schemaVersion === 17) o = from17(o)
+  if (o.schemaVersion === 18) o = from18(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -862,6 +877,7 @@ export function decode(text: string) {
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
   restoreFreight(w, o.freight)
   restoreSettlement(w, o.settlement)
+  restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
   check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')

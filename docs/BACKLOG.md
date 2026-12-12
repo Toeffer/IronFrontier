@@ -92,3 +92,11 @@ Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 - **Pakete A bis D** bilden Release 0.8.0 mit Siedlung, Versorgungsketten, Stadtplanung und Siedlungsauftrag.
 - **Spielerabnahme** prüft die erste Gründung, Verständlichkeit der Lieferkonfiguration, Notversorgung und Wiederanlauf im eigenen Spielstand.
 - **P1, später:** Medizinbedarf und Servicemodule, bevölkerungsabhängiger Strombedarf.
+
+## 11. V0.9 „Planetary Infrastructure“
+
+Im Autopilot nach 0.8.0 begonnen (D-61 vorgeschlagen). Stand:
+- **Paket A:** erledigt. Regionsregister, Adressen, Schnellreise, Statistik je Region, Save-Schema 19.
+- **Paket B:** offen. Nordregion, planetare Karte, Freischaltung, Überblick je Region.
+- **Paket C:** offen. Zweite Siedlung, interregionale Aufträge, Infrastrukturmodule, inaktive Regionen ohne Darstellung.
+- **Paket D:** offen. Messung mit zehn Regionen, Endziel, Release 0.9.0.

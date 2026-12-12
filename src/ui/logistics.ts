@@ -1,6 +1,6 @@
 import { DEPTH, WIDTH, buildable } from '../core/terrain'
 import { catalog } from '../data/catalog'
-import { regionOf, regions } from '../data/regions'
+import { regionOf, regions, type Region } from '../data/regions'
 import { anchor } from '../simulation/roads'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type World } from '../simulation/world'
@@ -123,6 +123,23 @@ export function dispatchLine(w: World, r: Route) {
   return q.quota !== null && q.quota < 0.9 ? '<span style="color:var(--amber)">' + line + '</span>' : line
 }
 
+// V0.9 (D-61): one row per unlocked region with its building count and the travel button; the current region is disabled.
+export function regionRows(w: World, unlocked: readonly Region[], current: Region) {
+  return (
+    '<ul class="plan-list">' +
+    unlocked
+      .map((r) => {
+        const count = [...w.buildings.values()].filter((b) => regionOf(b.x) === r).length,
+          here = r === current
+        return (
+          '<li>' + regions[r].label + ' · ' + count + ' Gebäude · <button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button></li>'
+        )
+      })
+      .join('') +
+    '</ul>'
+  )
+}
+
 // The accessible version of the map: routes, trucks and their state.
 export function logisticsList(w: World) {
   if (!w.routes.length) return '<p>Noch keine Strecken. Lege sie im Inspektor eines Depots an.</p>'
@@ -139,7 +156,7 @@ export function logisticsList(w: World) {
         const src = w.buildings.get(r.source)!,
           dst = w.buildings.get(r.destination)!
         return (
-          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] +
+          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x)].label + ' → ' + regions[regionOf(dst.x)].label +
           (r.every !== null ? ' · Takt ' + r.every / 10 + ' s' : '') + ' · ' +
           vehicleCount(src.kind === 'rail_station', w.vehicles.filter((v) => v.route === r.id).length) +
           ' · ' + dispatchLine(w, r) + '</li>'

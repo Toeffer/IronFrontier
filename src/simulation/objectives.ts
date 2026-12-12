@@ -34,7 +34,7 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
-import { regionOf } from '../data/regions'
+import { regionIds, regionOf, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, type Settlement } from './settlement'
 import type { Route as SettlementRoute } from './world'
 
@@ -103,6 +103,8 @@ export class SessionWorld extends Factory {
   energy = { delivered: {} as Bag }
   // V0.8 (D-58): null until a supply hub is placed; the hub founds the settlement.
   settlement: Settlement | null = null
+  // V0.9 (D-61): home and east are unlocked from the start; saved only when the list differs from the default.
+  regionsUnlocked: Region[] = [...regionIds]
   freightAllowance(route: SettlementRoute, urgent: boolean) {
     return settlementAllowance(this, route, urgent)
   }

@@ -17,7 +17,7 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D `8dca19a` | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
 | 0.7.2 | N1 `b5b6cf6` · N2 `356e9b4` · `3c7443c` | Netz-Vereinheitlichung: Funkversorgung als Ortsnetz mit Lastabwurf nach Priorität und Baureihenfolge, Strommasten mit Versorgungsfläche (D-57) |
 | 0.7.1 | `a5c14d8` | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
-| 0.8.0 = V0.8 | A `891196f` · B1 `e9d9054` · B2 `d4a81f7` · C `c95a5c0` · D Release-Commit | Pioniersiedlung, Versorgungsketten, Stadtplanung und Siedlungsauftrag |
+| 0.8.0 = V0.8 | A `891196f` · B1 `e9d9054` · B2 `d4a81f7` · C `c95a5c0` · D `1e109b4` | Pioniersiedlung, Versorgungsketten, Stadtplanung und Siedlungsauftrag |
 
 ## 0.8.0 – Siedlungen und Zivilisation
 

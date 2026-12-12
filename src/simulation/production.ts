@@ -28,6 +28,7 @@ import {
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { fluidAt, ore, WIDTH } from '../core/terrain'
+import { regionOf, type Region } from '../data/regions'
 import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
@@ -61,7 +62,7 @@ function atMost(b: Building, key: GridKey) {
   const p = b.gridPriority ?? 5
   return p < key[0] || (p === key[0] && b.id <= key[1])
 }
-type PumpHistory = { kind: Kind; fluid: Fluid; first: number; last: number; samples: Uint16Array }
+type PumpHistory = { kind: Kind; fluid: Fluid; region: Region; first: number; last: number; samples: Uint16Array }
 
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
@@ -120,7 +121,7 @@ export class Factory extends World {
   readonly produced: Bag = {}
   // Completed jobs of the last 3000 ticks for the statistics (D-28). Not saved.
   readonly ledger: {
-    tick: number; id: number; kind: Kind; recipe: Recipe | null
+    tick: number; id: number; kind: Kind; recipe: Recipe | null; region: Region
     output: Bag; consumed: Bag; fluidOut?: FluidBag; fluidIn?: FluidBag
   }[] = []
   ledgerStart: number | null = null
@@ -472,6 +473,7 @@ export class Factory extends World {
         id: b.id,
         kind: b.kind,
         recipe: b.recipe,
+        region: regionOf(b.x),
         output: r.output,
         consumed: b.job.consumed,
         fluidIn: b.job.fluid,
@@ -572,17 +574,17 @@ export class Factory extends World {
         if (!r.burn) {
           add(r.input, { nuclear_fuel: 1 }, -1)
           r.burn = fuelBurnTicks
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, consumed: { nuclear_fuel: 1 }, output: {} })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x), consumed: { nuclear_fuel: 1 }, output: {} })
         }
         addFluid(bagOf(cover.get(r)!), { water: coolingPerTick }, -1)
         const station = cover.get(r)!
-        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
+        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
       }
       for (const r of ready)
         if (--r.burn! === 0) {
           delete r.burn
           add(r.output, { spent_fuel: 1 })
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, consumed: {}, output: { spent_fuel: 1 } })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x), consumed: {}, output: { spent_fuel: 1 } })
         }
     }
     if (burn) this.lastServed = nextServed
@@ -607,13 +609,13 @@ export class Factory extends World {
     this.signals()
   }
   pumpProduction(window: 600 | 3000, kind?: Kind) {
-    const result: { id: number; fluid: Fluid; ml: number }[] = []
+    const result: { id: number; fluid: Fluid; ml: number; region: Region }[] = []
     for (const [id, history] of this.pumpHistory) {
       if (kind && kind !== history.kind) continue
       let ml = 0
       const from = Math.max(history.first, this.tick - window + 1)
       for (let tick = from; tick <= history.last; tick++) ml += history.samples[tick % historyTicks]
-      if (ml) result.push({ id, fluid: history.fluid, ml })
+      if (ml) result.push({ id, fluid: history.fluid, ml, region: history.region })
     }
     return result
   }
@@ -631,7 +633,7 @@ export class Factory extends World {
       if (ml) addFluid(bag, { [fluid]: ml })
       let history = this.pumpHistory.get(b.id)
       if (!history && ml) {
-        history = { kind: b.kind, fluid, first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
+        history = { kind: b.kind, fluid, region: regionOf(b.x), first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
         this.pumpHistory.set(b.id, history)
       }
       if (history) {

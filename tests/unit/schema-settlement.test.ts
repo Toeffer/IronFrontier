@@ -37,7 +37,7 @@ it('S17 hebt ein Schema-16-Stand ohne Siedlung auf 17 und schreibt es ohne Siedl
   const { world, pose } = decode(text)
   expect(world.settlement).toBeNull()
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(18)
+  expect(saved.schemaVersion).toBe(19)
   expect(saved.contentVersion).toBe(18)
   expect(saved).not.toHaveProperty('settlement')
 })

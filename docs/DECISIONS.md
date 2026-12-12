@@ -1306,3 +1306,39 @@ Fahrzeuge liefern an bestehende Depots. Die Ware läuft vom Zieldepot per Förde
 Stadtplanung erlaubt je eine Versorgungsstrecke für Nahrung und Konsumgüter. Auf der Strecke ist die Ware fest eingestellt. Der entsprechend konfigurierte Auslass des Zieldepots führt über eine zusammenhängende Förderlinie zum Hub. Die Disposition prüft den Bedarf an jeder Minutengrenze. Sie deckt bis zu zehn Minuten Bedarf und zieht Vorräte im Hub, entlang der Förderlinie und im Zieldepot sowie dorthin reservierte und noch nicht entladene Waren ab. Normale Strecken behalten ihre Abfahrtsregeln. Eine dringende Teillieferung deckt bis zu eine Minute offenen Bedarf. Sie wird direkt über ein verfügbares Fahrzeug gebucht und erhält Vorrang an der Laderampe. Sperren, freie Ladefläche, Batteriezellen und Gleisblöcke gelten weiter.
 
 Nach Energieauftrag und Ziviler Industrie startet das nächste volle Zeitfenster ab 100 Einwohnern mit genügend Wohnraum. Zehn vollständige aufeinanderfolgende Versorgungsminuten schließen den Auftrag ab. Eine Unterbrechung setzt die laufende Serie zurück. Der erreichte Abschluss bleibt gespeichert. Schema und Inhaltsversion 18 speichern Streckenzuordnungen, laufende Notlieferungen, gewertete Minuten und die Eignung des laufenden Fensters. Ältere Spielstände starten mit leeren Zuordnungen und ohne gewertete Minuten.
+
+## D-61 Planetare Infrastruktur in einer wachsenden Welt · vorgeschlagen
+
+V0.9 behält eine einzige simulierte Welt, die wächst (wie D-39 mit der Ostregion). Neue Regionen sind neue Kartenflächen hinter Graten. Die Gesamtplanung ist in fünf Pakete geteilt.
+
+**Architektur:**
+- Jede Region wird in jedem Tick vollständig simuliert, gezeichnet oder nicht. Es gibt keine Aggregation in V0.9, außer Paket D zeigt, dass sie nötig ist (headless detaillierte Simulation als sichere P0-Basis).
+- Eine Regionsreise ist eine Schnellreise des Spielers zur Ankunftszelle der Region. Sie geschieht nur zwischen zwei Ticks. Die Welt ändert sich dabei nicht. Paket C blendet die Modelle inaktiver Regionen aus.
+- Adressen bleiben aus den Positionen berechnet (D-48). System und Himmelskörper sind bis V2.0 feste Konstanten (`world`: Heimatsystem, Grenzwelt). Eigene Welten für andere Himmelskörper gehören zu V2.0 und sind nicht Teil von V0.9.
+- Regionsübergreifender Transport und Energie nutzen Depots, Fahrzeuge, Gleise und Stromleitungen. Paket C ergänzt Infrastrukturmodule mit Kapazität (geplant: regionales Terminal für Waren, Überlandleitung für Strom).
+
+**Paketplan:**
+- A: Regionsregister, Adressen, Reisen, regionale Statistik, Spielstand 19 (dieser Abschnitt).
+- B: dritte Region „Nordregion“ mit ergänzenden Rohstoffen (Geländeversion 6, die Welt wächst), Planetenkarte, Freischaltung per Forschung „regionales Kartieren“, Übersicht über Waren und Energie je Region.
+- C: zweite Siedlung, regionsübergreifende Aufträge und Infrastrukturmodule, Ausblenden inaktiver Regionen, Gleichheit aktiv gegen headless.
+- D: Profiling mit zehn Regionen, End-to-End-Ziel, Release 0.9.0.
+
+**Reisen (Paket A):**
+- `requestTravel(region)` wird nur für eine freigeschaltete Region angenommen, die nicht die aktuelle ist (Region der Spielerposition).
+- Die Anwendung geschieht am Anfang des nächsten Frames, also zwischen zwei Ticks. Die Spielerpose geht auf die Ankunftszelle (Bodenhöhe aus dem Gelände, Blick zum Mittelpunkt der Region). Sonst wird nichts aufgezeichnet. Bei Pause greift die Reise sofort.
+- Die Logistikkarte (M) zeigt je freigeschaltete Region eine Zeile mit Namen, Gebäudeanzahl und der Schaltfläche „Hinreisen“. Für die aktuelle Region steht „Hier“ und die Schaltfläche ist gesperrt.
+- Keine Kosten und keine Reisezeit in V0.9. Der Spieler ist Planer, kein Fahrzeug.
+- Die Logistikkarte läuft weiter (D-49). Eine Reise bei laufender Fabrik verändert also Ticks, nicht die Gebäude.
+
+**Regionale Statistik ohne Doppelzählung:**
+- Jeder Ledger-Eintrag und jede Pumpenförderung trägt die Region des Gebäudes zum Zeitpunkt der Buchung. Ein abgerissenes Gebäude behält seine vergangenen Einträge in seiner Region.
+- `statistics(w, fenster, { region })` zählt nur diese Region. Die Summe über alle Regionen ergibt für jede Ware und jedes Fluid die Gesamtstatistik (Test).
+- Das Statistikmenü hat einen Regionenfilter „Alle Regionen“ wie die übrigen Filter.
+- Stromnetze bleiben im Statistikmenü auch mit Regionenfilter vollständig: Ein Netz kann über den Pass in beide Regionen reichen und gehört keiner Region allein.
+- Die Ablehnung einer gesperrten Region ist in A nur im Code geprüft, weil beide Regionen immer offen sind. Paket B bekommt dafür einen Test, sobald die Nordregion gesperrt beginnt.
+
+**Spielstand 19:**
+- `regionsUnlocked` wird nur geschrieben, wenn die Liste vom Standard abweicht (wie `grid` und `settlement`). Schema 18 lädt mit dem Standard (beide Regionen offen).
+- Prüfung: nur bekannte Kennungen, keine Dubletten, Werk und Ostregion immer enthalten.
+- Inhaltsversion und Geländeversion bleiben unverändert. Festgelegt durch Paket A allein: keine Daten ändern sich.
+- Die festen Versionsangaben 18 in den Tests wurden auf 19 gesetzt. Sonst gibt es keine Teständerung.

@@ -213,7 +213,7 @@ function settleMinute(w: SessionWorld, s: Settlement) {
     quota[c] = need ? Math.floor((booked * 100) / need) : 100
   }
   if (hub && (total(consumed) || fluidIn.potable_water))
-    w.ledger.push({ tick: w.tick, id: hub.id, kind: 'supply_hub', recipe: null, consumed, output: {}, fluidIn })
+    w.ledger.push({ tick: w.tick, id: hub.id, kind: 'supply_hub', recipe: null, region: regionOf(hub.x), consumed, output: {}, fluidIn })
   quota.power = Math.floor((s.powered * 100) / settlementSpec.minute)
   s.powered = 0
   s.last = quota

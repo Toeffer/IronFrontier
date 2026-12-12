@@ -16,7 +16,7 @@ import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
-import { ore, WIDTH } from '../core/terrain'
+import { ground, ore, spawn, WIDTH } from '../core/terrain'
 import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
@@ -32,8 +32,8 @@ import {
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
-import { dispatchLine, logisticsList, logisticsMap } from '../ui/logistics'
-import { regionOf, regions } from '../data/regions'
+import { dispatchLine, logisticsList, logisticsMap, regionRows } from '../ui/logistics'
+import { regionOf, regions, worldLabels, type Region } from '../data/regions'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -181,6 +181,10 @@ export async function game() {
     statKind: Kind | undefined,
     statMaterial: Material | undefined
   let logisticsTimer = 0
+  // V0.9 (D-61): the region filter of the statistics; a requested travel is applied at the start of the next frame, between two ticks.
+  let statRegion: Region | undefined,
+    pendingTravel: Region | null = null,
+    shownRegions = ''
   let planItem: Material = 'electric_motor',
     planRate = 5,
     planResult: ReturnType<typeof plan> | null = null
@@ -613,7 +617,7 @@ export async function game() {
   }
   function statisticsView() {
     const filter = statMaterial && (isFluid(statMaterial) ? { fluid: statMaterial } : { item: statMaterial })
-    const s = statistics(world, statWindow, { kind: statKind, ...filter })
+    const s = statistics(world, statWindow, { kind: statKind, region: statRegion, ...filter })
     // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
     const rateText = (n: number) => s.observed < 100 ? '–' : fmt(n)
     const rate = (n: number) => cell(rateText(n), true)
@@ -716,6 +720,9 @@ export async function game() {
         '<div class="stats-filter"><label>Maschinen <select id="stats-kind">' +
         option('', 'Alle Maschinen', statKind) +
         kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
+        '</select></label><label>Region <select id="stats-region">' +
+        option('', 'Alle Regionen', statRegion) +
+        world.regionsUnlocked.map((r) => option(r, regions[r].label, statRegion)).join('') +
         '</select></label><label>Material <select id="stats-item">' +
         option('', 'Alle Waren und Fluide', statMaterial) +
         items
@@ -779,8 +786,11 @@ export async function game() {
     menu(
       'logistics',
       'Logistikkarte',
-      '<div id="logistics-map"></div><div id="logistics-list"></div>' + button('play', 'Zurück ins Spiel'),
+      '<div id="logistics-map"></div><div id="logistics-list"></div>' +
+        '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+        button('play', 'Zurück ins Spiel'),
     )
+    shownRegions = ''
     refreshLogistics()
     logisticsTimer = window.setInterval(refreshLogistics, 500)
   }
@@ -792,6 +802,25 @@ export async function game() {
     const c = content.camera.position
     el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y })
     el('logistics-list').innerHTML = logisticsList(world)
+    // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh.
+    const regionHtml = regionRows(world, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4)))
+    if (regionHtml !== shownRegions) el('logistics-regions').innerHTML = (shownRegions = regionHtml)
+  }
+  // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
+  function requestTravel(region: Region) {
+    if (!world.regionsUnlocked.includes(region) || regionOf(Math.floor(player.pose.x / 4)) === region) return
+    pendingTravel = region
+  }
+  function applyTravel() {
+    if (!pendingTravel) return
+    const r = regions[pendingTravel]
+    pendingTravel = null
+    const x = r.arrival.x * 4 + 2,
+      z = r.arrival.z * 4 + 2,
+      cx = ((r.x0 + r.x1 + 1) / 2) * 4,
+      cz = ((r.z0 + r.z1 + 1) / 2) * 4
+    player.restore({ ...spawn, x, y: ground(x, z) + 1.75, z, yaw: Math.atan2(cx - x, cz - z) })
+    if (overhead) overview.enter(player.pose)
   }
   function lockText(k: Kind) {
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
@@ -1307,7 +1336,7 @@ export async function game() {
             path = roadPath(world, b, dst),
             ticks = rail ? train.ticksPerStep : truck.ticksPerStep
           return (
-            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x)] + ' (Depot #' + dst.id + ') · ' +
+            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x)].label + ' (Depot #' + dst.id + ') · ' +
             (r.item ? names[r.item] : 'alle Waren') + ' · ' +
             (r.every !== null ? 'Takt ' + r.every / 10 + ' s' : r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
             ' · ' + vehicleCount(rail, vehicles.length) + ' · ' +
@@ -1344,14 +1373,14 @@ export async function game() {
         add(goods, o.cargo)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
-          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] + ' · ' +
+          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x)].label + ' → ' + regions[regionOf(dst.x)].label + ' · ' +
           listing(goods) + ' · ' + orderState(world, o) + '</p>' +
           button('abort-order/' + o.id, 'Abbrechen', closing)
         )
       })
       .join('')
     return (
-      '<p>' + regions[regionOf(b.x)] + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
+      '<p>' + regions[regionOf(b.x)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
         '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p data-live="goods">' + describe(b.input) + '</p>' +
         '<p data-live="reserved">Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
         '<p data-live="incoming">Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
@@ -1370,7 +1399,7 @@ export async function game() {
         (inbound.length
           ? '<h2>Ankommende Strecken</h2>' +
             inbound
-              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x)] + ' · ' +
+              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x)].label + ' · ' +
                 world.vehicles.filter((v) => v.route === r.id).length + ' LKW</p>')
               .join('')
           : '') +
@@ -1378,7 +1407,7 @@ export async function game() {
         (others.length
           ? '<div class="stats-filter"><label>Ziel <select id="route-destination">' +
             others
-              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x)] + ' · Zelle ' + d.x + '/' + d.z + '</option>')
+              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
               .join('') +
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
             items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
@@ -2100,12 +2129,14 @@ export async function game() {
       buildMenu()
     }
     if (verb === 'statistics') statisticsMenu()
+    if (verb === 'travel') requestTravel(id as Region)
     if (verb === 'stats-window') {
       statWindow = Number(id) as StatWindow
       statisticsMenu()
     }
     if (verb === 'stats-filter') {
       statKind = ((el('stats-kind') as HTMLSelectElement).value || undefined) as Kind | undefined
+      statRegion = ((el('stats-region') as HTMLSelectElement).value || undefined) as Region | undefined
       statMaterial = ((el('stats-item') as HTMLSelectElement).value || undefined) as Material | undefined
       statisticsMenu()
     }
@@ -2639,6 +2670,7 @@ export async function game() {
     const now = performance.now(),
       dt = now - last
     last = now
+    applyTravel()
     if (playing) {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)

@@ -1,11 +1,13 @@
 import { ore } from '../core/terrain'
+import { regionOf, type Region } from '../data/regions'
 import { add, catalog, items, recipes, total, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { addFluid, fluids, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import type { Factory } from './production'
 
 export const windows = [600, 3000] as const
 export type StatWindow = (typeof windows)[number]
-export type StatFilter = { kind?: Kind; item?: Item; fluid?: Fluid }
+// V0.9 (D-61): region counts the ledger entries and buildings of one region; the regions add up to the whole.
+export type StatFilter = { kind?: Kind; item?: Item; fluid?: Fluid; region?: Region }
 
 // Ledger counts become rates per minute (600 ticks). span is the observed part of the window.
 export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}) {
@@ -13,7 +15,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
   const span = Math.min(window, observed)
   const rate = (count: number) => (span ? (count * 600) / span : 0)
   const entries = w.ledger.filter(
-    (e) => e.tick > w.tick - window && (!filter.kind || e.kind === filter.kind),
+    (e) => e.tick > w.tick - window && (!filter.kind || e.kind === filter.kind) && (!filter.region || e.region === filter.region),
   )
   const made: Bag = {},
     used: Bag = {},
@@ -28,7 +30,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
   const itemRows = items
     .filter((k) => !filter.fluid && (!filter.item || k === filter.item) && (made[k] || used[k]))
     .map((k) => ({ item: k, produced: rate(made[k] ?? 0), consumed: rate(used[k] ?? 0) }))
-  const building = w.sorted()
+  const building = w.sorted().filter((b) => !filter.region || regionOf(b.x) === filter.region)
   const fluidStock: FluidBag = {}
   for (const b of building) {
     if (filter.kind && b.kind !== filter.kind) continue
@@ -80,7 +82,8 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       fluidBy.set(e.id, bag)
     }
   }
-  for (const { id, fluid, ml } of w.pumpProduction(window, filter.kind)) {
+  for (const { id, fluid, ml, region } of w.pumpProduction(window, filter.kind)) {
+    if (filter.region && region !== filter.region) continue
     addFluid(fluidMade, { [fluid]: ml })
     fluidBy.set(id, { [fluid]: ml })
   }
