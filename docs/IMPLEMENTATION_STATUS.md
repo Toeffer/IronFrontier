@@ -6,14 +6,15 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 | Punkt | Stand |
 |---|---|
-| Version | 0.7.1 „Advanced Energy & Materials“ als Browser- und Windows-Build: Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen (D-56). |
-| Aktiver Release | V0.7 „Advanced Energy & Materials“ ist mit Paketen A bis D umgesetzt (D-52 bis D-55 vorgeschlagen). Der Auftraggeber hat 0.7.0 angespielt; sein Befund zur Funkversorgung ist in 0.7.1 behoben (D-56). Als Nächstes folgt 0.7.2 „Netz-Vereinheitlichung“, beauftragt am 12.12.2026 (D-57); die Pakete N1 und N2 sind erledigt, das Release folgt. Der menschliche Spieltest für V0.4 bis V0.6 steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
+| Version | 0.7.2 „Advanced Energy & Materials“ als Browser- und Windows-Build: Netz-Vereinheitlichung mit Ortsnetzen, Lastabwurf nach Priorität und Baureihenfolge und Strommasten mit Versorgungsfläche (D-57). |
+| Aktiver Release | V0.7 „Advanced Energy & Materials“ ist mit Paketen A bis D umgesetzt (D-52 bis D-55 vorgeschlagen). Der Auftraggeber hat 0.7.0 angespielt; sein Befund zur Funkversorgung ist in 0.7.1 behoben (D-56). Als Nächstes folgt 0.7.2 „Netz-Vereinheitlichung“, beauftragt am 12.12.2026 (D-57); 0.7.2 ist mit N1 und N2 veröffentlicht. Als Nächstes folgt V0.8. Der menschliche Spieltest für V0.4 bis V0.6 steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
 | Save-Schema | 16 mit `contentVersion` 16 und `terrainVersion` 5. Schema 1–15 werden über die Migrationskette gelesen. Schema 16 speichert je Netz den zuletzt versorgten Verbraucher (D-57). Schema 15 speichert, welche Gebäude vom Netz genommen sind (`off`, D-56). Schema 14 speichert den Zustand von Reaktoren, Kühlung und Brennstofflager (D-54). Inhaltsversion 16 ergänzt den Energieauftrag, ältere Stände erhalten eine leere Lieferung (D-55). Schema 13 enthält Netzpriorität, Speicherladung und den Netzzustand `grid` (D-52). |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |
 | V0.7 Paket D | Energieauftrag mit 50 Legierungsmodulen und 20 Batterien nach dem Elektronikauftrag. Netzdiagnose und neue Warnungen. 20 simulierte Minuten mit anschließendem Kühlungsausfall und Wiederanlauf bestehen, ebenso die Lieferprüfung im Browser. Inhaltsversion 16. |
 | 0.7.2 Paket N1 | Am 12.12.2026 geprüft: Typecheck, Lint, Vitest 507/507 in 68 Dateien (neun Fixture-Erzeuger übersprungen), Build (Cache `4d69113323745e9a7c32`, 95 Einträge), Edge-E2E 41/41, Spieldurchlauf 1/1 in 6,3 min. Die neue Fixture `v16-140-local-grid.json` entsteht byteweise gleich. Gegenprobe: Die Tests schlagen fehl, wenn der Abwurf über einen abgeworfenen Verbraucher springt, nur nach ID statt nach Priorität sortiert, die Haltereserve je Verbraucher fehlt, der Probelauf Zustand ändert, die Umwandlung aus Schema 15 die letzte ID nicht setzt oder ein vom Netz genommenes Labor „Strom anliegend“ zeigt. Im Browser geprüft: Ortsnetzanzeige an Verbraucher und Generator, teilweise versorgte Klasse, „Überlast“ am Generator. |
 | 0.7.2 Paket N2 | Am 12.12.2026 geprüft: Typecheck, Lint, Vitest 519/519 in 69 Dateien (zehn Fixture-Erzeuger übersprungen), Build, Edge-E2E 42/42, Spieldurchlauf 1/1 in 6,3 min. Die neue Fixture `v16-150-pole-area.json` entsteht byteweise gleich. Gegenprobe: 16 eingebaute Fehler (Fläche 4 × 4 oder 7 × 7, Fußabdruck ignoriert, größte statt kleinste Mast-ID, Flächen verbinden Netze, Fläche vor Leitung, Funk vor Fläche, Speicherbank, Reaktor oder Kohlegenerator nicht nutzbar, veralteter Flächeneintrag nach Abriss u. a.) lassen die Tests fehlschlagen. Im Browser geprüft: Fläche in Bauvorschau und Mastmenü, Mast über das Baumenü gesetzt, „über Mast m“ im Maschinenmenü. |
+| Prüfung 0.7.2 | Am 12.12.2026 bestanden: Typecheck, Lint, Vitest 519/519 in 69 Dateien (zehn Fixture-Erzeuger übersprungen), Build (Cache `dc8d1f7f5bb487421c6d`, 95 Einträge), Edge-E2E 42/42, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 3/3 und portable EXE 3/3, Produktversion 0.7.2. Release-ZIP mit 96 Dateien, SHA-256 `65fae46423890a6ca89b24c4f4c859ab265fb40e5ab020e06926250aebf57d3f`; ZIP und tragbarer Ordner byteweise gleich mit `dist/`. Die Leistungsmessung entfällt für diese Regeländerung am Stromnetz. |
 | Prüfung 0.7.1 | Am 12.12.2026 bestanden: Typecheck, Lint, Vitest 500/500 in 67 Dateien (acht Fixture-Erzeuger übersprungen), Build (Cache `b12131ae1cdf284895c7`, 95 Einträge), Edge-E2E 40/40, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 3/3 und portable EXE 3/3, Produktversion 0.7.1. Release-ZIP mit 96 Dateien, SHA-256 `04caf2cc5c71d03b2f6d58008275048d6be169937bb8e74dad5b15680463c4b1`; ZIP und tragbarer Ordner byteweise gleich mit `dist/`. Kein Benchmark: die Korrektur ändert nur die Stromzuordnung, nicht die Darstellung. |
 | Prüfung 0.7.0 | Typecheck, Lint, Vitest 488/488 in 65 Dateien, acht Fixture-Erzeuger übersprungen, Edge 38/38, zusätzlicher Netzdiagnosetest 1/1, Spieldurchlauf 1/1 in 6,4 Minuten, Desktop-Hülle und portable EXE je 3/3, einschließlich des Energieauftrags. Offline-Update 0.6 auf 0.7 mit 523 Gebäuden und 59 Fahrzeugen bestanden. Build-Cache `8bbe09416603e2a6ad12`. Messwerte siehe [PERFORMANCE](PERFORMANCE.md). |
 | Letzte vollständige Prüfung | Am 12.12.2026 auf 0.6.0 bestanden: Typecheck, Lint, Vitest 437/437 in 56 Dateien (dazu vier übersprungene Fixture-Erzeuger), Build (Cache `3d7acd99a34b331dee4f`, 94 Cache-Einträge), Edge-E2E 33/33, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Die Spieldateien im tragbaren Ordner und im Release-ZIP sind byteweise gleich mit `dist/`. |
@@ -150,6 +151,7 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
   - Ortsnetze verbinden sich über Ketten: Ein Verbraucher in Reichweite zweier Generatoren macht beide zu einem Ortsnetz (D-57).
   - Die Mastfläche liegt flach 0,12 m über Höhe 0. An Hängen kann sie teilweise im Boden verschwinden.
   - Ein Reaktor in einer Mastfläche bleibt beim Kappen seiner Leitung am Netz (D-57).
+  - Alte Spielstände: Ein bisher funkversorgtes Gebäude in der Fläche eines Mastes ohne Generator im Netz ist nach dem Laden ohne Strom (D-57).
   - Solange eine Klasse abgeworfen ist, zeigt die Netzanzeige keine Reserve.
   - Kein Test erkennt ein Bauteil, das ganz in einem anderen steckt. Die Gießpfanne des Legierungswerks ist nur im Bild geprüft.
   - Die Bild-Review-Szene der Energiegebäude ist eingetragen, aber noch nicht gelaufen; `npm run review` läuft zum Release.
@@ -164,7 +166,7 @@ Vom Auftraggeber am 12.12.2026 nach seinem Befund zu 0.7.0 beauftragt: ein Regel
 | Paket | Inhalt | Status |
 |---|---|---|
 | N1 | Funkgeneratoren bilden mit den Verbrauchern in Reichweite Ortsnetze im gemeinsamen Dispatcher; Lastabwurf als Folge nach Priorität und Baureihenfolge statt ganzer Klassen; Netzpriorität und Netzanzeige auch für funkversorgte Gebäude (D-57) | **erledigt** am 12.12.2026, D-57 vorgeschlagen |
-| N2 | Strommasten mit Versorgungsfläche, Leitungen nur noch Mast zu Mast und zum Kraftwerk; Funkversorgung nur noch für den Einstieg; Release 0.7.2 | **erledigt** am 12.12.2026 (Release folgt), D-57 vorgeschlagen |
+| N2 | Strommasten mit Versorgungsfläche von 5 × 5 Feldern; Leitungen nur noch zwischen Masten und zu Gebäuden außerhalb der Fläche nötig; Funkversorgung für den Einstieg und außerhalb jeder Fläche; Release 0.7.2 | **erledigt** am 12.12.2026, Release 0.7.2, D-57 vorgeschlagen |
 
 ## V0.7-Arbeitspakete
 
@@ -242,9 +244,9 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 ### Nächste drei Aufgaben
 
-1. **Release 0.7.2:** vollständige Prüfung, Desktop-Paket und ZIP.
-2. **V0.8 Siedlungen:** Pakete nach [V0.8_SETTLEMENTS](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.8_SETTLEMENTS.md) schneiden und beginnen.
-3. **Spielerabnahme V0.4 bis V0.7:** Chemie, Elektronik, regionale Logistik und Energieauftrag mit einer bestehenden Fabrik spielen.
+1. **V0.8 Siedlungen:** Pakete nach [V0.8_SETTLEMENTS](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.8_SETTLEMENTS.md) schneiden und beginnen.
+2. **Spielerabnahme V0.4 bis 0.7.2:** Chemie, Elektronik, regionale Logistik, Energieauftrag und die neuen Netzregeln mit einer bestehenden Fabrik spielen.
+3. **Offene Entscheidungen:** D-46 bis D-57 sind vorgeschlagen und warten auf die Freigabe des Auftraggebers.
 
 ## Architektur (Ist)
 

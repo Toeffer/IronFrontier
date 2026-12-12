@@ -15,7 +15,20 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
 | 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D `0253e60` | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
 | 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D `8dca19a` | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
+| 0.7.2 | N1 `b5b6cf6` · N2 `356e9b4` · Release-Commit „0.7.2“ | Netz-Vereinheitlichung: Funkversorgung als Ortsnetz mit Lastabwurf nach Priorität und Baureihenfolge, Strommasten mit Versorgungsfläche (D-57) |
 | 0.7.1 | `a5c14d8` | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
+
+## 0.7.2 – Netz-Vereinheitlichung
+
+Funk- und Leitungsnetz folgen jetzt einem Regelwerk (D-57). Funkgeneratoren bilden mit allen Verbrauchern in ihrer Reichweite ein Ortsnetz. Reicht die Leistung nicht, fallen Verbraucher einzeln aus: zuerst die mit der schlechteren Netzpriorität, bei gleicher Priorität die zuletzt gebauten. Netzpriorität und Netzanzeige gibt es jetzt auch für funkversorgte Gebäude; ein überlasteter Generator meldet „Überlast“.
+
+Ein Strommast versorgt alle Gebäude in den 5 × 5 Feldern (20 m) um ihn, ohne eigene Leitung. Eine eigene Leitung geht vor, die Fläche geht vor der Funkversorgung. Liegt ein Gebäude in mehreren Flächen, gilt der älteste Mast. Bauvorschau und Mastmenü zeigen die Fläche, das Gebäudemenü nennt „über Mast m“.
+
+**Alte Spielstände:** Sie werden auf Save-Schema 16 gehoben. Was im letzten Tick versorgt war, bleibt versorgt. Ein bisher funkversorgtes Gebäude in der Fläche eines Mastes gehört nach dem Laden zum Netz dieses Mastes. Hat dieses Netz keinen Generator, ist das Gebäude ohne Strom, bis ein Generator angeschlossen oder der Mast versetzt ist. Ein Reaktor in einer Mastfläche bleibt beim Kappen seiner Leitung am Netz.
+
+Geprüft: Typecheck, Lint, Vitest 519/519 in 69 Dateien (zehn Fixture-Erzeuger übersprungen), Build (Cache `dc8d1f7f5bb487421c6d`, 95 Einträge), Edge-E2E 42/42, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 3/3 und portable EXE 3/3, Produktversion 0.7.2. Release-ZIP mit 96 Dateien, SHA-256 `65fae46423890a6ca89b24c4f4c859ab265fb40e5ab020e06926250aebf57d3f`; ZIP und tragbarer Ordner byteweise gleich mit `dist/`. Die Leistungsmessung entfällt für diese Regeländerung am Stromnetz.
+
+Der portable Windows-Build liegt unter `desktop/out/0.7.2/IronFrontier-win32-x64`. Bild: [Mastfläche in der Bauvorschau](screenshots/v072-mastflaeche.jpg).
 
 ## 0.7.1 – Netzkorrektur
 
