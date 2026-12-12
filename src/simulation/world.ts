@@ -15,6 +15,7 @@ import {
 } from '../data/catalog'
 import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { isDepot, depotSpec } from '../data/vehicles'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -30,9 +31,10 @@ export type Order = {
   status: FreightStatus
 }
 // D-49: a route connects two depots by road; wait null = load full, else ticks to leave with what is free.
-export type Route = { id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean }
+export type Route = { id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean; every: number | null }
 // D-49: order set = busy with it; order null and arrivalTick set = empty return; both null = waiting at the source since `since`.
-export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null }
+// D-50: wagons 0 = truck, 1 to 4 = train.
+export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null; wagons: number }
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
@@ -124,7 +126,7 @@ export function accepts(b: Placement, x: number, z: number, side: number) {
 }
 export function outputs(b: Placement & { outlet?: Outlet }) {
   // Fluid kinds take no part in item logistics (D-37).
-  if (fluidPortsOf(b.kind).length || b.kind === 'road') return []
+  if (fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing') return []
   const local =
     b.kind === 'storage'
       ? b.outlet
@@ -145,7 +147,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
-  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road') return false
+  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing') return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
@@ -175,7 +177,7 @@ export const errors = {
   route: 'Herkunft und Ziel müssen zwei verschiedene Frachtdepots sein',
   returning: 'Auftrag kehrt bereits zurück',
   backlog: 'Höchstens 128 offene Frachtaufträge',
-  reserve: 'Mindestpuffer ganzzahlig von 0 bis 1200',
+  reserve: 'Mindestpuffer ganzzahlig von 0 bis zur Kapazität des Depots',
   missing: 'Ziel fehlt',
   recipe: 'Rezept unzulässig',
   busy: 'Rezeptwechsel mit Warenrückgabe bestätigen',
@@ -205,6 +207,8 @@ export const errors = {
   vehicle: 'Nur ein wartender LKW lässt sich abziehen',
   assigned: 'Die Strecke hat noch LKW',
   wait: 'Wartezeit ganzzahlig von 1 bis 3600 s',
+  every: 'Takt ganzzahlig von 6 bis 3600 s, nicht zusammen mit einer Wartezeit',
+  wagons: 'Züge haben 1 bis 4 Waggons, LKW keine',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -295,7 +299,7 @@ export class World {
       cursor: 0,
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
       ...(p.kind === 'storage' ? { outlet: null } : {}),
-      ...(p.kind === 'freight_depot' ? { outlet: null, item: null, reserve: 0 } : {}),
+      ...(isDepot(p.kind) ? { outlet: null, item: null, reserve: 0 } : {}),
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
@@ -317,7 +321,7 @@ export class World {
     if (!Number.isFinite(range) || range > limits.build || range < 0)
       return { result: 'range' } as const
     if (
-      b.kind === 'freight_depot' &&
+      isDepot(b.kind) &&
       (this.orders.some((o) => o.source === id || o.destination === id) ||
         this.routes.some((r) => r.source === id || r.destination === id))
     )
@@ -490,11 +494,11 @@ export class World {
     return 'ok'
   }
   setDepot(b: Building, patch: { item?: Item | null; reserve?: number }): Result {
-    if (this.buildings.get(b.id) !== b || b.kind !== 'freight_depot') return 'missing'
+    if (this.buildings.get(b.id) !== b || !isDepot(b.kind)) return 'missing'
     const item = patch.item === undefined ? b.item : patch.item
     if (item && !items.includes(item)) return 'missing'
     const reserve = patch.reserve ?? b.reserve ?? 0
-    if (!Number.isInteger(reserve) || reserve < 0 || reserve > limits.depot) return 'reserve'
+    if (!Number.isInteger(reserve) || reserve < 0 || reserve > depotSpec[b.kind].capacity) return 'reserve'
     b.item = item
     b.reserve = reserve
     return 'ok'

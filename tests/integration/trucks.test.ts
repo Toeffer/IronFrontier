@@ -7,7 +7,7 @@ import { add, catalog, limits, total, type Bag, type Kind, type Tech } from '../
 import { truck } from '../../src/data/vehicles'
 import { techs } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
-import { abortOrder, addRoute, addTruck, dispatch, removeRoute, removeTruck, setRoute, truckWait, vehicleState } from '../../src/simulation/freight'
+import { abortOrder, addRoute, addVehicle, dispatch, removeRoute, removeVehicle, setRoute, vehicleWait, vehicleState } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { anchor, roadPath, steps } from '../../src/simulation/roads'
 import { errors, type Building, type Vehicle } from '../../src/simulation/world'
@@ -76,7 +76,7 @@ function line(goods: Bag, batteries: number, trucks = 1) {
   src.input = { ...goods, battery_cell: batteries }
   add(w.inventory, truck.cost, trucks)
   expect(addRoute(w, src.id, dst.id, null, null)).toBe('ok')
-  for (let i = 0; i < trucks; i++) expect(addTruck(w, 1)).toBe('ok')
+  for (let i = 0; i < trucks; i++) expect(addVehicle(w, 1)).toBe('ok')
   return { w, src, dst }
 }
 function run(w: SessionWorld, ticks: number) {
@@ -126,17 +126,17 @@ it('Strecke ohne Fahrweg, gesperrt und mit Filterkonflikt meldet die Ursache', (
     dst = east(w)
   add(w.inventory, truck.cost, 1)
   expect(addRoute(w, src.id, dst.id, null, null)).toBe('ok')
-  expect(addTruck(w, 1)).toBe('ok')
+  expect(addVehicle(w, 1)).toBe('ok')
   const v = w.vehicles[0]
-  expect(truckWait(w, v)).toBe('Kein Fahrweg')
+  expect(vehicleWait(w, v)).toBe('Kein Fahrweg')
   connect(w, src, dst)
   expect(setRoute(w, 1, { locked: true })).toBe('ok')
-  expect(truckWait(w, v)).toBe('Strecke gesperrt')
+  expect(vehicleWait(w, v)).toBe('Strecke gesperrt')
   expect(setRoute(w, 1, { locked: false })).toBe('ok')
   expect(w.setDepot(dst, { item: 'steel_plate' })).toBe('ok')
   expect(setRoute(w, 1, { item: 'steel_beam' })).toBe('ok')
   src.input = { steel_beam: 200 }
-  expect(truckWait(w, v)).toBe('Ziel nimmt die Ware nicht an')
+  expect(vehicleWait(w, v)).toBe('Ziel nimmt die Ware nicht an')
 })
 
 it('voll laden: ein LKW fährt mit 100 Stück, verbraucht Batteriezellen und fährt leer zurück', () => {
@@ -189,7 +189,7 @@ it('Auftragslimit: der LKW wartet mit der Ursache statt eine Buchung zu erzwinge
   const { w, src, dst } = line({ steel_beam: 1000 }, 5)
   for (let i = 0; i < limits.orders; i++) expect(dispatch(w, src.id, dst.id, { steel_beam: 1 }, 100)).toBe('ok')
   const v = w.vehicles[0]
-  expect(truckWait(w, v)).toBe(errors.backlog)
+  expect(vehicleWait(w, v)).toBe(errors.backlog)
   expect(() => run(w, 10)).not.toThrow()
   expect(v.order).toBeNull()
   expect(w.orders).toHaveLength(limits.orders)
@@ -261,7 +261,7 @@ it('Fahrweg unter einem fahrenden LKW bleibt; danach ist er abreißbar und die S
   expect(w.demolitionQuote(w.at(mid.x, mid.z)!.id, 0)).toMatchObject({ result: 'traffic' })
   until(w, () => v.order === null && v.arrivalTick === null)
   expect(w.demolish(w.at(mid.x, mid.z)!.id, 0)).toBe('ok')
-  expect(truckWait(w, v)).toBe('Kein Fahrweg')
+  expect(vehicleWait(w, v)).toBe('Kein Fahrweg')
 })
 
 it('Abriss, Entfernen und Anlegen: Depot mit Strecke, Strecke mit LKW, LKW unterwegs, Kosten und Flottengrenze', () => {
@@ -269,9 +269,9 @@ it('Abriss, Entfernen und Anlegen: Depot mit Strecke, Strecke mit LKW, LKW unter
   expect(w.demolish(src.id, 0)).toBe('orders')
   expect(removeRoute(w, 1)).toBe('assigned')
   until(w, () => w.orders.length === 1)
-  expect(removeTruck(w, 1)).toBe('vehicle')
+  expect(removeVehicle(w, 1)).toBe('vehicle')
   until(w, () => w.orders.length === 0 && w.vehicles[0].order === null && w.vehicles[0].arrivalTick === null, 5000)
-  expect(removeTruck(w, 1)).toBe('ok')
+  expect(removeVehicle(w, 1)).toBe('ok')
   expect(w.inventory).toMatchObject(truck.cost)
   expect(removeRoute(w, 1)).toBe('ok')
   const bare = new SessionWorld()
@@ -280,10 +280,10 @@ it('Abriss, Entfernen und Anlegen: Depot mit Strecke, Strecke mit LKW, LKW unter
     e = east(bare)
   bare.inventory = {}
   expect(addRoute(bare, h.id, e.id, null, null)).toBe('ok')
-  expect(addTruck(bare, 1)).toBe('cost')
+  expect(addVehicle(bare, 1)).toBe('cost')
   add(bare.inventory, truck.cost, limits.vehicles + 1)
-  for (let i = 0; i < limits.vehicles; i++) expect(addTruck(bare, 1)).toBe('ok')
-  expect(addTruck(bare, 1)).toBe('fleet')
+  for (let i = 0; i < limits.vehicles; i++) expect(addVehicle(bare, 1)).toBe('ok')
+  expect(addVehicle(bare, 1)).toBe('fleet')
 })
 
 it('speichert Fahrt, Beladen und Leerfahrt, lädt und rechnet gleich weiter', () => {
@@ -337,7 +337,7 @@ it('Kalibrierung: Schritte, Fahrzeit und Zyklus eines LKW über 100 Stück Hin- 
   src.input = { steel_beam: 100, battery_cell: 1 }
   add(w.inventory, truck.cost)
   expect(addRoute(w, src.id, dst.id, null, null)).toBe('ok')
-  expect(addTruck(w, 1)).toBe('ok')
+  expect(addVehicle(w, 1)).toBe('ok')
   until(w, () => w.orders.length === 1)
   const start = w.tick
   until(w, () => w.orders.length === 0 && w.vehicles[0].arrivalTick === null && w.vehicles[0].order === null)
@@ -361,10 +361,10 @@ it('Kalibrierung: Schritte, Fahrzeit und Zyklus eines LKW über 100 Stück Hin- 
   dst.input.battery_cell = 4
   add(w.inventory, truck.cost, 3)
   expect(addRoute(w, src.id, dst.id, null, null)).toBe('ok')
-  expect(addTruck(w, 1)).toBe('ok')
-  expect(addTruck(w, 1)).toBe('ok')
+  expect(addVehicle(w, 1)).toBe('ok')
+  expect(addVehicle(w, 1)).toBe('ok')
   expect(addRoute(w, dst.id, src.id, null, null)).toBe('ok')
-  expect(addTruck(w, 2)).toBe('ok')
+  expect(addVehicle(w, 2)).toBe('ok')
   until(w, () => Object.values(states(w)).every(Boolean), 6000)
   // The save is capped at 500 items: the player's inventory is emptied first, as in the review saves.
   w.inventory = {}

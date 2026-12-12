@@ -32,6 +32,7 @@ import { implemented, techs } from '../data/tech'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
+import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 
 export type FollowUpProgress = {
@@ -194,7 +195,7 @@ export class SessionWorld extends Factory {
     return this.won ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
   }
   setOutlet(b: Building, value: Outlet): Result {
-    if (this.buildings.get(b.id) !== b || (b.kind !== 'storage' && b.kind !== 'freight_depot')) return 'missing'
+    if (this.buildings.get(b.id) !== b || (b.kind !== 'storage' && !isDepot(b.kind))) return 'missing'
     if (!this.researched.includes('logistics_1')) return 'prerequisite'
     if (value !== null && value !== 'all' && !items.includes(value)) return 'recipe'
     b.outlet = value

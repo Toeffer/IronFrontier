@@ -63,7 +63,7 @@ test('Frachtdepot: Inspektor, Frachtauftrag abbrechen und Mindestpuffer', async 
 
   await page.locator('#depot-reserve').fill('2000')
   await button('Einstellungen übernehmen').click()
-  await expect(panel.locator('.feedback')).toHaveText('Mindestpuffer ganzzahlig von 0 bis 1200')
+  await expect(panel.locator('.feedback')).toHaveText('Mindestpuffer ganzzahlig von 0 bis zur Kapazität des Depots')
   await expect(page.locator('#depot-reserve')).toHaveValue('2000')
   await page.locator('#depot-reserve').fill('50')
   await button('Einstellungen übernehmen').click()

@@ -157,7 +157,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['freight_vehicles'],
     cost: { vehicle_chassis: 4, rail: 40, controller: 5 },
     ticks: 1200,
-    extras: [],
+    extras: ['Güterzüge mit Blockreservierung', 'Fahrplan-Takt für Strecken'],
   },
   regional_dispatch: {
     label: 'Regionale Disposition',
@@ -173,7 +173,7 @@ export const chemistryTechs: readonly Tech[] = [
 ]
 export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
 // V0.6: packages C and D add rail_transport and regional_dispatch (D-48, D-49).
-export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles']
+export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'rail_transport']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [

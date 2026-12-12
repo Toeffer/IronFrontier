@@ -1,5 +1,5 @@
 import { add, affords, items, limits, total, type Bag, type Item } from '../data/catalog'
-import { truck } from '../data/vehicles'
+import { depotSpec, isDepot, train, truck } from '../data/vehicles'
 import { roadPath, steps } from './roads'
 import { errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
 
@@ -17,7 +17,7 @@ export function incomingAt(w: World, id: number): Bag {
 export function dispatch(w: World, source: number, destination: number, cargo: Bag, travel: number, route: number | null = null): Result {
   const src = w.buildings.get(source),
     dst = w.buildings.get(destination)
-  if (!src || !dst || src.kind !== 'freight_depot' || dst.kind !== 'freight_depot' || source === destination) return 'route'
+  if (!src || !dst || !isDepot(src.kind) || src.kind !== dst.kind || source === destination) return 'route'
   if (w.orders.length >= limits.orders) return 'backlog'
   if (!Number.isSafeInteger(travel) || travel < 1 || travel > limits.travel) return 'freight'
   const keys = Object.keys(cargo) as Item[]
@@ -40,28 +40,34 @@ export function dispatch(w: World, source: number, destination: number, cargo: B
 }
 
 const validWait = (wait: number | null) => wait === null || (Number.isSafeInteger(wait) && wait >= 10 && wait <= 36000)
+// D-50: timetable interval 6 to 3600 s in ticks.
+const validEvery = (every: number | null) => every === null || (Number.isSafeInteger(every) && every >= 60 && every <= 36000)
 
-// D-49: a route connects two depots; its trucks are added and removed one by one.
-export function addRoute(w: World, source: number, destination: number, item: Item | null, wait: number | null): Result {
+// D-49: a route connects two depots of one kind: two freight depots by road, two rail stations by rail (D-50).
+export function addRoute(w: World, source: number, destination: number, item: Item | null, wait: number | null, every: number | null = null): Result {
   const src = w.buildings.get(source),
     dst = w.buildings.get(destination)
-  if (!src || !dst || src.kind !== 'freight_depot' || dst.kind !== 'freight_depot' || source === destination) return 'route'
+  if (!src || !dst || !isDepot(src.kind) || src.kind !== dst.kind || source === destination) return 'route'
   if (w.routes.length >= limits.routes) return 'routes'
   if (item !== null && !items.includes(item)) return 'missing'
   if (!validWait(wait)) return 'wait'
-  w.routes.push({ id: w.nextRouteId++, source, destination, item, wait, locked: false })
+  if (!validEvery(every) || (wait !== null && every !== null)) return 'every'
+  w.routes.push({ id: w.nextRouteId++, source, destination, item, wait, locked: false, every })
   return 'ok'
 }
 
-export function setRoute(w: World, id: number, patch: { item?: Item | null; wait?: number | null; locked?: boolean }): Result {
+export function setRoute(w: World, id: number, patch: { item?: Item | null; wait?: number | null; every?: number | null; locked?: boolean }): Result {
   const r = w.routes.find((x) => x.id === id)
   if (!r) return 'missing'
   const item = patch.item === undefined ? r.item : patch.item,
-    wait = patch.wait === undefined ? r.wait : patch.wait
+    wait = patch.wait === undefined ? r.wait : patch.wait,
+    every = patch.every === undefined ? r.every : patch.every
   if (item !== null && !items.includes(item)) return 'missing'
   if (!validWait(wait)) return 'wait'
+  if (!validEvery(every) || (wait !== null && every !== null)) return 'every'
   r.item = item
   r.wait = wait
+  r.every = every
   r.locked = patch.locked ?? r.locked
   return 'ok'
 }
@@ -74,23 +80,56 @@ export function removeRoute(w: World, id: number): Result {
   return 'ok'
 }
 
-export function addTruck(w: World, routeId: number): Result {
-  if (!w.routes.some((r) => r.id === routeId)) return 'missing'
+// D-50: a train has 1 to 4 wagons on a rail route; a truck (0 wagons) only on a road route.
+export function addVehicle(w: World, routeId: number, wagons = 0): Result {
+  const r = w.routes.find((x) => x.id === routeId)
+  if (!r) return 'missing'
+  const rail = w.buildings.get(r.source)?.kind === 'rail_station'
+  if (rail ? !Number.isSafeInteger(wagons) || wagons < 1 || wagons > train.maxWagons : wagons !== 0) return 'wagons'
   if (w.vehicles.length >= limits.vehicles) return 'fleet'
-  if (!affords(w.inventory, truck.cost)) return 'cost'
-  add(w.inventory, truck.cost, -1)
-  w.vehicles.push({ id: w.nextVehicleId++, route: routeId, order: null, since: w.tick, departureTick: null, arrivalTick: null })
+  const cost = vehicleCost(wagons)
+  if (!affords(w.inventory, cost)) return 'cost'
+  add(w.inventory, cost, -1)
+  w.vehicles.push({ id: w.nextVehicleId++, route: routeId, order: null, since: w.tick, departureTick: null, arrivalTick: null, wagons })
   return 'ok'
 }
 
-export function removeTruck(w: World, id: number): Result {
+export function removeVehicle(w: World, id: number): Result {
   const v = w.vehicles.find((x) => x.id === id)
   if (!v) return 'missing'
   if (v.order !== null || v.arrivalTick !== null) return 'vehicle'
-  if (total(w.inventory) + total(truck.cost) > limits.player) return 'space'
-  add(w.inventory, truck.cost)
+  const cost = vehicleCost(v.wagons)
+  if (total(w.inventory) + total(cost) > limits.player) return 'space'
+  add(w.inventory, cost)
   w.vehicles.splice(w.vehicles.indexOf(v), 1)
   return 'ok'
+}
+
+// D-49/D-50: a truck costs its chassis, container and PCBs; a train its locomotive plus one wagon bag per wagon.
+export function vehicleCost(wagons: number): Bag {
+  if (!wagons) return truck.cost
+  const bag: Bag = { ...train.locomotive }
+  for (let i = 0; i < wagons; i++) add(bag, train.wagon)
+  return bag
+}
+
+// D-50: a truck carries 100 pieces, a train 400 per wagon.
+export function capacityOf(v: Vehicle) {
+  return v.wagons ? v.wagons * train.wagonCapacity : truck.capacity
+}
+
+export function stepTicks(v: Vehicle) {
+  return v.wagons ? train.ticksPerStep : truck.ticksPerStep
+}
+
+// Battery cells for a trip of `path` steps: trucks take one per 100 steps, each wagon one per 200 (D-49, D-50).
+export function batteryNeed(v: Vehicle, path: number) {
+  return v.wagons ? v.wagons * Math.ceil(path / train.stepsPerBattery) : Math.ceil(path / truck.stepsPerBattery)
+}
+
+// Storage size of a depot (D-48, D-50).
+function depotCapacity(b: Building) {
+  return isDepot(b.kind) ? depotSpec[b.kind].capacity : 0
 }
 
 // Goods a route may carry: its item, or the goods the destination takes. Battery cells are the trucks' fuel,
@@ -99,49 +138,95 @@ function goods(r: Route, dst: Building): Item[] {
   return r.item ? [r.item] : dst.item ? [dst.item] : items.filter((k) => k !== 'battery_cell')
 }
 
-// Null when the truck may leave now, else the German cause (D-49 order of checks).
-export function truckWait(w: World, v: Vehicle): string | null {
-  // D-48 caps open orders: a truck waits rather than book an order the limit refuses.
+// D-50: a train of another route whose path shares a cell with this path, filtered by the given state.
+function sharing(w: World, v: Vehicle, path: { x: number; z: number }[], holds: (o: Vehicle) => boolean): Vehicle | undefined {
+  const cells = new Set(path.map((c) => c.x + ',' + c.z))
+  return w.vehicles.find((o) => {
+    if (o.id === v.id || !o.wagons || !holds(o)) return false
+    const r = w.routes.find((x) => x.id === o.route)!
+    return roadPath(w, w.buildings.get(r.source)!, w.buildings.get(r.destination)!)?.some((c) => cells.has(c.x + ',' + c.z)) ?? false
+  })
+}
+
+// D-50: the active train of smallest id whose path shares a cell with this train's path.
+function blockingTrain(w: World, v: Vehicle, path: { x: number; z: number }[]): Vehicle | undefined {
+  return sharing(w, v, path, (o) => o.order !== null || o.arrivalTick !== null)
+}
+
+// D-50 fairness (assumption): a waiting train yields to an older waiting train on its path, ties by id, but only to one
+// that is ready except for the block. A train stuck on cargo, batteries or a timetable would otherwise block everyone (no hidden deadlock).
+function queuedTrain(w: World, v: Vehicle, path: { x: number; z: number }[]): Vehicle | undefined {
+  return sharing(
+    w,
+    v,
+    path,
+    (o) =>
+      o.order === null && o.arrivalTick === null && (o.since < v.since || (o.since === v.since && o.id < v.id)) && vehicleWait(w, o, true) === null,
+  )
+}
+
+// Null when the vehicle may leave now, else the German cause (D-49, D-50 order of checks). ignoreBlock skips the block check.
+export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false): string | null {
+  // D-48 caps open orders: a vehicle waits rather than book an order the limit refuses.
   if (w.orders.length >= limits.orders) return errors.backlog
   const r = w.routes.find((x) => x.id === v.route)!
   if (r.locked) return 'Strecke gesperrt'
   const src = w.buildings.get(r.source)!,
     dst = w.buildings.get(r.destination)!,
     path = roadPath(w, src, dst)
-  if (!path) return 'Kein Fahrweg'
+  if (!path) return v.wagons ? 'Kein Gleisweg' : 'Kein Fahrweg'
   if (r.item && dst.item && dst.item !== r.item) return 'Ziel nimmt die Ware nicht an'
-  const need = Math.ceil(steps(path) / truck.stepsPerBattery)
+  if (v.wagons && !ignoreBlock) {
+    const other = blockingTrain(w, v, path) ?? queuedTrain(w, v, path)
+    if (other) return 'Wartet auf freien Block (Zug #' + other.id + ')'
+  }
+  const need = batteryNeed(v, steps(path))
   if (freeAt(w, src, 'battery_cell') < need) return 'Keine Batteriezellen im Depot'
   const list = goods(r, dst)
   const free = list.reduce((n, k) => n + freeAt(w, src, k), 0) - (list.includes('battery_cell') ? need : 0),
-    full = Math.min(free, truck.capacity)
-  if (full === truck.capacity || (r.wait !== null && w.tick - v.since >= r.wait && full >= 1)) return null
-  return 'Wartet auf Ladung ' + full + '/' + truck.capacity
+    capacity = capacityOf(v),
+    full = Math.min(free, capacity)
+  if (r.every !== null) {
+    if (w.tick % r.every !== 0) return 'Nächste Abfahrt in ' + Math.ceil((r.every - (w.tick % r.every)) / 10) + ' s'
+    return full >= 1 ? null : 'Wartet auf Ladung 0/' + capacity
+  }
+  if (full === capacity || (r.wait !== null && w.tick - v.since >= r.wait && full >= 1)) return null
+  return 'Wartet auf Ladung ' + full + '/' + capacity
+}
+
+// D-50: the name of a vehicle in lists: a truck, or a train with its wagon count.
+export function vehicleLabel(v: Vehicle): string {
+  return v.wagons ? 'Zug #' + v.id + ' (' + v.wagons + (v.wagons === 1 ? ' Waggon' : ' Waggons') + ')' : 'LKW #' + v.id
+}
+
+// D-50: the number of vehicles of a route with its noun: trains on rail routes, trucks on road routes.
+export function vehicleCount(rail: boolean, n: number): string {
+  return n + (rail ? (n === 1 ? ' Zug' : ' Züge') : ' LKW')
 }
 
 export function vehicleState(w: World, v: Vehicle): string {
   if (v.order !== null) return orderState(w, w.orders.find((o) => o.id === v.order)!)
   if (v.arrivalTick !== null) return 'Leerfahrt · Ankunft in ' + Math.ceil((v.arrivalTick - w.tick) / 10) + ' s'
-  return truckWait(w, v) ?? 'Bereit'
+  return vehicleWait(w, v) ?? 'Bereit'
 }
 
-// Starts a ready truck: consumes its battery cells, reserves the cargo and books the order (D-49).
+// Starts a ready vehicle: consumes its battery cells, reserves the cargo and books the order (D-49, D-50).
 function depart(w: World, v: Vehicle) {
   const r = w.routes.find((x) => x.id === v.route)!,
     src = w.buildings.get(r.source)!,
     dst = w.buildings.get(r.destination)!,
     path = roadPath(w, src, dst)!,
-    need = Math.ceil(steps(path) / truck.stepsPerBattery)
+    need = batteryNeed(v, steps(path))
   add(src.input, { battery_cell: need }, -1)
   const cargo: Bag = {}
-  let left = truck.capacity
+  let left = capacityOf(v)
   for (const k of goods(r, dst)) {
     const n = Math.min(left, freeAt(w, src, k))
     if (n) cargo[k] = n
     left -= n
   }
   const id = w.nextOrderId
-  if (dispatch(w, src.id, dst.id, cargo, steps(path) * truck.ticksPerStep, r.id) !== 'ok') throw Error('Fahrt nicht buchbar')
+  if (dispatch(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id) !== 'ok') throw Error('Fahrt nicht buchbar')
   v.order = id
 }
 
@@ -191,8 +276,8 @@ function load(w: World, o: Order, depot: { input: Bag }) {
 }
 
 // Unloading at the destination obeys its filter; a restored order goes back to its source without it.
-function unload(o: Order, depot: { input: Bag; item?: Item | null }, filter: boolean) {
-  if (total(depot.input) >= limits.depot) return false
+function unload(o: Order, depot: Building, filter: boolean) {
+  if (total(depot.input) >= depotCapacity(depot)) return false
   const k = items.find((i) => (o.cargo[i] ?? 0) > 0 && (!filter || !depot.item || depot.item === i))
   if (!k) return false
   add(o.cargo, { [k]: 1 }, -1)
@@ -200,7 +285,7 @@ function unload(o: Order, depot: { input: Bag; item?: Item | null }, filter: boo
   return true
 }
 
-// Arrived trucks wait again; ready trucks leave after the bays (D-49).
+// Arrived vehicles wait again; ready vehicles leave after the bays (D-49, D-50).
 export function stepFreight(w: World) {
   for (const o of w.orders) {
     if (o.status === 'transit' && w.tick >= o.arrivalTick!) o.status = 'unloading'
@@ -213,18 +298,21 @@ export function stepFreight(w: World) {
       v.since = w.tick
     }
   if (w.tick % 5 === 0) bays(w)
-  for (const v of w.vehicles) if (v.order === null && v.arrivalTick === null && truckWait(w, v) === null) depart(w, v)
+  for (const v of w.vehicles) if (v.order === null && v.arrivalTick === null && vehicleWait(w, v) === null) depart(w, v)
 }
 
 function bays(w: World) {
-  // One bay per depot and cycle: the smallest id that can move takes it.
-  const used = new Set<number>()
-  for (const o of w.orders) {
-    const at = o.status === 'loading' || o.status === 'restoring' ? o.source : o.status === 'unloading' ? o.destination : -1
-    const depot = w.buildings.get(at)
-    if (!depot || used.has(at)) continue
-    const moved = o.status === 'loading' ? load(w, o, depot) : unload(o, depot, o.status === 'unloading')
-    if (moved) used.add(at)
+  // D-48/D-50: a depot moves up to `ports` pieces per cycle. Pass p is open to depots with more than p ports;
+  // in each pass the smallest id that can move takes the move, so one order may use both ports.
+  for (let pass = 0; pass < 2; pass++) {
+    const used = new Set<number>()
+    for (const o of w.orders) {
+      const at = o.status === 'loading' || o.status === 'restoring' ? o.source : o.status === 'unloading' ? o.destination : -1
+      const depot = w.buildings.get(at)
+      if (!depot || !isDepot(depot.kind) || used.has(at) || depotSpec[depot.kind].ports <= pass) continue
+      const moved = o.status === 'loading' ? load(w, o, depot) : unload(o, depot, o.status === 'unloading')
+      if (moved) used.add(at)
+    }
   }
   const done = w.orders.filter((o) => (o.status === 'unloading' || o.status === 'restoring') && !total(o.cargo))
   w.orders = w.orders.filter((o) => !done.includes(o))
@@ -246,10 +334,10 @@ export function orderState(w: World, o: Order): string {
   if (o.status === 'returning') return 'Rückfahrt · Ankunft in ' + eta(o.arrivalTick!) + ' s'
   if (o.status === 'unloading') {
     const dst = w.buildings.get(o.destination)!
-    if (total(dst.input) >= limits.depot) return 'Entladen · Ziel voll'
+    if (total(dst.input) >= depotCapacity(dst)) return 'Entladen · Ziel voll'
     if (!Object.keys(o.cargo).some((k) => !dst.item || dst.item === k)) return 'Entladen · Ziel nimmt Ware nicht an'
     return 'Entladen · ' + total(o.cargo) + ' übrig'
   }
   const src = w.buildings.get(o.source)!
-  return 'Rückgabe' + (total(src.input) >= limits.depot ? ' · Herkunft voll' : '')
+  return 'Rückgabe' + (total(src.input) >= depotCapacity(src) ? ' · Herkunft voll' : '')
 }

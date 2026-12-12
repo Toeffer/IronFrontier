@@ -25,6 +25,14 @@ import { portMarkers } from './ports'
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
+// D-50: rail tiles take a rail axis (z, x or both) from their rail neighbours; the axis is part of the template name.
+const railKinds: string[] = ['rail_track', 'rail_crossing']
+const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_station']
+// [left, variant] per template of a kind: bends come in two hands, rail tiles in three axes.
+const variants = (kind: Kind): [boolean, string][] =>
+  bends(kind) ? [[false, ''], [true, '']] : railKinds.includes(kind) ? [[false, ''], [false, 'X'], [false, 'C']] : [[false, '']]
+// D-50: a wagon is 3.6 m long, so the next car trails 0.9 cells (4 m each) behind it.
+const wagonSpacing = 0.9
 function fluidMarkers(kind: Kind, left: boolean) {
   const c = (catalog[kind].size - 1) / 2
   return fluidPortsOf(kind, left).map(({ u, v, side, io }) => {
@@ -46,7 +54,7 @@ const puddleColour: Partial<Record<Fluid, string>> = {
 }
 export class FactoryView {
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string }>()
   private connections: Connections
   private powerLines: LinesMesh | null = null
   private lineKey = ''
@@ -67,6 +75,10 @@ export class FactoryView {
   private truck: Mesh
   private trucks = new Map<number, Mesh>()
   private truckOwner: World | null = null
+  // D-50: one locomotive and one wagon model, cloned per train; the cars are posed behind one another.
+  private locomotive: Mesh
+  private wagon: Mesh
+  private trains = new Map<number, Mesh[]>()
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
@@ -83,12 +95,16 @@ export class FactoryView {
       rail = material(scene, 'Schiene Mk2', '#3d8ea8'),
       cleanroom = material(scene, 'Reinraum', '#cfd8da'),
       glass = material(scene, 'Sichtfenster', '#3f6f80'),
-      concrete = material(scene, 'Beton', '#8a9294')
+      concrete = material(scene, 'Beton', '#8a9294'),
+      gravel = material(scene, 'Schotter', '#6f6a60'),
+      wood = material(scene, 'Holzschwelle', '#6b4a2b'),
+      railSteel = material(scene, 'Schienenstahl', '#a9b2b8'),
+      warning = material(scene, 'Warnmarke', '#c8372d')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
     for (const kind of kinds)
-      for (const left of bends(kind) ? [false, true] : [false]) {
+      for (const [left, variant] of variants(kind)) {
         const parts: Mesh[] = []
         function box(
           w: number,
@@ -209,7 +225,7 @@ export class FactoryView {
             box(0.9, 0.9, 0.6, -1.5, 3, 0, steel)
           }
         } else {
-          if (catalog[kind].size > 1) {
+          if (catalog[kind].size > 1 && kind !== 'rail_station') {
             // Plate and posts scale with the footprint: 4 m per cell, 0.5 m short of each edge.
             const span = 4 * catalog[kind].size - 1,
               half = span / 2
@@ -222,7 +238,7 @@ export class FactoryView {
             }
           } else if (kind === 'power_pole') {
             box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
-          } else if (kind !== 'road') {
+          } else if (kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_station') {
             box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
             for (const x of [-1.35, 1.35])
               for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
@@ -277,6 +293,59 @@ export class FactoryView {
             box(3.9, 0.04, 3.9, 0, 0.08, 0, rubber)
             for (const x of [-1.93, 1.93]) box(0.06, 0.03, 3.96, x, 0.1, 0, light)
             for (const z of [-1.93, 1.93]) box(3.96, 0.03, 0.06, 0, 0.1, z, light)
+          }
+          // D-50: a track is a gravel bed with wooden sleepers and two steel rails, all below 0.2 m. The variant
+          // gives the rail axis: along z (''), along x ('X') or both ('C').
+          if (kind === 'rail_track') {
+            box(3.96, 0.06, 3.96, 0, 0.03, 0, gravel)
+            for (const alongZ of variant === 'C' ? [true, false] : [variant === '']) {
+              for (const s of [-0.6, 0.6]) {
+                if (alongZ) box(0.07, 0.05, 3.96, s, 0.14, 0, railSteel)
+                else box(3.96, 0.05, 0.07, 0, 0.14, s, railSteel)
+              }
+              for (const t of [-1.6, -0.8, 0, 0.8, 1.6]) {
+                if (alongZ) box(2, 0.05, 0.22, 0, 0.09, t, wood)
+                else box(0.22, 0.05, 2, t, 0.09, 0, wood)
+              }
+            }
+          }
+          // D-50: an asphalt slab like the road with flush rails of its axis and red-and-white marks at two corners.
+          if (kind === 'rail_crossing') {
+            box(3.96, 0.06, 3.96, 0, 0.03, 0, concrete)
+            box(3.9, 0.04, 3.9, 0, 0.08, 0, rubber)
+            for (const alongZ of variant === 'C' ? [true, false] : [variant === '']) {
+              for (const s of [-0.6, 0.6]) {
+                if (alongZ) box(0.07, 0.03, 3.9, s, 0.105, 0, railSteel)
+                else box(3.9, 0.03, 0.07, 0, 0.105, s, railSteel)
+              }
+            }
+            for (const c of [{ x: -1.4, z: -1.4 }, { x: 1.4, z: 1.4 }]) {
+              box(0.9, 0.02, 0.9, c.x, 0.11, c.z, light)
+              box(0.45, 0.03, 0.45, c.x, 0.12, c.z, warning)
+            }
+          }
+          // D-50: 3 × 3 station: concrete platform, a siding from the front left into the anchor cell, a canopy over
+          // the back half, two loading gantries with hook blocks, an office and container stacks.
+          if (kind === 'rail_station') {
+            box(11.6, 0.3, 11.6, 0, 0.15, 0, concrete)
+            box(11.6, 0.02, 0.2, 0, 0.31, 5.7, ochre)
+            box(2.4, 0.06, 4.4, -4, 0.33, 3.8, gravel)
+            for (const z of [2.2, 3, 3.8, 4.6, 5.4]) box(2, 0.05, 0.22, -4, 0.385, z, wood)
+            for (const x of [-4.6, -3.4]) box(0.07, 0.05, 4.4, x, 0.44, 3.8, railSteel)
+            for (const x of [-5.4, 5.4]) for (const z of [-5.4, -1.2]) box(0.3, 4, 0.3, x, 2.3, z, steel)
+            box(11.6, 0.25, 5, 0, 4.42, -3.3, steel)
+            for (const x of [-4, 4]) {
+              for (const z of [-2.6, 0.8]) box(0.22, 3.4, 0.22, x, 2, z, steel)
+              box(0.3, 0.3, 3.6, x, 3.7, -0.9, steel)
+              cyl(0.06, 0.2, x, 3.45, -0.9, steel)
+              box(0.7, 0.5, 0.7, x, 3.1, -0.9, ochre)
+            }
+            box(2.8, 2.4, 2.6, 3.6, 1.5, -4.4, teal)
+            box(3, 0.2, 2.8, 3.6, 2.8, -4.4, steel)
+            box(2, 0.8, 0.06, 3.6, 1.6, -3.12, glass)
+            box(2.2, 1, 2.4, 0.6, 0.8, 2.8, ochre)
+            box(2.2, 1, 2.4, 0.6, 1.8, 2.8, teal)
+            box(2.2, 1, 2.4, 3, 0.8, 2.8, ochre)
           }
           if (kind === 'storage') {
             box(2.95, 2.27, 2.94, 0, 1.52, 0, teal)
@@ -492,7 +561,7 @@ export class FactoryView {
                   (m.dir * Math.PI) / 2 - side * 0.64,
                 )
           }
-          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' ? [-1, 1] : []) {
+          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' ? [-1, 1] : []) {
             const x = side * 1.48
             box(0.13, 0.12, 2.66, x, 0.5, 0, light)
             for (const z of [-1.12, -0.87, -0.62]) box(0.15, 0.16, 0.12, x, 0.65, z, ochre)
@@ -527,10 +596,10 @@ export class FactoryView {
         }
         const batches = Array.from(groups.values(), (group) => Mesh.MergeMeshes(group, true, true)!)
         const merged = Mesh.MergeMeshes(batches, true, true, undefined, false, true)!
-        merged.name = catalog[kind].label
+        merged.name = catalog[kind].label + (variant ? ' ' + variant : '')
         merged.isVisible = false
         merged.isPickable = false
-        this.templates.set(kind + (left ? 'L' : ''), merged)
+        this.templates.set(kind + (left ? 'L' : '') + variant, merged)
       }
     // D-49: truck, nose towards +z, about 1.7 × 3.6 × 2.4 m.
     const truckParts: Mesh[] = []
@@ -558,6 +627,58 @@ export class FactoryView {
     this.truck.name = 'LKW'
     this.truck.isVisible = false
     this.truck.isPickable = false
+    // D-50: parts of one train car; every part is merged into one mesh named after the car.
+    const carParts = (name: string) => {
+      const parts: Mesh[] = []
+      const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
+        const b = CreateBox(name, { width: w, height: h, depth: d }, scene)
+        b.position.set(x, y, z)
+        b.material = m
+        parts.push(b)
+      }
+      const wheel = (x: number, z: number) => {
+        const c = CreateCylinder(name, { diameter: 0.8, height: 0.2, tessellation: 10 }, scene)
+        c.rotation.z = Math.PI / 2
+        c.position.set(x, 0.4, z)
+        c.material = rubber
+        parts.push(c)
+      }
+      return { box, wheel, parts }
+    }
+    // D-50: locomotive, nose towards +z, about 2.2 × 3.8 × 3.4 m: teal body, ochre stripe, steel bogies, glass front.
+    const loco = carParts('Lokomotive')
+    for (const z of [-1.2, 1.2]) {
+      loco.box(2, 0.2, 1, 0, 0.35, z, steel)
+      for (const x of [-0.75, 0.75]) for (const dz of [-0.35, 0.35]) loco.wheel(x, z + dz)
+    }
+    loco.box(1.9, 0.3, 3.8, 0, 0.6, 0, steel)
+    loco.box(2.1, 1.6, 3.4, 0, 1.55, 0, teal)
+    loco.box(2.14, 0.3, 3.42, 0, 1.2, 0, ochre)
+    loco.box(1.7, 0.8, 0.06, 0, 2, 1.72, glass)
+    loco.box(0.3, 0.2, 0.06, 0, 1.3, 1.72, light)
+    loco.box(0.9, 0.06, 0.6, 0, 2.4, -0.6, steel)
+    for (const x of [-0.3, 0.3]) loco.box(0.04, 0.5, 0.04, x, 2.6, -0.6, steel)
+    loco.box(1, 0.05, 0.3, 0, 2.9, -0.6, steel)
+    this.locomotive = Mesh.MergeMeshes(loco.parts, true, true, undefined, false, true)!
+    this.locomotive.name = 'Lokomotive'
+    this.locomotive.isVisible = false
+    this.locomotive.isPickable = false
+    // D-50: flat wagon, about 2 × 3.8 × 3.6 m, with steel bogies and two ribbed ochre containers.
+    const wagon = carParts('Waggon')
+    for (const z of [-1.2, 1.2]) {
+      wagon.box(1.8, 0.2, 0.9, 0, 0.35, z, steel)
+      for (const x of [-0.7, 0.7]) for (const dz of [-0.35, 0.35]) wagon.wheel(x, z + dz)
+    }
+    wagon.box(2, 0.2, 3.6, 0, 0.8, 0, steel)
+    for (const x of [-0.95, 0.95]) wagon.box(0.1, 0.25, 3.6, x, 0.95, 0, steel)
+    for (const zc of [-0.9, 0.9]) {
+      wagon.box(1.8, 1.3, 1.6, 0, 1.6, zc, ochre)
+      for (const x of [-0.92, 0.92]) for (const k of [-0.6, -0.2, 0.2, 0.6]) wagon.box(0.06, 1.3, 0.06, x, 1.6, zc + k, light)
+    }
+    this.wagon = Mesh.MergeMeshes(wagon.parts, true, true, undefined, false, true)!
+    this.wagon.name = 'Waggon'
+    this.wagon.isVisible = false
+    this.wagon.isPickable = false
     const points = Array.from(
       { length: 97 },
       (_, i) =>
@@ -585,8 +706,17 @@ export class FactoryView {
     this.removalOutline.isPickable = false
     this.removalOutline.setEnabled(false)
   }
+  // Template name of a placement. A rail tile's axis comes from its rail neighbours (world given), else from its rotation.
+  private modelKey(w: World | null, p: Placement) {
+    const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
+    if (!railKinds.includes(p.kind)) return base
+    const near = (dx: number, dz: number) => railLinks.includes(w?.at(p.x + dx, p.z + dz)?.kind ?? '')
+    const alongX = near(1, 0) || near(-1, 0),
+      alongZ = near(0, 1) || near(0, -1)
+    return base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
+  }
   private model(p: Placement) {
-    return this.templates.get(p.kind + (bends(p.kind) && p.left ? 'L' : ''))!
+    return this.templates.get(this.modelKey(null, p))!
   }
   private centre(p: Placement) {
     const size = catalog[p.kind].size
@@ -595,7 +725,8 @@ export class FactoryView {
   private position(mesh: AbstractMesh, p: Placement) {
     const c = this.centre(p)
     mesh.position.set(c.x, 0, c.z)
-    mesh.rotation.y = (p.rotation * Math.PI) / 2
+    // Rail templates already carry their axis, so they are not turned again.
+    mesh.rotation.y = railKinds.includes(p.kind) ? 0 : (p.rotation * Math.PI) / 2
   }
   // Power lines run between attach points: pole crossarm height, or footprint centre for other buildings.
   private syncLines(w: World) {
@@ -633,11 +764,12 @@ export class FactoryView {
   // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
   moveTrucks(w: World, fraction: number) {
     if (this.truckOwner !== w) {
-      for (const m of this.trucks.values()) {
+      for (const m of [...this.trucks.values(), ...this.trains.values()].flat()) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
       }
       this.trucks.clear()
+      this.trains.clear()
       this.truckOwner = w
     }
     for (const [id, m] of this.trucks)
@@ -646,7 +778,34 @@ export class FactoryView {
         m.dispose()
         this.trucks.delete(id)
       }
-    for (const v of w.vehicles) {
+    for (const [id, cars] of this.trains)
+      if (!w.vehicles.some((v) => v.id === id)) {
+        for (const m of cars) {
+          this.land.shadow.removeShadowCaster(m)
+          m.dispose()
+        }
+        this.trains.delete(id)
+      }
+    // D-50: each train car is posed behind the one before it; the locomotive leads.
+    for (const v of w.vehicles.filter((x) => x.wagons)) {
+      let cars = this.trains.get(v.id)
+      if (!cars) {
+        cars = [this.locomotive.clone('Lokomotive ' + v.id)!]
+        for (let k = 0; k < v.wagons; k++) cars.push(this.wagon.clone('Waggon ' + v.id)!)
+        for (const m of cars) {
+          m.isVisible = true
+          m.isPickable = false
+          this.land.shadow.addShadowCaster(m)
+        }
+        this.trains.set(v.id, cars)
+      }
+      cars.forEach((m, k) => {
+        const p = truckPose(w, v, w.tick + fraction, k * wagonSpacing)
+        m.position.set(p.x * 4, 0, p.z * 4)
+        m.rotation.y = Math.atan2(p.dx, p.dz)
+      })
+    }
+    for (const v of w.vehicles.filter((x) => !x.wagons)) {
       let m = this.trucks.get(v.id)
       if (!m) {
         m = this.truck.clone('LKW ' + v.id)!
@@ -677,22 +836,24 @@ export class FactoryView {
     if (w.revision === this.revision) return
     this.revision = w.revision
     const changed: Building[] = []
-    for (const [id, { mesh: m, building }] of this.units)
-      if (!w.buildings.has(id)) {
+    // D-50: a rail tile whose neighbours changed takes another rail axis, so it is rebuilt.
+    for (const [id, { mesh: m, building, key }] of this.units)
+      if (!w.buildings.has(id) || this.modelKey(w, building) !== key) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
         this.units.delete(id)
-        changed.push(building)
+        if (!w.buildings.has(id)) changed.push(building)
       }
     for (const b of w.sorted())
       if (!this.units.has(b.id)) {
-        const m = this.model(b).createInstance('Maschine ' + b.id)
+        const key = this.modelKey(w, b),
+          m = this.templates.get(key)!.createInstance('Maschine ' + b.id)
         m.metadata = { building: b.id }
         m.isPickable = true
         this.position(m, b)
         m.receiveShadows = true
         this.land.shadow.addShadowCaster(m)
-        this.units.set(b.id, { mesh: m, building: b })
+        this.units.set(b.id, { mesh: m, building: b, key })
         changed.push(b)
       }
     this.connections.sync(w, changed)
@@ -714,7 +875,7 @@ export class FactoryView {
     })
   }
   preview(p: Placement | null, ok = false) {
-    const key = p ? p.kind + (p.left ? 'L' : '') : ''
+    const key = p ? this.modelKey(null, p) + p.rotation : ''
     if (key !== this.ghostKey) {
       this.ghost?.dispose()
       this.ghost = null

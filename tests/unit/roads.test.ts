@@ -56,3 +56,45 @@ it('roadPath merkt sich den Weg bis zur nächsten Änderung der Welt', () => {
   put(w, 'road', 20, 12)
   expect(steps(roadPath(w, a, b)!)).toBe(20)
 })
+
+it('Güterbahnhof-Anschluss ist die Zelle vor dem vorderen linken Feld des 3 × 3 Gebäudes für jede Drehung', () => {
+  const at = (rotation: number) => anchor({ kind: 'rail_station', x: 10, z: 10, rotation, left: false })
+  expect(at(0)).toEqual({ x: 10, z: 13 })
+  expect(at(1)).toEqual({ x: 13, z: 12 })
+  expect(at(2)).toEqual({ x: 12, z: 9 })
+  expect(at(3)).toEqual({ x: 9, z: 10 })
+})
+
+it('Gleisweg nutzt Gleise und Bahnübergänge und ignoriert Fahrwege', () => {
+  const w = new World()
+  const a = put(w, 'rail_station', 10, 10),
+    b = put(w, 'rail_station', 30, 10)
+  for (let x = 10; x <= 30; x++) put(w, x === 20 ? 'rail_crossing' : 'rail_track', x, 13)
+  expect(steps(roadPath(w, a, b)!)).toBe(20)
+  const road = new World()
+  const c = put(road, 'rail_station', 10, 10),
+    d = put(road, 'rail_station', 30, 10)
+  row(road, 13, 10, 30)
+  expect(roadPath(road, c, d)).toBeNull()
+})
+
+it('Fahrweg nutzt Straßen und Bahnübergänge und ignoriert Gleise', () => {
+  const w = new World()
+  const a = put(w, 'freight_depot', 10, 10),
+    b = put(w, 'freight_depot', 30, 10)
+  for (let x = 10; x <= 30; x++) put(w, x === 20 ? 'rail_crossing' : 'rail_track', x, 12)
+  expect(roadPath(w, a, b)).toBeNull()
+  for (let x = 10; x <= 30; x++) if (x !== 20) put(w, 'road', x, 12)
+  expect(roadPath(w, a, b)).not.toBeNull()
+  expect(roadPath(w, a, b)!.some((c) => c.x === 20 && c.z === 12)).toBe(true)
+})
+
+it('ein Bahnübergang gehört zum Fahrwegnetz einer Straße', () => {
+  const w = new World()
+  const a = put(w, 'freight_depot', 10, 10),
+    b = put(w, 'freight_depot', 30, 10)
+  row(w, 12, 10, 19)
+  put(w, 'rail_crossing', 20, 12)
+  row(w, 12, 21, 30)
+  expect(steps(roadPath(w, a, b)!)).toBe(20)
+})

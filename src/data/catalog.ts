@@ -305,14 +305,18 @@ export const catalog = {
   signal_controller: building('Regler', { controller: 1, cable: 4, steel_plate: 2 }, 0, 1, 'programmable_control'),
   freight_depot: building('Frachtdepot', { steel_beam: 20, steel_plate: 20, frame: 8, concrete: 20 }, 0, 2, 'depots'),
   road: building('Fahrweg', { concrete: 2 }, 0, 1, 'freight_vehicles'),
+  rail_track: building('Gleis', { rail: 1, concrete: 1 }, 0, 1, 'rail_transport'),
+  rail_crossing: building('Bahnübergang', { rail: 2, concrete: 2 }, 0, 1, 'rail_transport'),
+  rail_station: building('Güterbahnhof', { steel_beam: 30, concrete: 40, rail: 12, frame: 10 }, 0, 3, 'rail_transport'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
 // 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,
-// 10 = V0.6 data and freight orders, package A, 11 = V0.6 trucks and roads, package B.
-export const CONTENT_VERSION = 11
+// 10 = V0.6 data and freight orders, package A, 11 = V0.6 trucks and roads, package B,
+// 12 = V0.6 rails, stations and trains, package C.
+export const CONTENT_VERSION = 12
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -363,6 +367,11 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  rail_station: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 2, side: 0, io: 'out' },
   ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }

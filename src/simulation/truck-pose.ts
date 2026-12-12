@@ -4,9 +4,10 @@ import type { Vehicle, World } from './world'
 
 // D-49 render pose of a truck at tick t (fractional allowed): cell centre in cell units and heading.
 // The 3D view and the logistics map read the same function; the simulation stays authoritative.
+// D-50: `behind` moves the pose back along the path by that many cells, so a wagon trails its locomotive.
 export type TruckPose = { x: number; z: number; dx: number; dz: number; loaded: boolean }
 
-export function truckPose(w: World, v: Vehicle, t: number): TruckPose {
+export function truckPose(w: World, v: Vehicle, t: number, behind = 0): TruckPose {
   const r = w.routes.find((x) => x.id === v.route)!,
     src = w.buildings.get(r.source)!,
     dst = w.buildings.get(r.destination)!,
@@ -31,13 +32,14 @@ export function truckPose(w: World, v: Vehicle, t: number): TruckPose {
     const c = anchor(f >= 1 ? dst : src)
     return { x: c.x + 0.5, z: c.z + 0.5, dx: 1, dz: 0, loaded }
   }
+  // Clamped at the path ends: parked trains bunch at the station end (D-50).
   const steps = path.length - 1,
-    p = f * steps,
+    sign = back ? -1 : 1,
+    p = Math.min(steps, Math.max(0, f * steps - sign * behind)),
     i = Math.min(Math.floor(p), steps - 1),
     s = p - i,
     a = path[i],
-    b = path[i + 1],
-    sign = back ? -1 : 1
+    b = path[i + 1]
   return {
     x: a.x + (b.x - a.x) * s + 0.5,
     z: a.z + (b.z - a.z) * s + 0.5,

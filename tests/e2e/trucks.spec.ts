@@ -4,7 +4,7 @@ import { catalog, goal, type Kind } from '../../src/data/catalog'
 import { implemented } from '../../src/data/tech'
 import { truck } from '../../src/data/vehicles'
 import { encode } from '../../src/persistence/schema'
-import { addRoute, addTruck } from '../../src/simulation/freight'
+import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { anchor } from '../../src/simulation/roads'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { truckPose } from '../../src/simulation/truck-pose'
@@ -34,7 +34,7 @@ test('LKW-Strecke: Inspektor, Neue Strecke, Logistikkarte und 3D-Modell', async 
   const route = world.routes[0]
   for (let i = 0; i < 2; i++) {
     world.inventory = { ...truck.cost }
-    expect(addTruck(world, route.id)).toBe('ok')
+    expect(addVehicle(world, route.id)).toBe('ok')
   }
   for (let i = 0; i < 3000 && !world.orders.some((o) => o.status === 'transit'); i++) world.step()
   const driving = world.vehicles.find((v) => world.orders.find((o) => o.id === v.order)?.status === 'transit')!
@@ -80,9 +80,9 @@ test('LKW-Strecke: Inspektor, Neue Strecke, Logistikkarte und 3D-Modell', async 
   await expect(panel.locator('.feedback')).toHaveText('Strecke angelegt')
 
   // The inventory is empty: no truck is assigned.
-  await page.locator('[data-act="route-truck/1"]').click()
+  await page.locator('[data-act="route-vehicle/1"]').click()
   await expect(panel.locator('.feedback')).toContainText('Baumaterial fehlt')
-  await expect(panel.locator('[data-act^="truck-remove/"]')).toHaveCount(2)
+  await expect(panel.locator('[data-act^="vehicle-remove/"]')).toHaveCount(2)
 
   await button('Zurück ins Spiel').click()
   await page.keyboard.press('m')

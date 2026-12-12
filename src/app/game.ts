@@ -27,9 +27,9 @@ import {
   motorWindow,
   motorWindows,
 } from '../simulation/objectives'
-import { abortOrder, addRoute, addTruck, incomingAt, orderState, removeRoute, removeTruck, setRoute, vehicleState } from '../simulation/freight'
+import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
-import { truck } from '../data/vehicles'
+import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
 import { logisticsList, logisticsMap } from '../ui/logistics'
 import { regionOf, regions } from '../data/regions'
 import { statistics, type StatWindow } from '../simulation/statistics'
@@ -1055,9 +1055,12 @@ export async function game() {
       })
       .join('')
   }
-  // D-48: freight depot with its stock, reservations, incoming goods and freight orders.
+  // D-48/D-50: freight depot or rail station with its stock, reservations, incoming goods and freight orders.
   function depotMenu(b: Building) {
-    const reserved = world.reserved(b.id),
+    const rail = b.kind === 'rail_station',
+      capacity = depotSpec[b.kind as DepotKind].capacity,
+      connection = rail ? ['Gleisanschluss', 'rail_track', 'Gleis fehlt'] : ['Depotanschluss', 'road', 'Fahrweg fehlt'],
+      reserved = world.reserved(b.id),
       incoming = incomingAt(world, b.id),
       orders = world.orders.filter((o) => o.source === b.id || o.destination === b.id),
       transit = world.orders.filter((o) => o.destination === b.id && o.status === 'transit'),
@@ -1067,24 +1070,31 @@ export async function game() {
     const a = anchor(b),
       outgoing = world.routes.filter((r) => r.source === b.id),
       inbound = world.routes.filter((r) => r.destination === b.id),
-      others = world.sorted().filter((x) => x.kind === 'freight_depot' && x.id !== b.id),
+      others = world.sorted().filter((x) => x.kind === b.kind && x.id !== b.id),
       routeRows = outgoing
         .map((r) => {
           const dst = world.buildings.get(r.destination)!,
-            trucks = world.vehicles.filter((v) => v.route === r.id),
-            path = roadPath(world, b, dst)
+            vehicles = world.vehicles.filter((v) => v.route === r.id),
+            path = roadPath(world, b, dst),
+            ticks = rail ? train.ticksPerStep : truck.ticksPerStep
           return (
             '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x)] + ' (Depot #' + dst.id + ') · ' +
-            (r.item ? names[r.item] : 'alle Waren') + ' · ' + (r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
-            ' · ' + trucks.length + ' LKW · ' +
-            (path ? steps(path) + ' Wegschritte, ' + (steps(path) * truck.ticksPerStep) / 10 + ' s Fahrt' : 'kein Fahrweg') +
+            (r.item ? names[r.item] : 'alle Waren') + ' · ' +
+            (r.every !== null ? 'Takt ' + r.every / 10 + ' s' : r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
+            ' · ' + vehicleCount(rail, vehicles.length) + ' · ' +
+            (path ? steps(path) + (rail ? ' Gleisschritte' : ' Wegschritte') + ', ' + (steps(path) * ticks) / 10 + ' s Fahrt' : 'kein Fahrweg') +
             (r.locked ? ' · gesperrt' : '') + '</p>' +
-            button('route-truck/' + r.id, 'LKW zuweisen') +
+            (rail
+              ? '<label>Waggons <select id="wagons-' + r.id + '">' +
+                [1, 2, 3, 4].map((n) => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + n + '</option>').join('') +
+                '</select></label>'
+              : '') +
+            button('route-vehicle/' + r.id, rail ? 'Zug zuweisen' : 'LKW zuweisen') +
             button('route-lock/' + r.id, r.locked ? 'Freigeben' : 'Sperren') +
-            button('route-remove/' + r.id, 'Löschen', trucks.length > 0) +
-            trucks
-              .map((v) => '<p>LKW #' + v.id + ' · ' + vehicleState(world, v) + '</p>' +
-                button('truck-remove/' + v.id, 'Abziehen', v.order !== null || v.arrivalTick !== null))
+            button('route-remove/' + r.id, 'Löschen', vehicles.length > 0) +
+            vehicles
+              .map((v) => '<p>' + vehicleLabel(v) + ' · ' + vehicleState(world, v) + '</p>' +
+                button('vehicle-remove/' + v.id, 'Abziehen', v.order !== null || v.arrivalTick !== null))
               .join('')
           )
         })
@@ -1108,7 +1118,7 @@ export async function game() {
       'machine',
       catalog[b.kind].label,
       '<p>' + regions[regionOf(b.x)] + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
-        '<p>Füllstand · ' + total(b.input) + ' / ' + limits.depot + ' Stück</p><p>' + describe(b.input) + '</p>' +
+        '<p>Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p>' + describe(b.input) + '</p>' +
         '<p>Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
         '<p>Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
         (transit.length ? ' · nächste Ankunft in ' + Math.ceil((next - world.tick) / 10) + ' s' : '') + '</p>' +
@@ -1116,10 +1126,12 @@ export async function game() {
         (orders.length
           ? rows + (orders.length > 8 ? '<p>+' + (orders.length - 8) + ' weitere</p>' : '')
           : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') +
-        '<p>Depotanschluss · Zelle ' + a.x + '/' + a.z + (world.at(a.x, a.z)?.kind === 'road' ? '' : ' · Fahrweg fehlt') + '</p>' +
+        '<p>' + connection[0] + ' · Zelle ' + a.x + '/' + a.z + (world.at(a.x, a.z)?.kind === connection[1] ? '' : ' · ' + connection[2]) + '</p>' +
         '<h2>Strecken ab hier</h2>' +
         (outgoing.length
-          ? '<p class="machine-note">Ein LKW kostet ' + listing(truck.cost) + '.</p>' + routeRows
+          ? '<p class="machine-note">' +
+            (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(truck.cost) + '.') +
+            '</p>' + routeRows
           : '<p>Noch keine Strecke ab diesem Depot.</p>') +
         (inbound.length
           ? '<h2>Ankommende Strecken</h2>' +
@@ -1137,14 +1149,15 @@ export async function game() {
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
             items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
             '</select></label><label>Laderegel <select id="route-rule"><option value="full">voll laden</option>' +
-            '<option value="wait">nach Wartezeit fahren</option></select></label>' +
+            '<option value="wait">nach Wartezeit fahren</option><option value="every">nach Fahrplan (Takt)</option></select></label>' +
             '<label>Wartezeit in s <input type="number" id="route-wait" min="1" max="3600" step="1" value="30"></label>' +
+            '<label>Takt in s <input type="number" id="route-every" min="6" max="3600" step="1" value="60"></label>' +
             button('route-add/apply', 'Strecke anlegen') +
             '</div>'
           : '<p>Für eine Strecke fehlt ein zweites Frachtdepot.</p>') +
         '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
         items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
-        '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="1200" step="1" value="' +
+        '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="' + capacity + '" step="1" value="' +
         (b.reserve ?? 0) + '"></label></div>' +
         button('depot/apply', 'Einstellungen übernehmen') +
         outletRows(b) +
@@ -1159,7 +1172,7 @@ export async function game() {
       researchMenu(b)
       return
     }
-    if (b.kind === 'freight_depot') {
+    if (isDepot(b.kind)) {
       depotMenu(b)
       return
     }
@@ -1914,26 +1927,31 @@ export async function game() {
       const b = world.buildings.get(inspected)
       if (b) {
         const item = (el('route-item') as HTMLSelectElement).value,
-          full = (el('route-rule') as HTMLSelectElement).value === 'full',
-          seconds = (el('route-wait') as HTMLInputElement).valueAsNumber
-        // A rejected wait stays in the field so the player can correct it.
+          rule = (el('route-rule') as HTMLSelectElement).value,
+          seconds = (el('route-wait') as HTMLInputElement).valueAsNumber,
+          every = (el('route-every') as HTMLInputElement).valueAsNumber
+        // A rejected wait or interval stays in its field so the player can correct it.
         const r = addRoute(
           world,
           b.id,
           Number((el('route-destination') as HTMLSelectElement).value),
           item === 'all' ? null : (item as Item),
-          full ? null : seconds * 10,
+          rule === 'wait' ? seconds * 10 : null,
+          rule === 'every' ? every * 10 : null,
         )
         if (r === 'ok') inspect(b)
         feedback(r === 'ok' ? 'Strecke angelegt' : errors[r])
       }
     }
-    if (verb === 'route-truck') {
-      const b = world.buildings.get(inspected)
-      if (b) {
-        const r = addTruck(world, Number(id))
+    if (verb === 'route-vehicle') {
+      const b = world.buildings.get(inspected),
+        route = world.routes.find((x) => x.id === Number(id))
+      if (b && route) {
+        const rail = world.buildings.get(route.source)!.kind === 'rail_station',
+          wagons = rail ? Number((el('wagons-' + route.id) as HTMLSelectElement).value) : 0,
+          r = addVehicle(world, route.id, wagons)
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'LKW zugewiesen' : r === 'cost' ? costHint(truck.cost) : errors[r])
+        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons)) : errors[r])
       }
     }
     if (verb === 'route-lock') {
@@ -1954,12 +1972,13 @@ export async function game() {
         feedback(r === 'ok' ? 'Strecke gelöscht' : errors[r])
       }
     }
-    if (verb === 'truck-remove') {
-      const b = world.buildings.get(inspected)
+    if (verb === 'vehicle-remove') {
+      const b = world.buildings.get(inspected),
+        wagons = world.vehicles.find((v) => v.id === Number(id))?.wagons ?? 0
       if (b) {
-        const r = removeTruck(world, Number(id))
+        const r = removeVehicle(world, Number(id))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'LKW abgezogen · Kosten im Inventar' : errors[r])
+        feedback(r === 'ok' ? (wagons ? 'Zug' : 'LKW') + ' abgezogen · Kosten im Inventar' : errors[r])
       }
     }
     if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {

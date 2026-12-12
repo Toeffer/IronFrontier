@@ -28,9 +28,9 @@ it('V0.5-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', 
   }
 })
 
-const v06: Kind[] = ['freight_depot', 'road']
+const v06: Kind[] = ['freight_depot', 'road', 'rail_station']
 
-// V0.6 models follow the same budget and must not look like any V0.5 model (D-48).
+// V0.6 models follow the same budget and must not look like any V0.5 model (D-48, D-50).
 it('V0.6-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', () => {
   const engine = new NullEngine()
   try {
@@ -44,10 +44,13 @@ it('V0.6-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', 
       return { model, extent: [size.x, size.y, size.z].map((n) => Math.round(n * 10) / 10).join(' x ') }
     }
     const v05Extents = new Set(v05.map((kind) => extentOf(kind).extent))
+    const v06Extents = new Set<string>()
     for (const kind of v06) {
       const { model, extent } = extentOf(kind)
       expect(model.getTotalIndices() / 3, kind).toBeLessThanOrEqual(8000)
       expect(v05Extents.has(extent), kind).toBe(false)
+      expect(v06Extents.has(extent), kind).toBe(false)
+      v06Extents.add(extent)
     }
   } finally {
     engine.dispose()
@@ -67,6 +70,29 @@ it('Fahrweg und LKW bleiben im Dreiecksbudget', () => {
     const truck = scene.getMeshByName('LKW') as Mesh
     expect(truck).toBeDefined()
     expect(truck.getTotalIndices() / 3).toBeLessThanOrEqual(2500)
+  } finally {
+    engine.dispose()
+  }
+})
+
+// D-50: tracks and crossings stay flat (crossing without posts), within budget on every rail axis; trains too.
+it('Gleis, Bahnübergang und Zugmodelle bleiben im Dreiecksbudget', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    new FactoryView(scene, {} as Landscape)
+    const budget = (name: string, triangles: number) => {
+      const mesh = scene.getMeshByName(name) as Mesh
+      expect(mesh, name).toBeDefined()
+      expect(mesh.getTotalIndices() / 3, name).toBeLessThanOrEqual(triangles)
+      return mesh
+    }
+    for (const name of ['Gleis', 'Gleis X', 'Gleis C'])
+      expect(budget(name, 400).getBoundingInfo().boundingBox.maximum.y, name).toBeLessThanOrEqual(0.2)
+    for (const name of ['Bahnübergang', 'Bahnübergang X', 'Bahnübergang C'])
+      expect(budget(name, 500).getBoundingInfo().boundingBox.maximum.y, name).toBeLessThanOrEqual(0.2)
+    budget('Lokomotive', 2500)
+    budget('Waggon', 1500)
   } finally {
     engine.dispose()
   }

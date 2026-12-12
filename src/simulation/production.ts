@@ -33,6 +33,7 @@ import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type Flui
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight } from './freight'
 import { roadPath } from './roads'
+import { depotSpec, isDepot } from '../data/vehicles'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -207,7 +208,7 @@ export class Factory extends World {
       return effective(b) ? 'Frei' : 'Gesperrt'
     }
     if (b.kind === 'power_pole') return 'Strommast'
-    if (b.kind === 'freight_depot') return total(b.input) >= limits.depot ? 'Voll' : 'Bereit'
+    if (isDepot(b.kind)) return total(b.input) >= depotSpec[b.kind].capacity ? 'Voll' : 'Bereit'
     if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
     if (b.kind === 'tank' || b.kind === 'fuel_storage') return b.drain ? 'Ablassmodus' : 'Bereit'
     if (b.kind === 'coal_generator') {
@@ -457,14 +458,20 @@ export class Factory extends World {
     }
     this.revision++
   }
-  // D-49: a road cell on the path of a route whose truck is moving stays until the truck is parked.
+  // D-49/D-50: a road cell under a moving truck, or a track cell under an active train, stays until the vehicle is parked.
   protected override blockedByTraffic(b: Building) {
-    return b.kind === 'road' && this.vehicles.some((v) => this.truckMoving(v) && this.onRoute(b, v.route))
+    const road = b.kind === 'road' || b.kind === 'rail_crossing',
+      rail = b.kind === 'rail_track' || b.kind === 'rail_crossing'
+    return this.vehicles.some((v) => (v.wagons === 0 ? road && this.truckMoving(v) : rail && this.trainActive(v)) && this.onRoute(b, v.route))
   }
   private truckMoving(v: Vehicle) {
     if (v.order === null) return v.arrivalTick !== null
     const o = this.orders.find((x) => x.id === v.order)!
     return o.status === 'transit' || o.status === 'returning'
+  }
+  // A train holds its block from its order until it is back at the source (D-50).
+  private trainActive(v: Vehicle) {
+    return v.order !== null || v.arrivalTick !== null
   }
   private onRoute(b: Building, routeId: number) {
     const r = this.routes.find((x) => x.id === routeId)!,
@@ -571,7 +578,7 @@ export class Factory extends World {
         const move = () => {
           if (slot >= 0) b.slots[slot] = null
           else if (b.queue) b.queue.shift()
-          else if (b.kind === 'storage' || b.kind === 'freight_depot') add(b.input, { [item]: 1 }, -1)
+          else if (b.kind === 'storage' || isDepot(b.kind)) add(b.input, { [item]: 1 }, -1)
           else add(b.output, { [item]: 1 }, -1)
           if (dest.slots.length) {
             dest.slots[0] = item
@@ -719,13 +726,13 @@ export class Factory extends World {
     const slot = b.slots.length - 1
     if (slot >= 0) return b.slots[slot]
     if (b.queue) return b.queue[0] ?? null
-    if (b.kind === 'storage' || b.kind === 'freight_depot') return this.outletItem(b)
+    if (b.kind === 'storage' || isDepot(b.kind)) return this.outletItem(b)
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
   }
   private outletItem(b: Building): Item | null {
     // D-48: reserved goods of a freight depot never leave by belt.
-    const kept: Bag = b.kind === 'freight_depot' ? this.reserved(b.id) : {}
+    const kept: Bag = isDepot(b.kind) ? this.reserved(b.id) : {}
     const free = (k: Item) => (b.input[k] ?? 0) - (kept[k] ?? 0)
     if (b.outlet === 'all') return items.find((k) => free(k) > 0) ?? null
     if (b.outlet && free(b.outlet) > 0) return b.outlet
@@ -735,7 +742,7 @@ export class Factory extends World {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
-    if (b.kind === 'freight_depot') return (b.item == null || b.item === item) && total(b.input) < limits.depot
+    if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
     return Boolean(

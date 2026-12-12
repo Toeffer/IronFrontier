@@ -10,6 +10,14 @@ Noch ungemessen, aus der Spezifikation abgeleitet (D-48):
 
 Fahrzeiten, Verbrauch und Kapazitäten werden in Paket B an der Strecke Werk–Ostregion gemessen.
 
+## V0.6 Paket C · gemessene Bahnstrecke
+
+Im Kalibriertest stehen die Bahnhöfe bei Zelle 7/13 und 71/13, das Gleis führt in 94 Gleisschritten über den Pass (D-50):
+- Fahrzeit 282 Ticks je Richtung, also 28,2 s.
+- Ein voller Umlauf mit 2 Waggons und 800 Stück dauert 4.561 Ticks, gut 7,6 min: je 200 s Beladen und Entladen an zwei Ladeplätzen, dazu zweimal 28,2 s Fahrt.
+- Ein Zug mit 2 Waggons bewegt so etwa 105 Stück pro Minute, gut das Zweieinhalbfache eines LKW, und verbraucht 2 Batteriezellen je Umlauf.
+- Laden und Entladen bestimmen den Takt. Mehr Waggons verlängern den Umlauf fast im selben Maß; mehr Züge auf einem Weg helfen nicht, weil der Block nur einen Zug fahren lässt.
+
 ## V0.6 Paket B · gemessene LKW-Strecke
 
 Im Kalibriertest stehen die Depots am Pass, der Fahrweg führt in 47 Wegschritten durch den Pass (D-49):

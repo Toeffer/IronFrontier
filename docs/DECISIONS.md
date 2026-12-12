@@ -989,3 +989,49 @@ Setzt Paket B von V0.6 um. Grundlage sind die Frachtaufträge aus D-48.
 - Schema 10 ergänzt `freight` um die Strecken und LKW mit ihren ID-Zählern.
 - Ein Auftrag mit Strecke gehört genau einem LKW dieser Strecke. Aufträge ohne Strecke aus D-48 bleiben gültig.
 - Ältere Spielstände erhalten leere Listen.
+
+## D-50 Gleise, Güterbahnhof, Züge, Blockreservierung und Fahrplan · vorgeschlagen
+
+Setzt Paket C von V0.6 um. Züge nutzen die Frachtaufträge aus D-48 und die Strecken aus D-49.
+
+**Gleis und Bahnübergang (1 × 1, Forschung „Schienenverkehr“):**
+- Ein Gleis kostet 1 Schiene und 1 Beton. Ein Bahnübergang kostet 2 Schienen und 2 Beton.
+- Beide sind begehbar und nehmen keine Waren an.
+- Ein Bahnübergang gehört zum Fahrweg- und zum Gleisnetz. So kann eine Straße eine Bahnlinie kreuzen.
+
+**Güterbahnhof (3 × 3 Zellen):**
+- Er ist ein Depot im Sinn von D-48: Bestand, Reservierung, Warenfilter, Mindestpuffer, Ausgang und Inspektor gelten gleich.
+- Er fasst 2.400 Stück und nimmt hinten über zwei Bänder an. Vorne rechts gibt er über den Ausgang ab.
+- Er hat **zwei Ladeplätze**. Je 5 Ticks bewegt er zwei Stück, also 240 pro Minute. Ein Auftrag darf beide Plätze nutzen.
+- Sein Gleisanschluss ist die Zelle vor dem vorderen linken Feld. Das Gleis muss dort beginnen.
+- Kosten: 30 Stahlträger, 40 Beton, 12 Schienen und 10 Rahmen.
+
+**Strecken:**
+- Eine Strecke zwischen zwei Frachtdepots fährt über Fahrwege, eine zwischen zwei Güterbahnhöfen über Gleise. Gemischte Strecken gibt es nicht.
+- **Fahrplan:** Jede Strecke kann einen Takt von 6 bis 3.600 s bekommen, statt „voll laden“ oder „nach Wartezeit“.
+  - Abfahrten liegen auf den Ticks, die durch den Takt teilbar sind.
+  - Zur Abfahrtszeit nimmt das Fahrzeug, was frei ist, mindestens ein Stück.
+  - Ist es nicht bereit, wartet es auf die nächste Abfahrt.
+  - Der Zustand zeigt „Nächste Abfahrt in … s“.
+  - Ein Zug mit Fahrplan ist nur im Abfahrtstakt bereit. Belegt zu dieser Zeit ein anderer Zug den Block, verpasst er den Takt und fährt zur nächsten Abfahrt. Bei sich überschneidenden Wegen garantiert der Fahrplan also keine Abfahrt.
+
+**Zug:**
+- Ein Zug besteht aus einer Lokomotive und 1 bis 4 Waggons. Er kostet 1 Lokomotive plus je Waggon 1 Fahrwerk und 4 Frachtcontainer.
+- Er fasst 400 Stück je Waggon und fährt 3 Ticks je Gleisschritt, rund 13 m/s.
+- **Verbrauch:** je Waggon eine Batteriezelle je angefangene 200 Gleisschritte. Das ist halb so viel je Stück wie beim LKW.
+- Sonst läuft er wie ein LKW: Er wartet am Herkunftsbahnhof, legt den Frachtauftrag an, lädt, fährt, entlädt und fährt leer zurück.
+
+**Blockreservierung:**
+- Ein Zug belegt den ganzen Gleisweg seiner Strecke als Block. Die Belegung beginnt, wenn er seinen Auftrag anlegt. Sie endet, wenn er wieder am Herkunftsbahnhof wartet.
+- Ein anderer Zug, dessen Gleisweg sich mit einem belegten Weg eine Zelle teilt, wartet am Bahnhof mit „Wartet auf freien Block (Zug #n)“.
+- **Vorrang:** Unter den Zügen, die nur der Block aufhält, fährt der zuerst, der am längsten wartet. Bei Gleichstand fährt die kleinere Fahrzeug-ID.
+  - So kann ein Zug, der nach der Rückkehr sofort wieder bucht, den anderen nicht aushungern.
+  - Ein Zug, dem noch Ware, Batteriezellen oder der Fahrplantakt fehlen, hält niemanden auf.
+- Wartende Züge stehen immer im Bahnhof, nie auf der Strecke. So entstehen keine Kollisionen und keine Deadlocks.
+- Hängt ein belegender Zug fest, etwa weil das Ziel voll ist, steht der Grund an ihm. Lösen lässt sich das durch Platz am Ziel oder einen Abbruch. Der Abbruch ist die manuelle Bergung: Die Fracht geht zurück ins Herkunftsdepot.
+- Ein Gleis, auf dem ein Zug fährt oder das ein Zug belegt, lässt sich nicht abreißen.
+- LKW kennen keine Blöcke.
+
+**Spielstand:**
+- Schema 11 ergänzt bei Strecken den Takt `every` und bei Fahrzeugen die Waggonzahl `wagons` (0 = LKW). Inhaltsversion 12.
+- Ältere Spielstände erhalten `every: null` und `wagons: 0`.
