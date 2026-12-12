@@ -105,3 +105,21 @@ test('Desktop-App setzt den Energieauftrag fort und schließt ihn ab', async ({}
     await app.close()
   }
 })
+
+test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', async ({}, testInfo) => {
+  const app = await launch(testInfo.outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    win.on('dialog', (dialog) => void dialog.accept())
+    const chooser = win.waitForEvent('filechooser')
+    await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
+    await (await chooser).setFiles(path.resolve('tests/fixtures/saves/v18-180-settlement-goal.json'))
+    await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
+    await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+    await expect(win.getByRole('heading', { name: 'Siedlungsauftrag abgeschlossen' })).toBeVisible({ timeout: 20000 })
+    await win.getByRole('button', { name: 'Weiterspielen' }).click()
+    await expect(win.locator('#mission')).toContainText('Siedlungsauftrag abgeschlossen')
+  } finally {
+    await app.close()
+  }
+})

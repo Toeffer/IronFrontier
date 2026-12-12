@@ -1,0 +1,43 @@
+{
+  "count": 48,
+  "view": "settlement",
+  "profile": "High",
+  "backend": "webgl2",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "renderSize": [
+    1920,
+    1080
+  ],
+  "frames": 14374,
+  "meanFPS": 239.5443091978097,
+  "medianFrameMs": 4.2000000001862645,
+  "p95FrameMs": 4.2999999998137355,
+  "p95TickMs": 0.20000000018626451,
+  "p95CpuRenderMs": 2.2000000001862645,
+  "p95GpuMs": 2.397376,
+  "gpuSamples": 7187,
+  "population": 120,
+  "quota": {
+    "food": 100,
+    "potable_water": 100,
+    "consumer_goods": 100,
+    "power": 100
+  },
+  "activeFluidTicks": 170,
+  "fluidNetworks": 2,
+  "dropped": 0,
+  "meanVisibleItems": 8.13649645192709,
+  "drawCalls": 421,
+  "belts": 9,
+  "produced": {
+    "biomass": 316,
+    "consumer_goods": 126,
+    "food": 312
+  },
+  "browserVersion": "159.0.4402.55"
+}

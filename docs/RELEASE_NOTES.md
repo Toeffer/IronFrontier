@@ -17,6 +17,17 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D `8dca19a` | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
 | 0.7.2 | N1 `b5b6cf6` · N2 `356e9b4` · `3c7443c` | Netz-Vereinheitlichung: Funkversorgung als Ortsnetz mit Lastabwurf nach Priorität und Baureihenfolge, Strommasten mit Versorgungsfläche (D-57) |
 | 0.7.1 | `a5c14d8` | Ein zweiter Funkgenerator versorgt mit, Gebäude lassen sich vom Netz nehmen statt abreißen (D-56) |
+| 0.8.0 = V0.8 | A `891196f` · B1 `e9d9054` · B2 `d4a81f7` · C `c95a5c0` · D Release-Commit | Pioniersiedlung, Versorgungsketten, Stadtplanung und Siedlungsauftrag |
+
+## 0.8.0 – Siedlungen und Zivilisation
+
+Der Versorgungshub gründet in der Ostregion eine Siedlung. Farm, Wasseraufbereitung, Nahrungsmittel- und Konsumgüterfabrik liefern über das Fabriknetz. Zwei Wohnmodule erhöhen die Kapazität auf 120 Plätze. Im Hub sind Bedarf, Vorrat, Restzeit und aktuelle Engpässe sichtbar. Stadtplanung erlaubt bedarfsgesteuerte Strecken und dringende Teillieferungen mit vorhandenen Fahrzeugen. Nach dem Energieauftrag und Ziviler Industrie schließt die Siedlung ihre Wertung mit zehn vollständig versorgten Minuten ab 100 Einwohnern ab.
+
+Mit Schema 18 bleiben Bevölkerung, Vorräte, zugeordnete Strecken, dringende Fracht und Zielserie beim Neuladen erhalten. Das Offline-Upgrade von 0.7.2 auf 0.8.0 übernahm im Edge-Test 523 Gebäude und 59 Fahrzeuge aus einem älteren Spielstand.
+
+Typecheck, Lint, 559 Vitest-Tests, 47 Edge-Tests und je vier Tests in Desktop-Hülle und portabler EXE bestanden. Vierzehn Fixture-Generatoren wurden beim regulären Testlauf übersprungen. Der automatisierte Lauf aus einem neuen Spiel erreichte das Basisziel in 6,4 Minuten. Die gesonderte Siedlungsprüfung baute den Betrieb ab 20 Einwohnern auf, speicherte während der Wertung und prüfte alle vier Engpassarten. [Screenshots](VISUAL_REVIEW.md)
+
+Die 97 Dateien des [Browser-ZIP](../iron-frontier-web.zip) stimmen byteweise mit dem Inhalt der portablen Windows-App und `dist/` überein. Offline-Cache `d01954e5f477759c9028`, SHA-256 `f0dee2568ef3d56033dfe11c1a3fadba030b43b611bd7c387deac6318f10be88`. Der Windows-Build liegt unter `desktop/out/0.8.0/IronFrontier-win32-x64`. Die persönliche Spielerabnahme steht aus. [Balancebericht](BALANCE_REPORT.md) · [Leistung](PERFORMANCE.md)
 
 ## 0.7.2 – Netz-Vereinheitlichung
 

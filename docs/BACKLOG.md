@@ -89,9 +89,6 @@ Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 
 ## 10. V0.8 „Settlements & Civilization“
 
-Im Autopilot nach 0.7.2 begonnen (D-58 vorgeschlagen). Stand:
-- **Paket A:** erledigt. Siedlungsdaten, Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17.
-- **Paket B:** offen. Versorgungsketten, Hub-Anschlüsse, Wohnraum.
-- **Paket C:** offen. Lieferaufträge aus echtem Bedarf, Prioritäten, Notversorgung, Siedlungs-UI.
-- **Paket D:** offen. Erste Siedlung, Abnahmetest, Release 0.8.0.
+- **Pakete A bis D** bilden Release 0.8.0 mit Siedlung, Versorgungsketten, Stadtplanung und Siedlungsauftrag.
+- **Spielerabnahme** prüft die erste Gründung, Verständlichkeit der Lieferkonfiguration, Notversorgung und Wiederanlauf im eigenen Spielstand.
 - **P1, später:** Medizinbedarf und Servicemodule, bevölkerungsabhängiger Strombedarf.

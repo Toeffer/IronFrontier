@@ -1,5 +1,13 @@
 # Visuelle Prüfung (Screenshot-Set)
 
+## V0.8 Pioniersiedlung
+
+Edge mit WebGL 2. Die Siedlungsmodelle werden in allen vier Drehungen aus Spielerhöhe und in der Draufsicht geladen. Bauteilgeometrie, freie Leuchten und die Lage der Waren- und Rohranschlüsse sind über die Modell- und Porttests abgesichert. Browser- und Desktop-Test starten die letzte gewertete Minute aus demselben Referenzspielstand.
+
+- [Sechs Siedlungsgebäude in der Draufsicht](screenshots/v08-siedlungsgebaeude.png)
+- [Versorgungshub mit Bedarf, Bestand und Quoten](screenshots/v08-siedlungsversorgung.png)
+- [Siedlungsauftrag abgeschlossen](screenshots/v08-siedlungsabschluss.png)
+
 ## V0.7 Energieauftrag und Reaktor
 
 Edge, WebGL 2, synthetische Testspielstände mit Seed 9146. Die Bilder zeigen den Auftrag bei 1280 × 720, den Abschluss bei 1920 × 1080 und den abgeschalteten Reaktor bei 1280 × 720. Die Energiegebäude wurden automatisiert in vier Drehungen aus Vorder-, Seiten- und Draufsicht geladen.

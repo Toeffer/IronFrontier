@@ -9,6 +9,7 @@ const buildings: Kind[] = ['farm', 'water_treatment', 'food_factory', 'consumer_
 
 test('Siedlungsmodelle in vier Drehungen aus Spielerhöhe und in Draufsicht', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1920, height: 1080 })
   page.on('dialog', (dialog) => dialog.accept())
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -42,7 +43,9 @@ test('Siedlungsmodelle in vier Drehungen aus Spielerhöhe und in Draufsicht', as
     await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
     await page.screenshot({ path: testInfo.outputPath('siedlung-' + rotation + '-ebenerdig.png') })
     await page.keyboard.press('v')
-    await expect(page.locator('#world')).toBeVisible()
+    await expect(page.locator('#view-angle')).toContainText('32 m')
+    await page.mouse.wheel(0, 150)
+    await expect(page.locator('#view-angle')).toContainText('64 m')
     await page.screenshot({ path: testInfo.outputPath('siedlung-' + rotation + '-draufsicht.png') })
   }
   expect(errors).toEqual([])

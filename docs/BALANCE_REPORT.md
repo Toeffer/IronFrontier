@@ -1,5 +1,11 @@
 # Balancebericht
 
+## V0.8 Siedlungen
+
+Eine Farm und eine Nahrungsmittelfabrik liefern rechnerisch 10 Nahrung pro Minute. Eine Wasseraufbereitung liefert 20 L Trinkwasser pro Minute. Eine Konsumgüterfabrik liefert 4 Stück pro Minute. Jede dieser Linien deckt den Bedarf von 100 Einwohnern. Hub und Wohnmodule belasten das Stromnetz mit je 1 MW. Die Verbrauchsbuchung führt Reste über Minutengrenzen fort. Mit zwei Wohnmodulen stehen 120 Plätze bereit.
+
+Der Abnahmetest baut die Versorgung in der Ostregion ab 20 Einwohnern auf. Pumpen, Leitung, Förderbänder, Einlagerung und Verbrauch laufen regulär. Die Anfangsvorräte in den Zubringerlagern sind Testbedingungen. Die automatische Versorgung erreicht neun gewertete Minuten bis zum Referenzspielstand und schließt die zehnte Minute nach dem Laden ab. Mit 120 Einwohnern benötigt der laufende Betrieb zusätzliche Produktionskapazität, sobald der während des Wachstums angesammelte Vorrat sinkt. Der Test unterbricht Strom und die drei Produktionszweige einzeln und prüft den Wiederanlauf. Die menschliche Abnahme kann zeigen, wie gut der Hub diese Kapazitätsgrenze vermittelt.
+
 ## V0.7 Energie und Materialien
 
 Der Integrationstest betreibt den Reaktor 12.000 Takte über 20 simulierte Minuten. Er verbraucht in diesem Fenster vier Brennelemente und 1.200 Liter Kühlwasser. Nach einer Rohrtrennung schaltet er ab und lässt sich nach dem Neuladen und der Wiederherstellung der Kühlung manuell starten. Der Lieferauftrag verlangt 50 Legierungsmodule und 20 Batterien. Ein Legierungswerk benötigt dafür bei 5 Stück pro Minute rechnerisch 10 Minuten, ein Batteriefertiger bei 2,5 Stück pro Minute 8 Minuten. Die Werte setzen eine durchgehend versorgte Anlage voraus.

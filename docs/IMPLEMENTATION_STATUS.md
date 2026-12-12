@@ -6,9 +6,9 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 | Punkt | Stand |
 |---|---|
-| Version | 0.7.2 „Advanced Energy & Materials“ als Browser- und Windows-Build: Netz-Vereinheitlichung mit Ortsnetzen, Lastabwurf nach Priorität und Baureihenfolge und Strommasten mit Versorgungsfläche (D-57). |
-| Aktiver Release | V0.7 „Advanced Energy & Materials“ ist mit Paketen A bis D umgesetzt (D-52 bis D-55 vorgeschlagen). Der Auftraggeber hat 0.7.0 angespielt; sein Befund zur Funkversorgung ist in 0.7.1 behoben (D-56). Als Nächstes folgt 0.7.2 „Netz-Vereinheitlichung“, beauftragt am 12.12.2026 (D-57); 0.7.2 ist mit N1 und N2 veröffentlicht. V0.8 „Settlements & Civilization“ hat begonnen: Paket A ist erledigt (D-58). Der menschliche Spieltest für V0.4 bis V0.6 steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
-| Save-Schema | 17 mit `contentVersion` 17 und `terrainVersion` 5. Schema 1–16 werden über die Migrationskette gelesen. Schema 17 speichert die Siedlung (`settlement`, D-58). Schema 16 speichert je Netz den zuletzt versorgten Verbraucher (D-57). Schema 15 speichert, welche Gebäude vom Netz genommen sind (`off`, D-56). Schema 14 speichert den Zustand von Reaktoren, Kühlung und Brennstofflager (D-54). Inhaltsversion 16 ergänzt den Energieauftrag, ältere Stände erhalten eine leere Lieferung (D-55). Schema 13 enthält Netzpriorität, Speicherladung und den Netzzustand `grid` (D-52). |
+| Version | 0.8.0 „Settlements & Civilization“ als Browser-ZIP und portable Windows-App. |
+| Aktiver Release | V0.8 enthält die Pioniersiedlung, Versorgungsketten, Stadtplanung und den Abschlussauftrag (D-58 bis D-60, vorgeschlagen). Die persönliche Spielerabnahme für V0.4 bis V0.8 steht aus. |
+| Save-Schema | 18 mit `contentVersion` 18 und `terrainVersion` 5. Schema 1–17 laden über die Migrationskette. Schema 18 ergänzt Streckenzuordnungen, mögliche Eilfracht und die Wertung des Siedlungsauftrags. |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |
 | V0.7 Paket D | Energieauftrag mit 50 Legierungsmodulen und 20 Batterien nach dem Elektronikauftrag. Netzdiagnose und neue Warnungen. 20 simulierte Minuten mit anschließendem Kühlungsausfall und Wiederanlauf bestehen, ebenso die Lieferprüfung im Browser. Inhaltsversion 16. |
@@ -176,7 +176,9 @@ Nach dem Release 0.7.2 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 | B1 | Versorgungsketten, Fahrzeugfracht über Depot und Band, Hub, Wohnraum | umgesetzt |
 | B2 | Eigenständige Modelle und Betriebsanzeigen für alle sechs Gebäude | umgesetzt, Lage der Leuchten und Modellgrenzen geprüft, 45 Edge-Tests bestanden |
 | C | Live-Inspektor, Stadtplanung, bedarfsgesteuerte Strecken, Prioritäten, Notversorgung, Spielstand 18 | umgesetzt (D-60) |
-| D | Erste Siedlung gestalten, Abnahmetest 100 Einwohner über 10 Minuten mit Engpässen, Release 0.8.0 | offen |
+| D | Erste Siedlung, mindestens 100 Einwohner über zehn Minuten, Engpass- und Wiederanlauftest, Release 0.8.0 | umgesetzt |
+
+Prüfung 0.8.0 am 12.12.2026. Typecheck, Lint, 559 Vitest-Tests in 73 Dateien, 47 Edge-Tests, Neuspiel bis zum Basisziel in 6,4 Minuten und je vier Tests der Desktop-Hülle und portablen EXE bestanden. Die neue Siedlung wurde separat über den vollständigen Bevölkerungsaufbau und den Browser- und Desktop-Abschluss geprüft. Offline-Update 0.7.2 auf 0.8.0 mit 523 Gebäuden und 59 Fahrzeugen bestanden. Der Cache `d01954e5f477759c9028` gehört zum Releasebuild. [Versionshinweise](RELEASE_NOTES.md)
 
 ## 0.7.2-Arbeitspakete: Netz-Vereinheitlichung
 
@@ -263,9 +265,9 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 ### Nächste drei Aufgaben
 
-1. **V0.8 Paket B:** Versorgungsketten, Hub-Anschlüsse und Wohnraum (D-58).
-2. **Spielerabnahme V0.4 bis 0.7.2:** Chemie, Elektronik, regionale Logistik, Energieauftrag und die neuen Netzregeln mit einer bestehenden Fabrik spielen.
-3. **Offene Entscheidungen:** D-46 bis D-58 sind vorgeschlagen und warten auf die Freigabe des Auftraggebers.
+1. **Spielerabnahme V0.8.** Gründung, Lieferzuordnung, Notversorgung und Wiederanlauf in einer bestehenden Fabrik ausprobieren.
+2. **Balance.** Bei 120 Einwohnern benötigt jede Grundversorgung mehr als eine Produktionslinie. Der Spieltest soll zeigen, ob die Engpassanzeige den nötigen Ausbau vermittelt.
+3. **Offene Entscheidungen:** D-46 bis D-60 sind vorgeschlagen und warten auf die Freigabe des Auftraggebers. Danach folgt V0.9.
 
 ## Architektur (Ist)
 

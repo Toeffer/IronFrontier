@@ -1,5 +1,21 @@
 # Leistungsprüfung
 
+## V0.8 Siedlungsszenario (12.12.2026)
+
+Headless Edge auf der NVIDIA RTX 5060 Laptop GPU, 1920 × 1080 und Profil High. Nach zehn Sekunden Aufwärmen wurde eine Minute gemessen. Der synthetische Spielstand enthält 48 Gebäude: die Pioniersiedlung mit 120 Einwohnern, zwei Wohnmodule und alle Versorgungsketten. Alle vier Versorgungsquoten lagen bei 100 %.
+
+| Messwert | WebGPU | WebGL 2 |
+|---|---:|---:|
+| Mittlere FPS | 239,2 | 239,5 |
+| Framezeit Median / p95 | 4,2 / 4,3 ms | 4,2 / 4,3 ms |
+| Simulation CPU p95 | 0,2 ms | 0,2 ms |
+| Darstellung CPU p95 | 3,4 ms | 2,2 ms |
+| GPU-Zeit p95 | keine Zeitstempel | 2,40 ms aus 7.187 Werten |
+| Draw Calls | 421 | 421 |
+| Verworfene Ticks | 0 | 0 |
+
+Die Rohdaten stehen in [WebGPU](benchmark-settlement-webgpu.json) und [WebGL 2](benchmark-settlement-webgl2.json). Das Benchmark startet mit `IRON_FRONTIER_BENCHMARK_SETTLEMENT=1`.
+
 ## V0.7 Energieszenario (12.12.2026)
 
 Headless Edge auf der NVIDIA RTX 5060 Laptop GPU, 1920 × 1080 und Profil High. Nach zehn Sekunden Aufwärmen wurde eine Minute gemessen. Der synthetische Spielstand enthält 280 Gebäude, zwei Reaktoren und zwei Stromnetze. Die Messung lief auf dem Build vor einer späteren Ergänzung der Statistikansicht und der HUD-Warnungen.
