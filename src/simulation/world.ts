@@ -29,6 +29,7 @@ export type Order = {
   departureTick: number | null
   arrivalTick: number | null
   status: FreightStatus
+  urgent?: true
 }
 // D-49: a route connects two depots by road; wait null = load full, else ticks to leave with what is free.
 // D-51: target in pieces per minute (null = kein Soll), priority 1 (highest) to 9, and the deliveries of the last 16 minutes.
@@ -233,6 +234,7 @@ type RecipeChangeQuote =
   | { result: 'missing' | 'recipe' | 'drain' }
   | { result: 'ok' | 'space'; refund: Bag; shortage: number; toTanks?: FluidBag }
 export class World {
+  freightAllowance?(route: Route, urgent: boolean): number | null
   tick = 0
   nextId = 1
   inventory: Bag = { ...starter }

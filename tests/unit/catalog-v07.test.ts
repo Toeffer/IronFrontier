@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { catalog, CONTENT_VERSION, names, portTable, recipes, type Item, type Recipe, type Tech } from '../../src/data/catalog'
+import { catalog, names, portTable, recipes, type Item, type Recipe, type Tech } from '../../src/data/catalog'
 import { energyTechs, implemented, techs } from '../../src/data/tech'
 
 const v07Items = [
@@ -62,7 +62,6 @@ it('V0.7 Gebäude haben Größe, Leistung und Freischaltung wie im Plan', () => 
   }
 })
 
-it('V0.7 Speicherbank hat keine Warenanschlüsse; Inhaltsversion 15', () => {
+it('V0.7 Speicherbank hat keine Warenanschlüsse', () => {
   expect(portTable.storage_bank).toBeUndefined()
-  expect(CONTENT_VERSION).toBe(17)
 })

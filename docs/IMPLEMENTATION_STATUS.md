@@ -174,8 +174,8 @@ Nach dem Release 0.7.2 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 |---|---|---|
 | A | Siedlungsdaten (Biomasse, Nahrung, Baukit, Konsumgüter, Trinkwasser, sechs Gebäude, fünf Forschungen), Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17 (D-58) | **erledigt** am 12.12.2026, D-58 vorgeschlagen |
 | B1 | Versorgungsketten, Fahrzeugfracht über Depot und Band, Hub, Wohnraum | umgesetzt |
-| B2 | Eigenständige Modelle und Betriebsanzeigen für alle sechs Gebäude | umgesetzt |
-| C | Wachstum sichtbar, Lieferaufträge aus echtem Bedarf, Prioritäten und Notversorgung, Siedlungs-UI | offen |
+| B2 | Eigenständige Modelle und Betriebsanzeigen für alle sechs Gebäude | umgesetzt, Lage der Leuchten und Modellgrenzen geprüft, 45 Edge-Tests bestanden |
+| C | Live-Inspektor, Stadtplanung, bedarfsgesteuerte Strecken, Prioritäten, Notversorgung, Spielstand 18 | umgesetzt (D-60) |
 | D | Erste Siedlung gestalten, Abnahmetest 100 Einwohner über 10 Minuten mit Engpässen, Release 0.8.0 | offen |
 
 ## 0.7.2-Arbeitspakete: Netz-Vereinheitlichung

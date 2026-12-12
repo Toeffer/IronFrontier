@@ -3,16 +3,17 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { fluidAt, spawn, WIDTH } from '../../src/core/terrain'
-import { add, catalog, type Item, type Kind } from '../../src/data/catalog'
+import { add, catalog, goal, type Item, type Kind } from '../../src/data/catalog'
+import { fuelGoal, polymerGoal } from '../../src/data/chemistry'
 import { fluidPortsOf } from '../../src/data/fluids'
 import { truck } from '../../src/data/vehicles'
 import { implemented } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
-import { SessionWorld } from '../../src/simulation/objectives'
+import { energyGoal, SessionWorld } from '../../src/simulation/objectives'
 import { plan } from '../../src/simulation/planner'
 import { anchor } from '../../src/simulation/roads'
-import { settlementHousing, settlementQuota } from '../../src/simulation/settlement'
+import { assignSettlementRoute, emergencySupply, settlementHousing, settlementQuota } from '../../src/simulation/settlement'
 import { accepts, directions, outPorts, toWorld, type Building } from '../../src/simulation/world'
 
 const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 4 - 2 })
@@ -20,14 +21,14 @@ const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 
 // Every implemented tech; civic_industry stays locked, so consumer goods have no demand in these tests.
 function world() {
   const w = new SessionWorld()
-  w.researched = implemented.filter((t) => t !== 'civic_industry')
+  w.researched = implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning')
   w.guide.enabled = false
   return w
 }
 // Adds the cost first, as the energy chain test does, so the layout does not depend on the starting stock.
-function put(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0): Building {
+function put(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0, left = false): Building {
   add(w.inventory, catalog[kind].cost)
-  expect(w.place({ kind, x, z, rotation, left: false }, aim(x, z)), kind + ' ' + x + '/' + z).toBe('ok')
+  expect(w.place({ kind, x, z, rotation, left }, aim(x, z)), kind + ' ' + x + '/' + z).toBe('ok')
   return w.at(x, z)!
 }
 function free(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0) {
@@ -40,7 +41,7 @@ function next(cell: Cell, dir: number) {
   return { x: cell.x + dx, z: cell.z + dz }
 }
 
-function freePath(w: SessionWorld, kind: 'pipe' | 'road', start: Cell, end: Cell) {
+function freePath(w: SessionWorld, kind: 'pipe' | 'road' | 'belt', start: Cell, end: Cell) {
   const key = ({ x, z }: Cell) => z * WIDTH + x
   const queue = [start]
   const previous = new Map<number, Cell | null>([[key(start), null]])
@@ -64,6 +65,18 @@ function freePath(w: SessionWorld, kind: 'pipe' | 'road', start: Cell, end: Cell
     }
   }
   throw new Error('Kein freier Weg für ' + kind)
+}
+
+function beltToHub(w: SessionWorld, source: Building, hub: Building) {
+  const output = outPorts(source)[0]
+  const input = { x: hub.x, z: hub.z + 2 }
+  const path = [output, ...freePath(w, 'belt', next(output, output.dir), next(input, 3)), input]
+  const dir = (from: Cell, to: Cell) => directions.findIndex(([dx, dz]) => from.x + dx === to.x && from.z + dz === to.z)
+  for (let i = 1; i < path.length - 1; i++) {
+    const inn = dir(path[i - 1], path[i])
+    const out = dir(path[i], path[i + 1])
+    put(w, inn === out ? 'belt' : 'curve', path[i].x, path[i].z, inn, (out - inn + 4) % 4 === 3)
+  }
 }
 
 function supplyFarm(w: SessionWorld, c: ReturnType<typeof chain>) {
@@ -295,13 +308,7 @@ it('Hub-Anschlüsse: Band stoppt bei 400 Nahrung, falsches Gut (Eisenplatte) wir
 it('Freight: ein Depot neben dem Hub gibt Nahrung über ein Band in den Hub', { timeout: 60000 }, () => {
   const w = world()
   const { hub } = chain(w)
-  const dst = depot(w, hub, 'food')
-  const src = put(w, 'freight_depot', 54, 29)
-  for (const cell of freePath(w, 'road', anchor(src), anchor(dst))) put(w, 'road', cell.x, cell.z)
-  src.input = { food: 40, battery_cell: 5 }
-  add(w.inventory, truck.cost)
-  expect(addRoute(w, src.id, dst.id, 'food', 10)).toBe('ok')
-  expect(addVehicle(w, w.routes[0].id)).toBe('ok')
+  const { src, dst } = foodRoute(w, hub, 10)
   for (let t = 0; t < 260; t++) w.step()
   expect(w.orders[0]?.status).toBe('transit')
   expect(dst.input.food).toBeUndefined()
@@ -311,6 +318,53 @@ it('Freight: ein Depot neben dem Hub gibt Nahrung über ein Band in den Hub', { 
   const consumed = resumed.ledger.reduce((n, entry) => n + (entry.consumed.food ?? 0), 0)
   expect((resumed.buildings.get(hub.id)!.input.food ?? 0) + consumed).toBe(40)
   expect(resumed.buildings.get(src.id)!.input.food).toBeUndefined()
+})
+
+function foodRoute(w: SessionWorld, hub: Building, wait: number | null) {
+  const dst = depot(w, hub, 'food')
+  const src = put(w, 'freight_depot', 54, 29)
+  for (const cell of freePath(w, 'road', anchor(src), anchor(dst))) put(w, 'road', cell.x, cell.z)
+  src.input = { food: 40, battery_cell: 5 }
+  add(w.inventory, truck.cost)
+  expect(addRoute(w, src.id, dst.id, 'food', wait)).toBe('ok')
+  const route = w.routes[w.routes.length - 1]
+  expect(addVehicle(w, route.id)).toBe('ok')
+  return { src, dst, route }
+}
+
+it('Stadtplanung reserviert eine dringende Teillieferung und deckt danach nur offenen Bedarf', { timeout: 60000 }, () => {
+  const w = world()
+  w.researched.push('civic_industry', 'urban_planning')
+  const { hub } = chain(w)
+  const { src, dst, route } = foodRoute(w, hub, null)
+  expect(assignSettlementRoute(w, 'food', route.id)).toBe(true)
+  expect(emergencySupply(w, 'food')).toBe('Notversorgung beauftragt')
+  expect(w.orders[0]).toMatchObject({ urgent: true, reservation: { food: 2 } })
+  expect(src.input.food).toBe(40)
+  expect(src.input.battery_cell).toBeLessThan(5)
+  expect(emergencySupply(w, 'food')).not.toBe('Notversorgung beauftragt')
+  w.inventory = {}
+  const resumed = decode(encode(w, spawn)).world
+  expect(resumed.settlement?.routes).toEqual({ food: route.id })
+  expect(resumed.orders[0].urgent).toBe(true)
+  for (let t = 0; t < 1800; t++) resumed.step()
+  expect(resumed.orders[0]).toBeDefined()
+  const received = resumed.buildings.get(hub.id)!.input.food ?? 0
+  const delivered = resumed.buildings.get(dst.id)!.input.food ?? 0
+  expect(received + delivered).toBeLessThanOrEqual(20)
+  expect(resumed.buildings.get(src.id)!.input.food ?? 0).toBeGreaterThanOrEqual(18)
+})
+
+it.skipIf(!process.env.IRON_FRONTIER_SETTLEMENT_SHIPPING_FIXTURE)('erzeugt den Siedlungsstand mit leerem Zieldepot und einer LKW-Strecke', () => {
+  const w = world()
+  w.researched.push('civic_industry', 'urban_planning')
+  const { hub } = chain(w)
+  foodRoute(w, hub, null)
+  w.inventory = {}
+  const pose = { ...spawn, x: (hub.x + 1.5) * 4, z: (hub.z + 3) * 4 + 1.5, yaw: Math.PI, pitch: 0.41 }
+  const text = encode(w, pose)
+  expect(decode(text).world.vehicles).toHaveLength(1)
+  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v18-175-settlement-dispatch.json'), text + '\n')
 })
 
 it('Freight: falsches Gut (Eisenplatte) bleibt auf dem Band und erreicht den Hub nie', { timeout: 60000 }, () => {
@@ -423,6 +477,99 @@ it('Zehn Minuten voll versorgt: Quoten 100, Bevölkerung wächst auf 45 oder meh
     expect(quota, 'Minute ' + (m + 1)).toMatchObject({ food: 100, potable_water: 100, power: 100 })
   }
   expect(w.settlement!.population).toBeGreaterThanOrEqual(45)
+})
+
+function operatingSettlement() {
+  const w = world()
+  w.researched.push('civic_industry', 'urban_planning')
+  w.delivered = { ...goal }
+  w.completedPhases = ['mechanization', 'industrialization', 'electromechanics']
+  w.motorTest.streak = 2
+  w.chemistry = { polymers: { ...polymerGoal }, fuelMl: fuelGoal }
+  w.electronics.delivered = { pcb: 100, computer: 30, controller: 10 }
+  w.energy.delivered = { ...energyGoal }
+  const c = chain(w)
+  supplyFarm(w, c)
+  stockCoal(w, c.gen, 400)
+  const gen = put(w, 'coal_generator', 84, 9)
+  stockCoal(w, gen, 400)
+  const basePole = c.poles[0]
+  link(w, basePole, gen)
+  const houses = [nearby(w, basePole, 'housing_module'), nearby(w, basePole, 'housing_module')]
+  const factory = put(w, 'consumer_goods_factory', 82, 21)
+  expect(w.setRecipe(factory, 'make_consumer_goods')).toBe('ok')
+  const feeds = [
+    { item: 'plastic', n: 300, x: 82, z: 20, rotation: 0 },
+    { item: 'aluminum_ingot', n: 150, x: 83, z: 20, rotation: 0 },
+    { item: 'pcb', n: 150, x: 81, z: 21, rotation: 1 },
+  ] as const
+  for (const { item, n, x, z, rotation } of feeds) {
+    const store = put(w, 'storage', x, z, rotation)
+    store.input[item] = n
+    expect(w.setOutlet(store, item)).toBe('ok')
+  }
+  const pole = nearby(w, factory, 'power_pole')
+  linkPoles(w, basePole, pole)
+  beltToHub(w, factory, c.hub)
+  w.inventory = {}
+  return { w, c, houses, factory }
+}
+
+it('Siedlungsauftrag wächst von 20 auf 100, speichert die Serie und bleibt nach dem Abschluss erreicht', { timeout: 90000 }, () => {
+  const { w, c } = operatingSettlement()
+  expect(w.settlement?.population).toBe(20)
+  for (let t = 0; t < 33 * 600 && w.settlement?.goal?.minutes !== 9; t++) w.step()
+  expect(w.settlement?.population).toBeGreaterThanOrEqual(100)
+  expect(w.settlement?.goal?.minutes).toBe(9)
+  w.inventory = {}
+  const save = encode(w, spawn)
+  const copy = decode(save).world
+  expect(copy.settlement?.goal).toEqual(w.settlement?.goal)
+  const disrupted = decode(save).world
+  const hub = disrupted.buildings.get(c.hub.id)!
+  expect(disrupted.setOff(hub, true)).toBe('ok')
+  for (let t = 0; t < 600; t++) {
+    copy.step()
+    disrupted.step()
+  }
+  expect(copy.settlement?.goal?.minutes).toBe(10)
+  expect(disrupted.settlement?.goal?.minutes).toBe(0)
+  expect(disrupted.settlement?.last?.power).toBe(0)
+  expect(disrupted.setOff(hub, false)).toBe('ok')
+  for (let t = 0; t < 600; t++) disrupted.step()
+  expect(disrupted.settlement?.goal?.minutes).toBe(1)
+  expect(decode(encode(copy, spawn)).world.settlement?.goal?.minutes).toBe(10)
+
+  const shortages = [
+    { need: 'food', building: c.factory.id },
+    { need: 'potable_water', building: c.treat.id },
+    { need: 'consumer_goods', building: w.sorted().find((b) => b.kind === 'consumer_goods_factory')!.id },
+  ] as const
+  for (const { need, building } of shortages) {
+    const branch = decode(encode(copy, spawn)).world
+    const producer = branch.buildings.get(building)!
+    expect(branch.setOff(producer, true)).toBe('ok')
+    for (let min = 0; min < 20 && branch.settlement!.last![need] === 100; min++)
+      for (let t = 0; t < 600; t++) branch.step()
+    expect(branch.settlement?.last?.[need], need).toBeLessThan(100)
+    expect(branch.setOff(producer, false)).toBe('ok')
+    // At 120 inhabitants the original line needs some time to catch up with its 100-person design rate.
+    for (let min = 0; min < 18 && branch.settlement!.last![need] !== 100; min++)
+      for (let t = 0; t < 600; t++) branch.step()
+    expect(branch.settlement?.last?.[need], need).toBe(100)
+    expect(branch.settlement?.goal?.minutes).toBe(10)
+  }
+})
+
+it.skipIf(!process.env.IRON_FRONTIER_SETTLEMENT_RELEASE_FIXTURE)('erzeugt den Siedlungsstand kurz vor Spielabschluss', { timeout: 90000 }, () => {
+  const { w, c } = operatingSettlement()
+  for (let t = 0; t < 33 * 600 && w.settlement?.goal?.minutes !== 9; t++) w.step()
+  expect(w.settlement?.goal?.minutes).toBe(9)
+  for (let t = 0; t < 560; t++) w.step()
+  const pose = { ...spawn, x: (c.hub.x + 1.5) * 4, z: (c.hub.z + 3) * 4 + 1.5, yaw: Math.PI, pitch: 0.41 }
+  const text = encode(w, pose)
+  expect(decode(text).world.settlement?.goal).toEqual({ minutes: 9, eligible: true })
+  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v18-180-settlement-goal.json'), text + '\n')
 })
 
 // Run with IRON_FRONTIER_SETTLEMENT_CHAIN_FIXTURE=1; the file is then kept unchanged.

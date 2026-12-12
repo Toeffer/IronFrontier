@@ -17,7 +17,7 @@ const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 
 function world(extra: Tech[] = []) {
   const w = new SessionWorld()
   // civic_industry is implemented since D-59; these tests keep it locked unless they ask for it.
-  w.researched = [...implemented.filter((t) => t !== 'civic_industry'), ...extra]
+  w.researched = [...implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning'), ...extra]
   w.guide.enabled = false
   w.inventory = {
     iron_plate: 200, iron_rod: 200, copper_wire: 200, concrete: 200, steel_beam: 200, steel_plate: 200,

@@ -241,9 +241,8 @@ export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'r
 // V0.7 (D-52): grid_storage follows advanced_alloys (D-53); nuclear_fuel and fission become implemented in package C1 (D-54).
 export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 
-// V0.8 (D-58): settlement techs. Package B1 (D-59) makes the first four playable; urban_planning waits for package C.
 export const settlementTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
-export const settlementPlayableTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry']
+export const settlementPlayableTechs = settlementTechs
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [

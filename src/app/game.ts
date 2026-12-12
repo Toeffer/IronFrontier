@@ -42,7 +42,10 @@ import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
-import { settlementHousing, settlementSpec } from '../simulation/settlement'
+import {
+  assignSettlementRoute, emergencySupply, settlementBuildings, settlementDemand, settlementGoods,
+  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec,
+} from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import {
@@ -111,7 +114,8 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  const factoryBench = bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' || bench === 'settlement'
+  const initialGraphics = bench === '300' || factoryBench ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
@@ -125,12 +129,12 @@ export async function game() {
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
-  }, bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy')
+  }, factoryBench)
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
-  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy') {
+  if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
-    await measure(bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
@@ -395,9 +399,27 @@ export async function game() {
     return 'Legierungsmodule ' + (world.energy.delivered.advanced_alloy ?? 0) + '/50 · Batterien ' + (world.energy.delivered.battery ?? 0) + '/20'
   }
   function energyPanel() {
-    if (world.energyComplete) return '<h2>Energieauftrag abgeschlossen</h2><p>' + energyProgress() + '</p>'
+    if (world.energyComplete) return '<h2>Energieauftrag abgeschlossen</h2><p>' + energyProgress() + '</p>' + settlementPanel()
     return '<h2>Energieauftrag</h2><p>Lagere Legierungsmodule und Batterien in normalen Lagern und liefere sie hier ab.</p>' +
       deliveryRows(energyGoal, world.energy.delivered, 'deliver-energy')
+  }
+  function settlementComplete() {
+    return world.settlement?.goal?.minutes === settlementGoal.minutes
+  }
+  function settlementProgress() {
+    if (settlementComplete()) return 'Siedlungsauftrag abgeschlossen'
+    if (!world.settlement?.hub) return 'Pioniersiedlung · Versorgungshub in der Ostregion bauen'
+    if (!world.researched.includes('civic_industry')) return 'Pioniersiedlung · Zivile Industrie erforschen'
+    return 'Pioniersiedlung · ' + world.settlement.population + '/' + settlementGoal.population +
+      ' Einwohner · ' + (world.settlement.goal?.minutes ?? 0) + '/' + settlementGoal.minutes + ' volle Minuten'
+  }
+  function settlementPanel() {
+    const s = world.settlement
+    const last = s?.last
+    return '<h2>Siedlungsauftrag</h2><p>' + settlementProgress() + '</p>' +
+      '<p>Versorge mindestens 100 Einwohner zehn volle Spielminuten mit Nahrung, Trinkwasser, Strom und Konsumgütern.</p>' +
+      (last ? '<p>Letzte Minute · Nahrung ' + last.food + ' % · Wasser ' + last.potable_water +
+        ' % · Strom ' + last.power + ' % · Konsumgüter ' + (last.consumer_goods ?? '—') + ' %</p>' : '')
   }
   function phasePanel() {
     const phase = world.phase
@@ -960,25 +982,75 @@ export async function game() {
     const mast = world.areaPole.get(b.id)
     return mast === undefined ? '' : ' · über Mast ' + mast
   }
-  // V0.7 (D-52): charge of the bank, its flow in its network (the network's plan, not the bank's own), and the bank spec.
-  // V0.8 (D-59): the hub shows the settlement, its stock and the quotas of the last full minute.
+  function hubStatus(b: Building) {
+    const s = world.settlement
+    const need = settlementDemand(world)
+    const houses = settlementBuildings(world)
+    const unpowered = houses.filter((building) => !world.powered(building) || world.blocked(building))
+    const average = (n: number) => fmt(n * (s?.population ?? 0) / 100)
+    const line = (name: string, rate: string, stock: string, left: number, step: number, quota?: number | null) =>
+      '<tr><td>' + name + '</td><td>' + rate + '</td><td>' + stock + '</td><td>' +
+      (step === 0 ? '—' : fmt(left / step) + ' min') + '</td><td>' + (quota == null ? '—' : quota + ' %') + '</td></tr>'
+    const food = b.input.food ?? 0
+    const water = b.fluid?.potable_water ?? 0
+    const goods = b.input.consumer_goods ?? 0
+    const people = s?.population ?? 0
+    const housing = settlementHousing(world)
+    const problems = [
+      ...(food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
+      ...(water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
+      ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
+      ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
+    ]
+    return (world.energyComplete ? '<p>' + settlementProgress() + '</p>' : '') +
+      '<p>Pioniersiedlung · ' + people + ' Einwohner · Wohnraum ' + housing +
+      ' · Attraktivität ' + (s?.attractiveness ?? 0) + ' %</p>' +
+      '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
+        (s?.full ?? 0) >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
+          'Voll versorgte Minuten bis zum Wachstum · ' + (s?.full ?? 0) + '/' + settlementSpec.fullStreak) + '</p>' +
+      (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
+      '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
+      line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s?.last?.food) +
+      line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s?.last?.potable_water) +
+      (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s?.last?.consumer_goods)) +
+      line('Strom', houses.length + ' MW', (houses.length - unpowered.length) + ' MW', 0, 0, s?.last?.power) +
+      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
+  }
   function hubMenu(b: Building) {
-    const s = world.settlement,
-      last = s?.last ?? null
+    const shipping = world.researched.includes('urban_planning')
+      ? settlementGoods.map((item) => {
+        const { route } = settlementShipping(world, item)
+        const options = settlementRoutes(world, item).map((r) =>
+          '<option value="' + r.id + '"' + (r.id === route?.id ? ' selected' : '') + '>#' + r.id + ' · Depot ' + r.source + ' → ' + r.destination + '</option>',
+        ).join('')
+        const priorities = Array.from({ length: 9 }, (_, i) => i + 1).map((n) =>
+          '<option value="' + n + '"' + (n === (route?.priority ?? 5) ? ' selected' : '') + '>' + n + '</option>',
+        ).join('')
+        return '<h3>' + names[item] + '</h3><p id="shipping-' + item + '"></p>' +
+          '<div class="stats-filter"><label>Lieferstrecke <select id="settlement-route-' + item +
+          '"><option value="">Keine</option>' + options + '</select></label>' +
+          '<label>Frachtpriorität <select id="settlement-priority-' + item + '">' + priorities + '</select></label></div>' +
+          button('settlement-route/' + item, 'Übernehmen') + button('settlement-emergency/' + item, 'Notversorgung', !route)
+      }).join('')
+      : '<p>Stadtplanung erforschen, um Lieferstrecken und Notversorgung einzurichten.</p>'
     menu(
       'machine',
       catalog[b.kind].label,
-      '<p>Pioniersiedlung · ' + (s?.population ?? 0) + ' Einwohner · Wohnraum ' + settlementHousing(world) + '</p>' +
-        '<p>Vorrat · Nahrung ' + (b.input.food ?? 0) + ' · Trinkwasser ' + litres(b.fluid?.potable_water ?? 0) +
-        (world.researched.includes('civic_industry') ? ' · Konsumgüter ' + (b.input.consumer_goods ?? 0) : '') + '</p>' +
-        '<p>' + (last
-          ? 'Letzte Minute · Nahrung ' + last.food + ' % · Wasser ' + last.potable_water + ' % · Strom ' + last.power + ' %' +
-            (last.consumer_goods === null ? '' : ' · Konsumgüter ' + last.consumer_goods + ' %')
-          : 'Noch keine volle Minute') + '</p>' +
-        '<p>Attraktivität ' + (s?.attractiveness ?? 0) + '</p>' +
-        powerToggle(b) +
-        button('play', 'Zurück ins Spiel'),
+      '<div id="hub-status"></div>' + shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
     )
+    refreshHub(b)
+  }
+  let lastHubHtml = ''
+  function refreshHub(b: Building) {
+    const status = panel.querySelector<HTMLElement>('#hub-status')
+    if (!status) return
+    const html = hubStatus(b)
+    if (html !== lastHubHtml || !status.hasChildNodes()) status.innerHTML = html
+    lastHubHtml = html
+    for (const item of settlementGoods) {
+      const state = panel.querySelector<HTMLElement>('#shipping-' + item)
+      if (state) setText(state, settlementShipping(world, item).status)
+    }
   }
   // V0.8 (D-59): a housing module counts only inside the Ostregion.
   function housingMenu(b: Building) {
@@ -1607,7 +1679,7 @@ export async function game() {
         ]
       : world.won
         ? [world.chemistryComplete
-            ? world.electronicsComplete ? (world.energyComplete ? 'Energieauftrag abgeschlossen' : 'Energieauftrag · ' + energyProgress()) : 'Elektronikauftrag · ' + electronicsProgress()
+            ? world.electronicsComplete ? (world.energyComplete ? settlementProgress() : 'Energieauftrag · ' + energyProgress()) : 'Elektronikauftrag · ' + electronicsProgress()
             : 'Chemieauftrag · ' + chemistryProgress()]
         : []
     if (active && order) {
@@ -1856,7 +1928,13 @@ export async function game() {
     const completed = world.completedFollowUps.length
     const phasesDone = world.completedPhases.length
     const researchDone = world.researched.length
+    const settlementDone = settlementComplete()
     world.step()
+    if (!settlementDone && settlementComplete()) {
+      menu('complete', 'Siedlungsauftrag abgeschlossen',
+        '<p>Mindestens 100 Einwohner waren zehn Spielminuten vollständig versorgt.</p>' + button('play', 'Weiterspielen'))
+      void save()
+    }
     if (world.completedFollowUps.length > completed) announceFollowUp()
     // Phase C can complete during play, when its stability test passes after the delivery.
     if (world.completedPhases.length > phasesDone) announcePhase()
@@ -1945,6 +2023,25 @@ export async function game() {
     sound.unlock()
     sound.tone('ui')
     const [verb, id] = action.split('/')
+    if (verb === 'settlement-route' || verb === 'settlement-emergency') {
+      const hub = world.buildings.get(inspected)
+      const item = settlementGoods.find((good) => good === id)
+      if (!item || hub?.kind !== 'supply_hub') return
+      if (verb === 'settlement-emergency') {
+        feedback(emergencySupply(world, item))
+        refreshHub(hub)
+      } else {
+        const route = Number((el('settlement-route-' + item) as HTMLSelectElement).value) || null
+        const priority = Number((el('settlement-priority-' + item) as HTMLSelectElement).value)
+        if (!assignSettlementRoute(world, item, route)) feedback('Lieferstrecke oder Förderweg prüfen')
+        else {
+          if (route !== null) setRoute(world, route, { priority }, true)
+          hubMenu(hub)
+          feedback('Lieferstrecke gespeichert')
+        }
+      }
+      return
+    }
     if (verb === 'repair-graphics') void repairGraphics()
     if (
       verb === 'new' &&
@@ -2560,13 +2657,21 @@ export async function game() {
         saving = true
         void save().finally(() => (saving = false))
       }
-    } else if ((screen === 'statistics' || screen === 'logistics' || (screen === 'machine' && isDepot(world.buildings.get(inspected)?.kind ?? ''))) && document.hasFocus()) {
+    } else if ((screen === 'statistics' || screen === 'logistics' || (screen === 'machine' &&
+      (isDepot(world.buildings.get(inspected)?.kind ?? '') || world.buildings.get(inspected)?.kind === 'supply_hub'))) && document.hasFocus()) {
       // Menus pause the factory; statistics, logistics and the depot inspector keep it running so rates and vehicles move (D-30, D-49, D-51).
       clock.advance(dt, step)
     }
     if (screen === 'statistics' && now - statsLiveAt >= 1000) {
       statsLiveAt = now
       refreshStatistics()
+    }
+    if (screen === 'machine' && now - statsLiveAt >= 1000) {
+      const building = world.buildings.get(inspected)
+      if (building?.kind === 'supply_hub') {
+        statsLiveAt = now
+        refreshHub(building)
+      }
     }
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
       scene.render()

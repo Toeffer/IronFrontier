@@ -44,14 +44,14 @@ import {
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
-import { settlementSpec, type Quota, type Settlement } from '../simulation/settlement'
+import { settlementGoal, settlementGoods, settlementSpec, type Quota, type Settlement } from '../simulation/settlement'
 import { regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 17,
+    schemaVersion: 18,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -394,7 +394,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
   let last = 0
   for (const entry of freight.orders) {
     const o = record(entry, 'Frachtauftrag')
-    check(Object.keys(o).length === 10, 'Frachtauftrag')
+    check(Object.keys(o).length === (o.urgent === undefined ? 10 : 11), 'Frachtauftrag')
     const id = integer(o.id, 'Frachtauftrag', w.nextOrderId - 1, 1)
     check(id > last, 'Frachtauftrag')
     last = id
@@ -425,6 +425,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
       restoring: idle && (departureTick === null ? arrivalTick === null : arrivalTick !== null && arrivalTick <= w.tick),
     }
     check(valid[status], 'Frachtauftrag')
+    check(o.urgent === undefined || (o.urgent === true && route !== null), 'Notversorgung')
     const order: Order = {
       id,
       route,
@@ -436,6 +437,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
       departureTick,
       arrivalTick,
       status,
+      ...(o.urgent === true ? { urgent: true } : {}),
     }
     w.orders.push(order)
   }
@@ -611,6 +613,9 @@ function from15(o: Record<string, unknown>): Record<string, unknown> {
 function from16(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 17, settlement: null }
 }
+function from17(o: Record<string, unknown>) {
+  return { ...o, schemaVersion: 18 }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -680,6 +685,18 @@ function restoreSettlement(w: SessionWorld, value: unknown) {
     powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
     last,
   }
+  if (s.routes !== undefined) {
+    const routes = record(s.routes, 'Siedlungsrouten')
+    check(w.researched.includes('urban_planning') && Object.keys(routes).every((key) => settlementGoods.some((item) => item === key)), 'Siedlungsrouten')
+    settlement.routes = {}
+    for (const item of settlementGoods)
+      if (routes[item] !== undefined) settlement.routes[item] = integer(routes[item], 'Siedlungsroute', w.nextRouteId - 1, 1)
+  }
+  if (s.goal !== undefined) {
+    const goal = record(s.goal, 'Siedlungsziel')
+    check(w.researched.includes('civic_industry') && w.energyComplete && typeof goal.eligible === 'boolean', 'Siedlungsziel')
+    settlement.goal = { minutes: integer(goal.minutes, 'Siedlungsziel', settlementGoal.minutes), eligible: goal.eligible }
+  }
   w.settlement = settlement
 }
 function motorTest(v: unknown, tick: number): MotorTest {
@@ -720,7 +737,8 @@ export function decode(text: string) {
       o.schemaVersion === 14 ||
       o.schemaVersion === 15 ||
       o.schemaVersion === 16 ||
-      o.schemaVersion === 17,
+      o.schemaVersion === 17 ||
+      o.schemaVersion === 18,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -739,6 +757,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 14) o = from14(o)
   if (o.schemaVersion === 15) o = from15(o)
   if (o.schemaVersion === 16) o = from16(o)
+  if (o.schemaVersion === 17) o = from17(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -841,8 +860,8 @@ export function decode(text: string) {
   check(controllers.length <= limits.controllers, 'Regler')
   for (const c of controllers)
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
-  restoreSettlement(w, o.settlement)
   restoreFreight(w, o.freight)
+  restoreSettlement(w, o.settlement)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
   check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')

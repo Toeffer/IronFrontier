@@ -4,11 +4,12 @@ const chemistry = process.env.IRON_FRONTIER_BENCHMARK_CHEMISTRY === '1'
 const electronics = process.env.IRON_FRONTIER_BENCHMARK_ELECTRONICS === '1'
 const logistics = process.env.IRON_FRONTIER_BENCHMARK_LOGISTICS === '1'
 const energy = process.env.IRON_FRONTIER_BENCHMARK_ENERGY === '1'
-for (const size of energy ? ['energy'] : logistics ? ['logistics'] : electronics ? ['electronics'] : chemistry ? ['chemistry'] : [300, 1000])
+const settlement = process.env.IRON_FRONTIER_BENCHMARK_SETTLEMENT === '1'
+for (const size of settlement ? ['settlement'] : energy ? ['energy'] : logistics ? ['logistics'] : electronics ? ['electronics'] : chemistry ? ['chemistry'] : [300, 1000])
   test('Referenz ' + size, async ({ page, browser }) => {
     test.setTimeout(300000)
     await page.setViewportSize({ width: 1920, height: 1080 })
-    const fabric = size === 'chemistry' || size === 'electronics' || size === 'logistics' || size === 'energy'
+    const fabric = typeof size === 'string'
     const overhead = !fabric && process.env.IRON_FRONTIER_BENCHMARK_VIEW === 'overview'
     const renderer = process.env.IRON_FRONTIER_BENCHMARK_RENDERER === 'webgl2' ? 'webgl2' : 'webgpu'
     await page.goto('./?benchmark=' + size + (overhead ? '&view=overview' : '') + (fabric ? '&renderer=' + renderer : ''))
@@ -16,7 +17,7 @@ for (const size of energy ? ['energy'] : logistics ? ['logistics'] : electronics
     await expect(result).toBeVisible({ timeout: 260000 })
     const data = JSON.parse(await result.innerText())
     if (fabric) {
-      expect(data.count).toBeGreaterThan(200)
+      expect(data.count).toBeGreaterThan(size === 'settlement' ? 25 : 200)
       expect(data.backend).toBe(renderer)
     } else expect(data.count).toBe(size)
     if (size === 'chemistry') expect(data.activeFluidTicks).toBeGreaterThan(0)
@@ -25,7 +26,11 @@ for (const size of energy ? ['energy'] : logistics ? ['logistics'] : electronics
       expect(data.drawnVehicles).toBe(data.vehicles)
     }
     if (size === 'energy') expect(data.reactors).toBeGreaterThan(0)
-    expect(data.view).toBe(size === 'energy' ? 'energy' : size === 'logistics' ? 'logistics' : size === 'electronics' ? 'electronics' : size === 'chemistry' ? 'chemistry' : overhead ? 'overview' : 'reference')
+    if (size === 'settlement') {
+      expect(data.population).toBeGreaterThanOrEqual(100)
+      expect(data.quota).toMatchObject({ power: 100, food: 100, potable_water: 100, consumer_goods: 100 })
+    }
+    expect(data.view).toBe(fabric ? size : overhead ? 'overview' : 'reference')
     writeFileSync(
       'docs/benchmark-' + (overhead ? 'overview-' : '') + size + (fabric ? '-' + renderer : '') + '.json',
       JSON.stringify({ ...data, browserVersion: browser.version() }, null, 2) + '\n',

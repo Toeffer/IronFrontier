@@ -190,7 +190,7 @@ function ahead(w: World, o: Vehicle, v: Vehicle) {
 }
 
 // Null when the vehicle may leave now, else the German cause (D-49, D-50 order of checks). ignoreBlock skips the block check.
-export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false): string | null {
+export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false, urgent = false): string | null {
   // D-48 caps open orders: a vehicle waits rather than book an order the limit refuses.
   if (w.orders.length >= limits.orders) return errors.backlog
   const r = w.routes.find((x) => x.id === v.route)!
@@ -201,7 +201,7 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false): string |
   if (!path) return v.wagons ? 'Kein Gleisweg' : 'Kein Fahrweg'
   if (r.item && dst.item && dst.item !== r.item) return 'Ziel nimmt die Ware nicht an'
   if (v.wagons && !ignoreBlock) {
-    const other = blockingTrain(w, v, path) ?? queuedTrain(w, v, path)
+    const other = blockingTrain(w, v, path) ?? (urgent ? undefined : queuedTrain(w, v, path))
     if (other) return 'Wartet auf freien Block (Zug #' + other.id + ')'
   }
   const need = batteryNeed(v, steps(path))
@@ -210,6 +210,12 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false): string |
   const free = list.reduce((n, k) => n + freeAt(w, src, k), 0) - (list.includes('battery_cell') ? need : 0),
     capacity = capacityOf(v),
     full = Math.min(free, capacity)
+  const allowance = w.freightAllowance?.(r, urgent) ?? null
+  if (allowance !== null) {
+    if (!allowance) return 'Kein offener Siedlungsbedarf oder keine Verbindung zum Hub'
+    if (full < 1) return 'Keine verfügbare Ware im Quelldepot'
+    return urgent || w.tick % 600 === 0 ? null : 'Prüft Siedlungsbedarf zur nächsten Minute'
+  }
   if (r.every !== null) {
     if (w.tick % r.every !== 0) return 'Nächste Abfahrt in ' + Math.ceil((r.every - (w.tick % r.every)) / 10) + ' s'
     return full >= 1 ? null : 'Wartet auf Ladung 0/' + capacity
@@ -235,23 +241,35 @@ export function vehicleState(w: World, v: Vehicle): string {
 }
 
 // Starts a ready vehicle: consumes its battery cells, reserves the cargo and books the order (D-49, D-50).
-function depart(w: World, v: Vehicle) {
+function depart(w: World, v: Vehicle, urgent = false) {
   const r = w.routes.find((x) => x.id === v.route)!,
     src = w.buildings.get(r.source)!,
     dst = w.buildings.get(r.destination)!,
     path = roadPath(w, src, dst)!,
     need = batteryNeed(v, steps(path))
-  add(src.input, { battery_cell: need }, -1)
   const cargo: Bag = {}
-  let left = capacityOf(v)
+  let left = Math.min(capacityOf(v), w.freightAllowance?.(r, urgent) ?? Infinity)
   for (const k of goods(r, dst)) {
-    const n = Math.min(left, freeAt(w, src, k))
+    const n = Math.min(left, freeAt(w, src, k) - (k === 'battery_cell' ? need : 0))
     if (n) cargo[k] = n
     left -= n
   }
   const id = w.nextOrderId
-  if (dispatch(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id) !== 'ok') throw Error('Fahrt nicht buchbar')
+  const result = dispatch(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id)
+  if (result !== 'ok') return result
+  add(src.input, { battery_cell: need }, -1)
+  if (urgent) w.orders[w.orders.length - 1].urgent = true
   v.order = id
+  return 'ok'
+}
+
+export function emergencyDeparture(w: World, route: Route) {
+  const vehicles = w.vehicles.filter((v) => v.route === route.id && v.order === null && v.arrivalTick === null)
+  if (!vehicles.length) return 'Kein abfahrbereites Fahrzeug auf der Strecke'
+  const wait = vehicleWait(w, vehicles[0], false, true)
+  if (wait !== null) return wait
+  const result = depart(w, vehicles[0], true)
+  return result === 'ok' ? 'Notversorgung beauftragt' : errors[result]
 }
 
 export function abortOrder(w: World, id: number): Result {
@@ -358,7 +376,8 @@ function bays(w: World) {
   // D-48/D-50: a depot moves up to `ports` pieces per cycle. Pass p is open to depots with more than p ports;
   // in each pass the smallest id that can move takes the move, so one order may use both ports.
   // D-51: orders by route priority, then by id; equal priority keeps the id order.
-  const ordered = [...w.orders].sort((a, b) => priorityOf(w, a.route) - priorityOf(w, b.route) || a.id - b.id)
+  const priority = (o: Order) => o.urgent ? 0 : priorityOf(w, o.route)
+  const ordered = [...w.orders].sort((a, b) => priority(a) - priority(b) || a.id - b.id)
   for (let pass = 0; pass < 2; pass++) {
     const used = new Set<number>()
     for (const o of ordered) {

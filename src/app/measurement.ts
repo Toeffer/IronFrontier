@@ -12,6 +12,7 @@ import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delive
 import electronicsFixture from '../../tests/fixtures/saves/v8-070-electronics-contract.json?url'
 import logisticsFixture from '../../tests/fixtures/saves/v12-110-regional-supply.json?url'
 import energyFixture from '../../tests/fixtures/saves/v14-130-nuclear.json?url'
+import settlementFixture from '../../tests/fixtures/saves/v18-180-settlement-goal.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -32,7 +33,7 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     (software ? ' · Software-Renderer laut Browser' : '')
 }
 export async function measure(
-  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics' | 'energy',
+  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics' | 'energy' | 'settlement',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -46,15 +47,22 @@ export async function measure(
   const electronics = scenario === 'electronics'
   const logistics = scenario === 'logistics'
   const energy = scenario === 'energy'
-  const fabric = chemistry || electronics || logistics || energy
+  const settlement = scenario === 'settlement'
+  const fabric = typeof scenario === 'string'
   const w = fabric
-    ? decode(await (await fetch(chemistry ? chemistryFixture : electronics ? electronicsFixture : logistics ? logisticsFixture : energyFixture)).text()).world
+    ? decode(await (await fetch({
+        chemistry: chemistryFixture, electronics: electronicsFixture, logistics: logisticsFixture,
+        energy: energyFixture, settlement: settlementFixture,
+      }[scenario])).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
-  const view = energy ? 'energy' : logistics ? 'logistics' : electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
-  if (energy) {
+  const view = fabric ? scenario : overhead ? 'overview' : 'reference'
+  if (settlement) {
+    land.camera.position.set(295, 33, 99)
+    land.camera.setTarget(new Vector3(331, 0, 64))
+  } else if (energy) {
     land.camera.position.set(285, 58, 160)
     land.camera.setTarget(new Vector3(306, 0, 192))
   } else if (chemistry) {
@@ -85,7 +93,7 @@ export async function measure(
   if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>' + (energy ? 'Energiefabrik' : logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '<section><h2>' + (settlement ? 'Pioniersiedlung' : energy ? 'Energiefabrik' : logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
     '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
@@ -109,7 +117,7 @@ export async function measure(
       w.step()
       if (elapsed >= 10000) {
         ticks.push(performance.now() - t)
-        if (chemistry && w.fluidNetworks().some((net) => net.moved > 0)) activeFluidTicks++
+        if ((chemistry || settlement) && w.fluidNetworks().some((net) => net.moved > 0)) activeFluidTicks++
       }
     })
     const renderStart = performance.now()
@@ -154,6 +162,7 @@ export async function measure(
         ...(logistics ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         ...(energy ? { reactors: w.sorted().filter((b) => b.kind === 'reactor').length, networks: w.gridLoad.size } : {}),
+        ...(settlement ? { population: w.settlement?.population, quota: w.settlement?.last, activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,

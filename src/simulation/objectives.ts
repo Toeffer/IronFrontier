@@ -35,7 +35,8 @@ import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { regionOf } from '../data/regions'
-import { advanceSettlement, newSettlement, type Settlement } from './settlement'
+import { advanceSettlement, newSettlement, settlementAllowance, type Settlement } from './settlement'
+import type { Route as SettlementRoute } from './world'
 
 export type FollowUpProgress = {
   id: ContractId
@@ -102,6 +103,9 @@ export class SessionWorld extends Factory {
   energy = { delivered: {} as Bag }
   // V0.8 (D-58): null until a supply hub is placed; the hub founds the settlement.
   settlement: Settlement | null = null
+  freightAllowance(route: SettlementRoute, urgent: boolean) {
+    return settlementAllowance(this, route, urgent)
+  }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
   get guideComplete() {

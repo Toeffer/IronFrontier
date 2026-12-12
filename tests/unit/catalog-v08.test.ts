@@ -8,8 +8,8 @@ import { settlementSpec } from '../../src/simulation/settlement'
 const newItems = { biomass: 'Biomasse', food: 'Nahrung', construction_kit: 'Baukit', consumer_goods: 'Konsumgüter' }
 const newRecipes = ['grow_biomass', 'treat_water', 'make_food', 'make_construction_kit', 'make_consumer_goods'] as const
 
-it('V0.8 (D-58): Inhaltsversion 17 und die vier Güter mit deutschen Namen', () => {
-  expect(CONTENT_VERSION).toBe(17)
+it('V0.8: Inhaltsversion 18 und die vier Güter mit deutschen Namen', () => {
+  expect(CONTENT_VERSION).toBe(18)
   for (const [id, label] of Object.entries(newItems)) expect(names[id as Item]).toBe(label)
 })
 
@@ -62,9 +62,8 @@ it('V0.8: die fünf Techniken stehen in der Reihenfolge der Spezifikation; vier 
   expect(techs.housing).toMatchObject({ requires: ['water_and_food'], cost: { steel_beam: 40, concrete: 60, frame: 20 }, ticks: 1200 })
   expect(techs.civic_industry).toMatchObject({ requires: ['housing'], cost: { plastic: 40, aluminum_ingot: 20, controller: 10 }, ticks: 1200, extras: ['Komfortstufe 2: die Siedlung verlangt Konsumgüter'] })
   expect(techs.urban_planning).toMatchObject({ label: 'Stadtplanung', requires: ['civic_industry'], cost: { computer: 20, advanced_alloy: 10, concrete: 80 }, ticks: 1800, extras: ['Notversorgung und Priorität für die Siedlung'] })
-  // V0.8 (D-59): the first four are playable; urban_planning waits for package C.
   for (const tech of settlementPlayableTechs) expect(implemented).toContain(tech)
-  expect(implemented).not.toContain('urban_planning')
+  expect(implemented).toContain('urban_planning')
 })
 
 it('V0.8: jede neue Zutat ist aus früherem Inhalt herstellbar oder ein Vorkommen (in Reihenfolge)', () => {

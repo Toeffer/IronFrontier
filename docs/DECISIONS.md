@@ -1300,3 +1300,9 @@ Ausbeute je Minute (600 Ticks): eine Farm plus eine Nahrungsmittelfabrik gibt 10
 ## D-59 Spielbare Versorgung der Pioniersiedlung
 
 Fahrzeuge liefern an bestehende Depots. Die Ware läuft vom Zieldepot per Förderband zum Hub. Der Hub nimmt Nahrung und Konsumgüter über drei rückseitige Anschlüsse an, bis zu 400 Stück je Gut. Der seitliche Rohranschluss nimmt nur Trinkwasser bis 200 Liter an. Die Konsumgüterfabrik hat für ihre drei Zutaten dieselben Eingangszellen wie die Montageanlage. Der Hub und die Wohnmodule haben eigene Inspektoren. Die Liste der Wohnmodule wird nach Änderungen an der Fabrik neu aufgebaut.
+
+## D-60 Siedlungsverwaltung und Abschlusswertung
+
+Stadtplanung erlaubt je eine Versorgungsstrecke für Nahrung und Konsumgüter. Auf der Strecke ist die Ware fest eingestellt. Der entsprechend konfigurierte Auslass des Zieldepots führt über eine zusammenhängende Förderlinie zum Hub. Die Disposition prüft den Bedarf an jeder Minutengrenze. Sie deckt bis zu zehn Minuten Bedarf und zieht Vorräte im Hub, entlang der Förderlinie und im Zieldepot sowie dorthin reservierte und noch nicht entladene Waren ab. Normale Strecken behalten ihre Abfahrtsregeln. Eine dringende Teillieferung deckt bis zu eine Minute offenen Bedarf. Sie wird direkt über ein verfügbares Fahrzeug gebucht und erhält Vorrang an der Laderampe. Sperren, freie Ladefläche, Batteriezellen und Gleisblöcke gelten weiter.
+
+Nach Energieauftrag und Ziviler Industrie startet das nächste volle Zeitfenster ab 100 Einwohnern mit genügend Wohnraum. Zehn vollständige aufeinanderfolgende Versorgungsminuten schließen den Auftrag ab. Eine Unterbrechung setzt die laufende Serie zurück. Der erreichte Abschluss bleibt gespeichert. Schema und Inhaltsversion 18 speichern Streckenzuordnungen, laufende Notlieferungen, gewertete Minuten und die Eignung des laufenden Fensters. Ältere Spielstände starten mit leeren Zuordnungen und ohne gewertete Minuten.
