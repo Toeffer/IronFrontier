@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { goal } from '../../src/data/catalog'
-import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs } from '../../src/data/tech'
+import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs, settlementPlayableTechs } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
 import { phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
 import { motorWindows, type SessionWorld } from '../../src/simulation/objectives'
@@ -26,8 +26,8 @@ describe('phase guide steps', () => {
       w.completedPhases = [...done]
       return phaseSteps(w).flatMap((entry) => (entry.tech ? [entry.tech] : []))
     })
-    // The fluid and electronics nodes belong to no phase (D-40, D-44); the V0.6 depot node none yet (D-48); the V0.7 energy nodes none (D-53).
-    const guided = implemented.filter((t) => !chemistryTechs.includes(t) && !electronicsTechs.includes(t) && !logisticsTechs.includes(t) && !energyTechs.includes(t))
+    // The fluid and electronics nodes belong to no phase (D-40, D-44); the V0.6 depot node none yet (D-48); the V0.7 energy nodes none (D-53); the V0.8 settlement nodes none (D-59).
+    const guided = implemented.filter((t) => !chemistryTechs.includes(t) && !electronicsTechs.includes(t) && !logisticsTechs.includes(t) && !energyTechs.includes(t) && !settlementPlayableTechs.includes(t))
     expect(techs.sort()).toEqual([...guided].sort())
   })
 

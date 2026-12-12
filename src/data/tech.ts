@@ -194,7 +194,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 1800,
     extras: [],
   },
-  // V0.8 (D-58): settlement techs. Not implemented yet (package A); grid_storage stands in for reliable_power.
+  // V0.8 (D-58): settlement techs. grid_storage stands in for reliable_power.
   settlement_services: {
     label: 'Siedlungsversorgung',
     requires: ['regional_dispatch', 'grid_storage'],
@@ -241,8 +241,9 @@ export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'r
 // V0.7 (D-52): grid_storage follows advanced_alloys (D-53); nuclear_fuel and fission become implemented in package C1 (D-54).
 export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 
-// V0.8 (D-58): settlement techs, not in implemented until their packages add playable unlocks.
+// V0.8 (D-58): settlement techs. Package B1 (D-59) makes the first four playable; urban_planning waits for package C.
 export const settlementTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
+export const settlementPlayableTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [
@@ -265,6 +266,7 @@ export const implemented: Tech[] = [
   'grid_storage',
   'nuclear_fuel',
   'fission',
+  ...settlementPlayableTechs,
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

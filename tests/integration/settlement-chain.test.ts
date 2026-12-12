@@ -1,0 +1,443 @@
+import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { expect, it } from 'vitest'
+import { fluidAt, spawn, WIDTH } from '../../src/core/terrain'
+import { add, catalog, type Item, type Kind } from '../../src/data/catalog'
+import { fluidPortsOf } from '../../src/data/fluids'
+import { truck } from '../../src/data/vehicles'
+import { implemented } from '../../src/data/tech'
+import { decode, encode } from '../../src/persistence/schema'
+import { addRoute, addVehicle } from '../../src/simulation/freight'
+import { SessionWorld } from '../../src/simulation/objectives'
+import { plan } from '../../src/simulation/planner'
+import { anchor } from '../../src/simulation/roads'
+import { settlementHousing, settlementQuota } from '../../src/simulation/settlement'
+import { accepts, directions, outPorts, toWorld, type Building } from '../../src/simulation/world'
+
+const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 4 - 2 })
+
+// Every implemented tech; civic_industry stays locked, so consumer goods have no demand in these tests.
+function world() {
+  const w = new SessionWorld()
+  w.researched = implemented.filter((t) => t !== 'civic_industry')
+  w.guide.enabled = false
+  return w
+}
+// Adds the cost first, as the energy chain test does, so the layout does not depend on the starting stock.
+function put(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0): Building {
+  add(w.inventory, catalog[kind].cost)
+  expect(w.place({ kind, x, z, rotation, left: false }, aim(x, z)), kind + ' ' + x + '/' + z).toBe('ok')
+  return w.at(x, z)!
+}
+function free(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0) {
+  // Cost is not a placement rule: put() adds it, so a short stock does not count as blocked.
+  return ['ok', 'cost'].includes(w.check({ kind, x, z, rotation, left: false }, aim(x, z)))
+}
+type Cell = { x: number; z: number }
+function next(cell: Cell, dir: number) {
+  const [dx, dz] = directions[dir]
+  return { x: cell.x + dx, z: cell.z + dz }
+}
+
+function freePath(w: SessionWorld, kind: 'pipe' | 'road', start: Cell, end: Cell) {
+  const key = ({ x, z }: Cell) => z * WIDTH + x
+  const queue = [start]
+  const previous = new Map<number, Cell | null>([[key(start), null]])
+  expect(free(w, kind, start.x, start.z)).toBe(true)
+  for (const cell of queue) {
+    if (key(cell) === key(end)) {
+      const path = [cell]
+      let prior = previous.get(key(cell))
+      while (prior) {
+        path.push(prior)
+        prior = previous.get(key(prior))
+      }
+      return path.reverse()
+    }
+    for (let dir = 0; dir < 4; dir++) {
+      const n = next(cell, dir)
+      if (!previous.has(key(n)) && free(w, kind, n.x, n.z)) {
+        previous.set(key(n), cell)
+        queue.push(n)
+      }
+    }
+  }
+  throw new Error('Kein freier Weg für ' + kind)
+}
+
+function supplyFarm(w: SessionWorld, c: ReturnType<typeof chain>) {
+  const out = next(c.pump, c.pump.rotation)
+  const old = w.at(out.x, out.z)!
+  expect(w.demolish(old.id, 0)).toBe('ok')
+  const branch = (c.pump.rotation + 3) % 4
+  const tee = put(w, 'pipe_tee', out.x, out.z, (c.pump.rotation + 1) % 4)
+  const port = fluidPortsOf(c.farm.kind)[0]
+  const at = toWorld(c.farm, port.u, port.v)
+  const end = next(at, (c.farm.rotation + port.side) % 4)
+  const path = [tee, ...freePath(w, 'pipe', next(tee, branch), end), at]
+  for (let i = 1; i < path.length - 1; i++) {
+    const cell = path[i]
+    const sides = [path[i - 1], path[i + 1]].map(
+      (n) => directions.findIndex(([dx, dz]) => cell.x + dx === n.x && cell.z + dz === n.z),
+    )
+    const straight = (sides[0] + 2) % 4 === sides[1]
+    const kind = straight ? 'pipe' : 'pipe_curve'
+    const rotation = [0, 1, 2, 3].find((r) => fluidPortsOf(kind).every((p) => sides.includes((p.side + r) % 4)))!
+    put(w, kind, cell.x, cell.z, rotation)
+  }
+}
+
+function stockCoal(w: SessionWorld, gen: Building, amount: number) {
+  const cell = next(gen, (gen.rotation + 2) % 4)
+  const store = put(w, 'storage', cell.x, cell.z, gen.rotation)
+  expect(w.setOutlet(store, 'coal')).toBe('ok')
+  store.input.coal = amount
+}
+// A pole or a building in the 5 × 5 area around c, first free cell wins.
+function nearby(w: SessionWorld, c: Building, kind: Kind): Building {
+  for (let dz = -2; dz <= 2; dz++)
+    for (let dx = -2; dx <= 2; dx++)
+      if (free(w, kind, c.x + dx, c.z + dz)) return put(w, kind, c.x + dx, c.z + dz)
+  throw new Error(kind + ' has no free cell next to ' + c.kind)
+}
+function link(w: SessionWorld, a: Building, b: Building) {
+  add(w.inventory, { copper_wire: 1 })
+  expect(w.connect(a.id, b.id, 0), a.kind + ' ' + b.kind).toBe('ok')
+}
+// Links two poles; a link reaches 8 cells (limits.line), so relay poles are placed on the way when they are further apart.
+function linkPoles(w: SessionWorld, from: Building, to: Building) {
+  let at = from
+  while (Math.hypot(4 * (to.x - at.x), 4 * (to.z - at.z)) > 32) {
+    const d = Math.hypot(to.x - at.x, to.z - at.z),
+      tx = Math.round(at.x + (7 * (to.x - at.x)) / d),
+      tz = Math.round(at.z + (7 * (to.z - at.z)) / d)
+    let best: [number, number] | null = null
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const x = tx + dx,
+          z = tz + dz
+        if (Math.hypot(4 * (x - at.x), 4 * (z - at.z)) > 32 || !free(w, 'power_pole', x, z)) continue
+        if (!best || Math.hypot(to.x - x, to.z - z) < Math.hypot(to.x - best[0], to.z - best[1])) best = [x, z]
+      }
+    if (!best) throw new Error('no relay pole between ' + at.x + '/' + at.z + ' and ' + to.x + '/' + to.z)
+    const relay = put(w, 'power_pole', best[0], best[1])
+    link(w, at, relay)
+    at = relay
+  }
+  link(w, at, to)
+}
+// One coal generator in the area of the first consumer's pole; each further consumer gets a pole linked to it (40 MW covers the chain).
+function grid(w: SessionWorld, consumers: Building[]) {
+  const main = nearby(w, consumers[0], 'power_pole')
+  const gen = nearby(w, main, 'coal_generator')
+  gen.input.coal = 30
+  const poles = [main]
+  for (const c of consumers.slice(1)) {
+    const pole = nearby(w, c, 'power_pole')
+    linkPoles(w, main, pole)
+    poles.push(pole)
+  }
+  return { gen, poles }
+}
+
+// The chain in a canonical frame: pump at (0, 0) facing west, pipes and treatment on row 0, the treatment's output and the
+// hub's pipe on row 1, the food complex south of the hub. Items are [kind, x, z, rotation]; x and z are the cell with the
+// smallest coordinates of the footprint. turn() and place_plan() then put the chain on the map in one of four turns.
+type Piece = [Kind, number, number, number]
+function layout(tx: number, hx: number, k: number, s: number): Piece[] {
+  const gx = hx + s,
+    fz = -8 - k
+  const plan: Piece[] = [['water_pump', 0, 0, 3]]
+  for (let x = tx + 2; x < 0; x++) plan.push(['pipe', x, 0, 3])
+  plan.push(['water_treatment', tx, 0, 3])
+  for (let x = hx + 3; x < tx; x++) plan.push(['pipe', x, 1, 3])
+  plan.push(['supply_hub', hx, 0, 0], ['farm', gx, fz, 0], ['food_factory', gx, -3, 0], ['storage', gx, fz + 3, 0], ['belt', gx + 1, -1, 0])
+  for (let z = fz + 3; z <= -4; z++) plan.push(['belt', gx + 1, z, 0])
+  for (let z = fz + 4; z <= -4; z++) plan.push(['belt', gx, z, 0])
+  return plan
+}
+// A quarter turn counter-clockwise R times; directions[d] becomes directions[d + R].
+function turn(x: number, z: number, R: number): [number, number] {
+  let a = x,
+    b = z
+  for (let i = 0; i < R; i++) [a, b] = [b, -a]
+  return [a, b]
+}
+// The cells a building covers when placed at (x, z) with the rotation, as the game computes them.
+function cellsOf(kind: Kind, x: number, z: number, rotation: number) {
+  const size = catalog[kind].size,
+    cells: string[] = []
+  for (let u = 0; u < size; u++)
+    for (let v = 0; v < size; v++) {
+      const c = toWorld({ kind, x, z, rotation, left: false }, u, v)
+      cells.push(c.x + ',' + c.z)
+    }
+  return cells.sort().join(' ')
+}
+// The canonical plan turned by R and moved so that its pump stands on (px, pz); each origin is the one the game expects.
+function place_plan(R: number, px: number, pz: number, items: Piece[]): [Kind, number, number, number][] {
+  return items.map(([kind, x, z, rotation]) => {
+    const size = catalog[kind].size,
+      cells: [number, number][] = []
+    for (let u = 0; u < size; u++)
+      for (let v = 0; v < size; v++) {
+        const [dx, dz] = turn(x + u, z + v, R)
+        cells.push([px + dx, pz + dz])
+      }
+    const rot = (rotation + R) % 4,
+      want = cells.map(([a, b]) => a + ',' + b).sort().join(' '),
+      origin = cells.find(([a, b]) => cellsOf(kind, a, b, rot) === want)
+    if (!origin) throw new Error('no origin for ' + kind)
+    return [kind, origin[0], origin[1], rot]
+  })
+}
+// The first pump cell on water in the east whose whole chain is free and inside the map; the hub stands in the Ostregion.
+// The map has two small ponds, hemmed in by ore: the search tries every turn of the chain.
+function site(w: SessionWorld) {
+  for (let pz = 12; pz < 60; pz++)
+    for (let px = 66; px < 120; px++) {
+      if (fluidAt(px, pz) !== 'water') continue
+      for (let R = 0; R < 4; R++)
+        for (let k = 0; k <= 8; k++)
+          for (let s = 1; s >= -1; s--)
+            for (let tx = -3; tx >= -12; tx--)
+              for (let hx = tx - 4; hx >= tx - 10; hx--) {
+                const plan = place_plan(R, px, pz, layout(tx, hx, k, s))
+                const hub = plan.find(([kind]) => kind === 'supply_hub')!
+                if (hub[1] < 64) continue
+                if (plan.every(([kind, x, z, rotation]) => x >= 0 && z >= 0 && x < WIDTH && z < WIDTH && free(w, kind, x, z, rotation)))
+                  return { px, pz, plan }
+              }
+    }
+  throw new Error('no site for the water chain')
+}
+
+// The whole chain (D-59): water pump → pipes → treatment → pipes → hub, the food complex into the hub's back edge.
+// Every consumer is powered by one coal generator.
+function chain(w: SessionWorld) {
+  const { px, pz, plan } = site(w)
+  for (const [kind, x, z, rotation] of plan) put(w, kind, x, z, rotation)
+  const pick = (kind: Kind) => {
+    const [, x, z] = plan.find(([k]) => k === kind)!
+    return w.at(x, z)!
+  }
+  const pump = w.at(px, pz)!,
+    treat = pick('water_treatment'),
+    hub = pick('supply_hub'),
+    farm = pick('farm'),
+    factory = pick('food_factory'),
+    salt = pick('storage')
+  expect(w.setRecipe(treat, 'treat_water')).toBe('ok')
+  expect(w.setRecipe(farm, 'grow_biomass')).toBe('ok')
+  expect(w.setRecipe(factory, 'make_food')).toBe('ok')
+  expect(w.setOutlet(salt, 'salt')).toBe('ok')
+  add(salt.input, { salt: 100 })
+  const { gen, poles } = grid(w, [pump, treat, hub, farm, factory])
+  return { px, pz, pump, treat, hub, farm, factory, salt, gen, poles }
+}
+// The farm's water is stocked each tick: the test has no second pump for it. The pump and treatment chain is real.
+function feedFarm(c: { farm: Building; gen: Building }) {
+  c.farm.fluid = { water: 2000 }
+  c.gen.input.coal = 30
+}
+// Ten minutes (600 ticks each) with the farm and the generator refuelled.
+function minute(w: SessionWorld, c: { farm: Building; gen: Building }) {
+  for (let t = 0; t < 600; t++) {
+    feedFarm(c)
+    w.step()
+  }
+}
+
+// The planner reaches the raw water through the pumps: potable water, food and goods each end in a pump or a miner.
+it('Planer: Trinkwasser, Nahrung und Konsumgüter bis zu Pumpen und Vorkommen', () => {
+  const water = plan('potable_water', 20)
+  expect(water.machines.map((m) => m.recipe)).toEqual(expect.arrayContaining(['treat_water']))
+  expect(water.rawFluids.map((r) => r.fluid)).toContain('water')
+  const food = plan('food', 10)
+  expect(food.machines.map((m) => m.recipe)).toEqual(expect.arrayContaining(['make_food', 'grow_biomass']))
+  expect(food.rawFluids.map((r) => r.fluid)).toContain('water')
+  expect(plan('consumer_goods', 4).machines.map((m) => m.recipe)).toContain('make_consumer_goods')
+})
+
+it('Wasserkette: Pumpe, Rohr, Aufbereitung, Rohr, Hub; Trinkwasser kommt im Hub an', { timeout: 60000 }, () => {
+  const w = world()
+  const c = chain(w)
+  for (let t = 0; t < 300; t++) {
+    c.gen.input.coal = 30
+    w.step()
+  }
+  expect(c.hub.fluid?.potable_water ?? 0).toBeGreaterThan(0)
+})
+
+it('Nahrungskette: Farm, Salzlager und Nahrungsfabrik liefern Nahrung über das Band in den Hub', { timeout: 60000 }, () => {
+  const w = world()
+  const c = chain(w)
+  for (let t = 0; t < 1200; t++) {
+    feedFarm(c)
+    w.step()
+  }
+  expect(c.hub.input.food ?? 0).toBeGreaterThan(0)
+})
+
+it('Hub-Anschlüsse: Band stoppt bei 400 Nahrung, falsches Gut (Eisenplatte) wird abgewiesen', { timeout: 60000 }, () => {
+  const w = world()
+  const { hub } = chain(w)
+  // A depot next to the hub feeds its back edge through a belt, as in the freight test below.
+  const d = depot(w, hub, 'food')
+  d.input.food = 500
+  hub.input.food = 398
+  for (let t = 0; t < 300; t++) w.step()
+  expect(hub.input.food).toBe(400)
+  expect(d.input.food).toBeGreaterThan(0)
+})
+
+it('Freight: ein Depot neben dem Hub gibt Nahrung über ein Band in den Hub', { timeout: 60000 }, () => {
+  const w = world()
+  const { hub } = chain(w)
+  const dst = depot(w, hub, 'food')
+  const src = put(w, 'freight_depot', 54, 29)
+  for (const cell of freePath(w, 'road', anchor(src), anchor(dst))) put(w, 'road', cell.x, cell.z)
+  src.input = { food: 40, battery_cell: 5 }
+  add(w.inventory, truck.cost)
+  expect(addRoute(w, src.id, dst.id, 'food', 10)).toBe('ok')
+  expect(addVehicle(w, w.routes[0].id)).toBe('ok')
+  for (let t = 0; t < 260; t++) w.step()
+  expect(w.orders[0]?.status).toBe('transit')
+  expect(dst.input.food).toBeUndefined()
+  w.inventory = {}
+  const resumed = decode(encode(w, spawn)).world
+  for (let t = 0; t < 1800; t++) resumed.step()
+  const consumed = resumed.ledger.reduce((n, entry) => n + (entry.consumed.food ?? 0), 0)
+  expect((resumed.buildings.get(hub.id)!.input.food ?? 0) + consumed).toBe(40)
+  expect(resumed.buildings.get(src.id)!.input.food).toBeUndefined()
+})
+
+it('Freight: falsches Gut (Eisenplatte) bleibt auf dem Band und erreicht den Hub nie', { timeout: 60000 }, () => {
+  const w = world()
+  const { hub } = chain(w)
+  const d = depot(w, hub, 'iron_plate')
+  d.input.iron_plate = 20
+  for (let t = 0; t < 300; t++) w.step()
+  // The belt takes a few plates and holds them; the hub never takes one.
+  expect(hub.input.iron_plate ?? 0).toBe(0)
+  expect(d.input.iron_plate).toBeGreaterThan(0)
+})
+
+// A freight depot whose output runs on two belts into the hub's back edge (D-59: depot → belt → hub). The search turns with
+// the hub, so it finds a free back edge in any orientation.
+function depot(w: SessionWorld, hub: Building, item: Item) {
+  const back = (hub.rotation + 2) % 4,
+    into = (back + 2) % 4,
+    [bx, bz] = directions[back]
+  for (let x = hub.x - 1; x < hub.x + 4; x++)
+    for (let z = hub.z - 1; z < hub.z + 4; z++) {
+      // An edge cell of the hub's back face, with the belt cells B1 and B2 outward and the depot's output cell D beyond.
+      if (!accepts(hub, x, z, back)) continue
+      const b1 = { x: x + bx, z: z + bz },
+        b2 = { x: b1.x + bx, z: b1.z + bz },
+        d = { x: b2.x + bx, z: b2.z + bz }
+      for (let ox = d.x - 2; ox <= d.x + 1; ox++)
+        for (let oz = d.z - 2; oz <= d.z + 1; oz++) {
+          const port = outPorts({ kind: 'freight_depot', x: ox, z: oz, rotation: into, left: false }).some(
+            (q) => q.x === d.x && q.z === d.z && q.dir === into,
+          )
+          if (!port || !free(w, 'freight_depot', ox, oz, into) || !free(w, 'belt', b1.x, b1.z, into) || !free(w, 'belt', b2.x, b2.z, into)) continue
+          const out = put(w, 'freight_depot', ox, oz, into)
+          put(w, 'belt', b2.x, b2.z, into)
+          put(w, 'belt', b1.x, b1.z, into)
+          expect(w.setOutlet(out, item)).toBe('ok')
+          return out
+        }
+    }
+  throw new Error('no room for a depot at the hub')
+}
+
+it('Montageanlage: Baukit aus dem Vorrat, ein Wohnmodul aus Baukit hebt den Wohnraum auf 70', { timeout: 60000 }, () => {
+  const w = world()
+  const c = chain(w)
+  expect(settlementHousing(w)).toBe(20)
+  const { ax, az } = kitLine(w, c.poles)
+  const kits = put(w, 'assembler', ax, az, 0)
+  expect(w.setRecipe(kits, 'make_construction_kit')).toBe('ok')
+  const feeds = [
+    { item: 'steel_plate', amount: 100, x: ax, z: az - 1, rotation: 0 },
+    { item: 'concrete', amount: 100, x: ax + 1, z: az - 1, rotation: 0 },
+    { item: 'frame', amount: 50, x: ax - 1, z: az, rotation: 1 },
+  ] as const
+  for (const { item, amount, x, z, rotation } of feeds) {
+    const feed = put(w, 'storage', x, z, rotation)
+    expect(w.setOutlet(feed, item)).toBe('ok')
+    feed.input[item] = amount
+  }
+  stockCoal(w, c.gen, 90)
+  put(w, 'belt', ax + 1, az + 2, 0)
+  const store = put(w, 'storage', ax + 1, az + 3, 0)
+  for (let t = 0; t < 6400 && store.input.construction_kit !== 50; t++) w.step()
+  expect(store.input.construction_kit).toBe(50)
+  expect(w.withdraw(store)).toBe('ok')
+  const pole = c.poles[0]
+  add(w.inventory, { steel_beam: 10 })
+  const target = Array.from({ length: 25 }, (_, i) => ({ x: pole.x + i % 5 - 2, z: pole.z + Math.floor(i / 5) - 2 }))
+    .find(({ x, z }) => free(w, 'housing_module', x, z))!
+  expect(w.place({ kind: 'housing_module', ...target, rotation: 0, left: false }, aim(target.x, target.z))).toBe('ok')
+  expect(w.inventory.construction_kit).toBeUndefined()
+  expect(settlementHousing(w)).toBe(70)
+})
+
+// Housing counts follow building and demolition at once (the cached module list, D-59), without a scan per call.
+it('Wohnraum-Cache: ein gebautes Modul hebt den Wohnraum, der Abriss senkt ihn wieder', { timeout: 60000 }, () => {
+  const w = world()
+  const c = chain(w)
+  add(w.inventory, { construction_kit: 50 })
+  const module = nearby(w, c.poles[0], 'housing_module')
+  expect(settlementHousing(w)).toBe(70)
+  expect(w.demolish(module.id, 5)).toBe('ok')
+  expect(settlementHousing(w)).toBe(20)
+})
+
+// An assembler origin with its output belt and storage free, all inside the 5 × 5 area of one pole.
+function kitLine(w: SessionWorld, poles: Building[]) {
+  for (const p of poles)
+    for (let az = p.z - 2; az <= p.z + 2; az++)
+      for (let ax = p.x - 2; ax <= p.x + 2; ax++)
+        if (free(w, 'assembler', ax, az) && free(w, 'belt', ax + 1, az + 2) && free(w, 'storage', ax + 1, az + 3)
+          && free(w, 'storage', ax, az - 1) && free(w, 'storage', ax + 1, az - 1) && free(w, 'storage', ax - 1, az))
+          return { ax, az }
+  throw new Error('no room for the assembler line')
+}
+
+// Ten minutes fully supplied: the quotas are 100 and the population grows from 20 to at least 45.
+it('Zehn Minuten voll versorgt: Quoten 100, Bevölkerung wächst auf 45 oder mehr', { timeout: 180000 }, () => {
+  const w = world()
+  const c = chain(w)
+  supplyFarm(w, c)
+  stockCoal(w, c.gen, 90)
+  add(w.inventory, { construction_kit: 50 })
+  nearby(w, c.poles[0], 'housing_module')
+  expect(w.settlement!.population).toBe(20)
+  for (let t = 0; t < 600; t++) w.step()
+  for (let m = 0; m < 10; m++) {
+    for (let t = 0; t < 600; t++) w.step()
+    const quota = settlementQuota(w)!
+    expect(quota, 'Minute ' + (m + 1)).toMatchObject({ food: 100, potable_water: 100, power: 100 })
+  }
+  expect(w.settlement!.population).toBeGreaterThanOrEqual(45)
+})
+
+// Run with IRON_FRONTIER_SETTLEMENT_CHAIN_FIXTURE=1; the file is then kept unchanged.
+// The running chain (D-59): hub with food and potable water, population 45 after ten full minutes, 300 ticks into the eleventh.
+it.skipIf(!process.env.IRON_FRONTIER_SETTLEMENT_CHAIN_FIXTURE)('erzeugt tests/fixtures/saves/v17-170-settlement-chain.json', { timeout: 300000 }, () => {
+  const w = world()
+  const c = chain(w)
+  add(w.inventory, { construction_kit: 50 })
+  nearby(w, c.poles[0], 'housing_module')
+  for (let m = 0; m < 10; m++) minute(w, c)
+  for (let t = 0; t < 300; t++) {
+    feedFarm(c)
+    w.step()
+  }
+  w.inventory = {}
+  const text = encode(w, spawn) + '\n'
+  writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v17-170-settlement-chain.json'), text)
+})

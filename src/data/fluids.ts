@@ -109,7 +109,8 @@ export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ],
-  supply_hub: [{ u: 1, v: 0, side: 2, io: 'in' }],
+  // V0.8 (D-59): the potable water port sits on the middle of the right edge, clear of the item ports on the back.
+  supply_hub: [{ u: 2, v: 1, side: 1, io: 'in' }],
 }
 
 // Left bends (pipe_curve with left: true) mirror side 1 to side 3.

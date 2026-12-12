@@ -500,6 +500,7 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
   consumer_goods_factory: [
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 0, v: 0, side: 3, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ],
   supply_hub: [

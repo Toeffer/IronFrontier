@@ -16,6 +16,8 @@ const defaultFluidProducer: Partial<Record<Fluid, Recipe>> = {
   fuel: 'make_fuel',
   residue: 'make_plastic',
   acid: 'make_acid',
+  // V0.8 (D-59): the treatment plant is the only producer of potable water.
+  potable_water: 'treat_water',
 }
 
 // Default producer: the first recipe whose first output is the item (D-28).

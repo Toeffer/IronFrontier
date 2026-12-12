@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { catalog, CONTENT_VERSION, names, portTable, recipes, type Item, type Recipe } from '../../src/data/catalog'
 import { fluidNames, fluidPorts } from '../../src/data/fluids'
 import { deposits } from '../../src/core/terrain'
-import { implemented, settlementTechs, techs } from '../../src/data/tech'
+import { implemented, settlementPlayableTechs, settlementTechs, techs } from '../../src/data/tech'
 import { settlementSpec } from '../../src/simulation/settlement'
 
 const newItems = { biomass: 'Biomasse', food: 'Nahrung', construction_kit: 'Baukit', consumer_goods: 'Konsumgüter' }
@@ -20,7 +20,8 @@ it('V0.8: Trinkwasser ist ein Fluid in mL, und die Anlagen haben ihre Fluidansch
     { u: 1, v: 1, side: 0, io: 'out' },
   ])
   expect(fluidPorts.farm).toEqual([{ u: 1, v: 0, side: 2, io: 'in' }])
-  expect(fluidPorts.supply_hub).toEqual([{ u: 1, v: 0, side: 2, io: 'in' }])
+  // V0.8 (D-59): the water port moved to the middle of the right edge, clear of the item ports on the back.
+  expect(fluidPorts.supply_hub).toEqual([{ u: 2, v: 1, side: 1, io: 'in' }])
 })
 
 it('V0.8: die fünf Rezepte mit Maschine, Ein- und Ausgang, Zeit und Freischaltung', () => {
@@ -44,7 +45,7 @@ it('V0.8: die sechs Gebäude mit Kosten, Leistung, Größe und Freischaltung', (
 it('V0.8: Ports der neuen Anlagen', () => {
   expect(portTable.farm).toEqual([{ u: 1, v: 2, side: 0, io: 'out' }])
   expect(portTable.food_factory).toEqual(portTable.silicon_furnace)
-  expect(portTable.consumer_goods_factory).toEqual(portTable.silicon_furnace)
+  expect(portTable.consumer_goods_factory).toEqual(portTable.assembler)
   expect(portTable.supply_hub).toEqual([
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
@@ -54,14 +55,16 @@ it('V0.8: Ports der neuen Anlagen', () => {
   expect(portTable.water_treatment).toBeUndefined()
 })
 
-it('V0.8: die fünf Techniken stehen in der Reihenfolge der Spezifikation, nicht in implemented', () => {
+it('V0.8: die fünf Techniken stehen in der Reihenfolge der Spezifikation; vier sind in implemented, Stadtplanung nicht', () => {
   expect(settlementTechs).toEqual(['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning'])
   expect(techs.settlement_services).toMatchObject({ label: 'Siedlungsversorgung', requires: ['regional_dispatch', 'grid_storage'], cost: { steel_beam: 40, battery: 10, computer: 10 }, ticks: 1200, extras: ['Versorgungshub gründet die Pioniersiedlung in der Ostregion'] })
   expect(techs.water_and_food).toMatchObject({ requires: ['settlement_services'], cost: { concrete: 40, pcb: 10, electric_motor: 10 }, ticks: 1200 })
   expect(techs.housing).toMatchObject({ requires: ['water_and_food'], cost: { steel_beam: 40, concrete: 60, frame: 20 }, ticks: 1200 })
   expect(techs.civic_industry).toMatchObject({ requires: ['housing'], cost: { plastic: 40, aluminum_ingot: 20, controller: 10 }, ticks: 1200, extras: ['Komfortstufe 2: die Siedlung verlangt Konsumgüter'] })
   expect(techs.urban_planning).toMatchObject({ label: 'Stadtplanung', requires: ['civic_industry'], cost: { computer: 20, advanced_alloy: 10, concrete: 80 }, ticks: 1800, extras: ['Notversorgung und Priorität für die Siedlung'] })
-  for (const tech of settlementTechs) expect(implemented).not.toContain(tech)
+  // V0.8 (D-59): the first four are playable; urban_planning waits for package C.
+  for (const tech of settlementPlayableTechs) expect(implemented).toContain(tech)
+  expect(implemented).not.toContain('urban_planning')
 })
 
 it('V0.8: jede neue Zutat ist aus früherem Inhalt herstellbar oder ein Vorkommen (in Reihenfolge)', () => {

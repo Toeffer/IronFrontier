@@ -1,4 +1,5 @@
 import { recipes } from '../data/catalog'
+import { settlementSpec } from './settlement'
 import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { directions, toWorld, type Building } from './world'
 
@@ -88,6 +89,8 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
   const bag = bagOf(b)
   if (b.kind === 'fuel_storage')
     return !b.drain && m === 'fuel' ? Math.min(fluidLimits.tank - (bag.fuel ?? 0), rate) : 0
+  // V0.8 (D-59): the hub takes potable water up to the stock limit, like a machine input.
+  if (b.kind === 'supply_hub') return m === 'potable_water' ? Math.min(settlementSpec.stock.potable_water - (bag[m] ?? 0), rate) : 0
   // V0.7 (D-54): a cooling station buffers water only, up to the pump buffer.
   if (b.kind === 'cooling_station') return m === 'water' ? Math.min(fluidLimits.pumpBuffer - (bag.water ?? 0), rate) : 0
   if (b.kind === 'valve') {

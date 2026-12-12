@@ -13,7 +13,7 @@ const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 
 // A hub in the Ostregion with a settlement, saved as schema 17.
 function savedSettlement() {
   const w = new SessionWorld()
-  w.researched = [...implemented, 'settlement_services']
+  w.researched = [...implemented]
   w.guide.enabled = false
   w.inventory = { steel_beam: 200, concrete: 200, frame: 100, controller: 50 }
   let placed = false
@@ -98,4 +98,13 @@ it('S17 lehnt einen zweiten Versorgungshub ab', () => {
   o.buildings.push({ ...hub, id: o.nextBuildingId, x: hub.x, z: hub.z + 4 })
   o.nextBuildingId += 1
   expect(() => decode(JSON.stringify(o))).toThrow()
+})
+
+it('S17 erlaubt nur Siedlungsgüter im Versorgungshub', () => {
+  const saved = JSON.parse(savedSettlement())
+  const hub = saved.buildings.find((b: { kind: string }) => b.kind === 'supply_hub')
+  hub.input = { food: 400, consumer_goods: 400 }
+  expect(() => decode(JSON.stringify(saved))).not.toThrow()
+  hub.input = { iron_plate: 1 }
+  expect(() => decode(JSON.stringify(saved))).toThrow('Eingangsware')
 })

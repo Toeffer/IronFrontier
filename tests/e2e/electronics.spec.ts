@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from '../../src/core/terrain'
 import { catalog, goal, type Kind } from '../../src/data/catalog'
-import { energyTechs, implemented, logisticsTechs } from '../../src/data/tech'
+import { energyTechs, implemented, logisticsTechs, settlementTechs } from '../../src/data/tech'
 import { encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 
@@ -10,7 +10,8 @@ test('Elektronikmaschinen im Baukatalog, Halbleiterfertiger-Inspektor und Planer
   world.delivered = { ...goal }
   world.guide.enabled = false
   world.researched = implemented.filter(
-    (tech) => tech !== 'computing' && tech !== 'programmable_control' && !logisticsTechs.includes(tech) && !energyTechs.includes(tech),
+    (tech) => tech !== 'computing' && tech !== 'programmable_control' && !logisticsTechs.includes(tech) &&
+      !energyTechs.includes(tech) && !settlementTechs.includes(tech),
   )
   function put(kind: Kind, x: number, z: number) {
     world.inventory = { ...catalog[kind].cost }

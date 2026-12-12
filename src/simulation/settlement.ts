@@ -53,7 +53,7 @@ const ostregion = (x: number) => regionOf(x) === 'east'
 export function settlementHousing(w: SessionWorld) {
   if (!w.settlement) return 0
   let modules = 0
-  for (const b of w.buildings.values()) if (b.kind === 'housing_module' && ostregion(b.x)) modules++
+  for (const b of w.housingModules()) if (ostregion(b.x)) modules++
   return (w.settlement.hub === null ? 0 : settlementSpec.hubHousing) + settlementSpec.moduleHousing * modules
 }
 
@@ -78,8 +78,8 @@ function poweredNow(w: SessionWorld, hub: number) {
   const building = w.buildings.get(hub)
   // Off (D-56) or blocked counts as unpowered: powered() only answers whether the network serves the building.
   if (!building || !w.powered(building) || w.blocked(building)) return false
-  for (const b of w.buildings.values())
-    if (b.kind === 'housing_module' && ostregion(b.x) && (!w.powered(b) || w.blocked(b))) return false
+  for (const b of w.housingModules())
+    if (ostregion(b.x) && (!w.powered(b) || w.blocked(b))) return false
   return true
 }
 

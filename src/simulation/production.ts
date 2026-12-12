@@ -32,6 +32,7 @@ import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight } from './freight'
+import { settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { depotSpec, isDepot } from '../data/vehicles'
 import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, reactorMW, spentOutputLimit, spentStoreLimit } from './energy'
@@ -127,6 +128,16 @@ export class Factory extends World {
   private fluidList: FluidNetwork[] = []
   private pumpList: Building[] = []
   private readonly pumpHistory = new Map<number, PumpHistory>()
+  // V0.8 (D-59): housing modules, cached per revision like fluidNetworks(); the settlement reads them every tick.
+  private housingRevision = -1
+  private housingList: Building[] = []
+  housingModules(): readonly Building[] {
+    if (this.housingRevision !== this.revision) {
+      this.housingRevision = this.revision
+      this.housingList = this.sorted().filter((b) => b.kind === 'housing_module')
+    }
+    return this.housingList
+  }
   // Cached per revision like power(); medium, mixed and moved are set by the last tick.
   fluidNetworks(): readonly FluidNetwork[] {
     if (this.fluidRevision !== this.revision) {
@@ -395,6 +406,8 @@ export class Factory extends World {
       return network !== undefined && this.running.has(network) ? 'Abgeworfen (Priorität ' + (b.gridPriority ?? 5) + ')' : 'Kein Strom'
     }
     if (b.kind === 'research_lab') return 'Forschungsstation'
+    if (b.kind === 'supply_hub') return 'Versorgt die Siedlung'
+    if (b.kind === 'housing_module') return 'Wohnmodul'
     if (b.kind === 'cooling_station') {
       if ((b.fluid?.water ?? 0) < coolingPerTick) return 'Kein Wasser'
       const reactor = this.coveredBy(b)
@@ -998,6 +1011,8 @@ export class Factory extends World {
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
     if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
     if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
+    // V0.8 (D-59): the hub takes food and consumer goods only, up to the stock limit per item.
+    if (b.kind === 'supply_hub') return (item === 'food' || item === 'consumer_goods') && (b.input[item] ?? 0) < settlementSpec.stock.item
     return Boolean(
       b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
     )

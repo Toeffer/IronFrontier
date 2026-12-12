@@ -457,6 +457,21 @@ it('liest den Ortsnetz-Stand (Schema 16): beide Netze werfen den neuesten Verbra
   }
 })
 
+// v17 (D-59): the running chain, ten full minutes behind it; the hub holds food and potable water and houses 50.
+it('liest die Versorgungskette (Schema 17) und läuft 600 Ticks gleich', { timeout: 20000 }, () => {
+  const text = load('v17-170-settlement-chain.json')
+  const raw = JSON.parse(text)
+  const { world, pose } = decode(text)
+  expect(world.settlement).toMatchObject({ hub: raw.settlement.hub, population: 50 })
+  expect(JSON.parse(encode(world, pose))).toEqual(raw)
+  const run = () => {
+    const { world, pose } = decode(text)
+    for (let i = 0; i < 600; i++) world.step()
+    return encode(world, pose)
+  }
+  expect(run()).toBe(run())
+})
+
 // v17: a hub with stock, two housing modules and population 60, 300 ticks into a minute (D-58).
 it('liest den Siedlungsstand (Schema 17) und läuft über eine Minute gleich', { timeout: 20000 }, () => {
   const text = load('v17-160-settlement.json')

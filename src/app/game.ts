@@ -42,6 +42,7 @@ import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
+import { settlementHousing, settlementSpec } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import {
@@ -960,6 +961,36 @@ export async function game() {
     return mast === undefined ? '' : ' · über Mast ' + mast
   }
   // V0.7 (D-52): charge of the bank, its flow in its network (the network's plan, not the bank's own), and the bank spec.
+  // V0.8 (D-59): the hub shows the settlement, its stock and the quotas of the last full minute.
+  function hubMenu(b: Building) {
+    const s = world.settlement,
+      last = s?.last ?? null
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>Pioniersiedlung · ' + (s?.population ?? 0) + ' Einwohner · Wohnraum ' + settlementHousing(world) + '</p>' +
+        '<p>Vorrat · Nahrung ' + (b.input.food ?? 0) + ' · Trinkwasser ' + litres(b.fluid?.potable_water ?? 0) +
+        (world.researched.includes('civic_industry') ? ' · Konsumgüter ' + (b.input.consumer_goods ?? 0) : '') + '</p>' +
+        '<p>' + (last
+          ? 'Letzte Minute · Nahrung ' + last.food + ' % · Wasser ' + last.potable_water + ' % · Strom ' + last.power + ' %' +
+            (last.consumer_goods === null ? '' : ' · Konsumgüter ' + last.consumer_goods + ' %')
+          : 'Noch keine volle Minute') + '</p>' +
+        '<p>Attraktivität ' + (s?.attractiveness ?? 0) + '</p>' +
+        powerToggle(b) +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
+  // V0.8 (D-59): a housing module counts only inside the Ostregion.
+  function housingMenu(b: Building) {
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>Wohnmodul · ' + settlementSpec.moduleHousing + ' Plätze · ' +
+        (regionOf(b.x) === 'east' ? 'zählt zur Pioniersiedlung' : 'steht außerhalb der Ostregion und zählt nicht') + '</p>' +
+        powerToggle(b) +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function storageMenu(b: Building) {
     const grid = world.grid(b),
       charge = b.charge ?? 0,
@@ -1348,6 +1379,14 @@ export async function game() {
     }
     if (b.kind === 'storage_bank') {
       storageMenu(b)
+      return
+    }
+    if (b.kind === 'supply_hub') {
+      hubMenu(b)
+      return
+    }
+    if (b.kind === 'housing_module') {
+      housingMenu(b)
       return
     }
     if (b.kind === 'spent_fuel_store') {

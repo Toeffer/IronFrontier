@@ -1296,3 +1296,7 @@ Ausbeute je Minute (600 Ticks): eine Farm plus eine Nahrungsmittelfabrik gibt 10
 **Spielstand 17:** `settlement` wird nur geschrieben, solange eine Siedlung existiert (wie `grid`); Schema 16 erhält `settlement: null`. Prüfung: Stichproben der Felder, höchstens ein Hub, Hub nur in der Ostregion, die Hub-Kennung ist der vorhandene Versorgungshub; ein Hub ohne Siedlung wird abgelehnt. Testspielstand `v17-160-settlement.json`.
 
 **Was B und C ergänzen:** B: Anschlüsse am Hub (Band, Fahrzeug, Fluidzufuhr für Trinkwasser), Vorratsgrenzen beim Einlagern, eine Liste der Wohnmodule statt der Suche über alle Gebäude in jedem Tick; Trinkwasser erscheint erst dann im Planer. C: Lieferaufträge, Prioritäten, Notversorgung (Stadtplanung).
+
+## D-59 Spielbare Versorgung der Pioniersiedlung
+
+Fahrzeuge liefern an bestehende Depots. Die Ware läuft vom Zieldepot per Förderband zum Hub. Der Hub nimmt Nahrung und Konsumgüter über drei rückseitige Anschlüsse an, bis zu 400 Stück je Gut. Der seitliche Rohranschluss nimmt nur Trinkwasser bis 200 Liter an. Die Konsumgüterfabrik hat für ihre drei Zutaten dieselben Eingangszellen wie die Montageanlage. Der Hub und die Wohnmodule haben eigene Inspektoren. Die Liste der Wohnmodule wird nach Änderungen an der Fabrik neu aufgebaut.

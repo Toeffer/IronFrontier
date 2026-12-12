@@ -188,11 +188,13 @@ function building(v: unknown, world: SessionWorld): Building {
       : null
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
+  else if (kind === 'supply_hub')
+    check(Object.keys(input).every((k) => k === 'food' || k === 'consumer_goods'), 'Eingangsware')
   else if (kind === 'spent_fuel_store')
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
     check(Object.keys(output).every((k) => k === 'spent_fuel'), 'Ausgangsware')
-  else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator' && kind !== 'supply_hub')
+  else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator')
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')

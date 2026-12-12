@@ -166,12 +166,15 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
 
 ## V0.8-Arbeitspakete
 
+Paket B1 macht vier Siedlungsforschungen und die Produktionsketten aus D-58 spielbar. Die Integrationstests prüfen zehn voll versorgte Minuten nach der Anlaufphase, 50 produzierte und beim Bau verbrauchte Baukits sowie eine LKW-Lieferung vom Werk bis zum Hub mit Neuladen während der Fahrt. Die Pumpe speist Farm und Aufbereitung über ein T-Stück. Ein Kohlelager hält das Netz über Förderlogistik in Betrieb. Vitest besteht 556 Tests.
+
 Nach dem Release 0.7.2 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.8_SETTLEMENTS.md)). V0.7 ist vom Auftraggeber noch nicht abgenommen.
 
 | Paket | Inhalt | Status |
 |---|---|---|
 | A | Siedlungsdaten (Biomasse, Nahrung, Baukit, Konsumgüter, Trinkwasser, sechs Gebäude, fünf Forschungen), Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17 (D-58) | **erledigt** am 12.12.2026, D-58 vorgeschlagen |
-| B | Versorgungsketten, Hub-Anschlüsse für Band, Fahrzeug und Trinkwasser, Wohnraum | offen |
+| B1 | Versorgungsketten, Fahrzeugfracht über Depot und Band, Hub, Wohnraum | umgesetzt |
+| B2 | Eigenständige Modelle und visuelle Prüfung der sechs Gebäude | offen |
 | C | Wachstum sichtbar, Lieferaufträge aus echtem Bedarf, Prioritäten und Notversorgung, Siedlungs-UI | offen |
 | D | Erste Siedlung gestalten, Abnahmetest 100 Einwohner über 10 Minuten mit Engpässen, Release 0.8.0 | offen |
 

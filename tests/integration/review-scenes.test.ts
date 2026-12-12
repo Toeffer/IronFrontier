@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { buildable, ore, type Pose } from '../../src/core/terrain'
 import { catalog, goal, items, kinds, type Bag, type Kind } from '../../src/data/catalog'
 import { followUps } from '../../src/data/follow-up'
-import { electronicsTechs, energyTechs, implemented, logisticsTechs } from '../../src/data/tech'
+import { electronicsTechs, energyTechs, implemented, logisticsTechs, settlementTechs } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 
@@ -76,12 +76,14 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   const logistics = kinds.filter((kind) => logisticsTechs.includes(catalog[kind].unlock!))
   // V0.7 (B2): the energy buildings have a scene of their own, see the end of the first scene.
   const energy = kinds.filter((kind) => energyTechs.includes(catalog[kind].unlock!) && implemented.includes(catalog[kind].unlock!))
+  // V0.8 (D-59): the settlement buildings take no place in this lineup; the settlement chain test places them.
+  const settlement = kinds.filter((kind) => settlementTechs.includes(catalog[kind].unlock!))
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
     if (['miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
-    if (electronics.includes(kind) || logistics.includes(kind) || energy.includes(kind)) continue
+    if (electronics.includes(kind) || logistics.includes(kind) || energy.includes(kind) || settlement.includes(kind)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])
     if (kind === 'curve' || kind === 'curve_mk2') for (let r = 0; r < 4; r++) entries.push([kind, r, true])
   }
