@@ -65,3 +65,10 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Offen aus D:** mehrere Ladeplätze oder größere Stufen für Frachtdepots; Regionalauftrag als Spielziel (P1); Lieferquote je Region; Strecken als Linie entlang des Wegs statt Luftlinie; Fahrzeuge als Instanzen zeichnen, weil 59 geklonte Fahrzeuge rund 1.700 Draw Calls kosten.
 - **Offen aus C:** Signale und Blockabschnitte, damit mehrere Züge einen Weg teilen; beladene und leere Waggons im 3D-Modell unterscheiden; Züge auf der Karte als Kette zeigen.
 - **Offen aus A und B:** Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots; LKW nur mit Ladung als Container zeigen; Randsteine des Fahrwegs dämpfen; Test-Hook für die Spielerposition.
+
+## 8. V0.7 „Advanced Energy & Materials“
+
+[Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.7_ADVANCED_ENERGY.md). Stand:
+- **Paket A:** erledigt. Energieeinheiten, Netzdispatcher mit Lastklassen 1–9, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten und Save-Schema 13 (D-52).
+- **Pakete B bis D:** offen.
+- **Offen aus A:** Hysterese-Eintrag bei Netzteilung erhalten; Netzpriorität für funkversorgte Gebäude; Klassenlogik von Simulation und Anzeige an einer Stelle; Dispatcher ohne neue Listen je Tick.

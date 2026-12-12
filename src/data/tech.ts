@@ -166,6 +166,34 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 1200,
     extras: ['Sollbedarf und Lieferquote je Strecke', 'Priorität 1–9 für Strecken und Züge'],
   },
+  advanced_alloys: {
+    label: 'Fortgeschrittene Legierungen',
+    requires: ['industrial_chemistry', 'computing'],
+    cost: { steel_beam: 40, computer: 5, plastic: 20 },
+    ticks: 1200,
+    extras: [],
+  },
+  grid_storage: {
+    label: 'Netzspeicher',
+    requires: ['advanced_alloys'],
+    cost: { aluminum_ingot: 40, battery_cell: 40, controller: 10 },
+    ticks: 1200,
+    extras: [],
+  },
+  nuclear_fuel: {
+    label: 'Kernbrennstoff',
+    requires: ['advanced_alloys'],
+    cost: { advanced_alloy: 20, computer: 10, concrete: 50 },
+    ticks: 1200,
+    extras: [],
+  },
+  fission: {
+    label: 'Kernspaltung',
+    requires: ['nuclear_fuel'],
+    cost: { turbine_component: 10, shielding: 20, computer: 20 },
+    ticks: 1800,
+    extras: [],
+  },
 }
 
 export const chemistryTechs: readonly Tech[] = [
@@ -174,6 +202,8 @@ export const chemistryTechs: readonly Tech[] = [
 export const electronicsTechs: readonly Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
 // V0.6: packages C and D add rail_transport and regional_dispatch (D-48, D-49).
 export const logisticsTechs: readonly Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
+// V0.7 (D-52): not in `implemented` until packages B and C unlock them; grid_storage follows advanced_alloys.
+export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 
 // Only technologies with playable unlocks are researchable (D-18).
 export const implemented: Tech[] = [

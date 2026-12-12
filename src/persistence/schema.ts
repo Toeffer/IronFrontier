@@ -16,6 +16,7 @@ import {
 } from '../core/terrain'
 import { fluidLimits, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import {
+  catalog,
   CONTENT_VERSION,
   kinds,
   recipes,
@@ -42,18 +43,20 @@ import {
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
+import { bankSpec } from '../simulation/energy'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 12,
+    schemaVersion: 13,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
     tick: w.tick,
     nextBuildingId: w.nextId,
-    buildings: w.sorted(),
+    // Priority 5 is the default and is not written (D-52).
+    buildings: w.sorted().map((b) => (b.gridPriority === 5 ? { ...b, gridPriority: undefined } : b)),
     lines: w.lines,
     inventory: w.inventory,
     delivered: w.delivered,
@@ -77,6 +80,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     produced: w.produced,
     stored: w.stored,
     spills: [...w.spills].sort(([a], [b]) => a - b).map(([key, fluid]) => ({ x: key % WIDTH, z: Math.floor(key / WIDTH), fluid })),
+    // Networks that served a class last tick (D-52); absent when none did.
+    grid: w.lastServed.size ? [...w.lastServed].sort(([a], [b]) => a - b) : undefined,
     player: pose,
   })
 }
@@ -274,6 +279,13 @@ function building(v: unknown, world: SessionWorld): Building {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
     fields.burn = integer(o.burn, 'Brennzähler', limits.burn)
   } else check(o.burn === undefined, 'Brennzähler')
+  // V0.7 (D-52): load priority only on buildings that draw power; storage banks hold charge in kJ.
+  if (o.gridPriority !== undefined) {
+    check(catalog[kind].mw > 0, 'Lastpriorität')
+    fields.gridPriority = integer(o.gridPriority, 'Lastpriorität', 9, 1)
+  }
+  if (kind === 'storage_bank') fields.charge = integer(o.charge, 'Speicherladung', bankSpec.capacity)
+  else check(o.charge === undefined, 'Speicherladung')
   if (fluid) fields.fluid = fluid
   if (kind === 'valve') {
     fields.open = o.open as boolean
@@ -537,6 +549,10 @@ function from11(o: Record<string, unknown>): Record<string, unknown> {
     : freight.routes
   return { ...o, schemaVersion: 12, freight: { ...freight, routes } }
 }
+// V0.7 (D-52): priorities and bank charges are new fields; absent means priority 5 and an empty bank.
+function from12(o: Record<string, unknown>): Record<string, unknown> {
+  return { ...o, schemaVersion: 13 }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -602,7 +618,8 @@ export function decode(text: string) {
       o.schemaVersion === 9 ||
       o.schemaVersion === 10 ||
       o.schemaVersion === 11 ||
-      o.schemaVersion === 12,
+      o.schemaVersion === 12 ||
+      o.schemaVersion === 13,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -616,6 +633,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 9) o = from9(o)
   if (o.schemaVersion === 10) o = from10(o)
   if (o.schemaVersion === 11) o = from11(o)
+  if (o.schemaVersion === 12) o = from12(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -759,6 +777,16 @@ export function decode(text: string) {
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),
     }
+  // Networks that served a class last tick (D-52); absent in older saves.
+  const grid = o.grid ?? []
+  check(Array.isArray(grid) && grid.length <= 4096, 'Netz')
+  for (const entry of grid) {
+    check(Array.isArray(entry) && entry.length === 2, 'Netz')
+    const id = integer(entry[0], 'Netz'),
+      served = integer(entry[1], 'Netz', 9)
+    check(!w.lastServed.has(id), 'Netz')
+    w.lastServed.set(id, served)
+  }
   w.power()
   return { world: w, pose }
 }

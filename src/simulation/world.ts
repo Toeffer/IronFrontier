@@ -59,6 +59,9 @@ export type Building = Placement & {
   outlet?: Outlet
   // Coal generators only: ticks left on the coal that is burning now.
   burn?: number
+  // V0.7 (D-52): load priority 1 (first served) to 9; absent means 5. Storage banks: stored energy in kJ.
+  gridPriority?: number
+  charge?: number
   // V0.4 (D-38): fluid content in mL; valve state and filter; tank drain mode.
   fluid?: FluidBag
   open?: boolean
@@ -308,6 +311,7 @@ export class World {
       ...(p.kind === 'storage' ? { outlet: null } : {}),
       ...(isDepot(p.kind) ? { outlet: null, item: null, reserve: 0 } : {}),
       ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
+      ...(p.kind === 'storage_bank' ? { charge: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
       ...(p.kind === 'valve' ? { open: true, filter: null } : {}),
       ...(p.kind === 'tank' || p.kind === 'fuel_storage' ? { drain: false } : {}),
@@ -436,7 +440,7 @@ export class World {
     const x = this.buildings.get(a),
       y = this.buildings.get(b)
     if (!x || !y || a === b) return 'missing'
-    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || catalog[k].mw > 0
+    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || k === 'storage_bank' || catalog[k].mw > 0
     if (x.kind !== 'power_pole' && y.kind !== 'power_pole') return 'line'
     if (!usable(x.kind) || !usable(y.kind)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]

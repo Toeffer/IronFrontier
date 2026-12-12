@@ -19,6 +19,7 @@ import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore, WIDTH } from '../core/terrain'
 import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
+import { bankSpec, gridReserve, mwh } from '../simulation/energy'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
@@ -90,6 +91,7 @@ function setText(el: HTMLElement, value: string) {
   if (el.textContent !== value) el.textContent = value
 }
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+const mwhText = (kJ: number) => mwh(kJ).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fmt2 = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const materialName = (material: Material) => isFluid(material) ? fluidNames[material] : names[material]
@@ -896,6 +898,32 @@ export async function game() {
         button('play', 'Zurück ins Spiel'),
     )
   }
+  // V0.7 (D-52): demand per priority class; a class is served up to the last one the network carries.
+  function gridClasses(consumers: Building[], servedClass: number, running: boolean) {
+    return [...new Set(consumers.map((m) => m.gridPriority ?? 5))]
+      .sort((x, y) => x - y)
+      .map(
+        (p) =>
+          '<p>Priorität ' + p + ' · ' + consumers.filter((m) => (m.gridPriority ?? 5) === p).reduce((sum, m) => sum + catalog[m.kind].mw, 0) +
+          ' MW · ' + (p <= servedClass ? 'versorgt' : running ? 'abgeworfen' : 'kein Strom') + '</p>',
+      )
+      .join('')
+  }
+  // V0.7 (D-52): charge of the bank, its flow in its network (the network's plan, not the bank's own), and the bank spec.
+  function storageMenu(b: Building) {
+    const grid = world.grid(b),
+      charge = b.charge ?? 0,
+      flow = grid?.charged ? 'lädt ' + grid.charged + ' MW' : grid?.discharged ? 'entlädt ' + grid.discharged + ' MW' : 'ruht'
+    menu(
+      'machine',
+      catalog[b.kind].label,
+      '<p>Ladezustand · ' + mwhText(charge) + ' MWh · ' + Math.round((charge * 100) / bankSpec.capacity) + ' %</p>' +
+        '<p>' + flow + '</p>' +
+        '<p>Netz · ' + (grid ? grid.id : 'Ohne Leitung') + '</p>' +
+        '<p>' + mwh(bankSpec.capacity) + ' MWh · ' + bankSpec.rate + ' MW Laden/Entladen · ' + bankSpec.chargeEfficiency + ' % Wirkungsgrad beim Laden</p>' +
+        button('play', 'Zurück ins Spiel'),
+    )
+  }
   function fluidMenu(b: Building) {
     const tank = b.kind === 'tank' || b.kind === 'fuel_storage'
     const holder = tank || b.kind === 'valve' || b.kind === 'water_pump' || b.kind === 'oil_pump'
@@ -1219,6 +1247,10 @@ export async function game() {
       fluidMenu(b)
       return
     }
+    if (b.kind === 'storage_bank') {
+      storageMenu(b)
+      return
+    }
     if (b.kind === 'signal_sensor' || b.kind === 'signal_controller') {
       signalMenu(b)
       return
@@ -1270,11 +1302,23 @@ export async function game() {
             button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
           : '') +
         (grid && wireable
-          ? '<p>Netz · ' + grid.generators.length + (grid.generators.length === 1 ? ' Generator, ' : ' Generatoren, ') + grid.capacity / limits.power +
-            ' mit Brennstoff · ' + grid.consumers.length + ' Verbraucher · Last ' + grid.load +
-            ' MW · Leistung ' + grid.capacity + ' MW · ' +
-            (grid.running ? 'in Betrieb' : grid.load === 0 ? 'ohne Verbraucher' : grid.capacity === 0 ? 'kein Brennstoff' : 'Überlast') +
-            '</p>'
+          ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
+            ' mit Brennstoff) · ' + (grid.consumers.length ? grid.consumers.length + ' Verbraucher' : 'ohne Verbraucher') + '</p>' +
+            '<p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load + ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
+            // Only without shedding: with a class shed the spare MW cannot carry it, so a reserve figure would mislead.
+            (grid.shed ? '' : '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0)) + ' MW</p>') +
+            gridClasses(grid.consumers, grid.servedClass, grid.running) +
+            (grid.banks.length
+              ? '<p>Speicher ' + mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh · ' +
+                (grid.charged ? 'lädt ' + grid.charged + ' MW' : grid.discharged ? 'entlädt ' + grid.discharged + ' MW' : 'ruht') + '</p>'
+              : '')
+          : '') +
+        (grid && catalog[b.kind].mw
+          ? '<div class="stats-filter"><label>Netzpriorität <select id="grid-priority">' +
+            [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<option value="' + n + '"' + ((b.gridPriority ?? 5) === n ? ' selected' : '') + '>' + n + '</option>').join('') +
+            '</select></label></div>' +
+            button('grid-priority/apply', 'Priorität übernehmen') +
+            '<p>1 bleibt am längsten am Netz, 9 wird zuerst abgeworfen.</p>'
           : '') +
         (b.kind === 'power_pole'
           ? ''
@@ -1909,6 +1953,14 @@ export async function game() {
               : world.setDrain(b, id === 'on')
         inspect(b)
         feedback(r === 'ok' ? 'Eingestellt' : errors[r])
+      }
+    }
+    if (verb === 'grid-priority') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.setGridPriority(b, Number((el('grid-priority') as HTMLSelectElement).value))
+        inspect(b)
+        feedback(r === 'ok' ? 'Priorität übernommen' : errors[r])
       }
     }
     if (verb === 'sensor-item' || verb === 'rule-sensor' || verb === 'route' || verb === 'rule') {

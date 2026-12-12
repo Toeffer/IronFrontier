@@ -45,6 +45,16 @@ export const names = {
   freight_container: 'Frachtcontainer',
   rail: 'Schiene',
   locomotive: 'Lokomotive',
+  bauxite: 'Bauxit',
+  lithium_ore: 'Lithiumerz',
+  uranium_ore: 'Uranerz',
+  aluminum_ingot: 'Aluminiumbarren',
+  advanced_alloy: 'Legierungsmodul',
+  battery: 'Batterie',
+  turbine_component: 'Turbinenteil',
+  shielding: 'Abschirmung',
+  nuclear_fuel: 'Brennelement',
+  spent_fuel: 'Abgebranntes Brennelement',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -109,9 +119,13 @@ export type Tech =
   | 'freight_vehicles'
   | 'rail_transport'
   | 'regional_dispatch'
+  | 'advanced_alloys'
+  | 'grid_storage'
+  | 'nuclear_fuel'
+  | 'fission'
 function recipe(
   label: string,
-  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler',
+  machine: 'smelter' | 'constructor' | 'coke_oven' | 'steelworks' | 'assembler' | 'refinery' | 'polymer_plant' | 'chemical_plant' | 'silicon_furnace' | 'wafer_station' | 'semiconductor_fab' | 'pcb_line' | 'electronics_assembler' | 'aluminum_plant' | 'alloy_foundry' | 'battery_factory' | 'fuel_plant',
   input: Bag,
   output: Bag,
   ticks: number,
@@ -250,6 +264,34 @@ export const recipes = {
     600,
     'rail_transport',
   ),
+  smelt_aluminum: recipe('Aluminium schmelzen', 'aluminum_plant', { bauxite: 4, coke: 1 }, { aluminum_ingot: 1 }, 60, 'advanced_alloys'),
+  make_alloy: recipe(
+    'Legierungsmodul gießen',
+    'alloy_foundry',
+    { aluminum_ingot: 2, steel_ingot: 1, copper_ingot: 1 },
+    { advanced_alloy: 1 },
+    120,
+    'advanced_alloys',
+  ),
+  make_turbine_component: recipe(
+    'Turbinenteil fertigen',
+    'alloy_foundry',
+    { advanced_alloy: 2, steel_beam: 2 },
+    { turbine_component: 1 },
+    180,
+    'advanced_alloys',
+  ),
+  make_battery: recipe(
+    'Batterie fertigen',
+    'battery_factory',
+    { lithium_ore: 4, aluminum_ingot: 1, battery_cell: 2, pcb: 1 },
+    { battery: 1 },
+    240,
+    'grid_storage',
+  ),
+  make_shielding: recipe('Abschirmung gießen', 'assembler', { concrete: 10, steel_plate: 4, advanced_alloy: 1 }, { shielding: 1 }, 240, 'nuclear_fuel'),
+  make_nuclear_fuel: recipe('Brennelement herstellen', 'fuel_plant', { uranium_ore: 10, advanced_alloy: 1 }, { nuclear_fuel: 1 }, 600, 'nuclear_fuel'),
+  recover_fuel: recipe('Brennelement aufarbeiten', 'fuel_plant', { spent_fuel: 2 }, { uranium_ore: 5 }, 600, 'fission'),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -308,6 +350,14 @@ export const catalog = {
   rail_track: building('Gleis', { rail: 1, concrete: 1 }, 0, 1, 'rail_transport'),
   rail_crossing: building('Bahnübergang', { rail: 2, concrete: 2 }, 0, 1, 'rail_transport'),
   rail_station: building('Güterbahnhof', { steel_beam: 30, concrete: 40, rail: 12, frame: 10 }, 0, 3, 'rail_transport'),
+  aluminum_plant: building('Aluminiumwerk', { steel_beam: 40, concrete: 30, cable: 30, electric_motor: 6 }, 60, 3, 'advanced_alloys'),
+  alloy_foundry: building('Legierungswerk', { steel_beam: 20, frame: 10, cable: 20, electric_motor: 4 }, 30, 2, 'advanced_alloys'),
+  battery_factory: building('Batteriefertiger', { steel_plate: 20, frame: 10, controller: 4, cable: 20 }, 20, 2, 'grid_storage'),
+  storage_bank: building('Speicherbank', { battery: 20, frame: 10, cable: 20, controller: 2 }, 0, 2, 'grid_storage'),
+  fuel_plant: building('Brennstoffanlage', { steel_beam: 40, concrete: 40, advanced_alloy: 10, controller: 6 }, 40, 3, 'nuclear_fuel'),
+  reactor: building('Reaktor', { shielding: 40, advanced_alloy: 30, turbine_component: 10, concrete: 60, controller: 10 }, 0, 3, 'fission'),
+  cooling_station: building('Kühlstation', { steel_beam: 20, frame: 10, electric_motor: 6, cable: 10 }, 10, 2, 'fission'),
+  spent_fuel_store: building('Abklinglager', { shielding: 20, concrete: 40, steel_beam: 10 }, 0, 2, 'fission'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
@@ -315,8 +365,9 @@ export const kinds = Object.keys(catalog) as Kind[]
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
 // 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,
 // 10 = V0.6 data and freight orders, package A, 11 = V0.6 trucks and roads, package B,
-// 12 = V0.6 rails, stations and trains, package C.
-export const CONTENT_VERSION = 13
+// 12 = V0.6 rails, stations and trains, package C, 13 = V0.6 regional dispatch, package D,
+// 14 = V0.7 data and grid dispatcher, package A.
+export const CONTENT_VERSION = 14
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {
@@ -372,6 +423,35 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 2, v: 0, side: 2, io: 'in' },
     { u: 2, v: 2, side: 0, io: 'out' },
+  ],
+  aluminum_plant: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 2, side: 0, io: 'out' },
+  ],
+  alloy_foundry: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  battery_factory: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  fuel_plant: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 2, side: 0, io: 'out' },
+  ],
+  reactor: [
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 2, side: 0, io: 'out' },
+  ],
+  spent_fuel_store: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 0, side: 2, io: 'in' },
+    { u: 1, v: 1, side: 0, io: 'out' },
   ],
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }

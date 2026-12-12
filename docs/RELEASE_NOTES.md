@@ -12,8 +12,9 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.3.2 | `7f5910b` | Windows-Desktop-App als Hauptplattform (D-35), tragbares Release mit `IronFrontier.exe` |
 | 0.4.0 = V0.4 | A `307d6eb` · B `c0a862d` · C `e730907` · D `7f69ae3` | Chemieindustrie mit Rohrnetzen, Ostregion, Raffinerie, Polymeranlage, Chemiewerk, Forschung, Fluidraten und abschließendem Chemieauftrag |
 | 0.4.1 | `6b0f5f6` | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
-| 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D Release-Commit „V0.6 Paket D“ | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
+| 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D `0253e60` | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
+| 0.7.0 = V0.7 (in Arbeit) | A Commit „V0.7 Paket A“ | Energie: Energieeinheiten, Netzdispatcher mit Lastklassen 1–9, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten, Save-Schema 13 (D-52) |
 
 ## 0.6.0 – Regional Logistics
 

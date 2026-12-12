@@ -50,6 +50,16 @@ const palette: Record<Item, string> = {
   freight_container: '#2f6e8c',
   rail: '#8c949a',
   locomotive: '#3a4650',
+  bauxite: '#a8634a',
+  lithium_ore: '#b8c4c9',
+  uranium_ore: '#5b7050',
+  aluminum_ingot: '#d5dde2',
+  advanced_alloy: '#9aa7b0',
+  battery: '#3f7a5a',
+  turbine_component: '#6b5a48',
+  shielding: '#5e5a55',
+  nuclear_fuel: '#c7b43a',
+  spent_fuel: '#7d7f4a',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {
@@ -165,7 +175,9 @@ const armHeight: Partial<Record<Kind, number>> = {
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
   if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
-  switch (w.status(b)) {
+  const status = w.status(b)
+  if (status.startsWith('Abgeworfen')) return 'error'
+  switch (status) {
     case 'Arbeitet':
     case 'Liefert Strom':
     case 'Fördert':

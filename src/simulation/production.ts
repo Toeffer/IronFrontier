@@ -34,9 +34,16 @@ import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, st
 import { stepFreight } from './freight'
 import { roadPath } from './roads'
 import { depotSpec, isDepot } from '../data/vehicles'
+import { bankSpec, KJ_PER_MW_TICK } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
+// V0.7 (D-52): a bank stores 90 kJ per MW·tick when charging and gives 100 kJ when discharging.
+const chargeKJ = (KJ_PER_MW_TICK * bankSpec.chargeEfficiency) / 100
+// A shed class is switched back on only when the banks can carry it for a minute (600 ticks, D-52).
+const admitKJ = KJ_PER_MW_TICK * 600
+// Per network and tick: MW served to the load classes, the lowest class served, and bank charge moved (MW).
+type GridPlan = { served: number; servedClass: number; charged: number; discharged: number }
 type PumpHistory = { kind: Kind; fluid: Fluid; first: number; last: number; samples: Uint16Array }
 
 // Per item type (D-13): one full output type blocks the job start.
@@ -80,7 +87,13 @@ export class Factory extends World {
   readonly network = new Map<number, number>()
   readonly gridLoad = new Map<number, number>()
   readonly gridGenerators = new Map<number, Building[]>()
+  // V0.7 (D-52): unblocked consumers and storage banks per network, and the plan of the last dispatch.
+  readonly gridConsumers = new Map<number, Building[]>()
+  readonly gridBanks = new Map<number, Building[]>()
+  readonly gridPlan = new Map<number, GridPlan>()
   readonly running = new Set<number>()
+  // V0.7 (D-52): the class each network served last tick. Saved, so a reload dispatches like the run it came from.
+  lastServed = new Map<number, number>()
   readonly history = new Map<number, { tick: number; count: number; fluid?: FluidBag }[]>()
   readonly stored: Bag = {}
   readonly produced: Bag = {}
@@ -113,6 +126,8 @@ export class Factory extends World {
     this.network.clear()
     this.gridLoad.clear()
     this.gridGenerators.clear()
+    this.gridConsumers.clear()
+    this.gridBanks.clear()
     const adjacent = new Map<number, number[]>()
     for (const [a, b] of this.lines) {
       adjacent.set(a, [...(adjacent.get(a) ?? []), b])
@@ -128,10 +143,16 @@ export class Factory extends World {
             this.network.set(next, b.id)
             members.push(next)
           }
-      const parts = members.map((id) => this.buildings.get(id)!)
+      const parts = members.map((id) => this.buildings.get(id)!),
+        consumers = parts.filter((m) => catalog[m.kind].mw > 0 && !this.blocked(m)).sort((x, y) => x.id - y.id)
       this.gridLoad.set(
         b.id,
-        parts.reduce((sum, m) => sum + (this.blocked(m) ? 0 : catalog[m.kind].mw), 0),
+        consumers.reduce((sum, m) => sum + catalog[m.kind].mw, 0),
+      )
+      this.gridConsumers.set(b.id, consumers)
+      this.gridBanks.set(
+        b.id,
+        parts.filter((m) => m.kind === 'storage_bank').sort((x, y) => x.id - y.id),
       )
       this.gridGenerators.set(
         b.id,
@@ -169,7 +190,8 @@ export class Factory extends World {
   powered(b: Building) {
     this.power()
     const network = this.network.get(b.id)
-    if (network !== undefined) return this.running.has(network)
+    if (network !== undefined)
+      return this.running.has(network) && (b.gridPriority ?? 5) <= this.gridPlan.get(network)!.servedClass
     const g = this.source.get(b.id)
     return g !== undefined && this.loads.get(g)! <= limits.power
   }
@@ -185,14 +207,33 @@ export class Factory extends World {
         .filter((m) => catalog[m.kind].mw > 0)
         .sort((x, y) => x.id - y.id),
       fuelled = generators.filter((g) => (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0)
+    const plan = this.gridPlan.get(id)!,
+      load = this.gridLoad.get(id)!,
+      banks = this.gridBanks.get(id)!
     return {
       id,
-      load: this.gridLoad.get(id)!,
+      load,
       capacity: limits.power * fuelled.length,
       running: this.running.has(id),
       generators,
+      fuelled: fuelled.length,
       consumers,
+      served: plan.served,
+      shed: load - plan.served,
+      servedClass: plan.servedClass,
+      charged: plan.charged,
+      discharged: plan.discharged,
+      stored: banks.reduce((sum, bank) => sum + bank.charge!, 0),
+      storedMax: banks.length * bankSpec.capacity,
+      banks,
     }
+  }
+  // V0.7 (D-52): read on every tick by fuel(), so no network rebuild is needed. 5 is the default and is not stored.
+  setGridPriority(b: Building, priority: number): Result {
+    if (this.buildings.get(b.id) !== b || !catalog[b.kind].mw || !this.grid(b)) return 'missing'
+    if (priority === 5) delete b.gridPriority
+    else b.gridPriority = priority
+    return 'ok'
   }
   process(b: Building) {
     if (b.kind === 'miner')
@@ -226,7 +267,11 @@ export class Factory extends World {
           : 'Liefert Strom'
         : 'Passiv'
     if (this.blocked(b)) return 'Durch Regler gesperrt'
-    if (!this.powered(b)) return 'Kein Strom'
+    if (!this.powered(b)) {
+      // V0.7 (D-52): a consumer on a running network is shed by its class, not cut off by an overload.
+      const network = this.network.get(b.id)
+      return network !== undefined && this.running.has(network) ? 'Abgeworfen (Priorität ' + (b.gridPriority ?? 5) + ')' : 'Kein Strom'
+    }
     if (b.kind === 'research_lab') return 'Forschungsstation'
     if (b.kind === 'water_pump' || b.kind === 'oil_pump') {
       const fluid = this.pumpFluid(b)
@@ -307,16 +352,61 @@ export class Factory extends World {
       }
     }
   }
-  // Burns one coal per 100 ticks in each generator of a running network (D-24).
+  // V0.7 (D-52): per network the generators serve load classes first, then the banks cover a deficit.
+  // Classes come in ascending priority number; the first class that does not fit sheds itself and every later one.
+  // Coal burns one per 100 ticks in each generator (D-24) when the network serves load or charges a bank.
+  // A dry run (burn = false) only sets the plan; it changes no charge and no burn counter.
   private fuel(burn = true) {
     this.running.clear()
-    for (const [id, load] of this.gridLoad) {
+    this.gridPlan.clear()
+    const nextServed = new Map<number, number>()
+    for (const id of this.gridLoad.keys()) {
       const gens = this.gridGenerators
         .get(id)!
         .filter((g) => (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0)
-      if (!load || load > limits.power * gens.length) continue
-      this.running.add(id)
+      const banks = this.gridBanks.get(id)!,
+        consumers = this.gridConsumers.get(id)!,
+        capacity = limits.power * gens.length
+      // A class served last tick stays on while the banks carry it now (keep); a shed class needs a minute of storage (admit).
+      const kept = this.lastServed.get(id) ?? 0,
+        keep = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / KJ_PER_MW_TICK)), 0),
+        admit = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / admitKJ)), 0)
+      let served = 0,
+        servedClass = 0
+      for (const p of [...new Set(consumers.map((m) => m.gridPriority ?? 5))].sort((x, y) => x - y)) {
+        const need = consumers.reduce((sum, m) => sum + ((m.gridPriority ?? 5) === p ? catalog[m.kind].mw : 0), 0)
+        if (need > capacity - served + (p <= kept ? keep : admit)) break
+        served += need
+        servedClass = p
+      }
+      const moves: { bank: Building; kJ: number }[] = []
+      let charged = 0,
+        discharged = 0
+      if (served <= capacity) {
+        let surplus = capacity - served
+        for (const bank of banks) {
+          const take = Math.min(bankSpec.rate, surplus, Math.floor((bankSpec.capacity - bank.charge!) / chargeKJ))
+          if (take <= 0) continue
+          surplus -= take
+          charged += take
+          moves.push({ bank, kJ: take * chargeKJ })
+        }
+      } else {
+        let deficit = served - capacity
+        for (const bank of banks) {
+          const give = Math.min(bankSpec.rate, Math.floor(bank.charge! / KJ_PER_MW_TICK), deficit)
+          if (give <= 0) continue
+          deficit -= give
+          discharged += give
+          moves.push({ bank, kJ: -give * KJ_PER_MW_TICK })
+        }
+      }
+      if (served) this.running.add(id)
+      this.gridPlan.set(id, { served, servedClass, charged, discharged })
+      if (servedClass) nextServed.set(id, servedClass)
       if (!burn) continue
+      for (const m of moves) m.bank.charge! += m.kJ
+      if (!served && !charged) continue
       for (const g of gens)
         if (!g.burn) {
           add(g.input, { coal: 1 }, -1)
@@ -324,6 +414,7 @@ export class Factory extends World {
         }
       for (const g of gens) g.burn!--
     }
+    if (burn) this.lastServed = nextServed
   }
   step() {
     if (this.ledgerStart === null) this.ledgerStart = this.tick

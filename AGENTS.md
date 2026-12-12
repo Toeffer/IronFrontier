@@ -1,7 +1,7 @@
 # Iron Frontier
 
 ## Maßgebliche Dokumente
-Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation des aktiven Releases liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/; derzeit ist das V0.6_LOGISTICS.md.
+Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation des aktiven Releases liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/; derzeit ist das V0.7_ADVANCED_ENERGY.md.
 
 docs/DECISIONS.md korrigiert und präzisiert den Plan anhand des Ist-Stands. Bei Widersprüchen hat es Vorrang vor den Plandokumenten.
 

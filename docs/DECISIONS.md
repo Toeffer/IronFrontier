@@ -1063,3 +1063,53 @@ Setzt Paket D1 von V0.6 um. Die Forschung „Regionale Disposition“ (nach Schi
 **Abnahme und Stressfixture:**
 - Der Abnahmetest liefert über 15 simulierte Minuten Seltenerderz aus der Ostregion per LKW und Stahlträger per Zug zurück, jeweils mit mindestens 90 % des Solls, Neuladen in der Mitte und exakter Materialbilanz.
 - Ein Frachtdepot hat nur einen Ladeplatz. Je Depotpaar fahren deshalb höchstens etwa fünf LKW gleichzeitig. Die Stressfixture `v12-110-regional-supply.json` verlangt daher mindestens 20 fahrende Fahrzeuge statt der zuerst geplanten 30 und nutzt zehn zusätzliche Depotpaare.
+
+## D-52 Energieeinheiten, Netzdispatcher, Lastpriorität und Speichervertrag · vorgeschlagen
+
+Setzt Paket A1 von V0.7 um. Die Oberfläche folgt in A2.
+
+**Einheiten:**
+- Leistung in ganzen MW. Ein Tick sind 0,1 s. Energie wird als ganze kJ gespeichert: 1 MW für einen Tick = 100 kJ (`KJ_PER_MW_TICK`), 1 MWh = 3.600.000 kJ. Keine Gleitkomma-Energie.
+- Anzeige in MWh rechnet `mwh(kJ)` nur zur Darstellung.
+
+**Speicherbank:**
+- Kapazität 100 MWh, Lade- und Entladeleistung je 40 MW.
+- Laden: 1 MW für einen Tick speichert 90 kJ (10 % Verlust). Entladen: 1 MW für einen Tick nimmt 100 kJ. Rundtrip 90 %. Alle Produkte sind ganzzahlig, Rundung erzeugt oder vernichtet also keine Energie.
+- Eine Speicherbank nimmt eine Leitung wie ein Verbraucher, verbraucht selbst aber keine Last.
+
+**Dispatch je Netz und Tick (vor der Produktion):**
+1. Erzeugung G = 40 MW je Kohlegenerator, der brennt oder Kohle hält. Quellen sind die Kohlegeneratoren, die brennen oder Kohle halten; das Reaktorpaket (Paket C) fügt weitere Quellen hinzu.
+2. Verbraucher sind Mitglieder mit Leistung > 0, die nicht gesperrt sind. Jeder hat eine Lastpriorität `gridPriority` von 1 (höchste) bis 9, Standard 5. Klassen werden nach aufsteigender Prioritätsnummer bedient. Eine Klasse läuft nur, wenn ihre ganze Last in den Rest von G + D passt. D ist die Summe über die Speicherbanken von min(40 MW, floor(Ladung / 100 kJ)). Die erste Klasse, die nicht passt, und jede spätere werden abgeschaltet. Es gibt keine Teilklasse und keine doppelte Versorgung.
+3. Versorgte Last L: Ist L ≤ G, lädt der Überschuss G − L die Banken in aufsteigender ID, je höchstens min(40 MW, Rest, floor((Kapazität − Ladung) / 90)). Ist L > G, decken die Banken das Defizit L − G in aufsteigender ID, je höchstens min(40 MW, floor(Ladung / 100), Rest).
+4. Kohle brennt nach der Regel D-24 unverändert, wenn das Netz L > 0 versorgt oder eine Bank lädt. Bei Last 0 und voller Bank brennt nichts. Ohne Erzeugung kann die Bank allein Klassen versorgen (Schwarzstart), dann brennt nichts.
+5. Ein Verbraucher im Netz ist versorgt, wenn das Netz L > 0 versorgt und seine Priorität ≤ der tiefsten versorgten Klasse ist. Verbraucher ohne Leitung behalten die Funkversorgung nach D-11.
+
+**Alte Netze bleiben gleich:** Ohne Speicherbank und mit allen Prioritäten 5 gibt es genau eine Klasse. Ein Netz läuft dann genau dann, wenn 0 < Last ≤ G. Der Goldtest und `power-grid.test.ts` bleiben unverändert.
+
+**Trockenlauf:** `power()` plant für die Anzeige mit `fuel(false)`. Dabei ändern sich keine Ladung und kein Brennzähler. Die Ladung ändert nur der Tick.
+
+**Hysterese beim Zuschalten (Paket A3):** Ohne sie flattert eine Klasse bei wenig Speicher: Die Banken laden ein paar Ticks, D deckt die abgeworfene Klasse, sie läuft, die Bank ist nach wenigen Ticks leer, sie wird wieder abgeworfen. Die Regel in Schritt 2 wird deshalb nach Klasse unterschieden:
+- Eine Klasse, die im letzten Tick versorgt war (Priorität ≤ dessen tiefster versorgter Klasse), hält sich mit D_halten = Σ min(40 MW, floor(Ladung / 100 kJ)).
+- Eine abgeworfene Klasse kommt nur mit D_zuschalten = Σ min(40 MW, floor(Ladung / 60.000 kJ)) zurück, also erst, wenn die Banken ihre Last eine Minute lang (600 Ticks) tragen können.
+- Ohne Speicherbank sind beide Werte 0. Alte Netze bleiben also gleich.
+- Die tiefste versorgte Klasse je Netz (`servedClass` des letzten Ticks) wird im Spielstand gespeichert: Schema 13 bekommt das optionale Feld `grid` mit `[Netz-ID, Klasse]`-Paaren, nur geschrieben, wenn nicht leer; fehlt es, ist es leer. Ohne diese Speicherung wäre nach dem Laden die erste Entscheidung eine andere als im Originallauf. Einträge verschwundener Netze verwirft der nächste Tick.
+- Grund: Ein Netz mit wenig Speicher schaltet nicht mehr im Takt von wenigen Ticks um, sondern nach einer Minute Speicher wieder zu.
+- Grenze: Der Eintrag hängt an der Netz-ID, der kleinsten Gebäude-ID im Netz. Wird ein Netz geteilt oder mit einem anderen verbunden, kann die ID wechseln, und der Eintrag fehlt. Das nächste Zuschalten folgt dann einmal der Minutenregel, auch wenn die Klasse eben noch lief.
+
+**Spielstand:**
+- Schema 13 ergänzt Gebäude um `gridPriority` (1 bis 9, nur geschrieben, wenn ungleich 5) und `charge` (nur Speicherbanken, ganzzahlig 0 bis Kapazität). Neue Banken starten bei 0.
+- Ältere Spielstände brauchen keine Umwandlung, fehlende Felder bedeuten die Standardwerte. Inhaltsversion 14.
+
+**V0.7-Daten (Paket A1, Auszug):**
+- Waren: Bauxit, Lithiumerz, Uranerz (Rohstoffe); Aluminiumbarren, Legierungsmodul, Batterie, Turbinenteil, Abschirmung, Brennelement, Abgebranntes Brennelement.
+- Maschinen: Aluminiumwerk (3 × 3, 60 MW), Legierungswerk (2 × 2, 30 MW), Batteriefertiger (2 × 2, 20 MW), Speicherbank (2 × 2, 0 MW), Brennstoffanlage (3 × 3, 40 MW), Reaktor (3 × 3, 0 MW, Quelle in Paket C), Kühlstation (2 × 2, 10 MW), Abklinglager (2 × 2, 0 MW).
+- Rezepte: Aluminium schmelzen, Legierungsmodul gießen, Turbinenteil fertigen, Batterie fertigen, Abschirmung gießen, Brennelement herstellen, Brennelement aufarbeiten.
+
+**Technik-Kette:** Fortgeschrittene Legierungen (nach Chemie-Technik und Rechentechnik) → Netzspeicher → Kernbrennstoff → Kernspaltung. Netzspeicher steht direkt nach den Legierungen, weil Batterien Legierungen brauchen und keine Reaktoren. Diese vier Techniken sind noch nicht in `implemented`. Sie kommen mit den Paketen B und C.
+
+**Bedienung (Paket A2):**
+- Netzpriorität setzt man im Menü eines Verbrauchers mit Leistung an einer Leitung: Auswahl 1 bis 9 und „Priorität übernehmen“. Die Auswahl 5 löscht das Feld. Funkversorgte Gebäude haben keine Auswahl, dort wirkt keine Priorität.
+- Das Menü eines Generators und eines Strommastes zeigt aus `grid(b)`: die Zahl der Generatoren (davon mit Brennstoff) und der Verbraucher oder „ohne Verbraucher“, Leistung, Last, versorgt und abgeworfen in MW, die Reserve, je Prioritätsklasse MW und „versorgt“, „abgeworfen“ oder, wenn das Netz nicht läuft, „kein Strom“, und bei Speicherbanken den Ladezustand in MWh mit Lade- oder Entladeleistung oder „ruht“. Die Werte gelten für das ganze Netz.
+- Reserve = G − V (V = versorgte Last), falls V ≤ G (sonst 0), plus die Restentladung der Banken nach dem Tick: Summe von min(40 MW, floor(Ladung / 100 kJ)). Nie negativ. Die Funktion `gridReserve` in `src/simulation/energy.ts` hält die Formel. Ist eine Klasse abgeworfen, fehlt die Zeile: Die freie Leistung reicht dann nicht für diese Klasse, eine Zahl würde mehr versprechen, als das Netz zuschaltet.
+- Ein Verbraucher, dessen Klasse abgeworfen ist, zeigt „Abgeworfen (Priorität n)“. Läuft das Netz nicht (Überlast, keine Erzeugung), bleibt „Kein Strom“.
+- Das Speicherbank-Menü zeigt Ladezustand (MWh und %), Fluss im Netz, Netz (oder „Ohne Leitung“) und die Bankdaten.

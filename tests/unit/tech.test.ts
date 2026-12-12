@@ -19,9 +19,10 @@ const ids: Tech[] = [
 const v04: Tech[] = ['fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry']
 const v05: Tech[] = ['silicon_processing', 'semiconductors', 'circuit_boards', 'computing', 'programmable_control']
 const v06: Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_dispatch']
+const v07: Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
-  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05, ...v06].sort())
+  expect(Object.keys(techs).sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07].sort())
   expect(new Set(ids).size).toBe(12)
 })
 
