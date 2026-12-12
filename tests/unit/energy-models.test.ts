@@ -9,7 +9,7 @@ import { bankSpec } from '../../src/simulation/energy'
 import type { Factory } from '../../src/simulation/production'
 import type { Building } from '../../src/simulation/world'
 
-const v07: Kind[] = ['aluminum_plant', 'alloy_foundry', 'battery_factory', 'storage_bank']
+const v07: Kind[] = ['aluminum_plant', 'alloy_foundry', 'battery_factory', 'storage_bank', 'fuel_plant', 'reactor', 'cooling_station', 'spent_fuel_store']
 
 // V0.7 (B2): the four energy buildings stay within the triangle budget and have their own silhouettes.
 it('V0.7-Energiemodelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', () => {

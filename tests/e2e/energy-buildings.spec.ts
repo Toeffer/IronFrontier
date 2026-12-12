@@ -14,6 +14,7 @@ import { SessionWorld } from '../../src/simulation/objectives'
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves')
 const saved = readFileSync(join(fixtures, 'v13-120-energy-materials.json'), 'utf8')
 const energyKinds: Kind[] = ['aluminum_plant', 'alloy_foundry', 'battery_factory', 'storage_bank']
+const nuclearKinds: Kind[] = ['fuel_plant', 'reactor', 'cooling_station', 'spent_fuel_store']
 const aim = (x: number, z: number) => ({ x, z, range: 4, px: x * 4 - 2, pz: z * 4 - 2 })
 
 async function load(page: Page, text: string) {
@@ -76,8 +77,8 @@ test('Energiebauten im Baukatalog, Speicherbank über das Baumenü platzieren', 
 
 test('Energiemodelle von vorn, von der Seite und von oben, alle vier Drehungen, Speicherbank teilgeladen', async ({ page }, testInfo) => {
   // Six page loads per kind, about 35 s in all.
-  test.setTimeout(120_000)
-  for (const kind of energyKinds) {
+  test.setTimeout(240_000)
+  for (const kind of [...energyKinds, ...nuclearKinds]) {
     const world = new SessionWorld()
     world.delivered = { ...goal }
     world.guide.enabled = false

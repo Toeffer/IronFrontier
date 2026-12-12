@@ -5,7 +5,7 @@ import { items, catalog, type Item, type Kind } from '../data/catalog'
 import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
 import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
-import { bankSpec } from '../simulation/energy'
+import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ } from './factory'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
@@ -250,6 +250,9 @@ export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
   // V0.7 (B2): on the roof, front-left; the fallback corner lies inside these full-size halls.
   ['alloy_foundry', { x: -1.5, y: 3.05, z: 2.75 }],
   ['battery_factory', { x: -2.75, y: 2.65, z: 2.75 }],
+  ['fuel_plant', { x: -4.4, y: 3.31, z: 4 }],
+  ['reactor', { x: 4.5, y: 3.13, z: 3.5 }],
+  ['cooling_station', { x: 2.3, y: 2.55, z: 2.3 }],
   ['assembler', { x: -2.75, y: 2.59, z: 2.75 }],
   ['refinery', { x: -4.43, y: 1.77, z: 3.5 }],
   ['polymer_plant', { x: -4.72, y: 3.11, z: 3.48 }],
@@ -318,6 +321,7 @@ export class AnimatedFactory {
   private readonly bankCharge: Pool
   private vessels: Building[] = []
   private banks: Building[] = []
+  private spentStores: Building[] = []
   visible = 0
   constructor(s: Scene) {
     for (const k of items) {
@@ -448,6 +452,7 @@ export class AnimatedFactory {
       })
       this.vessels = w.sorted().filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
       this.banks = w.sorted().filter((b) => b.kind === 'storage_bank')
+      this.spentStores = w.sorted().filter((b) => b.kind === 'spent_fuel_store')
     }
     for (const { b, sig } of this.signals) {
       const size = catalog[b.kind].size,
@@ -483,6 +488,13 @@ export class AnimatedFactory {
         cz = b.z * 4 + 4,
         angle = (b.rotation * Math.PI) / 2
       for (const o of segmentSpots(b.charge ?? 0, b.rotation)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
+    }
+    for (const b of this.spentStores) {
+      const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
+      for (let i = 0; i < count; i++) {
+        const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
+        this.bankCharge.put(b.x * 4 + 4 + o.x, 2.3, b.z * 4 + 4 + o.z, b.rotation * Math.PI / 2)
+      }
     }
     this.valveOpen.flush()
     this.valveClosed.flush()
