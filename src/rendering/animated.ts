@@ -5,6 +5,8 @@ import { items, catalog, type Item, type Kind } from '../data/catalog'
 import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
 import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
+import { bankSpec } from '../simulation/energy'
+import { bankSegmentX, bankSegmentY, bankSegmentZ } from './factory'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -172,8 +174,23 @@ const armHeight: Partial<Record<Kind, number>> = {
   pcb_line: 2.1,
   electronics_assembler: 3.35,
 }
+// Lit charge segments of a storage bank: none when empty, one above zero, one more at each quarter of the capacity.
+export function chargeSegments(charge: number) {
+  if (charge <= 0) return 0
+  const share = charge / bankSpec.capacity
+  return share >= 0.75 ? 4 : share >= 0.5 ? 3 : share >= 0.25 ? 2 : 1
+}
+// Centre-relative spots of the lit charge segments, turned with the bank (the panel faces +z at rotation 0).
+export function segmentSpots(charge: number, rotation: number) {
+  return bankSegmentX.slice(0, chargeSegments(charge)).map((x) => spin(x, bankSegmentZ, rotation))
+}
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
+  // A bank draws no power: its lamp runs while the network charges or discharges it, idle otherwise.
+  if (b.kind === 'storage_bank') {
+    const grid = w.grid(b)
+    return grid?.charged || grid?.discharged ? 'work' : 'idle'
+  }
   if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
   const status = w.status(b)
   if (status.startsWith('Abgeworfen')) return 'error'
@@ -224,6 +241,10 @@ export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
   ['coke_oven', { x: -1.3, y: 2.21, z: 1.3 }],
   ['research_lab', { x: -1.2, y: 1.8, z: 1.2 }],
   ['steelworks', { x: -2.6, y: 2.93, z: 2.5 }],
+  ['storage_bank', { x: 2.1, y: 2.55, z: 0.4 }],
+  // V0.7 (B2): on the roof, front-left; the fallback corner lies inside these full-size halls.
+  ['alloy_foundry', { x: -1.5, y: 3.05, z: 2.75 }],
+  ['battery_factory', { x: -2.75, y: 2.65, z: 2.75 }],
   ['assembler', { x: -2.75, y: 2.59, z: 2.75 }],
   ['refinery', { x: -4.43, y: 1.77, z: 3.5 }],
   ['polymer_plant', { x: -4.72, y: 3.11, z: 3.48 }],
@@ -289,7 +310,9 @@ export class AnimatedFactory {
   private readonly tankLevel: Pool
   private readonly valveOpen: Pool
   private readonly valveClosed: Pool
+  private readonly bankCharge: Pool
   private vessels: Building[] = []
+  private banks: Building[] = []
   visible = 0
   constructor(s: Scene) {
     for (const k of items) {
@@ -319,6 +342,7 @@ export class AnimatedFactory {
     this.tankLevel = indicator('Tankfüllstand', 0.18, 2.2, 0.09, '#61d8e1')
     this.valveOpen = indicator('Ventil offen', 0.2, 0.13, 1.05, '#4bd9bd')
     this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
+    this.bankCharge = indicator('Ladeanzeige', 0.14, 0.09, 0.02, '#53CFD0')
   }
   private updatePaths(w: Factory, interval: number) {
     this.paths = []
@@ -418,6 +442,7 @@ export class AnimatedFactory {
         return sig ? [{ b, sig }] : []
       })
       this.vessels = w.sorted().filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
+      this.banks = w.sorted().filter((b) => b.kind === 'storage_bank')
     }
     for (const { b, sig } of this.signals) {
       const size = catalog[b.kind].size,
@@ -447,9 +472,17 @@ export class AnimatedFactory {
         if (fill) this.tankLevel.put(x + offset.x, 0.87 + fill * 1.1, z + offset.z, angle, fill)
       }
     }
+    // Charge panel: the lit segments follow the charge of each bank, turned with it.
+    for (const b of this.banks) {
+      const cx = b.x * 4 + 4,
+        cz = b.z * 4 + 4,
+        angle = (b.rotation * Math.PI) / 2
+      for (const o of segmentSpots(b.charge ?? 0, b.rotation)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
+    }
     this.valveOpen.flush()
     this.valveClosed.flush()
     this.tankLevel.flush()
+    this.bankCharge.flush()
     this.arm.flush()
     for (const p of this.goods.values()) p.flush()
   }

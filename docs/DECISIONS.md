@@ -1158,3 +1158,9 @@ Setzt Paket B1 von V0.7 um: Simulation, Daten und Tests. Modelle und Baumenü-Vi
 - Das Lithiumfeld hat nur einen Miner in der Testkette (30/min gegenüber 10/min Bedarf).
 - Die zweite Lithiumzelle 76–77 × 7–8 ist in keiner Kette genutzt.
 - Gespeicherte Ladung wird im Test nicht entladen; das Entladen mit Bilanz prüft erst Paket D.
+
+**Modelle (Paket B2):**
+- Aluminiumwerk als Elektrolysehalle mit sechs Zellen, Stromschiene und Abluftkamin; Legierungswerk als Ofenhalle mit Gießpfanne im offenen Gestell daneben; Batteriefertiger als Reinraumhalle mit sichtbarem Zellenregal; Speicherbank als zwei Schrankreihen unter einem Dach mit Trafo.
+- Jedes Modell bleibt in seiner Grundfläche und deckt mindestens 70 % davon in beiden Richtungen; ein Test prüft das.
+- Die Ladeanzeige der Speicherbank hat vier Felder: keines bei 0, eines ab 1 kJ, zwei ab 25 %, drei ab 50 %, vier ab 75 %. Sie dreht sich mit dem Gebäude.
+- Die Lampe der Speicherbank zeigt „läuft“, solange das Netz sie lädt oder entlädt, sonst „ruht“. Der Statustext bleibt „Passiv“.

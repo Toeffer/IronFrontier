@@ -125,6 +125,14 @@ test('02b_machine_lineup_close', async ({ page }) => {
   await shot(page, '02b_machine_lineup_close', 'Maschinenaufstellung aus der Nähe: 2 × 2 Maschinen und Koksofen mit Statuslampen', info)
 })
 
+test('02c_energy_lineup', async ({ page }) => {
+  await page.goto('./')
+  const info = await probe(page, false)
+  await load(page, saved('lineup-energie.json'))
+  await page.waitForTimeout(1500)
+  await shot(page, '02c_energy_lineup', 'Energiegebäude: Aluminiumwerk, Legierungswerk, Batteriefertiger, Speicherbank in vier Drehungen', info)
+})
+
 test('03_active_iron_line', async ({ page }) => {
   await page.goto('./')
   const info = await probe(page, false)

@@ -74,8 +74,8 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   const electronics = kinds.filter((kind) => electronicsTechs.includes(catalog[kind].unlock!))
   // The V0.6 depot is not in the lineup yet; the 2 × 2 grid has no room left for it.
   const logistics = kinds.filter((kind) => logisticsTechs.includes(catalog[kind].unlock!))
-  // V0.7 (D-53): the energy buildings get their place with the models in package B2.
-  const energy = kinds.filter((kind) => energyTechs.includes(catalog[kind].unlock!))
+  // V0.7 (B2): the energy buildings have a scene of their own, see the end of the first scene.
+  const energy = kinds.filter((kind) => energyTechs.includes(catalog[kind].unlock!) && implemented.includes(catalog[kind].unlock!))
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
@@ -128,6 +128,25 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   // Close view of a grey storage, 8 m away with grass behind it: the target of the invalid build ghost.
   // Aimed at half a metre height: the storage is low, an eye-level ray passes over it.
   save(w, 'lineup-storage.json', lookAt([storage[0], storage[1] - 2], [storage[0], storage[1]], 0.5))
+
+  // V0.7 (B2): the energy buildings in a scene of their own, each kind in all four rotations. No generators here: a
+  // legacy generator would take the load of every machine within 16 cells, which the lineup above depends on.
+  const e = world()
+  const spare: [number, number][] = []
+  for (let z = 8; z <= 88; z += 4) for (let x = 8; x <= 88; x += 4) spare.push([x, z])
+  const sites: [number, number][] = []
+  for (const kind of energy)
+    for (let rotation = 0; rotation < 4; rotation++) {
+      e.inventory = Object.fromEntries(items.map((item) => [item, 1000])) as Bag
+      const at = spare.find(([x, z]) => e.check({ kind, x, z, rotation, left: false }, aim(x, z)) === 'ok')
+      expect(at, kind).toBeDefined()
+      put(e, kind, rotation, false, at!)
+      sites.push(at!)
+    }
+  // Overview from the south-west corner of the sites over all four kinds.
+  const xs = sites.map(([x]) => x),
+    zs = sites.map(([, z]) => z)
+  save(e, 'lineup-energie.json', lookAt([Math.min(...xs) - 4, Math.min(...zs) - 6], [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2]))
 })
 
 it('Überlast: ein Generator mit mehr als 40 MW Verbrauch', () => {

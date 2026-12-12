@@ -33,6 +33,11 @@ const variants = (kind: Kind): [boolean, string][] =>
   bends(kind) ? [[false, ''], [true, '']] : railKinds.includes(kind) ? [[false, ''], [false, 'X'], [false, 'C']] : [[false, '']]
 // D-50: a wagon is 3.6 m long, so the next car trails 0.9 cells (4 m each) behind it.
 const wagonSpacing = 0.9
+// V0.7 (B2): the four charge segments on a storage bank's front, from the model centre; animated.ts lights them.
+export const bankSegmentX = [-0.85, -0.65, -0.45, -0.25]
+export const bankSegmentY = 1.75
+// Lit segments sit just in front of the dark ones (z 2.14).
+export const bankSegmentZ = 2.18
 function fluidMarkers(kind: Kind, left: boolean) {
   const c = (catalog[kind].size - 1) / 2
   return fluidPortsOf(kind, left).map(({ u, v, side, io }) => {
@@ -99,7 +104,9 @@ export class FactoryView {
       gravel = material(scene, 'Schotter', '#6f6a60'),
       wood = material(scene, 'Holzschwelle', '#6b4a2b'),
       railSteel = material(scene, 'Schienenstahl', '#a9b2b8'),
-      warning = material(scene, 'Warnmarke', '#c8372d')
+      warning = material(scene, 'Warnmarke', '#c8372d'),
+      copper = material(scene, 'Kupfer', '#c8733f'),
+      cell = material(scene, 'Batteriezelle', '#7fb08a')
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
@@ -457,6 +464,65 @@ export class FactoryView {
             cyl(0.3, 1.3, 0, 1.9, 0, steel)
             box(0.6, 0.2, 0.6, 0, 1.2, 0, steel)
             for (const x of [-0.25, 0.25]) box(0.14, 0.5, 0.14, x, 0.85, 0, ochre)
+          }
+          // V0.7 (D-53, B2): 3 × 3 potline hall under a ridge roof, six pots with glow strips in front, a copper bus bar behind.
+          if (kind === 'aluminum_plant') {
+            box(9, 1.7, 4.2, 0, 1.1, -0.4, teal)
+            box(9.2, 0.3, 4.6, 0, 2.2, -0.4, steel)
+            box(9, 0.5, 1.4, 0, 2.6, -0.4, ochre)
+            for (let n = 0; n < 6; n++) {
+              const x = -3.75 + n * 1.5
+              box(1.1, 0.8, 1, x, 0.65, 2.25, steel)
+              box(0.8, 0.06, 0.8, x, 1.08, 2.25, hot)
+            }
+            box(9.6, 0.22, 0.22, 0, 1.25, -3.6, copper)
+            for (const x of [-4.5, -1.5, 1.5, 4.5]) box(0.12, 1, 0.12, x, 0.75, -3.6, steel)
+            cyl(0.9, 2.4, 3.7, 1.45, -1.3, steel, 0.8)
+            cyl(1, 0.2, 3.7, 2.65, -1.3, ochre)
+          }
+          // V0.7 (D-53, B2): furnace hall filling the 2 × 2 footprint, a glowing slot on the front, and a ladle on a
+          // frame in the east strip beside the hall.
+          if (kind === 'alloy_foundry') {
+            // Furnace hall on the west 4.6 m; the ladle frame stands in the open east strip so the ladle stays visible.
+            box(4.6, 2.6, 5.8, -0.6, 1.55, 0, teal)
+            box(4.8, 0.2, 6, -0.6, 2.95, 0, steel)
+            box(2, 0.9, 0.06, -0.6, 1.1, 2.93, hot)
+            for (const z of [-2.2, 2.2]) box(0.16, 2.8, 0.16, 3, 1.65, z, steel)
+            box(0.16, 0.16, 4.6, 3, 2.9, 0, ochre)
+            cyl(0.8, 1, 2.45, 2.4, 0, steel, 0.6).rotation.z = 0.4
+            cyl(0.9, 0.14, 2.45, 2.9, 0, ochre).rotation.z = 0.4
+          }
+          // V0.7 (D-53, B2): clean hall filling the 2 × 2 footprint. Glass band and rack of cell modules on the front,
+          // back wall with vents, side walls with a glass band and vents, a small conveyor on the roof.
+          if (kind === 'battery_factory') {
+            box(5.8, 2.2, 5.8, 0, 1.35, 0, cleanroom)
+            box(6, 0.2, 6, 0, 2.55, 0, steel)
+            box(4.4, 0.5, 0.08, 0, 2, 2.95, glass)
+            for (const y of [0.4, 0.9, 1.4, 1.9]) box(4.2, 0.07, 1, 0, y, 1.2, steel)
+            for (const x of [-1.4, 0, 1.4]) for (const y of [0.6, 1.1, 1.6]) box(0.9, 0.36, 0.6, x, y, 1.2, cell)
+            for (const x of [-1.2, 0, 1.2]) box(0.6, 0.06, 0.06, x, 1, -2.95, light)
+            for (const x of [-2.95, 2.95]) {
+              box(0.06, 0.5, 4, x, 2, 0, glass)
+              for (const z of [-1.2, 0, 1.2]) box(0.06, 0.06, 0.8, x, 0.9, z, light)
+            }
+            box(1, 0.16, 4.2, 0, 2.73, -0.2, rubber)
+            for (const x of [-0.5, 0.5]) box(0.1, 0.24, 4.2, x, 2.77, -0.2, ochre)
+          }
+          // V0.7 (D-53, B2): two rows of battery cabinets under one canopy fill the 2 × 2 footprint; a transformer
+          // runs along the east side and a grounded cable entry stands on its back. The charge panel sits on the
+          // front of the front row's middle cabinet and shows four segments (driven in animated.ts).
+          if (kind === 'storage_bank') {
+            for (const x of [-2, -0.55, 0.9])
+              for (const z of [-1.7, 1.1]) {
+                box(1.3, 2.1, 2, x, 1.3, z, teal)
+                if (z > 0) for (const y of [0.7, 1]) box(1, 0.05, 0.04, x, y, 2.12, light)
+              }
+            box(5.4, 0.2, 5.4, 0, 2.45, 0, steel)
+            box(1.3, 1.3, 5, 2.4, 0.9, 0, steel)
+            box(1.4, 0.1, 5.1, 2.4, 1.6, 0, ochre)
+            box(0.5, 0.5, 0.3, 2.4, 0.5, -2.65, steel)
+            box(1, 0.24, 0.02, -0.55, 1.75, 2.11, rubber)
+            for (const x of bankSegmentX) box(0.14, 0.09, 0.02, x, bankSegmentY, 2.14, steel)
           }
           if (kind === 'refinery') {
             box(9.25, 1.35, 7.6, 0, 0.94, 0, teal)
