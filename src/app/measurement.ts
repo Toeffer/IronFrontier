@@ -11,6 +11,7 @@ import { decode } from '../persistence/schema'
 import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delivery.json?url'
 import electronicsFixture from '../../tests/fixtures/saves/v8-070-electronics-contract.json?url'
 import logisticsFixture from '../../tests/fixtures/saves/v12-110-regional-supply.json?url'
+import energyFixture from '../../tests/fixtures/saves/v14-130-nuclear.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -31,7 +32,7 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     (software ? ' · Software-Renderer laut Browser' : '')
 }
 export async function measure(
-  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics',
+  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics' | 'energy',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -44,15 +45,19 @@ export async function measure(
   const chemistry = scenario === 'chemistry'
   const electronics = scenario === 'electronics'
   const logistics = scenario === 'logistics'
-  const fabric = chemistry || electronics || logistics
-  const w = chemistry || electronics || logistics
-    ? decode(await (await fetch(chemistry ? chemistryFixture : electronics ? electronicsFixture : logisticsFixture)).text()).world
+  const energy = scenario === 'energy'
+  const fabric = chemistry || electronics || logistics || energy
+  const w = fabric
+    ? decode(await (await fetch(chemistry ? chemistryFixture : electronics ? electronicsFixture : logistics ? logisticsFixture : energyFixture)).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
-  const view = logistics ? 'logistics' : electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
-  if (chemistry) {
+  const view = energy ? 'energy' : logistics ? 'logistics' : electronics ? 'electronics' : chemistry ? 'chemistry' : overhead ? 'overview' : 'reference'
+  if (energy) {
+    land.camera.position.set(285, 58, 160)
+    land.camera.setTarget(new Vector3(306, 0, 192))
+  } else if (chemistry) {
     land.camera.position.set(293, 56, 70)
     land.camera.setTarget(new Vector3(321, 0, 139))
   } else if (electronics) {
@@ -80,7 +85,7 @@ export async function measure(
   if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>' + (logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '<section><h2>' + (energy ? 'Energiefabrik' : logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
     '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
@@ -148,6 +153,7 @@ export async function measure(
         ...(chemistry ? { activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
         ...(logistics ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
+        ...(energy ? { reactors: w.sorted().filter((b) => b.kind === 'reactor').length, networks: w.gridLoad.size } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,

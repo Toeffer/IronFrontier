@@ -107,6 +107,8 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     expect(state.chemistry).toEqual({ polymers: {}, fuelMl: 0 })
     // Content 9 adds the electronics order; the V0.2 golden predates it.
     expect(state.electronics).toEqual({ delivered: {} })
+    expect(state.energy).toEqual({ delivered: {} })
+    delete state.energy
     delete state.spills
     delete state.chemistry
     delete state.electronics
@@ -136,7 +138,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 14, contentVersion: 15, terrainVersion: 5, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 14, contentVersion: 16, terrainVersion: 5, energy: { delivered: {} }, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -255,7 +257,7 @@ it('V0.7-Energiestand (Schema 13, Gelände 5): Legierungen und Netzspeicher erfo
   const banks = [...world.buildings.values()].filter((b) => b.kind === 'storage_bank')
   expect(banks.length).toBeGreaterThan(0)
   expect(banks.some((b) => (b.charge ?? 0) > 0)).toBe(true)
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 15, terrainVersion: 5 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 16, terrainVersion: 5 })
 })
 
 it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit der Lieferung alle Phasen ab', () => {
@@ -269,7 +271,7 @@ it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit d
 it('liest den Elektronik-Abnahmestand (Schema 8, Inhalt 9) und bewahrt ihn über Ticks', () => {
   const text = load('v8-070-electronics-contract.json')
   const { world, pose } = decode(text)
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 15 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 16 })
   expect(world.electronics.delivered).toEqual({ computer: 10 })
   expect(world.canDeliverElectronics).toBe(true)
   expect(world.electronicsComplete).toBe(false)
@@ -317,15 +319,16 @@ it('liest den Frachtstand (Schema 9) mit Laden, Fahrt und Rückfahrt und bewahrt
   const text = load('v9-080-freight-transit.json')
   const { world, pose } = decode(text)
   expect(world.orders.map((o) => o.status)).toEqual(['loading', 'returning', 'transit'])
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 15 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 16 })
   const once = encode(world, pose)
   // Schema 10 adds empty route and truck lists with their id counters; everything else is kept.
   const saved = JSON.parse(text)
   expect(JSON.parse(once)).toEqual({
     ...saved,
     schemaVersion: 14,
-    contentVersion: 15,
+    contentVersion: 16,
     terrainVersion: 5,
+    energy: { delivered: {} },
     freight: { ...saved.freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] },
   })
   expect(encode(decode(once).world, pose)).toBe(once)
@@ -347,13 +350,13 @@ it('liest den LKW-Stand (Schema 10) mit Laden, Fahrt und Leerfahrt und bewahrt i
   const status = (order: number | null) => world.orders.find((o) => o.id === order)?.status ?? null
   expect(world.vehicles.map((v) => (v.order === null ? (v.arrivalTick === null ? 'wartet' : 'leer') : status(v.order)))).toEqual(['leer', 'transit', 'loading'])
   expect(world.routes.map((r) => [r.source, r.destination])).toEqual([[259, 260], [260, 259]])
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 15 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 16 })
   const once = encode(world, pose),
     migrated = JSON.parse(once)
   // D-50: schema 10 routes and trucks come back with every null and wagons 0; the rest is unchanged.
   expect(migrated.freight.routes.every((r: { every: unknown }) => r.every === null)).toBe(true)
   expect(migrated.freight.vehicles.every((v: { wagons: unknown }) => v.wagons === 0)).toBe(true)
-  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null }).toEqual({ ...JSON.parse(text), freight: null, terrainVersion: 5 })
+  expect({ ...migrated, schemaVersion: 10, contentVersion: 11, freight: null, energy: undefined }).toEqual({ ...JSON.parse(text), freight: null, terrainVersion: 5, energy: undefined })
   expect(encode(decode(once).world, pose)).toBe(once)
   for (let i = 0; i < 2000; i++) world.step()
   expect(() => decode(encode(world, pose))).not.toThrow()
@@ -380,7 +383,7 @@ it('V0.6 Zugspielstand (v11): ein Zug lädt, einer wartet auf den Block, die Lkw
 
 it('V0.6 Stressstand (v12): 53 LKW, 6 Züge, Strecken mit Soll, 3000 Ticke mit Gütererhaltung und genug Fahrzeugen unterwegs', { timeout: 60000 }, () => {
   const { world, pose } = decode(load('v12-110-regional-supply.json'))
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 15 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 14, contentVersion: 16 })
   expect(world.vehicles.filter((v) => v.wagons === 0).length).toBeGreaterThanOrEqual(40)
   expect(world.vehicles.filter((v) => v.wagons > 0).length).toBeGreaterThanOrEqual(6)
   expect(world.routes.every((r) => r.target !== null)).toBe(true)

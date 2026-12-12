@@ -62,7 +62,7 @@ test('Elektronikauftrag bleibt gespeichert, schließt über die Station ab und z
   await expect(panel.getByRole('heading', { name: 'Elektronikauftrag abgeschlossen' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('elektronik-abschluss.jpg'), type: 'jpeg', quality: 90 })
   await button(page, 'Weiterspielen').click()
-  await expect(page.locator('#mission')).toContainText('Elektronikauftrag abgeschlossen')
+  await expect(page.locator('#mission')).toContainText('Energieauftrag')
 
   await page.keyboard.press('p')
   await page.locator('#plan-item').selectOption('computer')

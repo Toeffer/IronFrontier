@@ -23,6 +23,7 @@ import { bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
+  energyGoal,
   tutorial,
   motorTarget,
   motorWindow,
@@ -109,7 +110,7 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  const initialGraphics = bench === '300' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
     scene,
@@ -123,12 +124,12 @@ export async function game() {
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
-  }, bench === 'chemistry' || bench === 'electronics' || bench === 'logistics')
+  }, bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy')
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
-  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics') {
+  if (bench === '300' || bench === '1000' || bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy') {
     const overhead = query.get('view') === 'overview'
-    await measure(bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
     return
   }
   let world = new SessionWorld()
@@ -389,6 +390,14 @@ export async function game() {
       (next ? '<p>Nächste Forschung · ' + techs[next].label + '.</p>' : '') +
       deliveryRows(electronicsGoal, world.electronics.delivered, 'deliver-electronics')
   }
+  function energyProgress() {
+    return 'Legierungsmodule ' + (world.energy.delivered.advanced_alloy ?? 0) + '/50 · Batterien ' + (world.energy.delivered.battery ?? 0) + '/20'
+  }
+  function energyPanel() {
+    if (world.energyComplete) return '<h2>Energieauftrag abgeschlossen</h2><p>' + energyProgress() + '</p>'
+    return '<h2>Energieauftrag</h2><p>Lagere Legierungsmodule und Batterien in normalen Lagern und liefere sie hier ab.</p>' +
+      deliveryRows(energyGoal, world.energy.delivered, 'deliver-energy')
+  }
   function phasePanel() {
     const phase = world.phase
     if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>' + summary()
@@ -441,7 +450,7 @@ export async function game() {
       'station',
       'Versorgungsstation',
       (world.won
-        ? (world.phase ? phasePanel() : (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
+        ? (world.phase ? phasePanel() : (world.electronicsComplete ? energyPanel() : '') + (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         journal + history +
         (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
@@ -591,6 +600,19 @@ export async function game() {
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
         : '',
       tables:
+        '<h2>Stromnetze</h2>' +
+        ([...world.gridLoad.keys()].map((id) => {
+          const member = world.buildings.get(id)!
+          const grid = world.grid(member)!
+          const duration = grid.discharged ? Math.floor(grid.stored / (grid.discharged * 1000)) : 0
+          return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load +
+            ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
+            '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0)) + ' MW · Speicher ' +
+            mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh' +
+            (grid.discharged ? ' · entlädt ' + grid.discharged + ' MW · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + grid.charged + ' MW' : '') + '</p>' +
+            gridClasses(grid.consumers, grid.servedClass, grid.running) +
+            [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
+        }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
         (s.items.length
           ? s.items
@@ -648,7 +670,7 @@ export async function game() {
   function statisticsMenu() {
     // The planner can forecast any implemented production path before it is researched.
     const shown = (tech?: Tech) => !tech || implemented.includes(tech)
-    const kindOptions = kinds.filter((k) => catalog[k].mw > 0 && k !== 'research_lab' && shown(catalog[k].unlock))
+    const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
       ...items.filter((k) => Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
       ...fluids,
@@ -1514,7 +1536,7 @@ export async function game() {
         ]
       : world.won
         ? [world.chemistryComplete
-            ? world.electronicsComplete ? 'Elektronikauftrag abgeschlossen' : 'Elektronikauftrag · ' + electronicsProgress()
+            ? world.electronicsComplete ? (world.energyComplete ? 'Energieauftrag abgeschlossen' : 'Energieauftrag · ' + energyProgress()) : 'Elektronikauftrag · ' + electronicsProgress()
             : 'Chemieauftrag · ' + chemistryProgress()]
         : []
     if (active && order) {
@@ -1739,6 +1761,8 @@ export async function game() {
     const alarm = new Set<string>()
     for (const [id, load] of world.gridLoad) if (load > 0 && !world.running.has(id)) alarm.add('n' + id)
     for (const [id, load] of world.loads) if (load > limits.power) alarm.add('g' + id)
+    for (const [id, plan] of world.gridPlan) if (plan.served && (world.gridLoad.get(id) ?? 0) > plan.served) alarm.add('s' + id)
+    for (const b of world.sorted()) if (b.kind === 'reactor' && b.tripped) alarm.add('r' + b.id)
     const known = gridWorld === world,
       fresh = [...alarm].filter((key) => !gridAlarm.has(key))
     gridWorld = world
@@ -1748,7 +1772,11 @@ export async function game() {
     feedback(
       fresh.some((key) => key[0] === 'g')
         ? 'Generator überlastet'
-        : 'Stromnetz ohne Leistung · Brennstoff nachfüllen oder Verbraucher prüfen',
+        : fresh.some((key) => key[0] === 'r')
+          ? 'Reaktor abgeschaltet · Kühlung wiederherstellen und manuell starten'
+          : fresh.some((key) => key[0] === 's')
+            ? 'Stromnetz wirft Verbraucher ab · Erzeugung und Prioritäten prüfen'
+            : 'Stromnetz ohne Leistung · Brennstoff nachfüllen oder Verbraucher prüfen',
     )
     sound.warn()
   }
@@ -1993,6 +2021,18 @@ export async function game() {
         n = world.deliverElectronics(k, Number((el('qty-' + k) as HTMLInputElement).value))
       if (n && world.electronicsComplete)
         menu('complete', 'Elektronikauftrag abgeschlossen', '<p>' + electronicsProgress() + '</p>' +
+          summary() + button('play', 'Weiterspielen'))
+      else {
+        station()
+        feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
+      }
+      if (n) void save(false)
+    }
+    if (verb === 'deliver-energy' && Object.hasOwn(energyGoal, id)) {
+      const k = id as keyof typeof energyGoal,
+        n = world.deliverEnergy(k, Number((el('qty-' + k) as HTMLInputElement).value))
+      if (n && world.energyComplete)
+        menu('complete', 'Energieauftrag abgeschlossen', '<p>' + energyProgress() + '</p>' +
           summary() + button('play', 'Weiterspielen'))
       else {
         station()

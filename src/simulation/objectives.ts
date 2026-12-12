@@ -60,6 +60,7 @@ export type MotorTest = { start: number | null; count: number; streak: number }
 export const motorWindow = 3000
 export const motorTarget = 5
 export const motorWindows = 2
+export const energyGoal = { advanced_alloy: 50, battery: 20 } as const
 export function advanceMotorTest(t: MotorTest, tick: number, motors: number) {
   if (t.streak >= motorWindows) return
   if (t.start !== null && tick - t.start >= motorWindow) {
@@ -96,6 +97,7 @@ export class SessionWorld extends Factory {
   phaseDelivered: Bag = {}
   chemistry = { polymers: {} as Bag, fuelMl: 0 }
   electronics = { delivered: {} as Bag }
+  energy = { delivered: {} as Bag }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
   get guideComplete() {
@@ -384,6 +386,13 @@ export class SessionWorld extends Factory {
   deliverElectronics(k: Item, quantity: number) {
     if (!this.canDeliverElectronics) return 0
     return this.deliverFromStorage(k, quantity, electronicsGoal, this.electronics.delivered)
+  }
+  get energyComplete() {
+    return Object.entries(energyGoal).every(([k, n]) => (this.energy.delivered[k as Item] ?? 0) === n)
+  }
+  deliverEnergy(k: Item, quantity: number) {
+    if (!this.electronicsComplete) return 0
+    return this.deliverFromStorage(k, quantity, energyGoal, this.energy.delivered)
   }
   deliver(k: Product, quantity: number) {
     if (this.won) return 0

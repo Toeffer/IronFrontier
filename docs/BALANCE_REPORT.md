@@ -1,5 +1,9 @@
 # Balancebericht
 
+## V0.7 Energie und Materialien
+
+Der Integrationstest betreibt den Reaktor 12.000 Takte über 20 simulierte Minuten. Er verbraucht in diesem Fenster vier Brennelemente und 1.200 Liter Kühlwasser. Nach einer Rohrtrennung schaltet er ab und lässt sich nach dem Neuladen und der Wiederherstellung der Kühlung manuell starten. Der Lieferauftrag verlangt 50 Legierungsmodule und 20 Batterien. Ein Legierungswerk benötigt dafür bei 5 Stück pro Minute rechnerisch 10 Minuten, ein Batteriefertiger bei 2,5 Stück pro Minute 8 Minuten. Die Werte setzen eine durchgehend versorgte Anlage voraus.
+
 ## V0.6 Paket A · Startwerte der Logistik
 
 Noch ungemessen, aus der Spezifikation abgeleitet (D-48):

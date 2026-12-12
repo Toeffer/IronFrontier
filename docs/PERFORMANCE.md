@@ -1,5 +1,21 @@
 # Leistungsprüfung
 
+## V0.7 Energieszenario (12.12.2026)
+
+Headless Edge auf der NVIDIA RTX 5060 Laptop GPU, 1920 × 1080 und Profil High. Nach zehn Sekunden Aufwärmen wurde eine Minute gemessen. Der synthetische Spielstand enthält 280 Gebäude, zwei Reaktoren und zwei Stromnetze. Die Messung lief auf dem Build vor einer späteren Ergänzung der Statistikansicht und der HUD-Warnungen.
+
+| Messwert | WebGPU | WebGL 2 |
+|---|---:|---:|
+| Mittlere FPS | 198,3 | 233,5 |
+| Framezeit Median / p95 | 4,9 / 6,7 ms | 4,2 / 5,4 ms |
+| Simulation CPU p95 | 0,5 ms | 0,6 ms |
+| Darstellung CPU p95 | 6,3 ms | 5,1 ms |
+| GPU-Zeit p95 | keine Zeitstempel | 4,81 ms aus 6.894 Werten |
+| Draw Calls | 578 | 578 |
+| Verworfene Ticks | 0 | 0 |
+
+Die Rohdaten stehen in [WebGPU](benchmark-energy-webgpu.json) und [WebGL 2](benchmark-energy-webgl2.json). Das Benchmark startet mit `IRON_FRONTIER_BENCHMARK_ENERGY=1`.
+
 ## V0.6 Regionale Logistik (12.12.2026)
 
 Edge, Windows, NVIDIA GeForce RTX 5060 Laptop GPU. Gemessen wurde headless nach 10 s Aufwärmzeit über 60 s bei 1920 × 1080 im Profil High. Die Kamera blickt von (226, 44, 94) auf den Pass bei (262, 0, 124). Die Testwelt ist die Fixture `v12-110-regional-supply.json` mit 523 Gebäuden, 59 Fahrzeugen (53 LKW, 6 Züge) und 14 Strecken. Alle Fahrzeuge werden gezeichnet und bewegt.

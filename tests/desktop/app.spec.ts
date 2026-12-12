@@ -1,14 +1,18 @@
 import { test, expect, _electron as electron } from '@playwright/test'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
+import { decode, encode } from '../../src/persistence/schema'
 const electronExe = createRequire(path.resolve('desktop/package.json'))('electron') as string
+const desktopEnv = { ...process.env }
+delete desktopEnv.ELECTRON_RUN_AS_NODE
 // IRON_FRONTIER_DESKTOP_EXE tests the portable build; otherwise the dev shell in desktop/
 const launch = (profile: string) =>
   electron.launch({
     ...(process.env.IRON_FRONTIER_DESKTOP_EXE
       ? { executablePath: process.env.IRON_FRONTIER_DESKTOP_EXE }
       : { executablePath: electronExe, args: [path.resolve('desktop')] }),
-    env: { ...process.env, IRON_FRONTIER_USER_DATA: profile },
+    env: { ...desktopEnv, IRON_FRONTIER_USER_DATA: profile },
   })
 test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spielstand', async () => {
   const testInfo = test.info()
@@ -74,6 +78,29 @@ test('Desktop-App setzt den Chemieauftrag fort und liefert aus Speziallagern', a
     await button('Weiterspielen').click()
     // Once the chemistry order is complete, the mission line moves on to the electronics order (D-47).
     await expect(win.locator('#mission')).toContainText('Elektronikauftrag · Leiterplatten 0/100')
+  } finally {
+    await app.close()
+  }
+})
+
+test('Desktop-App setzt den Energieauftrag fort und schließt ihn ab', async ({}, testInfo) => {
+  const { world, pose } = decode(readFileSync(path.resolve('tests/fixtures/saves/v14-140-energy-delivery.json'), 'utf8'))
+  const save = encode(world, { ...pose, x: 121.5, z: 126, yaw: -Math.PI / 2 })
+  const app = await launch(testInfo.outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    win.on('dialog', (dialog) => void dialog.accept())
+    const chooser = win.waitForEvent('filechooser')
+    await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
+    await (await chooser).setFiles({ name: 'energie.json', mimeType: 'application/json', buffer: Buffer.from(save) })
+    await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
+    await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+    await expect.poll(() => win.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+    await win.keyboard.press('e')
+    await expect(win.locator('#panel')).toContainText(/Legierungsmodul\s+20 \/ 50/)
+    await win.locator('[data-act="deliver-energy/advanced_alloy"]').click()
+    await win.locator('[data-act="deliver-energy/battery"]').click()
+    await expect(win.getByRole('heading', { name: 'Energieauftrag abgeschlossen' })).toBeVisible()
   } finally {
     await app.close()
   }

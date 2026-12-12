@@ -98,11 +98,12 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       }
     })
   const machines = building
-    .filter((b) => catalog[b.kind].mw > 0 && b.kind !== 'research_lab')
+    .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
     .filter((b) => {
       if (filter.kind && b.kind !== filter.kind) return false
       if (!filter.item && !filter.fluid) return true
       if (b.kind === 'miner') return Boolean(filter.item && ore(b.x, b.z) === filter.item)
+      if (b.kind === 'reactor' && filter.item) return filter.item === 'nuclear_fuel' || filter.item === 'spent_fuel'
       if (filter.fluid && pumpFluid[b.kind] === filter.fluid) return true
       return Boolean(b.recipe && involves(recipes[b.recipe]))
     })
@@ -111,7 +112,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       kind: b.kind,
       recipe: b.recipe,
       status: w.status(b),
-      powered: w.powered(b),
+      powered: b.kind === 'reactor' ? Boolean(w.grid(b)?.ready.includes(b)) : w.powered(b),
       input: { ...b.input },
       output: { ...b.output },
       actual: rate(madeBy.get(b.id) ?? 0),

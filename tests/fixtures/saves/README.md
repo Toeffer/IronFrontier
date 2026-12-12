@@ -22,6 +22,8 @@ Synthetische Spielstände für Regressionstests des Speicherformats (`src/persis
 
 Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Testdatei `tests/integration/save-fixtures.test.ts` lädt sie.
 
+`v14-140-energy-delivery.json` ist ein synthetischer Teststand aus der V0.7-Materialfabrik mit abgeschlossen gesetztem Elektronikauftrag und einer Teillieferung von 20 Legierungsmodulen. Der Fixture-Erzeuger in `energy-contract.test.ts` wird mit `IRON_FRONTIER_ENERGY_RELEASE_FIXTURE=1` gestartet. Er dient der Prüfung der Energielieferung und enthält keine echten Spielerdaten.
+
 Die V0.4-Fixture entsteht mit `$env:IRON_FRONTIER_CHEMISTRY_FIXTURE='.local/chemistry-delivery.json'` und `npm.cmd test -- tests/integration/chemistry.test.ts`.
 
 Die V0.5-Fixture entsteht mit `$env:IRON_FRONTIER_ELECTRONICS_FIXTURE='.local/electronics-contract.json'` und `npm.cmd test -- tests/integration/electronics-contract.test.ts`. Die Datei wird danach unverändert nach `v8-070-electronics-contract.json` kopiert.

@@ -1,5 +1,13 @@
 # Visuelle Prüfung (Screenshot-Set)
 
+## V0.7 Energieauftrag und Reaktor
+
+Edge, WebGL 2, synthetische Testspielstände mit Seed 9146. Die Bilder zeigen den Auftrag bei 1280 × 720, den Abschluss bei 1920 × 1080 und den abgeschalteten Reaktor bei 1280 × 720. Die Energiegebäude wurden automatisiert in vier Drehungen aus Vorder-, Seiten- und Draufsicht geladen.
+
+- [Energieauftrag](screenshots/v07-energieauftrag-720.png)
+- [Auftragsabschluss](screenshots/v07-energieabschluss-1080.png)
+- [Abgeschalteter Reaktor](screenshots/v07-reaktor-abgeschaltet.png)
+
 Die Prüfung erzeugt reproduzierbare Bilder der Spielwelt für die Sichtprüfung nach ART_DIRECTION.md, Abschnitt 12.1. Sie läuft nur auf Abruf und ist **nicht** Teil von `npm test` oder `npm run test:e2e`.
 
 ## Ausführen

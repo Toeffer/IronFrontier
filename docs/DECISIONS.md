@@ -1196,3 +1196,7 @@ Setzt Paket C1 von V0.7 um: Simulation, Daten, Speicherstand und Tests. Modelle 
 - Modelle der vier Kernkraftgebäude in C2.
 
 **Ergänzung zur Prüfung von C1:** Reaktorausgänge mit bis zu zwei abgebrannten Elementen sind im Spielstand zulässig. Beim Abriss wird ein angebrochenes Element als abgebrannt zurückgegeben und benötigt Inventarplatz. Ein brennender Reaktor ohne Netzverbindung schaltet im nächsten Tick ab und muss nach Wiederherstellung der Kühlung manuell gestartet werden. Die Statistik erfasst den Brennstoffstart, abgebrannte Elemente und das verbrauchte Kühlwasser. Das Pumpenmenü erlaubt die Netzpriorität, das Abklinglager zeigt Füllstand und Rückgewinnungspfad.
+
+## D-55 Energieauftrag und Netzdiagnose · vorgeschlagen
+
+Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterien aus normalen Lagern entgegen. Die Lieferung allein schließt den Auftrag. Der 20-Minuten-Betrieb und die Ausfallbehandlung werden automatisiert geprüft. Inhaltsversion 16 ergänzt `energy.delivered`, ältere Spielstände beginnen mit leerer Lieferung. Die Produktionsstatistik zeigt zusätzlich die Netze mit Leistung, Verbrauch, Reserve, Speicher, Prioritäten und Erzeugern. Neue Abschaltungen und Lastabwürfe erzeugen eine einmalige Warnung.

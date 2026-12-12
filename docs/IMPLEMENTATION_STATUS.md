@@ -1,16 +1,18 @@
 # Entwicklungsstand
 
-Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.6 Regional Logistics](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.6_LOGISTICS.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
+Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.7 Advanced Energy & Materials](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.7_ADVANCED_ENERGY.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
 ## Aktueller Stand (12.12.2026)
 
 | Punkt | Stand |
 |---|---|
-| Version | 0.6.0 „Regional Logistics“ als Browser- und Windows-Build. |
-| Aktiver Release | V0.7 „Advanced Energy & Materials“ ist in Arbeit. Pakete A, B und C1 sind umgesetzt (D-52 bis D-54 vorgeschlagen). V0.6 „Regional Logistics“ ist als 0.6.0 umgesetzt; der menschliche Spieltest steht aus. Auch die menschlichen Spieltests für V0.4 und V0.5 stehen aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
-| Save-Schema | 14 mit `contentVersion` 15 und `terrainVersion` 5. Schema 1–13 werden über die Migrationskette gelesen. Schema 14 speichert den Zustand von Reaktoren, Kühlung und Brennstofflager (D-54). Schema 13 enthält Netzpriorität, Speicherladung und den Netzzustand `grid` (D-52). Spielstände aus Schema 7 mit Inhaltsversion 6 erhalten einen leeren Chemieauftrag, Spielstände vor Inhaltsversion 9 einen leeren Elektronikauftrag (D-47). |
+| Version | 0.7.0 „Advanced Energy & Materials“ als Browser- und Windows-Build. |
+| Aktiver Release | V0.7 „Advanced Energy & Materials“ ist mit Paketen A bis D umgesetzt (D-52 bis D-55 vorgeschlagen). Der menschliche Spieltest für V0.4 bis V0.7 steht aus. Die Windows-Desktop-App ist die Hauptplattform (D-35). |
+| Save-Schema | 14 mit `contentVersion` 16 und `terrainVersion` 5. Schema 1–13 werden über die Migrationskette gelesen. Schema 14 speichert den Zustand von Reaktoren, Kühlung und Brennstofflager (D-54). Inhaltsversion 16 ergänzt den Energieauftrag, ältere Stände erhalten eine leere Lieferung (D-55). Schema 13 enthält Netzpriorität, Speicherladung und den Netzzustand `grid` (D-52). |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |
+| V0.7 Paket D | Energieauftrag mit 50 Legierungsmodulen und 20 Batterien nach dem Elektronikauftrag. Netzdiagnose und neue Warnungen. 20 simulierte Minuten mit anschließendem Kühlungsausfall und Wiederanlauf bestehen, ebenso die Lieferprüfung im Browser. Inhaltsversion 16. |
+| Prüfung 0.7.0 | Typecheck, Lint, Vitest 488/488 in 65 Dateien, acht Fixture-Erzeuger übersprungen, Edge 38/38, zusätzlicher Netzdiagnosetest 1/1, Spieldurchlauf 1/1 in 6,4 Minuten, Desktop-Hülle und portable EXE je 3/3, einschließlich des Energieauftrags. Offline-Update 0.6 auf 0.7 mit 523 Gebäuden und 59 Fahrzeugen bestanden. Build-Cache `8bbe09416603e2a6ad12`. Messwerte siehe [PERFORMANCE](PERFORMANCE.md). |
 | Letzte vollständige Prüfung | Am 12.12.2026 auf 0.6.0 bestanden: Typecheck, Lint, Vitest 437/437 in 56 Dateien (dazu vier übersprungene Fixture-Erzeuger), Build (Cache `3d7acd99a34b331dee4f`, 94 Cache-Einträge), Edge-E2E 33/33, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Die Spieldateien im tragbaren Ordner und im Release-ZIP sind byteweise gleich mit `dist/`. |
 | Prüfung 0.5.0 | Am 11.12.2026 auf 0.5.0 bestanden: Typecheck, Lint, Vitest 351/351 in 45 Dateien, Build (Cache `3d30555dc8f541123015`, 93 Cache-Einträge), Edge-E2E 30/30, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Die Spieldateien im tragbaren Ordner und im Release-ZIP sind byteweise gleich mit `dist/`. |
 | Prüfung 0.4.1 | Am 11.12.2026 auf 0.4.1 bestanden: Typecheck, Lint, Vitest 303/303 in 39 Dateien, Build (Cache `f6e8d0f63c3cd6e5f42c`, 92 Cache-Einträge), Edge 27/27, Chrome 27/27, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Das Offline-Upgrade von 0.4.0 behielt den laufenden Chemieauftrag. Der Desktop-Test setzt den Auftrag unmittelbar nach dem Import fort und schließt ihn ab. |
@@ -144,12 +146,10 @@ Die Ladeprüfung verlangt, dass Miner auf einem Vorkommen stehen. Andere Gebäud
   - Der Hysterese-Eintrag hängt an der Netz-ID. Wird ein Netz geteilt oder verbunden, folgt das nächste Zuschalten einmal der Minutenregel (D-52).
   - Netzpriorität wirkt nur an Leitungen; funkversorgte Gebäude haben keine Auswahl.
   - Solange eine Klasse abgeworfen ist, zeigt die Netzanzeige keine Reserve.
-  - Brennstofffabrik, Reaktor, Kühlstation und Brennstofflager sind noch nicht erforschbar (Paket C). Uranerz lässt sich schon abbauen, hat aber vor Paket C keine Verwendung (D-53).
   - Kein Test erkennt ein Bauteil, das ganz in einem anderen steckt. Die Gießpfanne des Legierungswerks ist nur im Bild geprüft.
   - Die Bild-Review-Szene der Energiegebäude ist eingetragen, aber noch nicht gelaufen; `npm run review` läuft zum Release.
   - Die Schilder der neuen Felder sind im Spiel nicht lesbar geprüft, nur im Code.
   - Die Scanner-Freigabe für Bauxit, Lithium- und Uranerz steht in `game.ts` und ist nur im Spiel geprüft, nicht durch einen Test.
-  - Der Dispatcher ist noch nicht im Benchmark gemessen; das Szenario `energy` folgt in Paket D.
 - **Hauptchunk:** Der Paket-C-Build umfasst 1,60 MB (gzip 408 kB, überwiegend Babylon).
 
 ## V0.7-Arbeitspakete
@@ -161,7 +161,7 @@ Nach dem Release 0.6.0 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 | A | Energieeinheiten, Netzdispatcher mit Lastklassen, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten, Save-Schema 13 (D-52) | **erledigt** am 12.12.2026, D-52 vorgeschlagen |
 | B | Vorkommen für Bauxit, Lithium und Uranerz, Forschung Fortgeschrittene Legierungen und Netzspeicher, Kette bis Batterie und Legierungsmodul, Modelle und Baumenü (D-53) | **erledigt** am 12.12.2026 (B1 Vorkommen, Forschung und Kette; B2 Modelle), D-53 vorgeschlagen |
 | C | Brennstofffabrik, Reaktor mit Kühlung, sicheres Abschalten und Wiederanlauf, Lager und Rückgewinnung verbrauchter Brennstoffe | C1 und C2 umgesetzt |
-| D | Netzdiagnose, Spielziel mit 50 Legierungsmodulen und 20 Batterien, 20-Minuten-Abnahmetest mit Ausfall, Blackout-Stresstest, Messszenario `energy`, Release 0.7.0 | offen |
+| D | Netzdiagnose, Spielziel mit 50 Legierungsmodulen und 20 Batterien, 20-Minuten-Abnahmetest mit Ausfall, Blackout-Stresstest, Messszenario `energy`, Release 0.7.0 | umgesetzt und automatisiert geprüft |
 
 ## V0.6-Arbeitspakete
 
@@ -228,9 +228,9 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 ### Nächste drei Aufgaben
 
-1. **V0.7 Paket C:** Brennstoffanlage, Reaktor mit Kühlstation, sicheres Abschalten mit Wiederanlauf, Abklinglager und Rückgewinnung ([Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.7_ADVANCED_ENERGY.md)).
-2. **Spielerabnahme V0.4 bis V0.6:** Chemie- und Elektronikauftrag mit einer bestehenden Fabrik spielen, dann Erz aus der Ostregion per LKW und Zug ins Werk holen; Bauzeit, Lagerführung, Engpässe und die Verständlichkeit von Reglern und Logistik erfassen.
-3. **Balance:** Nach dem Spieltest die 50 Kautschuk und die Kosten für parallele Linien bewerten.
+1. **Spielerabnahme V0.7:** Energieauftrag, Netzdiagnose und Wiederanlauf im eigenen Spielstand prüfen.
+2. **Spielerabnahme V0.4 bis V0.6:** Chemie- und Elektronikauftrag und regionale Logistik mit einer bestehenden Fabrik spielen.
+3. **Balance:** Nach dem Spieltest Produktionszeiten und Engpässe bewerten.
 
 ## Architektur (Ist)
 

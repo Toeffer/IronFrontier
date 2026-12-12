@@ -14,7 +14,15 @@ Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktuell
 | 0.4.1 | `6b0f5f6` | Vollständige Produktionsbilanz für Fluide, medienreine Rückgewinnung und direkter Wiedereinstieg nach Desktop-Import |
 | 0.5.0 = V0.5 | A `5c6eda8` · B `c7bdc46` · C `44e77f7` · D `f2a73fd` | Elektronik: Datenkatalog, Forschung und Vorkommen von Quarz und Seltenerderz (D-44), baubare Elektronikkette bis zum Computer mit Modellen (D-45), Messstelle und Regler mit Regelengine (D-46), Elektronikauftrag und erweiterter Planer (D-47) |
 | 0.6.0 = V0.6 | A `ff003a8` · B `7a21f84` · C `f189710` · D `0253e60` | Regionale Logistik: Regionen, Frachtdepot, Frachtaufträge mit Reservierung und sicherer Rückgabe, V0.6-Daten, Save-Schema 9 (D-48); Fahrwege, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49); Gleise, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan-Takt, Save-Schema 11 (D-50); Sollbedarf, Priorität und Lieferquote je Strecke, Save-Schema 12 (D-51) |
-| 0.7.0 = V0.7 (in Arbeit) | A `9579be1` · B1 `4d19824` · B2 Commit „V0.7 Paket B2“ | Energie: Energieeinheiten, Netzdispatcher mit Lastklassen 1–9, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten, Save-Schema 13 (D-52); Felder für Bauxit, Lithium- und Uranerz (Terrainversion 5), Aluminium-, Legierungs- und Batteriekette, Speicherbank baubar, Modelle mit Ladeanzeige (D-53) |
+| 0.7.0 = V0.7 | A `9579be1` · B1 `4d19824` · B2 `53dc00c` · C1 `6f2a4f6` · C2 `2626022` · D Release-Commit | Material- und Batterieketten, Reaktor mit Kühlung und Brennstofflogistik, Netzdiagnose und Energieauftrag |
+
+## 0.7.0 – Advanced Energy & Materials
+
+Der Energieauftrag liefert nach dem Elektronikauftrag 50 Legierungsmodule und 20 Batterien. Ein 20-minütiger Simulationslauf prüft Brennstoff und Kühlwasser, einen Kühlungsausfall und den Wiederanlauf. Die Netzansicht in der Produktionsstatistik zeigt Leistung, Last, Speicher, Prioritäten und Erzeuger.
+
+Typecheck und Lint bestanden. Vitest besteht 488 Tests in 65 Dateien, acht Fixture-Erzeuger bleiben regulär übersprungen. Edge besteht 38 Browsertests, der Spieldurchlauf ab einem neuen Spiel dauert 6,4 Minuten. Die Desktop-Hülle und die portable EXE bestehen je drei Tests, einschließlich des Energieauftrags. Das echte Browser-Update von 0.6 auf 0.7 bewahrte 523 Gebäude und 59 Fahrzeuge beim Offline-Neustart. Die Leistungsmessung steht in [PERFORMANCE](PERFORMANCE.md).
+
+Der portable Windows-Build liegt unter `desktop/out/0.7.0/IronFrontier-win32-x64`. Die 96 Dateien darin und im [Browser-ZIP](../iron-frontier-web.zip) wurden byteweise mit `dist/` verglichen. Offline-Cache `8bbe09416603e2a6ad12`, ZIP-SHA-256 `6d59d57b9f7bf31a4c8a823a6ae6681681c39489c7c3f962621effbe5a7cca2c`. Der menschliche Spieltest für V0.7 steht aus.
 
 ## 0.6.0 – Regional Logistics
 

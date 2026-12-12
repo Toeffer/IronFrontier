@@ -72,6 +72,8 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 - **Paket A:** erledigt. Energieeinheiten, Netzdispatcher mit Lastklassen 1–9, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten und Save-Schema 13 (D-52).
 - **Paket B1:** erledigt. Felder für Bauxit, Lithium- und Uranerz (Terrainversion 5), Forschung Fortgeschrittene Legierungen und Netzspeicher, Aluminium-, Legierungs- und Batteriekette mit Kettentest (D-53).
 - **Paket B2:** erledigt. Modelle für Aluminiumwerk, Legierungswerk, Batteriefertiger und Speicherbank, Ladeanzeige mit vier Feldern, eigene Bild-Review-Szene.
-- **Pakete C und D:** offen.
+- **Paket C:** Brennstoffanlage, Reaktor, Kühlstation und Abklinglager mit Modellen, Abschaltung und Wiederanlauf umgesetzt (D-54).
+- **Paket D:** Energieauftrag, Netzdiagnose, 20-Minuten-Simulation und Release 0.7.0 umgesetzt (D-55).
+- **Spielerabnahme:** Energieauftrag, Stromnetzdiagnose und Wiederanlauf mit einer bestehenden Fabrik prüfen.
 - **Offen aus B1 und B2:** Scanner-Freigabe als testbare Funktion; Schilder der neuen Felder im Spiel prüfen; Test für verdeckte Bauteile; Statustext der Speicherbank nach Lade- oder Entladefluss statt „Passiv“.
 - **Offen aus A:** Hysterese-Eintrag bei Netzteilung erhalten; Netzpriorität für funkversorgte Gebäude; Klassenlogik von Simulation und Anzeige an einer Stelle; Dispatcher ohne neue Listen je Tick.

@@ -1,4 +1,4 @@
-import { motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
+import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
@@ -67,6 +67,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
     chemistry: w.chemistry,
     electronics: w.electronics,
+    energy: w.energy,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -733,6 +734,14 @@ export function decode(text: string) {
       Object.hasOwn(electronicsGoal, k) && delivered[k as keyof typeof electronicsGoal]! <= electronicsGoal[k as keyof typeof electronicsGoal]), 'Elektroniklieferung')
     check(w.canDeliverElectronics || total(delivered) === 0, 'Elektroniklieferung')
     w.electronics = { delivered }
+  }
+  if (contentVersion >= 16 || o.energy !== undefined) {
+    const cargo = record(o.energy, 'Energielieferung')
+    const delivered = bag(cargo.delivered, total(energyGoal), 'Energielieferung')
+    check(Object.keys(delivered).every((k) =>
+      Object.hasOwn(energyGoal, k) && delivered[k as keyof typeof energyGoal]! <= energyGoal[k as keyof typeof energyGoal]), 'Energielieferung')
+    check(w.electronicsComplete || total(delivered) === 0, 'Energielieferung')
+    w.energy = { delivered }
   }
   // Imported saves: delivery and the motor test only where research and phase allow them (D-29).
   const testing = phase?.id === 'electromechanics' && w.researched.includes('industrial_mastery')

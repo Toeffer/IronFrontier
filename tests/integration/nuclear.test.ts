@@ -365,3 +365,25 @@ it('Statistik erfasst Kühlwasser, Brennelemente und abgebrannte Elemente', () =
   expect(items.find((row) => row.item === 'nuclear_fuel')?.consumed).toBeGreaterThan(0)
   expect(items.find((row) => row.item === 'spent_fuel')?.produced).toBeGreaterThan(0)
 })
+
+it('Energienetz läuft 20 Minuten, fängt einen Kühlungsausfall ab und startet wieder', { timeout: 180000 }, () => {
+  const p = plant()
+  while (!p.reactor.burn) step(p)
+  const tally = emptyTally()
+  for (let i = 0; i < 12000; i++) step(p, tally)
+  expect(tally.burning).toBe(12000)
+  expect(tally.water).toBe(12000 * coolingPerTick)
+  expect(tally.completed).toBe(4)
+  expect(p.w.demolish(p.pipes[0].id, 0)).toBe('ok')
+  for (let i = 0; i < 20; i++) step(p)
+  expect(p.reactor.tripped).toBe(true)
+  const resumed = decode(encode(p.w, pose)).world
+  const r = resumed.buildings.get(p.reactor.id)!
+  expect(r.tripped).toBe(true)
+  put(resumed, 'pipe', 74, 35, 2)
+  for (let i = 0; i < 10; i++) resumed.step()
+  expect(resumed.restartReactor(r)).toBe('ok')
+  for (let i = 0; i < 20; i++) resumed.step()
+  expect(r.burn).toBeGreaterThan(0)
+  expect(r.tripped).toBeUndefined()
+})
