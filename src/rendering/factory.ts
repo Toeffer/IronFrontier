@@ -18,6 +18,7 @@ import {
   type Placement,
   type World,
 } from '../simulation/world'
+import { truckPose } from '../simulation/truck-pose'
 import { Connections } from './connections'
 import { portMarkers } from './ports'
 // One-cell fluid infrastructure retains its functional models (D-40).
@@ -62,6 +63,10 @@ export class FactoryView {
   private flange
   private puddles: Mesh[] = []
   private puddleMaterials = new Map<Fluid, StandardMaterial>()
+  // D-49: one truck model named 'LKW', cloned per vehicle and posed from the simulation.
+  private truck: Mesh
+  private trucks = new Map<number, Mesh>()
+  private truckOwner: World | null = null
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
@@ -217,7 +222,7 @@ export class FactoryView {
             }
           } else if (kind === 'power_pole') {
             box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
-          } else {
+          } else if (kind !== 'road') {
             box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
             for (const x of [-1.35, 1.35])
               for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
@@ -265,6 +270,13 @@ export class FactoryView {
             box(2.4, 1, 1.6, 2.3, 1.87, 2.3, teal)
             box(2.4, 1, 1.2, 2.3, 0.87, 0.6, rubber)
             for (const x of [-0.8, 0, 0.8]) box(0.1, 0.9, 0.06, 2.3 + x, 1.87, 3.16, light)
+          }
+          // D-49: asphalt slab on a concrete base; the low kerbs keep neighbouring cells reading as one road.
+          if (kind === 'road') {
+            box(3.96, 0.06, 3.96, 0, 0.03, 0, concrete)
+            box(3.9, 0.04, 3.9, 0, 0.08, 0, rubber)
+            for (const x of [-1.93, 1.93]) box(0.06, 0.03, 3.96, x, 0.1, 0, light)
+            for (const z of [-1.93, 1.93]) box(3.96, 0.03, 0.06, 0, 0.1, z, light)
           }
           if (kind === 'storage') {
             box(2.95, 2.27, 2.94, 0, 1.52, 0, teal)
@@ -480,7 +492,7 @@ export class FactoryView {
                   (m.dir * Math.PI) / 2 - side * 0.64,
                 )
           }
-          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' ? [-1, 1] : []) {
+          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' ? [-1, 1] : []) {
             const x = side * 1.48
             box(0.13, 0.12, 2.66, x, 0.5, 0, light)
             for (const z of [-1.12, -0.87, -0.62]) box(0.15, 0.16, 0.12, x, 0.65, z, ochre)
@@ -520,6 +532,32 @@ export class FactoryView {
         merged.isPickable = false
         this.templates.set(kind + (left ? 'L' : ''), merged)
       }
+    // D-49: truck, nose towards +z, about 1.7 × 3.6 × 2.4 m.
+    const truckParts: Mesh[] = []
+    const truckBox = (w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
+      const b = CreateBox('LKW', { width: w, height: h, depth: d }, scene)
+      b.position.set(x, y, z)
+      b.material = m
+      truckParts.push(b)
+    }
+    truckBox(1.5, 0.3, 3.6, 0, 0.6, 0, steel)
+    truckBox(1.7, 1.2, 1.1, 0, 1.4, 1.1, teal)
+    truckBox(1.5, 0.6, 0.06, 0, 1.5, 1.66, glass)
+    for (const x of [-0.6, 0.6]) truckBox(0.2, 0.14, 0.06, x, 0.95, 1.67, light)
+    truckBox(1.7, 1.6, 2.2, 0, 1.6, -0.9, ochre)
+    for (const x of [-0.85, 0.85]) for (const z of [-1.9, -1.3, -0.7, -0.1]) truckBox(0.06, 1.6, 0.08, x, 1.6, z, steel)
+    for (const x of [-0.85, 0.85])
+      for (const z of [1.1, -0.9, -1.8]) {
+        const wheel = CreateCylinder('LKW', { diameter: 0.9, height: 0.3, tessellation: 12 }, scene)
+        wheel.rotation.z = Math.PI / 2
+        wheel.position.set(x, 0.45, z)
+        wheel.material = rubber
+        truckParts.push(wheel)
+      }
+    this.truck = Mesh.MergeMeshes(truckParts, true, true, undefined, false, true)!
+    this.truck.name = 'LKW'
+    this.truck.isVisible = false
+    this.truck.isPickable = false
     const points = Array.from(
       { length: 97 },
       (_, i) =>
@@ -591,6 +629,36 @@ export class FactoryView {
   private attach(b: Building) {
     const c = this.centre(b)
     return { x: c.x, y: b.kind === 'power_pole' ? 6.3 : 3, z: c.z }
+  }
+  // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
+  moveTrucks(w: World, fraction: number) {
+    if (this.truckOwner !== w) {
+      for (const m of this.trucks.values()) {
+        this.land.shadow.removeShadowCaster(m)
+        m.dispose()
+      }
+      this.trucks.clear()
+      this.truckOwner = w
+    }
+    for (const [id, m] of this.trucks)
+      if (!w.vehicles.some((v) => v.id === id)) {
+        this.land.shadow.removeShadowCaster(m)
+        m.dispose()
+        this.trucks.delete(id)
+      }
+    for (const v of w.vehicles) {
+      let m = this.trucks.get(v.id)
+      if (!m) {
+        m = this.truck.clone('LKW ' + v.id)!
+        m.isVisible = true
+        m.isPickable = false
+        this.land.shadow.addShadowCaster(m)
+        this.trucks.set(v.id, m)
+      }
+      const p = truckPose(w, v, w.tick + fraction)
+      m.position.set(p.x * 4, 0, p.z * 4)
+      m.rotation.y = Math.atan2(p.dx, p.dz)
+    }
   }
   sync(w: World) {
     if (this.owner !== w) {

@@ -59,7 +59,7 @@ Diese Punkte kommen nur, wenn der Spieltest einen echten Mehrwert zeigt:
 
 [Spezifikation](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.6_LOGISTICS.md). Stand:
 - **Paket A:** erledigt. Regionen, Frachtdepot, Frachtaufträge mit Reservierung, Abbruch und Rückgabe, V0.6-Daten und Save-Schema 9 (D-48).
-- **Paket B:** LKW mit Kapazität, Route über Wegpunkte, Verbrauch, Warten und Karte; erzeugt Frachtaufträge über die Schnittstelle aus Paket A.
+- **Paket B:** erledigt. Fahrweg, Strecken mit Laderegel und Sperre, LKW mit Batterieverbrauch, Logistikkarte (D-49).
 - **Paket C:** Schienen, Bahnhöfe, Blockreservierung, Fahrplan, Lokomotiven.
 - **Paket D:** regionale Versorgung mit Sollbedarf und Lieferquote, Prioritäten, Übersicht, Stressfixture mit zwei Regionen.
-- **Offen aus Paket A:** Depot-Inspektor live aktualisieren; Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots.
+- **Offen aus A und B:** Depot-Inspektor live aktualisieren; Depotbestand für Forschung und Lieferaufträge nutzen; Messstellen an Depots; LKW nur mit Ladung als Container zeigen; Randsteine des Fahrwegs dämpfen; Test-Hook für die Spielerposition.

@@ -1,0 +1,105 @@
+import { DEPTH, WIDTH, buildable } from '../core/terrain'
+import { catalog } from '../data/catalog'
+import { regionOf, regions } from '../data/regions'
+import { anchor } from '../simulation/roads'
+import { vehicleState } from '../simulation/freight'
+import { footprint, type World } from '../simulation/world'
+import { truckPose } from '../simulation/truck-pose'
+
+// Buildable land as one rect per run of cells; rows with the same run merge into one rect, so no seams show.
+// It never changes, so it is built once.
+let land = ''
+function landRects() {
+  if (land) return land
+  const runs = (z: number) => {
+    const keys: string[] = []
+    for (let x = 0; x < WIDTH; x++) {
+      if (!buildable(x, z)) continue
+      const start = x
+      while (x + 1 < WIDTH && buildable(x + 1, z)) x++
+      keys.push(start + ':' + (x - start + 1))
+    }
+    return keys
+  }
+  const open = new Map<string, number>(),
+    rects: string[] = []
+  for (let z = 0; z <= DEPTH; z++) {
+    const now = z < DEPTH ? runs(z) : []
+    for (const [key, top] of open)
+      if (!now.includes(key)) {
+        const [x, w] = key.split(':')
+        rects.push('<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + (z - top) + '"/>')
+        open.delete(key)
+      }
+    for (const key of now) if (!open.has(key)) open.set(key, z)
+  }
+  return (land = rects.join(''))
+}
+
+// D-49 logistics map in cell units (viewBox 0 0 96 64): regions, buildings, roads, depots, trucks and the player.
+export function logisticsMap(w: World, player: { x: number; z: number; yaw: number }) {
+  let faint = '',
+    roads = '',
+    depots = ''
+  for (const b of w.sorted()) {
+    const size = catalog[b.kind].size
+    if (b.kind === 'road') {
+      for (const c of footprint(b)) roads += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
+    } else if (b.kind === 'freight_depot') {
+      const a = anchor(b)
+      depots +=
+        '<rect fill="#ffbd69" x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>' +
+        '<text x="' + (b.x + 0.2) + '" y="' + (b.z + 1.2) + '" font-size="1.4" fill="#1b1f22">#' + b.id + '</text>' +
+        '<circle fill="#1b1f22" cx="' + (a.x + 0.5) + '" cy="' + (a.z + 0.5) + '" r="0.3"/>'
+    } else faint += '<rect x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>'
+  }
+  const trucks = w.vehicles
+    .map((v) => {
+      const p = truckPose(w, v, w.tick)
+      return (
+        '<circle data-vehicle="' + v.id + '" cx="' + p.x + '" cy="' + p.z + '" r="0.7" ' +
+        (p.loaded ? 'fill="#53ffc6" stroke="#0b1012" stroke-width="0.15"' : 'fill="none" stroke="#53ffc6" stroke-width="0.3"') +
+        '/>'
+      )
+    })
+    .join('')
+  const fx = Math.sin(player.yaw),
+    fz = Math.cos(player.yaw),
+    tip = [player.x + fx * 1.1, player.z + fz * 1.1],
+    left = [player.x - fx * 0.6 - fz * 0.5, player.z - fz * 0.6 + fx * 0.5],
+    right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
+  return (
+    '<svg role="img" aria-label="Logistikkarte" viewBox="0 0 96 64" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<rect width="96" height="64" fill="#2b3134"/>' +
+    '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects() + '</g>' +
+    '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
+    '<g fill="#273239">' + roads + '</g>' +
+    '<g>' + depots + '</g>' +
+    '<line x1="64" y1="0" x2="64" y2="64" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1"/>' +
+    '<text x="2" y="3" font-size="2.6" fill="#e8e2d0">Werk</text>' +
+    '<text x="66" y="3" font-size="2.6" fill="#e8e2d0">Ostregion</text>' +
+    trucks +
+    '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
+    '</svg>'
+  )
+}
+
+// The accessible version of the map: routes, trucks and their state.
+export function logisticsList(w: World) {
+  if (!w.routes.length) return '<p>Noch keine Strecken. Lege sie im Inspektor eines Frachtdepots an.</p>'
+  return (
+    '<ul class="plan-list">' +
+    w.routes
+      .map((r) => {
+        const src = w.buildings.get(r.source)!,
+          dst = w.buildings.get(r.destination)!
+        return (
+          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x)] + ' → ' + regions[regionOf(dst.x)] + ' · ' +
+          w.vehicles.filter((v) => v.route === r.id).length + ' LKW</li>'
+        )
+      })
+      .join('') +
+    w.vehicles.map((v) => '<li>LKW #' + v.id + ' · ' + vehicleState(w, v) + '</li>').join('') +
+    '</ul>'
+  )
+}

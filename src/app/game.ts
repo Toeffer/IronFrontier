@@ -27,7 +27,10 @@ import {
   motorWindow,
   motorWindows,
 } from '../simulation/objectives'
-import { abortOrder, incomingAt, orderState } from '../simulation/freight'
+import { abortOrder, addRoute, addTruck, incomingAt, orderState, removeRoute, removeTruck, setRoute, vehicleState } from '../simulation/freight'
+import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
+import { truck } from '../data/vehicles'
+import { logisticsList, logisticsMap } from '../ui/logistics'
 import { regionOf, regions } from '../data/regions'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
@@ -128,7 +131,7 @@ export async function game() {
   }
   let world = new SessionWorld()
   const guideView = new GuideView(scene)
-  const player = new Controller(content.camera, content.decor, (x, z) => Boolean(world.at(x, z))),
+  const player = new Controller(content.camera, content.decor, (x, z) => blocksWalk(world.at(x, z))),
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
@@ -169,6 +172,7 @@ export async function game() {
   let statWindow: StatWindow = 600,
     statKind: Kind | undefined,
     statMaterial: Material | undefined
+  let logisticsTimer = 0
   let planItem: Material = 'electric_motor',
     planRate = 5,
     planResult: ReturnType<typeof plan> | null = null
@@ -487,6 +491,7 @@ export async function game() {
     guideView.hide()
     clearTimeout(craftTimer)
     craftTimer = 0
+    clearInterval(logisticsTimer)
     releasePointer()
     hud.hidden = true
     panel.hidden = false
@@ -717,6 +722,25 @@ export async function game() {
     const view = statisticsView()
     el('stats-warm').innerHTML = view.note
     el('stats-live').innerHTML = view.tables
+  }
+  // D-49: the map and its state lines refresh every 500 ms while the menu is open; the world keeps running.
+  function logisticsMenu() {
+    menu(
+      'logistics',
+      'Logistikkarte',
+      '<div id="logistics-map"></div><div id="logistics-list"></div>' + button('play', 'Zurück ins Spiel'),
+    )
+    refreshLogistics()
+    logisticsTimer = window.setInterval(refreshLogistics, 500)
+  }
+  function refreshLogistics() {
+    if (screen !== 'logistics') {
+      clearInterval(logisticsTimer)
+      return
+    }
+    const c = content.camera.position
+    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y })
+    el('logistics-list').innerHTML = logisticsList(world)
   }
   function lockText(k: Kind) {
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
@@ -1039,6 +1063,32 @@ export async function game() {
       transit = world.orders.filter((o) => o.destination === b.id && o.status === 'transit'),
       next = Math.min(...transit.map((o) => o.arrivalTick!)),
       free = total(b.input) - total(reserved)
+    // D-49: routes from and to this depot, and the depots a new route can reach.
+    const a = anchor(b),
+      outgoing = world.routes.filter((r) => r.source === b.id),
+      inbound = world.routes.filter((r) => r.destination === b.id),
+      others = world.sorted().filter((x) => x.kind === 'freight_depot' && x.id !== b.id),
+      routeRows = outgoing
+        .map((r) => {
+          const dst = world.buildings.get(r.destination)!,
+            trucks = world.vehicles.filter((v) => v.route === r.id),
+            path = roadPath(world, b, dst)
+          return (
+            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x)] + ' (Depot #' + dst.id + ') · ' +
+            (r.item ? names[r.item] : 'alle Waren') + ' · ' + (r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
+            ' · ' + trucks.length + ' LKW · ' +
+            (path ? steps(path) + ' Wegschritte, ' + (steps(path) * truck.ticksPerStep) / 10 + ' s Fahrt' : 'kein Fahrweg') +
+            (r.locked ? ' · gesperrt' : '') + '</p>' +
+            button('route-truck/' + r.id, 'LKW zuweisen') +
+            button('route-lock/' + r.id, r.locked ? 'Freigeben' : 'Sperren') +
+            button('route-remove/' + r.id, 'Löschen', trucks.length > 0) +
+            trucks
+              .map((v) => '<p>LKW #' + v.id + ' · ' + vehicleState(world, v) + '</p>' +
+                button('truck-remove/' + v.id, 'Abziehen', v.order !== null || v.arrivalTick !== null))
+              .join('')
+          )
+        })
+        .join('')
     const rows = orders
       .slice(0, 8)
       .map((o) => {
@@ -1066,6 +1116,32 @@ export async function game() {
         (orders.length
           ? rows + (orders.length > 8 ? '<p>+' + (orders.length - 8) + ' weitere</p>' : '')
           : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') +
+        '<p>Depotanschluss · Zelle ' + a.x + '/' + a.z + (world.at(a.x, a.z)?.kind === 'road' ? '' : ' · Fahrweg fehlt') + '</p>' +
+        '<h2>Strecken ab hier</h2>' +
+        (outgoing.length
+          ? '<p class="machine-note">Ein LKW kostet ' + listing(truck.cost) + '.</p>' + routeRows
+          : '<p>Noch keine Strecke ab diesem Depot.</p>') +
+        (inbound.length
+          ? '<h2>Ankommende Strecken</h2>' +
+            inbound
+              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x)] + ' · ' +
+                world.vehicles.filter((v) => v.route === r.id).length + ' LKW</p>')
+              .join('')
+          : '') +
+        '<h2>Neue Strecke</h2>' +
+        (others.length
+          ? '<div class="stats-filter"><label>Ziel <select id="route-destination">' +
+            others
+              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x)] + ' · Zelle ' + d.x + '/' + d.z + '</option>')
+              .join('') +
+            '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
+            items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
+            '</select></label><label>Laderegel <select id="route-rule"><option value="full">voll laden</option>' +
+            '<option value="wait">nach Wartezeit fahren</option></select></label>' +
+            '<label>Wartezeit in s <input type="number" id="route-wait" min="1" max="3600" step="1" value="30"></label>' +
+            button('route-add/apply', 'Strecke anlegen') +
+            '</div>'
+          : '<p>Für eine Strecke fehlt ein zweites Frachtdepot.</p>') +
         '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
         items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
         '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="1200" step="1" value="' +
@@ -1389,7 +1465,7 @@ export async function game() {
                 ? names[deposit] + ' · ' + (current!.range <= 4 ? 'E zum Sammeln halten' : interact)
                 : overhead
                   ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
-                  : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 V Draufsicht　 Esc Pause',
+                  : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 M Karte　 V Draufsicht　 Esc Pause',
     )
     const guidance = world.guidance()
     const now = performance.now()
@@ -1834,6 +1910,58 @@ export async function game() {
         feedback(r === 'ok' ? 'Auftrag abgebrochen · Fracht kehrt zurück' : errors[r])
       }
     }
+    if (verb === 'route-add') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const item = (el('route-item') as HTMLSelectElement).value,
+          full = (el('route-rule') as HTMLSelectElement).value === 'full',
+          seconds = (el('route-wait') as HTMLInputElement).valueAsNumber
+        // A rejected wait stays in the field so the player can correct it.
+        const r = addRoute(
+          world,
+          b.id,
+          Number((el('route-destination') as HTMLSelectElement).value),
+          item === 'all' ? null : (item as Item),
+          full ? null : seconds * 10,
+        )
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Strecke angelegt' : errors[r])
+      }
+    }
+    if (verb === 'route-truck') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = addTruck(world, Number(id))
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'LKW zugewiesen' : r === 'cost' ? costHint(truck.cost) : errors[r])
+      }
+    }
+    if (verb === 'route-lock') {
+      const b = world.buildings.get(inspected),
+        route = world.routes.find((x) => x.id === Number(id))
+      if (b && route) {
+        const locked = !route.locked,
+          r = setRoute(world, route.id, { locked })
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? (locked ? 'Strecke gesperrt' : 'Strecke freigegeben') : errors[r])
+      }
+    }
+    if (verb === 'route-remove') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = removeRoute(world, Number(id))
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'Strecke gelöscht' : errors[r])
+      }
+    }
+    if (verb === 'truck-remove') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = removeTruck(world, Number(id))
+        if (r === 'ok') inspect(b)
+        feedback(r === 'ok' ? 'LKW abgezogen · Kosten im Inventar' : errors[r])
+      }
+    }
     if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {
       const k = id as Product,
         completed = world.completedFollowUps.length,
@@ -1953,6 +2081,7 @@ export async function game() {
     }
     if (e.code === 'KeyB') buildMenu()
     if (e.code === 'KeyP') statisticsMenu()
+    if (e.code === 'KeyM') logisticsMenu()
     if (e.code === 'KeyR') rotation = (rotation + 1) % 4
     if (e.code === 'KeyC') left = !left
     if (e.code === 'KeyF') {
@@ -2118,14 +2247,15 @@ export async function game() {
       }
       clock.advance(dt, step)
       anim.draw(world, overhead ? overview.camera : content.camera, clock.remainder / 100)
+      factory.moveTrucks(world, clock.remainder / 100)
       activeMs += dt
       if (activeMs >= 60000 && !saving) {
         activeMs = 0
         saving = true
         void save().finally(() => (saving = false))
       }
-    } else if (screen === 'statistics' && document.hasFocus()) {
-      // Menus pause the factory; the statistics screen keeps it running so its rates move (D-30).
+    } else if ((screen === 'statistics' || screen === 'logistics') && document.hasFocus()) {
+      // Menus pause the factory; the statistics and logistics screens keep it running so rates and trucks move (D-30, D-49).
       clock.advance(dt, step)
     }
     if (screen === 'statistics' && now - statsLiveAt >= 1000) {

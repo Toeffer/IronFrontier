@@ -45,7 +45,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 9,
+    schemaVersion: 10,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -62,7 +62,14 @@ export function encode(w: SessionWorld, pose: Pose) {
     phases: { completed: w.completedPhases, delivered: w.phaseDelivered, motorTest: w.motorTest },
     chemistry: w.chemistry,
     electronics: w.electronics,
-    freight: { nextOrderId: w.nextOrderId, orders: w.orders },
+    freight: {
+      nextOrderId: w.nextOrderId,
+      orders: w.orders,
+      nextRouteId: w.nextRouteId,
+      routes: w.routes,
+      nextVehicleId: w.nextVehicleId,
+      vehicles: w.vehicles,
+    },
     tutorial: w.flags,
     guide: w.guide,
     produced: w.produced,
@@ -293,25 +300,49 @@ function building(v: unknown, world: SessionWorld): Building {
   return fields
 }
 // D-48: open freight orders; every stored state must be one the simulation can reach.
+// D-49: routes and trucks come first, so orders can name their route and trucks their order.
 function restoreFreight(w: SessionWorld, value: unknown) {
   const freight = record(value, 'Fracht')
   w.nextOrderId = integer(freight.nextOrderId, 'Fracht', Number.MAX_SAFE_INTEGER - 1, 1)
-  check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
-  const depot = (v: unknown) => {
+  w.nextRouteId = integer(freight.nextRouteId, 'Strecke', Number.MAX_SAFE_INTEGER - 1, 1)
+  w.nextVehicleId = integer(freight.nextVehicleId, 'LKW', Number.MAX_SAFE_INTEGER - 1, 1)
+  const depot = (v: unknown, field: string) => {
     const b = w.buildings.get(v as number)
-    check(b?.kind === 'freight_depot', 'Frachtauftrag')
+    check(b?.kind === 'freight_depot', field)
     return b.id
   }
+  check(Array.isArray(freight.routes) && freight.routes.length <= limits.routes, 'Strecke')
+  let lastRoute = 0
+  for (const entry of freight.routes) {
+    const r = record(entry, 'Strecke')
+    check(Object.keys(r).length === 6, 'Strecke')
+    const id = integer(r.id, 'Strecke', w.nextRouteId - 1, 1)
+    check(id > lastRoute, 'Strecke')
+    lastRoute = id
+    const source = depot(r.source, 'Strecke'),
+      destination = depot(r.destination, 'Strecke')
+    check(source !== destination, 'Strecke')
+    check(r.item === null || items.includes(r.item as Item), 'Strecke')
+    const wait = r.wait === null ? null : integer(r.wait, 'Strecke', 36000, 10)
+    check(typeof r.locked === 'boolean', 'Strecke')
+    w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked })
+  }
+  check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
   let last = 0
   for (const entry of freight.orders) {
     const o = record(entry, 'Frachtauftrag')
     check(Object.keys(o).length === 10, 'Frachtauftrag')
     const id = integer(o.id, 'Frachtauftrag', w.nextOrderId - 1, 1)
-    check(id > last && o.route === null, 'Frachtauftrag')
+    check(id > last, 'Frachtauftrag')
     last = id
-    const source = depot(o.source),
-      destination = depot(o.destination)
+    const source = depot(o.source, 'Frachtauftrag'),
+      destination = depot(o.destination, 'Frachtauftrag')
     check(source !== destination, 'Frachtauftrag')
+    const route = o.route === null ? null : integer(o.route, 'Frachtauftrag', w.nextRouteId - 1, 1)
+    check(
+      route === null || w.routes.some((r) => r.id === route && r.source === source && r.destination === destination),
+      'Frachtauftrag',
+    )
     const reservation = bag(o.reservation, limits.depot, 'Frachtauftrag'),
       cargo = bag(o.cargo, limits.depot, 'Frachtauftrag'),
       travel = integer(o.travel, 'Frachtauftrag', limits.travel, 1),
@@ -333,7 +364,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     check(valid[status], 'Frachtauftrag')
     const order: Order = {
       id,
-      route: null,
+      route,
       source,
       destination,
       reservation,
@@ -345,6 +376,32 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     }
     w.orders.push(order)
   }
+  check(Array.isArray(freight.vehicles) && freight.vehicles.length <= limits.vehicles, 'LKW')
+  let lastVehicle = 0
+  const assigned = new Set<number>()
+  for (const entry of freight.vehicles) {
+    const v = record(entry, 'LKW')
+    check(Object.keys(v).length === 6, 'LKW')
+    const id = integer(v.id, 'LKW', w.nextVehicleId - 1, 1)
+    check(id > lastVehicle, 'LKW')
+    lastVehicle = id
+    const route = integer(v.route, 'LKW', w.nextRouteId - 1, 1)
+    check(w.routes.some((r) => r.id === route), 'LKW')
+    const order = v.order === null ? null : integer(v.order, 'LKW', w.nextOrderId - 1, 1)
+    check(order === null || (!assigned.has(order) && w.orders.some((o) => o.id === order && o.route === route)), 'LKW')
+    if (order !== null) assigned.add(order)
+    const since = integer(v.since, 'LKW', w.tick),
+      departureTick = v.departureTick === null ? null : integer(v.departureTick, 'LKW'),
+      arrivalTick = v.arrivalTick === null ? null : integer(v.arrivalTick, 'LKW')
+    check(
+      (departureTick === null && arrivalTick === null) ||
+        (order === null && departureTick !== null && arrivalTick !== null && departureTick <= w.tick && w.tick < arrivalTick),
+      'LKW',
+    )
+    w.vehicles.push({ id, route, order, since, departureTick, arrivalTick })
+  }
+  // Every order on a route belongs to exactly one truck of that route.
+  for (const o of w.orders) check(o.route === null || assigned.has(o.id), 'Frachtauftrag')
   for (const d of w.buildings.values()) {
     if (d.kind !== 'freight_depot') continue
     const reserved = w.reserved(d.id)
@@ -432,6 +489,10 @@ function from7(o: Record<string, unknown>): Record<string, unknown> {
 function from8(o: Record<string, unknown>): Record<string, unknown> {
   return { ...o, schemaVersion: 9, freight: { nextOrderId: 1, orders: [] } }
 }
+function from9(o: Record<string, unknown>): Record<string, unknown> {
+  const freight = record(o.freight, 'Fracht')
+  return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
+}
 function isTech(v: unknown): v is Tech {
   return typeof v === 'string' && Object.hasOwn(techs, v)
 }
@@ -490,7 +551,8 @@ export function decode(text: string) {
       o.schemaVersion === 6 ||
       o.schemaVersion === 7 ||
       o.schemaVersion === 8 ||
-      o.schemaVersion === 9,
+      o.schemaVersion === 9 ||
+      o.schemaVersion === 10,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -501,6 +563,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 6) o = from6(o)
   if (o.schemaVersion === 7) o = from7(o)
   if (o.schemaVersion === 8) o = from8(o)
+  if (o.schemaVersion === 9) o = from9(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)

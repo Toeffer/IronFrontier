@@ -26,7 +26,7 @@ it('V0.6 Technik-Kette: Depots → Frachtfahrzeuge → Schienenverkehr → Regio
   expect(techs.freight_vehicles.requires).toEqual(['depots'])
   expect(techs.rail_transport.requires).toEqual(['freight_vehicles'])
   expect(techs.regional_dispatch.requires).toEqual(['rail_transport', 'programmable_control'])
-  expect(implemented.filter((t) => v06Techs.includes(t))).toEqual(['depots'])
+  expect(implemented.filter((t) => v06Techs.includes(t))).toEqual(['depots', 'freight_vehicles'])
 })
 
 it('Frachtdepot ist 2 × 2, braucht keinen Strom und hat drei Anschlüsse', () => {
@@ -38,6 +38,12 @@ it('Frachtdepot ist 2 × 2, braucht keinen Strom und hat drei Anschlüsse', () =
     { u: 1, v: 0, side: 2, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
   ])
+})
+
+it('Fahrweg ist 1 × 1, kostet 2 Beton und ist nach Frachtfahrzeugen freigeschaltet', () => {
+  expect(catalog.road.size).toBe(1)
+  expect(catalog.road.cost).toEqual({ concrete: 2 })
+  expect(catalog.road.unlock).toBe('freight_vehicles')
 })
 
 it('Lokomotive braucht Elektromotor und Controller, der Container ist nach Depots freigeschaltet', () => {

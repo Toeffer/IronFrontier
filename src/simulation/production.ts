@@ -11,6 +11,7 @@ import {
   type Port,
   type Result,
   type Rule,
+  type Vehicle,
 } from './world'
 import {
   add,
@@ -31,6 +32,7 @@ import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight } from './freight'
+import { roadPath } from './roads'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -455,9 +457,23 @@ export class Factory extends World {
     }
     this.revision++
   }
+  // D-49: a road cell on the path of a route whose truck is moving stays until the truck is parked.
+  protected override blockedByTraffic(b: Building) {
+    return b.kind === 'road' && this.vehicles.some((v) => this.truckMoving(v) && this.onRoute(b, v.route))
+  }
+  private truckMoving(v: Vehicle) {
+    if (v.order === null) return v.arrivalTick !== null
+    const o = this.orders.find((x) => x.id === v.order)!
+    return o.status === 'transit' || o.status === 'returning'
+  }
+  private onRoute(b: Building, routeId: number) {
+    const r = this.routes.find((x) => x.id === routeId)!,
+      path = roadPath(this, this.buildings.get(r.source)!, this.buildings.get(r.destination)!)
+    return Boolean(path?.some((c) => c.x === b.x && c.z === b.z))
+  }
   override demolitionQuote(id: number, range: number) {
     const quote = super.demolitionQuote(id, range)
-    if (quote.result === 'missing' || quote.result === 'range' || quote.result === 'orders') return quote
+    if (quote.result === 'missing' || quote.result === 'range' || quote.result === 'orders' || quote.result === 'traffic') return quote
     const plan = this.drainPlan(quote.building, true)
     return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
   }

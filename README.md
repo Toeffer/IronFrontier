@@ -31,6 +31,7 @@ Der komplette Inhalt von `dist/` kann durch einen autorisierten Betreiber unter 
 | Mausrad | Vorwärts für Details, rückwärts bis zur Draufsicht mit 32, 64, 128 oder 256 m Bildausschnitt |
 | Radtaste halten und ziehen | In der Egoansicht mit bis zu 14 m/s bewegen, in der Draufsicht die Karte ziehen |
 | V | Zwischen Egoansicht und Draufsicht wechseln |
+| M | Logistikkarte mit Depots, Fahrwegen und LKW öffnen (ab der Forschung Frachtfahrzeuge) |
 | Umschalt, Leertaste | Sprinten, springen |
 | E | Maschine oder Station innerhalb von 4 m öffnen. Zum Abbauen eines Flözes E halten. |
 | Tab | Inventar und Werkbank, ein Rezept braucht eine Sekunde |
@@ -101,6 +102,8 @@ Zwischen den Grenzen behält der Regler seinen Zustand, so flattert nichts. Scha
 Nach dem Chemieauftrag wartet an der Station der **Elektronikauftrag**: 100 Leiterplatten, 30 Computer und 10 Controller aus deinen Lagern. Der **Planer** in der Produktionsstatistik rechnet dafür Maschinen, Auslastung und Energiebedarf aus und lässt dich zwischen alternativen Rezepten wählen.
 
 ![Elektronikfabrik mit Messstelle und Regler](docs/screenshots/v05-elektronikfabrik.jpg)
+
+In V0.6 entsteht die regionale Logistik. Mit **Depots** baust du Frachtdepots: Sie nehmen Waren über Bänder an, halten einen Mindestpuffer für ihre Region zurück und zeigen Bestand, reservierte Ware und was unterwegs ist. Mit **Frachtfahrzeugen** verbindest du zwei Depots über einen **Fahrweg** und legst im Inspektor des Herkunftsdepots eine **Strecke** an. LKW fassen 100 Stück, fahren „voll“ oder nach einer Wartezeit ab und verbrauchen Batteriezellen aus dem Depot. Die **Logistikkarte** (M) zeigt alle Strecken und LKW. Schienen, Bahnhöfe und regionale Versorgung folgen.
 
 ## Spielstände und Offlinebetrieb
 Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.

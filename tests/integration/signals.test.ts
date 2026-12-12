@@ -158,7 +158,7 @@ it('Neuladen mitten in der Aus-Phase: Regel, Zustand, Ware und Messwerte bleiben
   }
   expect(ctrl.on).toBe(false)
   const text = encode(w, spawn)
-  expect(JSON.parse(text).schemaVersion).toBe(9)
+  expect(JSON.parse(text).schemaVersion).toBe(10)
   const restored = decode(text).world
   const rc = restored.at(ctrl.x, ctrl.z)!,
     rs = restored.at(sensor.x, sensor.z)!

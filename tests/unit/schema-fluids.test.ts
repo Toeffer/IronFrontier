@@ -76,7 +76,7 @@ it.each(['v1-m7-running-factory.json', 'v2-020-follow-up.json', 'v4-030-phase-a.
   'Spielstand %s lädt und wird als Schema 9 geschrieben',
   (name) => {
     const { world, pose } = decode(load(name))
-    expect(JSON.parse(encode(world, pose)).schemaVersion).toBe(9)
+    expect(JSON.parse(encode(world, pose)).schemaVersion).toBe(10)
   },
 )
 
@@ -85,7 +85,7 @@ it('Schema 6 wird ohne Änderung auf Schema 9 gehoben', () => {
   const before = JSON.parse(text)
   const { world, pose } = decode(text)
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(9)
+  expect(migrated.schemaVersion).toBe(10)
   expect(migrated.buildings).toEqual(before.buildings)
 })
 
@@ -98,7 +98,7 @@ it('erhält Fluidinhalt, Ventil, Tank und laufenden Auftrag über Laden und Spei
   const once = encode(restored.world, restored.pose)
   expect(JSON.parse(once)).toEqual(JSON.parse(text))
   expect(encode(decode(once).world, restored.pose)).toBe(once)
-  expect(JSON.parse(text).schemaVersion).toBe(9)
+  expect(JSON.parse(text).schemaVersion).toBe(10)
 })
 
 it('speichert Rohre nach einem Tick ohne Fluidfeld', () => {

@@ -945,3 +945,47 @@ Setzt Paket A von V0.6 um. Die Fahrzeuge folgen in Paket B. Bis dahin entstehen 
   - der Zustand passt zu den Ticks;
   - Herkunft und Ziel sind vorhandene Depots;
   - jede ID ist eindeutig und kleiner als `nextOrderId`.
+
+## D-49 LKW-Strecken, Fahrwege, Batterien und Logistikkarte · vorgeschlagen
+
+Setzt Paket B von V0.6 um. Grundlage sind die Frachtaufträge aus D-48.
+
+**Fahrweg (1 × 1 Zelle, Forschung „Frachtfahrzeuge“):**
+- Kostet 2 Beton und nimmt keine Waren an.
+- Die Zelle vor dem Fahrzeuganschluss eines Depots ist der **Depotanschluss**. Ein Fahrweg muss dort beginnen.
+- Der Weg einer Strecke ist der kürzeste Weg über Fahrwegzellen, Nachbarn in fester Richtungsreihenfolge. Diese Zellen sind die Wegpunkte.
+- Gibt es keinen Weg, gilt die Strecke als gesperrt. Das ist kein Fehlerzustand.
+- Ein Fahrweg, auf dem gerade ein LKW fährt, lässt sich nicht abreißen.
+
+**Strecke (bis 32 je Spielstand):**
+- Sie verbindet ein Herkunftsdepot mit einem Zieldepot. Sie wird im Inspektor des Herkunftsdepots angelegt.
+- Einstellungen:
+  - eine Ware oder alle Waren, die das Ziel annimmt. Batteriezellen gehören nicht zu „alle Waren“, sie sind der Vorrat der LKW. Nur eine Strecke für Batteriezellen fährt sie;
+  - **Laderegel:** „voll laden“ oder „nach Wartezeit fahren“ (1 bis 3.600 s). Nach der Wartezeit fährt der LKW mit dem, was frei ist, mindestens einem Stück;
+  - gesperrt oder frei.
+- Eine Strecke mit LKW lässt sich nicht löschen. Ein Depot mit Strecken lässt sich nicht abreißen.
+
+**LKW (bis 64 je Spielstand):**
+- Ein LKW wird einer Strecke zugewiesen und kostet 1 Fahrwerk, 1 Frachtcontainer und 2 Leiterplatten aus dem Inventar.
+- Er fasst 100 Stück und fährt 2 Zellen pro Sekunde (8 m/s). Die Fahrzeit sind also 5 Ticks je Wegschritt.
+- **Ablauf:**
+  1. Der LKW wartet am Herkunftsdepot.
+  2. Wenn die Laderegel erfüllt ist, legt er einen Frachtauftrag nach D-48 an.
+  3. Nach dem Entladen fährt er leer zurück, so lange wie die Hinfahrt.
+  4. Ein abgebrochener Auftrag bringt ihn mit der Fracht zurück.
+- Mehrere LKW einer Strecke teilen sich den Ladeplatz. Wer die kleinste Auftragsnummer hat, lädt zuerst.
+- **Verbrauch:** Beim Anlegen des Auftrags entnimmt der LKW Batteriezellen aus dem Herkunftsdepot: je angefangene 100 Wegschritte eine, für Hin- und Rückfahrt. Fehlen sie, wartet er mit dem Grund „Keine Batteriezellen im Depot“.
+- **Prüfreihenfolge beim Warten:** 128 offene Aufträge erreicht, gesperrt, kein Fahrweg, Ziel nimmt die Ware nicht an, Batteriezellen, Laderegel.
+- Verbrauchte Batteriezellen gibt ein Abbruch nicht zurück.
+- Abziehen lässt sich nur ein wartender LKW. Seine Kosten gehen ins Inventar zurück.
+
+**Sicht und Karte:**
+- Die Simulation bestimmt Abfahrt und Ankunft. Das 3D-Modell fährt den Weg nur interpoliert ab.
+- Die Darstellung liest den aktuellen Weg der Strecke. Ändert der Spieler die Fahrwege während einer Fahrt, kann der gezeichnete LKW versetzen. An den Zeiten der Simulation ändert das nichts.
+- Fahrwege sind begehbar. Sie liegen flach im Boden und halten den Spieler nicht auf.
+- Eine **Logistikkarte** (Taste M) zeigt Regionen, Depots, Fahrwege und LKW in Draufsicht, dazu je Strecke Weg, LKW und Zustand.
+
+**Spielstand:**
+- Schema 10 ergänzt `freight` um die Strecken und LKW mit ihren ID-Zählern.
+- Ein Auftrag mit Strecke gehört genau einem LKW dieser Strecke. Aufträge ohne Strecke aus D-48 bleiben gültig.
+- Ältere Spielstände erhalten leere Listen.

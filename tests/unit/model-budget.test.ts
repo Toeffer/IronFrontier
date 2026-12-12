@@ -28,7 +28,7 @@ it('V0.5-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', 
   }
 })
 
-const v06: Kind[] = ['freight_depot']
+const v06: Kind[] = ['freight_depot', 'road']
 
 // V0.6 models follow the same budget and must not look like any V0.5 model (D-48).
 it('V0.6-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', () => {
@@ -49,6 +49,24 @@ it('V0.6-Modelle bleiben im Dreiecksbudget und sind an Größe unterscheidbar', 
       expect(model.getTotalIndices() / 3, kind).toBeLessThanOrEqual(8000)
       expect(v05Extents.has(extent), kind).toBe(false)
     }
+  } finally {
+    engine.dispose()
+  }
+})
+
+// D-49: the road tile is a slab with kerbs, well below the budget; the truck is one mesh named LKW.
+it('Fahrweg und LKW bleiben im Dreiecksbudget', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    new FactoryView(scene, {} as Landscape)
+    const road = scene.getMeshByName(catalog.road.label) as Mesh
+    expect(road.getTotalIndices() / 3).toBeLessThanOrEqual(200)
+    // Flat road: nothing rises above the asphalt, so trucks and players do not clip into it.
+    expect(road.getBoundingInfo().boundingBox.maximum.y).toBeLessThanOrEqual(0.15)
+    const truck = scene.getMeshByName('LKW') as Mesh
+    expect(truck).toBeDefined()
+    expect(truck.getTotalIndices() / 3).toBeLessThanOrEqual(2500)
   } finally {
     engine.dispose()
   }

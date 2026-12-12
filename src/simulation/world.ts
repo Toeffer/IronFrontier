@@ -19,7 +19,7 @@ import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
   id: number
-  route: null
+  route: number | null
   source: number
   destination: number
   reservation: Bag
@@ -29,6 +29,10 @@ export type Order = {
   arrivalTick: number | null
   status: FreightStatus
 }
+// D-49: a route connects two depots by road; wait null = load full, else ticks to leave with what is free.
+export type Route = { id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean }
+// D-49: order set = busy with it; order null and arrivalTick set = empty return; both null = waiting at the source since `since`.
+export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null }
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
@@ -120,7 +124,7 @@ export function accepts(b: Placement, x: number, z: number, side: number) {
 }
 export function outputs(b: Placement & { outlet?: Outlet }) {
   // Fluid kinds take no part in item logistics (D-37).
-  if (fluidPortsOf(b.kind).length) return []
+  if (fluidPortsOf(b.kind).length || b.kind === 'road') return []
   const local =
     b.kind === 'storage'
       ? b.outlet
@@ -141,7 +145,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number) {
-  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length) return false
+  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road') return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
@@ -165,7 +169,7 @@ export const errors = {
   rotation: 'Drehung ungültig',
   ore: 'Miner benötigen Erz, Pumpen ein passendes Vorkommen. Andere Gebäude brauchen freien Boden.',
   space: 'Inventar voll',
-  orders: 'Depot hat offene Frachtaufträge',
+  orders: 'Depot hat offene Frachtaufträge oder Strecken',
   freight: 'Ware im Depot nicht frei verfügbar',
   filter: 'Zieldepot nimmt diese Ware nicht an',
   route: 'Herkunft und Ziel müssen zwei verschiedene Frachtdepots sein',
@@ -194,6 +198,13 @@ export const errors = {
   controllers: 'Höchstens 64 Regler je Spielstand',
   rule: 'Grenzen ganzzahlig von −9999 bis 9999, die untere unter der oberen; Priorität 1 bis 9',
   sensor: 'Messstelle nicht gefunden',
+  path: 'Kein Fahrweg zwischen den Depotanschlüssen',
+  traffic: 'Auf diesem Fahrweg ist ein LKW unterwegs',
+  routes: 'Höchstens 32 Strecken',
+  fleet: 'Höchstens 64 LKW',
+  vehicle: 'Nur ein wartender LKW lässt sich abziehen',
+  assigned: 'Die Strecke hat noch LKW',
+  wait: 'Wartezeit ganzzahlig von 1 bis 3600 s',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -208,6 +219,11 @@ export class World {
   // D-48: open freight orders in id order.
   orders: Order[] = []
   nextOrderId = 1
+  // D-49: truck routes and trucks in id order.
+  routes: Route[] = []
+  nextRouteId = 1
+  vehicles: Vehicle[] = []
+  nextVehicleId = 1
   // Each pair is stored with the smaller building id first.
   lines: [number, number][] = []
   // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
@@ -291,13 +307,22 @@ export class World {
     })
     return 'ok'
   }
+  // D-49: routes live in Factory, which overrides this to keep roads under moving trucks.
+  protected blockedByTraffic(_b: Building): boolean {
+    return false
+  }
   demolitionQuote(id: number, range: number) {
     const b = this.buildings.get(id)
     if (!b) return { result: 'missing' } as const
     if (!Number.isFinite(range) || range > limits.build || range < 0)
       return { result: 'range' } as const
-    if (b.kind === 'freight_depot' && this.orders.some((o) => o.source === id || o.destination === id))
+    if (
+      b.kind === 'freight_depot' &&
+      (this.orders.some((o) => o.source === id || o.destination === id) ||
+        this.routes.some((r) => r.source === id || r.destination === id))
+    )
       return { result: 'orders' } as const
+    if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
     const refund = this.machineGoods(b)
     add(refund, catalog[b.kind].cost)
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })

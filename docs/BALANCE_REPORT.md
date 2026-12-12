@@ -10,6 +10,14 @@ Noch ungemessen, aus der Spezifikation abgeleitet (D-48):
 
 Fahrzeiten, Verbrauch und Kapazitäten werden in Paket B an der Strecke Werk–Ostregion gemessen.
 
+## V0.6 Paket B · gemessene LKW-Strecke
+
+Im Kalibriertest stehen die Depots am Pass, der Fahrweg führt in 47 Wegschritten durch den Pass (D-49):
+- Fahrzeit 235 Ticks je Richtung, also 23,5 s bei 8 m/s.
+- Ein voller Umlauf mit 100 Stück dauert 1.464 Ticks, also gut 2,4 min: 50 s Beladen, 23,5 s Hinfahrt, 50 s Entladen, 23,5 s Leerfahrt, dazu das Warten auf den Ladeplatztakt.
+- Ein LKW bewegt so etwa 41 Stück pro Minute und verbraucht eine Batteriezelle je Umlauf. Ein Chemiewerk mit Batteriezellen-Rezept (2 Zellen je 20 s) liefert 6 Zellen pro Minute, genug für 360 LKW-Umläufe pro Stunde.
+- Beladen und Entladen bestimmen den Takt. Ab drei LKW je Strecke ist der Ladeplatz mit 120 Stück pro Minute ausgelastet, weitere LKW warten.
+
 ## V0.5 Paket D · Elektronikauftrag im Abnahmetest
 
 Der Abnahmetest startet an der V0.4-Fixture und stellt Waren früherer Stufen sowie Halbleiter aus Lagern bereit (D-47). Gezählt in Simulationsticks ab dem Laden, 600 Ticks sind eine Minute:

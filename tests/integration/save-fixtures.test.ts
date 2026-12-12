@@ -104,8 +104,8 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     delete state.chemistry
     delete state.electronics
     delete state.lines
-    // Freight orders are new in schema 9; the V0.2 golden predates them and has none.
-    expect(state.freight).toEqual({ nextOrderId: 1, orders: [] })
+    // Freight orders are new in schema 9, trucks in schema 10; the V0.2 golden predates them and has none.
+    expect(state.freight).toEqual({ nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] })
     delete state.freight
     delete state.researched
     delete state.research
@@ -118,7 +118,7 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
 it('V0.1-Spielstand wird auf Schema 4 gehoben und behält seinen Zustand', () => {
   const { world, pose } = decode(load(fixtures.v1))
   const migrated = encode(world, pose)
-  expect(JSON.parse(migrated).schemaVersion).toBe(9)
+  expect(JSON.parse(migrated).schemaVersion).toBe(10)
   // Beim ersten Laden ohne guide-Objekt ändert sich nur die Schlüsselreihenfolge, daher Objektvergleich.
   const again = decode(migrated)
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(JSON.parse(migrated))
@@ -129,7 +129,7 @@ it('liest Schema 7 vor dem Chemieauftrag und bewahrt die neue Teillieferung', ()
   const { world, pose } = decode(raw)
   expect(world.chemistry).toEqual({ polymers: { plastic: 40 }, fuelMl: 15_500 })
   expect(world.availableFuel()).toBeGreaterThan(84_500)
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 9, contentVersion: 10, terrainVersion: 4, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [] } })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(raw), schemaVersion: 10, contentVersion: 11, terrainVersion: 4, electronics: { delivered: {} }, freight: { nextOrderId: 1, orders: [], nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } })
 
   const beforeDelivery = JSON.parse(raw)
   beforeDelivery.contentVersion = 6
@@ -169,7 +169,7 @@ it('V0.3-Spielstand Schema 4 wird auf Schema 5 gehoben und behält seinen Zustan
   expect(world.researched).toEqual(before.researched)
   expect(world.completedPhases).toEqual(before.phases.completed)
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(9)
+  expect(migrated.schemaVersion).toBe(10)
   expect(migrated.lines).toEqual([])
   const again = decode(JSON.stringify(migrated))
   expect(again.world.buildings.size).toBe(before.buildings.length)
@@ -186,7 +186,7 @@ it('V0.3-Spielstand Schema 5 (Phase B abgeschlossen, Phase C aktiv) wird auf Sch
   expect(world.phase?.id).toBe('electromechanics')
   expect(world.motorTest).toEqual({ start: null, count: 0, streak: 0 })
   const migrated = JSON.parse(encode(world, pose))
-  expect(migrated.schemaVersion).toBe(9)
+  expect(migrated.schemaVersion).toBe(10)
   expect(migrated.phases.motorTest).toEqual({ start: null, count: 0, streak: 0 })
   const again = decode(JSON.stringify(migrated))
   expect(again.world.phase?.id).toBe('electromechanics')
@@ -251,7 +251,7 @@ it('V0.3-Spielstand Schema 6 (Phase C vor der letzten Lieferung) schließt mit d
 it('liest den Elektronik-Abnahmestand (Schema 8, Inhalt 9) und bewahrt ihn über Ticks', () => {
   const text = load('v8-070-electronics-contract.json')
   const { world, pose } = decode(text)
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 9, contentVersion: 10 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 10, contentVersion: 11 })
   expect(world.electronics.delivered).toEqual({ computer: 10 })
   expect(world.canDeliverElectronics).toBe(true)
   expect(world.electronicsComplete).toBe(false)
@@ -299,7 +299,36 @@ it('liest den Frachtstand (Schema 9) mit Laden, Fahrt und Rückfahrt und bewahrt
   const text = load('v9-080-freight-transit.json')
   const { world, pose } = decode(text)
   expect(world.orders.map((o) => o.status)).toEqual(['loading', 'returning', 'transit'])
-  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 9, contentVersion: 10 })
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 10, contentVersion: 11 })
+  const once = encode(world, pose)
+  // Schema 10 adds empty route and truck lists with their id counters; everything else is kept.
+  const saved = JSON.parse(text)
+  expect(JSON.parse(once)).toEqual({
+    ...saved,
+    schemaVersion: 10,
+    contentVersion: 11,
+    freight: { ...saved.freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] },
+  })
+  expect(encode(decode(once).world, pose)).toBe(once)
+  for (let i = 0; i < 2000; i++) world.step()
+  expect(() => decode(encode(world, pose))).not.toThrow()
+})
+
+it('liest den Frachtstand vor Schema 10 ohne Strecken und LKW', () => {
+  const { world } = decode(load('v9-080-freight-transit.json'))
+  expect(world.routes).toEqual([])
+  expect(world.vehicles).toEqual([])
+  expect(world.nextRouteId).toBe(1)
+  expect(world.nextVehicleId).toBe(1)
+})
+
+it('liest den LKW-Stand (Schema 10) mit Laden, Fahrt und Leerfahrt und bewahrt ihn über Ticks', () => {
+  const text = load('v10-090-truck-route.json')
+  const { world, pose } = decode(text)
+  const status = (order: number | null) => world.orders.find((o) => o.id === order)?.status ?? null
+  expect(world.vehicles.map((v) => (v.order === null ? (v.arrivalTick === null ? 'wartet' : 'leer') : status(v.order)))).toEqual(['leer', 'transit', 'loading'])
+  expect(world.routes.map((r) => [r.source, r.destination])).toEqual([[259, 260], [260, 259]])
+  expect(JSON.parse(encode(world, pose))).toMatchObject({ schemaVersion: 10, contentVersion: 11 })
   const once = encode(world, pose)
   expect(JSON.parse(once)).toEqual(JSON.parse(text))
   expect(encode(decode(once).world, pose)).toBe(once)
