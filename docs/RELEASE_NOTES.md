@@ -1,5 +1,11 @@
 # Release Notes
 
+## V0.9 in Entwicklung
+
+Mit „Interregionaler Austausch“ lässt sich in der Nordregion eine zweite Siedlung gründen. Auf der Planetenkarte (M) stehen die Einwohner der beiden Regionen und fehlende Lieferstrecken. Jeder Hub verwaltet seine eigene Versorgung. Der Pionierauftrag bleibt bei der Ostregion. Schema 20 übernimmt alte Siedlungen in die Ostregion. Für eine Rückkehr zu 0.8.0 vor dem Import die bisherige JSON-Datei aufbewahren.
+
+## Veröffentlichte Versionen
+
 Versionsverlauf von Iron Frontier mit den damals ausgeführten Abnahmen. Aktueller Stand, Featurematrix und Planung stehen in [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md), Entscheidungen in [DECISIONS](DECISIONS.md).
 
 | Version | Git-Commit | Inhalt |

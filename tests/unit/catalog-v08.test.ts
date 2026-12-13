@@ -8,8 +8,8 @@ import { settlementSpec } from '../../src/simulation/settlement'
 const newItems = { biomass: 'Biomasse', food: 'Nahrung', construction_kit: 'Baukit', consumer_goods: 'Konsumgüter' }
 const newRecipes = ['grow_biomass', 'treat_water', 'make_food', 'make_construction_kit', 'make_consumer_goods'] as const
 
-it('V0.8: Inhaltsversion 18 und die vier Güter mit deutschen Namen', () => {
-  expect(CONTENT_VERSION).toBe(18)
+it('V0.8: Inhaltsversion 19 und die vier Güter mit deutschen Namen', () => {
+  expect(CONTENT_VERSION).toBe(19)
   for (const [id, label] of Object.entries(newItems)) expect(names[id as Item]).toBe(label)
 })
 

@@ -36,7 +36,7 @@ import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
-import { advanceSettlement, newSettlement, settlementAllowance, type Settlement } from './settlement'
+import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, type Settlement, type SettlementRegion } from './settlement'
 import type { Route as SettlementRoute } from './world'
 
 export type FollowUpProgress = {
@@ -102,8 +102,8 @@ export class SessionWorld extends Factory {
   chemistry = { polymers: {} as Bag, fuelMl: 0 }
   electronics = { delivered: {} as Bag }
   energy = { delivered: {} as Bag }
-  // V0.8 (D-58): null until a supply hub is placed; the hub founds the settlement.
-  settlement: Settlement | null = null
+  // V0.8 (D-58), D-64: a supply hub founds the settlement of its region; at most one per region, east before north.
+  settlements: Settlement[] = []
   // V0.9 (D-61, D-62): home and east are open from the start, the Nordregion opens with regional_mapping. Derived from research, so never saved.
   get regionsUnlocked(): Region[] {
     return regionIds.filter((r) => {
@@ -190,26 +190,29 @@ export class SessionWorld extends Factory {
     // Cells past the map edge keep their own error.
     if (footprint(p).some((c) => c.z < DEPTH && !this.regionsUnlocked.includes(regionOf(c.x, c.z)))) return 'regionLocked'
     const result = super.check(p, a)
-    // V0.8 (D-58): the supply hub stands only in the Ostregion and only one at a time.
+    // V0.8 (D-58): the supply hub stands in the Ostregion; D-64: in the Nordregion too with interregional_exchange, one per region.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result
-    if (regionOf(p.x, p.z) !== 'east') return 'region'
-    return [...this.buildings.values()].some((b) => b.kind === 'supply_hub') ? 'hub' : 'ok'
+    const region = regionOf(p.x, p.z)
+    if (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange'))) return 'region'
+    return [...this.buildings.values()].some((b) => b.kind === 'supply_hub' && regionOf(b.x, b.z) === region) ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {
     const id = this.nextId
     const isPractice = p.kind === 'belt' && this.guidance()?.stage === 'practice-build'
     const result = super.place(p, a)
     if (result === 'ok' && isPractice) this.guide.practiceBand = id
-    // A new hub re-attaches to an existing settlement; only the first one founds it.
+    // A new hub re-attaches to the settlement of its region; only the first one in a region founds it.
     if (result === 'ok' && p.kind === 'supply_hub') {
-      if (this.settlement) this.settlement.hub = id
-      else this.settlement = newSettlement(id)
+      const region = regionOf(p.x, p.z) as SettlementRegion
+      const existing = this.settlements.find((s) => s.region === region)
+      if (existing) existing.hub = id
+      else this.settlements = [...this.settlements, newSettlement(id, region)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))
     }
     return result
   }
   demolish(id: number, range: number) {
     const result = super.demolish(id, range)
-    if (result === 'ok' && this.settlement?.hub === id) this.settlement.hub = null
+    if (result === 'ok') for (const s of this.settlements) if (s.hub === id) s.hub = null
     if (result === 'ok' && this.followUp) delete this.followUp.activity[id]
     if (result === 'ok' && this.guide.practiceBand === id) {
       this.guide.practiceBand = null

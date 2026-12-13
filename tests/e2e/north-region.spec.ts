@@ -109,3 +109,49 @@ test('Nordregion: Hinreise, Tal ansehen und zurück in das Werk', async ({ page 
   const home = await exportSave(page)
   expect(home.player.z).toBeLessThan(256)
 })
+
+// V0.9 (D-64): the two-settlement save. The Planetenkarte shows each settlement; the hub inspector shows its own.
+const twoSettlements = () => readFile(new URL('../fixtures/saves/v20-190-two-settlements.json', import.meta.url), 'utf8')
+
+async function importSave(page: Page, saved: string) {
+  await page.goto('./?renderer=webgl2')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await (await chooser).setFiles({ name: 'zwei-siedlungen.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
+  await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+}
+
+test('Zwei Siedlungen: Planetenkarte zeigt je Region die Siedlung und die fehlende Strecke', async ({ page }, testInfo) => {
+  await importSave(page, await twoSettlements())
+  const panel = page.locator('#panel')
+  const row = (name: string) => panel.locator('#logistics-regions li', { hasText: name })
+
+  await page.keyboard.press('m')
+  await expect(panel).toHaveAttribute('data-screen', 'logistics')
+  await expect(row('Nordregion')).toContainText('Siedlung: 20 Einwohner')
+  await expect(row('Nordregion')).not.toContainText('Keine Strecke')
+  await expect(row('Ostregion')).toContainText('Siedlung: 20 Einwohner')
+  await expect(row('Ostregion')).toContainText('Keine Strecke liefert Nahrung zur Siedlung Ostregion')
+  await page.screenshot({ path: testInfo.outputPath('zwei-siedlungen-planetenkarte.png') })
+})
+
+// The pose looks at the hub from the front, as in settlement.spec.ts.
+for (const hub of [
+  { name: 'Ostregion', x: 71, z: 9, text: 'Siedlung Ostregion · 20 Einwohner' },
+  { name: 'Nordregion', x: 9, z: 72, text: 'Siedlung Nordregion · 20 Einwohner' },
+]) {
+  test('Zwei Siedlungen: Hub-Inspektor der ' + hub.name, async ({ page }, testInfo) => {
+    const world = decode(await twoSettlements()).world
+    expect(world.at(hub.x, hub.z)?.kind).toBe('supply_hub')
+    const saved = encode(world, { ...spawn, x: (hub.x + 1.5) * 4, z: (hub.z + 3) * 4 + 1.5, yaw: Math.PI, pitch: 0.45 })
+    await importSave(page, saved)
+    const panel = page.locator('#panel')
+    await page.keyboard.press('e')
+    await expect(panel).toContainText(hub.text)
+    await page.screenshot({ path: testInfo.outputPath('hub-inspektor-' + hub.name + '.png') })
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+  })
+}

@@ -4,17 +4,21 @@ import { fluidNames, fluids, type Fluid } from '../data/fluids'
 import { regionOf, type Region } from '../data/regions'
 import { isDepot } from '../data/vehicles'
 import { reactorMW } from './energy'
-import { supplies, type Factory } from './production'
+import type { SessionWorld } from './objectives'
+import { supplies } from './production'
+import { missingSettlementRoutes } from './settlement'
 import { statistics } from './statistics'
 
 // V0.9 (D-63): the planetary overview of one region as plain data. The sums are per region; the grids stay global (D-61).
-export function regionOverview(w: Factory, region: Region) {
+// V0.9 (D-64): a region with a settlement also gets its population and the goods without a supply route.
+export function regionOverview(w: SessionWorld, region: Region) {
   const inRegion = (x: number, z: number) => regionOf(x, z) === region
   const ores = new Set<Item>(),
     liquids = new Set<Fluid>()
   for (const d of deposits) if (d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => inRegion(x, z))) ores.add(d.item)
   for (const d of fluidDeposits) if (d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => inRegion(x, z))) liquids.add(d.fluid)
   const own = w.sorted().filter((b) => inRegion(b.x, b.z))
+  const settlement = w.settlements.find((s) => s.region === region)
   let generation = 0,
     demand = 0
   for (const b of own) {
@@ -33,6 +37,7 @@ export function regionOverview(w: Factory, region: Region) {
       .slice(0, 3)
       .map((r) => ({ label: names[r.item], perMin: Math.round(r.produced * 10) / 10 })),
     power: { generation, demand },
+    settlement: settlement ? { population: settlement.population, missing: missingSettlementRoutes(w, settlement).map((g) => names[g]) } : null,
   }
 }
 export type RegionOverview = ReturnType<typeof regionOverview>

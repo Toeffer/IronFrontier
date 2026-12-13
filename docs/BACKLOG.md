@@ -99,5 +99,6 @@ Im Autopilot nach 0.8.0 begonnen (D-61 bis D-63 vorgeschlagen). Stand:
 - **Paket A:** erledigt. Regionsregister, Adressen, Schnellreise, Statistik je Region, Save-Schema 19.
 - **Paket B1:** erledigt. Nordregion mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung.
 - **Paket B2:** erledigt. Planetenkarte mit Überblick je Region oben im Menü, Regionsgrenzen, Vorkommen und gesperrte Regionen auf der Karte. Die Übersicht rechnet alle 500 ms drei Regionen über das Statistikbuch, solange die Karte offen ist.
-- **Paket C:** offen. Zweite Siedlung, interregionale Aufträge, Infrastrukturmodule, inaktive Regionen ohne Darstellung.
+- **Paket C1** ist umgesetzt. Zwei Siedlungen mit unabhängiger Versorgung und eindeutiger Zuordnung der Lieferstrecken.
+- **Paket C2 und folgende** umfassen interregionale Aufträge, Infrastrukturmodule und inaktive Regionen ohne Darstellung.
 - **Paket D:** offen. Messung mit zehn Regionen, Endziel, Release 0.9.0.

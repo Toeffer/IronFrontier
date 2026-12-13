@@ -230,7 +230,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 1800,
     extras: ['Notversorgung und Priorität für die Siedlung'],
   },
-  // V0.9 (D-62): the north is unlocked by regional_mapping; the last three are data only until package C.
+  // V0.9 (D-62): the north is unlocked by regional_mapping; interregional_exchange adds a north hub (D-64); the last two are data only.
   regional_mapping: {
     label: 'Regionale Kartierung',
     requires: ['urban_planning', 'rail_transport'],
@@ -243,7 +243,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['regional_mapping'],
     cost: { locomotive: 2, controller: 20, steel_beam: 80 },
     ticks: 1800,
-    extras: ['Regionalterminal für Fracht zwischen Regionen'],
+    extras: ['Zweiter Versorgungshub in der Nordregion'],
   },
   planetary_grid: {
     label: 'Planetares Netz',
@@ -257,7 +257,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['planetary_grid'],
     cost: { computer: 40, construction_kit: 40, battery: 20 },
     ticks: 2400,
-    extras: ['Zweite Siedlung', 'Planetarer Auftrag'],
+    extras: ['Planetarer Auftrag'],
   },
 }
 
@@ -272,7 +272,7 @@ export const energyTechs: readonly Tech[] = ['advanced_alloys', 'grid_storage', 
 
 export const settlementTechs: readonly Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
 export const settlementPlayableTechs = settlementTechs
-// V0.9 (D-62): regional_mapping is playable; the others follow in package C.
+// V0.9 (D-62, D-64): regional_mapping and interregional_exchange are playable; the planetary techs stay data only.
 export const regionTechs: readonly Tech[] = ['regional_mapping', 'interregional_exchange', 'planetary_grid', 'planetary_coordination']
 
 // Only technologies with playable unlocks are researchable (D-18).
@@ -298,6 +298,7 @@ export const implemented: Tech[] = [
   'fission',
   ...settlementPlayableTechs,
   'regional_mapping',
+  'interregional_exchange',
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.

@@ -15,7 +15,7 @@ it('Schema 18 wird ohne Änderung auf Schema 19 gehoben und hat beide Regionen o
   const { world, pose } = decode(text)
   expect(world.regionsUnlocked).toEqual(['home', 'east'])
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(19)
+  expect(saved.schemaVersion).toBe(20)
   expect(saved.buildings).toEqual(before.buildings)
   expect(saved).not.toHaveProperty('regionsUnlocked')
 })

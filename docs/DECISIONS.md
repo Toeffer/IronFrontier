@@ -1378,3 +1378,24 @@ Setzt Paket B2 von V0.9 um. Die Logistikkarte (M) heißt jetzt Planetenkarte und
 **Warum die Summen je Region gebildet werden:** Die Übersicht soll zeigen, was in einer Region passiert. Eine Region hat Gebäude, Waren und Vorkommen, die sich der Region eindeutig zuordnen lassen. Die Strom-Netze bleiben global (D-61), deshalb ist die Strom-Zahl eine Summe je Region und kein Netz. Ein Netz über den Pass würde sonst einer Region zugeschlagen, die es nur zum Teil versorgt.
 
 **Abweichungen:** Keine Simulation und kein Spielstand geändert. Schema 19 und die Testdaten bleiben.
+
+## D-64 Zweite Siedlung · vorgeschlagen
+
+Setzt Paket C1 von V0.9 um. Grundlage sind D-58 bis D-63.
+
+**Regeln:**
+1. **Technik:** `interregional_exchange` „Interregionaler Austausch“ ist umgesetzt (Voraussetzung Regionale Kartierung, Kosten unverändert). Zusatz: „Zweiter Versorgungshub in der Nordregion“. `planetary_grid` und `planetary_coordination` bleiben reine Daten. „Zweite Siedlung“ entfällt aus den Zusätzen der Planetaren Koordination, „Planetarer Auftrag“ bleibt.
+2. **Eine Siedlung je Region:** `Settlement.region` ist `'east' | 'north'`. `SessionWorld.settlements` enthält höchstens eine Siedlung je Region, Ostregion vor Nordregion. Ein Versorgungshub steht in der Ostregion oder, mit Interregionalem Austausch, in der Nordregion, je Region nur einer. Er gründet die Siedlung seiner Region. Ein neuer Hub hängt sie wieder an, ein abgerissener Hub lässt sie ohne Hub (wie D-58).
+3. **Alles je Siedlung:** Die Funktionen in `src/simulation/settlement.ts` nehmen die Siedlung `s` entgegen, statt `w.settlement` zu lesen. Wohnraum zählt die Wohnmodule der Region der Siedlung. Der Strom prüft diese Module, das Förderband endet am Hub der Siedlung, Strecken, Zuordnung, Notversorgung und Abbuchung nutzen `s.routes`. `settlementAllowance(w, route, urgent)` sucht die Siedlung, deren `routes` die Strecke enthält. `advanceSettlement` läuft über die Siedlungen in Reihenfolge. Die Platzierungsregel für Wohnmodule bleibt unverändert: Ein Modul außerhalb der Region einer Siedlung wohnt wie bisher niemandem.
+4. **Ziel:** Das Siedlungsziel (D-60) gehört nur der Ostsiedlung. Die Nordsiedlung hat kein `goal`, ihre planetare Ordnung folgt in C3. Die Regeln des Ziels bleiben unverändert.
+5. **Fehlende Strecke sichtbar:** Für jede Siedlung mit Hub und jede Ware mit Bedarf über null, die keine Strecke zum Hub liefert (`missingSettlementRoutes`), steht „Keine Strecke liefert <Ware> zur Siedlung <Region>“ im Hub-Inspektor und im Regionsblock der Planetenkarte, eine Zeile je Ware. Trinkwasser wird nicht geprüft, weil es keinen Lieferpfad-Test gibt. Geprüft werden Nahrung und Konsumgüter.
+6. **Spielstand 20:** `settlements` ersetzt `settlement`. Die Liste fehlt, solange keine Siedlung existiert. Migration 19 → 20: ein altes `settlement` wird `[{ ...settlement, region: 'east' }]`. Prüfung: höchstens eine Siedlung je Region, Ostregion vor Nordregion, jeder Hub ist der Versorgungshub seiner Region, jeder Versorgungshub gehört zu genau einer Siedlung, eine Nordsiedlung verlangt Interregionalen Austausch, das Ziel gehört nur der Ostregion. Inhaltsversion 19. Testspielstand `v20-190-two-settlements.json`.
+7. **Oberfläche:** Jede Siedlung wird mit ihrer Region benannt („Siedlung Ostregion“, „Siedlung Nordregion“). Der Hub-Inspektor zeigt die Siedlung seines Hubs. Die Phasenführung und die Zielzeile nennen weiter die Ostsiedlung. Der Regionsblock der Planetenkarte zeigt „Siedlung: <Einwohner> Einwohner“ für eine Region mit Siedlung. Die Meldung zu einem Hub in falscher Region nennt beide Regionen.
+
+**Warum je Region eine Siedlung:** Ein Versorgungshub bindet Wohnraum, Strom und Lieferwege an eine Region. Zwei Siedlungen in derselben Region würden dieselben Wohnmodule und Stromnetze teilen, deshalb gibt es je Region höchstens eine. Die Siedlungen sind sonst unabhängig: Die Ostsiedlung rechnet dieselben Zahlen wie ohne Norden (Test).
+
+**Warum das Ziel Ost bleibt:** Das Ziel (D-60) ist der Abschluss der Pioniersiedlung und hängt an Energieauftrag und Ziviler Industrie. Eine zweite Zielreihe würde den Abschluss doppelt werten. Wie der Norden zum Ziel beiträgt, entscheidet die planetare Ordnung (C3). Bis dahin hat der Norden kein Ziel.
+
+Nach einem Bandumbau kann eine Strecke einen anderen Hub erreichen. Eine gültige neue Zuordnung löst die alte in derselben Aktion. Eine abgelehnte Zuordnung ändert nichts. Der Import weist doppelte Streckenzuordnungen zurück, damit die Reihenfolge der Siedlungen keinen Einfluss auf die Disposition hat.
+
+**Abweichungen:** Keine.

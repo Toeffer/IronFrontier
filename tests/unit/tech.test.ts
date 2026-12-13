@@ -51,7 +51,7 @@ it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen',
 })
 
 it('T05 implementiert alle Knoten der Fertigung und Chemie', () => {
-  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07, ...v08, 'regional_mapping'].sort())
+  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07, ...v08, 'regional_mapping', 'interregional_exchange'].sort())
 })
 
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {

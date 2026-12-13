@@ -56,6 +56,7 @@ export async function measure(
       }[scenario])).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
+  const east = w.settlements.find((s) => s.region === 'east')
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
   const view = fabric ? scenario : overhead ? 'overview' : 'reference'
@@ -162,7 +163,7 @@ export async function measure(
         ...(logistics ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         ...(energy ? { reactors: w.sorted().filter((b) => b.kind === 'reactor').length, networks: w.gridLoad.size } : {}),
-        ...(settlement ? { population: w.settlement?.population, quota: w.settlement?.last, activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
+        ...(settlement ? { population: east?.population, quota: east?.last, activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,

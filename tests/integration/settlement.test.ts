@@ -12,12 +12,14 @@ import { statistics } from '../../src/simulation/statistics'
 import type { Building, Result } from '../../src/simulation/world'
 
 const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 4 - 2 })
+// The east settlement is the first of the save order (D-64); these tests place no north settlement.
+const east = (w: SessionWorld) => w.settlements[0]!
 
 // Every implemented tech plus the settlement techs the tests need. The stock is generous but the demolish tests empty it.
 function world(extra: Tech[] = []) {
   const w = new SessionWorld()
   // civic_industry is implemented since D-59; these tests keep it locked unless they ask for it.
-  w.researched = [...implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning' && t !== 'regional_mapping'), ...extra]
+  w.researched = [...implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning' && t !== 'regional_mapping' && t !== 'interregional_exchange'), ...extra]
   w.guide.enabled = false
   w.inventory = {
     iron_plate: 200, iron_rod: 200, copper_wire: 200, concrete: 200, steel_beam: 200, steel_plate: 200,
@@ -78,9 +80,10 @@ it('gründet die Siedlung nur mit dem ersten Versorgungshub in der Ostregion', (
   const w = world()
   const home = cellWhere(w, 'supply_hub', 'region', 10, 60)
   expect(w.place({ kind: 'supply_hub', ...home, rotation: 0, left: false }, aim(home.x, home.z))).toBe('region')
-  expect(w.settlement).toBeNull()
+  expect(w.settlements).toEqual([])
   const hub = put(w, 'supply_hub')
-  expect(w.settlement).toEqual({
+  expect(w.settlements).toEqual([{
+    region: 'east',
     hub: hub.id,
     population: 20,
     attractiveness: 100,
@@ -89,7 +92,7 @@ it('gründet die Siedlung nur mit dem ersten Versorgungshub in der Ostregion', (
     acc: { food: 0, potable_water: 0, consumer_goods: 0 },
     powered: 0,
     last: null,
-  })
+  }])
   const second = cellWhere(w, 'supply_hub', 'hub')
   expect(w.place({ kind: 'supply_hub', ...second, rotation: 0, left: false }, aim(second.x, second.z))).toBe('hub')
 })
@@ -97,34 +100,34 @@ it('gründet die Siedlung nur mit dem ersten Versorgungshub in der Ostregion', (
 it('Abriss des Hubs lässt die Siedlung bestehen; ein neuer Hub hängt sie wieder an', () => {
   const w = world()
   const hub = put(w, 'supply_hub')
-  const s = w.settlement!
+  const s = east(w)
   s.population = 40
   w.inventory = {}
   expect(w.demolish(hub.id, 5)).toBe('ok')
-  expect(w.settlement).toBe(s)
+  expect(w.settlements[0]).toBe(s)
   expect(s.hub).toBeNull()
   const again = put(w, 'supply_hub')
-  expect(w.settlement).toBe(s)
+  expect(w.settlements[0]).toBe(s)
   expect(s.hub).toBe(again.id)
   expect(s.population).toBe(40)
 })
 
 it('Wohnraum: 20 mit Hub, 50 je Wohnmodul in der Ostregion, Bedarf je 100 Einwohner', () => {
   const w = world()
-  expect(settlementHousing(w)).toBe(0)
+  expect(w.settlements).toEqual([])
   const { pole, hub } = camp(w)
-  expect(settlementHousing(w)).toBe(20)
+  expect(settlementHousing(w, east(w))).toBe(20)
   inArea(w, pole, 'housing_module')
-  expect(settlementHousing(w)).toBe(70)
-  expect(settlementDemand(w)).toEqual({ food: 2, potable_water: 4000, consumer_goods: null })
-  expect(settlementQuota(w)).toBeNull()
+  expect(settlementHousing(w, east(w))).toBe(70)
+  expect(settlementDemand(w, east(w))).toEqual({ food: 2, potable_water: 4000, consumer_goods: null })
+  expect(settlementQuota(east(w))).toBeNull()
   expect(hub.fluid).toEqual({})
 })
 
 it('Nahrung mit Rest: 25 Einwohner brauchen über zehn Minuten 2, 3, 2, 3 … und genau 25 insgesamt', { timeout: 20000 }, () => {
   const w = world()
   const { gen, hub } = camp(w, 1)
-  const s = w.settlement!
+  const s = east(w)
   const needs: number[] = []
   for (let m = 0; m < 10; m++) {
     s.population = 25 // pinned, so only the accumulator changes the need
@@ -140,33 +143,33 @@ it('Nahrung mit Rest: 25 Einwohner brauchen über zehn Minuten 2, 3, 2, 3 … un
 it('Buchung ist atomar und nie negativ: Vorrat 1, Bedarf 3 → 1 gebucht, Quote 33, Vorrat 0', () => {
   const w = world()
   const { gen, hub } = camp(w, 1)
-  w.settlement!.population = 30
+  east(w).population = 30
   fill(hub)
   hub.input.food = 1
   minute(w, gen)
   expect(hub.input.food).toBeUndefined()
-  expect(settlementQuota(w)!.food).toBe(33)
+  expect(settlementQuota(east(w))!.food).toBe(33)
   expect(hub.fluid!.potable_water).toBeGreaterThan(0)
 })
 
 it('Konsumgüter erst nach Ziviler Industrie; dann Bedarf 2 bei 50 Einwohnern', { timeout: 20000 }, () => {
   const off = world()
   const a = camp(off, 1)
-  off.settlement!.population = 50
+  east(off).population = 50
   fill(a.hub)
   a.hub.input.consumer_goods = 10
   minute(off, a.gen)
   expect(a.hub.input.consumer_goods).toBe(10)
-  expect(settlementQuota(off)!.consumer_goods).toBeNull()
+  expect(settlementQuota(east(off))!.consumer_goods).toBeNull()
 
   const on = world(['civic_industry'])
   const b = camp(on, 1)
-  on.settlement!.population = 50
+  east(on).population = 50
   fill(b.hub)
   b.hub.input.consumer_goods = 10
   minute(on, b.gen)
   expect(b.hub.input.consumer_goods).toBe(8)
-  expect(settlementQuota(on)!.consumer_goods).toBe(100)
+  expect(settlementQuota(east(on))!.consumer_goods).toBe(100)
 })
 
 it('Wachstum: fünf volle Minuten, dann +5 je Minute bis zum Wohnraum, nicht darüber', { timeout: 30000 }, () => {
@@ -176,19 +179,19 @@ it('Wachstum: fünf volle Minuten, dann +5 je Minute bis zum Wohnraum, nicht dar
   for (let m = 0; m < 17; m++) {
     fill(hub)
     minute(w, gen)
-    pops.push(w.settlement!.population)
+    pops.push(east(w).population)
   }
   expect(pops.slice(0, 4)).toEqual([20, 20, 20, 20])
   expect(pops[4]).toBe(25)
   expect(pops[13]).toBe(70)
   expect(pops.slice(13)).toEqual([70, 70, 70, 70])
-  expect(settlementHousing(w)).toBe(70)
+  expect(settlementHousing(w, east(w))).toBe(70)
 })
 
 it('Rückgang: nach fünf knappen Minuten −2 Einwohner und −10 Attraktivität je Minute, Boden 10', { timeout: 20000 }, () => {
   const w = world()
   put(w, 'supply_hub')
-  const s = w.settlement!
+  const s = east(w)
   const pops: number[] = []
   const attractive: number[] = []
   for (let m = 0; m < 12; m++) {
@@ -215,7 +218,7 @@ it('Strom: Hub 300 von 600 Ticks aus ergibt eine Stromquote von 50', { timeout: 
     gen.input.coal = 30
     w.step()
   }
-  expect(settlementQuota(w)!.power).toBe(50)
+  expect(settlementQuota(east(w))!.power).toBe(50)
 })
 
 // An unpowered housing module counts like an unpowered hub.
@@ -225,14 +228,14 @@ it('Strom: ein Wohnmodul ohne Strom senkt die Stromquote, auch wenn der Hub vers
   const module = [...w.buildings.values()].find((b) => b.kind === 'housing_module')!
   expect(w.setOff(module, true)).toBe('ok')
   minute(w, gen)
-  expect(settlementQuota(w)!.power).toBe(0)
+  expect(settlementQuota(east(w))!.power).toBe(0)
 })
 
 // 25 inhabitants leave remainders in the accumulators (25 × 10 = 250 → 2 rem 50), so they must survive the reload.
 it('Speichern mitten in der Minute: drei Minuten Tick für Tick identisch', { timeout: 30000 }, () => {
   const w = world()
   const { gen } = camp(w, 1)
-  w.settlement!.population = 25
+  east(w).population = 25
   for (let t = 0; t < 900; t++) {
     gen.input.coal = 30
     w.step()
@@ -267,7 +270,7 @@ it('Statistik zeigt den Verbrauch der Siedlung', { timeout: 20000 }, () => {
 it.skipIf(!process.env.IRON_FRONTIER_SETTLEMENT_FIXTURE)('erzeugt tests/fixtures/saves/v17-160-settlement.json', { timeout: 60000 }, () => {
   const w = world(['civic_industry'])
   const { gen, hub } = camp(w, 2)
-  w.settlement!.population = 60
+  east(w).population = 60
   for (let m = 0; m < 3; m++) {
     fill(hub)
     minute(w, gen)

@@ -158,6 +158,7 @@ export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: 
           '<li data-region="' + r + '"><div><strong>' + regions[r].label + '</strong> · ' + state + '</div>' +
           '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || 'keine') + '</div>' +
           (open ? '<div data-figure="summary"></div>' : '') +
+          (overviews[r].settlement ? '<div data-figure="settlement"></div>' : '') +
           '</li>'
         )
       })
@@ -178,6 +179,14 @@ export function regionFigures(o: RegionOverview) {
     'Strom ' + fmt(o.power.generation) + ' / ' + fmt(o.power.demand) + ' MW',
     o.goods.length ? o.goods.map((g) => g.label + ' ' + fmt1(g.perMin) + '/min').join(', ') : 'keine Produktion',
   ].join(' · ')
+}
+
+// V0.9 (D-64): the settlement line of a region with a settlement, then one line per good without a supply route.
+// Set as HTML by game.ts; the texts are fixed German strings, no user input.
+export function regionSettlement(r: Region, o: RegionOverview) {
+  if (!o.settlement) return ''
+  const lines = ['Siedlung: ' + o.settlement.population + ' Einwohner', ...o.settlement.missing.map((g) => 'Keine Strecke liefert ' + g + ' zur Siedlung ' + regions[r].label)]
+  return lines.map((line) => '<div>' + line + '</div>').join('')
 }
 
 // The accessible version of the map: routes, trucks and their state.

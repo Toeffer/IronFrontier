@@ -28,24 +28,26 @@ function savedSettlement() {
 // The same save with one field of the settlement replaced.
 function with_(text: string, change: Record<string, unknown>) {
   const o = JSON.parse(text)
-  o.settlement = { ...o.settlement, ...change }
+  o.settlements[0] = { ...o.settlements[0], ...change }
   return JSON.stringify(o)
 }
 
 it('S17 hebt ein Schema-16-Stand ohne Siedlung auf 17 und schreibt es ohne Siedlungsschlüssel', () => {
   const text = readFileSync(join(dir, 'v16-150-pole-area.json'), 'utf8')
   const { world, pose } = decode(text)
-  expect(world.settlement).toBeNull()
+  expect(world.settlements).toEqual([])
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(19)
-  expect(saved.contentVersion).toBe(18)
+  expect(saved.schemaVersion).toBe(20)
+  expect(saved.contentVersion).toBe(19)
+  expect(saved).not.toHaveProperty('settlements')
   expect(saved).not.toHaveProperty('settlement')
 })
 
 it('S17 speichert die Siedlung mit Hub und lädt sie unverändert', () => {
   const text = savedSettlement()
   const saved = JSON.parse(text)
-  expect(saved.settlement).toEqual({
+  expect(saved.settlements).toEqual([{
+    region: 'east',
     hub: saved.buildings.find((b: { kind: string }) => b.kind === 'supply_hub').id,
     population: 20,
     attractiveness: 100,
@@ -54,16 +56,16 @@ it('S17 speichert die Siedlung mit Hub und lädt sie unverändert', () => {
     acc: { food: 0, potable_water: 0, consumer_goods: 0 },
     powered: 0,
     last: null,
-  })
+  }])
   const again = decode(text)
-  expect(again.world.settlement).toEqual(saved.settlement)
+  expect(again.world.settlements).toEqual(saved.settlements)
   // Key order of a placed building differs from a loaded one, so the saves are compared as parsed values.
   expect(JSON.parse(encode(again.world, again.pose))).toEqual(saved)
 })
 
 it('S17 lehnt jedes fehlerhafte Feld der Siedlung ab', () => {
   const text = savedSettlement()
-  const hub = JSON.parse(text).settlement.hub
+  const hub = JSON.parse(text).settlements[0].hub
   const bad: Record<string, unknown>[] = [
     { population: 9 },
     { population: 100001 },
@@ -88,8 +90,41 @@ it('S17 lehnt jedes fehlerhafte Feld der Siedlung ab', () => {
 
 it('S17 lehnt einen Versorgungshub ohne Siedlung oder mit fremder Hub-ID ab', () => {
   const o = JSON.parse(savedSettlement())
-  expect(() => decode(JSON.stringify({ ...o, settlement: undefined }))).toThrow('Siedlung')
-  expect(() => decode(JSON.stringify({ ...o, settlement: { ...o.settlement, hub: null } }))).toThrow('Siedlung')
+  expect(() => decode(JSON.stringify({ ...o, settlements: undefined }))).toThrow('Siedlung')
+  expect(() => decode(JSON.stringify({ ...o, settlements: [{ ...o.settlements[0], hub: null }] }))).toThrow('Siedlung')
+})
+
+// V0.9 (D-64): settlements replace the single settlement. A schema 19 save with one becomes the east settlement.
+it('S20 migriert eine Schema-19-Siedlung zur Ostsiedlung und schreibt sie als Liste', () => {
+  const o = JSON.parse(savedSettlement())
+  const old = { ...o.settlements[0] }
+  delete old.region
+  const v19 = { ...o, schemaVersion: 19, settlement: old, settlements: undefined }
+  const { world, pose } = decode(JSON.stringify(v19))
+  expect(world.settlements.map((s) => s.region)).toEqual(['east'])
+  const saved = JSON.parse(encode(world, pose))
+  expect(saved.schemaVersion).toBe(20)
+  expect(saved).not.toHaveProperty('settlement')
+  expect(saved.settlements).toEqual(o.settlements)
+})
+
+it('S20 lehnt zwei Siedlungen in derselben Region ab', () => {
+  const o = JSON.parse(savedSettlement())
+  o.settlements.push({ ...o.settlements[0] })
+  expect(() => decode(JSON.stringify(o))).toThrow('Siedlung')
+})
+
+it('S20 lehnt eine Nordsiedlung ohne Interregionalen Austausch ab', () => {
+  const o = JSON.parse(savedSettlement())
+  o.researched = o.researched.filter((t: string) => t !== 'interregional_exchange')
+  o.settlements.push({ ...o.settlements[0], region: 'north', hub: null })
+  expect(() => decode(JSON.stringify(o))).toThrow('Siedlung')
+})
+
+it('S20 lehnt einen Versorgungshub in der falschen Region ab', () => {
+  const o = JSON.parse(savedSettlement())
+  o.settlements[0].region = 'north'
+  expect(() => decode(JSON.stringify(o))).toThrow('Siedlung')
 })
 
 it('S17 lehnt einen zweiten Versorgungshub ab', () => {

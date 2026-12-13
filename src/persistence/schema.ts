@@ -44,14 +44,14 @@ import {
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
-import { settlementGoal, settlementGoods, settlementSpec, type Quota, type Settlement } from '../simulation/settlement'
+import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 19,
+    schemaVersion: 20,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -70,8 +70,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     chemistry: w.chemistry,
     electronics: w.electronics,
     energy: w.energy,
-    // Absent until a hub is placed, like grid below (V0.8, D-58).
-    settlement: w.settlement ?? undefined,
+    // Absent until a hub is placed, like grid below (V0.8, D-58); one settlement per region (D-64).
+    settlements: w.settlements.length ? w.settlements : undefined,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -620,6 +620,12 @@ function from17(o: Record<string, unknown>) {
 function from18(o: Record<string, unknown>) {
   return { ...o, schemaVersion: 19 }
 }
+// V0.9 (D-64): settlements replace the single settlement; an old one becomes the east settlement. Absent or null stays absent.
+function from19(o: Record<string, unknown>): Record<string, unknown> {
+  const { settlement, ...rest } = o
+  if (settlement === undefined || settlement === null) return { ...rest, schemaVersion: 20 }
+  return { ...rest, schemaVersion: 20, settlements: [{ ...record(settlement, 'Siedlung'), region: 'east' }] }
+}
 function from9(o: Record<string, unknown>): Record<string, unknown> {
   const freight = record(o.freight, 'Fracht')
   return { ...o, schemaVersion: 10, freight: { ...freight, nextRouteId: 1, routes: [], nextVehicleId: 1, vehicles: [] } }
@@ -661,18 +667,37 @@ function restoreRegions(w: SessionWorld, value: unknown) {
     check(value.includes('home') && value.includes('east') && (north || !value.includes('north')), 'Regionen')
   }
 }
-// V0.8 (D-58): the hub is null or the one supply hub, which lies in the Ostregion. Absent means none (schema 16 and encode).
-function restoreSettlement(w: SessionWorld, value: unknown) {
+// V0.8 (D-58), D-64: at most one supply hub per region; a hub lies in the Ostregion, or in the Nordregion with interregional_exchange.
+// Settlements are one per region, east before north. Absent means none (schema 16, 19 and encode).
+function restoreSettlements(w: SessionWorld, value: unknown) {
   const hubs = [...w.buildings.values()].filter((b) => b.kind === 'supply_hub')
-  check(hubs.length <= 1 && hubs.every((b) => regionOf(b.x, b.z) === 'east'), 'Versorgungshub')
-  // D-58: a hub always belongs to the settlement it founded or re-attached.
-  if (value === undefined || value === null) {
-    check(hubs.length === 0, 'Siedlung')
-    return
-  }
+  const hubRegions = hubs.map((b) => regionOf(b.x, b.z))
+  check(
+    new Set(hubRegions).size === hubs.length &&
+      hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange'))),
+    'Versorgungshub',
+  )
+  const entries = value === undefined ? [] : value
+  check(Array.isArray(entries) && entries.length <= settlementRegions.length, 'Siedlung')
+  const settlements: Settlement[] = []
+  for (const entry of entries) settlements.push(restoreSettlement(w, entry, hubs, settlements))
+  const assigned = settlements.flatMap((s) => Object.values(s.routes ?? {}))
+  check(new Set(assigned).size === assigned.length, 'Siedlungsrouten')
+  // A hub always belongs to the settlement of its region (D-58).
+  check(hubRegions.every((r) => settlements.some((s) => s.region === r)), 'Siedlung')
+  w.settlements = settlements
+}
+function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], before: Settlement[]): Settlement {
   const s = record(value, 'Siedlung')
+  const region = s.region as SettlementRegion
+  check(
+    settlementRegions.includes(region) &&
+      before.every((o) => settlementRegions.indexOf(o.region) < settlementRegions.indexOf(region)) &&
+      (region !== 'north' || w.researched.includes('interregional_exchange')),
+    'Siedlung',
+  )
   const hub = s.hub === null ? null : integer(s.hub, 'Siedlung')
-  check(hub === (hubs[0]?.id ?? null), 'Siedlung')
+  check(hub === (hubs.find((b) => regionOf(b.x, b.z) === region)?.id ?? null), 'Siedlung')
   const acc = record(s.acc, 'Siedlung')
   let last: Quota | null = null
   if (s.last !== null) {
@@ -685,6 +710,7 @@ function restoreSettlement(w: SessionWorld, value: unknown) {
     }
   }
   const settlement: Settlement = {
+    region,
     hub,
     population: integer(s.population, 'Siedlung', 100000, settlementSpec.floor),
     attractiveness: integer(s.attractiveness, 'Siedlung', 100),
@@ -707,10 +733,11 @@ function restoreSettlement(w: SessionWorld, value: unknown) {
   }
   if (s.goal !== undefined) {
     const goal = record(s.goal, 'Siedlungsziel')
-    check(w.researched.includes('civic_industry') && w.energyComplete && typeof goal.eligible === 'boolean', 'Siedlungsziel')
+    // D-64: the goal belongs to the east settlement only.
+    check(region === 'east' && w.researched.includes('civic_industry') && w.energyComplete && typeof goal.eligible === 'boolean', 'Siedlungsziel')
     settlement.goal = { minutes: integer(goal.minutes, 'Siedlungsziel', settlementGoal.minutes), eligible: goal.eligible }
   }
-  w.settlement = settlement
+  return settlement
 }
 function motorTest(v: unknown, tick: number): MotorTest {
   const t = record(v, 'Motortest')
@@ -752,7 +779,8 @@ export function decode(text: string) {
       o.schemaVersion === 16 ||
       o.schemaVersion === 17 ||
       o.schemaVersion === 18 ||
-      o.schemaVersion === 19,
+      o.schemaVersion === 19 ||
+      o.schemaVersion === 20,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -773,6 +801,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 16) o = from16(o)
   if (o.schemaVersion === 17) o = from17(o)
   if (o.schemaVersion === 18) o = from18(o)
+  if (o.schemaVersion === 19) o = from19(o)
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
@@ -876,7 +905,7 @@ export function decode(text: string) {
   for (const c of controllers)
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
   restoreFreight(w, o.freight)
-  restoreSettlement(w, o.settlement)
+  restoreSettlements(w, o.settlements)
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []

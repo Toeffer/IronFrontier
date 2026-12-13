@@ -1,7 +1,7 @@
 # Iron Frontier
 
 ## Maßgebliche Dokumente
-Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation für V0.8 liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/V0.8_SETTLEMENTS.md.
+Für die Weiterentwicklung gilt IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md. Die Spezifikation für V0.9 liegt in IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md.
 
 docs/DECISIONS.md korrigiert und präzisiert den Plan anhand des Ist-Stands. Bei Widersprüchen hat es Vorrang vor den Plandokumenten.
 

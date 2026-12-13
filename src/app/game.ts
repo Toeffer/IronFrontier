@@ -32,7 +32,7 @@ import {
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
-import { dispatchLine, logisticsList, logisticsMap, regionFigures, regionRows } from '../ui/logistics'
+import { dispatchLine, logisticsList, logisticsMap, regionFigures, regionRows, regionSettlement } from '../ui/logistics'
 import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } from '../data/regions'
 import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { statistics, type StatWindow } from '../simulation/statistics'
@@ -44,8 +44,8 @@ import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  assignSettlementRoute, emergencySupply, settlementBuildings, settlementDemand, settlementGoods,
-  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec,
+  assignSettlementRoute, emergencySupply, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
+  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
@@ -408,18 +408,27 @@ export async function game() {
     return '<h2>Energieauftrag</h2><p>Lagere Legierungsmodule und Batterien in normalen Lagern und liefere sie hier ab.</p>' +
       deliveryRows(energyGoal, world.energy.delivered, 'deliver-energy')
   }
+  // V0.9 (D-64): the goal line and the phase guide refer to the east settlement only.
+  function eastSettlement() {
+    return world.settlements.find((s) => s.region === 'east')
+  }
+  // V0.9 (D-64): the settlement of a building's region; a supply hub always has one.
+  function settlementAt(b: Building) {
+    return world.settlements.find((s) => s.region === regionOf(b.x, b.z))
+  }
   function settlementComplete() {
-    return world.settlement?.goal?.minutes === settlementGoal.minutes
+    return eastSettlement()?.goal?.minutes === settlementGoal.minutes
   }
   function settlementProgress() {
+    const east = eastSettlement()
     if (settlementComplete()) return 'Siedlungsauftrag abgeschlossen'
-    if (!world.settlement?.hub) return 'Pioniersiedlung · Versorgungshub in der Ostregion bauen'
+    if (!east?.hub) return 'Pioniersiedlung · Versorgungshub in der Ostregion bauen'
     if (!world.researched.includes('civic_industry')) return 'Pioniersiedlung · Zivile Industrie erforschen'
-    return 'Pioniersiedlung · ' + world.settlement.population + '/' + settlementGoal.population +
-      ' Einwohner · ' + (world.settlement.goal?.minutes ?? 0) + '/' + settlementGoal.minutes + ' volle Minuten'
+    return 'Pioniersiedlung · ' + east.population + '/' + settlementGoal.population +
+      ' Einwohner · ' + (east.goal?.minutes ?? 0) + '/' + settlementGoal.minutes + ' volle Minuten'
   }
   function settlementPanel() {
-    const s = world.settlement
+    const s = eastSettlement()
     const last = s?.last
     return '<h2>Siedlungsauftrag</h2><p>' + settlementProgress() + '</p>' +
       '<p>Versorge mindestens 100 Einwohner zehn volle Spielminuten mit Nahrung, Trinkwasser, Strom und Konsumgütern.</p>' +
@@ -807,8 +816,11 @@ export async function game() {
     // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
     const regionHtml = regionRows(overviews, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
     if (regionHtml !== shownRegions) el('logistics-regions').innerHTML = (shownRegions = regionHtml)
-    for (const r of world.regionsUnlocked)
+    for (const r of world.regionsUnlocked) {
       el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="summary"]')!.textContent = regionFigures(overviews[r])
+      const settlementBlock = el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="settlement"]')
+      if (settlementBlock) settlementBlock.innerHTML = regionSettlement(r, overviews[r])
+    }
   }
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {
@@ -1015,45 +1027,47 @@ export async function game() {
     const mast = world.areaPole.get(b.id)
     return mast === undefined ? '' : ' · über Mast ' + mast
   }
-  function hubStatus(b: Building) {
-    const s = world.settlement
-    const need = settlementDemand(world)
-    const houses = settlementBuildings(world)
+  function hubStatus(b: Building, s: Settlement) {
+    const need = settlementDemand(world, s)
+    const houses = settlementBuildings(world, s)
     const unpowered = houses.filter((building) => !world.powered(building) || world.blocked(building))
-    const average = (n: number) => fmt(n * (s?.population ?? 0) / 100)
+    const average = (n: number) => fmt(n * s.population / 100)
     const line = (name: string, rate: string, stock: string, left: number, step: number, quota?: number | null) =>
       '<tr><td>' + name + '</td><td>' + rate + '</td><td>' + stock + '</td><td>' +
       (step === 0 ? '—' : fmt(left / step) + ' min') + '</td><td>' + (quota == null ? '—' : quota + ' %') + '</td></tr>'
     const food = b.input.food ?? 0
     const water = b.fluid?.potable_water ?? 0
     const goods = b.input.consumer_goods ?? 0
-    const people = s?.population ?? 0
-    const housing = settlementHousing(world)
+    const people = s.population
+    const housing = settlementHousing(world, s)
     const problems = [
       ...(food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
       ...(water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
       ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
+      ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regions[s.region].label),
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
     ]
-    return (world.energyComplete ? '<p>' + settlementProgress() + '</p>' : '') +
-      '<p>Pioniersiedlung · ' + people + ' Einwohner · Wohnraum ' + housing +
-      ' · Attraktivität ' + (s?.attractiveness ?? 0) + ' %</p>' +
+    return (world.energyComplete && s.region === 'east' ? '<p>' + settlementProgress() + '</p>' : '') +
+      '<p>Siedlung ' + regions[s.region].label + ' · ' + people + ' Einwohner · Wohnraum ' + housing +
+      ' · Attraktivität ' + s.attractiveness + ' %</p>' +
       '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
-        (s?.full ?? 0) >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
-          'Voll versorgte Minuten bis zum Wachstum · ' + (s?.full ?? 0) + '/' + settlementSpec.fullStreak) + '</p>' +
+        s.full >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
+          'Voll versorgte Minuten bis zum Wachstum · ' + s.full + '/' + settlementSpec.fullStreak) + '</p>' +
       (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
       '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
-      line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s?.last?.food) +
-      line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s?.last?.potable_water) +
-      (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s?.last?.consumer_goods)) +
-      line('Strom', houses.length + ' MW', (houses.length - unpowered.length) + ' MW', 0, 0, s?.last?.power) +
+      line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
+      line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) +
+      (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
+      line('Strom', houses.length + ' MW', (houses.length - unpowered.length) + ' MW', 0, 0, s.last?.power) +
       '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
   }
   function hubMenu(b: Building) {
+    const s = settlementAt(b)
+    if (!s) return
     const shipping = world.researched.includes('urban_planning')
       ? settlementGoods.map((item) => {
-        const { route } = settlementShipping(world, item)
-        const options = settlementRoutes(world, item).map((r) =>
+        const { route } = settlementShipping(world, s, item)
+        const options = settlementRoutes(world, s, item).map((r) =>
           '<option value="' + r.id + '"' + (r.id === route?.id ? ' selected' : '') + '>#' + r.id + ' · Depot ' + r.source + ' → ' + r.destination + '</option>',
         ).join('')
         const priorities = Array.from({ length: 9 }, (_, i) => i + 1).map((n) =>
@@ -1076,22 +1090,24 @@ export async function game() {
   let lastHubHtml = ''
   function refreshHub(b: Building) {
     const status = panel.querySelector<HTMLElement>('#hub-status')
-    if (!status) return
-    const html = hubStatus(b)
+    const s = settlementAt(b)
+    if (!status || !s) return
+    const html = hubStatus(b, s)
     if (html !== lastHubHtml || !status.hasChildNodes()) status.innerHTML = html
     lastHubHtml = html
     for (const item of settlementGoods) {
       const state = panel.querySelector<HTMLElement>('#shipping-' + item)
-      if (state) setText(state, settlementShipping(world, item).status)
+      if (state) setText(state, settlementShipping(world, s, item).status)
     }
   }
-  // V0.8 (D-59): a housing module counts only inside the Ostregion.
+  // V0.8 (D-59), D-64: a housing module counts for the settlement of its region only.
   function housingMenu(b: Building) {
+    const s = settlementAt(b)
     menu(
       'machine',
       catalog[b.kind].label,
       '<p>Wohnmodul · ' + settlementSpec.moduleHousing + ' Plätze · ' +
-        (regionOf(b.x, b.z) === 'east' ? 'zählt zur Pioniersiedlung' : 'steht außerhalb der Ostregion und zählt nicht') + '</p>' +
+        (s ? 'zählt zur Siedlung ' + regions[s.region].label : 'steht außerhalb der Siedlungen und zählt nicht') + '</p>' +
         powerToggle(b) +
         button('play', 'Zurück ins Spiel'),
     )
@@ -2059,14 +2075,15 @@ export async function game() {
     if (verb === 'settlement-route' || verb === 'settlement-emergency') {
       const hub = world.buildings.get(inspected)
       const item = settlementGoods.find((good) => good === id)
-      if (!item || hub?.kind !== 'supply_hub') return
+      const s = hub && settlementAt(hub)
+      if (!item || hub?.kind !== 'supply_hub' || !s) return
       if (verb === 'settlement-emergency') {
-        feedback(emergencySupply(world, item))
+        feedback(emergencySupply(world, s, item))
         refreshHub(hub)
       } else {
         const route = Number((el('settlement-route-' + item) as HTMLSelectElement).value) || null
         const priority = Number((el('settlement-priority-' + item) as HTMLSelectElement).value)
-        if (!assignSettlementRoute(world, item, route)) feedback('Lieferstrecke oder Förderweg prüfen')
+        if (!assignSettlementRoute(world, s, item, route)) feedback('Lieferstrecke oder Förderweg prüfen')
         else {
           if (route !== null) setRoute(world, route, { priority }, true)
           hubMenu(hub)
