@@ -401,9 +401,27 @@ pre {
   background: #152729e8;
   font-variant-numeric: tabular-nums;
 }
+#panel[data-screen='logistics'] section,
 #panel[data-screen='statistics'] section {
   width: min(960px, 94vw);
 }
+#regional-menu {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border: 1px solid #49635e;
+  background: #102427;
+}
+#regional-menu summary {
+  color: #ffcb78;
+  cursor: pointer;
+  font-weight: 600;
+}
+#regional-menu article {
+  padding: 12px 0;
+  border-top: 1px solid #49635e;
+}
+#regional-menu small { margin: 5px 0; }
+#regional-menu .warning { color: #ffcb78; }
 .stats-head,
 .stats-filter {
   display: flex;

@@ -1,5 +1,9 @@
 # Leistungsprüfung
 
+## V0.9 C2 · Prüfstand für drei Regionen
+
+Der Stand `v21-210-three-regions.json` umfasst 85 Gebäude einschließlich Straßen und Bändern, zwei Siedlungen und zwei Fahrzeuge. In der Planetenkarte aktualisieren sich die Raten zweimal pro Sekunde. Die zusätzlichen Berechnungen für den Planer laufen nur bei geöffnetem Abschnitt. Ein Browserlauf mit drei Reisen und der Vergleich ohne Grafik ergeben beim gleichen Tick denselben gespeicherten Fabrikzustand. Die Messung von CPU-Zeit und Speicher mit zehn Regionen folgt in Paket D. Aus dem Funktionstest lassen sich keine Bildraten ableiten.
+
 ## V0.8 Siedlungsszenario (12.12.2026)
 
 Headless Edge auf der NVIDIA RTX 5060 Laptop GPU, 1920 × 1080 und Profil High. Nach zehn Sekunden Aufwärmen wurde eine Minute gemessen. Der synthetische Spielstand enthält 48 Gebäude: die Pioniersiedlung mit 120 Einwohnern, zwei Wohnmodule und alle Versorgungsketten. Alle vier Versorgungsquoten lagen bei 100 %.

@@ -1,5 +1,11 @@
 # Balancebericht
 
+## V0.9 C2 · Nachschub
+
+Eine Montageanlage verarbeitet je 300 Ticks zwei Baukits, einen Controller und vier Kabel zu einem Infrastrukturmodul. Das ergibt bei durchgehendem Betrieb zwei Module je Spielminute. Ein Modul steuert genau eine Fernstrecke. Die Kapazitäten bleiben bei 1200 Stück je Straßendepot und 2400 je Bahnhof. Ein niedriger Zielbestand kann bei langer Umlaufzeit zu Lücken führen. Der Planer zeigt die einfache Fahrzeit. Be- und Entladung, Rückfahrt und die nächste Prüfung zur vollen Minute kommen hinzu.
+
+Im Teststand v21-210 starten beide Siedlungen mit 20 Einwohnern, sechs Nahrung, 200 L Trinkwasser und 40 Konsumgütern. Je ein Kohlelager versorgt einen Generator. Beide Quelldepots im Werk starten mit je 200 Nahrung und 30 Batteriezellen. Der Ost-Hub bestellt nach Bedarf. Im Norden hält das Terminal zwölf Stück im Zieldepot vor, dessen Band den Hub beliefert. Nach 12.000 Ticks ohne Nachfüllen von außen leben in jeder Siedlung 70 Einwohner. In jeder der 20 Minuten wurden alle vier Bedarfe vollständig gedeckt. Der Test belegt den Transport und die Versorgung mit endlichen Startvorräten. Für eine dauerhaft autarke Fabrik fehlen in diesem Teststand die Erzeuger.
+
 ## V0.8 Siedlungen
 
 Eine Farm und eine Nahrungsmittelfabrik liefern rechnerisch 10 Nahrung pro Minute. Eine Wasseraufbereitung liefert 20 L Trinkwasser pro Minute. Eine Konsumgüterfabrik liefert 4 Stück pro Minute. Jede dieser Linien deckt den Bedarf von 100 Einwohnern. Hub und Wohnmodule belasten das Stromnetz mit je 1 MW. Die Verbrauchsbuchung führt Reste über Minutengrenzen fort. Mit zwei Wohnmodulen stehen 120 Plätze bereit.

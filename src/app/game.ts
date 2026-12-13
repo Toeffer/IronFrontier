@@ -35,6 +35,8 @@ import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicl
 import { dispatchLine, logisticsList, logisticsMap, regionFigures, regionRows, regionSettlement } from '../ui/logistics'
 import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } from '../data/regions'
 import { regionOverview, type RegionOverview } from '../simulation/planet'
+import { setRegionalOrder, terminalCost } from '../simulation/regional'
+import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -797,6 +799,7 @@ export async function game() {
       'logistics',
       'Planetenkarte',
       '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+        regionalMenu(world, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4))) +
         '<div id="logistics-map"></div><div id="logistics-list"></div>' +
         button('play', 'Zurück ins Spiel'),
     )
@@ -812,6 +815,7 @@ export async function game() {
     const c = content.camera.position
     el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked)
     el('logistics-list').innerHTML = logisticsList(world)
+    updateRegionalMenu(panel, world)
     const overviews = Object.fromEntries(regionIds.map((r) => [r, regionOverview(world, r)])) as Record<Region, RegionOverview>
     // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
     const regionHtml = regionRows(overviews, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
@@ -1067,7 +1071,7 @@ export async function game() {
     const shipping = world.researched.includes('urban_planning')
       ? settlementGoods.map((item) => {
         const { route } = settlementShipping(world, s, item)
-        const options = settlementRoutes(world, s, item).map((r) =>
+        const options = settlementRoutes(world, s, item).filter((r) => !r.stockGoal).map((r) =>
           '<option value="' + r.id + '"' + (r.id === route?.id ? ' selected' : '') + '>#' + r.id + ' · Depot ' + r.source + ' → ' + r.destination + '</option>',
         ).join('')
         const priorities = Array.from({ length: 9 }, (_, i) => i + 1).map((n) =>
@@ -2072,6 +2076,17 @@ export async function game() {
     sound.unlock()
     sound.tone('ui')
     const [verb, id] = action.split('/')
+    if (screen === 'logistics' && (verb === 'terminal-set' || verb === 'terminal-remove')) {
+      const input = el('terminal-' + id) as HTMLInputElement
+      const amount = verb === 'terminal-remove' ? null : input.valueAsNumber
+      if (amount !== null && !input.reportValidity()) return
+      const result = setRegionalOrder(world, Number(id), amount)
+      const message = result === 'ok' ? (amount === null ? 'Infrastrukturmodul zurück im Inventar' : 'Zielbestand gespeichert')
+        : result === 'cost' ? costHint(terminalCost) : errors[result]
+      el('terminal-message-' + id).textContent = message
+      updateRegionalMenu(panel, world)
+      return
+    }
     if (verb === 'settlement-route' || verb === 'settlement-emergency') {
       const hub = world.buildings.get(inspected)
       const item = settlementGoods.find((good) => good === id)

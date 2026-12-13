@@ -106,6 +106,40 @@ test('Desktop-App setzt den Energieauftrag fort und schließt ihn ab', async ({}
   }
 })
 
+test('Desktop-App übernimmt die drei Regionen und speichert das neue Terminalziel', async ({}, testInfo) => {
+  const profile = testInfo.outputPath('profile')
+  for (const first of [true, false]) {
+    const app = await launch(profile)
+    try {
+      const win = await app.firstWindow()
+      if (first) {
+        win.on('dialog', (dialog) => void dialog.accept())
+        const chooser = win.waitForEvent('filechooser')
+        await win.getByRole('button', { name: 'Spielstand importieren' }).click()
+        await (await chooser).setFiles(path.resolve('tests/fixtures/saves/v21-210-three-regions.json'))
+        await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
+      }
+      await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+      await expect.poll(() => win.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+      await win.keyboard.press('m')
+      await win.locator('#regional-menu summary').click()
+      await expect(win.locator('#regional-menu')).toContainText('2 Fernstrecken')
+      await expect(win.locator('#terminal-2')).toHaveValue(first ? '12' : '36')
+      if (first) {
+        await win.locator('#terminal-2').fill('36')
+        await win.locator('[data-act="terminal-set/2"]').click()
+        await expect(win.locator('#terminal-message-2')).toContainText('Zielbestand gespeichert')
+        await win.getByRole('button', { name: 'Zurück ins Spiel' }).click()
+        await win.keyboard.press('Escape')
+        await win.getByRole('button', { name: 'Speichern', exact: true }).click()
+        await expect(win.locator('.feedback')).toContainText('gespeichert')
+      }
+    } finally {
+      await app.close()
+    }
+  }
+})
+
 test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', async ({}, testInfo) => {
   const app = await launch(testInfo.outputPath('profile'))
   try {

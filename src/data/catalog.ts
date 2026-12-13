@@ -59,6 +59,7 @@ export const names = {
   food: 'Nahrung',
   construction_kit: 'Baukit',
   consumer_goods: 'Konsumgüter',
+  infrastructure_module: 'Infrastrukturmodul',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -321,6 +322,10 @@ export const recipes = {
     300,
     'civic_industry',
   ),
+  make_infrastructure_module: recipe(
+    'Infrastrukturmodul fertigen', 'assembler', { construction_kit: 2, controller: 1, cable: 4 },
+    { infrastructure_module: 1 }, 300, 'interregional_exchange',
+  ),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -405,7 +410,8 @@ export const kinds = Object.keys(catalog) as Kind[]
 // 14 = V0.7 grid dispatcher, 15 = reactors and cooling, 16 = energy delivery,
 // 17 = V0.8 settlement data, package A (D-58), 18 = V0.9 regions (D-61),
 // 19 = V0.9 interregional exchange and the second settlement, package C1 (D-64).
-export const CONTENT_VERSION = 19
+// 20 = V0.9 regional terminals (D-65).
+export const CONTENT_VERSION = 20
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

@@ -424,6 +424,33 @@ function depot(w: SessionWorld, hub: Building, item: Item) {
   throw new Error('no room for a depot at the hub')
 }
 
+it('das Infrastrukturmodul braucht alle drei Eingänge und erreicht über ein Band das Lager', () => {
+  const w = world()
+  w.researched = [...implemented]
+  const c = chain(w)
+  const { ax, az } = kitLine(w, c.poles)
+  const assembler = put(w, 'assembler', ax, az)
+  expect(w.setRecipe(assembler, 'make_infrastructure_module')).toBe('ok')
+  const supplies = [
+    { item: 'construction_kit', amount: 2, x: ax, z: az - 1, rotation: 0 },
+    { item: 'controller', amount: 1, x: ax + 1, z: az - 1, rotation: 0 },
+    { item: 'cable', amount: 4, x: ax - 1, z: az, rotation: 1 },
+  ] as const
+  for (const { item, amount, x, z, rotation } of supplies) {
+    const feed = put(w, 'storage', x, z, rotation)
+    feed.input[item] = amount
+    expect(w.setOutlet(feed, item)).toBe('ok')
+  }
+  stockCoal(w, c.gen, 10)
+  put(w, 'belt', ax + 1, az + 2)
+  const store = put(w, 'storage', ax + 1, az + 3)
+  for (let t = 0; t < 370; t++) w.step()
+  expect(store.input).toEqual({ infrastructure_module: 1 })
+  expect(assembler.input).toEqual({})
+  expect(w.withdraw(store)).toBe('ok')
+  expect(w.inventory.infrastructure_module).toBe(1)
+})
+
 it('Montageanlage: Baukit aus dem Vorrat, ein Wohnmodul aus Baukit hebt den Wohnraum auf 70', { timeout: 60000 }, () => {
   const w = world()
   const c = chain(w)

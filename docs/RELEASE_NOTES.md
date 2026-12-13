@@ -2,6 +2,8 @@
 
 ## V0.9 in Entwicklung
 
+Für den nächsten Test startet `Vorschau-V09.cmd` den Build mit getrenntem Profil. C2 ergänzt den Produktionsplaner und das Regionalterminal auf der Planetenkarte. Ein Infrastrukturmodul ermöglicht den automatischen Nachschub zwischen zwei Regionen. Zielbestand, Zulauf und fehlende Waren stehen direkt bei der Strecke. Schema 21 speichert die Zielbestände. Die beiden neuen Teststände enthalten laufende Frachtfahrten.
+
 Mit „Interregionaler Austausch“ lässt sich in der Nordregion eine zweite Siedlung gründen. Auf der Planetenkarte (M) stehen die Einwohner der beiden Regionen und fehlende Lieferstrecken. Jeder Hub verwaltet seine eigene Versorgung. Der Pionierauftrag bleibt bei der Ostregion. Schema 20 übernimmt alte Siedlungen in die Ostregion. Für eine Rückkehr zu 0.8.0 vor dem Import die bisherige JSON-Datei aufbewahren.
 
 ## Veröffentlichte Versionen

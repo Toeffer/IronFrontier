@@ -38,6 +38,7 @@ import { phases, type PhaseId } from '../data/phases'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, type Settlement, type SettlementRegion } from './settlement'
 import type { Route as SettlementRoute } from './world'
+import { regionalAllowance } from './regional'
 
 export type FollowUpProgress = {
   id: ContractId
@@ -112,6 +113,7 @@ export class SessionWorld extends Factory {
     })
   }
   freightAllowance(route: SettlementRoute, urgent: boolean) {
+    if (route.stockGoal) return regionalAllowance(this, route)
     return settlementAllowance(this, route, urgent)
   }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }

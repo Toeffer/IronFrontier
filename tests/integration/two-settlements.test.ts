@@ -9,6 +9,9 @@ import { truck } from '../../src/data/vehicles'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
+import { regionOverview } from '../../src/simulation/planet'
+import { regionalPlan, setRegionalOrder } from '../../src/simulation/regional'
+import { regionIds, regions } from '../../src/data/regions'
 import { anchor } from '../../src/simulation/roads'
 import { assignSettlementRoute, settlementAllowance } from '../../src/simulation/settlement'
 import { accepts, directions, outPorts, type Building, type Result } from '../../src/simulation/world'
@@ -174,6 +177,73 @@ function depot(w: SessionWorld, hub: Building, item: Item) {
   throw new Error('no room for a depot at the hub')
 }
 
+// The home region sends food over both passes. Water and consumer goods are initially buffered at each hub.
+// Once the run starts there is no refilling, no resource injection and no clock outside step().
+function regionalNetwork() {
+  const w = world()
+  add(w.inventory, { concrete: 600, infrastructure_module: 1 })
+  for (const [px, pz, sx, sz] of [[76, 28, 50, 30], [27, 76, 30, 48]]) {
+    const pole = place(w, 'power_pole', px, pz)
+    const gen = inArea(w, pole, 'coal_generator')
+    gen.input.coal = 1
+    const fuel = place(w, 'storage', gen.x, gen.z - 1)
+    fuel.input.coal = 120
+    expect(w.setOutlet(fuel, 'coal')).toBe('ok')
+    const hub = inArea(w, pole, 'supply_hub', 2)
+    hub.input = { food: 6, consumer_goods: 40 }
+    hub.fluid = { potable_water: 200000 }
+    const dst = depot(w, hub, 'food')
+    inArea(w, pole, 'housing_module')
+    const src = place(w, 'freight_depot', sx, sz)
+    for (const cell of freeRoad(w, anchor(src), anchor(dst))) place(w, 'road', cell.x, cell.z)
+    src.input = { food: 200, battery_cell: 30 }
+    add(w.inventory, truck.cost)
+    expect(addRoute(w, src.id, dst.id, 'food', null)).toBe('ok')
+    const route = w.routes[w.routes.length - 1]
+    expect(addVehicle(w, route.id)).toBe('ok')
+    if (pz < 64) expect(assignSettlementRoute(w, w.settlements[0], 'food', route.id)).toBe(true)
+    else expect(setRegionalOrder(w, route.id, 12)).toBe('ok')
+  }
+  w.inventory = {}
+  return w
+}
+
+const regionalFile = new URL('../fixtures/saves/v21-210-three-regions.json', import.meta.url)
+it.skipIf(!process.env.IRON_FRONTIER_NETWORK_FIXTURE)('erzeugt drei Regionen mit zwei laufenden Fahrten', () => {
+  const w = regionalNetwork()
+  for (let t = 0; t < 690; t++) w.step()
+  expect(w.orders.map((o) => o.status)).toEqual(['transit', 'transit'])
+  writeFileSync(regionalFile, encode(w, spawn) + '\n', { flag: 'wx' })
+})
+
+it('drei Regionen, zwei reale Lieferwege, 20 volle Minuten und identischer Zustand trotz Kartenwechsel und Laden', { timeout: 90000 }, () => {
+  const reference = regionalNetwork()
+  let active = decode(encode(reference, spawn)).world
+  const full = { food: 100, potable_water: 100, consumer_goods: 100, power: 100 }
+  for (let t = 1; t <= 12000; t++) {
+    reference.step()
+    active.step()
+    if (t % 50 === 0) {
+      for (const region of regionIds) regionOverview(active, region)
+      regionalPlan(active)
+    }
+    if (t === 690) expect(encode(reference, spawn)).toBe(readFileSync(regionalFile, 'utf8').trim())
+    if ([690, 4730, 9560].includes(t)) {
+      const region = regionIds[t === 690 ? 1 : t === 4730 ? 2 : 0]
+      const arrival = regions[region].arrival
+      const pose = { ...spawn, x: arrival.x * 4 + 2, z: arrival.z * 4 + 2 }
+      active = decode(encode(active, pose)).world
+    }
+    if (t % 600 === 0)
+      for (const s of active.settlements) expect(s.last, s.region + ' · Minute ' + t / 600).toEqual(full)
+  }
+  expect(active.settlements.map((s) => s.population)).toEqual([70, 70])
+  const routes = regionalPlan(active)
+  expect(routes.map((r) => [r.from, r.to])).toEqual([['home', 'east'], ['home', 'north']])
+  for (const r of routes) expect(r.quota.delivered).toBeGreaterThan(0)
+  expect(JSON.parse(encode(active, spawn))).toEqual(JSON.parse(encode(reference, spawn)))
+})
+
 // Run with IRON_FRONTIER_TWO_SETTLEMENTS_FIXTURE=1; the file is then kept unchanged.
 // East settlement with hub and housing module; north settlement with hub, housing module and a food route from a north depot.
 // The east settlement has no route, so its food line is missing (D-64).
@@ -223,7 +293,7 @@ it('liest den Zweisiedlungsstand (Schema 20) und läuft 600 Ticks gleich', { tim
   expect(world.settlements.map((s) => s.region)).toEqual(['east', 'north'])
   expect(world.settlements[1]!.routes).toEqual({ food: world.routes[0]!.id })
   expect(world.settlements[0]!.routes).toBeUndefined()
-  expect(JSON.parse(encode(world, pose))).toEqual(JSON.parse(text))
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(text), schemaVersion: 21, contentVersion: 20 })
   const run = () => {
     const { world, pose } = decode(text)
     for (let i = 0; i < 600; i++) world.step()

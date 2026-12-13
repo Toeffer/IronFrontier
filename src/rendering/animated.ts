@@ -67,6 +67,7 @@ const palette: Record<Item, string> = {
   food: '#c9a24a',
   construction_kit: '#8a8f96',
   consumer_goods: '#5f7fb0',
+  infrastructure_module: '#e19148',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {
@@ -83,6 +84,8 @@ function shape(k: Item, s: Scene): Mesh {
   const rock = rocks[k]
   if (rock) return CreateIcoSphere(k, { subdivisions: rock[1], flat: true, radius: rock[0] }, s)
   switch (k) {
+    case 'infrastructure_module':
+      return CreateCylinder(k, { diameterTop: 0.39, diameterBottom: 0.52, height: 0.32, tessellation: 6 }, s)
     case 'copper_wire':
     case 'cable':
       return CreateCylinder(k, { height: 0.32, diameter: 0.55, tessellation: 12 }, s)

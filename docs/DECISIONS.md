@@ -1399,3 +1399,15 @@ Setzt Paket C1 von V0.9 um. Grundlage sind D-58 bis D-63.
 Nach einem Bandumbau kann eine Strecke einen anderen Hub erreichen. Eine gültige neue Zuordnung löst die alte in derselben Aktion. Eine abgelehnte Zuordnung ändert nichts. Der Import weist doppelte Streckenzuordnungen zurück, damit die Reihenfolge der Siedlungen keinen Einfluss auf die Disposition hat.
 
 **Abweichungen:** Keine.
+
+## D-65 Regionalterminal und Produktionsplaner · vorgeschlagen
+
+V0.9 C2 nutzt das vorhandene Straßen- und Schienensystem. Ein Regionalterminal ist ein nachrüstbares Modul einer Fernstrecke. Die Strecke behält ihre Depots, ihre Fahrzeuge und ihre Fahrzeit. Ein zusätzlicher Gebäudetyp würde dieselben Umschlagplätze ein zweites Mal modellieren.
+
+1. Nach Interregionalem Austausch verarbeitet die Montageanlage zwei Baukits, einen Controller und vier Kabel in 300 Ticks zu einem `infrastructure_module`. Das Einrichten eines Zielbestands auf der Planetenkarte kostet ein Modul. Ändern ist kostenlos. Beim Abbau muss ein Platz im Inventar frei sein. Ein eingebautes Terminal blockiert den Warenwechsel und das Löschen der Strecke.
+2. Der Zielbestand ist eine ganzzahlige Stückzahl zwischen eins und der Depotkapazität. Pro Zieldepot und Ware ist ein Terminal möglich. Die Strecke muss zwei verschiedene Regionen und eine feste Ware haben. Eine am Hub disponierte Strecke kann erst nach Aufheben der Zuordnung ein Terminal bekommen. Der umgekehrte Wechsel erfordert den Abbau.
+3. Ein Terminal prüft jede volle Spielminute. Der Fehlbestand ergibt sich aus dem Zielbestand abzüglich Lager, reservierter und geladener Ware aller ankommenden Aufträge. Rückfahrten zählen nicht. Alle eingehenden Waren belegen Platz. Quellreserve, Batterien, Fahrzeugkapazität, Gleisblock, Sperre und Umschlag gelten wie bisher. Laufende Aufträge bleiben nach Ändern oder Abbau erhalten. Die ursprüngliche Abfahrtsregel gilt nach Abbau wieder. D-51 misst weiterhin die tatsächlichen Entladungen.
+4. Der Planer zeigt den Bedarf einer lokal aufgebauten Kette mit den Standardrezepten, vergleicht ihn mit vorhandenen Rezepten und zeigt Rohstoffquellen in erschlossenen Regionen. Produktionsraten stammen aus der regionalen Statistik der letzten fünf Minuten. Transport hat sein eigenes Fenster aus D-51. Eine importierte Ware zählt am Ziel nicht als Produktion.
+5. Schema 21, Inhalt 20, Gelände 6. Nur Strecken mit Terminal enthalten `stockGoal`. Ältere Spielstände haben kein Terminal und behalten ihre ursprüngliche Disposition. Neue Teststände v21-200 und v21-210. Zum Testen benutzt `Vorschau-V09.cmd` ein getrenntes Profil im ignorierten Verzeichnis `.local`.
+
+Die drei Regionen laufen auf derselben Tickfolge. Das Entfernen entfernter Objekte aus der Darstellung, regionale Stromleitungen und der planetare Auftrag sind eigene Folgearbeiten.

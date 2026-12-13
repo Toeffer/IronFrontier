@@ -100,5 +100,6 @@ Im Autopilot nach 0.8.0 begonnen (D-61 bis D-63 vorgeschlagen). Stand:
 - **Paket B1:** erledigt. Nordregion mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung.
 - **Paket B2:** erledigt. Planetenkarte mit Überblick je Region oben im Menü, Regionsgrenzen, Vorkommen und gesperrte Regionen auf der Karte. Die Übersicht rechnet alle 500 ms drei Regionen über das Statistikbuch, solange die Karte offen ist.
 - **Paket C1** ist umgesetzt. Zwei Siedlungen mit unabhängiger Versorgung und eindeutiger Zuordnung der Lieferstrecken.
-- **Paket C2 und folgende** umfassen interregionale Aufträge, Infrastrukturmodule und inaktive Regionen ohne Darstellung.
+- **Paket C2** ist lokal umgesetzt. Regionalterminal, Infrastrukturmodul, Produktionsplaner, Engpassanalyse und 20-Minuten-Lauf mit zwei echten LKW-Fahrwegen. Der Edge-Export nach drei Reisen entspricht dem Lauf ohne Grafik.
+- **Paket C3 und folgende** umfassen Netzmodule und Überlandleitungen mit Kapazität, Darstellung nur für aktive Regionen sowie planetare Koordination. Die detaillierte Simulation aller Regionen beibehalten. Vor einer Aggregation die Buchhaltung gegen v21-210 prüfen.
 - **Paket D:** offen. Messung mit zehn Regionen, Endziel, Release 0.9.0.

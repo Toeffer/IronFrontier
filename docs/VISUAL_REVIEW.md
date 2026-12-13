@@ -1,5 +1,9 @@
 # Visuelle Prüfung (Screenshot-Set)
 
+## V0.9 C2 · Planetenkarte
+
+Edge mit WebGL 2 bei 1280 × 720. Die [Regionsübersicht](screenshots/v09-drei-regionen.png) zeigt nach der Reise in den Norden beide Siedlungen und die fehlenden Konsumgüterstrecken. Im [Regionalterminal](screenshots/v09-regionalterminal.png) sind von 24 Stück zwölf im Zulauf und zwölf offen. Im selben Bild zeigt der Planer den Bedarf an zwei Montageanlagen für vier Infrastrukturmodule pro Minute. Beide Ansichten lassen sich vertikal scrollen.
+
 ## V0.8 Pioniersiedlung
 
 Edge mit WebGL 2. Die Siedlungsmodelle werden in allen vier Drehungen aus Spielerhöhe und in der Draufsicht geladen. Bauteilgeometrie, freie Leuchten und die Lage der Waren- und Rohranschlüsse sind über die Modell- und Porttests abgesichert. Browser- und Desktop-Test starten die letzte gewertete Minute aus demselben Referenzspielstand.

@@ -7,8 +7,8 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 | Punkt | Stand |
 |---|---|
 | Version | 0.8.0 „Settlements & Civilization“ als Browser-ZIP und portable Windows-App. |
-| Aktiver Release | V0.9 „Planetary Infrastructure“ bis C1. Die persönliche Spielerabnahme für V0.4 bis V0.8 steht aus. |
-| Save-Schema | 20 mit Inhaltsversion 19 und Gelände 6. Schema 1–19 migrieren. Die Forschung öffnet Regionen. Die alte Pioniersiedlung gehört zur Ostregion. |
+| Aktiver Release | V0.9 „Planetary Infrastructure“ bis C2 lokal. Über `Vorschau-V09.cmd` und `tests/fixtures/saves/v21-210-three-regions.json` spielbar. Die persönliche Spielerabnahme für V0.4 bis V0.8 steht aus. |
+| Save-Schema | 21 mit Inhaltsversion 20 und Gelände 6. Schema 1–20 laden. Die Forschung öffnet Regionen. Die alte Pioniersiedlung gehört zur Ostregion. Fernstrecken können einen Zielbestand haben. |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |
 | V0.7 Paket D | Energieauftrag mit 50 Legierungsmodulen und 20 Batterien nach dem Elektronikauftrag. Netzdiagnose und neue Warnungen. 20 simulierte Minuten mit anschließendem Kühlungsausfall und Wiederanlauf bestehen, ebenso die Lieferprüfung im Browser. Inhaltsversion 16. |
@@ -174,7 +174,8 @@ Nach dem Release 0.8.0 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 | B1 | Nordregion (Welt 96 × 96, Grat mit Pass bei z 256 m, terrainVersion 6) mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung für Bauten und Schnellreise, drei weitere Regionsforschungen als Daten | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 580 in 76 Dateien, Edge-E2E 49/49, Spieldurchlauf 1/1. Gegenprobe: Die Tests schlagen fehl, wenn nur die Ankerzelle geprüft wird, die Kartierung den Norden nicht öffnet, `regionOf` x und z vertauscht oder ein Schema-19-Feld den Norden ohne Forschung öffnet. Die freigeschalteten Regionen folgen der Forschung und werden nicht gespeichert. D-62 vorgeschlagen |
 | B2 | Planetenkarte (M): oben ein Block je Region mit Zustand, Vorkommen, Gebäuden, Strom (Erzeugung / Bedarf) und den drei stärksten Waren je Minute; die Karte zeigt Regionsgrenzen und Vorkommen, gesperrte Regionen grau; der Freischaltungs-Tech steht im Regionsregister | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 587 in 77 Dateien, Edge-E2E 50/50, Spieldurchlauf 1/1 vor der letzten reinen Layoutänderung. Gegenprobe: Die Tests schlagen fehl, wenn abgeschaltete Verbraucher zum Bedarf zählen, die Waren aufsteigend sortiert sind, ein Kohlegenerator ohne Kohle Strom erzeugt, der Norden ohne Freischaltungs-Tech offen ist oder die 500-ms-Aktualisierung den Reiseknopf neu aufbaut. D-63 vorgeschlagen |
 | C1 | Zweite Siedlung, getrennte Versorgung, Hub-Inspektoren, Hinweis auf fehlende Strecken, eindeutige Neuzuordnung nach Bandumbau, Migration und Fixture v20-190 | **erledigt** am 13.12.2026. Typecheck, Lint, Vitest 598 in 78 Dateien, Build 2c1d1390eeb61ea836a7 und Edge 53/53. Der 20-Minuten-Test füllt die Hubs und Generatoren direkt. Die vollständige Abnahme mit realem Transport steht aus. D-64 vorgeschlagen |
-| C2 und folgende | Interregionale Aufträge, Infrastrukturmodule für Waren und Strom, inaktive Regionen ohne Darstellung, Gleichheit aktiv und ohne Darstellung | offen |
+| C2 | Regionalterminal auf vorhandener Strecke, Infrastrukturmodul, Bestandsplanung, regionaler Produktionsplaner, Fahrzeug- und Engpassanzeige | **lokal umgesetzt** am 13.12.2026. Typecheck, Lint, Vitest 605 in 79 Dateien (17 Fixture-Erzeuger übersprungen). Build 56aa52136565124c782e. Edge 54/54 plus der nachträgliche Vergleich dreier Reisen mit der Simulation ohne Grafik, Desktop-Hülle 5/5. Der Spieldurchlauf ab leerem Werk bis zur ersten Lieferung bestand auf C1 in 6,3 min. D-65 vorgeschlagen. |
+| C3 und folgende | Regionaler Energieverbund über Netzmodule, entfernte Regionen ohne Darstellung und planetare Koordination | offen |
 | D | Messung mit zehn Regionen, Endziel, Release 0.9.0 | offen |
 
 ## V0.8-Arbeitspakete
@@ -280,7 +281,7 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 1. **Spielerabnahme V0.8.** Gründung, Lieferzuordnung, Notversorgung und Wiederanlauf in einer bestehenden Fabrik ausprobieren.
 2. **Balance.** Bei 120 Einwohnern benötigt jede Grundversorgung mehr als eine Produktionslinie. Der Spieltest soll zeigen, ob die Engpassanzeige den nötigen Ausbau vermittelt.
-3. D-46 bis D-64 sind vorgeschlagen. Die nächsten Aufgaben stehen bei den V0.9-Arbeitspaketen.
+3. D-46 bis D-65 sind vorgeschlagen. Die nächsten Aufgaben stehen bei den V0.9-Arbeitspaketen.
 
 ## Architektur (Ist)
 

@@ -36,6 +36,7 @@ export type Order = {
 export type Route = {
   id: number; source: number; destination: number; item: Item | null; wait: number | null; locked: boolean; every: number | null
   target: number | null; priority: number; created: number; log: number[]; logMinute: number
+  stockGoal?: number
 }
 // D-49: order set = busy with it; order null and arrivalTick set = empty return; both null = waiting at the source since `since`.
 // D-50: wagons 0 = truck, 1 to 4 = train.
@@ -229,6 +230,8 @@ export const errors = {
   region: 'Der Versorgungshub steht in der Ostregion oder, mit Interregionalem Austausch, in der Nordregion',
   regionLocked: 'Region noch nicht erschlossen',
   hub: 'Nur ein Versorgungshub je Region',
+  terminal: 'Regionalterminal prüfen. Nur eine feste Ware je Ziel, ohne Hubauftrag und innerhalb der Depotkapazität.',
+  installed: 'Zuerst das Regionalterminal auf der Planetenkarte abbauen',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =

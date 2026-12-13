@@ -1,9 +1,10 @@
 import { add, total, type Bag, type Item } from '../data/catalog'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
-import { depotSpec, isDepot } from '../data/vehicles'
+import { isDepot } from '../data/vehicles'
 import { emergencyDeparture, orderState, vehicleState } from './freight'
 import type { SessionWorld } from './objectives'
+import { expectedStock } from './regional'
 import { accepts, directions, outPorts, type Route } from './world'
 
 // V0.8 (D-58): starting values, balanced later. Demand is per 100 inhabitants per minute (600 ticks).
@@ -118,7 +119,7 @@ export function missingSettlementRoutes(w: SessionWorld, s: Settlement): Settlem
 
 export function assignSettlementRoute(w: SessionWorld, s: Settlement, good: SettlementGood, id: number | null) {
   if (!s.hub || !w.researched.includes('urban_planning')) return false
-  if (id !== null && !settlementRoutes(w, s, good).some((route) => route.id === id)) return false
+  if (id !== null && !settlementRoutes(w, s, good).some((route) => route.id === id && !route.stockGoal)) return false
   if (id === null) delete s.routes?.[good]
   else {
     // Rebuilding a belt can redirect a route. Transfer its old assignment only after validating the new path.
@@ -143,22 +144,14 @@ function routeAllowance(w: SessionWorld, s: Settlement, good: SettlementGood, ro
   if (!hub || route.item !== good || !w.researched.includes('urban_planning')) return 0
   const belt = deliveryBelt(w, s, route, good)
   if (!belt) return 0
-  const dst = w.buildings.get(route.destination)!
-  const depotStock = dst.input[good] ?? 0
+  const { stock: depotStock, inbound, space } = expectedStock(w, route.destination, good)
   const beltStock = belt.reduce((n, b) => n + [...b.slots, ...(b.queue ?? [])].filter((item) => item === good).length, 0)
-  let inbound = 0
-  let inboundTotal = 0
-  for (const order of w.orders) {
-    if (order.destination !== dst.id || order.status === 'returning' || order.status === 'restoring') continue
-    inbound += (order.reservation[good] ?? 0) + (order.cargo[good] ?? 0)
-    inboundTotal += total(order.reservation) + total(order.cargo)
-  }
   const target = Math.min(settlementSpec.stock.item, Math.floor(
     (s.population * settlementSpec.demand[good] * (urgent ? 1 : 10) + s.acc[good]) / 100,
   ))
   return Math.max(0, Math.min(
     target - ((hub.input[good] ?? 0) + depotStock + beltStock + inbound),
-    (isDepot(dst.kind) ? depotSpec[dst.kind].capacity : 0) - total(dst.input) - inboundTotal,
+    space,
   ))
 }
 

@@ -243,7 +243,7 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     requires: ['regional_mapping'],
     cost: { locomotive: 2, controller: 20, steel_beam: 80 },
     ticks: 1800,
-    extras: ['Zweiter Versorgungshub in der Nordregion'],
+    extras: ['Zweiter Versorgungshub in der Nordregion', 'Regionalterminal und Produktionsplaner auf der Planetenkarte'],
   },
   planetary_grid: {
     label: 'Planetares Netz',

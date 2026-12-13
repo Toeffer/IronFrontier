@@ -74,6 +74,7 @@ export function setRoute(
     target = patch.target === undefined ? r.target : patch.target,
     priority = patch.priority === undefined ? r.priority : patch.priority
   if (item !== null && !items.includes(item)) return 'missing'
+  if (r.stockGoal && item !== r.item) return 'installed'
   if (!validWait(wait)) return 'wait'
   if (!validEvery(every) || (wait !== null && every !== null)) return 'every'
   if (patch.target !== undefined || patch.priority !== undefined) {
@@ -94,6 +95,7 @@ export function removeRoute(w: World, id: number): Result {
   const r = w.routes.find((x) => x.id === id)
   if (!r) return 'missing'
   if (w.vehicles.some((v) => v.route === id)) return 'assigned'
+  if (r.stockGoal) return 'installed'
   w.routes.splice(w.routes.indexOf(r), 1)
   return 'ok'
 }
@@ -212,6 +214,11 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false, urgent = 
     full = Math.min(free, capacity)
   const allowance = w.freightAllowance?.(r, urgent) ?? null
   if (allowance !== null) {
+    if (r.stockGoal) {
+      if (!allowance) return 'Zielbestand gedeckt oder Depot voll'
+      if (full < 1) return 'Keine verfügbare Ware im Quelldepot'
+      return w.tick % 600 === 0 ? null : 'Regionalauftrag zur nächsten Minute'
+    }
     if (!allowance) return 'Kein offener Siedlungsbedarf oder keine Verbindung zum Hub'
     if (full < 1) return 'Keine verfügbare Ware im Quelldepot'
     return urgent || w.tick % 600 === 0 ? null : 'Prüft Siedlungsbedarf zur nächsten Minute'

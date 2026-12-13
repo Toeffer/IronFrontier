@@ -1,9 +1,15 @@
 # Iron Frontier
-Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. In einer 384 × 256 m großen Landschaft baust du eine automatisierte Versorgung auf. Nach der ersten Lieferung entwickelt sich dein Werk über Stahl, Elektromotoren und Forschung bis zur chemischen Industrie und zur Elektronik.
+Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lieferung entwickelt sich dein Werk über Stahl, Elektromotoren und Forschung bis zur chemischen Industrie, Elektronik und Versorgung ganzer Siedlungen.
 
 ![Startmenü im laufenden Spiel](docs/screenshots/titel.jpg)
 
 ## Starten
+
+**V0.9 zum Ausprobieren** – [Vorschau-V09.cmd](Vorschau-V09.cmd) startet den lokalen Build mit einem eigenen Profil in `.local\v09-spielprofil`. Beim ersten Start nach einem frischen Checkout im Projektordner `npm.cmd ci` und `npm.cmd run build` sowie in `desktop` einmal `npm.cmd ci` ausführen. Nach Änderungen den Build erneuern. Die Vorschau speichert mit Schema 21. Bestehende Spielstände über JSON importieren und das Original für 0.8.0 aufheben.
+
+Für einen schnellen Test über **Spielstand importieren** die Datei [v21-210-three-regions.json](tests/fixtures/saves/v21-210-three-regions.json) auswählen, **Fortsetzen** und **M** drücken. Beide LKW sind unterwegs. Unter **Regionalaufträge und Produktionsplaner** den Zielbestand der Nordregion ändern. Die Ostregion bestellt am eigenen Hub. Die Hubs starten mit Trinkwasser und Konsumgütern auf Vorrat. Für den Dauerbetrieb diese Waren nachliefern.
+
+Im eigenen Spiel öffnet **Regionale Kartierung** das Nordtal. **Interregionaler Austausch** schaltet die zweite Siedlung und den Planer frei. Ein Infrastrukturmodul entsteht in der Montageanlage aus zwei Baukits, einem Controller und vier Kabeln. Für den automatischen Nachschub zwei Depots verschiedener Regionen per Fahrweg oder Gleis verbinden, eine feste Ware auf der Strecke wählen, Fahrzeug und Batteriezellen bereitstellen und auf der Karte den Zielbestand übernehmen. **Terminal abbauen** gibt das Modul zurück.
 
 Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.8.0. Der lokale portable Windows-Build liegt unter `desktop\out\0.8.0\IronFrontier-win32-x64\IronFrontier.exe`. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
 

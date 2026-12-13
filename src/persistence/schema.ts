@@ -43,6 +43,7 @@ import {
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
+import { canInstall } from '../simulation/regional'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { regionIds, regionOf } from '../data/regions'
@@ -51,7 +52,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 20,
+    schemaVersion: 21,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -369,7 +370,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
   let lastRoute = 0
   for (const entry of freight.routes) {
     const r = record(entry, 'Strecke')
-    check(Object.keys(r).length === 12, 'Strecke')
+    check(Object.keys(r).length === (r.stockGoal === undefined ? 12 : 13), 'Strecke')
     const id = integer(r.id, 'Strecke', w.nextRouteId - 1, 1)
     check(id > lastRoute, 'Strecke')
     lastRoute = id
@@ -388,7 +389,8 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     check(Array.isArray(r.log) && r.log.length === 16, 'Strecke')
     const log = r.log.map((n) => integer(n, 'Strecke')),
       logMinute = integer(r.logMinute, 'Strecke', Math.floor(w.tick / 600))
-    w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked, every, target, priority, created, log, logMinute })
+    const terminal = r.stockGoal === undefined ? {} : { stockGoal: integer(r.stockGoal, 'Regionalterminal', depotSpec.rail_station.capacity, 1) }
+    w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked, every, target, priority, created, log, logMinute, ...terminal })
   }
   check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
   let last = 0
@@ -780,7 +782,8 @@ export function decode(text: string) {
       o.schemaVersion === 17 ||
       o.schemaVersion === 18 ||
       o.schemaVersion === 19 ||
-      o.schemaVersion === 20,
+      o.schemaVersion === 20 ||
+      o.schemaVersion === 21,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -906,6 +909,10 @@ export function decode(text: string) {
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
   restoreFreight(w, o.freight)
   restoreSettlements(w, o.settlements)
+  // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
+  for (const route of w.routes)
+    if (route.stockGoal !== undefined)
+      check(o.schemaVersion === 21 && contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
