@@ -8,6 +8,7 @@ import { directions, fastBelt, outPorts, type Building } from '../simulation/wor
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
 import { settlementSpec } from '../simulation/settlement'
+import { conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -347,7 +348,10 @@ export class AnimatedFactory {
   private spentStores: Building[] = []
   private hubs: Building[] = []
   visible = 0
-  constructor(s: Scene) {
+  constructor(
+    s: Scene,
+    private readonly style: ModelStyle = 'concept',
+  ) {
     for (const k of items) {
       const m = shape(k, s)
       m.material = material(s, k, palette[k])
@@ -483,16 +487,22 @@ export class AnimatedFactory {
       const size = catalog[b.kind].size,
         cx = b.x * 4 + size * 2,
         cz = b.z * 4 + size * 2,
-        spot = lampSpot.get(b.kind)
+        concept = this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
+        spot = concept ?? lampSpot.get(b.kind)
       if (spot)
-        for (const side of [1, -1]) {
+        for (const side of concept ? [1] : [1, -1]) {
           const o = spin(side * spot.x, side * spot.z, b.rotation)
           this.lamps[sig].put(cx + o.x, spot.y + 0.09 * roofLamp, cz + o.z, 0, roofLamp)
         }
       // V0.2 machines keep their fixed world corner.
       else this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
       if (sig === 'work' && b.job)
-        this.arm.put(cx, armHeight[b.kind] ?? 3.37, cz, (w.tick + fraction) * 0.24)
+        this.arm.put(
+          cx,
+          (this.style === 'concept' ? conceptArmHeight.get(b.kind) : undefined) ?? armHeight[b.kind] ?? 3.37,
+          cz,
+          (w.tick + fraction) * 0.24,
+        )
     }
     for (const p of Object.values(this.lamps)) p.flush()
     for (const b of this.vessels) {

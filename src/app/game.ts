@@ -133,7 +133,11 @@ export async function game() {
     s.shadowsEnabled = initialGraphics.shadows > 0
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
-    return { land, factory: new FactoryView(s, land), anim: new AnimatedFactory(s) }
+    return {
+      land,
+      factory: new FactoryView(s, land, settings.modelStyle),
+      anim: new AnimatedFactory(s, settings.modelStyle),
+    }
   }, factoryBench)
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)

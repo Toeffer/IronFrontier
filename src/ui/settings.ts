@@ -46,6 +46,13 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     check('mute', 'Stumm') +
     check('diagnostics', 'Diagnose anzeigen') +
     select('renderer', 'Renderer beim Neustart', ['auto', 'webgpu', 'webgl2']) +
+    '<label>Modellstil beim Neustart<select data-setting="modelStyle">' +
+    '<option value="concept"' +
+    (s.modelStyle === 'concept' ? ' selected' : '') +
+    '>Concept Atlas</option>' +
+    '<option value="classic"' +
+    (s.modelStyle === 'classic' ? ' selected' : '') +
+    '>Klassisch</option></select></label>' +
     '</div><button data-act="settings-back">Zurück</button><button data-act="restart">Speichern und neu starten</button>' +
     (fromStart
       ? '<details><summary>Leistungsmessung</summary><p>Separate Testfabrik · 10 s Aufwärmen + 60 s Messung</p><a href="?benchmark=300">300 Gebäude</a>　<a href="?benchmark=1000">1.000 Gebäude</a></details>'
@@ -60,6 +67,7 @@ export function changeSetting(s: Settings, input: HTMLInputElement | HTMLSelectE
   }
   if (k === 'mute' || k === 'diagnostics') s[k] = (input as HTMLInputElement).checked
   if (k === 'renderer') s[k] = input.value as Settings['renderer']
+  if (k === 'modelStyle') s[k] = input.value === 'classic' ? 'classic' : 'concept'
   if (k === 'scale' || k === 'distance' || k === 'volume' || k === 'sensitivity' || k === 'shadows')
     s[k] = Number(input.value)
 }

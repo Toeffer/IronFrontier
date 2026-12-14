@@ -15,7 +15,7 @@ it('Signalsäulen stehen frei auf dem Dach, an zwei gegenüberliegenden Ecken', 
   const engine = new NullEngine()
   try {
     const scene = new Scene(engine)
-    new FactoryView(scene, {} as Landscape)
+    new FactoryView(scene, {} as Landscape, 'classic')
     expect([...lampSpot.keys()].sort()).toEqual([
       'alloy_foundry', 'assembler', 'battery_factory', 'chemical_plant', 'coke_oven', 'consumer_goods_factory', 'cooling_station',
       'electronics_assembler', 'farm', 'food_factory', 'fuel_plant', 'housing_module', 'pcb_line', 'polymer_plant', 'reactor', 'refinery',

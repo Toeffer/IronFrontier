@@ -24,6 +24,7 @@ import {
 import { truckPose } from '../simulation/truck-pose'
 import { Connections } from './connections'
 import { portMarkers } from './ports'
+import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
@@ -103,6 +104,7 @@ export class FactoryView {
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
+    style: ModelStyle = 'concept',
   ) {
     this.connections = new Connections(scene)
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
@@ -126,6 +128,7 @@ export class FactoryView {
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
+    const concept = style === 'concept' ? conceptMaterials(scene) : null
     for (const kind of kinds)
       for (const [left, variant] of variants(kind)) {
         const parts: Mesh[] = []
@@ -165,6 +168,9 @@ export class FactoryView {
           parts.push(b)
           return b
         }
+        // D-69: a concept model replaces the classic body of its kind; ports and flanges are added as before.
+        const kit: ConceptKit | null = concept && { box, cyl, m: concept }
+        const classic = !(kit && conceptModel(kind, kit))
         const conveyor =
           kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
         if (conveyor) {
@@ -437,7 +443,7 @@ export class FactoryView {
             box(4.9, 0.36, 0.5, 0, 3.4, 0, ochre)
             box(0.6, 0.45, 0.6, 0, 2.9, 0, steel)
           }
-          if (kind === 'silicon_furnace') {
+          if (classic && kind === 'silicon_furnace') {
             box(5.8, 2.4, 5.8, 0, 1.2, 0, teal)
             box(3.4, 0.7, 0.12, 0, 1.6, 2.93, glass)
             box(1, 0.6, 0.12, -1.8, 0.7, 2.93, hot)
@@ -447,7 +453,7 @@ export class FactoryView {
             cyl(0.6, 2.8, 1.8, 4.2, 1.4, steel, 0.5)
             cyl(0.7, 0.15, 1.8, 5.6, 1.4, ochre)
           }
-          if (kind === 'wafer_station') {
+          if (classic && kind === 'wafer_station') {
             box(5.8, 2, 5.8, 0, 1, 0, cleanroom)
             box(3.4, 0.8, 0.12, 0, 1.1, 2.93, glass)
             cyl(2, 0.14, -1.2, 3, -0.8, steel).rotation.x = Math.PI / 2
@@ -455,20 +461,20 @@ export class FactoryView {
             cyl(2.2, 0.16, 1.6, 2.68, -1, rail)
             cyl(1.7, 0.08, 1.6, 2.8, -1, light)
           }
-          if (kind === 'semiconductor_fab') {
+          if (classic && kind === 'semiconductor_fab') {
             box(5.8, 2.6, 3.2, 0, 1.3, 1.3, cleanroom)
             box(4.1, 2.6, 2.6, -0.85, 1.3, -1.6, cleanroom)
             box(4.2, 0.7, 0.12, -0.6, 1.5, 2.93, glass)
             box(1.6, 0.12, 1.6, 2.1, 0.06, -2.1, ochre)
           }
-          if (kind === 'pcb_line') {
+          if (classic && kind === 'pcb_line') {
             box(5.8, 0.3, 5.8, 0, 0.15, 0, steel)
             box(1.1, 0.3, 8, 0, 0.45, 0, rubber)
             for (const x of [-1.3, 1.3]) box(0.4, 1.5, 5.8, x, 1.05, 0, cleanroom)
             box(0.12, 0.7, 3.2, 1.53, 1.05, 0, glass)
             box(5.8, 0.3, 5.8, 0, 1.95, 0, cleanroom)
           }
-          if (kind === 'electronics_assembler') {
+          if (classic && kind === 'electronics_assembler') {
             box(5.8, 1, 5.8, 0, 0.5, 0, cleanroom)
             box(4, 0.4, 0.12, 0, 0.6, 2.93, glass)
             for (const x of [-2.3, 2.3]) {
@@ -685,7 +691,7 @@ export class FactoryView {
             box(5.8, 1.16, 1.5, 0, 1.87, 2.9, teal)
             for (const x of [-1.6, 0, 1.6]) box(0.93, 0.36, 0.11, x, 1.91, 3.66, ochre)
           }
-          if (kind === 'signal_sensor') {
+          if (classic && kind === 'signal_sensor') {
             box(1.6, 0.3, 1.6, 0, 0.15, 0, concrete)
             cyl(0.22, 2.3, 0, 1.45, 0, steel)
             box(0.5, 0.1, 0.5, 0, 2.65, 0, steel)
@@ -695,7 +701,7 @@ export class FactoryView {
             box(0.12, 0.12, 1.8, 0, 2.3, 0.9, steel)
             box(0.22, 0.22, 0.22, 0, 2.3, 1.9, light)
           }
-          if (kind === 'signal_controller') {
+          if (classic && kind === 'signal_controller') {
             box(1.3, 1.9, 0.7, 0, 0.95, 0, teal)
             box(1.36, 0.08, 0.76, 0, 1.94, 0, steel)
             box(0.8, 0.5, 0.04, 0, 1.25, -0.37, light)
@@ -765,7 +771,7 @@ export class FactoryView {
                   (m.dir * Math.PI) / 2 - side * 0.64,
                 )
           }
-          for (const side of catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' ? [-1, 1] : []) {
+          for (const side of classic && catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' ? [-1, 1] : []) {
             const x = side * 1.48
             box(0.13, 0.12, 2.66, x, 0.5, 0, light)
             for (const z of [-1.12, -0.87, -0.62]) box(0.15, 0.16, 0.12, x, 0.65, z, ochre)
