@@ -2,9 +2,14 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { material, type Mesh } from './landscape'
 import type { Kind } from '../data/catalog'
+import { fluidPortsOf } from '../data/fluids'
+import { directions } from '../simulation/world'
 
 // D-69: 'concept' draws the Concept Atlas models, 'classic' keeps the procedural models of earlier versions.
 export type ModelStyle = 'concept' | 'classic'
+
+// Belt surface: the height the items ride on (animated.ts draws rocks from it). Classic belts top out here too.
+export const beltTop = 0.61
 
 export type ConceptMaterials = {
   orange: StandardMaterial
@@ -81,9 +86,106 @@ function arm(k: ConceptKit, x: number, y0: number, z: number, reach: number) {
   cyl(0.18, 0.5, x, y0 + 1.25, z - reach, m.steel)
 }
 
+// Roller run of length len along x or z, centred on (x, z). The rollers' tops lie on beltTop.
+function run(k: ConceptKit, along: 'x' | 'z', len: number, x: number, z: number, guard: StandardMaterial) {
+  const { box, cyl, m } = k
+  if (along === 'z') box(1.5, 0.1, len, x, 0.47, z, m.graphite)
+  else box(len, 0.1, 1.5, x, 0.47, z, m.graphite)
+  for (let p = -len / 2 + 0.2; p < len / 2; p += 0.4) {
+    const r = along === 'z' ? cyl(0.14, 1.4, x, beltTop - 0.07, z + p, m.graphite) : cyl(0.14, 1.4, x + p, beltTop - 0.07, z, m.graphite)
+    r.rotation[along === 'z' ? 'z' : 'x'] = Math.PI / 2
+  }
+  for (const e of [-0.8, 0.8])
+    if (along === 'z') box(0.12, 0.18, len, x + e, 0.62, z, guard)
+    else box(len, 0.18, 0.12, x, 0.62, z + e, guard)
+}
+
+// Straight roller belt on two legs with a small orange foot plate; Mk2 has steel guards and a light top rail.
+function belt(k: ConceptKit, mk2: boolean) {
+  const { box, m } = k
+  run(k, 'z', 4, 0, 0, mk2 ? m.steel : m.orange)
+  for (const z of [-1.5, 1.5]) box(0.3, 0.12, 0.3, 0, 0.36, z, m.graphite)
+  box(0.8, 0.05, 0.5, 0, 0.325, 0, m.orange)
+  if (mk2) for (const x of [-0.8, 0.8]) box(0.14, 0.04, 4, x, 0.73, 0, m.ceramic)
+}
+
+// 90-degree bend of seven box segments along the arc (radius 2 about the corner at (2s, -2), s = -1 for left), guards on both sides.
+function curve(k: ConceptKit, mk2: boolean, left: boolean) {
+  const { box, m } = k,
+    s = left ? -1 : 1,
+    guard = mk2 ? m.steel : m.orange,
+    quarter = Math.PI / 2,
+    n = 7
+  const at = (r: number, phi: number) => ({ x: 2 * s - r * s * Math.cos(phi), z: -2 + r * Math.sin(phi) })
+  for (let i = 0; i < n; i++) {
+    const phi = ((i + 0.5) * quarter) / n,
+      angle = Math.atan2(s * Math.sin(phi), Math.cos(phi)),
+      len = (2 * quarter) / n + 0.08,
+      c = at(2, phi)
+    box(1.46, 0.19, len, c.x, beltTop - 0.095, c.z, m.graphite, angle)
+    for (const r of [1.21, 2.79]) {
+      const g = at(r, phi)
+      box(0.12, 0.18, len, g.x, 0.62, g.z, guard, angle)
+    }
+  }
+  for (const phi of [0, quarter]) {
+    const c = at(2, phi)
+    box(0.3, 0.12, 0.3, c.x, 0.36, c.z, m.graphite)
+  }
+}
+
+// Splitter or merger: a cross of roller stubs with orange guards around a raised graphite box with a petrol top.
+function junction(k: ConceptKit, merger: boolean) {
+  const { box, cyl, m } = k
+  run(k, 'z', 3.6, 0, 0, m.orange)
+  run(k, 'x', 3.6, 0, 0, m.orange)
+  for (const [x, z] of [[0, -1.4], [0, 1.4], [-1.4, 0], [1.4, 0]]) box(0.3, 0.12, 0.3, x, 0.36, z, m.graphite)
+  box(1.7, 0.38, 1.7, 0, 0.61, 0, m.graphite)
+  box(1.78, 0.08, 1.78, 0, 0.84, 0, m.orange)
+  box(1.5, 0.04, 1.5, 0, 0.9, 0, m.petrol)
+  box(1.1, 0.06, 0.04, 0, 0.6, 0.87, m.cyan)
+  cyl(0.36, 0.12, 0, 0.98, 0, merger ? m.hot : m.cyan)
+  cyl(0.16, 0.7, 1.1, 0.65, -1.1, m.steel)
+  cyl(0.22, 0.08, 1.1, 1.04, -1.1, m.cyan)
+}
+
+// Storage block: graphite back and orange upper body with a ceramic roof; the front bay is open with stacked crates.
+function buffer(k: ConceptKit) {
+  const { box, m } = k
+  box(3.0, 1.0, 1.4, 0, 0.8, -0.6, m.graphite)
+  box(3.0, 0.9, 2.6, 0, 1.75, -0.1, m.orange)
+  slab(k, 3.0, 2.6, 0, 2.2, -0.1)
+  box(2.6, 0.04, 1.0, 0, 0.32, 0.6, m.steel)
+  for (const [x, y] of [[-0.6, 0.6], [0.6, 0.6], [0, 1.2]]) {
+    box(0.9, 0.6, 0.7, x, y, 0.6, m.ceramic)
+    box(0.5, 0.1, 0.03, x, y, 0.97, m.cyan)
+  }
+  // Graphite side cheeks close the bay so the upper body does not read as a table.
+  for (const x of [-1.43, 1.43]) box(0.14, 1.0, 1.2, x, 0.8, 0.6, m.graphite)
+  for (const x of [-1.4, 1.4]) box(0.18, 1.9, 0.18, x, 1.25, 1.1, m.orange)
+  box(2.8, 0.2, 0.2, 0, 1.3, 1.1, m.orange)
+}
+
+// Fluid body: steel arms from the centre to every port side, orange collars at their ends, on a saddle and a foot plate.
+// The stubs and flanges stay as the factory draws them.
+function pipeBody(k: ConceptKit, sides: number[]) {
+  const { box, cyl, m } = k
+  base(k, 3.7)
+  box(0.8, 0.18, 0.8, 0, 0.39, 0, m.graphite)
+  cyl(0.84, 0.84, 0, 0.9, 0, m.steel)
+  for (const side of sides) {
+    const [dx, dz] = directions[side],
+      pipe = cyl(0.84, 1.6, (dx * 1.6) / 2, 0.9, (dz * 1.6) / 2, m.steel),
+      collar = cyl(1.0, 0.14, dx * 1.66, 0.9, dz * 1.66, m.orange)
+    for (const part of [pipe, collar])
+      if (side % 2 === 0) part.rotation.x = Math.PI / 2
+      else part.rotation.z = Math.PI / 2
+  }
+}
+
 // Concept models, drawn in metres around the footprint centre at rotation 0; front = +z.
 // Returns false for kinds without a concept model, which keep their classic look.
-export function conceptModel(kind: Kind, k: ConceptKit): boolean {
+export function conceptModel(kind: Kind, k: ConceptKit, left = false): boolean {
   const { box, cyl, m } = k
   switch (kind) {
     case 'silicon_furnace':
@@ -401,6 +503,48 @@ export function conceptModel(kind: Kind, k: ConceptKit): boolean {
       box(0.12, 2.3, 0.12, 1.46, 2.0, 0.91, m.cyan)
       cyl(0.7, 0.16, -1.1, 1.0, 1.25, m.orange).rotation.x = Math.PI / 2
       return true
+    case 'belt':
+    case 'belt_mk2':
+      belt(k, kind === 'belt_mk2')
+      return true
+    case 'curve':
+    case 'curve_mk2':
+      curve(k, kind === 'curve_mk2', left)
+      return true
+    case 'splitter':
+    case 'merger':
+      junction(k, kind === 'merger')
+      return true
+    case 'buffer':
+      buffer(k)
+      return true
+    case 'pipe':
+    case 'pipe_curve':
+    case 'pipe_tee':
+      pipeBody(k, fluidPortsOf(kind, left).map((port) => port.side))
+      return true
+    case 'valve':
+      pipeBody(k, fluidPortsOf(kind, left).map((port) => port.side))
+      cyl(1.5, 1.0, 0, 0.9, 0, m.orange)
+      cyl(0.28, 0.55, 0, 1.67, 0, m.steel)
+      cyl(1.3, 0.14, 0, 2.1, 0, m.graphite)
+      box(1.3, 0.1, 0.14, 0, 2.22, 0, m.orange, Math.PI / 4)
+      box(1.3, 0.1, 0.14, 0, 2.22, 0, m.orange, -Math.PI / 4)
+      return true
+    case 'tank': {
+      // Vertical vessel on the plate; the cyan gauge housing sits on the wall where the level bar of animated.ts is drawn.
+      base(k, 3.7)
+      cyl(3.1, 2.8, 0, 1.7, 0, m.steel)
+      cyl(3.1, 0.5, 0, 3.35, 0, m.steel, 1.8)
+      cyl(1.8, 0.3, 0, 3.75, 0, m.steel, 0.6)
+      cyl(0.24, 0.2, 0, 4.0, 0, m.cyan)
+      cyl(3.16, 0.14, 0, 1.1, 0, m.orange)
+      cyl(3.16, 0.14, 0, 2.6, 0, m.orange)
+      const a = Math.atan2(1.46, 0.91)
+      box(0.36, 1.8, 0.1, 1.52 * Math.sin(a), 1.9, 1.52 * Math.cos(a), m.ceramic, a)
+      cyl(0.7, 0.4, -1.6, 0.7, 0, m.orange).rotation.z = Math.PI / 2
+      return true
+    }
     default:
       return false
   }
@@ -429,6 +573,7 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['chemical_plant', { x: 2.6, y: 2.85, z: -4.6 }],
   ['polymer_depot', { x: 1.2, y: 3.2, z: -1.2 }],
   ['fuel_storage', { x: 0, y: 4.42, z: 0 }],
+  ['valve', { x: 1.35, y: 0.72, z: 1.35 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -453,4 +598,6 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['chemical_plant', 2.4],
   ['polymer_depot', 2.0],
   ['fuel_storage', 2.0],
+  // A valve never draws a drive bar; the entry keeps both tables on the same kinds.
+  ['valve', 1.0],
 ])

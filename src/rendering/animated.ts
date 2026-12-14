@@ -8,7 +8,7 @@ import { directions, fastBelt, outPorts, type Building } from '../simulation/wor
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
 import { settlementSpec } from '../simulation/settlement'
-import { conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
+import { beltTop, conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -458,7 +458,7 @@ export class AnimatedFactory {
         x = a.x + (b.x - a.x) * blend,
         z = a.z + (b.z - a.z) * blend,
         rock = rocks[item],
-        y = item.endsWith('ore') ? 1.02 : rock ? 0.64 + rock[0] : 0.86,
+        y = item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86,
         dx = x - p.x,
         dy = y - p.y,
         dz = z - p.z,

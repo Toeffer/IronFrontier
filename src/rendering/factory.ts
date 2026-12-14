@@ -170,10 +170,10 @@ export class FactoryView {
         }
         // D-69: a concept model replaces the classic body of its kind; ports and flanges are added as before.
         const kit: ConceptKit | null = concept && { box, cyl, m: concept }
-        const classic = !(kit && conceptModel(kind, kit))
+        const classic = !(kit && conceptModel(kind, kit, left))
         const conveyor =
           kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
-        if (conveyor) {
+        if (conveyor && classic) {
           const sign = left ? -1 : 1,
             // Band Mk2: steel-blue side rails and a second cross stripe.
             edge = fastBelt(kind) ? rail : ochre
@@ -210,7 +210,7 @@ export class FactoryView {
             layPipe(cyl(0.66, 2, x - dx * 0.95, 0.9, z - dz * 0.95, rail), side)
             layPipe(cyl(0.79, 0.17, x - dx * 0.39, 0.9, z - dz * 0.39, steel), side)
             layPipe(cyl(0.98, 0.19, x - dx * 0.045, 0.9, z - dz * 0.045, this.flange), side)
-            if (kind.startsWith('pipe')) {
+            if (classic && kind.startsWith('pipe')) {
               box(0.82, 0.38, 0.54, x - dx * 0.73, 0.37, z - dz * 0.73, steel, Math.PI / 2 * (side % 2))
               box(0.91, 0.12, 0.68, x - dx * 0.73, 0.08, z - dz * 0.73, ochre, Math.PI / 2 * (side % 2))
             }
@@ -218,11 +218,11 @@ export class FactoryView {
               box(0.46, 0.055, 0.13, x - dx * 0.47, 1.27, z - dz * 0.47,
                 io === 'in' ? light : ochre, Math.PI / 2 * (side % 2))
           }
-          if (kind.startsWith('pipe')) {
+          if (classic && kind.startsWith('pipe')) {
             cyl(0.84, 0.64, 0, 0.9, 0, steel)
             cyl(0.62, 0.09, 0, 1.25, 0, light)
           }
-          if (kind === 'valve') {
+          if (classic && kind === 'valve') {
             box(2.2, 0.15, 2.4, 0, 0.12, 0, steel)
             cyl(1.6, 0.8, 0, 0.79, 0, teal)
             cyl(0.29, 0.63, 0, 1.36, 0, steel)
@@ -390,7 +390,7 @@ export class FactoryView {
             box(1.8, 0.21, 0.18, 0, 1.72, -1.58, ochre)
             for (const x of [-0.73, 0, 0.73]) box(0.43, 0.54, 0.17, x, 2.01, 1.53, light)
           }
-          if (kind === 'buffer') {
+          if (classic && kind === 'buffer') {
             box(1.44, 0.27, 3.18, 0, 0.49, 0, rubber)
             for (const x of [-1.19, 1.19]) {
               box(0.54, 2.26, 2.94, x, 1.52, 0, teal)

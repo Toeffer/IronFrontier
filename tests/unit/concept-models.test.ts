@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { persistSettings, readSettings } from '../../src/app/settings'
 import { catalog, type Kind } from '../../src/data/catalog'
-import { conceptArmHeight, conceptLampSpot } from '../../src/rendering/concept'
+import { beltTop, conceptArmHeight, conceptLampSpot, conceptModel, type ConceptKit } from '../../src/rendering/concept'
 
 // D-69, K2 and K3: the twenty concept kinds (electronics and automation, industry and energy, then chemistry), each with one status lamp and one drive bar height.
 const concept: Kind[] = [
@@ -25,6 +25,7 @@ const concept: Kind[] = [
   'chemical_plant',
   'polymer_depot',
   'fuel_storage',
+  'valve',
 ]
 
 it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisses über der Grundplatte', () => {
@@ -40,6 +41,37 @@ it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisse
     expect(spot.y, kind).toBeGreaterThan(0.3)
     expect(conceptArmHeight.get(kind)!, kind).toBeGreaterThan(0.3)
   }
+})
+
+// D-69, K4: records the tops of the parts a concept model adds, so the belt surface can be checked against beltTop.
+function recorder() {
+  const tops: (() => number)[] = []
+  const kit = {
+    box: (_w: number, h: number, _d: number, _x: number, y: number) => {
+      tops.push(() => y + h / 2)
+      return { rotation: { x: 0, y: 0, z: 0 } }
+    },
+    cyl: (w: number, h: number, _x: number, y: number) => {
+      const part = { rotation: { x: 0, y: 0, z: 0 } }
+      tops.push(() => y + (part.rotation.x || part.rotation.z ? w / 2 : h / 2))
+      return part
+    },
+    m: {},
+  } as unknown as ConceptKit
+  return { kit, tops }
+}
+
+it('Bandoberfläche der Konzeptbänder liegt auf beltTop, der Höhe, auf der die Güter laufen', () => {
+  for (const kind of ['belt', 'belt_mk2', 'curve', 'curve_mk2'] as const)
+    for (const left of [false, true]) {
+      const { kit, tops } = recorder()
+      expect(conceptModel(kind, kit, left), kind).toBe(true)
+      expect(
+        tops.some((top) => Math.abs(top() - beltTop) < 1e-9),
+        kind,
+      ).toBe(true)
+    }
+  expect(beltTop).toBe(0.61)
 })
 
 it('Modellstil ist standardmäßig Concept Atlas und bleibt im Speicher erhalten', () => {

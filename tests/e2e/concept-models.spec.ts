@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import { spawn } from '../../src/core/terrain'
+import { ground, spawn } from '../../src/core/terrain'
 import { catalog, goal, type Kind } from '../../src/data/catalog'
+import { followUps } from '../../src/data/follow-up'
 import { implemented } from '../../src/data/tech'
 import { encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -52,16 +53,47 @@ const kindSites = new Map<Kind, [number, number][]>([
   ],
 ])
 
+// K4: a part of a short layout, its cell offset from the origin and its rotation.
+type Part = [kind: Kind, dx: number, dz: number, rotation: number]
+
+// Places the parts on a fresh world; null when one of them does not fit.
+function layout(origin: [number, number], parts: Part[]) {
+  const world = new SessionWorld()
+  world.researched = [...implemented]
+  world.guide.enabled = false
+  world.delivered = { ...goal }
+  const need: Record<string, number> = {}
+  for (const [kind] of parts) for (const [item, n] of Object.entries(catalog[kind].cost)) need[item] = (need[item] ?? 0) + 2 * n
+  world.inventory = need as typeof world.inventory
+  for (const [kind, dx, dz, rotation] of parts) {
+    const x = origin[0] + dx,
+      z = origin[1] + dz
+    if (world.place({ kind, x, z, rotation, left: false }, { x, z, px: 0, pz: 0, range: 0 }) !== 'ok') return null
+  }
+  return world
+}
+
+// The first origin from the list where every part fits.
+function layoutAt(origins: [number, number][], parts: Part[]) {
+  for (const origin of origins) {
+    const world = layout(origin, parts)
+    if (world) return { world, origin }
+  }
+  return null
+}
+
 // One building of one kind and rotation; its centre in metres (a cell is 4 m, a building of size s spans s cells).
-function site(kind: Kind, rotation: number) {
+function site(kind: Kind, rotation: number, left = false) {
   for (const [x, z] of kindSites.get(kind) ?? sites) {
     const world = new SessionWorld()
     world.researched = [...implemented]
     world.guide.enabled = false
     // The research lab unlocks once the delivery goal is met (objectives.won).
     world.delivered = { ...goal }
+    // The buffer is unlocked by the follow-up order 'collecting-line' (objectives.canBuild); the orders complete in sequence.
+    if (kind === 'buffer') world.completedFollowUps = followUps.slice(0, followUps.findIndex((o) => o.id === 'collecting-line') + 1).map((o) => o.id)
     world.inventory = { ...catalog[kind].cost }
-    if (world.place({ kind, x, z, rotation, left: false }, { x, z, px: 0, pz: 0, range: 0 }) === 'ok') {
+    if (world.place({ kind, x, z, rotation, left }, { x, z, px: 0, pz: 0, range: 0 }) === 'ok') {
       const half = (catalog[kind].size * 4) / 2
       return { world, cx: x * 4 + half, cz: z * 4 + half }
     }
@@ -186,3 +218,74 @@ test('Klassische Modelle über die Einstellung Klassisch', async ({ page }, test
   await load(page, pose(world, cx, cz, catalog.silicon_furnace.size, 'A'))
   await shoot(page, testInfo, 'klassisch-silicon_furnace-r0-a.png')
 })
+
+// K4: the twelve logistics and fluid kinds one by one in rotation 0, and the left-hand bend.
+const logistics: [Kind, boolean][] = [
+  ['belt', false],
+  ['belt_mk2', false],
+  ['curve', false],
+  ['curve', true],
+  ['curve_mk2', false],
+  ['splitter', false],
+  ['merger', false],
+  ['buffer', false],
+  ['pipe', false],
+  ['pipe_curve', false],
+  ['pipe_tee', false],
+  ['valve', false],
+  ['tank', false],
+]
+test('Konzeptmodelle Logistik und Fluid: Einzelbilder in Drehung 0', async ({ page }, testInfo) => {
+  test.setTimeout(900_000)
+  for (const [kind, left] of logistics) {
+    const { world, cx, cz } = site(kind, 0, left)
+    await load(page, pose(world, cx, cz, catalog[kind].size, 'A'))
+    await shoot(page, testInfo, `${kind}${left ? '-links' : ''}-r0-a.png`)
+  }
+})
+
+// K4: a short belt line with a bend, a splitter and a merger, every belt loaded with plates.
+const lineSites: [number, number][] = [
+  [30, 40],
+  [50, 72],
+  [42, 71],
+]
+test('Konzeptmodelle Logistik: Förderbandlinie mit Kurve, Verteiler und Zusammenführer', async ({ page }, testInfo) => {
+  const found = layoutAt(lineSites, [
+    ['belt', 0, 0, 0],
+    ['belt', 0, 1, 0],
+    ['curve', 0, 2, 0],
+    ['belt', 1, 2, 1],
+    ['splitter', 2, 2, 1],
+    ['belt', 3, 2, 1],
+    ['merger', 4, 2, 1],
+  ])
+  expect(found).not.toBeNull()
+  const { world, origin } = found!
+  for (const b of world.buildings.values()) if (b.slots.length) b.slots.fill('iron_plate')
+  await load(page, wide(world, (origin[0] + 2) * 4, (origin[1] + 1.5) * 4))
+  await shoot(page, testInfo, 'logistik-linie.png')
+})
+
+// K4: a water pump with a pipe run on its outlet: straight pipe, bend, tee, valve and tank. The first pump site that fits is used.
+test('Konzeptmodelle Fluid: Pumpe mit Rohrbogen, T-Stück, Ventil und Tank', async ({ page }, testInfo) => {
+  const found = layoutAt(kindSites.get('water_pump')!, [
+    ['water_pump', 0, 0, 0],
+    ['pipe', 0, 1, 0],
+    ['pipe_curve', 0, 2, 0],
+    ['pipe_tee', 1, 2, 0],
+    ['valve', 2, 2, 1],
+    ['tank', 3, 2, 1],
+  ])
+  expect(found).not.toBeNull()
+  const { world, origin } = found!
+  await load(page, wide(world, (origin[0] + 2) * 4, (origin[1] + 1.5) * 4))
+  await shoot(page, testInfo, 'pumpe-rohrstrang.png')
+})
+
+// Camera for a short layout: 14 m out, elevated about 32 degrees above the ground at its centre, looking at it from the front-right.
+function wide(world: SessionWorld, cx: number, cz: number) {
+  const d = 18,
+    h = Math.hypot(d, d) * Math.tan((32 * Math.PI) / 180)
+  return save(world, cx + d, ground(cx, cz) + 2 + h, cz + d, (-3 * Math.PI) / 4, 0.12)
+}
