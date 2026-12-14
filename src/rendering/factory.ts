@@ -254,7 +254,7 @@ export class FactoryView {
             box(0.9, 0.9, 0.6, -1.5, 3, 0, steel)
           }
         } else {
-          if (catalog[kind].size > 1 && kind !== 'rail_station') {
+          if (classic && catalog[kind].size > 1 && kind !== 'rail_station') {
             // Plate and posts scale with the footprint: 4 m per cell, 0.5 m short of each edge.
             const span = 4 * catalog[kind].size - 1,
               half = span / 2
@@ -265,9 +265,9 @@ export class FactoryView {
               box(0.13, 0.12, span - 0.04, s, 0.5, 0, light)
               box(span - 0.04, 0.12, 0.13, 0, 0.5, s, light)
             }
-          } else if (kind === 'power_pole') {
+          } else if (classic && kind === 'power_pole') {
             box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
-          } else if (kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_station') {
+          } else if (classic && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_station') {
             box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
             for (const x of [-1.35, 1.35])
               for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
@@ -408,19 +408,19 @@ export class FactoryView {
             }
             box(0.9, 0.65, 0.82, 0, 0.85, 1.13, ochre)
           }
-          if (kind === 'coke_oven') {
+          if (classic && kind === 'coke_oven') {
             box(2.9, 1.9, 2.9, 0, 1.1, 0, brick)
             box(3.1, 0.22, 3.1, 0, 2.1, 0, steel)
             box(1.6, 0.9, 0.12, 0, 0.9, 1.46, hot)
             cyl(0.5, 2.4, 1, 3.3, -0.9, brick, 0.42)
           }
-          if (kind === 'research_lab') {
+          if (classic && kind === 'research_lab') {
             box(2.7, 1.5, 2.7, 0, 0.9, 0, teal)
             box(2.85, 0.2, 2.85, 0, 1.7, 0, steel)
             cyl(0.1, 2, 0, 2.8, 0, light)
             cyl(1.2, 0.18, 0, 3.8, 0, ochre, 0.4)
           }
-          if (kind === 'steelworks') {
+          if (classic && kind === 'steelworks') {
             box(5.8, 2.6, 5.4, 0, 1.4, 0, brick)
             box(6, 0.26, 5.6, 0, 2.8, 0, steel)
             cyl(1.6, 4.6, 1.9, 3, -1, steel, 1.1).rotation.z = 0.12
@@ -430,7 +430,7 @@ export class FactoryView {
             box(1.1, 0.14, 1.6, 2, 1.3, 3.2, steel)
             box(0.12, 1.3, 0.12, 2.5, 0.65, 2.6, steel)
           }
-          if (kind === 'assembler') {
+          if (classic && kind === 'assembler') {
             box(5.8, 2.4, 5.8, 0, 1.3, 0, teal)
             box(6, 0.18, 6, 0, 2.5, 0, light)
             for (const z of [-2.92, 2.92]) box(5.9, 0.14, 0.12, 0, 1.9, z, light)
@@ -715,7 +715,7 @@ export class FactoryView {
             layPipe(cyl(io === 'in' ? 1 : 1.12, 0.24, x - dx * 0.24, 0.9, z - dz * 0.24, light), side)
             layPipe(cyl(1, 0.16, x, 0.9, z, this.flange), side)
           }
-          if (kind === 'coal_generator') {
+          if (classic && kind === 'coal_generator') {
             cyl(1.5, 2.6, 0, 1.3, 0.1, teal).rotation.x = Math.PI / 2
             for (const z of [-0.9, 0.9]) cyl(1.56, 0.14, 0, 1.3, 0.1 + z, light).rotation.x = Math.PI / 2
             cyl(0.42, 2, 0.6, 3, -0.5, steel, 0.34)
@@ -724,7 +724,7 @@ export class FactoryView {
             box(1.6, 0.14, 0.9, 0, 1.75, -1.4, ochre)
             box(0.9, 0.6, 0.1, 0, 0.85, 1.42, hot)
           }
-          if (kind === 'power_pole') {
+          if (classic && kind === 'power_pole') {
             cyl(0.3, 6.2, 0, 3.4, 0, steel, 0.2)
             box(2.6, 0.2, 0.22, 0, 6.1, 0, ochre)
             for (const x of [-1.1, 1.1]) cyl(0.2, 0.36, x, 6.28, 0, light)

@@ -3,7 +3,7 @@ import { persistSettings, readSettings } from '../../src/app/settings'
 import { catalog, type Kind } from '../../src/data/catalog'
 import { conceptArmHeight, conceptLampSpot } from '../../src/rendering/concept'
 
-// D-69: the seven concept kinds, each with one status lamp and one drive bar height.
+// D-69, K2: the thirteen concept kinds (electronics and automation, then industry and energy), each with one status lamp and one drive bar height.
 const concept: Kind[] = [
   'silicon_furnace',
   'wafer_station',
@@ -12,6 +12,12 @@ const concept: Kind[] = [
   'electronics_assembler',
   'signal_sensor',
   'signal_controller',
+  'coke_oven',
+  'steelworks',
+  'assembler',
+  'research_lab',
+  'coal_generator',
+  'power_pole',
 ]
 
 it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisses über der Grundplatte', () => {

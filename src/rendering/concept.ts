@@ -59,10 +59,10 @@ function base(k: ConceptKit, plate: number) {
   for (const x of [-pad, pad]) for (const z of [-pad, pad]) box(0.9, 0.42, 0.9, x, 0.51, z, m.orange)
 }
 
-// Ceramic roof on a graphite rim; the top lies at y0 + 0.3.
+// Ceramic roof on a thin graphite rim; the ceramic cap overhangs so it reads light from low angles. The top lies at y0 + 0.3.
 function slab(k: ConceptKit, w: number, d: number, x: number, y0: number, z: number) {
-  k.box(w + 0.2, 0.2, d + 0.2, x, y0 + 0.1, z, k.m.graphite)
-  k.box(w, 0.1, d, x, y0 + 0.25, z, k.m.ceramic)
+  k.box(w + 0.1, 0.1, d + 0.1, x, y0 + 0.05, z, k.m.graphite)
+  k.box(w + 0.2, 0.2, d + 0.2, x, y0 + 0.2, z, k.m.ceramic)
 }
 
 // Stacked thin steel slats, n of them from y0. side = true puts them on an x face (x), otherwise on a z face (z).
@@ -172,6 +172,103 @@ export function conceptModel(kind: Kind, k: ConceptKit): boolean {
       for (const x of [-0.4, 0, 0.4]) cyl(0.14, 0.1, x, 1.3, 0.86, m.orange).rotation.x = Math.PI / 2
       cyl(0.24, 0.3, 0.5, 3.25, -0.4, m.cyan)
       return true
+    case 'coke_oven':
+      base(k, 3.7)
+      box(2.9, 1.0, 2.9, 0, 0.8, 0, m.graphite)
+      box(3.0, 0.9, 3.0, 0, 1.75, 0, m.orange)
+      box(2.6, 1.0, 0.1, 0, 0.85, 1.5, m.graphite)
+      box(2.3, 0.08, 0.14, 0, 1.3, 1.56, m.steel)
+      box(2.3, 0.08, 0.14, 0, 0.6, 1.56, m.steel)
+      for (const x of [-1.15, 1.15]) box(0.08, 0.78, 0.14, x, 0.95, 1.56, m.steel)
+      for (const x of [-0.7, 0, 0.7]) box(0.5, 0.62, 0.1, x, 0.95, 1.58, m.hot)
+      box(2.5, 0.22, 0.14, 0, 0.42, 1.56, m.orange)
+      box(2.4, 0.06, 0.08, 0, 1.9, 1.52, m.cyan)
+      slab(k, 3.0, 3.0, 0, 2.2, 0)
+      cyl(0.5, 3.0, -0.7, 4.2, -0.7, m.graphite)
+      for (const y of [3.2, 4.6]) cyl(0.62, 0.18, -0.7, y, -0.7, m.orange)
+      cyl(0.7, 0.3, -0.7, 5.85, -0.7, m.orange)
+      cyl(0.24, 0.2, 1.0, 2.8, 0.5, m.cyan)
+      return true
+    case 'steelworks':
+      base(k, 7.6)
+      // Main hall back left: graphite lower body, orange upper body, ceramic roof with two stacks.
+      box(3.6, 1.4, 3.6, -1.9, 1.0, -1.9, m.graphite)
+      box(3.6, 2.0, 3.6, -1.9, 2.7, -1.9, m.orange)
+      slab(k, 3.6, 3.6, -1.9, 3.7, -1.9)
+      box(2.2, 1.3, 0.1, -1.9, 1.0, -0.15, m.graphite)
+      box(1.2, 1.0, 0.1, -1.9, 1.1, -0.08, m.hot)
+      box(3.0, 0.07, 0.08, -1.9, 3.2, -0.12, m.cyan)
+      for (const x of [-2.7, -1.2]) {
+        cyl(0.6, 2.6, x, 5.3, -2.4, m.graphite)
+        cyl(0.76, 0.3, x, 6.75, -2.4, m.orange)
+      }
+      // Smaller front-right annex in ceramic with louvres, a steel ladle on its roof and a pouring arm.
+      box(2.4, 1.4, 2.6, 1.7, 1.0, 1.3, m.ceramic)
+      slab(k, 2.4, 2.6, 1.7, 1.7, 1.3)
+      louvres(k, 5, 1.6, 1.7, 0.5, 2.62)
+      box(2.0, 0.07, 0.08, 1.7, 1.6, 2.62, m.cyan)
+      cyl(1.1, 0.8, 1.7, 2.4, 1.0, m.steel, 0.9)
+      cyl(1.2, 0.14, 1.7, 2.87, 1.0, m.orange)
+      box(1.2, 0.2, 0.2, 2.2, 2.95, 1.0, m.steel)
+      return true
+    case 'assembler':
+      base(k, 7.6)
+      box(7.0, 0.3, 7.0, 0, 0.45, 0, m.graphite)
+      // Portal: orange end posts at the front and a front beam, graphite posts behind, louvred back wall, ceramic roof over the back half.
+      for (const x of [-3.0, 3.0]) {
+        box(0.45, 2.8, 0.45, x, 2.0, 2.4, m.orange)
+        box(0.35, 0.35, 5.0, x, 3.4, -0.1, m.orange)
+      }
+      box(6.4, 0.4, 0.5, 0, 3.4, 2.4, m.orange)
+      for (const x of [-3.0, 3.0]) box(0.3, 2.8, 0.3, x, 2.0, -2.6, m.graphite)
+      box(5.6, 1.7, 0.06, 0, 1.55, -2.95, m.graphite)
+      louvres(k, 14, 5.6, 0, 0.7, -2.85)
+      slab(k, 6.0, 3.0, 0, 3.4, -1.1)
+      for (const x of [-1.6, 1.6]) arm(k, x, 0.6, 0.6, 1.8)
+      box(0.8, 0.06, 0.8, -2.4, 0.63, 1.5, m.ceramic)
+      box(0.8, 0.06, 0.8, 2.4, 0.63, 1.5, m.ceramic)
+      box(0.8, 0.06, 0.8, 0, 0.63, -0.4, m.ceramic)
+      return true
+    case 'research_lab':
+      base(k, 3.7)
+      box(3.2, 0.5, 3.2, 0, 0.55, 0, m.graphite)
+      box(3.2, 1.4, 3.2, 0, 1.5, 0, m.ceramic)
+      box(2.8, 0.8, 0.08, 0, 1.6, 1.62, m.petrol)
+      box(2.8, 0.06, 0.09, 0, 1.12, 1.63, m.cyan)
+      box(0.1, 0.8, 0.1, 0, 1.6, 1.66, m.steel)
+      slab(k, 3.2, 3.2, 0, 2.2, 0)
+      box(1.2, 0.5, 1.0, 0.6, 2.75, -0.5, m.orange)
+      cyl(0.1, 2.2, -0.9, 3.6, 0.6, m.steel)
+      cyl(0.34, 0.34, -0.9, 4.87, 0.6, m.cyan)
+      return true
+    case 'coal_generator':
+      base(k, 3.7)
+      // Boiler house at the back with orange band and ceramic roof; the turbine drum and coal hopper on the front.
+      box(3.0, 1.0, 2.0, 0, 0.8, -1.0, m.graphite)
+      box(3.0, 0.6, 2.0, 0, 1.6, -1.0, m.orange)
+      slab(k, 3.0, 2.0, 0, 1.9, -1.0)
+      cyl(0.5, 2.8, -0.9, 3.6, -1.3, m.graphite)
+      for (const y of [3.0, 4.4]) cyl(0.62, 0.2, -0.9, y, -1.3, m.orange)
+      cyl(0.72, 0.3, -0.9, 5.15, -1.3, m.orange)
+      box(1.0, 0.4, 1.8, 0, 0.5, 0.95, m.steel)
+      cyl(1.5, 1.8, 0, 1.25, 0.95, m.graphite).rotation.x = Math.PI / 2
+      cyl(1.56, 0.16, 0, 1.25, 0.95, m.orange).rotation.x = Math.PI / 2
+      cyl(1.0, 0.12, 0, 1.25, 1.9, m.petrol).rotation.x = Math.PI / 2
+      box(1.0, 1.0, 1.0, -1.25, 0.8, 1.2, m.orange)
+      box(0.6, 0.5, 0.06, -1.25, 0.6, 1.73, m.graphite)
+      return true
+    case 'power_pole':
+      base(k, 3.7)
+      box(1.0, 0.8, 1.0, 0, 0.7, 0, m.orange)
+      // Two tapered legs that lean together; the cross arm top (6.05 m) and the middle insulator carry the line at 6.3 m.
+      for (const x of [-0.45, 0.45]) cyl(0.26, 5.0, x, 3.6, 0, m.steel, 0.14).rotation.z = Math.sign(x) * 0.1
+      box(2.4, 0.2, 0.22, 0, 5.95, 0, m.orange)
+      for (const x of [-1.0, 0, 1.0]) {
+        cyl(0.34, 0.16, x, 6.13, 0, m.ceramic)
+        cyl(0.22, 0.16, x, 6.29, 0, m.ceramic)
+      }
+      box(0.3, 0.14, 0.06, 0, 0.9, 0.53, m.cyan)
+      return true
     default:
       return false
   }
@@ -187,6 +284,12 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['electronics_assembler', { x: -3.0, y: 3.2, z: -3.0 }],
   ['signal_sensor', { x: 1.1, y: 0.8, z: 1.0 }],
   ['signal_controller', { x: -0.7, y: 3.1, z: -0.5 }],
+  ['coke_oven', { x: 1.1, y: 2.7, z: -1.1 }],
+  ['steelworks', { x: -3.2, y: 4.0, z: -3.2 }],
+  ['assembler', { x: 2.6, y: 3.7, z: -2.4 }],
+  ['research_lab', { x: -1.2, y: 2.5, z: -1.2 }],
+  ['coal_generator', { x: 1.1, y: 2.2, z: -1.5 }],
+  ['power_pole', { x: 0.7, y: 1.1, z: 0.7 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -198,4 +301,10 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['electronics_assembler', 1.6],
   ['signal_sensor', 2.6],
   ['signal_controller', 2.0],
+  ['coke_oven', 1.6],
+  ['steelworks', 2.0],
+  ['assembler', 2.0],
+  ['research_lab', 1.4],
+  ['coal_generator', 1.3],
+  ['power_pole', 1.6],
 ])
