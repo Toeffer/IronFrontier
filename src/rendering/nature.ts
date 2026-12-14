@@ -1,0 +1,104 @@
+import { buildable, CELL, DEPTH, fluidAt, ground, onPass, ore, random, SEED, station, vertexHeight, WIDTH } from '../core/terrain'
+
+// K5 (D-69): concept-style nature. Every draw comes from a stream of its own (SEED + 30), so the classic streams of
+// landscape.ts and props() keep their draws. Entries use the batch layout [x, y, z, w, h, d, rotation].
+const tile = (v: number) => Math.floor(v / CELL)
+
+// Vegetation stands on free ground only: no buildable tile, no pass, no deposit, not in the station yard, and a third
+// of the density on tiles beside buildable land.
+function free(x: number, z: number, rand: () => number) {
+  const tx = tile(x),
+    tz = tile(z)
+  if (buildable(tx, tz) || onPass(x, z) || ore(tx, tz) || fluidAt(tx, tz)) return false
+  if (Math.abs(tx - station.x) <= 2 && Math.abs(tz - station.z) <= 2) return false
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dz = -1; dz <= 1; dz++) if (buildable(tx + dx, tz + dz)) return rand() < 0.33
+  return true
+}
+
+// Grass tufts, fern clumps and low shrubs; the sphere meshes take the diameter as width.
+export function undergrowth() {
+  const rand = random(SEED + 30),
+    tufts: number[][] = [],
+    ferns: number[][] = [],
+    shrubs: number[][] = []
+  for (let i = 0; i < 2400; i++) {
+    const x = rand() * WIDTH * CELL,
+      z = rand() * DEPTH * CELL,
+      k = rand(),
+      kind = rand()
+    if (!free(x, z, rand)) continue
+    const y = ground(x, z),
+      r = k * 7
+    if (kind < 0.6) tufts.push([x, y + 0.14, z, 0.5 + k * 0.4, 0.5 + k * 0.5, 0.5 + k * 0.4, r])
+    else if (kind < 0.85) ferns.push([x, y + 0.1, z, 1 + k * 0.8, 0.45 + k * 0.2, 1 + k * 0.8, r])
+    else shrubs.push([x, y + 0.35 * (0.9 + k), z, 1.2 + k, 0.9 + k * 0.4, 1.2 + k, r])
+  }
+  return { tufts, ferns, shrubs }
+}
+
+function nearWater(x: number, z: number) {
+  const tx = tile(x),
+    tz = tile(z)
+  for (let dx = -4; dx <= 4; dx++)
+    for (let dz = -4; dz <= 4; dz++) if (fluidAt(tx + dx, tz + dz) === 'water') return true
+  return false
+}
+
+// The same prop position as before (k is its size, r its angle). Cones: compact fir (stacked tiers) or highland conifer
+// (narrower, four tiers and a spire) on high ground. Spheres: riverside broadleaf round crown, only beside water.
+export function conceptTree(x: number, z: number, k: number, r: number) {
+  const y = ground(x, z),
+    cones: number[][] = [],
+    spheres: number[][] = []
+  if (nearWater(x, z)) {
+    spheres.push(
+      [x, y + 3.6 * k, z, 2.8 * k, 2.4 * k, 2.8 * k, r],
+      [x + 0.9 * k, y + 4.4 * k, z - 0.6 * k, 1.9 * k, 1.7 * k, 1.9 * k, r + 1],
+    )
+    return { cones, spheres }
+  }
+  // Tiers as [centre height, diameter, height] in units of the prop size.
+  const tiers =
+    y > 6
+      ? [
+          [2.2, 2.2, 2.2],
+          [3.3, 1.9, 2],
+          [4.3, 1.5, 1.8],
+          [5.2, 1.1, 1.5],
+          [6.3, 0.5, 2],
+        ]
+      : [
+          [2.6, 3, 2.8],
+          [3.9, 2.3, 2.4],
+          [5, 1.5, 2],
+        ]
+  tiers.forEach(([c, w, h], i) => cones.push([x, y + c * k, z, w * k, h * k, w * k, r + i * 0.4]))
+  return { cones, spheres }
+}
+
+// Ground colour for concept style: yellow-green valley floor, grey rock where the rim rises or steepens (06_landschaft.jpg).
+export function conceptGround(x: number, z: number, v: number) {
+  const h = vertexHeight(x, z),
+    slope =
+      Math.abs(vertexHeight(x + 4, z) - vertexHeight(x - 4, z)) + Math.abs(vertexHeight(x, z + 4) - vertexHeight(x, z - 4)),
+    rock = Math.max(Math.min(1, Math.max(0, (h - 2) / 5)), Math.min(1, Math.max(0, (slope - 1.5) / 2.5))),
+    green = [0.58, 0.66, 0.33],
+    grey = [0.54, 0.52, 0.47]
+  return green.map((g, i) => g + (grey[i] - g) * rock + v)
+}
+
+// Extra firs and broadleaves on the free rim (05_natur.jpg: forested rims). A stream of its own; props() keeps its trees.
+export function extraTrees() {
+  const rand = random(SEED + 31),
+    trees: { x: number; z: number; k: number; r: number }[] = []
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * WIDTH * CELL,
+      z = rand() * DEPTH * CELL,
+      k = 0.65 + rand() * 1.25,
+      r = rand() * 6.28
+    const edge = Math.min(x, z, WIDTH * CELL - x, DEPTH * CELL - z)
+    if (edge < 24 && free(x, z, rand)) trees.push({ x, z, k, r })
+  }
+  return trees
+}

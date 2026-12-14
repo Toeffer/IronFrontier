@@ -101,6 +101,10 @@ export function vertexHeight(x: number, z: number) {
   )
   return rim * (0.36 + 0.14 * Math.sin(x * 0.073) + 0.13 * Math.cos(z * 0.085))
 }
+// The two passes (D-39, D-62): the corridors where the ridges stand down. K5 keeps vegetation off them.
+export function onPass(x: number, z: number) {
+  return (Math.abs(x - 256) < 28 && pass(z) < 1) || (Math.abs(z - 256) < 28 && pass(x) < 1)
+}
 export function ground(x: number, z: number) {
   const a = Math.floor(x / 4) * 4,
     b = Math.floor(z / 4) * 4,

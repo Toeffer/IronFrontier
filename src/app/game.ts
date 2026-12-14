@@ -128,7 +128,7 @@ export async function game() {
     canvas,
     backend,
   } = await openScene(document.querySelector('canvas')!, mode, initialGraphics.scale, (s) => {
-    const land = landscape(s)
+    const land = landscape(s, settings.modelStyle)
     land.camera.maxZ = initialGraphics.distance
     s.shadowsEnabled = initialGraphics.shadows > 0
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)

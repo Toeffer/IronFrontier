@@ -17,6 +17,8 @@ import '@babylonjs/core/Rendering/outlineRenderer'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { skyDome } from './sky'
+import type { ModelStyle } from './concept'
+import { conceptGround, conceptTree, extraTrees, undergrowth } from './nature'
 import { groundDetail, sign } from './surfaces'
 import {
   random,
@@ -41,7 +43,9 @@ export function material(s: Scene, name: string, hex: string, glow = false) {
   if (glow) m.emissiveColor = m.diffuseColor.scale(0.65)
   return m
 }
-export function landscape(s: Scene) {
+// K5 (D-69): the concept style adds its own colours and vegetation; classic keeps the V0.3 to V0.9 landscape.
+export function landscape(s: Scene, style: ModelStyle = 'concept') {
+  const concept = style === 'concept'
   const camera = new FreeCamera('Ego', new Vector3(spawn.x, spawn.y, spawn.z), s)
   camera.minZ = 0.08
   camera.maxZ = 360
@@ -78,7 +82,8 @@ export function landscape(s: Scene) {
       uv.push(x * 0.75, z * 0.75)
       const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
       const v = 0.07 * (z > 64 ? northRand() : x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
-      colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
+      if (concept) colors.push(...conceptGround(x * 4, z * 4, v), 1)
+      else colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
       if (x < WIDTH && z < DEPTH) {
         const i = z * (WIDTH + 1) + x
         idx.push(i, i + 1, i + WIDTH + 1, i + 1, i + WIDTH + 2, i + WIDTH + 1)
@@ -149,10 +154,24 @@ export function landscape(s: Scene) {
       y = ground(x, z)
     if (p.tree) {
       trunks.push([x, y + k, z, 0.45 * k, 2.2 * k, 0.45 * k, r])
-      crowns.push([x, y + 3 * k, z, 2.8 * k, 3.8 * k, 2.8 * k, r])
-      tops.push([x, y + 4.4 * k, z, 2 * k, 3.2 * k, 2 * k, r + 0.5])
+      if (concept) {
+        const tree = conceptTree(x, z, k, r)
+        crowns.push(...tree.cones)
+        tops.push(...tree.spheres)
+      } else {
+        crowns.push([x, y + 3 * k, z, 2.8 * k, 3.8 * k, 2.8 * k, r])
+        tops.push([x, y + 4.4 * k, z, 2 * k, 3.2 * k, 2 * k, r + 0.5])
+      }
     } else rocks.push([x, y + 0.6 * k, z, 1.45 * k, 1.25 * k, 1.7 * k, r])
   }
+  if (concept)
+    for (const { x, z, k, r } of extraTrees()) {
+      const y = ground(x, z),
+        tree = conceptTree(x, z, k, r)
+      trunks.push([x, y + k, z, 0.45 * k, 2.2 * k, 0.45 * k, r])
+      crowns.push(...tree.cones)
+      tops.push(...tree.spheres)
+    }
   const cone = (n: string) =>
     CreateCylinder(n, { height: 1, diameterTop: 0, diameterBottom: 1, tessellation: 7 }, s)
   batch(CreateBox('Stämme', {}, s), material(s, 'Rinde', '#5d493b'), trunks, false, true)
@@ -194,6 +213,21 @@ export function landscape(s: Scene) {
     grasses.push([x, ground(x, z) + 0.12, z, 0.2 + k * 0.22, 0.28 + k * 0.35, 0.27, k * 7])
   }
   batch(cone('Gräser'), material(s, 'Gras', '#80894b'), grasses)
+  if (concept) {
+    const { tufts, ferns, shrubs } = undergrowth()
+    batch(cone('Grasbüschel'), material(s, 'Grasbüschel', '#8fa24e'), tufts)
+    batch(
+      CreateIcoSphere('Farnbüschel', { radius: 1, subdivisions: 1, flat: true }, s),
+      material(s, 'Farn', '#3c5f34'),
+      ferns,
+    )
+    batch(
+      CreateIcoSphere('Sträucher', { radius: 1, subdivisions: 1, flat: true }, s),
+      material(s, 'Strauch', '#4a6a34'),
+      shrubs,
+      true,
+    )
+  }
   const ridges: number[][] = []
   for (let i = 0; i < 83; i++) {
     const a = i * 0.23,
@@ -210,7 +244,7 @@ export function landscape(s: Scene) {
   }
   batch(
     CreateIcoSphere('Bergkamm', { subdivisions: 2, flat: true }, s),
-    material(s, 'Felsflanken', '#647981'),
+    material(s, 'Felsflanken', concept ? '#6c716a' : '#647981'),
     ridges,
   )
   const steel = material(s, 'Stahl', '#334a4c'),
@@ -272,9 +306,11 @@ export function landscape(s: Scene) {
     sign(s, f.abbr + '  /  ' + String(n).padStart(2, '0'), f.label, 1.8, 0.66, px, 2.27, pz, Math.PI, f.sign)
   }
   deposits.forEach((d, i) => survey(d.cells, floz[d.item]!, i + 1))
+  // K5 (D-69): concept colours for quartz, rare earth and salt; the classic patches stay.
+  const conceptPatch: Partial<Record<Item, string>> = { quartz: '#9fb9c8', rare_earth_ore: '#7d6f86', salt: '#ece9df' }
   for (const d of deposits)
     for (const [x, z] of d.cells) {
-      const m = material(s, 'Erz' + x + z, floz[d.item]!.patch)
+      const m = material(s, 'Erz' + x + z, (concept && conceptPatch[d.item]) || floz[d.item]!.patch)
       const patch = box('Flöz', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m)
       patch.metadata = { ore: true }
       for (let i = 0; i < 10; i++) {
