@@ -5,7 +5,8 @@ const electronics = process.env.IRON_FRONTIER_BENCHMARK_ELECTRONICS === '1'
 const logistics = process.env.IRON_FRONTIER_BENCHMARK_LOGISTICS === '1'
 const energy = process.env.IRON_FRONTIER_BENCHMARK_ENERGY === '1'
 const settlement = process.env.IRON_FRONTIER_BENCHMARK_SETTLEMENT === '1'
-for (const size of settlement ? ['settlement'] : energy ? ['energy'] : logistics ? ['logistics'] : electronics ? ['electronics'] : chemistry ? ['chemistry'] : [300, 1000])
+const planetary = process.env.IRON_FRONTIER_BENCHMARK_PLANETARY === '1'
+for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : energy ? ['energy'] : logistics ? ['logistics'] : electronics ? ['electronics'] : chemistry ? ['chemistry'] : [300, 1000])
   test('Referenz ' + size, async ({ page, browser }) => {
     test.setTimeout(300000)
     await page.setViewportSize({ width: 1920, height: 1080 })
@@ -17,10 +18,19 @@ for (const size of settlement ? ['settlement'] : energy ? ['energy'] : logistics
     await expect(result).toBeVisible({ timeout: 260000 })
     const data = JSON.parse(await result.innerText())
     if (fabric) {
-      expect(data.count).toBeGreaterThan(size === 'settlement' ? 25 : 200)
+      expect(data.count).toBeGreaterThan(size === 'settlement' || size === 'planetary' ? 25 : 200)
       expect(data.backend).toBe(renderer)
     } else expect(data.count).toBe(size)
     if (size === 'chemistry') expect(data.activeFluidTicks).toBeGreaterThan(0)
+    if (size === 'planetary') {
+      expect(data.count).toBe(85)
+      expect(data.drawnBuildings).toBeGreaterThan(0)
+      expect(data.drawnBuildings).toBeLessThan(data.count)
+      expect(data.vehicles).toBe(2)
+      expect(data.gridMW).toBe(2)
+      expect(data.settlements).toHaveLength(2)
+      for (const s of data.settlements) expect(s.quota).toEqual({ power: 100, food: 100, potable_water: 100, consumer_goods: 100 })
+    }
     if (size === 'logistics') {
       expect(data.vehicles).toBeGreaterThanOrEqual(46)
       expect(data.drawnVehicles).toBe(data.vehicles)

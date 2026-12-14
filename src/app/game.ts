@@ -37,6 +37,8 @@ import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } fro
 import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { setRegionalOrder, terminalCost } from '../simulation/regional'
 import { regionalMenu, updateRegionalMenu } from '../ui/regional'
+import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
+import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { statistics, type StatWindow } from '../simulation/statistics'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -117,7 +119,7 @@ export async function game() {
     samples = new Samples()
   const mode: Renderer = param === 'webgl2' || param === 'webgpu' ? param : settings.renderer
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
-  const factoryBench = bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' || bench === 'settlement'
+  const factoryBench = bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' || bench === 'settlement' || bench === 'planetary'
   const initialGraphics = bench === '300' || factoryBench ? profiles.High : bench === '1000' ? profiles.Medium : settings
   const {
     engine,
@@ -423,13 +425,16 @@ export async function game() {
   }
   function settlementProgress() {
     const east = eastSettlement()
-    if (settlementComplete()) return 'Siedlungsauftrag abgeschlossen'
+    if (settlementComplete()) return !world.researched.includes('planetary_coordination')
+      ? 'Siedlungsauftrag abgeschlossen · Planetare Koordination erforschen'
+      : planetaryProgress(world)
     if (!east?.hub) return 'Pioniersiedlung · Versorgungshub in der Ostregion bauen'
     if (!world.researched.includes('civic_industry')) return 'Pioniersiedlung · Zivile Industrie erforschen'
     return 'Pioniersiedlung · ' + east.population + '/' + settlementGoal.population +
       ' Einwohner · ' + (east.goal?.minutes ?? 0) + '/' + settlementGoal.minutes + ' volle Minuten'
   }
   function settlementPanel() {
+    if (settlementComplete()) return '<h2>Siedlungsauftrag abgeschlossen</h2>' + planetaryPanel(world)
     const s = eastSettlement()
     const last = s?.last
     return '<h2>Siedlungsauftrag</h2><p>' + settlementProgress() + '</p>' +
@@ -559,7 +564,7 @@ export async function game() {
     updateCursor()
     content.camera.position.set(109, 5.8, 146)
     content.camera.setTarget(new Vector3(99, 1.7, 130))
-    factory.sync(vista)
+    factory.sync(vista, content.camera)
     menu(
       'start',
       'Iron Frontier',
@@ -646,6 +651,7 @@ export async function game() {
           const duration = grid.discharged ? Math.floor(grid.stored / (grid.discharged * 1000)) : 0
           return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load +
             ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
+            transferText(grid.transfer) +
             '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0)) + ' MW · Speicher ' +
             mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh' +
             (grid.discharged ? ' · entlädt ' + grid.discharged + ' MW · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + grid.charged + ' MW' : '') + '</p>' +
@@ -800,6 +806,7 @@ export async function game() {
       'Planetenkarte',
       '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
         regionalMenu(world, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4))) +
+        gridMenu(world) +
         '<div id="logistics-map"></div><div id="logistics-list"></div>' +
         button('play', 'Zurück ins Spiel'),
     )
@@ -816,6 +823,7 @@ export async function game() {
     el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked)
     el('logistics-list').innerHTML = logisticsList(world)
     updateRegionalMenu(panel, world)
+    refreshGridMenu(panel, world)
     const overviews = Object.fromEntries(regionIds.map((r) => [r, regionOverview(world, r)])) as Record<Region, RegionOverview>
     // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
     const regionHtml = regionRows(overviews, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
@@ -1570,7 +1578,9 @@ export async function game() {
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
             button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
           : '') +
-        (b.kind === 'power_pole' ? '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>' : '') +
+        (b.kind === 'power_pole' ? '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>' +
+          (world.researched.includes('planetary_grid') ? '<p>Mast #' + b.id + ' · Überlandleitung auf der Planetenkarte (M) verwalten</p>' : '') : '') +
+        (grid ? transferText(grid.transfer) : '') +
         (grid && (wireable || local)
           ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
             ' mit Brennstoff) · ' +
@@ -1876,6 +1886,8 @@ export async function game() {
           ' ms · ' +
           world.buildings.size +
           ' Gebäude · ' +
+          factory.buildings.length +
+          ' im Bildbereich · ' +
           anim.visible +
           ' Items · ' +
           engine._drawCalls.current +
@@ -1921,9 +1933,11 @@ export async function game() {
       )
     hud
       .querySelectorAll<HTMLElement>('[data-kind]')
-      .forEach((v) => {
-        v.hidden = !world.canBuild(v.dataset.kind as Kind)
-        v.classList.toggle('active', v.dataset.kind === selected)
+      .forEach((v, index) => {
+        // The ten digit shortcuts and the current catalogue selection fit above the bottom edge even late in a game.
+        const active = v.dataset.kind === selected
+        v.hidden = (index >= 10 && !active) || !world.canBuild(v.dataset.kind as Kind)
+        v.classList.toggle('active', active)
       })
   }
   function announceFollowUp() {
@@ -1982,8 +1996,14 @@ export async function game() {
     const phasesDone = world.completedPhases.length
     const researchDone = world.researched.length
     const settlementDone = settlementComplete()
+    const planetDone = planetaryComplete(world)
     world.step()
-    if (!settlementDone && settlementComplete()) {
+    if (!planetDone && planetaryComplete(world)) {
+      menu('complete', 'Planetarer Auftrag abgeschlossen',
+        '<p>Du hast beide Siedlungen 20 Minuten vollständig versorgt und alle drei Regionen verbunden.</p>' +
+        '<p>Deine Fabriken und Strecken bleiben im freien Spiel in Betrieb.</p>' + button('play', 'Weiterspielen'))
+      void save()
+    } else if (!settlementDone && settlementComplete()) {
       menu('complete', 'Siedlungsauftrag abgeschlossen',
         '<p>Mindestens 100 Einwohner waren zehn Spielminuten vollständig versorgt.</p>' + button('play', 'Weiterspielen'))
       void save()
@@ -2076,6 +2096,11 @@ export async function game() {
     sound.unlock()
     sound.tone('ui')
     const [verb, id] = action.split('/')
+    if (screen === 'logistics' && verb.startsWith('grid-')) {
+      gridAction(panel, world, verb.slice(5), Number(id))
+      refreshLogistics()
+      return
+    }
     if (screen === 'logistics' && (verb === 'terminal-set' || verb === 'terminal-remove')) {
       const input = el('terminal-' + id) as HTMLInputElement
       const amount = verb === 'terminal-remove' ? null : input.valueAsNumber
@@ -2115,7 +2140,7 @@ export async function game() {
     ) {
       inSession = true
       player.restore()
-      factory.sync(world)
+      factory.sync(world, content.camera)
       void play()
     }
     if (verb === 'play') void play()
@@ -2125,7 +2150,7 @@ export async function game() {
       world = state.world
       demolition = world.guide.enabled && world.guide.practice === 'exit'
       player.restore(state.pose)
-      factory.sync(world)
+      factory.sync(world, content.camera)
       void play()
     }
     if (verb === 'settings') {
@@ -2502,6 +2527,7 @@ export async function game() {
   }
   panel.onchange = (e) => {
     const input = e.target as HTMLInputElement
+    if (input.id === 'grid-a' || input.id === 'grid-b') refreshGridMenu(panel, world)
     if (!input.dataset.setting) return
     changeSetting(settings, input)
     applySettings()
@@ -2646,7 +2672,7 @@ export async function game() {
           )
         }
       }
-      factory.sync(world)
+      factory.sync(world, overhead ? overview.camera : content.camera)
       refresh()
       return
     }
@@ -2679,7 +2705,7 @@ export async function game() {
             : errors[r],
       )
     }
-    factory.sync(world)
+    factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
   }
   window.addEventListener('mouseup', (e) => {
@@ -2717,8 +2743,6 @@ export async function game() {
         refresh()
       }
       clock.advance(dt, step)
-      anim.draw(world, overhead ? overview.camera : content.camera, clock.remainder / 100)
-      factory.moveTrucks(world, clock.remainder / 100)
       activeMs += dt
       if (activeMs >= 60000 && !saving) {
         activeMs = 0
@@ -2742,6 +2766,12 @@ export async function game() {
       }
     }
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
+      if (inSession) {
+        const camera = overhead ? overview.camera : content.camera
+        factory.sync(world, camera)
+        anim.draw(world, camera, clock.remainder / 100, factory)
+        factory.moveTrucks(world, clock.remainder / 100)
+      }
       scene.render()
       lastMenuFrame = now
     }

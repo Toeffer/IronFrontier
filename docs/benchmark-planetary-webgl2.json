@@ -1,0 +1,54 @@
+{
+  "count": 85,
+  "view": "planetary",
+  "profile": "High",
+  "backend": "webgl2",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "renderSize": [
+    1920,
+    1080
+  ],
+  "frames": 3594,
+  "meanFPS": 59.88592680720068,
+  "medianFrameMs": 16.700000000186265,
+  "p95FrameMs": 16.800000000745058,
+  "p95TickMs": 0.20000000018626451,
+  "p95CpuRenderMs": 4.7000000001862645,
+  "p95GpuMs": 4.900448,
+  "gpuSamples": 1797,
+  "vehicles": 2,
+  "drawnVehicles": 1,
+  "drawnBuildings": 59,
+  "gridMW": 2,
+  "settlements": [
+    {
+      "region": "east",
+      "quota": {
+        "food": 100,
+        "potable_water": 100,
+        "consumer_goods": 100,
+        "power": 100
+      }
+    },
+    {
+      "region": "north",
+      "quota": {
+        "food": 100,
+        "potable_water": 100,
+        "consumer_goods": 100,
+        "power": 100
+      }
+    }
+  ],
+  "dropped": 0,
+  "meanVisibleItems": 1.199777406789093,
+  "drawCalls": 423,
+  "belts": 4,
+  "produced": {},
+  "browserVersion": "159.0.4402.55"
+}

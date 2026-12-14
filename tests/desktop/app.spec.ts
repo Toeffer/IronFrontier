@@ -140,6 +140,25 @@ test('Desktop-App übernimmt die drei Regionen und speichert das neue Terminalzi
   }
 })
 
+test('Desktop-App setzt den Planetaren Auftrag aus Schema 23 fort', async ({}, testInfo) => {
+  const app = await launch(testInfo.outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    win.on('dialog', (dialog) => void dialog.accept())
+    const chooser = win.waitForEvent('filechooser')
+    await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
+    await (await chooser).setFiles(path.resolve('tests/fixtures/saves/v23-240-planetary-goal.json'))
+    await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
+    await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+    await expect(win.locator('#mission')).toContainText('19/20 volle Minuten')
+    await expect(win.getByRole('heading', { name: 'Planetarer Auftrag abgeschlossen' })).toBeVisible({ timeout: 35000 })
+    await win.getByRole('button', { name: 'Weiterspielen' }).click()
+    await expect(win.locator('#mission')).toContainText('Planetarer Auftrag abgeschlossen')
+  } finally {
+    await app.close()
+  }
+})
+
 test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', async ({}, testInfo) => {
   const app = await launch(testInfo.outputPath('profile'))
   try {

@@ -36,7 +36,8 @@ import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
-import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, type Settlement, type SettlementRegion } from './settlement'
+import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
+import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
 import { regionalAllowance } from './regional'
 
@@ -105,6 +106,7 @@ export class SessionWorld extends Factory {
   energy = { delivered: {} as Bag }
   // V0.8 (D-58), D-64: a supply hub founds the settlement of its region; at most one per region, east before north.
   settlements: Settlement[] = []
+  planetaryGoal?: PlanetaryGoal
   // V0.9 (D-61, D-62): home and east are open from the start, the Nordregion opens with regional_mapping. Derived from research, so never saved.
   get regionsUnlocked(): Region[] {
     return regionIds.filter((r) => {
@@ -115,6 +117,9 @@ export class SessionWorld extends Factory {
   freightAllowance(route: SettlementRoute, urgent: boolean) {
     if (route.stockGoal) return regionalAllowance(this, route)
     return settlementAllowance(this, route, urgent)
+  }
+  recordExchange(source: number, destination: number) {
+    recordPlanetaryExchange(this, source, destination)
   }
   motorTest: MotorTest = { start: null, count: 0, streak: 0 }
   private motors = 0
@@ -249,8 +254,10 @@ export class SessionWorld extends Factory {
     return true
   }
   step() {
+    if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
     advanceSettlement(this)
+    if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)
     this.motors = 0

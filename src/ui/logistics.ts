@@ -107,6 +107,13 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
       '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 3) + '" font-size="2.6" fill="#e8e2d0">' + g.label + '</text>' +
       (unlocked.includes(r) ? '' : '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 7) + '" font-size="3" fill="#e8e2d0">gesperrt</text>')
   }
+  const cables = w.gridLinks.map(({ a, b, enabled }) => {
+    const start = w.buildings.get(a)!, end = w.buildings.get(b)!
+    const x = start.x + 0.5, y = start.z + 0.5, u = end.x + 0.5, v = end.z + 0.5
+    return '<g stroke="' + (enabled ? '#5ff3e3' : '#979f9c') + '" stroke-width="0.5" fill="#143a40">' +
+      '<title>Überlandleitung #' + a + ' ↔ #' + b + '</title><path d="M' + x + ' ' + y + ' L' + u + ' ' + v +
+      '" stroke-dasharray="1.4 0.6"/><circle cx="' + x + '" cy="' + y + '" r="0.85"/><circle cx="' + u + '" cy="' + v + '" r="0.85"/></g>'
+  }).join('')
   const fx = Math.sin(player.yaw),
     fz = Math.cos(player.yaw),
     tip = [player.x + fx * 1.1, player.z + fz * 1.1],
@@ -124,6 +131,7 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     '<g fill="#8a5a2b">' + ores + '</g><g fill="#2f7fb8">' + liquids + '</g>' +
     veil +
     borders +
+    cables +
     trucks +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
     '</svg>'

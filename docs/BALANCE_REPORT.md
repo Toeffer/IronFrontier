@@ -1,5 +1,21 @@
 # Balancebericht
 
+## V0.9 D · Planetarer Auftrag
+
+Der Abnahmelauf übernimmt den erreichten Ostauftrag aus dem bis Tick 18.600 weitergespielten Stand v18-180 in den vorbereiteten Aufbau mit drei Regionen. Die beiden Siedlungen werden anschließend von Tick 18.601 bis 30.600 aus den endlichen Vorräten des C4-Aufbaus versorgt. Der Austausch umfasst das Werk und beide Siedlungsregionen. Die letzte Entladung auf beiden Strecken erfolgt in Minute 37. Die Verbindung Ost–Nord liefert auch noch in Minute 51 Strom. Alle Nachweise liegen im selben Zeitfenster von Minute 32 bis 51. Der Spielstand v23-240 bei Tick 30.500 liegt zehn Spielsekunden vor dem Abschluss. Er enthält keine laufende autonome Produktion neuer Pakete.
+
+## V0.9 C4 · Versorgungspakete
+
+Bei 100 Einwohnern decken zwei Pakete pro Minute den Bedarf an Nahrung und Konsumgütern. Eine Montageanlage schafft bei voller Auslastung vier Pakete pro Minute. Zwei Siedlungen mit je 100 Einwohnern benötigen dafür insgesamt 20 Nahrung und acht Konsumgüter je Minute. Wasser und Strom bleiben separat.
+
+Im Test für v22-230 starten die Hubs mit je fünf Nahrung, zwei Konsumgütern und 200 L Trinkwasser. Bei Wachstum von 20 auf 70 Einwohner ergeben sich in 20 Minuten 925 Personenminuten. Pro Hub werden 92 Nahrung, 37 Konsumgüter und 185 L Trinkwasser abgebucht. Die Prognose ergibt zu Beginn je 18 benötigte Pakete. Die zwei Regionalterminals bestellen mit einem Zielbestand von je vier Paketen und befördern alle 20 vorbereiteten Pakete je Strecke. Am Ende liegen je 13 Nahrung, fünf Konsumgüter und 15 L Wasser im Hub. Der Strom kommt aus der Ostregion. Dieser Aufbau prüft endliche Lagerbestände und reale Transporte. Die Paketfertigung mit zwei Zuläufen und laufendem Auftrag beim Laden hat einen eigenen Test.
+
+## V0.9 C3 · Stromverbund
+
+Die Montageanlage fertigt zwei Netzmodule pro Minute. Zwei Module reichen für eine Leitung. Die 275 m zwischen Mast 1 und Mast 45 im Teststand kosten zusätzlich sieben Kabel. Die Leistung ist zunächst auf 20 MW begrenzt, die Hälfte eines Kohlegenerators. Das reicht für einen Batteriefertiger. Für ein Legierungswerk mit 30 MW braucht es eine zweite Leitung, lokale Erzeugung oder einen ausreichend geladenen Speicher. Der Integrationstest prüft bei 30 MW lokaler Last am 40-MW-Erzeuger, dass nur 10 MW exportiert werden und die Speicherbank des Empfängers 20 MW übernimmt.
+
+Im Teststand v22-220 deckt die Ostregion neben ihren 2 MW Eigenbedarf die 2 MW der Nordsiedlung. Der Verbund übernimmt ab Tick 691 die Versorgung des Nordens. Bis Tick 12.000 erreichen beide Siedlungen 20 aufeinanderfolgende vollständige Minuten einschließlich der ersten Minute vor dem Umbau.
+
 ## V0.9 C2 · Nachschub
 
 Eine Montageanlage verarbeitet je 300 Ticks zwei Baukits, einen Controller und vier Kabel zu einem Infrastrukturmodul. Das ergibt bei durchgehendem Betrieb zwei Module je Spielminute. Ein Modul steuert genau eine Fernstrecke. Die Kapazitäten bleiben bei 1200 Stück je Straßendepot und 2400 je Bahnhof. Ein niedriger Zielbestand kann bei langer Umlaufzeit zu Lücken führen. Der Planer zeigt die einfache Fahrzeit. Be- und Entladung, Rückfahrt und die nächste Prüfung zur vollen Minute kommen hinzu.

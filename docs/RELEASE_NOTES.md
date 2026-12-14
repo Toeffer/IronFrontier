@@ -1,8 +1,24 @@
 # Release Notes
 
-## V0.9 in Entwicklung
+## V0.9.0 · Planetary Infrastructure
 
-Für den nächsten Test startet `Vorschau-V09.cmd` den Build mit getrenntem Profil. C2 ergänzt den Produktionsplaner und das Regionalterminal auf der Planetenkarte. Ein Infrastrukturmodul ermöglicht den automatischen Nachschub zwischen zwei Regionen. Zielbestand, Zulauf und fehlende Waren stehen direkt bei der Strecke. Schema 21 speichert die Zielbestände. Die beiden neuen Teststände enthalten laufende Frachtfahrten.
+Release vom 14.12.2026, A bis D auf `main`. Die persönliche Spielerabnahme steht aus.
+
+Das Offline-Update von 0.8.0 übernahm 523 Gebäude und 59 Fahrzeuge. 636 Vitest-Tests, 59 Edge-Tests und je sechs Tests der Desktop-Hülle und der portablen App bestanden. Das [Prüfprotokoll](IMPLEMENTATION_STATUS.md#v09-arbeitspakete) dokumentiert die Wiederholung der Desktop-Tests ohne parallelen Browserlauf und den Umfang der Spieldurchläufe.
+
+Die 98 Spieldateien im [Browser-ZIP](../iron-frontier-web.zip), in `dist/` und in der Windows-App unter `desktop/out/0.9.0/IronFrontier-win32-x64` stimmen byteweise überein. Der Offline-Cache `98ac34ce5447381ec458` enthält 97 Einträge. Die SHA-256-Prüfsumme des ZIP lautet `bc57e52fd33dc9c1eae85f877736aaad12a5b28afc6259113c90ed35cb93e4c1`.
+
+Der **Planetare Auftrag** startet nach dem Siedlungsauftrag in der Ostregion, sobald die Forschung **Planetare Koordination** und beide Versorgungshubs vorhanden sind. Versorge beide Siedlungen 20 volle Minuten mit Nahrung, Trinkwasser, Strom und Konsumgütern. Während dieser Zeit müssen drei Regionen über zwei verschiedene Verbindungen Waren oder Strom austauschen.
+
+**M → Planetare Koordination** zeigt die gewerteten Minuten und Verbindungen. Bei Unterversorgung beginnt die Serie neu. Fehlt nur der Austausch, bleiben die letzten 19 Minuten erhalten. Nach dem Abschluss speichert das Spiel den Erfolg und bietet **Weiterspielen** an.
+
+Schema 23 speichert die Serie und die Zeitpunkte des Austauschs. Vorhandene Stände bis Schema 22 laden ohne rückwirkende Wertung. Bewahre vor dem Wechsel eine exportierte Kopie für die bisherige Version auf. Für einen Test mit getrenntem Profil gibt es [Vorschau-V09.cmd](../Vorschau-V09.cmd) und einen [Spielstand zehn Sekunden vor dem Abschluss](../tests/fixtures/saves/v23-240-planetary-goal.json).
+
+C4 ergänzt **Planetare Koordination**. Nach der Forschung zeigt **M** den Nachschubbedarf beider Siedlungen für 20 Minuten. Die Montageanlage packt Nahrung und Konsumgüter für eine gemeinsame Lieferung. Stelle am Zieldepot den Ausgang auf **Versorgungspaket** und verbinde ihn per Band mit dem Hub. Dieser öffnet das Paket, sobald Platz für beide Waren ist. Die Grafik lädt nur Anlagen in Regionen im oder nahe am Sichtbereich der Kamera. Produktion und Lieferungen laufen in allen Regionen weiter.
+
+C3 ergänzt den regionalen Stromverbund. Nach „Planetares Netz“ lassen sich zwei Strommasten unterschiedlicher Regionen mit Netzmodulen und Kabeln verbinden. Die Karte zeigt Entfernung, Flussrichtung und Leistung. Jede Verbindung ist einzeln schaltbar. Schema 22 übernimmt ältere Spielstände ohne Überlandleitungen. Die kompaktere Bauleiste zeigt freigeschaltete Zifferntasten und die aktuelle Auswahl. **B** öffnet alle Bauoptionen.
+
+C2 ergänzt den Produktionsplaner und das Regionalterminal auf der Planetenkarte. Ein Infrastrukturmodul ermöglicht den automatischen Nachschub zwischen zwei Regionen. Zielbestand, Zulauf und fehlende Waren stehen direkt bei der Strecke. Schema 21 speichert die Zielbestände. Die beiden Teststände zu C2 enthalten laufende Frachtfahrten.
 
 Mit „Interregionaler Austausch“ lässt sich in der Nordregion eine zweite Siedlung gründen. Auf der Planetenkarte (M) stehen die Einwohner der beiden Regionen und fehlende Lieferstrecken. Jeder Hub verwaltet seine eigene Versorgung. Der Pionierauftrag bleibt bei der Ostregion. Schema 20 übernimmt alte Siedlungen in die Ostregion. Für eine Rückkehr zu 0.8.0 vor dem Import die bisherige JSON-Datei aufbewahren.
 
@@ -35,7 +51,7 @@ Mit Schema 18 bleiben Bevölkerung, Vorräte, zugeordnete Strecken, dringende Fr
 
 Typecheck, Lint, 559 Vitest-Tests, 47 Edge-Tests und je vier Tests in Desktop-Hülle und portabler EXE bestanden. Vierzehn Fixture-Generatoren wurden beim regulären Testlauf übersprungen. Der automatisierte Lauf aus einem neuen Spiel erreichte das Basisziel in 6,4 Minuten. Die gesonderte Siedlungsprüfung baute den Betrieb ab 20 Einwohnern auf, speicherte während der Wertung und prüfte alle vier Engpassarten. [Screenshots](VISUAL_REVIEW.md)
 
-Die 97 Dateien des [Browser-ZIP](../iron-frontier-web.zip) stimmen byteweise mit dem Inhalt der portablen Windows-App und `dist/` überein. Offline-Cache `d01954e5f477759c9028`, SHA-256 `f0dee2568ef3d56033dfe11c1a3fadba030b43b611bd7c387deac6318f10be88`. Der Windows-Build liegt unter `desktop/out/0.8.0/IronFrontier-win32-x64`. Die persönliche Spielerabnahme steht aus. [Balancebericht](BALANCE_REPORT.md) · [Leistung](PERFORMANCE.md)
+Die 97 Dateien des damaligen Browser-ZIP stimmten byteweise mit dem Inhalt der portablen Windows-App und `dist/` überein. Offline-Cache `d01954e5f477759c9028`, SHA-256 `f0dee2568ef3d56033dfe11c1a3fadba030b43b611bd7c387deac6318f10be88`. Der Windows-Build liegt unter `desktop/out/0.8.0/IronFrontier-win32-x64`. Die persönliche Spielerabnahme steht aus. [Balancebericht](BALANCE_REPORT.md) · [Leistung](PERFORMANCE.md)
 
 ## 0.7.2 – Netz-Vereinheitlichung
 

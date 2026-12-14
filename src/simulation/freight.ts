@@ -393,7 +393,10 @@ function bays(w: World) {
       if (!depot || !isDepot(depot.kind) || used.has(at) || depotSpec[depot.kind].ports <= pass) continue
       const moved = o.status === 'loading' ? load(w, o, depot) : unload(o, depot, o.status === 'unloading')
       if (moved) used.add(at)
-      if (moved && o.status === 'unloading') logDelivery(w, o)
+      if (moved && o.status === 'unloading') {
+        logDelivery(w, o)
+        w.recordExchange?.(o.source, o.destination)
+      }
     }
   }
   const done = w.orders.filter((o) => (o.status === 'unloading' || o.status === 'restoring') && !total(o.cargo))

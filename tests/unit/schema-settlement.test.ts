@@ -37,8 +37,8 @@ it('S17 hebt ein Schema-16-Stand ohne Siedlung auf 17 und schreibt es ohne Siedl
   const { world, pose } = decode(text)
   expect(world.settlements).toEqual([])
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(21)
-  expect(saved.contentVersion).toBe(20)
+  expect(saved.schemaVersion).toBe(23)
+  expect(saved.contentVersion).toBe(22)
   expect(saved).not.toHaveProperty('settlements')
   expect(saved).not.toHaveProperty('settlement')
 })
@@ -103,7 +103,7 @@ it('S20 migriert eine Schema-19-Siedlung zur Ostsiedlung und schreibt sie als Li
   const { world, pose } = decode(JSON.stringify(v19))
   expect(world.settlements.map((s) => s.region)).toEqual(['east'])
   const saved = JSON.parse(encode(world, pose))
-  expect(saved.schemaVersion).toBe(21)
+  expect(saved.schemaVersion).toBe(23)
   expect(saved).not.toHaveProperty('settlement')
   expect(saved.settlements).toEqual(o.settlements)
 })
@@ -116,7 +116,7 @@ it('S20 lehnt zwei Siedlungen in derselben Region ab', () => {
 
 it('S20 lehnt eine Nordsiedlung ohne Interregionalen Austausch ab', () => {
   const o = JSON.parse(savedSettlement())
-  o.researched = o.researched.filter((t: string) => t !== 'interregional_exchange')
+  o.researched = o.researched.filter((t: string) => t !== 'interregional_exchange' && t !== 'planetary_grid' && t !== 'planetary_coordination')
   o.settlements.push({ ...o.settlements[0], region: 'north', hub: null })
   expect(() => decode(JSON.stringify(o))).toThrow('Siedlung')
 })

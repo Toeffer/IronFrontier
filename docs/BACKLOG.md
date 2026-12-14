@@ -95,11 +95,13 @@ Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 
 ## 11. V0.9 „Planetary Infrastructure“
 
-Im Autopilot nach 0.8.0 begonnen (D-61 bis D-63 vorgeschlagen). Stand:
+Die Entscheidungen D-61 bis D-68 sind vorgeschlagen.
 - **Paket A:** erledigt. Regionsregister, Adressen, Schnellreise, Statistik je Region, Save-Schema 19.
 - **Paket B1:** erledigt. Nordregion mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung.
 - **Paket B2:** erledigt. Planetenkarte mit Überblick je Region oben im Menü, Regionsgrenzen, Vorkommen und gesperrte Regionen auf der Karte. Die Übersicht rechnet alle 500 ms drei Regionen über das Statistikbuch, solange die Karte offen ist.
 - **Paket C1** ist umgesetzt. Zwei Siedlungen mit unabhängiger Versorgung und eindeutiger Zuordnung der Lieferstrecken.
-- **Paket C2** ist lokal umgesetzt. Regionalterminal, Infrastrukturmodul, Produktionsplaner, Engpassanalyse und 20-Minuten-Lauf mit zwei echten LKW-Fahrwegen. Der Edge-Export nach drei Reisen entspricht dem Lauf ohne Grafik.
-- **Paket C3 und folgende** umfassen Netzmodule und Überlandleitungen mit Kapazität, Darstellung nur für aktive Regionen sowie planetare Koordination. Die detaillierte Simulation aller Regionen beibehalten. Vor einer Aggregation die Buchhaltung gegen v21-210 prüfen.
-- **Paket D:** offen. Messung mit zehn Regionen, Endziel, Release 0.9.0.
+- **Paket C2** ist auf main. Regionalterminal, Infrastrukturmodul, Produktionsplaner, Engpassanalyse und 20-Minuten-Lauf mit zwei echten LKW-Fahrwegen. Der Edge-Export nach drei Reisen entspricht dem Lauf ohne Grafik.
+- **Paket C3** ist erledigt. Netzmodule, schaltbare Überlandleitungen mit 20 MW, Lastverteilung und Spielstand v22-220.
+- **Paket C4** ist erledigt. Kamerabasierte Darstellung, Planetare Koordination, Versorgungspakete und Vergleich des Exports nach Reisen mit dem Lauf ohne Grafik.
+- **Paket D** ist erledigt. Planetarer Auftrag mit Schema 23, Messung mit zehn Regionen und Releaseprüfung für 0.9.0. Prüfergebnisse stehen in [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md#v09-arbeitspakete).
+- **Spieltest** mit einer bestehenden Fabrik. Prüfen, ob die Nachschubprognose, der Verlust des Versorgungsfortschritts bei Engpässen und das Zeitfenster der Verbindungen verständlich sind.

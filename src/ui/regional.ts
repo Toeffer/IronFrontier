@@ -1,9 +1,11 @@
-import { items, names, recipes, type Item } from '../data/catalog'
+import { items, kitContents, names, recipes, type Item } from '../data/catalog'
 import { fluidNames, isFluid } from '../data/fluids'
 import { regions, type Region } from '../data/regions'
 import type { SessionWorld } from '../simulation/objectives'
 import { defaultRecipe } from '../simulation/planner'
 import { regionalPlan, regionalProduction } from '../simulation/regional'
+import { forecastMinutes, settlementRegions, supplyForecast } from '../simulation/settlement'
+import { planetaryPanel } from './planetary-goal'
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
 const option = (id: string, label: string, selected: boolean) =>
@@ -13,7 +15,13 @@ const option = (id: string, label: string, selected: boolean) =>
 export function regionalMenu(w: SessionWorld, here: Region) {
   if (!w.researched.includes('interregional_exchange')) return ''
   const rows = regionalPlan(w)
-  return '<details id="regional-menu"><summary>Regionalaufträge und Produktionsplaner · ' + rows.length +
+  const coordination = w.researched.includes('planetary_coordination') ?
+    '<details id="coordination"><summary>Planetare Koordination · Nachschub für ' + forecastMinutes + ' Minuten</summary>' +
+    '<div id="planetary-status"></div><div id="supply-forecast"></div><small>Die Prognose berücksichtigt Wachstum bei voller Versorgung. Sie zählt nur Vorräte im Hub. ' +
+    'Laufende Lieferungen und Wasserzufluss decken den angezeigten Bedarf mit ab.</small>' +
+    '<small>Die Montageanlage packt ' + kitContents.food + ' Nahrung und ' + kitContents.consumer_goods +
+    ' Konsumgüter zusammen. Wähle Versorgungspaket als Fracht und am Ausgang des Zieldepots. Ein Band zum Hub genügt.</small></details>' : ''
+  return coordination + '<details id="regional-menu"><summary>Regionalaufträge und Produktionsplaner · ' + rows.length +
     (rows.length === 1 ? ' Fernstrecke' : ' Fernstrecken') + '</summary>' +
     '<h2>Regionalterminal</h2>' +
     '<small>Ein Infrastrukturmodul aus der Montageanlage rüstet eine Strecke nach. Das Terminal prüft den Zielbestand jede Spielminute. ' +
@@ -65,7 +73,33 @@ function productionText(menu: HTMLElement, w: SessionWorld) {
     '</tbody></table><ul class="plan-list">' + materials.join('') + '</ul>'
 }
 
+function forecastText(w: SessionWorld) {
+  return settlementRegions.map((region) => {
+    const f = supplyForecast(w, region)
+    const title = '<strong>' + regions[region].label + '</strong>'
+    if (!f) return '<article>' + title + '<p>Versorgungshub errichten</p></article>'
+    return '<article>' + title + '<p>' + f.population + ' → ' + f.people + ' Einwohner · ' +
+      f.full + ' min durchgehend versorgt</p>' +
+      (f.powered ? 'Strom vorhanden' : '<span class="warning">Stromversorgung prüfen</span>') +
+      '<p>Noch nötig</p><div>' + f.food + ' Nahrung · ' + f.goods + ' Konsumgüter</div>' +
+      '<div>' + fmt(f.water / 1000) + ' L Trinkwasser</div><p>' +
+      (f.kits ? 'Waren in ' + f.kits + (f.kits === 1 ? ' Paket' : ' Paketen') + ' lieferbar' : 'Warenvorrat reicht') +
+      '</p>' + (f.blocked ? '<small class="warning">Zu wenig Platz zum Auspacken</small>' : '') +
+      '<small>' + (f.routes.length ? 'Paketstrecke ' + f.routes.map((id) => '#' + id).join(', ') : 'Keine Paketstrecke zum Hub') +
+      '</small></article>'
+  }).join('')
+}
+
 export function updateRegionalMenu(panel: HTMLElement, w: SessionWorld) {
+  const coordination = panel.querySelector<HTMLDetailsElement>('#coordination')
+  if (coordination?.open) {
+    const status = coordination.querySelector<HTMLElement>('#planetary-status')!
+    const progress = planetaryPanel(w)
+    if (status.innerHTML !== progress) status.innerHTML = progress
+    const forecast = coordination.querySelector<HTMLElement>('#supply-forecast')!
+    const html = forecastText(w)
+    if (forecast.innerHTML !== html) forecast.innerHTML = html
+  }
   const menu = panel.querySelector<HTMLDetailsElement>('#regional-menu')
   if (!menu?.open) return
   for (const r of regionalPlan(w)) {

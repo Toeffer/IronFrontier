@@ -8,12 +8,13 @@ import { implemented } from '../../src/data/tech'
 import { truck } from '../../src/data/vehicles'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
+import { installGridLink } from '../../src/simulation/grid-links'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { regionOverview } from '../../src/simulation/planet'
 import { regionalPlan, setRegionalOrder } from '../../src/simulation/regional'
 import { regionIds, regions } from '../../src/data/regions'
 import { anchor } from '../../src/simulation/roads'
-import { assignSettlementRoute, settlementAllowance } from '../../src/simulation/settlement'
+import { assignSettlementRoute, missingSettlementRoutes, settlementAllowance, supplyForecast } from '../../src/simulation/settlement'
 import { accepts, directions, outPorts, type Building, type Result } from '../../src/simulation/world'
 
 const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 4 - 2 })
@@ -116,7 +117,7 @@ it('Speichern mitten im Lauf: nach weiteren 600 Ticks dieselbe Ausgabe wie der L
 
 it('ohne Interregionalen Austausch steht der Versorgungshub nur in der Ostregion', () => {
   const w = world()
-  w.researched = w.researched.filter((t) => t !== 'interregional_exchange')
+  w.researched = w.researched.filter((t) => t !== 'interregional_exchange' && t !== 'planetary_grid' && t !== 'planetary_coordination')
   const north = cellWhere(w, 'supply_hub', 'region', ...northWindow)
   expect(w.check({ kind: 'supply_hub', ...north, rotation: 0, left: false }, aim(north.x, north.z))).toBe('region')
 })
@@ -179,34 +180,146 @@ function depot(w: SessionWorld, hub: Building, item: Item) {
 
 // The home region sends food over both passes. Water and consumer goods are initially buffered at each hub.
 // Once the run starts there is no refilling, no resource injection and no clock outside step().
-function regionalNetwork() {
+function regionalNetwork(packed = false) {
   const w = world()
-  add(w.inventory, { concrete: 600, infrastructure_module: 1 })
+  if (!packed) w.researched = w.researched.filter((t) => t !== 'planetary_grid' && t !== 'planetary_coordination')
+  const item = packed ? 'regional_supply_kit' : 'food'
+  add(w.inventory, { concrete: 600, infrastructure_module: packed ? 2 : 1 })
   for (const [px, pz, sx, sz] of [[76, 28, 50, 30], [27, 76, 30, 48]]) {
     const pole = place(w, 'power_pole', px, pz)
     const gen = inArea(w, pole, 'coal_generator')
-    gen.input.coal = 1
     const fuel = place(w, 'storage', gen.x, gen.z - 1)
-    fuel.input.coal = 120
+    if (!packed || pz < 64) {
+      gen.input.coal = 1
+      fuel.input.coal = 120
+    }
     expect(w.setOutlet(fuel, 'coal')).toBe('ok')
     const hub = inArea(w, pole, 'supply_hub', 2)
-    hub.input = { food: 6, consumer_goods: 40 }
+    hub.input = packed ? { food: 5, consumer_goods: 2 } : { food: 6, consumer_goods: 40 }
     hub.fluid = { potable_water: 200000 }
-    const dst = depot(w, hub, 'food')
+    const dst = depot(w, hub, item)
     inArea(w, pole, 'housing_module')
     const src = place(w, 'freight_depot', sx, sz)
     for (const cell of freeRoad(w, anchor(src), anchor(dst))) place(w, 'road', cell.x, cell.z)
-    src.input = { food: 200, battery_cell: 30 }
+    src.input = { [item]: packed ? 20 : 200, battery_cell: 30 }
     add(w.inventory, truck.cost)
-    expect(addRoute(w, src.id, dst.id, 'food', null)).toBe('ok')
+    expect(addRoute(w, src.id, dst.id, item, null)).toBe('ok')
     const route = w.routes[w.routes.length - 1]
     expect(addVehicle(w, route.id)).toBe('ok')
-    if (pz < 64) expect(assignSettlementRoute(w, w.settlements[0], 'food', route.id)).toBe(true)
+    if (packed) expect(setRegionalOrder(w, route.id, 4)).toBe('ok')
+    else if (pz < 64) expect(assignSettlementRoute(w, w.settlements[0], 'food', route.id)).toBe(true)
     else expect(setRegionalOrder(w, route.id, 12)).toBe('ok')
+  }
+  if (packed) {
+    w.inventory = { grid_module: 2, cable: 7 }
+    expect(installGridLink(w, 1, 45)).toBe('ok')
   }
   w.inventory = {}
   return w
 }
+
+const kitFile = new URL('../fixtures/saves/v22-230-supply-kits.json', import.meta.url)
+it.skipIf(!process.env.IRON_FRONTIER_KITS_FIXTURE)('erzeugt zwei Paketstrecken am Verbund', () => {
+  const w = regionalNetwork(true)
+  while (w.tick < 690) w.step()
+  expect(w.orders.map((o) => o.status)).toEqual(['transit', 'transit'])
+  writeFileSync(kitFile, encode(w, spawn) + '\n', { flag: 'wx' })
+})
+
+it('Paketprognose und echte Lieferungen für 20 Minuten mit Wachstum, Überlandstrom und Laden unterwegs', { timeout: 60000 }, () => {
+  let w = regionalNetwork(true)
+  const before = encode(w, spawn)
+  for (const s of w.settlements) {
+    expect(supplyForecast(w, s.region)).toMatchObject({ population: 20, people: 70, kits: 18, food: 87, goods: 35, water: 0 })
+    expect(missingSettlementRoutes(w, s)).toEqual([])
+  }
+  expect(encode(w, spawn)).toBe(before)
+  while (w.tick < 12000) {
+    w.step()
+    if (w.tick === 690) {
+      const raw = readFileSync(kitFile, 'utf8')
+      expect(JSON.parse(encode(w, spawn))).toEqual({ ...JSON.parse(raw), schemaVersion: 23 })
+      w = decode(raw).world
+    }
+    if (w.tick % 600 === 0)
+      for (const s of w.settlements) expect(s.last).toEqual({ power: 100, food: 100, potable_water: 100, consumer_goods: 100 })
+  }
+  expect(w.linkFlow.get(1)).toBe(2)
+  for (const s of w.settlements) {
+    expect(s.full).toBe(20)
+    const hub = w.buildings.get(s.hub!)!
+    expect(hub.input).toEqual({ food: 13, consumer_goods: 5 })
+    expect(hub.fluid?.potable_water).toBe(15000)
+  }
+})
+
+// Use the completed campaign milestones on the three-region test layout.
+// The 20 planetary minutes themselves run without commands, new stock or time skips.
+function planetaryRun() {
+  const { world: prior } = decode(readFileSync(new URL('../fixtures/saves/v18-180-settlement-goal.json', import.meta.url), 'utf8'))
+  while (prior.tick < 18600) prior.step()
+  expect(prior.settlements[0].goal?.minutes).toBe(10)
+  const w = regionalNetwork(true)
+  w.tick = prior.tick
+  w.delivered = prior.delivered
+  w.completedPhases = prior.completedPhases
+  w.motorTest = prior.motorTest
+  w.chemistry = prior.chemistry
+  w.electronics = prior.electronics
+  w.energy = prior.energy
+  w.settlements[0].goal = prior.settlements[0].goal
+  for (const r of w.routes) {
+    r.created = w.tick
+    r.logMinute = w.tick / 600
+  }
+  for (const v of w.vehicles) v.since = w.tick
+  for (let t = 0; t < 11900; t++) w.step()
+  expect(w.planetaryGoal?.minutes).toBe(19)
+  expect(Object.keys(w.planetaryGoal?.last ?? {})).toHaveLength(3)
+  expect(w.settlements.map((s) => s.full)).toEqual([19, 19])
+  return w
+}
+
+const goalFile = new URL('../fixtures/saves/v23-240-planetary-goal.json', import.meta.url)
+it.skipIf(!process.env.IRON_FRONTIER_PLANET_FIXTURE)('erzeugt den S23-Stand vor dem planetaren Abschluss', () => {
+  const text = encode(planetaryRun(), spawn)
+  expect(decode(text).world.planetaryGoal?.minutes).toBe(19)
+  writeFileSync(goalFile, text + '\n', { flag: 'wx' })
+})
+
+it('schließt den Planetaren Auftrag mit realer Fracht und Überlandstrom nach genau 12000 Ticks ab', { timeout: 90000 }, () => {
+  const w = planetaryRun()
+  const raw = readFileSync(goalFile, 'utf8')
+  expect(JSON.parse(encode(w, spawn))).toEqual(JSON.parse(raw))
+  const resumed = decode(raw).world
+  for (let t = 0; t < 100; t++) {
+    expect(w.planetaryGoal?.minutes).toBe(19)
+    resumed.step()
+    w.step()
+  }
+  expect(w.planetaryGoal).toEqual({ minutes: 20, completedAt: 51, last: { homeEast: 37, homeNorth: 37, eastNorth: 51 } })
+  expect(w.settlements.map((s) => s.full)).toEqual([20, 20])
+  // Placed and decoded buildings use different property order (kind/id).
+  expect(JSON.parse(encode(resumed, spawn))).toEqual(JSON.parse(encode(w, spawn)))
+})
+
+it('ein Paket bleibt bei zu wenig Platz für eine der beiden Waren vor dem Hub', () => {
+  const w = regionalNetwork(true)
+  const hub = w.buildings.get(w.settlements[0].hub!)!
+  const dst = w.buildings.get(w.routes[0].destination)!
+  dst.input.regional_supply_kit = 1
+  for (const input of [{ food: 396, consumer_goods: 398 }, { food: 395, consumer_goods: 399 }]) {
+    hub.input = { ...input }
+    for (let i = 0; i < 50; i++) w.step()
+    expect(hub.input).toEqual(input)
+    expect(supplyForecast(w, 'east')?.blocked).toBe(true)
+  }
+  hub.input = { food: 395, consumer_goods: 398 }
+  for (let i = 0; i < 10; i++) w.step()
+  expect(hub.input).toEqual({ food: 400, consumer_goods: 400 })
+  expect(w.ledger.filter((e) => e.id === hub.id && e.consumed.regional_supply_kit)).toHaveLength(1)
+  expect(decode(encode(w, spawn)).world.buildings.get(hub.id)!.input).toEqual(hub.input)
+})
 
 const regionalFile = new URL('../fixtures/saves/v21-210-three-regions.json', import.meta.url)
 it.skipIf(!process.env.IRON_FRONTIER_NETWORK_FIXTURE)('erzeugt drei Regionen mit zwei laufenden Fahrten', () => {
@@ -227,7 +340,9 @@ it('drei Regionen, zwei reale Lieferwege, 20 volle Minuten und identischer Zusta
       for (const region of regionIds) regionOverview(active, region)
       regionalPlan(active)
     }
-    if (t === 690) expect(encode(reference, spawn)).toBe(readFileSync(regionalFile, 'utf8').trim())
+    if (t === 690) expect(JSON.parse(encode(reference, spawn))).toEqual({
+      ...JSON.parse(readFileSync(regionalFile, 'utf8')), schemaVersion: 23, contentVersion: 22,
+    })
     if ([690, 4730, 9560].includes(t)) {
       const region = regionIds[t === 690 ? 1 : t === 4730 ? 2 : 0]
       const arrival = regions[region].arrival
@@ -293,7 +408,7 @@ it('liest den Zweisiedlungsstand (Schema 20) und läuft 600 Ticks gleich', { tim
   expect(world.settlements.map((s) => s.region)).toEqual(['east', 'north'])
   expect(world.settlements[1]!.routes).toEqual({ food: world.routes[0]!.id })
   expect(world.settlements[0]!.routes).toBeUndefined()
-  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(text), schemaVersion: 21, contentVersion: 20 })
+  expect(JSON.parse(encode(world, pose))).toEqual({ ...JSON.parse(text), schemaVersion: 23, contentVersion: 22 })
   const run = () => {
     const { world, pose } = decode(text)
     for (let i = 0; i < 600; i++) world.step()

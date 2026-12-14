@@ -44,6 +44,8 @@ import {
 import { validRule } from '../simulation/signals'
 import { roadPath } from '../simulation/roads'
 import { canInstall } from '../simulation/regional'
+import { freeGridLink } from '../simulation/grid-links'
+import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
 import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { regionIds, regionOf } from '../data/regions'
@@ -52,7 +54,7 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 21,
+    schemaVersion: 23,
     contentVersion: CONTENT_VERSION,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -61,6 +63,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     // Priority 5 is the default and is not written (D-52).
     buildings: w.sorted().map((b) => (b.gridPriority === 5 ? { ...b, gridPriority: undefined } : b)),
     lines: w.lines,
+    gridLinks: w.gridLinks.length ? w.gridLinks : undefined,
     inventory: w.inventory,
     delivered: w.delivered,
     completedFollowUps: w.completedFollowUps,
@@ -73,6 +76,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     energy: w.energy,
     // Absent until a hub is placed, like grid below (V0.8, D-58); one settlement per region (D-64).
     settlements: w.settlements.length ? w.settlements : undefined,
+    planetaryGoal: w.planetaryGoal,
     freight: {
       nextOrderId: w.nextOrderId,
       orders: w.orders,
@@ -741,6 +745,49 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
   }
   return settlement
 }
+function planetaryEvidence(value: unknown, label: string, first: number, last: number) {
+  const entries = record(value, label)
+  const evidence: NonNullable<PlanetaryGoal['last']> = {}
+  for (const [key, minute] of Object.entries(entries)) {
+    const pair = planetaryPairs.find((pair) => pair === key)
+    check(pair, label)
+    evidence[pair] = integer(minute, label, last, first)
+  }
+  return evidence
+}
+function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: unknown, contentVersion: number) {
+  if (value === undefined) return
+  const label = 'Planetarer Auftrag'
+  const [east, north] = w.settlements
+  check(schemaVersion === 23 && contentVersion === 22 && north && east?.goal?.minutes === settlementGoal.minutes &&
+    w.researched.includes('planetary_coordination'), label)
+  const state = record(value, label)
+  check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
+  const minutes = integer(state.minutes, label, planetaryGoalMinutes)
+  const elapsed = Math.floor(w.tick / settlementSpec.minute)
+  const supplied = () => minutes <= Math.min(east.full, north.full) && fullySupplied(east) && fullySupplied(north)
+  if (minutes === planetaryGoalMinutes) {
+    const earliest = settlementGoal.minutes + planetaryGoalMinutes
+    const completedAt = integer(state.completedAt, label, elapsed, earliest)
+    const last = planetaryEvidence(state.last, label, completedAt - planetaryGoalMinutes + 1, completedAt)
+    const sinceCompletion = elapsed - completedAt
+    for (const settlement of [east, north]) {
+      // A current short streak cannot overlap the completion minute. A full streak that
+      // reaches it must also cover the entire qualifying window.
+      check(settlement.short <= sinceCompletion && (settlement.full < sinceCompletion ||
+        (settlement.full >= planetaryGoalMinutes + sinceCompletion && fullySupplied(settlement))), label)
+    }
+    check(Object.keys(last).length >= 2, label)
+    w.planetaryGoal = { minutes, completedAt, last }
+    return
+  }
+  check(state.completedAt === undefined && elapsed >= settlementGoal.minutes + minutes && (minutes === 0 || supplied()), label)
+  check(Math.max(east.powered, north.powered) <= w.tick % settlementSpec.minute, label)
+  const goal: PlanetaryGoal = { minutes }
+  if (state.last !== undefined)
+    goal.last = planetaryEvidence(state.last, label, elapsed - minutes + 1, Math.ceil(w.tick / settlementSpec.minute))
+  w.planetaryGoal = goal
+}
 function motorTest(v: unknown, tick: number): MotorTest {
   const t = record(v, 'Motortest')
   const start = t.start === null ? null : integer(t.start, 'Motortest', tick)
@@ -783,7 +830,9 @@ export function decode(text: string) {
       o.schemaVersion === 18 ||
       o.schemaVersion === 19 ||
       o.schemaVersion === 20 ||
-      o.schemaVersion === 21,
+      o.schemaVersion === 21 ||
+      o.schemaVersion === 22 ||
+      o.schemaVersion === 23,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -909,10 +958,12 @@ export function decode(text: string) {
     check(c.rule!.sensor === null || w.buildings.get(c.rule!.sensor)?.kind === 'signal_sensor', 'Messstelle')
   restoreFreight(w, o.freight)
   restoreSettlements(w, o.settlements)
+  restorePlanetaryGoal(w, o.planetaryGoal, o.schemaVersion, contentVersion)
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check(o.schemaVersion === 21 && contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23) &&
+        contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
   const spills = o.spills ?? []
@@ -940,6 +991,20 @@ export function decode(text: string) {
     const [a, b] = line
     check(w.linkable(a, b) === 'ok', 'Leitung')
     w.lines.push([a, b])
+  }
+  // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
+  if (o.gridLinks !== undefined) {
+    const label = 'Überlandleitung'
+    check((o.schemaVersion === 22 || o.schemaVersion === 23) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
+    let previous = 0
+    for (const entry of o.gridLinks) {
+      const link = record(entry, label)
+      const a = integer(link.a, label), b = integer(link.b, label)
+      check(a > previous && a < b && typeof link.enabled === 'boolean' && Boolean(freeGridLink(w, a, b)), label)
+      w.gridLinks.push({ a, b, enabled: link.enabled })
+      previous = a
+    }
   }
   restoreFollowUp(w, o.followUp)
   const guide = record(o.guide, 'Einführung')

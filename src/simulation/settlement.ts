@@ -1,4 +1,4 @@
-import { add, total, type Bag, type Item } from '../data/catalog'
+import { add, kitContents, total, type Bag, type Item } from '../data/catalog'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
 import { isDepot } from '../data/vehicles'
@@ -85,7 +85,7 @@ export function settlementQuota(s: Settlement): Quota | null {
 }
 
 // Traverse the depot's actual forward path. Stop at buildings that consume, divert or store the cargo.
-function deliveryBelt(w: SessionWorld, s: Settlement, route: Route, good: SettlementGood) {
+function deliveryBelt(w: SessionWorld, s: Settlement, route: Route, good: SettlementGood | 'regional_supply_kit') {
   const depot = w.buildings.get(route.destination)
   if (!depot || !isDepot(depot.kind) || (depot.outlet !== good && depot.outlet !== 'all') || (depot.item && depot.item !== good)) return null
   const line = new Map<number, typeof depot>()
@@ -113,8 +113,41 @@ export function settlementRoutes(w: SessionWorld, s: Settlement, good: Settlemen
 // Potable water has no delivery check yet, so only food and consumer goods are listed.
 export function missingSettlementRoutes(w: SessionWorld, s: Settlement): SettlementGood[] {
   if (s.hub === null) return []
+  if (kitRoutes(w, s).length) return []
   const demand = settlementDemand(w, s)
   return settlementGoods.filter((good) => (demand[good] ?? 0) > 0 && settlementRoutes(w, s, good).length === 0)
+}
+
+export function kitRoutes(w: SessionWorld, s: Settlement) {
+  return w.routes.filter((r) => r.item === 'regional_supply_kit' && deliveryBelt(w, s, r, r.item) !== null)
+}
+
+export const forecastMinutes = 20
+
+// Sum person-minutes at full supply. Include fractional consumption already
+// accrued, but do not count stock that has yet to reach the hub.
+export function supplyForecast(w: SessionWorld, region: SettlementRegion) {
+  const s = w.settlements.find((entry) => entry.region === region)
+  const hub = w.buildings.get(s?.hub ?? 0)
+  if (!s || !hub) return null
+  const housing = settlementHousing(w, s)
+  let people = s.population, personMinutes = 0
+  for (let minute = 1; minute <= forecastMinutes; minute++) {
+    personMinutes += people
+    if (s.full + minute >= settlementSpec.fullStreak && people < housing)
+      people = Math.min(housing, people + settlementSpec.grow)
+    if (people > housing) people = Math.max(settlementSpec.floor, housing, people - settlementSpec.decline)
+  }
+  const missing = (item: Need, stock = 0) =>
+    Math.max(0, Math.floor((s.acc[item] + personMinutes * settlementSpec.demand[item]) / 100) - stock)
+  const food = missing('food', hub.input.food)
+  const goods = w.researched.includes('civic_industry') ? missing('consumer_goods', hub.input.consumer_goods) : 0
+  const water = missing('potable_water', hub.fluid?.potable_water)
+  const kits = Math.ceil(Math.max(food / kitContents.food, goods / kitContents.consumer_goods))
+  const blocked = (hub.input.food ?? 0) + kitContents.food > settlementSpec.stock.item ||
+    (hub.input.consumer_goods ?? 0) + kitContents.consumer_goods > settlementSpec.stock.item
+  return { population: s.population, people, full: s.full, powered: poweredNow(w, s),
+    food, goods, water, kits, blocked, routes: kitRoutes(w, s).map((r) => r.id) }
 }
 
 export function assignSettlementRoute(w: SessionWorld, s: Settlement, good: SettlementGood, id: number | null) {
@@ -200,6 +233,8 @@ export function advanceSettlement(w: SessionWorld) {
 }
 
 function advance(w: SessionWorld, s: Settlement) {
+  // Older saves can have more power ticks than have passed in the current minute.
+  s.powered = Math.min(s.powered, (w.tick - 1) % settlementSpec.minute)
   if (s.hub !== null && poweredNow(w, s)) s.powered++
   if (s.region === 'east' && (s.goal?.minutes ?? 0) < settlementGoal.minutes && (s.goal || (w.researched.includes('civic_industry') && w.energyComplete))) {
     const goal = s.goal ??= { minutes: 0, eligible: false }

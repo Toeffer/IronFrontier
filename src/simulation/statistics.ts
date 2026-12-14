@@ -22,7 +22,9 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
     fluidMade: FluidBag = {},
     fluidUsed: FluidBag = {}
   for (const e of entries) {
-    add(made, e.output)
+    // Unpacking at a hub releases previously produced goods. Only a
+    // manufacturing job counts as production of food or consumer goods.
+    if (e.kind !== 'supply_hub') add(made, e.output)
     add(used, e.consumed)
     if (e.fluidOut) addFluid(fluidMade, e.fluidOut)
     if (e.fluidIn) addFluid(fluidUsed, e.fluidIn)

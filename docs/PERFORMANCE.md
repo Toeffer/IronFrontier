@@ -1,5 +1,32 @@
 # Leistungsprüfung
 
+## V0.9 D · Zehn belegte Regionen
+
+Messung vom 14.12.2026 auf einem AMD Ryzen 9 8940HX unter Windows mit Node 24.18.0. [Rohdaten](performance-v09-10-regions.json) und [Prüfstand](../tests/integration/ten-regions-load.test.ts). Der Test taktet drei unabhängige Kopien von v22-230 und ein zusätzliches Werk mit 300 Gebäuden. Zusammen sind das zehn belegte Regionen mit 555 Gebäuden, sechs Siedlungen, sechs LKW und drei Überlandleitungen. Es gibt keinen Verkehr zwischen den vier Welten. Die Messung belegt die Last mehrerer gleichzeitig laufender Regionen. Sie erfasst weder eine vollständig verbundene Zehn-Regionen-Welt noch die Grafik.
+
+Nach 1.200 Aufwärmticks in einem getrennten Zustand folgten 3.000 gemeinsame Schritte. Die fünf simulierten Minuten dauerten 4,32 s. Die Laufzeit für alle vier Welten pro Schritt lag bei 0,90 ms im Median, 3,42 ms am 95. Perzentil und 10,03 ms im Maximum. Die CPU-Zeit betrug im Mittel 1,79 ms pro Schritt. Das Zeitbudget beträgt 100 ms. Der größte gemessene Prozessspeicher inklusive Vitest betrug 111,6 MiB, der größte belegte JavaScript-Heap 41,7 MiB. Stichproben alle 60 Ticks können kurzzeitige Spitzen auslassen. Alle sechs Siedlungen waren fünf Minuten vollständig versorgt. Lieferungen, Strom und Produktion liefen weiter.
+
+Wiederholung in einer frischen PowerShell im Projektordner mit `$env:IRON_FRONTIER_MEASURE_10_REGIONS='1'` und `node node_modules/vitest/vitest.mjs run tests/integration/ten-regions-load.test.ts`. Diese Option schreibt ausschließlich die oben verlinkten Rohdaten neu.
+
+## V0.9 D · Grafik in drei Regionen
+
+Edge 159 im Headless-Modus bei 1920 × 1080, Profil High, mit der Option `--force_high_performance_gpu`. Der Blick geht vom Ostpass auf die Siedlung. Gemessen wurden 60 Sekunden nach zehn Sekunden Aufwärmzeit mit v22-230. Die Simulation umfasst 85 Gebäude und Straßen. Die Kamera lädt 59 davon. Beide Siedlungen waren vollständig versorgt, die Überlandleitung lieferte 2 MW. Beide Läufe verwarfen null Ticks.
+
+| Backend | Gemeldete GPU | Mittlere FPS | Frame p95 | CPU für Darstellung p95 | GPU p95 | Simulation p95 |
+|---|---|---:|---:|---:|---:|---:|
+| [WebGL 2](benchmark-planetary-webgl2.json) | NVIDIA GeForce RTX 5060 Laptop GPU | 59,89 | 16,80 ms | 4,70 ms | 4,90 ms | 0,20 ms |
+| [WebGPU](benchmark-planetary-webgpu.json) | blackwell | 57,34 | 16,90 ms | 9,60 ms | keine Zeitstempel | 0,40 ms |
+
+WebGL 2 lieferte 1.797 GPU-Zeitproben. Bei WebGPU lässt sich die reine GPU-Zeit aus diesem Lauf nicht bestimmen. Die Messung trifft keine Aussage über die automatische Adapterwahl im sichtbaren Spiel. Für die Wiederholung in einer frischen PowerShell `$env:IRON_FRONTIER_BENCHMARK_PLANETARY='1'` setzen, für WebGL 2 zusätzlich `$env:IRON_FRONTIER_BENCHMARK_RENDERER='webgl2'`. Danach `node node_modules/@playwright/test/cli.js test -c benchmark.config.ts -g 'Referenz planetary'` aufrufen. Das schreibt nur den jeweiligen planetaren Bericht.
+
+## V0.9 C4 · Sichtbereich
+
+Bei 1280 × 720 hält die Draufsicht mit 32 m im Werk 31 der 85 Gebäude und Straßen der Teststände v21-210, v22-220 und v22-230 als Modelle vor. Bei 384 m sind es alle 85. Das sind Modellzahlen vor der Sichtprüfung einzelner Objekte durch Babylon. Die 3D-Ansicht und die Simulation ohne Grafik erreichen in den beiden ersten Testständen auch nach 12.000 weiteren Ticks mit wechselnder Kamera denselben gespeicherten Zustand.
+
+## V0.9 C3 · Überlandleitungen
+
+Die Simulation ermittelt das verfügbare Angebot nur bei bestehenden Überlandleitungen. Sie verwendet die Erzeugungsdaten der angeschlossenen Netze noch im selben Tick für die lokale Versorgung. Die Darstellung verwendet eine gemeinsame Modellvorlage für alle ausgerüsteten Masten. Der neue Teststand v22-220 erlaubt einen Vergleich mit v21-210 bei identischem Gebäudegrundriss. Noch keine neue Zeitmessung.
+
 ## V0.9 C2 · Prüfstand für drei Regionen
 
 Der Stand `v21-210-three-regions.json` umfasst 85 Gebäude einschließlich Straßen und Bändern, zwei Siedlungen und zwei Fahrzeuge. In der Planetenkarte aktualisieren sich die Raten zweimal pro Sekunde. Die zusätzlichen Berechnungen für den Planer laufen nur bei geöffnetem Abschnitt. Ein Browserlauf mit drei Reisen und der Vergleich ohne Grafik ergeben beim gleichen Tick denselben gespeicherten Fabrikzustand. Die Messung von CPU-Zeit und Speicher mit zehn Regionen folgt in Paket D. Aus dem Funktionstest lassen sich keine Bildraten ableiten.

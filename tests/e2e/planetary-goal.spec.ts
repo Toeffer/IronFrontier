@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { decode } from '../../src/persistence/schema'
+
+test('Planetarer Auftrag endet auf der Karte, speichert und bleibt nach dem Neuladen abgeschlossen', async ({ page }, info) => {
+  const file = fileURLToPath(new URL('../fixtures/saves/v23-240-planetary-goal.json', import.meta.url))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('./?renderer=webgl2')
+  const chooser = page.waitForEvent('filechooser')
+  page.once('dialog', (dialog) => dialog.accept())
+  await button('Spielstand importieren').click()
+  await (await chooser).setFiles(file)
+  await button('Fortsetzen').click()
+  await expect(page.locator('#mission')).toContainText('19/20 volle Minuten')
+  await page.keyboard.press('m')
+  await page.locator('#coordination summary').click()
+  const panel = page.locator('#planetary-status')
+  await expect(panel.locator('progress')).toHaveAttribute('value', '19')
+  await expect(panel.locator('.supplied')).toHaveCount(3)
+  await page.locator('#coordination summary').evaluate((node) => node.scrollIntoView())
+  await page.screenshot({ path: info.outputPath('planetarer-auftrag.png') })
+  await expect(page.getByRole('heading', { name: 'Planetarer Auftrag abgeschlossen' })).toBeVisible({ timeout: 35000 })
+  await page.screenshot({ path: info.outputPath('planetarer-abschluss.png') })
+  await button('Weiterspielen').click()
+  await expect(page.locator('#mission')).toContainText('Planetarer Auftrag abgeschlossen')
+  await page.keyboard.press('Escape')
+  const download = page.waitForEvent('download')
+  await button('JSON exportieren').click()
+  const { world } = decode(await readFile(await (await download).path(), 'utf8'))
+  expect(world.planetaryGoal).toEqual({ minutes: 20, completedAt: 51, last: { homeEast: 37, homeNorth: 37, eastNorth: 51 } })
+  await page.reload()
+  await button('Fortsetzen').click()
+  await expect(page.locator('#mission')).toContainText('Planetarer Auftrag abgeschlossen')
+  await expect(button('Weiterspielen')).toHaveCount(0)
+})

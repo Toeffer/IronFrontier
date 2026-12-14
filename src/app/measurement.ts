@@ -13,6 +13,7 @@ import electronicsFixture from '../../tests/fixtures/saves/v8-070-electronics-co
 import logisticsFixture from '../../tests/fixtures/saves/v12-110-regional-supply.json?url'
 import energyFixture from '../../tests/fixtures/saves/v14-130-nuclear.json?url'
 import settlementFixture from '../../tests/fixtures/saves/v18-180-settlement-goal.json?url'
+import planetaryFixture from '../../tests/fixtures/saves/v22-230-supply-kits.json?url'
 export function gpuName(engine: GameEngine) {
   const info = 'getGlInfo' in engine ? engine.getGlInfo() : engine.getInfo()
   return info.renderer || 'nicht verfügbar'
@@ -33,7 +34,7 @@ export function graphicsInfo(engine: GameEngine, backend: string, requested: Ren
     (software ? ' · Software-Renderer laut Browser' : '')
 }
 export async function measure(
-  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics' | 'energy' | 'settlement',
+  scenario: 300 | 1000 | 'chemistry' | 'electronics' | 'logistics' | 'energy' | 'settlement' | 'planetary',
   engine: GameEngine,
   scene: Scene,
   land: Landscape,
@@ -48,11 +49,12 @@ export async function measure(
   const logistics = scenario === 'logistics'
   const energy = scenario === 'energy'
   const settlement = scenario === 'settlement'
+  const planetary = scenario === 'planetary'
   const fabric = typeof scenario === 'string'
   const w = fabric
     ? decode(await (await fetch({
         chemistry: chemistryFixture, electronics: electronicsFixture, logistics: logisticsFixture,
-        energy: energyFixture, settlement: settlementFixture,
+        energy: energyFixture, settlement: settlementFixture, planetary: planetaryFixture,
       }[scenario])).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
@@ -60,7 +62,10 @@ export async function measure(
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
   const view = fabric ? scenario : overhead ? 'overview' : 'reference'
-  if (settlement) {
+  if (planetary) {
+    land.camera.position.set(269, 26, 132)
+    land.camera.setTarget(new Vector3(304, 0, 115))
+  } else if (settlement) {
     land.camera.position.set(295, 33, 99)
     land.camera.setTarget(new Vector3(331, 0, 64))
   } else if (energy) {
@@ -88,13 +93,13 @@ export async function measure(
     for (let i = 0; i < 3; i++) overview.zoom(1)
     camera = overview.camera
   }
-  factory.sync(w)
+  factory.sync(w, camera)
   if (fabric && backend === 'webgl2') await import('@babylonjs/core/Engines/Extensions/engine.query')
   const gpu = fabric && engine.getCaps().timerQuery ? engine.getGPUFrameTimeCounter() : null
   if (gpu) engine.captureGPUFrameTime(true)
   panel.dataset.screen = 'benchmark'
   panel.innerHTML =
-    '<section><h2>' + (settlement ? 'Pioniersiedlung' : energy ? 'Energiefabrik' : logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
+    '<section><h2>' + (planetary ? 'Planetare Versorgung' : settlement ? 'Pioniersiedlung' : energy ? 'Energiefabrik' : logistics ? 'Regionale Logistik' : electronics ? 'Elektronikfabrik' : chemistry ? 'Chemiefabrik' : 'Referenzfabrik') + ' · ' + count +
     '</h2><p id="measurement"></p></section>'
   const out = panel.querySelector<HTMLElement>('#measurement')!,
     frames: number[] = [],
@@ -122,7 +127,7 @@ export async function measure(
       }
     })
     const renderStart = performance.now()
-    anim.draw(w, camera, clock.remainder / 100)
+    anim.draw(w, camera, clock.remainder / 100, factory)
     factory.moveTrucks(w, clock.remainder / 100)
     scene.render()
     if (elapsed < 10000) {
@@ -160,7 +165,9 @@ export async function measure(
           gpuSamples: gpuFrames.length,
         } : {}),
         ...(chemistry ? { activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
-        ...(logistics ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
+        ...(logistics || planetary ? { vehicles: w.vehicles.length, drawnVehicles: factory.vehicleMeshes } : {}),
+        ...(planetary ? { drawnBuildings: factory.buildings.length, gridMW: w.linkFlow.get(1),
+          settlements: w.settlements.map((s) => ({ region: s.region, quota: s.last })) } : {}),
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         ...(energy ? { reactors: w.sorted().filter((b) => b.kind === 'reactor').length, networks: w.gridLoad.size } : {}),
         ...(settlement ? { population: east?.population, quota: east?.last, activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),

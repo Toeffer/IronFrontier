@@ -60,6 +60,8 @@ export const names = {
   construction_kit: 'Baukit',
   consumer_goods: 'Konsumgüter',
   infrastructure_module: 'Infrastrukturmodul',
+  grid_module: 'Netzmodul',
+  regional_supply_kit: 'Versorgungspaket',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -148,6 +150,7 @@ function recipe(
 ) {
   return { label, machine, input, output, ticks, unlock, fluidIn: fluids.fluidIn ?? {}, fluidOut: fluids.fluidOut ?? {} }
 }
+export const kitContents = { food: 5, consumer_goods: 2 } as const
 export const recipes = {
   smelt_iron: recipe('Eisen schmelzen', 'smelter', { iron_ore: 1 }, { iron_ingot: 1 }, 20),
   smelt_copper: recipe('Kupfer schmelzen', 'smelter', { copper_ore: 1 }, { copper_ingot: 1 }, 20),
@@ -326,6 +329,13 @@ export const recipes = {
     'Infrastrukturmodul fertigen', 'assembler', { construction_kit: 2, controller: 1, cable: 4 },
     { infrastructure_module: 1 }, 300, 'interregional_exchange',
   ),
+  make_grid_module: recipe(
+    'Netzmodul fertigen', 'assembler', { advanced_alloy: 2, copper_coil: 4, controller: 1 },
+    { grid_module: 1 }, 300, 'planetary_grid',
+  ),
+  make_regional_supply_kit: recipe(
+    'Versorgungspaket packen', 'assembler', kitContents, { regional_supply_kit: 1 }, 150, 'planetary_coordination',
+  ),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -411,7 +421,9 @@ export const kinds = Object.keys(catalog) as Kind[]
 // 17 = V0.8 settlement data, package A (D-58), 18 = V0.9 regions (D-61),
 // 19 = V0.9 interregional exchange and the second settlement, package C1 (D-64).
 // 20 = V0.9 regional terminals (D-65).
-export const CONTENT_VERSION = 20
+// 21 = V0.9 grid modules and regional power links (D-66).
+// 22 = V0.9 planetary coordination and packed supplies (D-67).
+export const CONTENT_VERSION = 22
 export type PortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out'; item?: Item }
 // Local frame: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
 export const portTable: Partial<Record<string, PortDef[]>> = {

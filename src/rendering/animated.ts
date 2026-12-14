@@ -6,7 +6,7 @@ import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
 import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
-import { bankSegmentX, bankSegmentY, bankSegmentZ } from './factory'
+import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
 import { settlementSpec } from '../simulation/settlement'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
@@ -68,6 +68,8 @@ const palette: Record<Item, string> = {
   construction_kit: '#8a8f96',
   consumer_goods: '#5f7fb0',
   infrastructure_module: '#e19148',
+  grid_module: '#5bd7c8',
+  regional_supply_kit: '#edb955',
 }
 // Raw chunks: radius and icosphere subdivisions. They rest on the belt top at 0.61 m.
 const rocks: Partial<Record<Item, [radius: number, subdivisions: number]>> = {
@@ -86,6 +88,10 @@ function shape(k: Item, s: Scene): Mesh {
   switch (k) {
     case 'infrastructure_module':
       return CreateCylinder(k, { diameterTop: 0.39, diameterBottom: 0.52, height: 0.32, tessellation: 6 }, s)
+    case 'grid_module':
+      return CreateCylinder(k, { diameter: 0.46, height: 0.39, tessellation: 8 }, s)
+    case 'regional_supply_kit':
+      return CreateBox(k, { width: 0.65, height: 0.38, depth: 0.53 }, s)
     case 'copper_wire':
     case 'cable':
       return CreateCylinder(k, { height: 0.32, diameter: 0.55, tessellation: 12 }, s)
@@ -371,7 +377,8 @@ export class AnimatedFactory {
     this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
     this.bankCharge = indicator('Ladeanzeige', 0.14, 0.09, 0.02, '#53CFD0')
   }
-  private updatePaths(w: Factory, interval: number) {
+  private shown?: readonly Building[]
+  private updatePaths(w: Factory, interval: number, view?: FactoryView) {
     this.paths = []
     this.owner = w
     this.updated = interval
@@ -380,6 +387,7 @@ export class AnimatedFactory {
       sent = new Set<string>()
     for (const { from, to, direction, item, x, z } of w.handoffs) {
       if (!w.buildings.has(from.id) || !w.buildings.has(to.id)) continue
+      if (view && (!view.has(from.id) || !view.has(to.id))) continue
       receiving.add(to.id)
       sent.add(portKey(x, z, direction))
       const entrance = (direction + 2) % 4
@@ -401,7 +409,7 @@ export class AnimatedFactory {
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
       this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast })
     }
-    for (const b of w.sorted()) {
+    for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
         if (!item || (slot === 0 && receiving.has(b.id))) return
         const points =
@@ -422,14 +430,18 @@ export class AnimatedFactory {
       }
     }
   }
-  draw(w: Factory, cam: FreeCamera, fraction: number) {
+  draw(w: Factory, cam: FreeCamera, fraction: number, view?: FactoryView) {
+    const buildings = view?.buildings ?? w.sorted()
+    const changed = this.shown !== buildings
+    this.shown = buildings
     // Extra Mk2 transfer phase at tick % 5 = 2 changes the paths too.
     const interval = Math.floor(w.tick / 5) * 2 + (w.tick % 5 >= 2 ? 1 : 0)
-    if (this.owner !== w || this.updated !== interval || this.revision !== w.revision)
-      this.updatePaths(w, interval)
+    if (changed || this.owner !== w || this.updated !== interval || this.revision !== w.revision)
+      this.updatePaths(w, interval, view)
     const slow = segment(w.tick, fraction, false),
       quick = segment(w.tick, fraction, true)
     this.visible = 0
+    const planes = view?.frustumPlanes ?? cam.getScene().frustumPlanes
     const forward = cam.getForwardRay().direction,
       p = cam.position
     for (const { item, points, fast } of this.paths) {
@@ -448,30 +460,24 @@ export class AnimatedFactory {
         dz = z - p.z,
         depth = dx * forward.x + dy * forward.y + dz * forward.z
       if (depth < -0.5 || depth > cam.maxZ) continue
-      if (
-        cam
-          .getScene()
-          .frustumPlanes.some(
-            (pl) => pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.d < -0.45,
-          )
-      )
+      if (planes?.some((pl) => pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.d < -0.45))
         continue
       this.visible++
       this.goods.get(item)!.put(x, y, z)
     }
     // status() is not free: the lamp classes are recomputed once per tick or rebuild, not per frame.
     const key = w.tick + ':' + w.revision
-    if (this.signalOwner !== w || this.signalKey !== key) {
+    if (changed || this.signalOwner !== w || this.signalKey !== key) {
       this.signalOwner = w
       this.signalKey = key
-      this.signals = w.sorted().flatMap((b) => {
+      this.signals = buildings.flatMap((b) => {
         const sig = signal(w, b)
         return sig ? [{ b, sig }] : []
       })
-      this.vessels = w.sorted().filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
-      this.banks = w.sorted().filter((b) => b.kind === 'storage_bank')
-      this.spentStores = w.sorted().filter((b) => b.kind === 'spent_fuel_store')
-      this.hubs = w.sorted().filter((b) => b.kind === 'supply_hub')
+      this.vessels = buildings.filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
+      this.banks = buildings.filter((b) => b.kind === 'storage_bank')
+      this.spentStores = buildings.filter((b) => b.kind === 'spent_fuel_store')
+      this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
     for (const { b, sig } of this.signals) {
       const size = catalog[b.kind].size,

@@ -1,0 +1,270 @@
+{
+  "measuredAtUtc": "2026-12-14T08:45:19.136Z",
+  "hardware": {
+    "cpu": "AMD Ryzen 9 8940HX with Radeon Graphics        ",
+    "logicalCores": 32,
+    "systemRamBytes": 66354446336,
+    "os": "win32",
+    "osRelease": "10.0.26200",
+    "arch": "x64",
+    "node": "v24.18.0"
+  },
+  "scenario": {
+    "fixture": "tests/fixtures/saves/v22-230-supply-kits.json",
+    "layout": "Drei unabhängige Kopien mit je drei Regionen sowie benchmarkWorld(300) im Werk einer vierten Welt",
+    "totals": {
+      "regions": 10,
+      "buildings": 555,
+      "roads": 201,
+      "beltCells": 232,
+      "settlements": 6,
+      "vehicles": 6,
+      "routes": 6,
+      "gridLinks": 3
+    },
+    "networks": [
+      {
+        "regions": [
+          {
+            "region": "home",
+            "buildings": 31
+          },
+          {
+            "region": "east",
+            "buildings": 28
+          },
+          {
+            "region": "north",
+            "buildings": 26
+          }
+        ],
+        "buildings": 85,
+        "roads": 67,
+        "beltCells": 4,
+        "settlements": 2,
+        "vehicles": 2,
+        "routes": 2,
+        "gridLinks": 1,
+        "activity": {
+          "routes": [
+            {
+              "from": "home",
+              "to": "east",
+              "kitsDelivered": 20
+            },
+            {
+              "from": "home",
+              "to": "north",
+              "kitsDelivered": 20
+            }
+          ],
+          "settlements": [
+            {
+              "region": "east",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            },
+            {
+              "region": "north",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            }
+          ],
+          "finalGridLinkMw": 2
+        }
+      },
+      {
+        "regions": [
+          {
+            "region": "home",
+            "buildings": 31
+          },
+          {
+            "region": "east",
+            "buildings": 28
+          },
+          {
+            "region": "north",
+            "buildings": 26
+          }
+        ],
+        "buildings": 85,
+        "roads": 67,
+        "beltCells": 4,
+        "settlements": 2,
+        "vehicles": 2,
+        "routes": 2,
+        "gridLinks": 1,
+        "activity": {
+          "routes": [
+            {
+              "from": "home",
+              "to": "east",
+              "kitsDelivered": 20
+            },
+            {
+              "from": "home",
+              "to": "north",
+              "kitsDelivered": 20
+            }
+          ],
+          "settlements": [
+            {
+              "region": "east",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            },
+            {
+              "region": "north",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            }
+          ],
+          "finalGridLinkMw": 2
+        }
+      },
+      {
+        "regions": [
+          {
+            "region": "home",
+            "buildings": 31
+          },
+          {
+            "region": "east",
+            "buildings": 28
+          },
+          {
+            "region": "north",
+            "buildings": 26
+          }
+        ],
+        "buildings": 85,
+        "roads": 67,
+        "beltCells": 4,
+        "settlements": 2,
+        "vehicles": 2,
+        "routes": 2,
+        "gridLinks": 1,
+        "activity": {
+          "routes": [
+            {
+              "from": "home",
+              "to": "east",
+              "kitsDelivered": 20
+            },
+            {
+              "from": "home",
+              "to": "north",
+              "kitsDelivered": 20
+            }
+          ],
+          "settlements": [
+            {
+              "region": "east",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            },
+            {
+              "region": "north",
+              "fullMinutes": 5,
+              "kitsUnpacked": 20,
+              "finalQuotaPercent": {
+                "food": 100,
+                "potable_water": 100,
+                "consumer_goods": 100,
+                "power": 100
+              }
+            }
+          ],
+          "finalGridLinkMw": 2
+        }
+      }
+    ],
+    "factory": {
+      "regions": [
+        {
+          "region": "home",
+          "buildings": 300
+        }
+      ],
+      "buildings": 300,
+      "roads": 0,
+      "beltCells": 220,
+      "settlements": 0,
+      "vehicles": 0,
+      "routes": 0,
+      "gridLinks": 0,
+      "activity": {
+        "ironPlatesProduced": 75,
+        "copperWireProduced": 262
+      }
+    }
+  },
+  "methodology": {
+    "warmupTicksOnSeparateState": 1200,
+    "startTick": 690,
+    "endTick": 3690,
+    "measuredTicks": 3000,
+    "simulatedSeconds": 300,
+    "gameTickMs": 100,
+    "memorySampleEveryTicks": 60,
+    "scope": "Vier SessionWorld.step-Aufrufe je Messtick im selben Vitest-Prozess, mit Uhr- und Speicherabfragen. Aufbau, Aufwärmen und Prüfen liegen außerhalb des Zeitfensters.",
+    "limitations": "Unabhängige Welten ohne Kopplung zwischen den Kopien. Prozess-RSS und JavaScript-Heap enthalten die Vitest-Laufzeit. Stichproben können Speicherspitzen zwischen Abfragen verfehlen. Grafik, Browser und Oberfläche werden nicht geladen."
+  },
+  "wallMs": 4320.523499999999,
+  "tickWallMs": {
+    "median": 0.9017999999996391,
+    "p95": 3.418600000000879,
+    "max": 10.026700000000346
+  },
+  "processCpuMs": {
+    "user": 4828,
+    "system": 547,
+    "total": 5375,
+    "perTick": 1.7916666666666667
+  },
+  "processBytes": {
+    "before": {
+      "rss": 106246144,
+      "heapUsed": 32091928
+    },
+    "after": {
+      "rss": 115085312,
+      "heapUsed": 37174096
+    },
+    "sampledPeak": {
+      "rss": 117047296,
+      "heapUsed": 43707184
+    }
+  }
+}

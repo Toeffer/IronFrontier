@@ -2,18 +2,48 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { decode, encode } from '../../src/persistence/schema'
+import { regionOf } from '../../src/data/regions'
 
-test('Werk, Ostregion, Nordregion und zurück während zwei Fahrten entsprechen dem Lauf ohne Grafik', async ({ page }, testInfo) => {
-  const file = fileURLToPath(new URL('../fixtures/saves/v21-210-three-regions.json', import.meta.url))
+for (const fixture of ['v21-210-three-regions', 'v22-220-grid-link', 'v22-230-supply-kits'])
+test(fixture + ' · Werk, Ostregion, Nordregion und zurück entsprechen dem Lauf ohne Grafik', async ({ page }, testInfo) => {
+  const file = fileURLToPath(new URL('../fixtures/saves/' + fixture + '.json', import.meta.url))
   const { world: reference } = decode(await readFile(file, 'utf8'))
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Spielstand importieren' }).click()
   await (await chooser).setFiles(file)
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByLabel('Diagnose anzeigen').check()
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
   await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+  const total = reference.buildings.size
+  const home = reference.sorted().filter((b) => regionOf(b.x, b.z) === 'home').length
+  expect(home).toBeLessThan(total)
+  await page.keyboard.press('v')
+  reference.guide.zoomed = true
+  await expect(page.locator('#diag')).toContainText(total + ' Gebäude · ' + home + ' im Bildbereich')
+  for (const span of [64, 128, 256, 384]) {
+    await page.waitForTimeout(120)
+    await page.mouse.wheel(0, 120)
+    await expect(page.locator('#view-angle')).toContainText(span + ' m')
+  }
+  await expect(page.locator('#diag')).toContainText(total + ' Gebäude · ' + total + ' im Bildbereich')
+  await page.keyboard.press('v')
   await page.keyboard.press('m')
+  if (fixture === 'v22-230-supply-kits') {
+    const menu = page.locator('#coordination')
+    await menu.locator('summary').click()
+    await expect(menu.locator('article')).toHaveCount(2)
+    await expect(menu).toContainText('Paketstrecke #1')
+    await expect(menu).toContainText('Paketstrecke #2')
+    await expect(menu).toContainText('20 → 70 Einwohner')
+    await expect(menu).toContainText('Strom vorhanden')
+    await menu.locator('summary').evaluate((node) => node.scrollIntoView())
+    expect(await menu.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath('koordination.png') })
+  } else await expect(page.locator('#coordination')).toHaveCount(0)
   for (const id of ['east', 'north', 'home']) {
     const row = page.locator('#logistics-regions [data-region="' + id + '"]')
     await row.getByRole('button', { name: 'Hinreisen' }).click()

@@ -22,7 +22,7 @@ const v06: Tech[] = ['depots', 'freight_vehicles', 'rail_transport', 'regional_d
 const v07: Tech[] = ['advanced_alloys', 'grid_storage', 'nuclear_fuel', 'fission']
 // V0.8 (D-58): data only in package A, not yet implemented.
 const v08: Tech[] = ['settlement_services', 'water_and_food', 'housing', 'civic_industry', 'urban_planning']
-// V0.9 (D-62): regional_mapping is implemented; the three after it are data only.
+// V0.9 (D-66): only coordination is still data-only.
 const v09: Tech[] = ['regional_mapping', 'interregional_exchange', 'planetary_grid', 'planetary_coordination']
 
 it('T05 kennt alle zwölf V0.3-Technologien eindeutig', () => {
@@ -51,7 +51,7 @@ it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen',
 })
 
 it('T05 implementiert alle Knoten der Fertigung und Chemie', () => {
-  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07, ...v08, 'regional_mapping', 'interregional_exchange'].sort())
+  expect([...implemented].sort()).toEqual([...ids, ...v04, ...v05, ...v06, ...v07, ...v08, ...v09].sort())
 })
 
 it('T05 schaltet jede Technologie über Katalog oder Zusatztext frei', () => {

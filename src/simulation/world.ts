@@ -232,6 +232,9 @@ export const errors = {
   hub: 'Nur ein Versorgungshub je Region',
   terminal: 'Regionalterminal prüfen. Nur eine feste Ware je Ziel, ohne Hubauftrag und innerhalb der Depotkapazität.',
   installed: 'Zuerst das Regionalterminal auf der Planetenkarte abbauen',
+  gridLink: 'Zwei freie Strommasten in verschiedenen Regionen wählen',
+  gridLinked: 'Zuerst die Überlandleitung auf der Planetenkarte abbauen',
+  gridLocked: 'Zuerst Planetares Netz erforschen',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -239,6 +242,7 @@ type RecipeChangeQuote =
   | { result: 'ok' | 'space'; refund: Bag; shortage: number; toTanks?: FluidBag }
 export class World {
   freightAllowance?(route: Route, urgent: boolean): number | null
+  recordExchange?(source: number, destination: number): void
   tick = 0
   nextId = 1
   inventory: Bag = { ...starter }
@@ -254,6 +258,7 @@ export class World {
   nextVehicleId = 1
   // Each pair is stored with the smaller building id first.
   lines: [number, number][] = []
+  gridLinks: { a: number; b: number; enabled: boolean }[] = []
   // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
   spills = new Map<number, FluidBag>()
   revision = 0
@@ -353,6 +358,8 @@ export class World {
     )
       return { result: 'orders' } as const
     if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
+    if (b.kind === 'power_pole' && this.gridLinks.some(({ a, b }) => a === id || b === id))
+      return { result: 'gridLinked' } as const
     const refund = this.machineGoods(b)
     if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
     add(refund, catalog[b.kind].cost)

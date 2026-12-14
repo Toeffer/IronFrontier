@@ -33,8 +33,9 @@ it.skipIf(!process.env.IRON_FRONTIER_REGIONAL_FIXTURE)('erzeugt die unveränderl
 it('S21 erhält Zielbestand, Fahrt und Ladung. Nach Ankunft wird nur der Verbrauch nachgeliefert', () => {
   const text = readFileSync(file, 'utf8')
   const { world: w, pose } = decode(text)
-  expect(JSON.parse(encode(w, pose))).toEqual(JSON.parse(text))
-  expect(inTransit().trim()).toBe(text.trim())
+  const upgraded = { ...JSON.parse(text), schemaVersion: 23, contentVersion: 22 }
+  expect(JSON.parse(encode(w, pose))).toEqual(upgraded)
+  expect(JSON.parse(inTransit())).toEqual(upgraded)
   const [r] = w.routes
   const dst = w.buildings.get(r.destination)!
   expect(regionalPlan(w)[0]).toMatchObject({ from: 'home', to: 'east', goal: 12, shortage: 0, stock: { inbound: 12 }, payload: 100 })

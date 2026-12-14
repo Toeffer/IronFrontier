@@ -1,6 +1,6 @@
 # Spielstand-Fixtures
 
-Synthetische Spielstände für Regressionstests des Speicherformats (`src/persistence/schema.ts`). Keine echten Spielerdaten: alle Dateien wurden in einer Testwelt über reguläre Befehle erzeugt (Startinventar, Sammeln, Schmelzen, Platzieren, Liefern, Folgeauftrag annehmen, `step()`-Ticks).
+Synthetische Spielstände für Regressionstests des Speicherformats (`src/persistence/schema.ts`). Die Dateien enthalten ausschließlich Testdaten. Einige Szenarien beginnen mit vorbereiteten Vorräten oder erreichten Meilensteinen. Die zugehörigen Generatoren dokumentieren den Aufbau.
 
 | Datei | Quelle | schemaVersion | Szenario |
 |---|---|---|---|
@@ -28,8 +28,13 @@ Synthetische Spielstände für Regressionstests des Speicherformats (`src/persis
 | `v20-190-two-settlements.json` | V0.9 Paket C1 (D-64), erzeugt aus `tests/integration/two-settlements.test.ts` mit `$env:IRON_FRONTIER_TWO_SETTLEMENTS_FIXTURE='1'; npx vitest run tests/integration/two-settlements.test.ts -t "erzeugt"` | 20, Inhalt 19 | Zwei Siedlungen. Ostsiedlung mit Versorgungshub (Zelle 71, 9), Wohnmodul (Zelle 73, 7) und Kohlegenerator am Mast, ohne Lieferstrecke. Nordsiedlung mit Versorgungshub (Zelle 9, 72), Wohnmodul (Zelle 7, 75), Kohlegenerator am Mast und Lieferstrecke Nahrung (Strecke 1) von einem Frachtdepot im Norden. Tick 0, 15 Gebäude, Inventar leer. |
 | `v21-200-regional-terminal.json` | V0.9 Paket C2, `tests/integration/regional.test.ts`, Generator `IRON_FRONTIER_REGIONAL_FIXTURE=1` | 21, Inhalt 20 | Tick 670. Ein LKW fährt mit zwölf Nahrung vom Werk in die Ostregion. Das Zieldepot hat einen geschlossenen Auslass und ein Terminal mit Zielbestand zwölf. |
 | `v21-210-three-regions.json` | V0.9 Paket C2, `tests/integration/two-settlements.test.ts`, Generator `IRON_FRONTIER_NETWORK_FIXTURE=1` | 21, Inhalt 20 | Tick 690. Zwei LKW vom Werk über beide Pässe. Im Osten steuert der Hub die Strecke, im Norden ein Regionalterminal. |
+| `v22-220-grid-link.json` | V0.9 Paket C3, `tests/integration/grid-links.test.ts`, Generator `IRON_FRONTIER_GRID_LINK_FIXTURE=1` | 22, Inhalt 21 | Tick 691. Zwei LKW unterwegs, Ostregion speist über Mast 1 die Nordregion an Mast 45 mit 2 MW. |
+| `v22-230-supply-kits.json` | V0.9 Paket C4, `tests/integration/two-settlements.test.ts`, Generator `IRON_FRONTIER_KITS_FIXTURE=1` | 22, Inhalt 22 | Tick 690. Zwei LKW mit Versorgungspaketen, zwei Regionalterminals und eine Überlandleitung. |
+| `v23-240-planetary-goal.json` | V0.9 Paket D, `tests/integration/two-settlements.test.ts`, Generator `IRON_FRONTIER_PLANET_FIXTURE=1` | 23, Inhalt 22 | Tick 30.500, 19 volle Minuten, drei Regionspaare. Nach 100 Ticks schließt der Auftrag ab. |
 
-Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Tests liegen in `tests/integration/save-fixtures.test.ts`, `two-settlements.test.ts` und `regional.test.ts`.
+Der Test für v23-240 spielt v18-180 bis zum Ostziel weiter und setzt die erreichten Meilensteine in den Drei-Regionen-Aufbau von C4 ein. Die Gebäude, Forschungen und Startvorräte sind für den Test vorbereitet. Die anschließenden 20 Minuten laufen ohne Eingriff.
+
+Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. Die Tests liegen in `tests/integration/save-fixtures.test.ts`, `two-settlements.test.ts`, `regional.test.ts` und `grid-links.test.ts`.
 
 `v14-140-energy-delivery.json` ist ein synthetischer Teststand aus der V0.7-Materialfabrik mit abgeschlossen gesetztem Elektronikauftrag und einer Teillieferung von 20 Legierungsmodulen. Der Fixture-Erzeuger in `energy-contract.test.ts` wird mit `IRON_FRONTIER_ENERGY_RELEASE_FIXTURE=1` gestartet. Er dient der Prüfung der Energielieferung und enthält keine echten Spielerdaten.
 

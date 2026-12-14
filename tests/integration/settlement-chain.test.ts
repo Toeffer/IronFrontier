@@ -24,7 +24,7 @@ const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 
 // Every implemented tech; civic_industry stays locked, so consumer goods have no demand in these tests.
 function world() {
   const w = new SessionWorld()
-  w.researched = implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning' && t !== 'regional_mapping' && t !== 'interregional_exchange')
+  w.researched = implemented.filter((t) => t !== 'civic_industry' && t !== 'urban_planning' && t !== 'regional_mapping' && t !== 'interregional_exchange' && t !== 'planetary_grid' && t !== 'planetary_coordination')
   w.guide.enabled = false
   return w
 }
@@ -424,17 +424,20 @@ function depot(w: SessionWorld, hub: Building, item: Item) {
   throw new Error('no room for a depot at the hub')
 }
 
-it('das Infrastrukturmodul braucht alle drei Eingänge und erreicht über ein Band das Lager', () => {
+it.each([
+  { product: 'infrastructure_module', base: 'construction_kit', wiring: 'cable' },
+  { product: 'grid_module', base: 'advanced_alloy', wiring: 'copper_coil' },
+] as const)('$product braucht alle drei Eingänge und erreicht über ein Band das Lager', ({ product, base, wiring }) => {
   const w = world()
   w.researched = [...implemented]
   const c = chain(w)
   const { ax, az } = kitLine(w, c.poles)
   const assembler = put(w, 'assembler', ax, az)
-  expect(w.setRecipe(assembler, 'make_infrastructure_module')).toBe('ok')
+  expect(w.setRecipe(assembler, `make_${product}`)).toBe('ok')
   const supplies = [
-    { item: 'construction_kit', amount: 2, x: ax, z: az - 1, rotation: 0 },
+    { item: base, amount: 2, x: ax, z: az - 1, rotation: 0 },
     { item: 'controller', amount: 1, x: ax + 1, z: az - 1, rotation: 0 },
-    { item: 'cable', amount: 4, x: ax - 1, z: az, rotation: 1 },
+    { item: wiring, amount: 4, x: ax - 1, z: az, rotation: 1 },
   ] as const
   for (const { item, amount, x, z, rotation } of supplies) {
     const feed = put(w, 'storage', x, z, rotation)
@@ -445,10 +448,34 @@ it('das Infrastrukturmodul braucht alle drei Eingänge und erreicht über ein Ba
   put(w, 'belt', ax + 1, az + 2)
   const store = put(w, 'storage', ax + 1, az + 3)
   for (let t = 0; t < 370; t++) w.step()
-  expect(store.input).toEqual({ infrastructure_module: 1 })
+  expect(store.input).toEqual({ [product]: 1 })
   expect(assembler.input).toEqual({})
   expect(w.withdraw(store)).toBe('ok')
-  expect(w.inventory.infrastructure_module).toBe(1)
+  expect(w.inventory[product]).toBe(1)
+})
+
+it('packt erst mit Planetarer Koordination fünf Nahrung und zwei Konsumgüter und lädt den laufenden Auftrag', () => {
+  const w = world()
+  w.researched = implemented.filter((t) => t !== 'planetary_coordination')
+  const c = chain(w)
+  const { ax, az } = kitLine(w, c.poles)
+  const assembler = put(w, 'assembler', ax, az)
+  expect(w.setRecipe(assembler, 'make_regional_supply_kit')).toBe('recipe')
+  w.researched.push('planetary_coordination')
+  expect(w.setRecipe(assembler, 'make_regional_supply_kit')).toBe('ok')
+  for (const [offset, item, amount] of [[0, 'food', 5], [1, 'consumer_goods', 2]] as const) {
+    const feed = put(w, 'storage', ax + offset, az - 1)
+    feed.input[item] = amount
+    expect(w.setOutlet(feed, item)).toBe('ok')
+  }
+  stockCoal(w, c.gen, 10)
+  put(w, 'belt', ax + 1, az + 2)
+  const store = put(w, 'storage', ax + 1, az + 3)
+  for (let t = 0; t < 80; t++) w.step()
+  expect(assembler.job?.consumed).toEqual({ food: 5, consumer_goods: 2 })
+  const restored = decode(encode(w, spawn)).world
+  for (let t = 0; t < 150; t++) restored.step()
+  expect(restored.buildings.get(store.id)?.input).toEqual({ regional_supply_kit: 1 })
 })
 
 it('Montageanlage: Baukit aus dem Vorrat, ein Wohnmodul aus Baukit hebt den Wohnraum auf 70', { timeout: 60000 }, () => {

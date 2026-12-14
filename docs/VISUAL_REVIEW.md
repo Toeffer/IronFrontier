@@ -1,5 +1,13 @@
 # Visuelle Prüfung (Screenshot-Set)
 
+## V0.9 D · Planetarer Auftrag
+
+Edge mit WebGL 2 bei 1280 × 720. In [Planetare Koordination](screenshots/v09-planetarer-auftrag.png) zeigen der Balken und die Zahl 19/20 den bisherigen Fortschritt. Die drei Häkchen belegen den Austausch zwischen den Regionen. Die beiden Spalten darunter zeigen die Bedarfsprognose für die nächsten 20 Minuten bei je 70 Einwohnern. Nach 100 weiteren Ticks öffnet der [Abschluss](screenshots/v09-planetarer-abschluss.png) die Möglichkeit zum Weiterspielen. Zum Nachstellen den [Spielstand v23-240](../tests/fixtures/saves/v23-240-planetary-goal.json) importieren, fortsetzen und **M → Planetare Koordination** öffnen.
+
+## V0.9 C3 · Stromverbund
+
+Edge mit WebGL 2 bei 1280 × 720. Der [ausgerüstete Strommast](screenshots/v09-netzmast.png) zeigt Gehäuse, Kühlrippen und zwei Anschlüsse. Die kompakte Bauleiste lässt den Mastfuß sichtbar. In der [Planetenkarte](screenshots/v09-ueberlandleitung.png) zeigt die gestrichelte Trasse die Verbindung. Der Text nennt 275 m, 2 von 20 MW und die Richtung von der Ostregion in die Nordregion. Trennen, erneutes Einschalten, Abbau und Neubau funktionierten im Browser.
+
 ## V0.9 C2 · Planetenkarte
 
 Edge mit WebGL 2 bei 1280 × 720. Die [Regionsübersicht](screenshots/v09-drei-regionen.png) zeigt nach der Reise in den Norden beide Siedlungen und die fehlenden Konsumgüterstrecken. Im [Regionalterminal](screenshots/v09-regionalterminal.png) sind von 24 Stück zwölf im Zulauf und zwölf offen. Im selben Bild zeigt der Planer den Bedarf an zwei Montageanlagen für vier Infrastrukturmodule pro Minute. Beide Ansichten lassen sich vertikal scrollen.

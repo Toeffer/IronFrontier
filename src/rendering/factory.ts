@@ -1,4 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene'
+import type { Camera } from '@babylonjs/core/Cameras/camera'
+import { RegionView } from './region-view'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
@@ -31,6 +33,7 @@ const railKinds: string[] = ['rail_track', 'rail_crossing']
 const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_station']
 // [left, variant] per template of a kind: bends come in two hands, rail tiles in three axes.
 const variants = (kind: Kind): [boolean, string][] =>
+  kind === 'power_pole' ? [[false, ''], [false, 'Grid']] :
   bends(kind) ? [[false, ''], [true, '']] : railKinds.includes(kind) ? [[false, ''], [false, 'X'], [false, 'C']] : [[false, '']]
 // D-50: a wagon is 3.6 m long, so the next car trails 0.9 cells (4 m each) behind it.
 const wagonSpacing = 0.9
@@ -59,6 +62,17 @@ const puddleColour: Partial<Record<Fluid, string>> = {
   acid: '#b8c43a',
 }
 export class FactoryView {
+  private readonly regions = new RegionView()
+  get frustumPlanes() {
+    return this.regions.planes
+  }
+  private shown: Building[] = []
+  get buildings(): readonly Building[] {
+    return this.shown
+  }
+  has(id: number) {
+    return this.units.has(id)
+  }
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string }>()
   private connections: Connections
@@ -708,6 +722,19 @@ export class FactoryView {
             cyl(0.3, 6.2, 0, 3.4, 0, steel, 0.2)
             box(2.6, 0.2, 0.22, 0, 6.1, 0, ochre)
             for (const x of [-1.1, 1.1]) cyl(0.2, 0.36, x, 6.28, 0, light)
+            if (variant === 'Grid') {
+              // Transformer cabinet with cooling fins and two risers for the buried regional cable.
+              box(2.55, 0.26, 1.85, 0, 0.14, 0, concrete)
+              box(1.9, 1.25, 1.22, 0, 0.9, 0, teal)
+              box(2.08, 0.12, 1.42, 0, 1.56, 0, ochre)
+              for (const x of [-0.66, 0.66]) {
+                cyl(0.18, 0.54, x, 1.85, 0, copper)
+                for (const y of [1.73, 1.86, 1.99]) cyl(0.31, 0.06, x, y, 0, light)
+              }
+              for (const z of [-0.65, 0.65])
+                for (let i = -4; i <= 4; i++) box(0.09, 0.91, 0.18, i * 0.19, 0.9, z, steel)
+              for (const x of [-1.06, 1.06]) cyl(0.13, 1.42, x, 0.72, 0, rubber)
+            }
           }
           const port = { kind, left, rotation: 0, x: 0, z: 0 }
           for (const d of [0, 2]) {
@@ -776,6 +803,7 @@ export class FactoryView {
         merged.name = catalog[kind].label + (variant ? ' ' + variant : '')
         merged.isVisible = false
         merged.isPickable = false
+        merged.receiveShadows = true
         this.templates.set(kind + (left ? 'L' : '') + variant, merged)
       }
     // D-49: truck, nose towards +z, about 1.7 × 3.6 × 2.4 m.
@@ -902,6 +930,10 @@ export class FactoryView {
   // Template name of a placement. A rail tile's axis comes from its rail neighbours (world given), else from its rotation.
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
+    if (w && p.kind === 'power_pole') {
+      const id = w.at(p.x, p.z)?.id
+      return w.gridLinks.some(({ a, b }) => a === id || b === id) ? base + 'Grid' : base
+    }
     if (!railKinds.includes(p.kind)) return base
     const near = (dx: number, dz: number) => railLinks.includes(w?.at(p.x + dx, p.z + dz)?.kind ?? '')
     const alongX = near(1, 0) || near(-1, 0),
@@ -923,12 +955,13 @@ export class FactoryView {
   }
   // Power lines run between attach points: pole crossarm height, or footprint centre for other buildings.
   private syncLines(w: World) {
-    const key = w.lines.map((pair) => pair.join('-')).join(',')
+    const lines = w.lines.filter(([a, b]) => this.has(a) && this.has(b))
+    const key = lines.map((pair) => pair.join('-')).join(',')
     if (key === this.lineKey) return
     this.lineKey = key
     this.powerLines?.dispose()
     this.powerLines = null
-    const paths = w.lines.flatMap(([a, b]) => {
+    const paths = lines.flatMap(([a, b]) => {
       const from = w.buildings.get(a),
         to = w.buildings.get(b)
       if (!from || !to) return []
@@ -968,14 +1001,17 @@ export class FactoryView {
       this.trains.clear()
       this.truckOwner = w
     }
+    const visible = w.vehicles.map((v) => ({ v, p: truckPose(w, v, w.tick + fraction) }))
+      .filter(({ p }) => this.regions.includes(p.x, p.z))
+    const ids = new Set(visible.map(({ v }) => v.id))
     for (const [id, m] of this.trucks)
-      if (!w.vehicles.some((v) => v.id === id)) {
+      if (!ids.has(id)) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
         this.trucks.delete(id)
       }
     for (const [id, cars] of this.trains)
-      if (!w.vehicles.some((v) => v.id === id)) {
+      if (!ids.has(id)) {
         for (const m of cars) {
           this.land.shadow.removeShadowCaster(m)
           m.dispose()
@@ -983,7 +1019,8 @@ export class FactoryView {
         this.trains.delete(id)
       }
     // D-50: each train car is posed behind the one before it; the locomotive leads.
-    for (const v of w.vehicles.filter((x) => x.wagons)) {
+    for (const { v, p: engine } of visible) {
+      if (!v.wagons) continue
       let cars = this.trains.get(v.id)
       if (!cars) {
         cars = [this.locomotive.clone('Lokomotive ' + v.id)!]
@@ -996,12 +1033,13 @@ export class FactoryView {
         this.trains.set(v.id, cars)
       }
       cars.forEach((m, k) => {
-        const p = truckPose(w, v, w.tick + fraction, k * wagonSpacing)
+        const p = k ? truckPose(w, v, w.tick + fraction, k * wagonSpacing) : engine
         m.position.set(p.x * 4, 0, p.z * 4)
         m.rotation.y = Math.atan2(p.dx, p.dz)
       })
     }
-    for (const v of w.vehicles.filter((x) => !x.wagons)) {
+    for (const { v, p } of visible) {
+      if (v.wagons) continue
       let m = this.trucks.get(v.id)
       if (!m) {
         m = this.truck.clone('LKW ' + v.id)!
@@ -1010,12 +1048,12 @@ export class FactoryView {
         this.land.shadow.addShadowCaster(m)
         this.trucks.set(v.id, m)
       }
-      const p = truckPose(w, v, w.tick + fraction)
       m.position.set(p.x * 4, 0, p.z * 4)
       m.rotation.y = Math.atan2(p.dx, p.dz)
     }
   }
-  sync(w: World) {
+  sync(w: World, camera: Camera) {
+    const viewChanged = this.regions.update(camera, this.owner !== w)
     if (this.owner !== w) {
       for (const { mesh: m } of this.units.values()) {
         this.land.shadow.removeShadowCaster(m)
@@ -1029,37 +1067,37 @@ export class FactoryView {
       this.revision = -1
       this.owner = w
     }
-    if (w.revision === this.revision) return
+    if (!viewChanged && w.revision === this.revision) return
     this.revision = w.revision
+    this.shown = w.sorted().filter((b) => this.regions.includes(b.x, b.z))
     const changed: Building[] = []
     // D-50: a rail tile whose neighbours changed takes another rail axis, so it is rebuilt.
     for (const [id, { mesh: m, building, key }] of this.units)
-      if (!w.buildings.has(id) || this.modelKey(w, building) !== key) {
+      if (!w.buildings.has(id) || !this.regions.includes(building.x, building.z) || this.modelKey(w, building) !== key) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
         this.units.delete(id)
-        if (!w.buildings.has(id)) changed.push(building)
+        changed.push(building)
       }
-    for (const b of w.sorted())
+    for (const b of this.shown)
       if (!this.units.has(b.id)) {
         const key = this.modelKey(w, b),
           m = this.templates.get(key)!.createInstance('Maschine ' + b.id)
         m.metadata = { building: b.id }
         m.isPickable = true
         this.position(m, b)
-        m.receiveShadows = true
         this.land.shadow.addShadowCaster(m)
         this.units.set(b.id, { mesh: m, building: b, key })
         changed.push(b)
       }
-    this.connections.sync(w, changed)
+    this.connections.sync(w, changed, this.units)
     this.syncLines(w)
     this.syncSpills(w)
   }
   // One flat puddle per spill cell, coloured by its largest fluid. Not pickable, so E still aims at the floor.
   private syncSpills(w: World) {
     for (const m of this.puddles) m.dispose()
-    this.puddles = [...w.spills].map(([key, bag]) => {
+    this.puddles = [...w.spills].filter(([key]) => this.regions.includes(key % WIDTH, Math.floor(key / WIDTH))).map(([key, bag]) => {
       const main = (Object.keys(bag) as Fluid[]).reduce((a, f) => ((bag[f] ?? 0) > (bag[a] ?? 0) ? f : a))
       if (!this.puddleMaterials.has(main))
         this.puddleMaterials.set(main, material(this.scene, 'Lache ' + main, puddleColour[main] ?? '#4a3b2a'))

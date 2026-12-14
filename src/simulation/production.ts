@@ -19,6 +19,7 @@ import {
   affords,
   catalog,
   items,
+  kitContents,
   recipes,
   limits,
   type Bag,
@@ -35,6 +36,7 @@ import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, st
 import { stepFreight } from './freight'
 import { settlementSpec } from './settlement'
 import { roadPath } from './roads'
+import { planTransfers } from './grid-links'
 import { depotSpec, isDepot } from '../data/vehicles'
 import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, reactorMW, spentOutputLimit, spentStoreLimit } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
@@ -48,7 +50,7 @@ const admitKJ = KJ_PER_MW_TICK * 600
 export type GridKey = [number, number]
 // Per network and tick: MW served, the key of the last served consumer, and bank charge moved (MW).
 // ready: the reactors that are cooled and can burn this tick (D-54).
-type GridPlan = { served: number; servedKey: GridKey | null; charged: number; discharged: number; ready: Building[] }
+type GridPlan = { served: number; servedKey: GridKey | null; charged: number; discharged: number; ready: Building[]; transfer: number; capacity: number }
 // A radius generator needs no fuel; a coal generator supplies while it burns or holds coal (D-24).
 export function supplies(g: Building) {
   return g.kind === 'generator' || (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0
@@ -109,6 +111,8 @@ export class Factory extends World {
   readonly gridConsumers = new Map<number, Building[]>()
   readonly gridBanks = new Map<number, Building[]>()
   readonly gridPlan = new Map<number, GridPlan>()
+  // Signed MW per lower pole id. Positive means a → b.
+  readonly linkFlow = new Map<number, number>()
   // V0.7 (D-54): reactors and cooling stations per network, in id order.
   readonly gridReactors = new Map<number, Building[]>()
   readonly gridCooling = new Map<number, Building[]>()
@@ -284,7 +288,8 @@ export class Factory extends World {
     return {
       id,
       load,
-      capacity: limits.power * fuelled.length + reactorMW * plan.ready.length,
+      capacity: plan.transfer ? plan.capacity : limits.power * fuelled.length + reactorMW * plan.ready.length,
+      transfer: plan.transfer,
       running: this.running.has(id),
       generators,
       fuelled: fuelled.length,
@@ -494,6 +499,39 @@ export class Factory extends World {
       }
     }
   }
+  private gridSupply(id: number, burn: boolean) {
+    const supplying = this.gridGenerators.get(id)!.filter(supplies),
+      gens = supplying.filter((g) => g.kind === 'coal_generator')
+    const cover = this.coolingCover(id),
+      ready: Building[] = []
+    for (const r of this.gridReactors.get(id)!) {
+      // V0.7 (D-54): a reactor that burns uncooled trips at the start of the tick; a dry run only plans the trip.
+      const trips = Boolean(r.tripped) || ((r.burn ?? 0) > 0 && !cover.has(r))
+      if (burn && trips) r.tripped = true
+      if (trips || !cover.has(r)) continue
+      if ((r.burn ?? 0) > 0 || ((r.input.nuclear_fuel ?? 0) > 0 && (r.output.spent_fuel ?? 0) < spentOutputLimit))
+        ready.push(r)
+    }
+    return { cover, gens, ready, generation: limits.power * supplying.length + reactorMW * ready.length }
+  }
+  private gridDemand(id: number, capacity: number) {
+    const banks = this.gridBanks.get(id)!
+    const consumers = [...this.gridConsumers.get(id)!].sort(gridOrder)
+    // A consumer at or before the last served one stays on while the banks carry it now (keep); a later one needs a minute of storage (admit).
+    const kept = this.lastServed.get(id),
+      keep = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / KJ_PER_MW_TICK)), 0),
+      admit = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / admitKJ)), 0)
+    // The served consumers are a prefix of the order: the first one that does not fit sheds itself and every later one (D-57).
+    let served = 0,
+      servedKey: GridKey | null = null
+    for (const m of consumers) {
+      const mw = catalog[m.kind].mw
+      if (mw > capacity - served + (kept !== undefined && atMost(m, kept) ? keep : admit)) break
+      served += mw
+      servedKey = [m.gridPriority ?? 5, m.id]
+    }
+    return { served, servedKey }
+  }
   // V0.7 (D-52): per network the generators serve load classes first, then the banks cover a deficit.
   // Classes come in ascending priority number; the first class that does not fit sheds itself and every later one.
   // Coal burns one per 100 ticks in each generator (D-24) when the network serves load or charges a bank.
@@ -506,35 +544,20 @@ export class Factory extends World {
         if (reactor.burn && !this.network.has(reactor.id)) reactor.tripped = true
     }
     const nextServed = new Map<number, GridKey>()
+    this.linkFlow.clear()
+    // D-66: determine all exchanges on the same tick snapshot before booking fuel and bank movements.
+    const sources = this.gridLinks.length ? new Map<number, ReturnType<Factory['gridSupply']>>() : null
+    const exchange = sources ? planTransfers(this.gridLinks, this.network, this.gridLoad, (id) => {
+      const supply = this.gridSupply(id, burn)
+      sources.set(id, supply)
+      return supply.generation
+    }, (id, mw) => this.gridDemand(id, mw).served, this.linkFlow) : null
     for (const id of this.gridLoad.keys()) {
-      const supplying = this.gridGenerators.get(id)!.filter(supplies),
-        gens = supplying.filter((g) => g.kind === 'coal_generator')
-      const cover = this.coolingCover(id),
-        ready: Building[] = []
-      for (const r of this.gridReactors.get(id)!) {
-        // V0.7 (D-54): a reactor that burns uncooled trips at the start of the tick; a dry run only plans the trip.
-        const trips = Boolean(r.tripped) || ((r.burn ?? 0) > 0 && !cover.has(r))
-        if (burn && trips) r.tripped = true
-        if (trips || !cover.has(r)) continue
-        if ((r.burn ?? 0) > 0 || ((r.input.nuclear_fuel ?? 0) > 0 && (r.output.spent_fuel ?? 0) < spentOutputLimit))
-          ready.push(r)
-      }
-      const banks = this.gridBanks.get(id)!,
-        consumers = [...this.gridConsumers.get(id)!].sort(gridOrder),
-        capacity = limits.power * supplying.length + reactorMW * ready.length
-      // A consumer at or before the last served one stays on while the banks carry it now (keep); a later one needs a minute of storage (admit).
-      const kept = this.lastServed.get(id),
-        keep = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / KJ_PER_MW_TICK)), 0),
-        admit = banks.reduce((sum, bank) => sum + Math.min(bankSpec.rate, Math.floor(bank.charge! / admitKJ)), 0)
-      // The served consumers are a prefix of the order: the first one that does not fit sheds itself and every later one (D-57).
-      let served = 0,
-        servedKey: GridKey | null = null
-      for (const m of consumers) {
-        const mw = catalog[m.kind].mw
-        if (mw > capacity - served + (kept !== undefined && atMost(m, kept) ? keep : admit)) break
-        served += mw
-        servedKey = [m.gridPriority ?? 5, m.id]
-      }
+      const { cover, gens, ready, generation } = sources?.get(id) ?? this.gridSupply(id, burn)
+      const transfer = exchange?.get(id) ?? 0
+      const capacity = generation + transfer
+      const banks = this.gridBanks.get(id)!
+      const { served, servedKey } = this.gridDemand(id, capacity)
       const moves: { bank: Building; kJ: number }[] = []
       let charged = 0,
         discharged = 0
@@ -557,12 +580,12 @@ export class Factory extends World {
           moves.push({ bank, kJ: -give * KJ_PER_MW_TICK })
         }
       }
-      if (served) this.running.add(id)
-      this.gridPlan.set(id, { served, servedKey, charged, discharged, ready })
+      if (served || transfer < 0) this.running.add(id)
+      this.gridPlan.set(id, { served, servedKey, charged, discharged, ready, transfer, capacity })
       if (servedKey) nextServed.set(id, servedKey)
       if (!burn) continue
       for (const m of moves) m.bank.charge! += m.kJ
-      if (!served && !charged) continue
+      if (!served && !charged && transfer >= 0) continue
       for (const g of gens)
         if (!g.burn) {
           add(g.input, { coal: 1 }, -1)
@@ -600,6 +623,10 @@ export class Factory extends World {
     }
     this.power()
     this.fuel()
+    // Capture booked power before a later network refresh can replace it with a preview.
+    if (this.linkFlow.size)
+      for (const { a, b } of this.gridLinks)
+        if (this.linkFlow.get(a)) this.recordExchange?.(a, b)
     for (const b of this.sorted()) this.produce(b)
     this.moveFluid()
     if (this.tick % 5 === 0) this.transfer(false)
@@ -848,6 +875,10 @@ export class Factory extends World {
             dest.slots[0] = item
           } else if (dest.queue) {
             dest.queue.push(item)
+          } else if (dest.kind === 'supply_hub' && item === 'regional_supply_kit') {
+            add(dest.input, kitContents)
+            this.ledger.push({ tick: this.tick, id: dest.id, kind: dest.kind, recipe: null,
+              region: regionOf(dest.x, dest.z), consumed: { regional_supply_kit: 1 }, output: kitContents })
           } else {
             add(dest.input, { [item]: 1 })
             if (dest.kind === 'storage' || dest.kind === 'polymer_depot') add(this.stored, { [item]: 1 })
@@ -1013,7 +1044,10 @@ export class Factory extends World {
     if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
     if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
     if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
-    // V0.8 (D-59): the hub takes food and consumer goods only, up to the stock limit per item.
+    // Unpack atomically. A blocked package stays with the sender.
+    if (b.kind === 'supply_hub' && item === 'regional_supply_kit')
+      return (b.input.food ?? 0) + kitContents.food <= settlementSpec.stock.item &&
+        (b.input.consumer_goods ?? 0) + kitContents.consumer_goods <= settlementSpec.stock.item
     if (b.kind === 'supply_hub') return (item === 'food' || item === 'consumer_goods') && (b.input[item] ?? 0) < settlementSpec.stock.item
     return Boolean(
       b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,

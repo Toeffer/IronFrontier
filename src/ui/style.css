@@ -237,7 +237,7 @@ footer {
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  min-width: min(760px, 93vw);
+  min-width: min(990px, 93vw);
   max-width: 96vw;
   text-align: center;
 }
@@ -405,23 +405,45 @@ pre {
 #panel[data-screen='statistics'] section {
   width: min(960px, 94vw);
 }
+#coordination,
+#grid-menu,
 #regional-menu {
   margin: 14px 0;
   padding: 10px 14px;
   border: 1px solid #49635e;
   background: #102427;
 }
+#coordination summary,
+#grid-menu summary,
 #regional-menu summary {
   color: #ffcb78;
   cursor: pointer;
   font-weight: 600;
 }
+#grid-menu article,
 #regional-menu article {
   padding: 12px 0;
   border-top: 1px solid #49635e;
 }
-#regional-menu small { margin: 5px 0; }
-#regional-menu .warning { color: #ffcb78; }
+#planetary-status { margin-top: 12px; }
+#planetary-status p { margin: 6px 0; }
+.planetary-links, .planetary-meter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 8px 0; }
+.planetary-meter progress { flex: 1 1 140px; min-width: 0; accent-color: #52dabe; }
+.planetary-links span { color: #b6c8c8; }
+.planetary-links .supplied { color: #91ffe9; }
+#supply-forecast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+#supply-forecast article { background: #193438; padding: 12px; }
+#supply-forecast strong { color: #91ffe9; }
+#supply-forecast p { margin: 6px 0; }
+#coordination small, #grid-menu small, #regional-menu small { margin: 5px 0; }
+#grid-message { color: #ffcb78; }
+#grid-menu select { max-width: 62vw; }
+#coordination .warning, #regional-menu .warning { color: #ffcb78; }
 .stats-head,
 .stats-filter {
   display: flex;

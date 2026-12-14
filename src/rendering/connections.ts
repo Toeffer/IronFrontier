@@ -81,13 +81,14 @@ export class Connections {
     this.preview(null, null, false)
   }
 
-  sync(w: World, changed: Building[]) {
+  sync(w: World, changed: Building[], visible: ReadonlyMap<number, unknown> = w.buildings) {
     if (!changed.length) return
     for (const building of changed)
       for (const { x, z } of footprint(building))
         directions.forEach(([dx, dz], direction) => {
           const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2)
-          const found = link(w.at(x, z), w.at(x + dx, z + dz), x, z, direction)
+          const a = w.at(x, z), b = w.at(x + dx, z + dz)
+          const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction)
           if (found) this.links.set(key, found)
           else this.links.delete(key)
         })
