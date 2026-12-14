@@ -269,6 +269,138 @@ export function conceptModel(kind: Kind, k: ConceptKit): boolean {
       }
       box(0.3, 0.14, 0.06, 0, 0.9, 0.53, m.cyan)
       return true
+    case 'water_pump':
+      base(k, 3.7)
+      // Graphite housing with an orange band and a ceramic roof; the cyan water disc sits on the roof.
+      box(2.2, 0.7, 1.8, 0, 1.07, -0.1, m.graphite)
+      box(2.3, 0.2, 1.9, 0, 1.52, -0.1, m.orange)
+      slab(k, 2.2, 1.8, 0, 1.62, -0.1)
+      cyl(1.4, 0.14, 0, 2.0, -0.1, m.cyan)
+      // Steel volute on the front-left, its rim facing front; the suction pipe drops from it to a foot ring on the pad.
+      cyl(1.2, 0.6, -1.3, 1.1, 1.0, m.steel).rotation.x = Math.PI / 2
+      cyl(1.3, 0.12, -1.3, 1.1, 1.32, m.orange).rotation.x = Math.PI / 2
+      cyl(0.36, 0.5, -1.3, 0.47, 1.0, m.steel)
+      cyl(0.6, 0.1, -1.3, 0.77, 1.0, m.orange)
+      return true
+    case 'oil_pump':
+      base(k, 3.7)
+      box(2.4, 0.8, 2.0, 0, 1.12, -0.2, m.graphite)
+      box(2.5, 0.2, 2.1, 0, 1.62, -0.2, m.orange)
+      slab(k, 2.4, 2.0, 0, 1.72, -0.2)
+      // Pump jack: two steel legs meet at an apex over the roof; the orange walking beam spans them.
+      box(0.14, 1.5, 0.14, -0.4, 2.61, -0.2, m.steel).rotation.z = -0.6
+      box(0.14, 1.5, 0.14, 0.4, 2.61, -0.2, m.steel).rotation.z = 0.6
+      box(3.0, 0.22, 0.28, 0, 3.2, -0.2, m.orange)
+      // Large orange flywheel on the front-left with a steel hub.
+      cyl(1.2, 0.5, -1.25, 1.25, 1.1, m.orange).rotation.x = Math.PI / 2
+      cyl(0.4, 0.6, -1.25, 1.25, 1.1, m.steel).rotation.x = Math.PI / 2
+      cyl(1.0, 0.14, -1.25, 0.2, 1.0, m.steel)
+      return true
+    case 'refinery':
+      base(k, 11.6)
+      // Low process block: graphite body, orange band, ceramic roof and a cyan strip on the front.
+      box(9.0, 0.8, 6.0, 0, 1.12, -0.4, m.graphite)
+      box(9.0, 0.8, 6.0, 0, 1.92, -0.4, m.ceramic)
+      box(9.2, 0.22, 6.2, 0, 2.43, -0.4, m.orange)
+      slab(k, 9.0, 6.0, 0, 2.6, -0.4)
+      box(8.4, 0.07, 0.07, 0, 1.4, 2.66, m.cyan)
+      // Three steel distillation towers of different heights, with orange rings and cyan light strips.
+      for (const [x, z, r, top] of [
+        [-2.8, -1.4, 1.0, 8.0],
+        [0.4, -1.4, 1.1, 10.0],
+        [3.2, -1.4, 0.9, 6.5],
+      ]) {
+        cyl(2 * r, top - 2.9, x, (top + 2.9) / 2, z, m.steel)
+        for (let y = 4.2; y < top - 0.5; y += 2.2) cyl(2 * r + 0.2, 0.2, x, y, z, m.orange)
+        box(0.1, top - 4.2, 0.1, x, (top + 3.6) / 2, z + r + 0.02, m.cyan)
+      }
+      // Steel pipe bridge between the two left towers.
+      cyl(0.4, 3.2, -1.2, 7.0, -1.4, m.steel).rotation.z = Math.PI / 2
+      // Two dark round storage drums at the front corners, clear of the front port stubs.
+      for (const x of [-4.2, 4.2]) {
+        cyl(2.4, 2.2, x, 1.82, 2.2, m.graphite)
+        for (const y of [1.0, 2.6]) cyl(2.5, 0.15, x, y, 2.2, m.orange)
+      }
+      return true
+    case 'polymer_plant':
+      base(k, 11.6)
+      // Two halls side by side: graphite lower bodies, orange bands, light ceramic upper bodies and roofs, louvres on the flanks.
+      for (const x of [-2.7, 2.7]) {
+        box(4.6, 1.2, 6.2, x, 1.32, -0.5, m.graphite)
+        box(4.8, 0.2, 6.4, x, 2.0, -0.5, m.orange)
+        box(4.6, 0.8, 6.2, x, 2.6, -0.5, m.ceramic)
+        slab(k, 4.6, 6.2, x, 3.0, -0.5)
+      }
+      louvres(k, 5, 4.0, 5.02, 0.9, -0.5, true)
+      louvres(k, 5, 4.0, -5.02, 0.9, -0.5, true)
+      // Three short steel silos with orange rings on the roofs.
+      for (const [x, z] of [
+        [-3.6, -1.5],
+        [-1.5, -1.5],
+        [3.4, -1.5],
+      ]) {
+        cyl(1.4, 1.6, x, 4.1, z, m.steel, 1.2)
+        for (const y of [3.7, 4.5]) cyl(1.5, 0.18, x, y, z, m.orange)
+      }
+      // Horizontal steel extruder at the front with an orange feed hopper.
+      cyl(1.1, 6.0, 0, 1.2, 3.3, m.steel).rotation.z = Math.PI / 2
+      cyl(1.3, 0.25, -2.4, 1.2, 3.3, m.orange).rotation.z = Math.PI / 2
+      box(1.0, 1.0, 0.9, -2.4, 2.25, 3.3, m.orange)
+      return true
+    case 'chemical_plant':
+      base(k, 11.6)
+      // Two steel reaction vessels with domed caps, orange rings and cyan sight strips, joined by a pipe over the top.
+      for (const x of [-2.4, 2.4]) {
+        cyl(2.6, 4.2, x, 2.82, -0.6, m.steel)
+        cyl(2.6, 0.8, x, 5.32, -0.6, m.steel, 1.2)
+        for (const y of [2.0, 3.6]) cyl(2.7, 0.2, x, y, -0.6, m.orange)
+        box(0.1, 2.2, 0.1, x, 3.0, 0.74, m.cyan)
+      }
+      cyl(0.4, 4.8, 0, 5.95, -0.6, m.steel).rotation.z = Math.PI / 2
+      // Small petrol tank between the vessels.
+      cyl(1.8, 2.0, 0, 1.72, 1.0, m.petrol)
+      cyl(1.8, 0.4, 0, 2.92, 1.0, m.petrol, 1.0)
+      // Low ceramic-roofed hall at the back, kept between the back-left port stub and the back-right corner.
+      box(6.0, 1.0, 2.4, 0, 1.22, -3.9, m.graphite)
+      box(6.0, 0.7, 2.4, 0, 2.2, -3.9, m.ceramic)
+      slab(k, 6.0, 2.4, 0, 2.55, -3.9)
+      louvres(k, 5, 4.2, 0, 0.8, -5.15)
+      // Orange safety rails on the right and front-right edges, clear of the port stubs.
+      box(0.07, 0.07, 6.0, 5.3, 0.95, -0.5, m.orange)
+      box(4.0, 0.07, 0.07, 3.0, 0.95, 5.3, m.orange)
+      for (const z of [-3.5, -0.5, 2.5]) box(0.07, 0.4, 0.07, 5.3, 0.75, z, m.orange)
+      for (const x of [1.0, 5.0]) box(0.07, 0.4, 0.07, x, 0.75, 5.3, m.orange)
+      return true
+    case 'polymer_depot':
+      base(k, 3.7)
+      // Shed: graphite lower body, light ceramic upper body and roof, cyan strip on the right flank.
+      box(3.0, 1.2, 1.9, 0, 1.32, -0.75, m.graphite)
+      box(3.0, 0.98, 1.9, 0, 2.41, -0.75, m.ceramic)
+      slab(k, 3.0, 1.9, 0, 2.9, -0.75)
+      box(0.07, 0.07, 1.7, 1.52, 2.2, -0.75, m.cyan)
+      // Open front bay with an orange frame, a steel floor and stacked white containers with cyan marks.
+      box(2.6, 0.1, 1.0, 0, 0.77, 0.7, m.steel)
+      for (const [x, y] of [
+        [-0.55, 1.2],
+        [0.55, 1.2],
+        [0, 2.0],
+      ]) {
+        box(0.95, 0.75, 0.8, x, y, 0.7, m.ceramic)
+        box(0.5, 0.12, 0.02, x, y, 1.11, m.cyan)
+      }
+      box(2.4, 0.2, 0.2, 0, 2.55, 1.2, m.orange)
+      for (const x of [-1.2, 1.2]) box(0.18, 1.8, 0.18, x, 1.62, 1.2, m.orange)
+      return true
+    case 'fuel_storage':
+      base(k, 3.7)
+      // Large dark graphite tank with a domed top, two orange bands, a cyan level gauge and a valve wheel at the base.
+      cyl(3.2, 2.8, 0, 2.12, 0, m.graphite)
+      cyl(3.2, 0.5, 0, 3.77, 0, m.graphite, 2.4)
+      cyl(2.4, 0.4, 0, 4.22, 0, m.graphite, 1.2)
+      for (const y of [1.3, 3.0]) cyl(3.3, 0.16, 0, y, 0, m.orange)
+      box(0.12, 2.3, 0.12, 1.46, 2.0, 0.91, m.cyan)
+      cyl(0.7, 0.16, -1.1, 1.0, 1.25, m.orange).rotation.x = Math.PI / 2
+      return true
     default:
       return false
   }
@@ -290,6 +422,13 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['research_lab', { x: -1.2, y: 2.5, z: -1.2 }],
   ['coal_generator', { x: 1.1, y: 2.2, z: -1.5 }],
   ['power_pole', { x: 0.7, y: 1.1, z: 0.7 }],
+  ['water_pump', { x: 0.9, y: 1.92, z: -0.6 }],
+  ['oil_pump', { x: 1.0, y: 2.02, z: -0.7 }],
+  ['refinery', { x: -4.2, y: 2.9, z: -2.6 }],
+  ['polymer_plant', { x: 4.2, y: 3.3, z: -3.1 }],
+  ['chemical_plant', { x: 2.6, y: 2.85, z: -4.6 }],
+  ['polymer_depot', { x: 1.2, y: 3.2, z: -1.2 }],
+  ['fuel_storage', { x: 0, y: 4.42, z: 0 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -307,4 +446,11 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['research_lab', 1.4],
   ['coal_generator', 1.3],
   ['power_pole', 1.6],
+  ['water_pump', 1.9],
+  ['oil_pump', 3.2],
+  ['refinery', 3.2],
+  ['polymer_plant', 3.6],
+  ['chemical_plant', 2.4],
+  ['polymer_depot', 2.0],
+  ['fuel_storage', 2.0],
 ])

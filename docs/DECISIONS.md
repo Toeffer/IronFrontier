@@ -1452,6 +1452,8 @@ Setzt das erste Designpaket K1 des Concept Atlas um. Grundlage ist das Konzeptbl
 
 **Warum ein Schalter statt einer Ersetzung:** Der klassische Stil ist Rückfall für ältere Geräte und für den Vergleich. Der Schalter wirkt wie der Renderer beim Neustart, damit die Fabrik nicht während des Spiels umgebaut wird.
 
+**K3 Chemie:** Wasserpumpe, Ölpumpe, Raffinerie, Polymeranlage, Chemiewerk, Polymer-Lieferdepot und Brennstofflager folgen `docs/concepts/03_chemie.jpg`. Im Konzeptstil ersetzen die Konzeptteile den klassischen Rumpf dieser Arten; Stutzen und Flansche bleiben unverändert. Statusleuchten und Antriebshöhen stehen in den Konzepttabellen.
+
 **Warum eine Leuchte je Gebäude:** Die klassische Leuchtenschleife setzt zwei diagonal gegenüberliegende Säulen. Die Konzeptdächer decken nur eine Hälfte des Grundrisses, die zweite Säule stünde frei in der Luft. Im Konzeptstil steht deshalb eine Säule auf dem Dach oder der Oberseite des Schranks.
 
 **Abweichungen:** Keine Simulation, keine Katalogmaße, keine Ports und keine Spielstände geändert. Die Testfixtures bleiben unberührt. Die Grafik-Tests pinnen den klassischen Stil fest, wo sie klassische Leuchtenpositionen prüfen. Die Modelle sind bisher nur in den gezeigten Winkeln geprüft. K3 bis K5 folgen.

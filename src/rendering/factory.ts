@@ -228,7 +228,7 @@ export class FactoryView {
             cyl(0.29, 0.63, 0, 1.36, 0, steel)
             cyl(1.25, 0.14, 0, 1.68, 0, steel)
           }
-          if (kind === 'tank' || kind === 'fuel_storage') {
+          if (classic && (kind === 'tank' || kind === 'fuel_storage')) {
             const fuel = kind === 'fuel_storage'
             box(3.6, 0.2, 3.5, 0, 0.11, 0, steel)
             for (const x of [-1.12, 1.12])
@@ -241,12 +241,12 @@ export class FactoryView {
             for (const x of [1.32, 1.59]) box(0.09, 2.28, 0.17, x, 1.95, 0.91, steel)
             for (const y of [0.82, 3.07]) box(0.36, 0.07, 0.19, 1.46, y, 0.91, steel)
           }
-          if (kind === 'water_pump') {
+          if (classic && kind === 'water_pump') {
             box(2, 1.3, 1.6, 0, 0.89, 0, teal)
             cyl(0.9, 0.9, 0, 1.75, 0, steel)
             cyl(0.6, 1.8, 0, 0.9, -1.1, steel)
           }
-          if (kind === 'oil_pump') {
+          if (classic && kind === 'oil_pump') {
             box(3, 0.3, 2.4, 0, 0.15, 0, steel)
             for (const x of [-0.7, 0.7]) box(0.18, 2.9, 0.18, x, 1.6, 0, ochre)
             box(3.6, 0.2, 0.3, 0, 3.1, 0, steel)
@@ -381,7 +381,7 @@ export class FactoryView {
             for (const z of [-1.12, -0.38, 0.38, 1.12]) box(3.04, 2.39, 0.14, 0, 1.52, z, ochre)
             box(3.15, 0.22, 3.18, 0, 2.76, 0, steel)
           }
-          if (kind === 'polymer_depot') {
+          if (classic && kind === 'polymer_depot') {
             box(2.99, 2.15, 3.02, 0, 1.48, 0, teal)
             box(3.29, 0.22, 3.26, 0, 2.61, 0, steel)
             for (const x of [-1.31, 1.31])
@@ -655,7 +655,7 @@ export class FactoryView {
             }
             box(0.85, 0.72, 1.1, -2.91, 1.05, -2, steel)
           }
-          if (kind === 'refinery') {
+          if (classic && kind === 'refinery') {
             box(9.25, 1.35, 7.6, 0, 0.94, 0, teal)
             box(9.4, 0.2, 7.8, 0, 1.67, 0, steel)
             for (const [x, height] of [[-2.7, 7.6], [1.35, 5.9]]) {
@@ -667,7 +667,7 @@ export class FactoryView {
             box(5.3, 0.32, 1.1, -0.65, 4.7, -1, steel)
             for (const x of [-4, 4]) cyl(1.2, 2.5, x, 1.7, 2.75, teal)
           }
-          if (kind === 'polymer_plant') {
+          if (classic && kind === 'polymer_plant') {
             box(9.8, 2.65, 7.5, 0, 1.58, 0, teal)
             box(10, 0.22, 7.72, 0, 3, 0, steel)
             for (const x of [-2.7, 0, 2.7]) {
@@ -678,7 +678,7 @@ export class FactoryView {
             box(2, 0.5, 0.38, -4, 1.26, 3.83, ochre)
             box(6.7, 0.52, 0.12, 0.92, 1.95, 3.77, light)
           }
-          if (kind === 'chemical_plant') {
+          if (classic && kind === 'chemical_plant') {
             box(9.8, 1.25, 8.6, 0, 0.92, 0, teal)
             box(10.03, 0.21, 8.8, 0, 1.62, 0, steel)
             for (const x of [-2.8, 2.8]) {

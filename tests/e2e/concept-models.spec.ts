@@ -29,9 +29,32 @@ const sites: [number, number][] = [
   [42, 71],
 ]
 
+// K3: pumps stand on a fluid deposit cell (terrain.ts fluidDeposits); the 12 m plants on flat ground inland, so the camera stays off the map rim.
+// A Map, not an object literal: kindSites.get('constructor') would be Object.prototype.constructor.
+const kindSites = new Map<Kind, [number, number][]>([
+  ['refinery', [[30, 40]]],
+  ['polymer_plant', [[30, 40]]],
+  ['chemical_plant', [[30, 40]]],
+  [
+    'water_pump',
+    [
+      [73, 37],
+      [85, 13],
+      [20, 77],
+    ],
+  ],
+  [
+    'oil_pump',
+    [
+      [79, 22],
+      [83, 47],
+    ],
+  ],
+])
+
 // One building of one kind and rotation; its centre in metres (a cell is 4 m, a building of size s spans s cells).
 function site(kind: Kind, rotation: number) {
-  for (const [x, z] of sites) {
+  for (const [x, z] of kindSites.get(kind) ?? sites) {
     const world = new SessionWorld()
     world.researched = [...implemented]
     world.guide.enabled = false
@@ -72,11 +95,11 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
 // Camera about 10-14 m from an 8x8 centre (5-8 m for a 4x4), elevated about 32 degrees, looking down at the
 // building from the front-right (A) or straight from the front (B), like the concept sheet. Positive pitch looks up here.
 function pose(world: SessionWorld, cx: number, cz: number, size: number, side: 'A' | 'B') {
-  const d = size === 2 ? 9 : 5.5,
+  const d = size === 3 ? 10 : size === 2 ? 9 : 5.5,
     h = Math.hypot(d, d) * Math.tan((32 * Math.PI) / 180)
   const x = side === 'A' ? cx + d : cx,
     yaw = side === 'A' ? (-3 * Math.PI) / 4 : Math.PI
-  return save(world, x, 2 + h, cz + d, yaw, size === 2 ? 0.2 : 0)
+  return save(world, x, 2 + h, cz + d, yaw, size === 3 ? 0.25 : size === 2 ? 0.2 : 0)
 }
 
 test('Konzeptmodelle aller dreizehn Typen in vier Drehungen, zwei Blickwinkel', async ({ page }, testInfo) => {
@@ -121,6 +144,40 @@ test('Konzeptmodelle: versorgter Kohlegenerator und Stromleitung zwischen zwei M
   const h = Math.hypot(d, d) * Math.tan((32 * Math.PI) / 180)
   await load(page, save(world, cx, 2 + h, cz + d, Math.PI, 0))
   await shoot(page, testInfo, 'kohlegenerator-stromleitung.png')
+})
+
+// K3: the chemistry kinds, a water pump with a pipe on its outlet, and the three 12 m plants that need a wider camera.
+const chemistry: Kind[] = [
+  'water_pump',
+  'oil_pump',
+  'refinery',
+  'polymer_plant',
+  'chemical_plant',
+  'polymer_depot',
+  'fuel_storage',
+]
+
+test('Konzeptmodelle Chemie: sieben Typen in Drehung 0, zwei Blickwinkel', async ({ page }, testInfo) => {
+  test.setTimeout(900_000)
+  for (const kind of chemistry) {
+    const { world, cx, cz } = site(kind, 0)
+    const size = catalog[kind].size
+    await load(page, pose(world, cx, cz, size, 'A'))
+    await shoot(page, testInfo, `${kind}-r0-a.png`)
+    await load(page, pose(world, cx, cz, size, 'B'))
+    await shoot(page, testInfo, `${kind}-r0-b.png`)
+  }
+})
+
+// K3: a water pump with a straight pipe on its outlet, the pipe on the cell in front of the front port.
+test('Konzeptmodelle Chemie: Wasserpumpe mit angeschlossenem Rohr', async ({ page }, testInfo) => {
+  const { world, cx, cz } = site('water_pump', 0)
+  const [x, z] = [cx / 4 - 0.5, cz / 4 - 0.5]
+  world.inventory = { ...world.inventory, ...catalog.pipe.cost }
+  const pipe = world.place({ kind: 'pipe', x, z: z + 1, rotation: 0, left: false }, { x, z: z + 1, px: 0, pz: 0, range: 0 })
+  expect(pipe).toBe('ok')
+  await load(page, pose(world, cx, cz, 2, 'B'))
+  await shoot(page, testInfo, 'water_pump-rohr-b.png')
 })
 
 test('Klassische Modelle über die Einstellung Klassisch', async ({ page }, testInfo) => {
