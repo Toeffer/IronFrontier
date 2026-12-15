@@ -603,3 +603,19 @@ pre {
   padding-left: 18px;
   font-variant-numeric: tabular-nums;
 }
+/* 0.9.6-E: one group per row, info on top and the four actions below it. */
+#group-list {
+  grid-template-columns: 1fr;
+}
+#group-list .entry {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+#group-list .entry-text {
+  flex: 1 1 100%;
+}
+#group-list .entry > button {
+  flex: none;
+}

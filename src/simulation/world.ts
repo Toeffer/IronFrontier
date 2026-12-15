@@ -345,17 +345,37 @@ export class World {
       return 'controllers'
     return 'ok'
   }
+  private beyondReach(p: Placement, player: { px: number; pz: number }) {
+    const size = catalog[p.kind].size,
+      cx = (p.x + size / 2) * 4,
+      cz = (p.z + size / 2) * 4
+    return Math.hypot(cx - player.px, cz - player.pz) > limits.build
+  }
   // 0.9.6-C: every cell of a line, checked as check() checks one; nothing is changed. Only the start cell must be
   // within build range of the player; cost is summed, and the first cell where the sum no longer fits is 'cost'.
   checkLine(ps: Placement[], player: { px: number; pz: number }): Result[] {
+    // Only the start cell is checked against build range; the overview draws the long lines.
+    return this.checkCells(ps, player, (i) => i === 0 && this.beyondReach(ps[i], player))
+  }
+  // 0.9.6-E: a group is checked like a line, but only its aimed anchor cell must be in build range.
+  checkGroup(ps: Placement[], anchor: { x: number; z: number }, player: { px: number; pz: number }): Result[] {
+    if (Math.hypot((anchor.x + 0.5) * 4 - player.px, (anchor.z + 0.5) * 4 - player.pz) > limits.build)
+      return ps.map(() => 'range')
+    return this.checkCells(ps, player, () => false)
+  }
+  // 0.9.6-E: all cells or none; the first failing cell is named by index. Buildings get ids in list order from nextId.
+  placeGroup(ps: Placement[], anchor: { x: number; z: number }, player: { px: number; pz: number }): { result: Result; index: number } {
+    const results = this.checkGroup(ps, anchor, player)
+    const index = results.findIndex((r) => r !== 'ok')
+    if (index >= 0) return { result: results[index], index }
+    for (const p of ps) this.build(p)
+    return { result: 'ok', index: -1 }
+  }
+  private checkCells(ps: Placement[], player: { px: number; pz: number }, reach: (i: number) => boolean): Result[] {
     const total: Bag = {}
     let short = false
     return ps.map((p, i) => {
-      const size = catalog[p.kind].size,
-        cx = (p.x + size / 2) * 4,
-        cz = (p.z + size / 2) * 4
-      // Only the start cell is checked against build range; the overview draws the long lines.
-      if (i === 0 && Math.hypot(cx - player.px, cz - player.pz) > limits.build) return 'range'
+      if (reach(i)) return 'range'
       const cell = this.cellResult(p, player.px, player.pz)
       if (cell !== 'ok') return cell
       add(total, this.buildCost(p.kind))

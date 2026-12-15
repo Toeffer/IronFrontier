@@ -59,6 +59,8 @@ import {
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
+import { blueprintFileName, blueprintFormat, blueprintMaxGroups, blueprintVersion, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, type Blueprint, type Capture } from '../simulation/blueprints'
+import { loadBlueprints, persistBlueprints } from './blueprints'
 import {
   catalog,
   categories,
@@ -88,6 +90,8 @@ function button(action: string, label: string, disabled = false) {
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
   )
 }
+// 0.9.6-E: group names come from imported files, so they are escaped before they reach innerHTML.
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 const signed = (n: number) => String(n).replace('-', '−')
 const readingHeads = { stock: 'Lagerbestand', load: 'Auslastung', reserve: 'Netzreserve' } as const
 function reading(r: { measure: Measure | null; value: number | null; unit: string | null }) {
@@ -186,6 +190,16 @@ export async function game() {
   let clip: { kind: Kind; settings: Settings } | null = null,
     undo: BuildRecord | null = null,
     areaStart: Hit | null = null
+  // 0.9.6-E: building groups. Capture drag on, the captured group waiting for its name, a group placed by a click,
+  // the outside-connection warning and the open tab of the build menu. The stored list lives in localStorage.
+  let groupMode = false,
+    pendingGroup: Capture | null = null,
+    placing: Blueprint | null = null,
+    groupWarn: { x: number; z: number; ids: number[] } | null = null,
+    buildTab: 'catalog' | 'groups' = 'catalog'
+  const stored = loadBlueprints()
+  let groups = stored.groups,
+    blueprintWarning = stored.warning
   let inspected = 0
   let zoomUntil = 0
   let nextZoom = 0
@@ -965,11 +979,19 @@ export async function game() {
     // Re-rendering replaces the focused button; put the focus back on its successor.
     if (focus) panel.querySelector<HTMLElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
   }
+  function buildTabChip(value: string, label: string) {
+    return '<button class="chip" data-act="build-tab/' + value + '" aria-pressed="' + (buildTab === value) + '">' + label + '</button>'
+  }
   function buildMenu() {
+    const tabs = '<div class="chips">' + buildTabChip('catalog', 'Katalog') + buildTabChip('groups', 'Baugruppen') + '</div>'
+    if (buildTab === 'groups') {
+      menu('build', 'Baukatalog', tabs + groupsBody())
+      return
+    }
     menu(
       'build',
       'Baukatalog',
-      '<div class="catalog-tools"><input id="catalog-search" type="search" aria-label="Baukatalog durchsuchen" placeholder="Name oder Stichwort, z. B. Schmelzer" autocomplete="off" spellcheck="false"><div class="chips" id="catalog-chips"></div></div>' +
+      '<div class="catalog-tools">' + tabs + '<input id="catalog-search" type="search" aria-label="Baukatalog durchsuchen" placeholder="Name oder Stichwort, z. B. Schmelzer" autocomplete="off" spellcheck="false"><div class="chips" id="catalog-chips"></div></div>' +
         '<p class="slot-hint">Eintrag mit Maus oder Tab wählen, dann 1–0 drücken: belegt die Schnellwahl.</p>' +
         '<div class="catalog" id="catalog-list"></div>' +
         '<div class="catalog-actions">' +
@@ -983,6 +1005,201 @@ export async function game() {
     search.value = catalogQuery
     renderCatalog()
     search.focus({ preventScroll: true })
+  }
+  // 0.9.6-E: Baugruppen tab, capture of a group, its name dialog, placement, import and export.
+  function groupCost(b: Blueprint) {
+    const cost: Bag = {}
+    for (const e of b.buildings) add(cost, world.buildCost(e.kind))
+    return cost
+  }
+  function connectWarning(n: number) {
+    return 'Verbindet sich mit ' + (n === 1 ? 'einem vorhandenen Gebäude' : n + ' vorhandenen Gebäuden') + ' · erneut klicken zum Bauen'
+  }
+  function captureNote(cap: Capture, head: string) {
+    return head + (cap.partial ? ' · ' + cap.partial + ' nur teilweise im Rahmen, übersprungen' : '') + (cap.excluded ? ' · ' + cap.excluded + ' ausgeschlossen' : '')
+  }
+  function groupsBody() {
+    const notice = blueprintWarning ? '<p class="slot-hint">' + blueprintWarning + '</p>' : ''
+    blueprintWarning = ''
+    const rows = groups.map((g, i) => {
+      const cost = groupCost(g),
+        short = listing(shortfall(world.inventory, cost))
+      return (
+        '<div class="entry"><span class="entry-text"><strong>' + escapeHtml(g.name) + '</strong><small>' +
+        g.size.w + ' × ' + g.size.d + ' Felder · ' + g.buildings.length + ' Gebäude · ' + describe(cost) +
+        (short ? ' · Fehlt ' + short : '') + '</small></span>' +
+        button('group-build/' + i, 'Bauen') + button('group-rename/' + i, 'Umbenennen') +
+        button('group-delete/' + i, 'Löschen') + button('group-export/' + i, 'Exportieren') + '</div>'
+      )
+    })
+    return (
+      notice +
+      '<p class="slot-hint">' + groups.length + ' von ' + blueprintMaxGroups + ' Baugruppen gespeichert · Sie gehören nicht zum Spielstand.</p>' +
+      (rows.length
+        ? '<div class="catalog" id="group-list">' + rows.join('') + '</div>'
+        : '<p class="slot-hint">Noch keine Baugruppe. „Neue Baugruppe“ zieht ein Rechteck über fertige Gebäude.</p>') +
+      '<div class="catalog-actions">' +
+      button('group-new', 'Neue Baugruppe') +
+      button('group-import', 'Baugruppe importieren') +
+      button('play', 'Zurück ins Spiel') +
+      '</div>'
+    )
+  }
+  function storeGroups(next: Blueprint[]) {
+    groups = next
+    if (!persistBlueprints(next)) feedback('Baugruppen gelten nur für diese Sitzung. Der lokale Speicher ist gesperrt.')
+  }
+  function startGroupCapture() {
+    if (groups.length >= blueprintMaxGroups) {
+      feedback('Höchstens ' + blueprintMaxGroups + ' Baugruppen gespeichert · zuerst eine löschen')
+      return
+    }
+    setDemolition(false)
+    groupMode = true
+    feedback('Baugruppe · Rechteck ziehen: linke Taste halten, höchstens 16 × 16 Felder · Rechtsklick bricht ab')
+    void play()
+  }
+  // Left button released on a rectangle: the group is named in the game's own dialog. False keeps the drag open.
+  function captureGroupAt(start: Hit, end: Hit) {
+    const cap = captureGroup(world, groupRect(start, end))
+    if (!cap.buildings.length) {
+      feedback(captureNote(cap, 'Kein vollständiges Gebäude im Rahmen'))
+      return false
+    }
+    groupMode = false
+    pendingGroup = cap
+    groupNameMenu(null)
+    return true
+  }
+  function captureText() {
+    if (!areaStart || !current) return 'Baugruppe · Rechteck ziehen: linke Taste halten, höchstens 16 × 16 Felder · Rechtsklick beendet'
+    const cap = captureGroup(world, groupRect(areaStart, current))
+    return cap.buildings.length
+      ? captureNote(cap, 'Baugruppe · ' + cap.buildings.length + ' Gebäude · Loslassen übernimmt · Rechtsklick beendet')
+      : captureNote(cap, 'Baugruppe · Kein vollständiges Gebäude im Rahmen · Rechtsklick beendet')
+  }
+  function groupNameMenu(index: number | null) {
+    menu(
+      'group-name',
+      index === null ? 'Baugruppe benennen' : 'Baugruppe umbenennen',
+      '<p>' + (index === null && pendingGroup ? pendingGroup.buildings.length + ' Gebäude · ' + pendingGroup.size.w + ' × ' + pendingGroup.size.d + ' Felder' : '') + '</p>' +
+        '<label class="group-name">Name <input id="group-name" maxlength="40" autocomplete="off" spellcheck="false"></label>' +
+        '<div class="catalog-actions">' +
+        button('group-save/' + (index ?? 'new'), 'Speichern') +
+        button('group-cancel', 'Abbrechen') +
+        '</div>',
+    )
+    const input = panel.querySelector<HTMLInputElement>('#group-name')!
+    input.value = index === null ? '' : groups[index].name
+    input.onkeydown = (e) => {
+      if (e.key !== 'Enter') return
+      e.preventDefault()
+      saveGroupName(index, input.value)
+    }
+    input.focus({ preventScroll: true })
+  }
+  function saveGroupName(index: number | null, name: string) {
+    const candidate =
+      index === null
+        ? pendingGroup && { format: blueprintFormat, version: blueprintVersion, name, level: 0, size: pendingGroup.size, buildings: pendingGroup.buildings }
+        : { ...groups[index], name }
+    const r = checkBlueprint(candidate)
+    if (!r.ok) {
+      feedback(r.reason)
+      return
+    }
+    if (index === null) {
+      if (groups.length >= blueprintMaxGroups) {
+        feedback('Höchstens ' + blueprintMaxGroups + ' Baugruppen gespeichert · zuerst eine löschen')
+        return
+      }
+      storeGroups([...groups, r.blueprint])
+    } else storeGroups(groups.map((g, i) => (i === index ? r.blueprint : g)))
+    pendingGroup = null
+    buildTab = 'groups'
+    buildMenu()
+    feedback('Gespeichert · ' + r.blueprint.name)
+  }
+  // Choosing a group places it at the aim; the rotation starts again at 0.
+  function pickGroup(i: number) {
+    const g = groups[i]
+    if (!g) return
+    setDemolition(false)
+    placing = g
+    rotation = 0
+    feedback(g.name + ' · ' + describe(groupCost(g)) + ' · R dreht · Klick baut · Rechtsklick oder Esc beendet')
+    void play()
+  }
+  function groupHintText(name: string, ps: Placement[], res: Result[], cost: Bag) {
+    const bad = res.findIndex((r) => r !== 'ok')
+    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost) : errors[res[bad]]) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
+    const links = outsideLinks(world, ps).length
+    if (links) return connectWarning(links) + ' · R drehen · Rechtsklick beendet'
+    return name + ' · ' + describe(cost) + ' · R drehen · Klick baut · Rechtsklick beendet'
+  }
+  // The first click on a group that joins existing buildings only warns; a second click on the same cell builds.
+  function placeGroupAt(h: Hit) {
+    const group = rotateTimes(placing!, rotation),
+      ps = groupPlacements(group, h),
+      res = groupResults(world, ps, h, h),
+      bad = res.findIndex((r) => r !== 'ok')
+    if (bad >= 0) {
+      groupWarn = null
+      feedback(res[bad] === 'cost' ? costHint(groupCost(group)) : errors[res[bad]] + ' · ' + buildingName(ps[bad].kind))
+      return
+    }
+    const links = outsideLinks(world, ps),
+      confirmed = groupWarn?.x === h.x && groupWarn?.z === h.z
+    if (links.length && !confirmed) {
+      groupWarn = { x: h.x, z: h.z, ids: links.map((b) => b.id) }
+      feedback(connectWarning(links.length))
+      return
+    }
+    groupWarn = null
+    const r = placeBlueprint(world, group, h, h)
+    if (r.result !== 'ok') {
+      feedback(errors[r.result])
+      return
+    }
+    sound.tone('build')
+    undo = recordBuild(world, r.first)
+    feedback(
+      'Baugruppe gebaut · ' + group.name + ' · ' + ps.length + ' Gebäude · ' + describe(groupCost(group)) +
+        (r.bare ? ' · ' + r.bare + ' ohne Einstellungen: Rezept noch nicht erforscht' : ''),
+    )
+  }
+  function importGroup() {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.json,.iffb.json,application/json'
+    input.onchange = async () => {
+      const file = input.files?.[0]
+      if (!file) return
+      if (file.size > MAX_BYTES) {
+        feedback('Datei größer als 5 MiB.')
+        return
+      }
+      const r = parseBlueprint(await file.text())
+      if (!r.ok) {
+        feedback(r.reason)
+        return
+      }
+      if (groups.length >= blueprintMaxGroups) {
+        feedback('Höchstens ' + blueprintMaxGroups + ' Baugruppen gespeichert · zuerst eine löschen')
+        return
+      }
+      storeGroups([...groups, r.blueprint])
+      buildTab = 'groups'
+      buildMenu()
+      feedback('Baugruppe importiert · ' + r.blueprint.name + (r.notes.length ? ' · ' + r.notes.join(' · ') : ''))
+    }
+    input.click()
+  }
+  function exportGroup(i: number) {
+    const g = groups[i]
+    if (!g) return
+    download(serializeBlueprint(g), blueprintFileName(g.name))
+    feedback('Exportiert · ' + blueprintFileName(g.name))
   }
   function assignSlot(k: Kind, slot: number) {
     settings.quickSlots[slot] = k
@@ -1044,6 +1261,9 @@ export async function game() {
     wireStart = null
     lineStart = null
     areaStart = null
+    placing = null
+    groupMode = false
+    groupWarn = null
     if (!enabled) world.leaveDemolition()
   }
   function select(k: Kind) {
@@ -1987,7 +2207,9 @@ export async function game() {
     const start = areaStart!
     areaStart = null
     const end = target() ?? start
-    if (end.x === start.x && end.z === start.z) demolishAt(start)
+    if (groupMode) {
+      if (captureGroupAt(start, end)) return
+    } else if (end.x === start.x && end.z === start.z) demolishAt(start)
     else demolishArea(areaIds(start, end), start.range)
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
@@ -2067,13 +2289,22 @@ export async function game() {
     const invalid = results.flatMap((r, i) => (r === 'ok' ? [] : [i]))
     const p = selected && current && !line ? placement(current) : null
     const valid = p && current ? (current.floor ? world.check(p, current) : 'occupied') : null
-    const connection = line ? (factory.previewLine(cells, invalid), '') : factory.preview(p, valid === 'ok')
+    // 0.9.6-E: a placed group previews every building at the aim; the anchor cell decides the range.
+    const group = placing && current ? groupPlacements(rotateTimes(placing, rotation), current) : null,
+      groupRes = group && current ? groupResults(world, group, current, current) : []
+    const groupInvalid = groupRes.flatMap((r, i) => (r === 'ok' ? [] : [i]))
+    if (groupWarn && (current?.x !== groupWarn.x || current?.z !== groupWarn.z)) groupWarn = null
+    const connection = line
+      ? (factory.previewLine(cells, invalid), '')
+      : group
+        ? (factory.previewLine(group, groupInvalid), '')
+        : factory.preview(p, valid === 'ok')
     const aimed = current?.id ? world.buildings.get(current.id) : null
     const quote = demolition && aimed ? world.demolitionQuote(aimed.id, current!.range) : null
     // 0.9.6-D: an area drag previews every building on its rectangle.
     const area = demolition && areaStart && current ? areaIds(areaStart, current) : null,
       removal = area && areaStart ? quoteAll(world, area, areaStart.range) : null
-    factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : []), removal ? !removal.ok : quote?.result === 'space')
+    factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : (groupWarn?.ids ?? [])), removal ? !removal.ok : quote?.result === 'space')
     const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
     let removalHint = 'Abrissmodus · Gebäude in 12 m anvisieren · Rechtsklick beendet'
     if (area && removal) {
@@ -2145,6 +2376,14 @@ export async function game() {
         ? removalHint
         : wiring
           ? wiringHint
+          : placing
+            ? current?.blocked
+              ? 'Sicht versperrt · Rechtsklick beendet'
+              : group && current
+              ? groupHintText(placing.name, group, groupRes, groupCost(placing))
+              : 'Baugruppe · Boden in 12 m anvisieren · Rechtsklick beendet'
+            : groupMode
+              ? captureText()
           : selected
           ? buildingName(selected) +
             '　' +
@@ -2611,6 +2850,32 @@ export async function game() {
       feedback('Schnellwahl auf Standard zurückgesetzt')
       return
     }
+    if (verb === 'build-tab') {
+      buildTab = id === 'groups' ? 'groups' : 'catalog'
+      buildMenu()
+      return
+    }
+    if (verb === 'group-new') return startGroupCapture()
+    if (verb === 'group-build') return pickGroup(Number(id))
+    if (verb === 'group-rename') return groupNameMenu(Number(id))
+    if (verb === 'group-export') return exportGroup(Number(id))
+    if (verb === 'group-import') return importGroup()
+    if (verb === 'group-save') return saveGroupName(id === 'new' ? null : Number(id), (el('group-name') as HTMLInputElement).value)
+    if (verb === 'group-cancel') {
+      pendingGroup = null
+      buildTab = 'groups'
+      buildMenu()
+      return
+    }
+    if (verb === 'group-delete') {
+      const g = groups[Number(id)]
+      if (g && confirm('Baugruppe „' + g.name + '“ löschen?')) {
+        storeGroups(groups.filter((_, i) => i !== Number(id)))
+        buildMenu()
+        feedback('Gelöscht · ' + g.name)
+      }
+      return
+    }
     if (verb === 'select') {
       if (select(id as Kind)) void play()
     }
@@ -2962,6 +3227,9 @@ export async function game() {
       if (e.repeat || e.defaultPrevented || screen === 'start') return
       e.preventDefault()
       clip = null
+      placing = null
+      groupMode = false
+      groupWarn = null
       if (lineStart !== null || areaStart !== null) {
         lineStart = null
         areaStart = null
@@ -3123,7 +3391,7 @@ export async function game() {
       feedback(errors.range)
       return
     }
-    if (h.blocked && (demolition || selected)) {
+    if (h.blocked && (demolition || selected || placing || groupMode)) {
       feedback('Sicht versperrt')
       return
     }
@@ -3134,8 +3402,15 @@ export async function game() {
       return
     }
     // 0.9.6-D: the release decides between a plain click and an area.
-    if (demolition) {
+    if (demolition || groupMode) {
       areaStart = h
+      refresh()
+      return
+    }
+    // 0.9.6-E: a placed group is built by a click on its anchor cell.
+    if (placing) {
+      placeGroupAt(h)
+      factory.sync(world, overhead ? overview.camera : content.camera)
       refresh()
       return
     }

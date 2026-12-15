@@ -75,11 +75,11 @@ export async function writeSlot(raw: string) {
     db.close()
   }
 }
-export function download(raw: string) {
+export function download(raw: string, name = 'iron-frontier.json') {
   const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' })),
     a = document.createElement('a')
   a.href = url
-  a.download = 'iron-frontier.json'
+  a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
