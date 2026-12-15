@@ -21,7 +21,7 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ground, ore, spawn, WIDTH } from '../core/terrain'
-import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { biomassMW, wireSpec, bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
@@ -177,6 +177,8 @@ export async function game() {
     craftTimer = 0
   let wiring = false,
     wireStart: number | null = null
+  // 0.9.6-C: start cell of a line drag (left button held on a valid cell of a line kind).
+  let lineStart: { x: number; z: number } | null = null
   type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean }
   let current: Hit | null = null
   let inspected = 0
@@ -1035,6 +1037,7 @@ export async function game() {
     demolition = enabled
     wiring = false
     wireStart = null
+    lineStart = null
     if (!enabled) world.leaveDemolition()
   }
   function select(k: Kind) {
@@ -1774,6 +1777,7 @@ export async function game() {
     refresh()
   }
   function toggleView(fromWheel = false) {
+    lineStart = null
     overhead = !overhead
     mouseDragging = false
     player.endDrag()
@@ -1834,6 +1838,44 @@ export async function game() {
       floor: Boolean(meta?.ground || meta?.ore),
     }
   }
+  // One click on a cell with the selected kind (also the first and last cell of a line drag that did not move).
+  function buildAt(h: Hit) {
+    const r = h.floor ? world.place(placement(h), h) : 'occupied'
+    if (r === 'ok') sound.tone('build')
+    feedback(
+      r === 'ok'
+        ? 'Gebaut · ' + catalog[selected!].label
+        : r === 'cost'
+          ? costHint(world.buildCost(selected!))
+          : errors[r],
+    )
+  }
+  // 0.9.6-C: left button released. A line of one cell is the plain single placement; otherwise the whole line or nothing.
+  function finishLine() {
+    const start = lineStart!
+    lineStart = null
+    const h = target()
+    if (!h || !selected) {
+      refresh()
+      return
+    }
+    const cells = linePlacements(selected, start, h, rotation, left)
+    if (cells.length === 1) buildAt(h)
+    else {
+      const total = lineTotal(cells)
+      const r = world.placeLine(cells, { px: player.pose.x, pz: player.pose.z })
+      if (r.result === 'ok') sound.tone('build')
+      feedback(
+        r.result === 'ok'
+          ? 'Linie gebaut · ' + cells.length + ' × ' + catalog[selected].label + ' · ' + describe(total)
+          : r.result === 'cost'
+            ? costHint(total)
+            : 'Feld ' + (r.index + 1) + ': ' + errors[r.result],
+      )
+    }
+    factory.sync(world, overhead ? overview.camera : content.camera)
+    refresh()
+  }
   function placement(h: Hit): Placement {
     return { x: h.x, z: h.z, kind: selected!, rotation, left }
   }
@@ -1874,11 +1916,24 @@ export async function game() {
     if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + taskText(next)
     return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
   }
+  function lineTotal(cells: Placement[]) {
+    const total: Bag = {}
+    for (const c of cells) add(total, world.buildCost(c.kind))
+    return total
+  }
+  // 0.9.6-C: one placement per cell of the line from the drag start to the aimed cell; the player position is the range origin.
+  function linePlan() {
+    const line = lineStart !== null && selected !== null && lineKinds.includes(selected)
+    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left) : []
+    return { line, cells, results: line ? world.checkLine(cells, { px: player.pose.x, pz: player.pose.z }) : [] }
+  }
   function refresh() {
     current = target()
-    const p = selected && current ? placement(current) : null
+    const { line, cells, results } = linePlan()
+    const invalid = results.flatMap((r, i) => (r === 'ok' ? [] : [i]))
+    const p = selected && current && !line ? placement(current) : null
     const valid = p && current ? (current.floor ? world.check(p, current) : 'occupied') : null
-    const connection = factory.preview(p, valid === 'ok')
+    const connection = line ? (factory.previewLine(cells, invalid), '') : factory.preview(p, valid === 'ok')
     const aimed = current?.id ? world.buildings.get(current.id) : null
     const quote = demolition && aimed ? world.demolitionQuote(aimed.id, current!.range) : null
     factory.markRemoval(demolition ? aimed?.id : undefined, quote?.result === 'space')
@@ -1927,9 +1982,21 @@ export async function game() {
           ' · Rechtsklick beendet'
       }
     }
+    let lineHint = ''
+    if (line) {
+      const total = lineTotal(cells),
+        first = invalid[0]
+      lineHint = cells.length
+        ? 'Linie ' + cells.length + ' Felder · ' + describe(total) + ' · ' +
+          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total) : errors[results[first]])) +
+          ' · Rechtsklick oder Esc bricht ab'
+        : 'Linie · Boden anvisieren · Rechtsklick oder Esc bricht ab'
+    }
     setText(
       el('hint'),
-      demolition
+      line
+        ? lineHint
+        : demolition
         ? removalHint
         : wiring
           ? wiringHint
@@ -2745,6 +2812,12 @@ export async function game() {
     if (e.code === 'Escape') {
       if (e.repeat || e.defaultPrevented || screen === 'start') return
       e.preventDefault()
+      if (lineStart !== null) {
+        lineStart = null
+        feedback('')
+        refresh()
+        return
+      }
       if (!inSession) start()
       else if (screen === 'world' || screen === 'settings') pause()
       else escapeMenu = menuVersion // resume on release: the browser's own Esc handling would drop a lock taken on keydown
@@ -2844,6 +2917,12 @@ export async function game() {
       return
     }
     if (e.button === 2) {
+      if (lineStart !== null) {
+        lineStart = null
+        feedback('')
+        refresh()
+        return
+      }
       setDemolition(false)
       feedback('')
       refresh()
@@ -2891,6 +2970,12 @@ export async function game() {
       feedback('Sicht versperrt')
       return
     }
+    // 0.9.6-C: a press on a valid cell of a line kind starts a line; the build waits for the release.
+    if (!demolition && selected && lineKinds.includes(selected) && h.floor && world.checkLine([placement(h)], { px: player.pose.x, pz: player.pose.z })[0] === 'ok') {
+      lineStart = { x: h.x, z: h.z }
+      refresh()
+      return
+    }
     if (demolition) {
       const quote = world.demolitionQuote(h.id ?? 0, h.range)
       const r = quote.result === 'ok' ? world.demolish(h.id!, h.range) : quote.result
@@ -2902,20 +2987,13 @@ export async function game() {
           : errors[r],
       )
     } else if (selected) {
-      const r = h.floor ? world.place(placement(h), h) : 'occupied'
-      if (r === 'ok') sound.tone('build')
-      feedback(
-        r === 'ok'
-          ? 'Gebaut · ' + catalog[selected].label
-          : r === 'cost'
-            ? costHint(world.buildCost(selected))
-            : errors[r],
-      )
+      buildAt(h)
     }
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
   }
   window.addEventListener('mouseup', (e) => {
+    if (e.button === 0 && lineStart !== null) finishLine()
     if (e.button !== 1) return
     mouseDragging = false
     player.endDrag()
@@ -2946,7 +3024,7 @@ export async function game() {
       if (overhead) overview.move(dt, player.keys)
       else player.move(dt)
       hudTime += dt
-      if (hudTime >= 125) {
+      if (hudTime >= 125 || lineStart !== null) {
         hudTime = 0
         refresh()
       }

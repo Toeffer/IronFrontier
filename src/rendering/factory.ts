@@ -16,6 +16,7 @@ import {
   acceptsSide,
   directions,
   fastBelt,
+  outPorts,
   outputs,
   type Building,
   type Placement,
@@ -82,8 +83,14 @@ export class FactoryView {
   private lineKey = ''
   private revision = -1
   private owner: World | null = null
-  private ghost: Mesh | null = null
-  private ghostKey = ''
+  // 0.9.6-C: one ghost per previewed cell, reused by index; arrows and X markers are in world space.
+  private ghosts: Mesh[] = []
+  private ghostKinds: string[] = []
+  private arrows: Mesh[] = []
+  private crosses: Mesh[] = []
+  private arrowShape: Mesh
+  private crossShape: Mesh
+  private previewKey = ''
   private ring
   private area
   private removalOutline
@@ -129,6 +136,26 @@ export class FactoryView {
     this.green = material(scene, 'Freigabe', '#53ffc6', true)
     this.red = material(scene, 'Gesperrt', '#ff6959', true)
     this.green.alpha = this.red.alpha = 0.48
+    // 0.9.6-C: flat arrow pointing +z (rotation 0), and an upright X for invalid cells.
+    const shaft = CreateBox('Pfeilschaft', { width: 0.22, height: 0.06, depth: 0.9 }, scene),
+      head = CreateBox('Pfeilspitze', { width: 0.56, height: 0.06, depth: 0.56 }, scene),
+      strokeA = CreateBox('Sperrstrich', { width: 0.28, height: 1.8, depth: 0.28 }, scene),
+      strokeB = strokeA.clone('Sperrstrich')!
+    shaft.position.z = 0.3
+    head.position.z = 0.85
+    head.rotation.y = Math.PI / 4
+    strokeA.rotation.z = Math.PI / 4
+    strokeB.rotation.z = -Math.PI / 4
+    this.arrowShape = Mesh.MergeMeshes([shaft, head], true, true, undefined, false, true)!
+    this.arrowShape.name = 'Vorschaupfeil'
+    this.arrowShape.material = material(scene, 'Vorschaupfeil', '#e9fff8', true)
+    this.crossShape = Mesh.MergeMeshes([strokeA, strokeB], true, true, undefined, false, true)!
+    this.crossShape.name = 'Sperrkreuz'
+    this.crossShape.material = material(scene, 'Sperrkreuz', '#ff4d3d', true)
+    for (const m of [this.arrowShape, this.crossShape]) {
+      m.isPickable = false
+      m.setEnabled(false)
+    }
     const concept = style === 'concept' ? conceptMaterials(scene) : null
     for (const kind of kinds)
       for (const [left, variant] of variants(kind)) {
@@ -1129,30 +1156,7 @@ export class FactoryView {
     })
   }
   preview(p: Placement | null, ok = false) {
-    const key = p ? this.modelKey(null, p) + p.rotation : ''
-    if (key !== this.ghostKey) {
-      this.ghost?.dispose()
-      this.ghost = null
-      this.ghostKey = key
-      if (p) {
-        this.ghost = this.model(p).clone('Bauvorschau')
-        this.ghost.isVisible = true
-        this.ghost.isPickable = false
-        // Flanges as own meshes, so the ghost tint does not hide the fluid ports.
-        for (const { x, z, side } of fluidMarkers(p.kind, p.left)) {
-          const flange = CreateCylinder('Fluidanschluss', { diameter: 0.95, height: 0.14, tessellation: 12 }, this.scene)
-          flange.parent = this.ghost
-          flange.position.set(x, 0.9, z)
-          layPipe(flange, side)
-          flange.material = this.flange
-          flange.isPickable = false
-        }
-      }
-    }
-    if (this.ghost && p) {
-      this.position(this.ghost, p)
-      this.ghost.material = ok ? this.green : this.red
-    }
+    this.previewLine(p ? [p] : [], p && !ok ? [0] : [])
     this.ring.setEnabled((!this.owner?.foundations && p?.kind === 'generator') || p?.kind === 'power_pole')
     this.ring.scaling.setAll(p?.kind === 'power_pole' ? 0.5 : 1)
     if (p) {
@@ -1161,6 +1165,65 @@ export class FactoryView {
     }
     this.showArea(p?.kind === 'power_pole' ? p : null)
     return this.connections.preview(this.owner, p, ok)
+  }
+  // 0.9.6-C: ghosts of a straight line, one per cell. Invalid cells (indices in `invalid`) are red with an X.
+  // Each ghost shows its outputs as flat arrows on top. Only the ghosts change; placed buildings never get arrows.
+  previewLine(ps: Placement[], invalid: number[]) {
+    this.ring.setEnabled(false)
+    this.showArea(null)
+    const key = ps.map((p) => [this.modelKey(null, p), p.x, p.z, p.rotation, p.left].join(',')).join(';') + '|' + invalid.join(',')
+    if (key === this.previewKey) return
+    this.previewKey = key
+    this.connections.preview(this.owner, null, false)
+    let arrowCount = 0,
+      crossCount = 0
+    ps.forEach((p, i) => {
+      const kind = this.modelKey(null, p)
+      if (this.ghostKinds[i] !== kind) {
+        this.ghosts[i]?.dispose()
+        this.ghosts[i] = this.ghostOf(p)
+        this.ghostKinds[i] = kind
+      }
+      const ghost = this.ghosts[i]
+      ghost.setEnabled(true)
+      this.position(ghost, p)
+      ghost.material = invalid.includes(i) ? this.red : this.green
+      ghost.computeWorldMatrix(true)
+      const top = ghost.getBoundingInfo().boundingBox.maximumWorld.y,
+        c = this.centre(p)
+      for (const port of outPorts(p)) {
+        const [dx, dz] = directions[port.dir]
+        const arrow = (this.arrows[arrowCount] ??= this.arrowShape.clone('Vorschaupfeil')!)
+        arrow.setEnabled(true)
+        arrow.position.set(port.x * 4 + 2 + dx * 1.2, top + 0.1, port.z * 4 + 2 + dz * 1.2)
+        arrow.rotation.y = (port.dir * Math.PI) / 2
+        arrowCount++
+      }
+      if (invalid.includes(i)) {
+        const cross = (this.crosses[crossCount] ??= this.crossShape.clone('Sperrkreuz')!)
+        cross.setEnabled(true)
+        cross.position.set(c.x, top + 1.6, c.z)
+        crossCount++
+      }
+    })
+    for (let k = arrowCount; k < this.arrows.length; k++) this.arrows[k].setEnabled(false)
+    for (let k = crossCount; k < this.crosses.length; k++) this.crosses[k].setEnabled(false)
+    for (let i = ps.length; i < this.ghosts.length; i++) this.ghosts[i].setEnabled(false)
+  }
+  // Ghost of one placement: the classic or concept model, with its fluid flanges as own meshes so the tint does not hide them.
+  private ghostOf(p: Placement) {
+    const ghost = this.model(p).clone('Bauvorschau')!
+    ghost.isVisible = true
+    ghost.isPickable = false
+    for (const { x, z, side } of fluidMarkers(p.kind, p.left)) {
+      const flange = CreateCylinder('Fluidanschluss', { diameter: 0.95, height: 0.14, tessellation: 12 }, this.scene)
+      flange.parent = ghost
+      flange.position.set(x, 0.9, z)
+      layPipe(flange, side)
+      flange.material = this.flange
+      flange.isPickable = false
+    }
+    return ghost
   }
   // 0.7.2 (D-57, N2): the supply area of a pole, while it is placed or inspected.
   showArea(p: Placement | null) {

@@ -107,6 +107,21 @@ export function footprint(p: { kind: Kind; x: number; z: number }) {
   for (let dz = 0; dz < n; dz++) for (let dx = 0; dx < n; dx++) cells.push({ x: p.x + dx, z: p.z + dz })
   return cells
 }
+// 0.9.6-C: the 1×1 kinds that can be dragged into a line; all others stay single-click.
+export const lineKinds: Kind[] = ['belt', 'belt_mk2', 'pipe', 'rail_track', 'road']
+export const lineCells = 32
+// Straight line from start to end along the dominant axis, at most lineCells long. Belts and rail tracks face along
+// the line (a rail's rotation picks its axis model); pipes and roads are symmetric and keep the given rotation.
+export function linePlacements(kind: Kind, start: { x: number; z: number }, end: { x: number; z: number }, rotation: number, left: boolean): Placement[] {
+  const dx = end.x - start.x,
+    dz = end.z - start.z,
+    alongX = Math.abs(dx) >= Math.abs(dz),
+    steps = Math.min(Math.abs(alongX ? dx : dz), lineCells - 1),
+    dir = alongX ? (dx >= 0 ? 1 : 3) : dz >= 0 ? 0 : 2,
+    [ux, uz] = directions[dir],
+    turn = kind === 'pipe' || kind === 'road' ? rotation : dir
+  return Array.from({ length: steps + 1 }, (_, i) => ({ kind, x: start.x + ux * i, z: start.z + uz * i, rotation: turn, left }))
+}
 // Local cell (u, v) to world cell; the footprint centre is the fixed point of every rotation.
 export function toWorld(p: Placement, u: number, v: number) {
   const c = (catalog[p.kind].size - 1) / 2,
@@ -305,6 +320,12 @@ export class World {
       p.z !== a.z
     )
       return 'range'
+    const cell = this.cellResult(p, a.px, a.pz)
+    if (cell !== 'ok') return cell
+    return affords(this.inventory, this.buildCost(p.kind)) ? 'ok' : 'cost'
+  }
+  // 0.9.6-C: the cell rules of check(), without range and cost. Shared with checkLine().
+  private cellResult(p: Placement, px: number, pz: number): Result {
     const cells = footprint(p),
       size = catalog[p.kind].size
     if (!cells.every((c) => buildable(c.x, c.z))) return 'ground'
@@ -312,7 +333,7 @@ export class World {
     if (cells.some((c) => this.spills.has(c.z * WIDTH + c.x))) return 'spill'
     const near = (cell: number, player: number) =>
       player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
-    if (near(p.x, a.px) && near(p.z, a.pz)) return 'player'
+    if (near(p.x, px) && near(p.z, pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
     if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner')) return 'ore'
     const fluid = pumpFluid[p.kind] ?? null
@@ -322,11 +343,44 @@ export class World {
       [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
     )
       return 'controllers'
-    return affords(this.inventory, this.buildCost(p.kind)) ? 'ok' : 'cost'
+    return 'ok'
+  }
+  // 0.9.6-C: every cell of a line, checked as check() checks one; nothing is changed. Only the start cell must be
+  // within build range of the player; cost is summed, and the first cell where the sum no longer fits is 'cost'.
+  checkLine(ps: Placement[], player: { px: number; pz: number }): Result[] {
+    const total: Bag = {}
+    let short = false
+    return ps.map((p, i) => {
+      const size = catalog[p.kind].size,
+        cx = (p.x + size / 2) * 4,
+        cz = (p.z + size / 2) * 4
+      // Only the start cell is checked against build range; the overview draws the long lines.
+      if (i === 0 && Math.hypot(cx - player.px, cz - player.pz) > limits.build) return 'range'
+      const cell = this.cellResult(p, player.px, player.pz)
+      if (cell !== 'ok') return cell
+      add(total, this.buildCost(p.kind))
+      if (!short && !affords(this.inventory, total)) {
+        short = true
+        return 'cost'
+      }
+      return 'ok'
+    })
+  }
+  // 0.9.6-C: all cells or none. Returns the first failing cell (index) and its result; index -1 on success.
+  placeLine(ps: Placement[], player: { px: number; pz: number }): { result: Result; index: number } {
+    const results = this.checkLine(ps, player)
+    const index = results.findIndex((r) => r !== 'ok')
+    if (index >= 0) return { result: results[index], index }
+    for (const p of ps) this.build(p)
+    return { result: 'ok', index: -1 }
   }
   place(p: Placement, a: Aim): Result {
     const result = this.check(p, a)
     if (result !== 'ok') return result
+    this.build(p)
+    return 'ok'
+  }
+  private build(p: Placement) {
     add(this.inventory, this.buildCost(p.kind), -1)
     this.index({
       ...p,
@@ -351,7 +405,6 @@ export class World {
         ? { rule: { sensor: null, low: 50, high: 100, inverse: false, priority: 5, mode: 'auto' as const, route: 0 as const }, on: true }
         : {}),
     })
-    return 'ok'
   }
   // D-49: routes live in Factory, which overrides this to keep roads under moving trucks.
   protected blockedByTraffic(_b: Building): boolean {
