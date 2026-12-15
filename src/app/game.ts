@@ -45,6 +45,7 @@ import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { statistics, type StatWindow } from '../simulation/statistics'
+import { actualRate, bearing, centreOf, groupWarnings, neighbours, perMinute, sharePercent, statusHint, type Neighbour, type WarningGroup } from '../simulation/inspector'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
@@ -168,6 +169,11 @@ export async function game() {
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
+  // 0.9.6-F: the building shown by Zeigen for five seconds, the warning groups of the last statistics render and their cycle position.
+  let pointedId: number | null = null,
+    pointToken = 0,
+    warningGroups: WarningGroup[] = []
+  const warningCycle = new Map<number, number>()
   const cursor = { x: 0.5, y: 0.5 }
   let playing = false,
     screen = 'start',
@@ -695,6 +701,10 @@ export async function game() {
     const rateText = (n: number) => s.observed < 100 ? '–' : fmt(n)
     const rate = (n: number) => cell(rateText(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
+    // 0.9.6-F: warnings are the machines whose status has a hint, grouped by reason.
+    warningGroups = groupWarnings(s.machines.map((m) => ({
+      id: m.id, kind: m.kind, x: world.buildings.get(m.id)!.x, z: world.buildings.get(m.id)!.z, status: m.status,
+    })))
     return {
       note: s.warming
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
@@ -758,6 +768,13 @@ export async function game() {
               .join('')
           : empty(8)) +
         '</tbody></table>' +
+        '<h2>Warnungen</h2>' +
+        (warningGroups.length
+          ? '<table class="stats"><thead><tr><th>Grund</th><th class="num">Anzahl</th><th>Erstes Gebäude</th><th>Hinweis</th><th></th></tr></thead><tbody>' +
+            warningGroups.map((g, i) => '<tr>' + cell(g.reason) + cell(String(g.ids.length), true) +
+              cell(buildingName(g.first.kind) + ' bei ' + g.first.x + '/' + g.first.z) + cell(g.hint) +
+              cell(button('warn/' + i, 'Zeigen')) + '</tr>').join('') + '</tbody></table>'
+          : '<p>Keine Warnungen.</p>') +
         (s.fluids.length || (statMaterial && isFluid(statMaterial))
           ? '<h2>Stoffbilanz · Fluide</h2>' +
             '<table class="stats"><thead><tr><th>Fluid</th><th class="num">Erzeugt (L/min)</th><th class="num">Verbraucht (L/min)</th>' +
@@ -1818,6 +1835,41 @@ export async function game() {
       if (old) old.disabled = n.disabled
     })
   }
+  // 0.9.6-F: Zeigen. The overview centres on the building; in first person the hint names direction and distance. Nothing moves the player.
+  function pointTo(id: number) {
+    const b = world.buildings.get(id)
+    if (!b) return
+    pointedId = id
+    const token = ++pointToken
+    factory.markRemovals([id])
+    setTimeout(() => {
+      if (token !== pointToken) return
+      pointedId = null
+      factory.markRemovals([])
+    }, 5000)
+    const c = centreOf(b)
+    if (overhead) {
+      overview.centre(c.x, c.z)
+      feedback(buildingName(b.kind) + ' · zentriert')
+    } else {
+      const to = bearing(player.pose, c)
+      feedback(buildingName(b.kind) + ' · ' + to.metres + ' m ' + to.text)
+    }
+  }
+  // 0.9.6-F: a warning group cycles through its buildings on each click.
+  function showWarningGroup(index: number) {
+    const group = warningGroups[index]
+    if (!group) return
+    const step = warningCycle.get(index) ?? 0
+    warningCycle.set(index, step + 1)
+    pointTo(group.ids[step % group.ids.length]!)
+  }
+  function nearRows(list: Neighbour[]) {
+    return list.length
+      ? list.map((n) => '<p>' + buildingName(n.building.kind) + ' #' + n.building.id +
+        (n.belts ? ' · über ' + n.belts + ' Felder' : '') + ' ' + button('show/' + n.building.id, 'Zeigen') + '</p>').join('')
+      : '<p class="machine-note">Keine</p>'
+  }
   function inspect(b: Building) {
     inspected = b.id
     if (b.kind === 'research_lab') {
@@ -1891,11 +1943,16 @@ export async function game() {
     const recipesFor = Object.entries(recipes).filter(
       ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
     )
+    // 0.9.6-F: Soll from the recipe at full speed, Ist from the statistics ledger, the status reason with its hint.
+    const status = world.status(b),
+      near = b.kind === 'power_pole' ? null : neighbours(world, b),
+      target = r ? perMinute(total(r.output), r.ticks) : 0,
+      actual = r ? actualRate(world, b) : 0
     menu(
       'machine',
       buildingName(b.kind),
       '<p>' +
-        world.status(b) +
+        status +
         ' · ' +
         (grid
           ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
@@ -1903,6 +1960,7 @@ export async function game() {
             ? 'Ohne Leitung'
             : 'Keine Versorgungszone') +
         '</p>' +
+        (statusHint(status) ? '<p class="machine-note">' + statusHint(status) + '</p>' : '') +
         gateRows(b) +
         (world.foundations && fuel
           ? '<p>Brennstoff · ' + (b.input[fuel] ?? 0) + ' / ' + limits.fuel + ' ' + names[fuel] +
@@ -1956,9 +2014,16 @@ export async function game() {
             ' / ' +
             r.ticks +
             ' Ticks' +
-            (total(r.output) ? ' · ' + describe(r.output) + ' · Ist ' + world.rate(b) +
-              ' / Soll ' + fmt((600 * total(r.output)) / r.ticks) + ' Stück/min' : '') + '</p>'
+            (total(r.output) ? ' · ' + describe(r.output) + ' · Soll ' + fmt(target) + ' Stück/min · Ist ' +
+              fmt(actual) + ' Stück/min (' + sharePercent(actual, target) + ' %)' : '') + '</p>'
           : '') +
+        (r
+          ? (Object.entries(r.input) as [Item, number][]).map(([k, n]) => '<p>Eingang · ' + names[k] + ' · Soll ' + fmt(perMinute(n, r.ticks)) +
+            ' /min · Puffer ' + (b.input[k] ?? 0) + '</p>').join('') +
+            (Object.entries(r.output) as [Item, number][]).map(([k, n]) => '<p>Ausgang · ' + names[k] + ' · Soll ' + fmt(perMinute(n, r.ticks)) +
+              ' /min · Puffer ' + (b.output[k] ?? 0) + '</p>').join('')
+          : '') +
+        (near ? '<p><b>Zuführung</b></p>' + nearRows(near.feeds) + '<p><b>Abnahme</b></p>' + nearRows(near.takes) : '') +
         fluidRecipeRows(b) +
         recipesFor
           .map(([id, v]) => button('recipe/' + id, (id === b.recipe ? '✓ ' : '') + v.label))
@@ -2304,7 +2369,7 @@ export async function game() {
     // 0.9.6-D: an area drag previews every building on its rectangle.
     const area = demolition && areaStart && current ? areaIds(areaStart, current) : null,
       removal = area && areaStart ? quoteAll(world, area, areaStart.range) : null
-    factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : (groupWarn?.ids ?? [])), removal ? !removal.ok : quote?.result === 'space')
+    factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : pointedId !== null ? [pointedId] : (groupWarn?.ids ?? [])), removal ? !removal.ok : quote?.result === 'space')
     const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
     let removalHint = 'Abrissmodus · Gebäude in 12 m anvisieren · Rechtsklick beendet'
     if (area && removal) {
@@ -2755,6 +2820,8 @@ export async function game() {
       factory.sync(world, content.camera)
       void play()
     }
+    if (verb === 'show') pointTo(Number(id))
+    if (verb === 'warn') showWarningGroup(Number(id))
     if (verb === 'play') void play()
     if (verb === 'continue' && saved) {
       const state = decode(saved)

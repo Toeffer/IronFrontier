@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { recipes } from '../../src/data/catalog'
+import { spawn } from '../../src/core/terrain'
+import { encode } from '../../src/persistence/schema'
+import { SessionWorld } from '../../src/simulation/objectives'
+import { playerControls } from '../fixtures/player'
 
 // V0.9.6-D: line undo (Ctrl+Z) and area demolition in the overview. The line is three belts (quick slot 2).
 const notice = (page: Page) => page.locator('#notice')
@@ -63,4 +68,40 @@ test('Abriss per Rahmen zeigt die Anzahl und entfernt alle drei Bänder', async 
   await page.mouse.up()
   await expect(notice(page)).toContainText('Abgebaut · 3 Gebäude')
   await page.screenshot({ path: testInfo.outputPath('abriss-fertig.jpg') })
+})
+
+// 0.9.6-F: Q selects the aimed smelter's kind and copies its settings; the new building takes the recipe. A later slot press would clear the copy.
+test('Q kopiert das Rezept, und das neue Gebäude übernimmt es beim Platzieren', async ({ page }) => {
+  const world = new SessionWorld()
+  expect(world.place({ x: 31, z: 32, rotation: 0, left: false, kind: 'smelter' }, { x: 31, z: 32, range: 6, px: 133, pz: 130 })).toBe('ok')
+  world.setRecipe(world.at(31, 32)!, 'smelt_iron')
+  world.guide.enabled = false
+  await page.goto('./?renderer=webgl2')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const chooser = page.waitForEvent('filechooser')
+  await button('Spielstand importieren').click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await (await chooser).setFiles({
+    name: 'kopieren.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(encode(world, { ...spawn, yaw: 0 })),
+  })
+  await button('Einstellungen').click()
+  await page.getByLabel('Diagnose anzeigen').check()
+  await expect(page.locator('#graphics-info')).toContainText('Aktive Grafik · WebGL 2')
+  await button('Zurück').click()
+  await button('Fortsetzen').click()
+  const { look, click, walk } = playerControls(page)
+  await look(126, 130, 1.2)
+  await page.keyboard.press('q')
+  await expect(hint(page)).toContainText('Einstellungen: Schmelzer · ' + recipes.smelt_iron.label)
+  // Inspecting needs the building within 4 units, so the player steps closer; the target cell 33,30 is not the player's own.
+  await walk(131, 124)
+  // The look height is the ground (0), so the aim ray meets the floor of the cell.
+  await look(134, 122, 0)
+  await expect(hint(page)).toContainText('Bereit')
+  await click()
+  await look(134, 122, 1)
+  await page.keyboard.press('e')
+  await expect(page.locator('#panel')).toContainText('Rezept · ' + recipes.smelt_iron.label)
 })

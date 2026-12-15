@@ -21,6 +21,13 @@ const playerPose = (name: string) => {
   const p = JSON.parse(save(name).toString()).player
   return `x ${p.x}, z ${p.z}, yaw ${p.yaw}, pitch ${p.pitch}`
 }
+// 0.9.6-F: the save's own pose looks at the supply hub; the iron-line shot uses this fixed pose instead.
+const ironLinePose = { x: 112, z: 134, yaw: -1.5708, pitch: 0.06 }
+const withPose = (buffer: Buffer, pose: typeof ironLinePose) => {
+  const state = JSON.parse(buffer.toString())
+  state.player = { ...state.player, ...pose }
+  return Buffer.from(JSON.stringify(state))
+}
 
 type Scene = {
   name: string
@@ -104,9 +111,10 @@ const scenes: Scene[] = [
     rules: 'classic',
     widths: [1920],
     fixture: 'v1-m7-running-factory.json',
-    camera: 'Spielstand-Pose ' + playerPose('v1-m7-running-factory.json'),
+    // 0.9.6-F: fixed pose 14 m east of the iron line (miner, belt, smelter, constructor at x 24 cells), looking west at it.
+    camera: 'feste Pose x ' + ironLinePose.x + ', z ' + ironLinePose.z + ', yaw ' + ironLinePose.yaw + ', pitch ' + ironLinePose.pitch,
     open: async (page) => {
-      await load(page, save('v1-m7-running-factory.json'))
+      await load(page, withPose(save('v1-m7-running-factory.json'), ironLinePose))
       await freeze(page)
     },
   },

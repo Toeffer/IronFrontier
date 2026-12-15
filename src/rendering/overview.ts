@@ -75,6 +75,13 @@ export class Overview {
     this.playerArrow.setEnabled(true)
   }
 
+  // 0.9.6-F: Zeigen moves the view to a point; the span stays and pan clamps it to the map.
+  centre(x: number, z: number) {
+    this.camera.position.x = x
+    this.camera.position.z = z
+    this.pan(0, 0)
+  }
+
   leave(ego: FreeCamera) {
     this.scene.activeCamera = ego
     this.scene.fogEnabled = this.fog

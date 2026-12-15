@@ -37,7 +37,7 @@ describe('Einstellungen kopieren (0.9.6-D)', () => {
     controller.rule = { ...controller.rule!, sensor: 99, low: 20, high: 80, priority: 2 }
     expect(copySettings(controller).rule).toEqual({ ...controller.rule, sensor: null })
   })
-  it('K02 EinfÃ¼gen auf ein neues GebÃ¤ude Ã¼bernimmt das Rezept', () => {
+  it('K02 Einfügen auf ein neues Gebäude übernimmt das Rezept', () => {
     const w = newWorld()
     const first = place(w, { kind: 'smelter', x: 30, z: 30, rotation: 0, left: false })
     w.setRecipe(first, 'smelt_iron')
@@ -46,14 +46,14 @@ describe('Einstellungen kopieren (0.9.6-D)', () => {
     expect(target.recipe).toBe('smelt_iron')
     expect(target.input).toEqual({})
   })
-  it('K03 Rezept nicht verfÃ¼gbar: ohne Einstellungen gebaut', () => {
+  it('K03 Rezept nicht verfügbar: ohne Einstellungen gebaut', () => {
     const w = newWorld()
     const target = place(w, { kind: 'smelter', x: 34, z: 30, rotation: 0, left: false })
     w.canUseRecipe = () => false
     expect(pasteOnNew(w, target, { recipe: 'smelt_iron' })).toBe(false)
     expect(target.recipe).toBe(null)
   })
-  it('K04 EinfÃ¼gen auf ein bestehendes GebÃ¤ude setzt nur die Einstellungen', () => {
+  it('K04 Einfügen auf ein bestehendes Gebäude setzt nur die Einstellungen', () => {
     const w = newWorld()
     const controller = place(w, { kind: 'signal_controller', x: 34, z: 30, rotation: 0, left: false })
     applySettings(w, controller, { rule: { ...controller.rule!, low: 10, high: 60 } })
@@ -62,7 +62,7 @@ describe('Einstellungen kopieren (0.9.6-D)', () => {
 })
 
 describe('Sammelabriss (0.9.6-D)', () => {
-  it('A01 alle oder keiner: RÃ¼ckgabe ist die Summe der Baukosten', () => {
+  it('A01 alle oder keiner: Rückgabe ist die Summe der Baukosten', () => {
     const w = newWorld()
     const before = { ...w.inventory }
     const ids = [30, 31, 32].map((x) => place(w, belt(x)).id)
@@ -80,7 +80,7 @@ describe('Sammelabriss (0.9.6-D)', () => {
   })
 })
 
-describe('RÃ¼ckgÃ¤ngig (0.9.6-D)', () => {
+describe('Rückgängig (0.9.6-D)', () => {
   it('U01 stellt Welt und Inventar genau wieder her', () => {
     const w = newWorld()
     const before = state(w)
@@ -106,7 +106,7 @@ describe('RÃ¼ckgÃ¤ngig (0.9.6-D)', () => {
     expect(undoBlock(w, record)).toMatch(/10 s/)
     expect(undoBuild(w, record).ok).toBe(false)
   })
-  it('U04 verweigert, wenn das GebÃ¤ude an einer Leitung hÃ¤ngt', () => {
+  it('U04 verweigert, wenn das Gebäude an einer Leitung hängt', () => {
     const w = newWorld()
     const a = place(w, { kind: 'power_pole', x: 30, z: 30, rotation: 0, left: false })
     const c = place(w, { kind: 'power_pole', x: 33, z: 30, rotation: 0, left: false })
