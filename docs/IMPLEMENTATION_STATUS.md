@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.6 Construction & Interface (in Arbeit)
+## V0.9.6 Construction & Interface (Release 0.9.6)
 
-Paket A bis D sind umgesetzt (D-71). E und F sind offen, siehe [BACKLOG](BACKLOG.md).
+Paket A bis F sind umgesetzt und als 0.9.6 veröffentlicht (D-71, vorgeschlagen). Die persönliche Spielerabnahme steht aus. Nächster Schritt ist V0.9.7 Frontier Visual Overhaul nach [ROADMAP_V09X](ROADMAP_V09X.md).
 
 | Paket | Stand |
 |---|---|
@@ -13,7 +13,8 @@ Paket A bis D sind umgesetzt (D-71). E und F sind offen, siehe [BACKLOG](BACKLOG
 | C Bauvorschau und Linienbau | Umgesetzt (D-71): rote Vorschau mit X und Grund in der Hinweiszeile, Richtungspfeile, Linien aus Förderband, Band Mk2, Rohr, Gleis und Fahrweg, atomares `placeLine`. Nur die Startzelle prüft die Reichweite. Geprüft am 15.12.2026: Typecheck, Lint, Vitest 684 bestanden und 20 übersprungen, Build, E2E 81/81 (neu: `build-line.spec.ts`), Baseline 24/24, Spieldurchlauf 2/2 (klassisch 6,3 min, Foundations 12,6 min). |
 | D Kopieren, Sammelabriss, Rückgängig | Umgesetzt (D-71): Q kopiert Art und Einstellungen, Shift+Q fügt sie ein, Sammelabriss per Rechteck mit Vorschau und alles-oder-nichts, Strg+Z nimmt die letzte Bauaktion zurück. Geprüft am 15.12.2026: Typecheck und Lint grün, Vitest 694 bestanden und 20 übersprungen, Build grün, test:e2e 83 von 83 bestanden (copy-undo: 2 Tests), test:baseline 24 von 24, test:playthrough 2 von 2. Offen: Kopieren und Ctrl+Z nach Ware auf dem Band sind nur per Unit-Test abgedeckt, nicht per E2E. |
 | E Baugruppen | Umgesetzt (D-71): lokale Baugruppen als JSON mit relativen Koordinaten, Erfassen per Rechteck, Platzieren mit Vorschau und Drehung, Außenverbindung nur nach zweitem Klick, Export, Import mit strenger Prüfung, Speicher `iron-frontier.blueprints`. Geprüft am 15.12.2026: Typecheck und Lint grün, Vitest 714 bestanden und 20 übersprungen (neu: `blueprints.test.ts`, 20 Tests), Build grün, test:e2e 85 von 85 (neu: `blueprints.spec.ts`, 2 Tests), test:baseline 24 von 24, test:playthrough 2 von 2. Offen: Der Übungsband-Zustand des Einstiegs wird beim Platzieren einer Baugruppe nicht fortgeschrieben; Fluidanschlüsse werden bei der Außenverbindung erkannt, sind aber weder per Unit- noch per E2E-Test abgedeckt. |
-| F Inspektor | Umgesetzt (D-71): Ist und Soll je Maschine, Statusgrund mit Hinweis, Zuführung und Abnahme mit Zeigen, gruppierte Warnungen im Statistikmenü, feste Baseline-Kamera für die Eisenlinie, Q-Test. Abnahmetest Bauinteraktionen: alt 36, neu 14 (neu ≤ 0,7 × alt erfüllt); Gehen wird nicht gezählt; Ankunft über Kettenprüfung statt Barren, weil das Skriptspeicherstand keinen Strom hat. |
+| F Inspektor | Umgesetzt (D-71): Ist und Soll je Maschine, Statusgrund mit Hinweis, Zuführung und Abnahme mit Zeigen, gruppierte Warnungen im Statistikmenü, feste Baseline-Kamera für die Eisenlinie, Q-Test. Abnahmetest Bauinteraktionen: alt 36, neu 14 (neu ≤ 0,7 × alt erfüllt); Gehen wird nicht gezählt; Ankunft über Kettenprüfung statt Barren, weil der Skriptspielstand keinen Strom hat. Offen: Ist misst über 50 s; im HUD gibt es keine eigene Warnliste. |
+| Release 0.9.6 | Am 15.12.2026 bestanden: Typecheck, Lint, Vitest 724 bestanden und 20 übersprungen (94 Dateien), Build (Offline-Cache `fe7af3b45778e1bedd84`, 97 Einträge), test:e2e 90 von 90, test:playthrough 2 von 2 (18,9 min), test:desktop 6 von 6 mit Hülle und 6 von 6 mit `desktop\out\0.9.6\IronFrontier-win32-x64\IronFrontier.exe`. ZIP, `dist/` und App: 98 Dateien byteidentisch, SHA-256 des ZIP `2d53ae3a545fec00c3fd987a498ecd872abcd714531a54c3d54c20a5dc5503ff`. |
 
 Gates für Paket A: Typecheck und Lint grün, Vitest 689 Tests (669 bestanden, 20 übersprungen), Build grün, test:e2e 71 von 71 bestanden, test:playthrough 2 von 2 bestanden, test:baseline zweimal 24 von 24 bestanden.
 
@@ -38,7 +39,7 @@ Neue Spiele nutzen D-70 und Schema 24. Vorhandene Stände bleiben im bisherigen 
 | Punkt | Stand |
 |---|---|
 | Version | 0.9.0 „Planetary Infrastructure“ als lokales Browser-ZIP und portable Windows-App. |
-| Aktiver Release | V0.9 „Planetary Infrastructure“. A bis D auf main, spielbar über `Vorschau-V09.cmd` und `tests/fixtures/saves/v23-240-planetary-goal.json` spielbar. Die persönliche Spielerabnahme für V0.4 bis V0.9 steht aus. |
+| Aktiver Release | 0.9.6 „Construction & Interface“ auf Basis von V0.9.5 Industrial Foundations, spielbar über `Vorschau-V096.cmd`. Die persönliche Spielerabnahme für V0.4 bis V0.9.6 steht aus. |
 | Save-Schema | 23 mit Inhaltsversion 22 und Gelände 6. Schema 1–22 laden ohne Gutschrift für den Planetaren Auftrag. |
 | V0.7 Paket C1 | Brennstoffanlage, Reaktor, Kühlstation und Abklinglager sind spielbar. Die Rückgewinnung und das sichere Abschalten sind in D-54 beschrieben. Typecheck und Lint bestanden, Vitest 485/485 in 64 Dateien und Edge 37/37. Der Browserlauf prüfte den Build vor der letzten Änderung an der Abrissrückgabe. Nach dem Build kam eine Optimierung der Reaktorliste hinzu, der finale Build folgt für C2. |
 | V0.7 Paket C2 | Eigene Modelle für Brennstoffanlage, Reaktor, Kühlstation und Abklinglager, Signalsäulen und Füllstandsanzeige. Modellgrenzen und Leuchten geprüft. Der gezielte Edge-Test zeigt alle acht Energiegebäude in vier Drehungen aus drei Blickwinkeln. |

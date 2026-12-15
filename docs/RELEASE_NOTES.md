@@ -1,5 +1,21 @@
 # Release Notes
 
+## V0.9.6 · Construction & Interface · 15.12.2026
+
+Bestanden haben 724 Vitest-Tests (20 übersprungen), 90 Edge-Tests, beide Spieldurchläufe sowie je sechs Tests der Desktop-Hülle und der portablen App. Für die Eisenlinie braucht der neue Bauablauf 14 statt 36 Bauaktionen. Spielregeln und Spielstände sind unverändert (D-71).
+
+- **Baukatalog:** Mit B öffnet sich der Katalog mit Kategorien, Suche, Symbolen und Favoriten. Die Tasten 1 bis 0 lassen sich in den Einstellungen frei belegen.
+- **Vorschau:** Eine ungültige Vorschau ist rot, zeigt ein X und nennt den Grund. Pfeile zeigen die Laufrichtung.
+- **Linienbau:** Förderbänder, Rohre, Gleise und Fahrwege lassen sich durch Ziehen mit gedrückter Maustaste gerade verlegen. Die ganze Linie wird gebaut oder gar nicht, und eine abgelehnte Linie kostet nichts.
+- **Kopieren:** Q übernimmt Gebäudeart und Einstellungen, Shift+Q überträgt die Einstellungen auf ein anderes Gebäude.
+- **Sammelabriss und Rückgängig:** Im Abrissmodus wählst du ein Rechteck mit Vorschau. Strg+Z nimmt die letzte Bauaktion zurück, solange noch keine Ware geflossen ist.
+- **Baugruppen:** Unter Baugruppen erfasst du einen Bereich, setzt ihn gedreht wieder ein, exportierst ihn als JSON und importierst ihn. Baugruppen liegen im Browser, nicht im Spielstand.
+- **Inspektor:** Der Inspektor zeigt Soll und Ist pro Minute, den Grund eines Stillstands mit Hinweis sowie Zuführung und Abnahme mit „Zeigen“. Das Statistikmenü fasst Warnungen nach Ursache zusammen.
+
+[Vorschau mit separatem Profil](../Vorschau-V096.cmd) · [Browser-ZIP 0.9.6](../iron-frontier-web-0.9.6.zip)
+
+Alle 98 Dateien in ZIP, `dist/` und `desktop/out/0.9.6/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `2d53ae3a545fec00c3fd987a498ecd872abcd714531a54c3d54c20a5dc5503ff`. Der Offline-Cache `fe7af3b45778e1bedd84` enthält 97 Einträge.
+
 ## V0.9.5 · Industrial Foundations · 15.12.2026
 
 668 bestandene Vitest-Tests, 71 bestandene Edge-Tests, beide Spieldurchläufe und je sechs Tests der Desktop-Hülle und der portablen App. Der neue Durchlauf erreichte den Miner nach 11 Minuten und 56 Sekunden. Die [persönliche Balanceprüfung](IMPLEMENTATION_STATUS.md) steht aus.
