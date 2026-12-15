@@ -94,6 +94,7 @@ export class FactoryView {
   private ring
   private area
   private removalOutline
+  private removalOutlines: LinesMesh[] = []
   private removalColor = Color3.FromHexString('#ffbd69')
   private blockedColor = Color3.FromHexString('#ff7366')
   private green
@@ -1233,18 +1234,24 @@ export class FactoryView {
       this.area.position.set(c.x, 0.12, c.z)
     }
   }
-  markRemoval(id?: number, blocked = false) {
-    const target = id === undefined ? undefined : this.units.get(id)?.mesh
-    this.removalOutline.setEnabled(Boolean(target))
-    if (!target) return
-    target.computeWorldMatrix()
-    const bounds = target.getBoundingInfo().boundingBox
-    this.removalOutline.position.copyFrom(bounds.centerWorld)
-    this.removalOutline.scaling.set(
-      bounds.maximumWorld.x - bounds.minimumWorld.x + 0.08,
-      bounds.maximumWorld.y - bounds.minimumWorld.y + 0.08,
-      bounds.maximumWorld.z - bounds.minimumWorld.z + 0.08,
-    )
-    this.removalOutline.color = blocked ? this.blockedColor : this.removalColor
+  // 0.9.6-D: one outline per building (the area demolition preview); extra outlines are cloned on demand and hidden when unused.
+  markRemovals(ids: number[], blocked = false) {
+    const targets = ids.flatMap((id) => this.units.get(id)?.mesh ?? [])
+    while (this.removalOutlines.length < targets.length)
+      this.removalOutlines.push(this.removalOutline.clone('Abrissziel', null))
+    this.removalOutlines.forEach((outline, i) => {
+      const target = targets[i]
+      outline.setEnabled(Boolean(target))
+      if (!target) return
+      target.computeWorldMatrix()
+      const bounds = target.getBoundingInfo().boundingBox
+      outline.position.copyFrom(bounds.centerWorld)
+      outline.scaling.set(
+        bounds.maximumWorld.x - bounds.minimumWorld.x + 0.08,
+        bounds.maximumWorld.y - bounds.minimumWorld.y + 0.08,
+        bounds.maximumWorld.z - bounds.minimumWorld.z + 0.08,
+      )
+      outline.color = blocked ? this.blockedColor : this.removalColor
+    })
   }
 }

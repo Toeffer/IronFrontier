@@ -58,6 +58,7 @@ import {
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
+import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
 import {
   catalog,
   categories,
@@ -181,6 +182,10 @@ export async function game() {
   let lineStart: { x: number; z: number } | null = null
   type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean }
   let current: Hit | null = null
+  // 0.9.6-D: settings copied with Q, the last build for Ctrl+Z, and the aim where an area demolition drag started.
+  let clip: { kind: Kind; settings: Settings } | null = null,
+    undo: BuildRecord | null = null,
+    areaStart: Hit | null = null
   let inspected = 0
   let zoomUntil = 0
   let nextZoom = 0
@@ -554,7 +559,7 @@ export async function game() {
     hold = 0
     screen = id
     factory.preview(null)
-    factory.markRemoval()
+    factory.markRemovals([])
     guideView.hide()
     clearTimeout(craftTimer)
     craftTimer = 0
@@ -1038,6 +1043,7 @@ export async function game() {
     wiring = false
     wireStart = null
     lineStart = null
+    areaStart = null
     if (!enabled) world.leaveDemolition()
   }
   function select(k: Kind) {
@@ -1046,6 +1052,7 @@ export async function game() {
       return false
     }
     setDemolition(false)
+    clip = null
     selected = k
     const short = listing(shortfall(world.inventory, world.buildCost(k)))
     feedback(
@@ -1778,6 +1785,7 @@ export async function game() {
   }
   function toggleView(fromWheel = false) {
     lineStart = null
+    areaStart = null
     overhead = !overhead
     mouseDragging = false
     player.endDrag()
@@ -1840,11 +1848,21 @@ export async function game() {
   }
   // One click on a cell with the selected kind (also the first and last cell of a line drag that did not move).
   function buildAt(h: Hit) {
-    const r = h.floor ? world.place(placement(h), h) : 'occupied'
+    const first = world.nextId,
+      r = h.floor ? world.place(placement(h), h) : 'occupied'
     if (r === 'ok') sound.tone('build')
+    let pasted = ''
+    if (r === 'ok') {
+      // 0.9.6-D: a copied kind takes its settings; if the recipe is not researched, the building is built without them.
+      if (clip?.kind === selected)
+        pasted = pasteOnNew(world, world.at(h.x, h.z)!, clip.settings)
+          ? ' · Einstellungen übernommen'
+          : ' · Rezept noch nicht erforscht: ohne Einstellungen gebaut'
+      undo = recordBuild(world, first)
+    }
     feedback(
       r === 'ok'
-        ? 'Gebaut · ' + catalog[selected!].label
+        ? 'Gebaut · ' + catalog[selected!].label + pasted
         : r === 'cost'
           ? costHint(world.buildCost(selected!))
           : errors[r],
@@ -1862,9 +1880,13 @@ export async function game() {
     const cells = linePlacements(selected, start, h, rotation, left)
     if (cells.length === 1) buildAt(h)
     else {
-      const total = lineTotal(cells)
-      const r = world.placeLine(cells, { px: player.pose.x, pz: player.pose.z })
-      if (r.result === 'ok') sound.tone('build')
+      const total = lineTotal(cells),
+        first = world.nextId,
+        r = world.placeLine(cells, { px: player.pose.x, pz: player.pose.z })
+      if (r.result === 'ok') {
+        sound.tone('build')
+        undo = recordBuild(world, first)
+      }
       feedback(
         r.result === 'ok'
           ? 'Linie gebaut · ' + cells.length + ' × ' + catalog[selected].label + ' · ' + describe(total)
@@ -1875,6 +1897,118 @@ export async function game() {
     }
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
+  }
+  // 0.9.6-D: the copied settings in the hint, e.g. "Einstellungen: Schmelzer · Eisenbarren".
+  function clipText(c: { kind: Kind; settings: Settings }) {
+    const s = c.settings,
+      parts = [buildingName(c.kind)]
+    if (s.recipe) parts.push(recipes[s.recipe].label)
+    if (s.item) parts.push(names[s.item])
+    if (s.filter) parts.push(fluidNames[s.filter])
+    return 'Einstellungen: ' + parts.join(' · ') + (parts.length === 1 ? ' · ohne Einstellungen' : '')
+  }
+  // 0.9.6-D: Q copies the aimed building's settings and selects its kind; Shift+Q pastes them onto a building of that kind.
+  function pipette(paste: boolean) {
+    const h = target(),
+      b = h?.id ? world.buildings.get(h.id) : null
+    if (!paste) {
+      if (!b) {
+        feedback('Auf ein Gebäude zielen, dessen Einstellungen kopiert werden')
+        return
+      }
+      if (!select(b.kind)) return
+      clip = { kind: b.kind, settings: copySettings(b) }
+      feedback(clipText(clip))
+      return
+    }
+    if (!clip) {
+      feedback('Erst mit Q die Einstellungen eines Gebäudes kopieren')
+      return
+    }
+    if (!b || b.kind !== clip.kind) {
+      feedback('Auf ein ' + buildingName(clip.kind) + ' zielen, um die Einstellungen zu übernehmen')
+      return
+    }
+    const s = clip.settings
+    if (s.recipe !== undefined && s.recipe !== b.recipe && !changeRecipe(b, s.recipe, false)) return
+    applyCopied(world, b, s)
+    undo = null
+    factory.sync(world, overhead ? overview.camera : content.camera)
+    refresh()
+    feedback('Einstellungen übernommen')
+  }
+  // 0.9.6-D: the buildings on the rectangle from the drag start to the aimed cell; at most 16 × 16 cells.
+  function areaIds(start: Hit, end: Hit) {
+    const reach = (v: number, from: number) => Math.min(from + 15, Math.max(from - 15, v)),
+      x1 = reach(end.x, start.x),
+      z1 = reach(end.z, start.z),
+      ids = new Set<number>()
+    for (let x = Math.min(start.x, x1); x <= Math.max(start.x, x1); x++)
+      for (let z = Math.min(start.z, z1); z <= Math.max(start.z, z1); z++) {
+        const b = world.at(x, z)
+        if (b) ids.add(b.id)
+      }
+    return [...ids].sort((a, b) => a - b)
+  }
+  // One building under the aim: a plain click, as before 0.9.6-D.
+  function demolishAt(h: Hit) {
+    const quote = world.demolitionQuote(h.id ?? 0, h.range)
+    const r = quote.result === 'ok' ? world.demolish(h.id!, h.range) : quote.result
+    if (r === 'ok') {
+      sound.tone('remove')
+      undo = null
+    }
+    feedback(
+      r === 'ok' && quote.result === 'ok'
+        ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
+          (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '')
+        : errors[r],
+    )
+  }
+  function demolishArea(ids: number[], range: number) {
+    if (!ids.length) {
+      feedback('Kein Gebäude im Rahmen')
+      return
+    }
+    const r = demolishAll(world, ids, range)
+    if (r.ok) {
+      sound.tone('remove')
+      undo = null
+    }
+    feedback(
+      r.ok
+        ? 'Abgebaut · ' + ids.length + ' Gebäude · Zurück im Inventar: ' + describe(r.refund) +
+          (Object.keys(r.spilled).length ? ' · Läuft aus: ' + fluidText(r.spilled, true) : '')
+        : r.reason,
+    )
+  }
+  // 0.9.6-D: left button released after a press in demolition mode. The same cell is a plain click; otherwise an area.
+  function finishArea() {
+    const start = areaStart!
+    areaStart = null
+    const end = target() ?? start
+    if (end.x === start.x && end.z === start.z) demolishAt(start)
+    else demolishArea(areaIds(start, end), start.range)
+    factory.sync(world, overhead ? overview.camera : content.camera)
+    refresh()
+  }
+  // 0.9.6-D: Ctrl+Z takes back the last build action, if nothing has happened to it since.
+  function undoLast() {
+    if (!undo) {
+      feedback('Nichts zum Rückgängigmachen')
+      return
+    }
+    const n = undo.ids.length,
+      r = undoBuild(world, undo)
+    if (!r.ok) {
+      feedback(r.reason)
+      return
+    }
+    undo = null
+    sound.tone('remove')
+    factory.sync(world, overhead ? overview.camera : content.camera)
+    refresh()
+    feedback('Rückgängig · ' + n + ' Gebäude entfernt · Zurück im Inventar: ' + describe(r.refund))
   }
   function placement(h: Hit): Placement {
     return { x: h.x, z: h.z, kind: selected!, rotation, left }
@@ -1936,10 +2070,21 @@ export async function game() {
     const connection = line ? (factory.previewLine(cells, invalid), '') : factory.preview(p, valid === 'ok')
     const aimed = current?.id ? world.buildings.get(current.id) : null
     const quote = demolition && aimed ? world.demolitionQuote(aimed.id, current!.range) : null
-    factory.markRemoval(demolition ? aimed?.id : undefined, quote?.result === 'space')
+    // 0.9.6-D: an area drag previews every building on its rectangle.
+    const area = demolition && areaStart && current ? areaIds(areaStart, current) : null,
+      removal = area && areaStart ? quoteAll(world, area, areaStart.range) : null
+    factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : []), removal ? !removal.ok : quote?.result === 'space')
     const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
     let removalHint = 'Abrissmodus · Gebäude in 12 m anvisieren · Rechtsklick beendet'
-    if (quote && (quote.result === 'ok' || quote.result === 'space')) {
+    if (area && removal) {
+      removalHint = !area.length
+        ? 'Abriss · Kein Gebäude im Rahmen · Rechtsklick oder Esc bricht ab'
+        : removal.ok
+          ? 'Abriss · ' + area.length + ' Gebäude · Rückgabe: ' + describe(removal.refund) +
+            (Object.keys(removal.spilled).length ? ' · Läuft aus: ' + fluidText(removal.spilled, true) : '') +
+            ' · Loslassen entfernt sie alle · Rechtsklick oder Esc bricht ab'
+          : 'Abriss · ' + area.length + ' Gebäude · ' + removal.reason + ' · Loslassen bricht ab · Rechtsklick oder Esc bricht ab'
+    } else if (quote && (quote.result === 'ok' || quote.result === 'space')) {
       const action = quote.shortage
         ? 'Inventar voll · ' + quote.shortage + ' freie Plätze fehlen'
         : 'Linksklick entfernt ' + catalog[quote.building.kind].label
@@ -2015,6 +2160,7 @@ export async function game() {
             (connection ? ' · ' + connection : '') +
             (selected === 'curve' || selected === 'curve_mk2' || selected === 'pipe_curve' ? ' · C Richtung' : '') +
             ' · R drehen' +
+            (clip ? ' · ' + clipText(clip) : '') +
             (aimed ? ' · F Abreißen' : '')
           : aimed
             ? buildingName(aimed.kind) +
@@ -2279,13 +2425,13 @@ export async function game() {
     persistSettings({ ...settings, ...profiles.Low, profile: 'Low', renderer: 'webgl2' })
     await restartWithSafeGraphics()
   }
-  function changeRecipe(b: Building, recipe: Recipe) {
+  function changeRecipe(b: Building, recipe: Recipe, open = true): boolean {
     const quote = world.recipeChangeQuote(b, recipe)
     if (quote.result !== 'ok') {
       feedback(quote.result === 'space'
         ? 'Rezeptwechsel braucht ' + quote.shortage + ' weitere freie Plätze im Inventar.'
         : errors[quote.result])
-      return
+      return false
     }
     const returning = total(quote.refund) > 0
     const tanks = quote.toTanks ? fluidText(quote.toTanks) : ''
@@ -2293,13 +2439,14 @@ export async function game() {
       'Auf „' + recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet.' +
       (returning ? '\nIns Inventar · ' + describe(quote.refund) : '') +
       (tanks ? '\nIn Tanks · ' + tanks : ''),
-    )) return
+    )) return false
     const result = world.setRecipe(b, recipe, returning)
-    inspect(b)
+    if (open) inspect(b)
     feedback(result === 'ok'
       ? 'Rezept übernommen' + (returning ? ' · Zurück im Inventar: ' + describe(quote.refund) : '') +
         (tanks ? ' · In Tanks: ' + tanks : '')
       : errors[result])
+    return result === 'ok'
   }
   panel.addEventListener('input', (e) => {
     if ((e.target as HTMLElement).id !== 'catalog-search') return
@@ -2364,6 +2511,7 @@ export async function game() {
     ) {
       inSession = true
       world = new SessionWorld(verb === 'new')
+      undo = null
       player.restore()
       factory.sync(world, content.camera)
       void play()
@@ -2373,6 +2521,7 @@ export async function game() {
       const state = decode(saved)
       inSession = true
       world = state.world
+      undo = null
       demolition = world.guide.enabled && world.guide.practice === 'exit'
       player.restore(state.pose)
       factory.sync(world, content.camera)
@@ -2812,8 +2961,10 @@ export async function game() {
     if (e.code === 'Escape') {
       if (e.repeat || e.defaultPrevented || screen === 'start') return
       e.preventDefault()
-      if (lineStart !== null) {
+      clip = null
+      if (lineStart !== null || areaStart !== null) {
         lineStart = null
+        areaStart = null
         feedback('')
         refresh()
         return
@@ -2858,6 +3009,11 @@ export async function game() {
     if (e.code === 'KeyF') {
       setDemolition(!demolition)
       refresh()
+    }
+    if (e.code === 'KeyQ') pipette(e.shiftKey)
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault()
+      undoLast()
     }
     if (/^Digit[0-9]$/.test(e.code)) {
       const slot = (Number(e.code.slice(-1)) + 9) % 10,
@@ -2917,8 +3073,9 @@ export async function game() {
       return
     }
     if (e.button === 2) {
-      if (lineStart !== null) {
+      if (lineStart !== null || areaStart !== null) {
         lineStart = null
+        areaStart = null
         feedback('')
         refresh()
         return
@@ -2976,24 +3133,19 @@ export async function game() {
       refresh()
       return
     }
+    // 0.9.6-D: the release decides between a plain click and an area.
     if (demolition) {
-      const quote = world.demolitionQuote(h.id ?? 0, h.range)
-      const r = quote.result === 'ok' ? world.demolish(h.id!, h.range) : quote.result
-      if (r === 'ok') sound.tone('remove')
-      feedback(
-        r === 'ok' && quote.result === 'ok'
-          ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
-            (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '')
-          : errors[r],
-      )
-    } else if (selected) {
-      buildAt(h)
+      areaStart = h
+      refresh()
+      return
     }
+    if (selected) buildAt(h)
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
   }
   window.addEventListener('mouseup', (e) => {
     if (e.button === 0 && lineStart !== null) finishLine()
+    if (e.button === 0 && areaStart !== null) finishArea()
     if (e.button !== 1) return
     mouseDragging = false
     player.endDrag()
@@ -3024,7 +3176,7 @@ export async function game() {
       if (overhead) overview.move(dt, player.keys)
       else player.move(dt)
       hudTime += dt
-      if (hudTime >= 125 || lineStart !== null) {
+      if (hudTime >= 125 || lineStart !== null || areaStart !== null) {
         hudTime = 0
         refresh()
       }
