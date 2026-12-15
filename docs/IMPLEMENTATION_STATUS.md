@@ -2,6 +2,17 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.6 Construction & Interface (in Arbeit)
+
+Paket A ist umgesetzt (D-71). B bis F sind offen, siehe [BACKLOG](BACKLOG.md).
+
+| Paket | Stand |
+|---|---|
+| A Ausgangsbasis | Umgesetzt: Screenshot-Satz `npm run test:baseline` (24 Bilder, Szenen und Regeln wie in D-71), Modellstil und Regelmodus in den Benchmark-Ergebnissen, Bewuchsabstand 1,5 m plus Radius im Konzeptstil. Zwei Läufe: 20 von 24 Bildern byteidentisch. Abweichend sind die vier Logistikkarten (Fabrik läuft weiter) und die zwei Handarbeitsbilder (Schlag ohne festen Zeitpunkt). Pixel-Differenzen nicht gemessen, da pngjs nicht installiert ist. Logistik-Rückgang vom 12.12. geprüft: Derselbe Stand 0253e60 misst heute 99,7, 100,7 und 85,3 FPS (Streuung rund ±15 %), HEAD im klassischen Stil 88 FPS. Zwischenstände von V0.7 bis 0.9.0 liegen zwischen 77 und 92 FPS ohne Stufe. Ein Rückschritt im Code ist innerhalb dieser Streuung nicht nachweisbar; die Draw Calls stiegen um 117 (V0.7 B1 und V0.9 B1, neue Felder und Region). Offen: die Eisenlinien-Kamera zeigt eine Versorgungsstation statt der Linie. |
+| B bis F | Offen. |
+
+Gates für Paket A: Typecheck und Lint grün, Vitest 689 Tests (669 bestanden, 20 übersprungen), Build grün, test:e2e 71 von 71 bestanden, test:playthrough 2 von 2 bestanden, test:baseline zweimal 24 von 24 bestanden.
+
 ## V0.9.5 Industrial Foundations (15.12.2026)
 
 Neue Spiele nutzen D-70 und Schema 24. Vorhandene Stände bleiben im bisherigen Regelsatz. Im Browser stehen beide Starts zur Wahl. Die persönliche Spielerabnahme und die Balance des Einstiegs bleiben offen.

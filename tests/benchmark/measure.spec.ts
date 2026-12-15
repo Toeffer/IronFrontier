@@ -10,6 +10,9 @@ for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : ene
   test('Referenz ' + size, async ({ page, browser }) => {
     test.setTimeout(300000)
     await page.setViewportSize({ width: 1920, height: 1080 })
+    // D-71: the model style is forced before load; the result records the style the running app used.
+    const style = process.env.IRON_FRONTIER_BENCHMARK_STYLE === 'classic' ? 'classic' : 'concept'
+    await page.addInitScript((s) => localStorage.setItem('iron-frontier.settings', JSON.stringify({ modelStyle: s })), style)
     const fabric = typeof size === 'string'
     const overhead = !fabric && process.env.IRON_FRONTIER_BENCHMARK_VIEW === 'overview'
     const renderer = process.env.IRON_FRONTIER_BENCHMARK_RENDERER === 'webgl2' ? 'webgl2' : 'webgpu'
@@ -41,6 +44,8 @@ for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : ene
       expect(data.quota).toMatchObject({ power: 100, food: 100, potable_water: 100, consumer_goods: 100 })
     }
     expect(data.view).toBe(fabric ? size : overhead ? 'overview' : 'reference')
+    expect(data.modelStyle).toBe(style)
+    expect(['classic', 'foundations']).toContain(data.ruleMode)
     writeFileSync(
       'docs/benchmark-' + (overhead ? 'overview-' : '') + size + (fabric ? '-' + renderer : '') + '.json',
       JSON.stringify({ ...data, browserVersion: browser.version() }, null, 2) + '\n',

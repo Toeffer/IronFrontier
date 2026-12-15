@@ -147,7 +147,7 @@ export async function game() {
   const graphics = graphicsInfo(engine, backend, mode)
   if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
-    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead)
+    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, settings.modelStyle)
     return
   }
   let world = new SessionWorld()

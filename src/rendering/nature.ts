@@ -4,13 +4,39 @@ import { buildable, CELL, DEPTH, fluidAt, ground, onPass, ore, random, SEED, sta
 // landscape.ts and props() keep their draws. Entries use the batch layout [x, y, z, w, h, d, rotation].
 const tile = (v: number) => Math.floor(v / CELL)
 
+// Vegetation keeps MARGIN metres from the edge of every blocked cell and pass, plus its own radius (D-71).
+const MARGIN = 1.5
+
+function blockedTile(tx: number, tz: number) {
+  return Boolean(buildable(tx, tz) || ore(tx, tz) || fluidAt(tx, tz) || (Math.abs(tx - station.x) <= 2 && Math.abs(tz - station.z) <= 2))
+}
+
+// False when a blocked cell or a pass lies closer than reach. Cells are checked exactly by their edges; passes are
+// strips in metres, so they are sampled every 0.25 m (shortcut: a pass edge may come up to 0.25 m closer than reach).
+function clear(x: number, z: number, reach: number) {
+  const tx = tile(x),
+    tz = tile(z),
+    n = Math.ceil(reach / CELL)
+  for (let i = tx - n; i <= tx + n; i++)
+    for (let j = tz - n; j <= tz + n; j++) {
+      if (!blockedTile(i, j)) continue
+      const dx = Math.max(i * CELL - x, 0, x - (i + 1) * CELL),
+        dz = Math.max(j * CELL - z, 0, z - (j + 1) * CELL)
+      if (Math.hypot(dx, dz) < reach) return false
+    }
+  if (Math.abs(x - 256) > 28 + reach && Math.abs(z - 256) > 28 + reach) return true
+  for (let dx = -reach; dx <= reach; dx += 0.25)
+    for (let dz = -reach; dz <= reach; dz += 0.25) if (dx * dx + dz * dz < reach * reach && onPass(x + dx, z + dz)) return false
+  return true
+}
+
 // Vegetation stands on free ground only: no buildable tile, no pass, no deposit, not in the station yard, and a third
-// of the density on tiles beside buildable land.
-function free(x: number, z: number, rand: () => number) {
+// of the density on tiles beside buildable land. Reach is the margin plus the instance's own radius.
+function free(x: number, z: number, rand: () => number, reach: number) {
   const tx = tile(x),
     tz = tile(z)
-  if (buildable(tx, tz) || onPass(x, z) || ore(tx, tz) || fluidAt(tx, tz)) return false
-  if (Math.abs(tx - station.x) <= 2 && Math.abs(tz - station.z) <= 2) return false
+  if (blockedTile(tx, tz) || onPass(x, z)) return false
+  if (!clear(x, z, reach)) return false
   for (let dx = -1; dx <= 1; dx++)
     for (let dz = -1; dz <= 1; dz++) if (buildable(tx + dx, tz + dz)) return rand() < 0.33
   return true
@@ -27,7 +53,8 @@ export function undergrowth() {
       z = rand() * DEPTH * CELL,
       k = rand(),
       kind = rand()
-    if (!free(x, z, rand)) continue
+    const radius = kind < 0.6 ? (0.5 + k * 0.4) / 2 : kind < 0.85 ? (1 + k * 0.8) / 2 : (1.2 + k) / 2
+    if (!free(x, z, rand, MARGIN + radius)) continue
     const y = ground(x, z),
       r = k * 7
     if (kind < 0.6) tufts.push([x, y + 0.14, z, 0.5 + k * 0.4, 0.5 + k * 0.5, 0.5 + k * 0.4, r])
@@ -98,7 +125,7 @@ export function extraTrees() {
       k = 0.65 + rand() * 1.25,
       r = rand() * 6.28
     const edge = Math.min(x, z, WIDTH * CELL - x, DEPTH * CELL - z)
-    if (edge < 24 && free(x, z, rand)) trees.push({ x, z, k, r })
+    if (edge < 24 && free(x, z, rand, MARGIN + 1.5 * k)) trees.push({ x, z, k, r })
   }
   return trees
 }

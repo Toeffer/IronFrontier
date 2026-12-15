@@ -24,6 +24,22 @@ it('Unterholz liegt nur auf freiem Boden, nie auf Bauland, Pässen, Vorkommen od
   for (const t of extraTrees()) expect(blocked(t.x, t.z), 'Baum ' + t.x + ',' + t.z).toBe(false)
 })
 
+// D-71: vegetation keeps 1.5 m plus its own radius from every blocked cell and pass. Sampled on a 0.5 m grid, so a
+// sliver closer than 0.5 m to an edge can pass unseen; the implementation checks the cell edges exactly.
+const MARGIN = 1.5
+function intrudes(x: number, z: number, reach: number) {
+  for (let dx = -reach; dx <= reach; dx += 0.5)
+    for (let dz = -reach; dz <= reach; dz += 0.5) if (dx * dx + dz * dz < reach * reach && blocked(x + dx, z + dz)) return true
+  return false
+}
+
+it('Unterholz und Bäume halten 1,5 m plus eigenen Radius zu gesperrten Zellen', () => {
+  const { tufts, ferns, shrubs } = undergrowth()
+  for (const entry of [...tufts, ...ferns, ...shrubs])
+    expect(intrudes(entry[0], entry[2], MARGIN + entry[3] / 2), 'Unterholz ' + entry.slice(0, 3).join(',')).toBe(false)
+  for (const t of extraTrees()) expect(intrudes(t.x, t.z, MARGIN + 1.5 * t.k), 'Baum ' + t.x + ',' + t.z).toBe(false)
+})
+
 it('die Vorkommen und Passagen der Karte sind auch im Unterholz-Test wirksam', () => {
   // Guard for the check above: a deposit cell and a pass point are really blocked.
   const [d] = deposits.filter((e) => e.since === 1)

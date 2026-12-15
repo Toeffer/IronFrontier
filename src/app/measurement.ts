@@ -6,6 +6,7 @@ import { AnimatedFactory } from '../rendering/animated'
 import { Overview } from '../rendering/overview'
 import { TickClock } from '../core/clock'
 import { percentile } from '../core/metrics'
+import type { ModelStyle } from '../rendering/concept'
 import { benchmarkWorld } from './benchmark'
 import { decode } from '../persistence/schema'
 import chemistryFixture from '../../tests/fixtures/saves/v7-060-chemistry-delivery.json?url'
@@ -43,6 +44,7 @@ export async function measure(
   factory: FactoryView,
   anim: AnimatedFactory,
   overhead = false,
+  modelStyle: ModelStyle = 'concept',
 ) {
   const chemistry = scenario === 'chemistry'
   const electronics = scenario === 'electronics'
@@ -150,6 +152,8 @@ export async function measure(
         view,
         profile,
         backend,
+        modelStyle,
+        ruleMode: w.foundations ? 'foundations' : 'classic',
         gpu: gpuName(engine),
         browser: navigator.userAgent,
         viewport: [innerWidth, innerHeight],

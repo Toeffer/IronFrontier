@@ -2,6 +2,15 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
+## 0. V0.9.6 Construction & Interface
+
+- **A Ausgangsbasis (umgesetzt, D-71):** Screenshot-Satz mit festen Szenen je Regelmodus und Modellstil (`npm run test:baseline`), Modellstil in den Benchmark-Ergebnissen, Bewuchsabstand 1,5 m plus Radius. Offen: Ursache des Logistik-Rückgangs vom 12.12. per Bisektion.
+- **B Baukatalog und Schnellwahl:** Kategorien und Suchbegriffe als Katalogdaten, Suche nach deutschem Namen, Favoriten und zehn belegbare Slots in den Einstellungen, ein Icon je Eintrag. Abnahme: alle Einträge erreichbar, Tasten 1–0 behalten die Standardbelegung, kein Abschneiden bei 720p und 1080p.
+- **C Bauvorschau und Linienbau:** Ungültig mit Form und Text kennzeichnen, Ausrichtungspfeile, Bänder, Rohre und Gleise gerade ziehen, Kosten, Platz und Freischaltung für die ganze Linie atomar prüfen. Abnahme: eine fehlgeschlagene Linie kostet nichts, Drehung und Kurvenports stimmen.
+- **D Kopieren, Sammelabriss, Rückgängig:** Kopiert werden nur Rezept und Einstellungen. Sammelabriss mit Vorschau. Rückgängig nur, solange keine Waren, Energie oder Aufträge betroffen sind.
+- **E Baugruppen:** lokales, versioniertes JSON mit relativen Koordinaten, reserviertes Ebenenfeld, Größenbegrenzung, Importprüfung, keine stille Außenverbindung. Abnahme: Speichern, Laden und Export funktionieren, ungültiger Import wird abgelehnt.
+- **F Inspektor:** Ist- und Soll-Rate je Maschine, Statusgrund, Sprung zur vorgeschalteten Maschine, gruppierte Warnungen. Abnahme Release: dieselbe Eisenlinie vorher und nachher gemessen, mindestens 30 % weniger Bauinteraktionen.
+
 ## 1. Externe Abnahmen von V0.3
 
 Alle erledigt oder entfallen. V0.4 ist am 11.12.2026 freigegeben.
