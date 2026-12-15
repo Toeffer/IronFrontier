@@ -1,3 +1,6 @@
+import { cargoFits } from '../simulation/freight'
+import { biomassKJ, coalKJ } from '../simulation/energy'
+import { operations, regrowth, stands } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
@@ -54,8 +57,9 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: 23,
-    contentVersion: CONTENT_VERSION,
+    schemaVersion: w.foundations ? 24 : 23,
+    contentVersion: w.foundations ? 23 : CONTENT_VERSION,
+    work: w.foundations ? w.work : undefined,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
     tick: w.tick,
@@ -172,7 +176,7 @@ function building(v: unknown, world: SessionWorld): Building {
           ? settlementSpec.stock.item * items.length
         : machine
           ? limits.buffer * items.length
-          : kind === 'coal_generator' || kind === 'reactor'
+          : world.fuelItem({ kind }) || kind === 'reactor'
             ? limits.fuel
             : kind === 'spent_fuel_store'
               ? spentStoreLimit
@@ -199,7 +203,7 @@ function building(v: unknown, world: SessionWorld): Building {
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
     check(Object.keys(output).every((k) => k === 'spent_fuel'), 'Ausgangsware')
-  else if (kind !== 'storage' && !isDepot(kind) && kind !== 'coal_generator')
+  else if (kind !== 'storage' && !isDepot(kind) && !world.fuelItem({ kind }))
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
@@ -304,7 +308,13 @@ function building(v: unknown, world: SessionWorld): Building {
     fields.outlet = 'spent_fuel'
   } else check(o.outlet === undefined, 'Lagerausgang')
   if (kind !== 'reactor') check(o.tripped === undefined, 'Abschaltung')
-  if (kind === 'coal_generator') {
+  const fuel = world.fuelItem({ kind })
+  if (world.foundations && fuel) {
+    check(Object.keys(input).every((k) => k === fuel), 'Eingangsware')
+    if (o.burn !== undefined) {
+      fields.burn = integer(o.burn, 'Restenergie', (fuel === 'coal' ? coalKJ : biomassKJ) - 1)
+    }
+  } else if (kind === 'coal_generator') {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
     fields.burn = integer(o.burn, 'Brennzähler', limits.burn)
   } else if (kind === 'reactor') {
@@ -485,7 +495,14 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     }
   }
   // Every order on a route belongs to exactly one truck of that route.
-  for (const o of w.orders) check(o.route === null || assigned.has(o.id), 'Frachtauftrag')
+  for (const o of w.orders) {
+    check(o.route === null || assigned.has(o.id), 'Frachtauftrag')
+    if (w.foundations) {
+      const wagons = w.vehicles.find((v) => v.order === o.id)?.wagons ??
+        (w.buildings.get(o.source)!.kind === 'rail_station' ? train.maxWagons : 0)
+      check(cargoFits(o.cargo, wagons, o.reservation), 'Nutzlast')
+    }
+  }
   for (const d of w.buildings.values()) {
     if (!isDepot(d.kind)) continue
     const reserved = w.reserved(d.id)
@@ -759,7 +776,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check(schemaVersion === 23 && contentVersion === 22 && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check(((schemaVersion === 23 && contentVersion === 22) || (schemaVersion === 24 && contentVersion === 23)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -832,7 +849,7 @@ export function decode(text: string) {
       o.schemaVersion === 20 ||
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
-      o.schemaVersion === 23,
+      o.schemaVersion === 23 || o.schemaVersion === 24,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -854,10 +871,12 @@ export function decode(text: string) {
   if (o.schemaVersion === 17) o = from17(o)
   if (o.schemaVersion === 18) o = from18(o)
   if (o.schemaVersion === 19) o = from19(o)
-  const contentVersion = integer(o.contentVersion, 'Inhaltsversion', CONTENT_VERSION, 1)
+  const foundations = o.schemaVersion === 24
+  const contentVersion = integer(o.contentVersion, 'Inhaltsversion', foundations ? 23 : CONTENT_VERSION, foundations ? 23 : 1)
+  check(foundations ? o.terrainVersion === TERRAIN_VERSION : o.work === undefined, 'Feldwerkstatt')
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
-  const w = new SessionWorld()
+  const w = new SessionWorld(foundations)
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
   w.inventory = bag(o.inventory, 500, 'Inventar')
@@ -907,6 +926,21 @@ export function decode(text: string) {
   )
   // Before the buildings: tech-unlocked kinds and recipes are validated against it.
   restoreResearch(w, o.researched, o.research)
+  if (foundations) {
+    const label = 'Feldwerkstatt'
+    const work = record(o.work, label)
+    w.work.stage = integer(work.stage, label, 3)
+    w.work.charcoal = integer(work.charcoal, label, 100)
+    check(w.work.stage >= 2 || (!w.work.charcoal && !w.flags.crafted), label)
+    check(Array.isArray(work.cuts) && work.cuts.length === stands.length, label)
+    w.work.cuts = work.cuts.map((t) => integer(t, label, w.tick + regrowth))
+    if (work.job !== null) {
+      const job = record(work.job, label)
+      const op = operations(w).find((candidate) => candidate.id === job.id)
+      check(op, label)
+      w.work.job = { id: op.id, ticks: integer(job.ticks, label, op.ticks, 1), count: integer(job.count, label, op.upgrade ? 1 : 10, 1) }
+    }
+  }
   // Content 6 and earlier did not have a chemistry delivery.
   if (contentVersion >= 7 || o.chemistry !== undefined) {
     const cargo = record(o.chemistry, 'Chemielieferung')
@@ -962,7 +996,7 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
@@ -995,7 +1029,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {

@@ -5,7 +5,9 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
-**V0.9 zum Ausprobieren** – [Vorschau-V09.cmd](Vorschau-V09.cmd) startet den lokalen Build mit einem eigenen Profil in `.local\v09-spielprofil`. Beim ersten Start nach einem frischen Checkout im Projektordner `npm.cmd ci` und `npm.cmd run build` sowie in `desktop` einmal `npm.cmd ci` ausführen. Nach Änderungen den Build erneuern. Die Vorschau speichert mit Schema 23. Bestehende Spielstände über JSON importieren und das Original für 0.8.0 aufheben.
+**V0.9.5 Industrial Foundations** startet über [Vorschau-V095.cmd](Vorschau-V095.cmd) mit einem eigenen Profil in `.local\v095-spielprofil`. Wähle **Neues Spiel** für Handabbau und Kabelstrom oder **Klassik · V0.9** für die bisherigen Regeln. Der Hauptslot wird zwischen den beiden Modi geteilt. Exportiere eine bestehende Partie vor dem Wechsel als JSON. Importierte ältere Spielstände bleiben bei ihren bisherigen Regeln. Neue Spielstände mit Schema 24 brauchen mindestens V0.9.5.
+
+Nach einem frischen Checkout im Projektordner `npm.cmd ci` und `npm.cmd run build` sowie in `desktop` einmal `npm.cmd ci` ausführen. Nach Änderungen den Build erneuern.
 
 **Endauftrag testen** – [v23-240-planetary-goal.json](tests/fixtures/saves/v23-240-planetary-goal.json) importieren, **Fortsetzen** wählen und **M → Planetare Koordination** öffnen. Nach zehn Spielsekunden erreicht die Versorgung 20/20 Minuten. **Weiterspielen** behält den Erfolg dauerhaft. Die Testvorräte reichen nur für kurze Zeit. Der Import ersetzt den Hauptspielstand im gewählten Profil.
 
@@ -19,7 +21,7 @@ Für einen schnellen Test über **Spielstand importieren** die Datei [v21-210-th
 
 Im eigenen Spiel öffnet **Regionale Kartierung** das Nordtal. **Interregionaler Austausch** schaltet die zweite Siedlung und den Planer frei. Ein Infrastrukturmodul entsteht in der Montageanlage aus zwei Baukits, einem Controller und vier Kabeln. Für den automatischen Nachschub zwei Depots verschiedener Regionen per Fahrweg oder Gleis verbinden, eine feste Ware auf der Strecke wählen, Fahrzeug und Batteriezellen bereitstellen und auf der Karte den Zielbestand übernehmen. **Terminal abbauen** gibt das Modul zurück.
 
-Das [Release-ZIP](iron-frontier-web.zip) enthält den statischen Build 0.9.0. Die portable Windows-App liegt unter `desktop\out\0.9.0\IronFrontier-win32-x64\IronFrontier.exe`. Zum Übertragen den gesamten Ordner `IronFrontier-win32-x64` kopieren. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
+Das [Browser-ZIP für 0.9.5](iron-frontier-web-0.9.5.zip) enthält den statischen Build. Das [Archiv für 0.9.0](iron-frontier-web.zip) bleibt erhalten. Die portable Windows-App liegt unter `desktop\out\0.9.5\IronFrontier-win32-x64\IronFrontier.exe`. Zum Übertragen den gesamten Ordner `IronFrontier-win32-x64` kopieren. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
 
 Für V0.8 erforschst du **Siedlungsversorgung** und baust einen Versorgungshub in der Ostregion. Führe Nahrung und Konsumgüter per Förderband zu. Die Wasseraufbereitung liefert Trinkwasser an den seitlichen Rohranschluss. Wohnmodule in der Ostregion erhöhen den Wohnraum. Öffne den Hub mit **E**, um Bedarf, Vorrat und Ausfälle zu prüfen. Nach **Stadtplanung** kannst du Lieferstrecken zuordnen und kurzfristige Teillieferungen anfordern. Stelle dafür die Ware in der Strecke und am Auslass des Zieldepots ein und verbinde das Depot per Förderband mit dem Hub.
 
@@ -56,7 +58,7 @@ Der komplette Inhalt von `dist/` kann durch einen autorisierten Betreiber unter 
 | M | Logistikkarte mit Depots, Bahnhöfen, Fahrwegen, Gleisen, LKW und Zügen öffnen (ab der Forschung Frachtfahrzeuge) |
 | Umschalt, Leertaste | Sprinten, springen |
 | E | Maschine oder Station innerhalb von 4 m öffnen. Zum Abbauen eines Flözes E halten. |
-| Tab | Inventar und Werkbank, ein Rezept braucht eine Sekunde |
+| Tab | Inventar und Feldwerkstatt, mit Dauer je Arbeitsschritt |
 | B oder 1–8 | Baukatalog oder direkt einen Gebäudetyp wählen |
 | 9 oder 0 | Zusammenführer oder Durchgangslager nach der Freischaltung wählen |
 | R, C | Ausgang um 90° drehen, Kurvenrichtung wechseln |
@@ -64,7 +66,7 @@ Der komplette Inhalt von `dist/` kann durch einen autorisierten Betreiber unter 
 | F, Rechtsklick | Abrissmodus umschalten, Werkzeug ablegen. Im Baukatalog steht auch **Gebäude entfernen**. |
 | Esc | Gebäude- oder Werkzeugmenü schließen und zur Spielfläche zurückkehren. Auf der Spielfläche pausieren. |
 
-Pause, offene Bedienfelder und Fokusverlust halten die Fabrik an. **Zur Startzone** versetzt den Spieler ohne Materialverlust an einen freien Platz. F5 behält die normale Browserfunktion.
+Esc und Fokusverlust pausieren das Spiel. Während eines Werkstattauftrags laufen im Inventar auch Produktion und Brennstoffverbrauch weiter. **Zur Startzone** versetzt den Spieler ohne Materialverlust an einen freien Platz. F5 behält die normale Browserfunktion.
 
 Ziehe in der Egoansicht nach oben, um vorwärts zu laufen. Die Auslenkung bestimmt das Tempo. Beim Loslassen endet die Mausbewegung. Falls der Browser nach **Esc** eine neue Mausfreigabe verlangt, klicke einmal ins sichtbare Spielfeld.
 
@@ -72,7 +74,22 @@ In der Draufsicht markiert der türkisfarbene Pfeil deine Figur und der gelbe Ri
 
 ## Die erste Linie
 
-Ein neues Spiel führt dich vom Eisenflöz über eine Abrissübung bis zur ersten automatisch eingelagerten Eisenplatte. Die Markierung und das HUD zeigen den nächsten Schritt. Im Pausenmenü kannst du die Einführung ausblenden, fortsetzen oder in einem älteren Spielstand starten. Das Schichtbuch begleitet dich anschließend bis zur Lieferung.
+### Neues Spiel mit Handabbau
+
+1. Zoome mit dem Mausrad. Laufe um die Station herum zum Eisenflöz im Westen und halte **E** am Erz. Drei Hammerschläge lösen eine Einheit. Halte die Taste für weitere Einheiten gedrückt.
+2. Ernte mit **E** einen gelbgrünen Strauch. Öffne mit **Tab** die Feldwerkstatt. Montiere die Klappwerkbank und sammle vier Kalksteine für Feldofen und Meiler. Eine Einheit Biomasse liefert zehn Portionen Holzkohle. Schmilz zwei Eisenbarren und rüste die Werkbank zur Metallwerkbank auf.
+3. Fertige Platten, Stangen und Kupferdraht. Das Kupferflöz liegt östlich der Station. **Bis zu 10 ×** wiederholt einen Arbeitsschritt, solange die Zutaten und der Platz reichen.
+4. Eine kompakte Startlinie führt vom Miner auf Eisenerz über ein gerades Band zum Schmelzer, Konstruktor und Lager. Achte auf die Ausgangsrichtung. Wähle mit **E** die Rezepte **Eisen schmelzen** und **Platten walzen**.
+5. Baue einen Biomassegenerator neben der Linie und fülle ihn mit **E**. Baue über **B** einen Strommast. Wähle **Stromleitung**, klicke den Mast und dann den Generator an. Verbinde auf dieselbe Weise Miner, Schmelzer und Konstruktor einzeln mit dem Mast. Rechtsklick beendet die Verkabelung.
+6. Die erste Linie braucht 13 der 15 MW des Generators. Das Band wird über die versorgte Maschine angetrieben. Bei Stillstand prüfe Brennstoff, Kabel und die Anzeige am Mast. Ein weiterer Mast braucht einen freien Anschluss an beiden Enden.
+
+![Handabbau am Eisenflöz](docs/screenshots/v095-handabbau.jpg)
+
+[Biomassegenerator und Kabelrolle](docs/screenshots/v095-biomasse.jpg) · [Erste automatisch eingelagerte Platte](docs/screenshots/v095-erste-platte.jpg)
+
+### Klassik · V0.9
+
+Die klassische Einführung führt vom Eisenflöz über eine Abrissübung bis zur ersten automatisch eingelagerten Eisenplatte. Die Markierung und das HUD zeigen den nächsten Schritt. Im Pausenmenü kannst du die Einführung ausblenden, fortsetzen oder in einem älteren Spielstand starten. Das Schichtbuch begleitet dich anschließend bis zur Lieferung.
 
 Visiere für den Abriss ein eigenes Gebäude in höchstens 12 m Entfernung an. Aktiviere den Modus mit **F**, lies die Rückgabevorschau und bestätige mit **Linksklick**. **Rechtsklick** legt das Werkzeug ab. Reicht der Inventarplatz für die Rückgabe nicht aus, zeigt das Spiel den fehlenden Platz an.
 1. Vom Start aus liegt das Eisenflöz westlich der Station, Kupfer östlich. Gehe um das Stationsgebäude herum. Visier die Ader an, halte E und schmelze das erste Erz an der Werkbank unter Tab.

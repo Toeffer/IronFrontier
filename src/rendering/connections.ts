@@ -20,6 +20,7 @@ function link(
   x: number,
   z: number,
   direction: number,
+  foundations: boolean,
 ): Link | null {
   if (!a || !b || a === b) return null
   const [dx, dz] = directions[direction],
@@ -30,9 +31,9 @@ function link(
     mz = z * 4 + 2 + dz * 2
   const isOut = (p: Placement, cx: number, cz: number, d: number) =>
     outPorts(p).some((port) => port.x === cx && port.z === cz && port.dir === d)
-  if (isOut(a, x, z, direction) && accepts(b, nx, nz, opposite))
+  if (isOut(a, x, z, direction) && accepts(b, nx, nz, opposite, foundations))
     return { x: mx, z: mz, direction }
-  if (isOut(b, nx, nz, opposite) && accepts(a, x, z, direction))
+  if (isOut(b, nx, nz, opposite) && accepts(a, x, z, direction, foundations))
     return { x: mx, z: mz, direction: opposite }
   return null
 }
@@ -88,7 +89,7 @@ export class Connections {
         directions.forEach(([dx, dz], direction) => {
           const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2)
           const a = w.at(x, z), b = w.at(x + dx, z + dz)
-          const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction)
+          const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction, w.foundations)
           if (found) this.links.set(key, found)
           else this.links.delete(key)
         })
@@ -123,7 +124,7 @@ export class Connections {
         if (cells.some((c) => c.x === nx && c.z === nz)) return
         const neighbor = w.at(nx, nz)
         if (!neighbor) return
-        const found = link(p, neighbor, x, z, direction)
+        const found = link(p, neighbor, x, z, direction, w.foundations)
         if (found) {
           const m = this.previews[count++]
           m.position.set(found.x, 0, found.z)
@@ -137,7 +138,7 @@ export class Connections {
             (port) => port.x === nx && port.z === nz && port.dir === opposite,
           )
         if (out && neighborOut) wrong = 'Ausgang trifft Ausgang'
-        else if (accepts(p, x, z, direction) && accepts(neighbor, nx, nz, opposite))
+        else if (accepts(p, x, z, direction, w.foundations) && accepts(neighbor, nx, nz, opposite, w.foundations))
           wrong = 'Eingang trifft Eingang'
         else if (out || neighborOut) wrong = 'Gegenüberliegender Eingang fehlt'
       })

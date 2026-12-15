@@ -37,7 +37,7 @@ for (const renderer of ['webgl2', 'webgpu'])
       await page.getByRole('button', { name: 'Fortsetzen' }).click()
       await expect(page.locator('#hud')).toBeVisible()
       await page.keyboard.press('Tab')
-      await expect(page.locator('#panel')).toContainText('155 / 500')
+      await expect(page.locator('#panel')).toContainText('0 / 500')
       expect(foreign).toEqual([])
     },
   )

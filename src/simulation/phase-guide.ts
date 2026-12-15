@@ -73,7 +73,7 @@ function coalInPoleArea(w: SessionWorld) {
 }
 function build(w: SessionWorld, kind: Kind, title: string, instruction: string, extra = true): Entry {
   const done = extra && w.sorted().some((b) => b.kind === kind)
-  const short = listing(shortfall(w.inventory, catalog[kind].cost))
+  const short = listing(shortfall(w.inventory, w.buildCost(kind)))
   return {
     done,
     step: step(title, instruction + (!done && short ? ' Es fehlen im Inventar: ' + short + '.' : '')),
@@ -97,7 +97,7 @@ function deliver(w: SessionWorld, phase: Phase): Entry {
 
 const plans: Record<PhaseId, Plan> = {
   mechanization: (w, phase) => [
-    build(w, 'research_lab', 'Forschungsstation bauen', 'Die Lieferung hat die Forschungsstation freigeschaltet. Baue sie mit B in Reichweite eines Generators; ohne Strom pausiert die Forschung.'),
+    build(w, 'research_lab', 'Forschungsstation bauen', w.foundations ? 'Baue die Forschungsstation mit B und verkable sie mit einem Strommast.' : 'Die Lieferung hat die Forschungsstation freigeschaltet. Baue sie mit B in Reichweite eines Generators; ohne Strom pausiert die Forschung.'),
     research(w, 'surveying'),
     research(w, 'civil_works'),
     research(w, 'coal_processing'),
@@ -120,7 +120,7 @@ const plans: Record<PhaseId, Plan> = {
   ],
   electromechanics: (w, phase) => [
     research(w, 'power_grid'),
-    build(w, 'coal_generator', 'Kohlegenerator anschließen', 'Kohlegenerator mit Kohle versorgen. Einen Strommast so setzen, dass Generator und Verbraucher in seiner Fläche von 5 × 5 Feldern (20 m) liegen. Was außerhalb liegt, im Baumenü (B) mit „Stromleitung“ verbinden.', w.lines.length > 0 || coalInPoleArea(w)),
+    build(w, 'coal_generator', 'Kohlegenerator anschließen', w.foundations ? 'Verbinde den Kohlegenerator über eine Stromleitung mit dem Mast und fülle Kohle nach.' : 'Kohlegenerator mit Kohle versorgen. Einen Strommast so setzen, dass Generator und Verbraucher in seiner Fläche von 5 × 5 Feldern (20 m) liegen. Was außerhalb liegt, im Baumenü (B) mit „Stromleitung“ verbinden.', w.foundations ? w.lines.some((pair) => pair.some((id) => w.buildings.get(id)?.kind === 'coal_generator')) : w.lines.length > 0 || coalInPoleArea(w)),
     research(w, 'industrial_electrics'),
     research(w, 'logistics_2'),
     research(w, 'process_recovery'),

@@ -1,3 +1,5 @@
+import { fieldGuide } from './field-guide'
+import { advanceWork, fieldWork, startWork } from './fieldwork'
 import { Factory } from './production'
 import {
   directions,
@@ -89,6 +91,7 @@ export function advanceMotorTest(t: MotorTest, tick: number, motors: number) {
   }
 }
 export class SessionWorld extends Factory {
+  readonly work = fieldWork()
   toggleHints() {
     this.flags.skip = !this.flags.skip
   }
@@ -128,11 +131,14 @@ export class SessionWorld extends Factory {
   }
   guidance() {
     return (
+      fieldGuide(this) ??
       guideStep(this, this.guide, this.flags.gathered, this.flags.crafted) ??
       (this.won && this.guide.enabled ? phaseStep(this) : null)
     )
   }
   canBuild(kind: Kind) {
+    if (this.foundations && kind === 'power_pole') return true
+    if (this.foundations && kind === 'miner') return this.work.stage === 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
     const tech = catalog[kind].unlock
     if (tech) return this.researched.includes(tech)
@@ -256,6 +262,7 @@ export class SessionWorld extends Factory {
   step() {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
+    if (this.foundations) advanceWork(this)
     advanceSettlement(this)
     if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
@@ -359,6 +366,7 @@ export class SessionWorld extends Factory {
     return result
   }
   craft(id: Recipe) {
+    if (this.foundations) return startWork(this, id)
     if (!this.canUseRecipe(id) || !handCraftable(id)) return 'recipe' as const
     const result = super.craft(id)
     if (result === 'ok' && id === 'smelt_iron') this.flags.crafted = true

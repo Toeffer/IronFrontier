@@ -1,0 +1,87 @@
+import { add, affords, handCraftable, limits, recipes, total, type Bag, type Item, type Recipe } from '../data/catalog'
+import type { SessionWorld } from './objectives'
+import type { Result } from './world'
+
+// Coppice stands are fixed world features. A cut stand regrows after 90 seconds of simulation.
+export const stands = [[27, 29], [28, 33], [32, 29], [23, 33], [37, 32], [40, 22],
+  [19, 41], [47, 42], [72, 32], [32, 73]] as const
+export const regrowth = 900
+export function standAt(x: number, z: number) {
+  return stands.findIndex(([a, b]) => a === x && b === z)
+}
+export function harvest(w: SessionWorld, x: number, z: number, range: number): Result {
+  if (!Number.isFinite(range) || range < 0 || range > limits.interact) return 'range'
+  const index = standAt(x, z)
+  if (!w.foundations || index < 0 || w.at(x, z) || w.work.cuts[index] > w.tick) return 'missing'
+  if (total(w.inventory) + 8 > limits.player) return 'space'
+  add(w.inventory, { biomass: 8 })
+  w.work.cuts[index] = w.tick + regrowth
+  return 'ok'
+}
+export function blows(item: Item) {
+  if (item === 'limestone' || item === 'coal' || item === 'salt') return 2
+  if (item === 'iron_ore' || item === 'copper_ore') return 3
+  return 5
+}
+export const equipment = [
+  { id: 'bench', label: 'Klappwerkbank montieren', input: { biomass: 2 }, ticks: 30 },
+  { id: 'kiln', label: 'Feldofen mit Meiler bauen', input: { limestone: 4, biomass: 1 }, ticks: 60 },
+  { id: 'forge', label: 'Metallwerkbank ausrüsten', input: { iron_ingot: 2 }, ticks: 40 },
+] as const
+type Task = Recipe | typeof equipment[number]['id'] | 'charcoal'
+export type FieldWork = {
+  stage: number
+  charcoal: number
+  cuts: number[]
+  job: { id: Task; ticks: number; count: number } | null
+}
+export function fieldWork(): FieldWork {
+  return { stage: 0, charcoal: 0, cuts: stands.map(() => 0), job: null }
+}
+export type Operation = { id: Task; label: string; input: Bag; output: Bag; ticks: number; heat: number; upgrade?: boolean }
+export function operations(w: SessionWorld): Operation[] {
+  const ops: Operation[] = []
+  const kit = equipment[w.work.stage]
+  if (kit) ops.push({ ...kit, output: {}, heat: 0, upgrade: true })
+  if (w.work.stage >= 2) {
+    ops.push({ id: 'charcoal', label: 'Meiler · 10 Portionen Holzkohle', input: { biomass: 1 }, output: {}, ticks: 40, heat: 0 })
+    for (const id of Object.keys(recipes) as Recipe[]) {
+      const r = recipes[id]
+      if (!w.canUseRecipe(id) || !handCraftable(id)) continue
+      const heat = r.machine === 'smelter' ? 1 : 0
+      if (!heat && w.work.stage < 3) continue
+      ops.push({ id, label: (heat ? 'Feldofen' : 'Metallwerkbank') + ' · ' + r.label,
+        input: r.input, output: r.output, ticks: r.ticks, heat })
+    }
+  }
+  return ops
+}
+export function possible(w: SessionWorld, op: Operation): Result {
+  if (!affords(w.inventory, op.input) || w.work.charcoal < op.heat) return 'input'
+  if (total(w.inventory) - total(op.input) + total(op.output) > limits.player ||
+    (op.id === 'charcoal' && w.work.charcoal > 90)) return 'space'
+  return 'ok'
+}
+export function startWork(w: SessionWorld, id: string, count = 1): Result {
+  if (!w.foundations || w.work.job) return 'busy'
+  const op = operations(w).find((o) => o.id === id)
+  if (!op || !Number.isInteger(count) || count < 1 || count > (op.upgrade ? 1 : 10)) return 'recipe'
+  const result = possible(w, op)
+  if (result === 'ok') w.work.job = { id: op.id, ticks: op.ticks, count }
+  return result
+}
+// Inputs and output change together on completion. Cancelling leaves the current batch untouched.
+export function advanceWork(w: SessionWorld) {
+  const job = w.work.job
+  if (!job || --job.ticks > 0) return
+  const op = operations(w).find((o) => o.id === job.id)
+  w.work.job = null
+  if (!op || possible(w, op) !== 'ok') return
+  add(w.inventory, op.input, -1)
+  add(w.inventory, op.output)
+  w.work.charcoal -= op.heat
+  if (op.id === 'charcoal') w.work.charcoal += 10
+  if (op.upgrade) w.work.stage++
+  if (op.id === 'smelt_iron') w.flags.crafted = true
+  if (job.count > 1) startWork(w, job.id, job.count - 1)
+}

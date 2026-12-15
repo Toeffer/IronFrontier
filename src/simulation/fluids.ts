@@ -1,3 +1,4 @@
+import { ground } from '../core/terrain'
 import { recipes } from '../data/catalog'
 import { settlementSpec } from './settlement'
 import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
@@ -105,8 +106,18 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
   return 0
 }
 
+export function pumpRate(pump: Building, net: FluidNetwork) {
+  // Linear pump curve. A shared header is sized for its highest outlet.
+  const source = ground(pump.x * 4 + 2, pump.z * 4 + 2)
+  let rise = 0
+  for (const { b, x, z } of net.endpoints) {
+    const level = b.kind === 'tank' ? 4 * Object.values(b.fluid ?? {}).reduce((a, n) => a + n, 0) / fluidLimits.tank : 0
+    rise = Math.max(rise, ground(x * 4 + 2, z * 4 + 2) + level - source)
+  }
+  return Math.max(0, Math.floor(fluidLimits.pump * (1 - rise / 12)))
+}
 // Plans one network against the tick's snapshot and returns the changes; sets medium, mixed and moved.
-export function flowNetwork(net: FluidNetwork): Change[] {
+export function flowNetwork(net: FluidNetwork, foundations = false): Change[] {
   net.medium = null
   net.mixed = false
   net.moved = 0
@@ -122,8 +133,10 @@ export function flowNetwork(net: FluidNetwork): Change[] {
   if (!medium) return []
   net.medium = medium
 
+  const flowLimit = (b: Building) => foundations && (b.kind === 'water_pump' || b.kind === 'oil_pump')
+    ? pumpRate(b, net) : rate
   const sources = ends.flatMap((e, i) =>
-      sourceFluid[i] === medium ? [{ b: e.b, offer: Math.min(bagOf(e.b)[medium] ?? 0, rate) }] : [],
+      sourceFluid[i] === medium ? [{ b: e.b, offer: Math.min(bagOf(e.b)[medium] ?? 0, flowLimit(e.b)) }] : [],
     ),
     sinks = ends.flatMap((e) => {
       const demand = accepts(e, medium, rate)

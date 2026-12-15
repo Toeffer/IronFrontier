@@ -1,8 +1,24 @@
 # Entwicklungsstand
 
-Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Aktiver Release ist [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
+Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## Aktueller Stand (14.12.2026)
+## V0.9.5 Industrial Foundations (15.12.2026)
+
+Neue Spiele nutzen D-70 und Schema 24. Vorhandene Stände bleiben im bisherigen Regelsatz. Im Browser stehen beide Starts zur Wahl. Die persönliche Spielerabnahme und die Balance des Einstiegs bleiben offen.
+
+| Bereich | Ergebnis |
+|---|---|
+| Umsetzung | [Plan](INDUSTRIAL_FOUNDATIONS.md) vor Implementierung abgelegt. Handarbeit und animierte Werkzeuge, nachwachsender Niederwald, mobile Werkstatt und früher Ofen, kabelgebundene Biomasse- und Kohlenetze, Bandantrieb, Betonfundament, Förderhöhe und Nutzlast umgesetzt. |
+| Spielstände | Schema 24 mit Inhalt 23 und Gelände 6 für neue Welten. Die alten Regeln schreiben weiter 23/22/6. Die beiden Goldfälle wurden unabhängig über je 10.000 Ticks mit Laden nach 5.000 Ticks geprüft. Bestehende Fixtures blieben unverändert. |
+| Korrekturen | Armhaltung anhand der Bildschirmaufnahme angepasst. Der erste unabhängige Test fand ein stehendes Band am Reaktorausgang. Erzeugeranschlüsse treiben den Abschnitt nun im versorgten Netz an. Wiederanlauf und Abtransport wurden unabhängig mit regulärer Wasserversorgung bestätigt. Die Regression verwendet einen Wassertank. |
+| Werkzeuge | Typecheck, ESLint, diff --check und Browserbuild bestanden. Der erste parallele Vitest-Lauf überschritt im Chemietest das Zeitlimit von 5 s. Im finalen Lauf mit vier Workern und 20 s Testlimit bestanden 668 Tests in 89 Dateien, 20 Tests waren übersprungen. |
+| Durchspielen | Klassische Partie bis zum Lieferziel mit normalen Eingaben in Edge bestanden. Der neue Durchlauf erreichte den Miner nach 717 s und verfehlte beim Verkabeln einen Anschluss. Nach Änderung des Laufwegs gelang die Fortsetzung ab dem erspielten Werkstattstand bis zur automatisch eingelagerten Eisenplatte. |
+| Browser | Erster Lauf 69/70. Der Exporttest erwartete das alte Schema bei einem Neustart. Die korrigierte Erwartung prüft 24/23 und die Ausgangsstufe. Alle neun gezielten Edge-Prüfungen und danach der vollständige Lauf mit 71/71 Edge-Tests bestanden. |
+| Desktop | Je 6/6 in Electron und mit der portablen EXE. Beide Läufe verwendeten temporäre Profile. Die 98 Dateien des Browserbuilds wurden mit ZIP und portabler App byteweise verglichen. |
+
+**Abschlussprüfung vom 15.12.2026.** Der durchgehende Edge-Lauf mit regulären Eingaben vom leeren Inventar bis zur [ersten eingelagerten Eisenplatte](screenshots/v095-erste-platte.jpg) bestand in 12,6 Minuten, inklusive Speichern und Laden. Der Miner stand nach 716 Sekunden (11:56 min). Der automatisierte Lauf unterschreitet das geplante Zeitfenster von 15 bis 25 Minuten. Die persönliche Spielerabnahme soll zeigen, wie viel Zeit Orientierung und Bauplanung im ersten Spiel benötigen. Die unabhängige Nachprüfung fand keine blockierenden Befunde.
+
+## Stand V0.9.0 (14.12.2026)
 
 | Punkt | Stand |
 |---|---|

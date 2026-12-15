@@ -55,6 +55,10 @@ export class Sound {
     oscillator.start()
     oscillator.stop(now + 0.15)
   }
+  impact() {
+    this.notes([125, 83], 0.045, 'triangle', 0.31)
+    this.notes([1872, 2310], 0.075, 'sine', 0.055)
+  }
   // Soft rising two-note chime: research or phase completed.
   done() {
     this.notes([660, 880], 0.12, 'sine', 0.1)

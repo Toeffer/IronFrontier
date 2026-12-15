@@ -1,5 +1,18 @@
 # Release Notes
 
+## V0.9.5 · Industrial Foundations · 15.12.2026
+
+668 bestandene Vitest-Tests, 71 bestandene Edge-Tests, beide Spieldurchläufe und je sechs Tests der Desktop-Hülle und der portablen App. Der neue Durchlauf erreichte den Miner nach 11 Minuten und 56 Sekunden. Die [persönliche Balanceprüfung](IMPLEMENTATION_STATUS.md) steht aus.
+
+- „Neues Spiel“ beginnt mit leeren Taschen. Halte E am Eisenflöz oder an gelbgrünen Sträuchern. Mit Tab baust du die Feldwerkstatt aus. Stelle Holzkohle her und schmelze das erste Eisen.
+- Über B baust du den Biomassegenerator und einen Mast. Fülle mit E Biomasse nach. Wähle im Baukatalog „Stromleitung“ und verbinde Generator und Verbraucher jeweils einzeln mit dem Mast. Rechtsklick beendet das Werkzeug.
+- Förderbänder benötigen einen versorgten Antrieb. Schwere Gebäude kosten zusätzlichen Beton. Förderhöhe und Nutzlast beeinflussen den Durchsatz.
+- Bestehende Spielstände und „Klassik · V0.9“ behalten ihre Spielregeln. Neue Spielstände erfordern V0.9.5. Vor dem Wechsel zwischen Partien kann man den Hauptslot über „JSON exportieren“ sichern.
+
+[Vorschau mit separatem Profil](../Vorschau-V095.cmd) · [Browser-ZIP 0.9.5](../iron-frontier-web-0.9.5.zip) · [Einstieg mit Bildern](../README.md#neues-spiel-mit-handabbau)
+
+Alle 98 Dateien in ZIP, `dist/` und `desktop/out/0.9.5/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `900a2280e4932fed0bf52f495d24221160a369255d3f2d35c3e443a974300d9a`. Der Offline-Cache `91cd68919113b4458c43` enthält 97 Einträge.
+
 ## V0.9.0 · Planetary Infrastructure
 
 Release vom 14.12.2026, A bis D auf `main`. Die persönliche Spielerabnahme steht aus.

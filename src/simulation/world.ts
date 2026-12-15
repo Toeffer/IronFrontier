@@ -16,6 +16,7 @@ import {
 import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { isDepot, depotSpec } from '../data/vehicles'
+import { wireSpec } from './energy'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -59,7 +60,7 @@ export type Building = Placement & {
   cursor: number
   queue?: Item[]
   outlet?: Outlet
-  // Coal generators and reactors: ticks left on the fuel that is burning now.
+  // Remaining kJ in Foundations biomass and coal generators. Legacy coal and reactors count ticks.
   burn?: number
   // V0.7 (D-54): reactors only; a reactor that burned uncooled stays off until it is restarted.
   tripped?: boolean
@@ -129,8 +130,8 @@ export function outPorts(b: Placement): Port[] {
       item: port.item,
     }))
 }
-export function accepts(b: Placement, x: number, z: number, side: number) {
-  if (catalog[b.kind].size === 1) return acceptsSide(b, side)
+export function accepts(b: Placement, x: number, z: number, side: number, foundations = false) {
+  if (catalog[b.kind].size === 1) return acceptsSide(b, side, foundations)
   return (portTable[b.kind] ?? []).some((port) => {
     if (port.io !== 'in' || (b.rotation + port.side) % 4 !== side) return false
     const cell = toWorld(b, port.u, port.v)
@@ -159,19 +160,19 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
             : [0]
   return local.map((d) => (b.rotation + d) % 4)
 }
-export function acceptsSide(b: Placement, d: number) {
+export function acceptsSide(b: Placement, d: number, foundations = false) {
   if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing') return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
-    b.kind !== 'generator' &&
+    (b.kind !== 'generator' || foundations) &&
     b.kind !== 'power_pole' &&
     b.kind !== 'research_lab' &&
     (b.rotation + 2) % 4 === d
   )
 }
-export function connectsOutput(from: Placement, to: Placement, direction: number) {
-  return outputs(from).includes(direction) && acceptsSide(to, (direction + 2) % 4)
+export function connectsOutput(from: Placement, to: Placement, direction: number, foundations = false) {
+  return outputs(from).includes(direction) && acceptsSide(to, (direction + 2) % 4, foundations)
 }
 export const errors = {
   ok: 'Bereit',
@@ -203,7 +204,7 @@ export const errors = {
   line: 'Leitungen verbinden einen Strommast mit einem Mast, Verbraucher oder Kohlegenerator',
   reach: 'Leitung länger als 32 m',
   linked: 'Leitung besteht bereits',
-  wired: 'Gebäude hat bereits eine Leitung',
+  wired: 'Anschlusslimit erreicht',
   fuel: 'Keine Kohle im Inventar',
   tank: 'Brennstoffpuffer voll',
   spill: 'Verschmutzte Fläche: erst reinigen.',
@@ -245,7 +246,7 @@ export class World {
   recordExchange?(source: number, destination: number): void
   tick = 0
   nextId = 1
-  inventory: Bag = { ...starter }
+  inventory: Bag
   buildings = new Map<number, Building>()
   cells = new Map<number, Building>()
   // D-48: open freight orders in id order.
@@ -264,6 +265,9 @@ export class World {
   revision = 0
   private orderedRevision = -1
   private ordered: Building[] = []
+  constructor(readonly foundations = false) {
+    this.inventory = foundations ? {} : { ...starter }
+  }
   sorted() {
     if (this.orderedRevision !== this.revision) {
       this.ordered = [...this.buildings.values()].sort((a, b) => a.id - b.id)
@@ -284,6 +288,13 @@ export class World {
     this.buildings.set(b.id, b)
     for (const c of footprint(b)) this.cells.set(c.z * WIDTH + c.x, b)
     this.revision++
+  }
+  buildCost(kind: Kind): Bag {
+    const { size, cost } = catalog[kind]
+    if (!this.foundations || size < 3) return cost
+    const withFoundation = { ...cost }
+    add(withFoundation, { concrete: size ** 2 })
+    return withFoundation
   }
   check(p: Placement, a: Aim): Result {
     if (
@@ -311,12 +322,12 @@ export class World {
       [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
     )
       return 'controllers'
-    return affords(this.inventory, catalog[p.kind].cost) ? 'ok' : 'cost'
+    return affords(this.inventory, this.buildCost(p.kind)) ? 'ok' : 'cost'
   }
   place(p: Placement, a: Aim): Result {
     const result = this.check(p, a)
     if (result !== 'ok') return result
-    add(this.inventory, catalog[p.kind].cost, -1)
+    add(this.inventory, this.buildCost(p.kind), -1)
     this.index({
       ...p,
       id: this.nextId++,
@@ -329,7 +340,7 @@ export class World {
       ...(p.kind === 'buffer' ? { queue: [] } : {}),
       ...(p.kind === 'storage' ? { outlet: null } : {}),
       ...(isDepot(p.kind) ? { outlet: null, item: null, reserve: 0 } : {}),
-      ...(p.kind === 'coal_generator' ? { burn: 0 } : {}),
+      ...(this.fuelItem(p) ? { burn: 0 } : {}),
       ...(p.kind === 'spent_fuel_store' ? { outlet: 'spent_fuel' as const } : {}),
       ...(p.kind === 'storage_bank' ? { charge: 0 } : {}),
       ...(holdsFluid(p.kind) ? { fluid: {} } : {}),
@@ -362,10 +373,11 @@ export class World {
       return { result: 'gridLinked' } as const
     const refund = this.machineGoods(b)
     if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
-    add(refund, catalog[b.kind].cost)
+    add(refund, this.buildCost(b.kind))
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
     for (const item of b.queue ?? []) add(refund, { [item]: 1 })
-    add(refund, { copper_wire: this.lines.filter(([x, z]) => x === id || z === id).length })
+    const wire = this.lines.reduce((sum, [a, b]) => sum + (a === id || b === id ? this.wireCost(a, b) : 0), 0)
+    add(refund, { copper_wire: wire })
     const shortage = Math.max(0, total(refund) + total(this.inventory) - limits.player)
     return { result: shortage ? 'space' : 'ok', refund, shortage, building: b } as const
   }
@@ -463,26 +475,37 @@ export class World {
     const x = this.buildings.get(a),
       y = this.buildings.get(b)
     if (!x || !y || a === b) return 'missing'
-    const usable = (k: Kind) => k === 'power_pole' || k === 'coal_generator' || k === 'storage_bank' || k === 'reactor' || catalog[k].mw > 0
+    const usable = (e: Building) => e.kind === 'power_pole' || e.kind === 'storage_bank' || e.kind === 'reactor' ||
+      this.fuelItem(e) !== null || catalog[e.kind].mw > 0
     if (x.kind !== 'power_pole' && y.kind !== 'power_pole') return 'line'
-    if (!usable(x.kind) || !usable(y.kind)) return 'line'
+    if (!usable(x) || !usable(y)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]
     if (this.lines.some(([p, q]) => p === lo && q === hi)) return 'linked'
-    const wired = [x, y].some(
-      (e) => e.kind !== 'power_pole' && this.lines.some(([p, q]) => p === e.id || q === e.id),
-    )
+    const wired = [x, y].some((e) => {
+      if (e.kind === 'power_pole' && !this.foundations) return false
+      const max = e.kind === 'power_pole' ? wireSpec.poleConnections : 1
+      return this.lines.filter(([p, q]) => p === e.id || q === e.id).length >= max
+    })
     if (wired) return 'wired'
-    const dx = x.x * 4 + catalog[x.kind].size * 2 - (y.x * 4 + catalog[y.kind].size * 2),
-      dz = x.z * 4 + catalog[x.kind].size * 2 - (y.z * 4 + catalog[y.kind].size * 2)
-    if (Math.hypot(dx, dz) > limits.line) return 'reach'
+    if (this.wireLength(x, y) > limits.line) return 'reach'
     return 'ok'
+  }
+  private wireLength(a: Building, b: Building) {
+    const offset = (catalog[a.kind].size - catalog[b.kind].size) * 2
+    return Math.hypot((a.x - b.x) * 4 + offset, (a.z - b.z) * 4 + offset)
+  }
+  wireCost(a: number, b: number): number {
+    const x = this.buildings.get(a), y = this.buildings.get(b)
+    if (!x || !y || a === b) return 0
+    return this.foundations ? Math.ceil(this.wireLength(x, y) / wireSpec.metresPerWire) : 1
   }
   connect(a: number, b: number, range: number): Result {
     if (!Number.isFinite(range) || range > limits.build || range < 0) return 'range'
     const result = this.linkable(a, b)
     if (result !== 'ok') return result
-    if (!affords(this.inventory, { copper_wire: 1 })) return 'cost'
-    add(this.inventory, { copper_wire: 1 }, -1)
+    const wire = { copper_wire: this.wireCost(a, b) }
+    if (!affords(this.inventory, wire)) return 'cost'
+    add(this.inventory, wire, -1)
     this.lines.push([Math.min(a, b), Math.max(a, b)])
     this.revision++
     return 'ok'
@@ -493,22 +516,30 @@ export class World {
       hi = Math.max(a, b),
       index = this.lines.findIndex(([p, q]) => p === lo && q === hi)
     if (index < 0) return 'missing'
-    if (total(this.inventory) >= limits.player) return 'space'
+    const wire = this.wireCost(a, b)
+    if (total(this.inventory) + wire > limits.player) return 'space'
     this.lines.splice(index, 1)
-    add(this.inventory, { copper_wire: 1 })
+    add(this.inventory, { copper_wire: wire })
     this.revision++
     return 'ok'
   }
-  // Manual emergency start: fills the coal buffer from the inventory (like withdraw, but inward).
+  fuelItem(b: { kind: Kind }) {
+    if (b.kind === 'coal_generator') return 'coal'
+    if (this.foundations && b.kind === 'generator') return 'biomass'
+    return null
+  }
+  // Manual emergency start: fills the fuel buffer from the inventory.
   refuel(b: Building): Result {
-    if (this.buildings.get(b.id) !== b || b.kind !== 'coal_generator') return 'missing'
-    const coal = this.inventory.coal ?? 0
-    if (!coal) return 'fuel'
-    const room = limits.fuel - (b.input.coal ?? 0)
+    const item = this.fuelItem(b)
+    if (this.buildings.get(b.id) !== b || !item) return 'missing'
+    const available = this.inventory[item] ?? 0
+    if (!available) return 'fuel'
+    const room = limits.fuel - (b.input[item] ?? 0)
     if (room <= 0) return 'tank'
-    const n = Math.min(coal, room)
-    add(this.inventory, { coal: n }, -1)
-    add(b.input, { coal: n })
+    const n = Math.min(available, room)
+    add(this.inventory, { [item]: n }, -1)
+    add(b.input, { [item]: n })
+    if (this.foundations) this.revision++
     return 'ok'
   }
   withdraw(b: Building): Result {

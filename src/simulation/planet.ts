@@ -1,11 +1,9 @@
 import { deposits, fluidDeposits, TERRAIN_VERSION } from '../core/terrain'
-import { catalog, items, limits, names, type Item } from '../data/catalog'
+import { catalog, items, names, type Item } from '../data/catalog'
 import { fluidNames, fluids, type Fluid } from '../data/fluids'
 import { regionOf, type Region } from '../data/regions'
 import { isDepot } from '../data/vehicles'
-import { reactorMW } from './energy'
 import type { SessionWorld } from './objectives'
-import { supplies } from './production'
 import { missingSettlementRoutes } from './settlement'
 import { statistics } from './statistics'
 
@@ -22,8 +20,7 @@ export function regionOverview(w: SessionWorld, region: Region) {
   let generation = 0,
     demand = 0
   for (const b of own) {
-    if (supplies(b) && (b.kind === 'generator' || b.kind === 'coal_generator')) generation += limits.power
-    else if (b.kind === 'reactor' && w.grid(b)?.ready.includes(b)) generation += reactorMW
+    if (b.kind === 'generator' || b.kind === 'coal_generator' || b.kind === 'reactor') generation += w.generationCapacity(b)
     if (catalog[b.kind].mw > 0 && !w.blocked(b)) demand += catalog[b.kind].mw
   }
   return {

@@ -74,6 +74,19 @@ function nearbyFree(w: Factory, origin: Cell, offsets: readonly (readonly [numbe
 
 function needsPower(w: Factory, machine: Building): GuideStep {
   const label = catalog[machine.kind].label
+  if (w.foundations) {
+    const grid = w.grid(machine)
+    const source = grid?.generators[0]
+    const empty = source && !source.input.biomass && !source.input.coal && !source.burn
+    return {
+      stage: 'repair',
+      title: empty ? 'Brennstoff fehlt' : source ? 'Netz überlastet' : label + ' verkabeln',
+      instruction: empty ? 'Öffne den Generator mit E und fülle Brennstoff nach.'
+        : source ? 'Schalte Verbraucher ab oder verbinde einen weiteren Generator mit einem Mast.'
+        : 'B → Stromleitung. Verbinde Generator und ' + label + ' jeweils mit demselben Mast. Kupferdraht fertigst du mit Tab.',
+      target: { x: machine.x, z: machine.z, label },
+    }
+  }
   const generator = w.grid(machine)?.generators.find((g) => g.kind === 'generator')
   if (generator)
     return {
@@ -273,7 +286,7 @@ export function guideStep(
       stage: 'craft',
     }
   }
-  if (progress.practice !== 'done') {
+  if (!w.foundations && progress.practice !== 'done') {
     const band = progress.practiceBand === null ? undefined : w.buildings.get(progress.practiceBand)
     if (band)
       return {
@@ -322,7 +335,7 @@ export function guideStep(
       [2, 0],
       [-2, 0],
     ])
-    return buildStep('generator', cell, 'Der Generator versorgt deine erste Eisenlinie.')
+    return buildStep('generator', cell, w.foundations ? 'Baue den Biomassegenerator neben der ersten Eisenlinie.' : 'Der Generator versorgt deine erste Eisenlinie.')
   }
   const rotation = directions.findIndex(
     ([dx, dz]) =>

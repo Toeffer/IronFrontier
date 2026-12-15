@@ -1,4 +1,5 @@
 import { add, affords, items, limits, total, type Bag, type Item } from '../data/catalog'
+import { cargoLoad, materialSpecs, type Payload } from '../data/materials'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
 import { roadPath, steps } from './roads'
 import { errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
@@ -15,6 +16,12 @@ export function incomingAt(w: World, id: number): Bag {
 }
 
 export function dispatch(w: World, source: number, destination: number, cargo: Bag, travel: number, route: number | null = null): Result {
+  return bookCargo(w, source, destination, cargo, travel, route)
+}
+
+function bookCargo(
+  w: World, source: number, destination: number, cargo: Bag, travel: number, route: number | null, vehicle?: Vehicle,
+): Result {
   const src = w.buildings.get(source),
     dst = w.buildings.get(destination)
   if (!src || !dst || !isDepot(src.kind) || src.kind !== dst.kind || source === destination) return 'route'
@@ -22,6 +29,10 @@ export function dispatch(w: World, source: number, destination: number, cargo: B
   if (!Number.isSafeInteger(travel) || travel < 1 || travel > limits.travel) return 'freight'
   const keys = Object.keys(cargo) as Item[]
   if (!keys.length || keys.some((k) => !items.includes(k) || !Number.isSafeInteger(cargo[k]) || cargo[k]! < 1)) return 'freight'
+  if (w.foundations) {
+    if (route !== null && vehicle?.route !== route) return 'route'
+    if (!cargoFits(cargo, vehicle?.wagons ?? (src.kind === 'rail_station' ? train.maxWagons : 0))) return 'freight'
+  }
   if (keys.some((k) => cargo[k]! > freeAt(w, src, k))) return 'freight'
   if (dst.item && keys.some((k) => k !== dst.item)) return 'filter'
   w.orders.push({
@@ -134,8 +145,21 @@ export function vehicleCost(wagons: number): Bag {
 }
 
 // D-50: a truck carries 100 pieces, a train 400 per wagon.
-export function capacityOf(v: Vehicle) {
+export function capacityOf(v: Pick<Vehicle, 'wagons'>) {
   return v.wagons ? v.wagons * train.wagonCapacity : truck.capacity
+}
+
+export function vehiclePayload(wagons: number): Payload {
+  return wagons
+    ? { kg: wagons * train.wagonPayload.kg, litres: wagons * train.wagonPayload.litres }
+    : truck.payload
+}
+
+export function cargoFits(cargo: Bag, wagons: number, reservation?: Bag) {
+  const load = cargoLoad(cargo, reservation)
+  const limit = vehiclePayload(wagons)
+  return total(cargo) + (reservation ? total(reservation) : 0) <= capacityOf({ wagons }) &&
+    load.kg <= limit.kg && load.litres <= limit.litres
 }
 
 export function stepTicks(v: Vehicle) {
@@ -156,6 +180,31 @@ function depotCapacity(b: Building) {
 // so "alle Waren" leaves them out unless the route names them (D-49).
 function goods(r: Route, dst: Building): Item[] {
   return r.item ? [r.item] : dst.item ? [dst.item] : items.filter((k) => k !== 'battery_cell')
+}
+
+// Pack in catalog order. For a "full" departure, stop waiting once a limit
+// prevents loading available freight or another package of any loaded kind.
+function planLoad(w: World, v: Vehicle, src: Building, list: Item[], fuel: number, allowance: number | null) {
+  const cargo: Bag = {}
+  const reserved = w.reserved(src.id)
+  const capacity = Math.min(capacityOf(v), allowance ?? Infinity)
+  const payload = w.foundations ? vehiclePayload(v.wagons) : null
+  let kg = payload?.kg ?? Infinity, litres = payload?.litres ?? Infinity
+  let count = 0, leftAtSource = false
+  for (const item of list) {
+    const available = Math.max(0, (src.input[item] ?? 0) - (reserved[item] ?? 0) -
+      (src.reserve ?? 0) - (item === 'battery_cell' ? fuel : 0))
+    const spec = materialSpecs[item]
+    const n = Math.min(available, capacity - count, Math.floor(kg / spec.kg), Math.floor(litres / spec.litres))
+    if (n > 0) cargo[item] = n
+    count += n
+    kg -= n * spec.kg
+    litres -= n * spec.litres
+    if (n < available) leftAtSource = true
+  }
+  const cannotAdd = count > 0 && list.every((item) => !cargo[item] ||
+    materialSpecs[item].kg > kg || materialSpecs[item].litres > litres)
+  return { cargo, count, full: count === capacity || (count > 0 && leftAtSource) || cannotAdd }
 }
 
 // D-50: a train of another route whose path shares a cell with this path, filtered by the given state.
@@ -208,27 +257,25 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false, urgent = 
   }
   const need = batteryNeed(v, steps(path))
   if (freeAt(w, src, 'battery_cell') < need) return 'Keine Batteriezellen im Depot'
-  const list = goods(r, dst)
-  const free = list.reduce((n, k) => n + freeAt(w, src, k), 0) - (list.includes('battery_cell') ? need : 0),
-    capacity = capacityOf(v),
-    full = Math.min(free, capacity)
   const allowance = w.freightAllowance?.(r, urgent) ?? null
+  const { count, full } = planLoad(w, v, src, goods(r, dst), need, allowance)
   if (allowance !== null) {
     if (r.stockGoal) {
       if (!allowance) return 'Zielbestand gedeckt oder Depot voll'
-      if (full < 1) return 'Keine verfügbare Ware im Quelldepot'
+      if (count < 1) return 'Keine verfügbare Ware im Quelldepot'
       return w.tick % 600 === 0 ? null : 'Regionalauftrag zur nächsten Minute'
     }
     if (!allowance) return 'Kein offener Siedlungsbedarf oder keine Verbindung zum Hub'
-    if (full < 1) return 'Keine verfügbare Ware im Quelldepot'
+    if (count < 1) return 'Keine verfügbare Ware im Quelldepot'
     return urgent || w.tick % 600 === 0 ? null : 'Prüft Siedlungsbedarf zur nächsten Minute'
   }
+  const capacity = capacityOf(v)
   if (r.every !== null) {
     if (w.tick % r.every !== 0) return 'Nächste Abfahrt in ' + Math.ceil((r.every - (w.tick % r.every)) / 10) + ' s'
-    return full >= 1 ? null : 'Wartet auf Ladung 0/' + capacity
+    return count >= 1 ? null : 'Wartet auf Ladung 0/' + capacity
   }
-  if (full === capacity || (r.wait !== null && w.tick - v.since >= r.wait && full >= 1)) return null
-  return 'Wartet auf Ladung ' + full + '/' + capacity
+  if (full || (r.wait !== null && w.tick - v.since >= r.wait && count >= 1)) return null
+  return 'Wartet auf Ladung ' + count + '/' + capacity
 }
 
 // D-50: the name of a vehicle in lists: a truck, or a train with its wagon count.
@@ -254,15 +301,10 @@ function depart(w: World, v: Vehicle, urgent = false) {
     dst = w.buildings.get(r.destination)!,
     path = roadPath(w, src, dst)!,
     need = batteryNeed(v, steps(path))
-  const cargo: Bag = {}
-  let left = Math.min(capacityOf(v), w.freightAllowance?.(r, urgent) ?? Infinity)
-  for (const k of goods(r, dst)) {
-    const n = Math.min(left, freeAt(w, src, k) - (k === 'battery_cell' ? need : 0))
-    if (n) cargo[k] = n
-    left -= n
-  }
+  const allowance = w.freightAllowance?.(r, urgent) ?? null
+  const { cargo } = planLoad(w, v, src, goods(r, dst), need, allowance)
   const id = w.nextOrderId
-  const result = dispatch(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id)
+  const result = bookCargo(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id, v)
   if (result !== 'ok') return result
   add(src.input, { battery_cell: need }, -1)
   if (urgent) w.orders[w.orders.length - 1].urgent = true

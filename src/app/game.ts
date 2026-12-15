@@ -7,6 +7,9 @@ import { profiles, readSettings, persistSettings } from './settings'
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
+import { coppice } from '../rendering/coppice'
+import { blows, harvest, operations, possible, standAt, startWork } from '../simulation/fieldwork'
+import { FirstPersonView } from '../rendering/first-person'
 import { FactoryView } from '../rendering/factory'
 import { GuideView } from '../rendering/guide-view'
 import { Overview } from '../rendering/overview'
@@ -19,7 +22,7 @@ import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ground, ore, spawn, WIDTH } from '../core/terrain'
 import { errors, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
-import { bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
+import { biomassMW, wireSpec, bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
@@ -29,6 +32,7 @@ import {
   motorWindow,
   motorWindows,
 } from '../simulation/objectives'
+import { cargoLoad } from '../data/materials'
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
@@ -147,6 +151,8 @@ export async function game() {
     return
   }
   let world = new SessionWorld()
+  const plants = coppice(scene)
+  const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
   const player = new Controller(content.camera, content.decor, (x, z) => blocksWalk(world.at(x, z))),
     clock = new TickClock(),
@@ -166,7 +172,7 @@ export async function game() {
     craftTimer = 0
   let wiring = false,
     wireStart: number | null = null
-  type Hit = Aim & { id?: number; station?: boolean; floor: boolean; blocked: boolean }
+  type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean }
   let current: Hit | null = null
   let inspected = 0
   let zoomUntil = 0
@@ -492,7 +498,7 @@ export async function game() {
           '</ol>'
         : ''
       : '<h2>Schichtbuch</h2><ol>' +
-        tutorial.map((t, i) => '<li>' + (list[i] ? '✓ ' : '') + t + '</li>').join('') +
+        tutorial.map((_, i) => '<li>' + (list[i] ? '✓ ' : '') + taskText(i) + '</li>').join('') +
         '</ol>'
     menu(
       'station',
@@ -541,6 +547,7 @@ export async function game() {
     menuVersion++
     playing = false
     mouseDragging = false
+    hands.cancel()
     player.reset()
     clock.reset()
     hold = 0
@@ -572,8 +579,9 @@ export async function game() {
     menu(
       'start',
       'Iron Frontier',
-      '<p class="intro">Baue eine Fabrik im Grenzland. Liefere Platten, Stangen und Draht an die Versorgungsstation.</p><div class="start-actions">' +
+      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik. Klassik startet mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
+        button('classic', 'Klassik · V0.9') +
         button('continue', 'Fortsetzen', !saved) +
         button('import', 'Spielstand importieren') +
         button('settings', 'Einstellungen') +
@@ -607,6 +615,26 @@ export async function game() {
         button('home', 'Hauptmenü'),
     )
   }
+  function workshop() {
+    const { stage, charcoal, job } = world.work
+    const list = operations(world)
+    const active = list.find((op) => op.id === job?.id)
+    const jobText = job && active
+      ? '<p>' + active.label + ' · noch ' + job.count + ' · <span id="job-time">' + job.ticks / 10 + '</span> s</p>' +
+        button('cancel-work', 'Auftrag abbrechen')
+      : '<p>Halte E am Strauch oder Flöz. Aufträge laufen im Spiel und im Inventar weiter.</p>'
+    return '<h2>Feldwerkstatt</h2><p>' + ['Grundausrüstung', 'Klappwerkbank', 'Feldofen und Meiler', 'Metallwerkbank und Feldofen'][stage] +
+      (stage >= 2 ? ' · Holzkohle ' + charcoal + ' / 100' : '') + '</p>' + jobText +
+      list.map((op) => {
+        const cost = describe(op.input) + (op.heat ? ' + 1 Holzkohle' : '')
+        const disabled = Boolean(job) || possible(world, op) !== 'ok'
+        return '<div>' + button('work/' + op.id, op.label + ' · ' + cost +
+          (total(op.output) ? ' → ' + describe(op.output) : '') + ' · ' + op.ticks / 10 + ' s', disabled) +
+          (op.upgrade ? '' : button('batch/' + op.id, 'Bis zu 10 ×', disabled)) + '</div>'
+      }).join('') +
+      (total(world.inventory) > 490 ? '<h2>Platz schaffen</h2>' + items.filter((k) => world.inventory[k])
+        .map((k) => button('discard/' + k, '1 × ' + names[k] + ' verwerfen')).join('') : '')
+  }
   function inventory() {
     menu(
       'inventory',
@@ -621,7 +649,7 @@ export async function game() {
             (k) => '<div><dt>' + names[k] + '</dt><dd>' + (world.inventory[k] ?? 0) + '</dd></div>',
           )
           .join('') +
-        '</dl><h2>Werkbank</h2>' +
+        '</dl>' + (world.foundations ? workshop() : '<h2>Werkbank</h2>' +
         Object.entries(recipes)
           .filter(([id]) => world.canUseRecipe(id as Recipe) && handCraftable(id as Recipe))
           .map(([id, r]) =>
@@ -631,10 +659,10 @@ export async function game() {
               !affords(world.inventory, r.input),
             ),
           )
-          .join('') +
+          .join('')) +
         button('play', 'Zurück ins Spiel'),
     )
-    if (world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
+    if (!world.foundations && world.guidance()?.stage === 'craft') markRecipe('craft', 'smelt_iron')
   }
   function statisticsView() {
     const filter = statMaterial && (isFluid(statMaterial) ? { fluid: statMaterial } : { item: statMaterial })
@@ -780,7 +808,8 @@ export async function game() {
             p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + fmt(r.mw) + ' MW</li>').join('') +
             p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen · ' + fmt(r.mw) + ' MW</li>').join('') +
             '</ul><h2>Energiebedarf</h2><p>Gesamt ' + fmt(p.power.mw) + ' MW · ' + p.power.generators +
-            (p.power.generators === 1 ? ' Generator zu ' : ' Generatoren zu je ') + fmt(limits.power) + ' MW</p><h2>Nebenprodukte</h2><ul class="plan-list">' +
+            (world.foundations ? ' Kohlegenerator(en) zu je ' + limits.power + ' MW oder ' + Math.ceil(p.power.mw / biomassMW) + ' Biomassegenerator(en) zu je ' + biomassMW :
+              (p.power.generators === 1 ? ' Generator zu ' : ' Generatoren zu je ') + fmt(limits.power)) + ' MW</p><h2>Nebenprodukte</h2><ul class="plan-list">' +
             ([
               ...items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>'),
               ...fluids.filter((f) => p.fluidByproducts[f]).map((f) => '<li>' + fluidNames[f] + ' ' + fmt(p.fluidByproducts[f]!) + ' L/min</li>'),
@@ -854,7 +883,11 @@ export async function game() {
     player.restore({ ...spawn, x, y: ground(x, z) + 1.75, z, yaw: Math.atan2(cx - x, cz - z) })
     if (overhead) overview.enter(player.pose)
   }
+  function buildingName(k: Kind) {
+    return world.foundations && k === 'generator' ? 'Biomassegenerator' : catalog[k].label
+  }
   function lockText(k: Kind) {
+    if (world.foundations && k === 'miner') return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
     if (k === 'merger') return 'Folgeauftrag oder Logistik I'
     const tech = catalog[k].unlock
@@ -870,15 +903,15 @@ export async function game() {
             const tech = catalog[k].unlock
             // Techs that are not implemented yet stay hidden (D-19).
             if (tech && !world.canBuild(k) && !implemented.includes(tech)) return ''
-            const short = listing(shortfall(world.inventory, catalog[k].cost))
+            const short = listing(shortfall(world.inventory, world.buildCost(k)))
             return button(
               'select/' + k,
               '<strong>' +
                 (i < 10 ? ((i + 1) % 10) + '　' : '') +
-                catalog[k].label +
+                buildingName(k) +
                 '</strong><small>' +
                 (world.canBuild(k)
-                  ? describe(catalog[k].cost) + (short ? ' · Fehlt ' + short : '')
+                  ? describe(world.buildCost(k)) + (world.foundations && catalog[k].size >= 3 ? ' inkl. Betonfundament' : '') + (short ? ' · Fehlt ' + short : '')
                   : lockText(k)) +
                 '</small>',
               !world.canBuild(k),
@@ -888,9 +921,9 @@ export async function game() {
         button(
           'select-line',
           '<strong>Stromleitung</strong><small>' +
-            (world.researched.includes('power_grid') ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
+            (world.foundations ? '1 Kupferdraht je angefangene ' + wireSpec.metresPerWire + ' m · Mast mit 4 Anschlüssen' : world.researched.includes('power_grid') ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
             '</small>',
-          !world.researched.includes('power_grid'),
+          !world.foundations && !world.researched.includes('power_grid'),
         ) +
         '</div>' +
         button('remove', 'Gebäude entfernen · F') +
@@ -947,14 +980,14 @@ export async function game() {
   }
   function select(k: Kind) {
     if (!k || !world.canBuild(k)) {
-      feedback(errors.locked)
+      feedback(k && world.foundations ? lockText(k) : errors.locked)
       return false
     }
     setDemolition(false)
     selected = k
-    const short = listing(shortfall(world.inventory, catalog[k].cost))
+    const short = listing(shortfall(world.inventory, world.buildCost(k)))
     feedback(
-      catalog[k].label + ' · ' + describe(catalog[k].cost) + (short ? ' · Fehlt im Inventar: ' + short : ''),
+      buildingName(k) + ' · ' + describe(world.buildCost(k)) + (short ? ' · Fehlt im Inventar: ' + short : ''),
     )
     return true
   }
@@ -1200,7 +1233,7 @@ export async function game() {
         networks +
         (b.kind === 'fuel_storage' ? '<p>Nur Brennstoff · Eingang hinten, Ablass vorn. Die Abgabe erfolgt an der Versorgungsstation.</p>' : '') +
         (b.kind === 'water_pump' || b.kind === 'oil_pump'
-          ? '<p>' + world.status(b) + ' · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min</p>'
+          ? '<p>' + world.status(b) + ' · bis ' + fmt(fluidLimits.pump * 0.6) + ' L/min' + (world.foundations ? ' · maximale Förderhöhe 12 m' : '') + '</p>'
           : '') +
         ((b.kind === 'water_pump' || b.kind === 'oil_pump') && world.grid(b)
           ? '<div class="stats-filter"><label>Netzpriorität <select id="grid-priority">' +
@@ -1407,10 +1440,11 @@ export async function game() {
           dst = world.buildings.get(o.destination)!,
           goods: Bag = { ...o.reservation }
         add(goods, o.cargo)
+        const load = cargoLoad(goods)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
           '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x, src.z)].label + ' → ' + regions[regionOf(dst.x, dst.z)].label + ' · ' +
-          listing(goods) + ' · ' + orderState(world, o) + '</p>' +
+          listing(goods) + (world.foundations ? ' · ' + load.kg + ' kg · ' + load.litres + ' L' : '') + ' · ' + orderState(world, o) + '</p>' +
           button('abort-order/' + o.id, 'Abbrechen', closing)
         )
       })
@@ -1427,6 +1461,9 @@ export async function game() {
           : '<p>Keine offenen Frachtaufträge. Fahrzeuge kommen mit der Forschung Frachtfahrzeuge.</p>') + '</div>' +
         '<p>' + connection[0] + ' · Zelle ' + a.x + '/' + a.z + (world.at(a.x, a.z)?.kind === connection[1] ? '' : ' · ' + connection[2]) + '</p>' +
         '<h2>Strecken ab hier</h2>' +
+        (world.foundations ? '<p>Nutzlast ' + (rail
+          ? 'je Waggon · ' + train.wagonCapacity + ' Stück · ' + train.wagonPayload.kg + ' kg · ' + train.wagonPayload.litres
+          : 'je LKW · ' + truck.capacity + ' Stück · ' + truck.payload.kg + ' kg · ' + truck.payload.litres) + ' L</p>' : '') +
         (outgoing.length
           ? '<p class="machine-note">' +
             (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(truck.cost) + '.') +
@@ -1558,15 +1595,16 @@ export async function game() {
     world.power()
     const r = world.process(b),
       grid = world.grid(b),
-      local = Boolean(grid?.generators.some((g) => g.kind === 'generator')),
-      wireable = b.kind === 'coal_generator' || b.kind === 'power_pole',
+      fuel = world.fuelItem(b),
+      local = !world.foundations && Boolean(grid?.generators.some((g) => g.kind === 'generator')),
+      wireable = Boolean(fuel) || b.kind === 'power_pole' || (world.foundations && catalog[b.kind].mw > 0),
       supplied = b.kind === 'power_pole' ? [...world.areaPole.values()].filter((pole) => pole === b.id).length : 0
     const recipesFor = Object.entries(recipes).filter(
       ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
     )
     menu(
       'machine',
-      catalog[b.kind].label,
+      buildingName(b.kind),
       '<p>' +
         world.status(b) +
         ' · ' +
@@ -1577,12 +1615,19 @@ export async function game() {
             : 'Keine Versorgungszone') +
         '</p>' +
         gateRows(b) +
-        (b.kind === 'coal_generator'
+        (world.foundations && fuel
+          ? '<p>Brennstoff · ' + (b.input[fuel] ?? 0) + ' / ' + limits.fuel + ' ' + names[fuel] +
+            ' · Restenergie ' + (b.burn ?? 0) / 1000 + ' MJ · maximal ' + (fuel === 'coal' ? limits.power : biomassMW) + ' MW</p>' +
+            button('refuel', names[fuel] + ' nachfüllen', !world.inventory[fuel]) +
+            '<p>Über B → Stromleitung am Mast anschließen. Brennstoff per Band von hinten zuführen.</p>'
+          : b.kind === 'coal_generator'
           ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
             button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
           : '') +
-        (b.kind === 'power_pole' ? '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>' +
+        (b.kind === 'power_pole' ? (world.foundations
+          ? '<p>Leitungen · ' + world.lines.filter((ends) => ends.includes(b.id)).length + ' / ' + wireSpec.poleConnections + '</p>'
+          : '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>') +
           (world.researched.includes('planetary_grid') ? '<p>Mast #' + b.id + ' · Überlandleitung auf der Planetenkarte (M) verwalten</p>' : '') : '') +
         (grid ? transferText(grid.transfer) : '') +
         (grid && (wireable || local)
@@ -1724,6 +1769,7 @@ export async function game() {
       blocked,
       px: pose.x,
       pz: pose.z,
+      point: p,
       id: b?.id,
       station: meta?.station,
       floor: Boolean(meta?.ground || meta?.ore),
@@ -1731,6 +1777,14 @@ export async function game() {
   }
   function placement(h: Hit): Placement {
     return { x: h.x, z: h.z, kind: selected!, rotation, left }
+  }
+  function taskText(index: number) {
+    if (world.foundations) {
+      if (index === 0) return 'Erz und Biomasse sammeln (E halten), Feldofen aufbauen und Eisen schmelzen (Tab).'
+      if (index === 1) return 'Biomassegenerator befüllen und über einen Mast mit dem Miner auf dem Eisenflöz verkabeln.'
+      if (index === 2) return 'Schmelzer per Band mit dem Miner verbinden, Stromleitung ziehen und mit E das Rezept wählen.'
+    }
+    return tutorial[index]
   }
   function missionText() {
     const order = world.nextFollowUp,
@@ -1758,7 +1812,7 @@ export async function game() {
       return [...parts, order ? 'Folgeauftrag an der Station verfügbar' : 'Folgeaufträge abgeschlossen'].join(' · ')
     if (world.won) return [...parts, order ? 'Folgeauftrag an der Station verfügbar' : 'Freies Bauen'].join(' · ')
     const next = world.checklist().indexOf(false)
-    if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + tutorial[next]
+    if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + taskText(next)
     return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
   }
   function refresh() {
@@ -1788,11 +1842,12 @@ export async function game() {
       removalHint = blockedHint + ' · Rechtsklick beendet'
     }
     const deposit = current?.floor && ore(current.x, current.z)
+    const stand = current?.floor && world.foundations ? standAt(current.x, current.z) : -1
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
     const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
     const spillInfo = spill ? spillOf(spill) : null
     const first = wireStart === null ? null : world.buildings.get(wireStart)!
-    let wiringHint = 'Stromleitung · erstes Ende anklicken: Strommast, Verbraucher oder Kohlegenerator · Rechtsklick beendet'
+    let wiringHint = world.foundations ? 'Stromleitung · Mast und Generator oder Verbraucher anklicken · Rechtsklick beendet' : 'Stromleitung · erstes Ende anklicken: Strommast, Verbraucher oder Kohlegenerator · Rechtsklick beendet'
     if (first) {
       wiringHint = 'Leitung ab ' + catalog[first.kind].label + ' · zweites Ende anvisieren · Rechtsklick beendet'
       if (aimed && aimed.id !== first.id) {
@@ -1802,13 +1857,14 @@ export async function game() {
         wiringHint =
           'Leitung ab ' + catalog[first.kind].label + ' · ' + catalog[aimed.kind].label + ' · ' +
           Math.round(Math.hypot(dx, dz)) + ' m / ' + limits.line + ' m · ' +
+          (world.foundations ? world.wireCost(first.id, aimed.id) + ' × Kupferdraht · ' : '') +
           (rule === 'ok'
             ? 'Linksklick verbindet'
             : rule === 'linked'
               ? 'Linksklick trennt'
               : rule === 'cost'
-                ? costHint({ copper_wire: 1 })
-                : errors[rule]) +
+                ? costHint({ copper_wire: world.wireCost(first.id, aimed.id) })
+                : rule === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : errors[rule]) +
           ' · Rechtsklick beendet'
       }
     }
@@ -1819,14 +1875,14 @@ export async function game() {
         : wiring
           ? wiringHint
           : selected
-          ? catalog[selected].label +
+          ? buildingName(selected) +
             '　' +
             ['+Z', '+X', '−Z', '−X'][rotation] +
             '　' +
             (valid === 'range' && overhead
               ? blockedHint
               : valid === 'cost'
-                ? costHint(catalog[selected].cost)
+                ? costHint(world.buildCost(selected))
                 : valid
                   ? errors[valid]
                   : 'Boden in 12 m anvisieren') +
@@ -1835,9 +1891,9 @@ export async function game() {
             ' · R drehen' +
             (aimed ? ' · F Abreißen' : '')
           : aimed
-            ? catalog[aimed.kind].label +
+            ? buildingName(aimed.kind) +
               // Lamp buildings show their status as text, not only as a colour.
-              (catalog[aimed.kind].mw > 0 || aimed.kind === 'generator' || aimed.kind === 'coal_generator'
+              (catalog[aimed.kind].mw > 0 || (world.foundations && aimed.slots.length > 0) || aimed.kind === 'generator' || aimed.kind === 'coal_generator'
                 ? ' · ' + world.status(aimed)
                 : '') +
               ' · ' + interact + ' · F Abreißen'
@@ -1845,8 +1901,11 @@ export async function game() {
               ? 'Versorgungsstation · ' + interact
               : spillInfo
                 ? fluidNames[spillInfo.main] + '-Lache ' + litres(spillInfo.ml) + ' · ' + (current!.range <= 4 ? 'E reinigen' : interact) + ' · ' + Math.ceil(spillInfo.ml / 20000) + ' Kalkstein'
+              : stand >= 0
+                ? world.work.cuts[stand] > world.tick ? 'Nachwuchs in ' + Math.ceil((world.work.cuts[stand] - world.tick) / 10) + ' s'
+                  : 'Biomasse · ' + (current!.range <= 4 ? 'E zum Ernten halten' : interact)
               : deposit
-                ? names[deposit] + ' · ' + (current!.range <= 4 ? 'E zum Sammeln halten' : interact)
+                ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? 'E halten · Schlag ' + (Math.floor(hold / 6) + 1) + '/' + blows(deposit) : 'E zum Sammeln halten') : interact)
                 : overhead
                   ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
                   : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 M Karte　 V Draufsicht　 Esc Pause',
@@ -1938,6 +1997,8 @@ export async function game() {
     hud
       .querySelectorAll<HTMLElement>('[data-kind]')
       .forEach((v, index) => {
+        if (world.foundations && v.dataset.kind === 'generator' && v.lastChild?.nodeValue === 'Generator')
+          v.lastChild.nodeValue = 'Biomasse'
         // The ten digit shortcuts and the current catalogue selection fit above the bottom edge even late in a game.
         const active = v.dataset.kind === selected
         v.hidden = (index >= 10 && !active) || !world.canBuild(v.dataset.kind as Kind)
@@ -2001,7 +2062,12 @@ export async function game() {
     const researchDone = world.researched.length
     const settlementDone = settlementComplete()
     const planetDone = planetaryComplete(world)
+    const job = world.work.job
     world.step()
+    if (job && screen === 'inventory') {
+      if (job !== world.work.job) inventory()
+      else setText(el('job-time'), (job.ticks / 10).toFixed(1))
+    }
     if (!planetDone && planetaryComplete(world)) {
       menu('complete', 'Planetarer Auftrag abgeschlossen',
         '<p>Du hast beide Siedlungen 20 Minuten vollständig versorgt und alle drei Regionen verbunden.</p>' +
@@ -2030,16 +2096,22 @@ export async function game() {
     samples.tick(performance.now() - t)
     if (player.keys.has('KeyE')) current = target()
     const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
+    const plant = world.foundations && current?.floor ? standAt(current.x, current.z) : -1
+    const mineral = current?.floor ? ore(current.x, current.z) : null
     if (
+      (!world.foundations || (!selected && !demolition && !wiring)) &&
       player.keys.has('KeyE') &&
       current?.floor &&
       current.range <= 4 &&
-      (spill || ore(current.x, current.z))
+      (spill || mineral || (plant >= 0 && world.work.cuts[plant] <= world.tick))
     ) {
       const key = current.x + ',' + current.z
       if (key !== holdCell) hold = 0
       holdCell = key
-      if (++hold >= 10) {
+      if (!spill && plant >= 0 && !hold) hands.gather()
+      if (!spill && mineral && hold % (world.foundations ? 6 : 10) === 0) hands.strike(key, current.point)
+      const duration = world.foundations && mineral && !spill ? blows(mineral) * 6 : 10
+      if (++hold >= duration) {
         if (spill) {
           const r = world.clean(current.x, current.z, current.range),
             rest = world.spills.get(current.z * WIDTH + current.x)
@@ -2052,6 +2124,12 @@ export async function game() {
                 : errors[r],
           )
         } else {
+          if (plant >= 0) {
+            const result = harvest(world, current.x, current.z, current.range)
+            feedback(result === 'ok' ? '+8 Biomasse' : errors[result])
+            hold = 0
+            return
+          }
           const r = world.gather(current.x, current.z, current.range)
           feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : errors[r])
         }
@@ -2138,11 +2216,12 @@ export async function game() {
     }
     if (verb === 'repair-graphics') void repairGraphics()
     if (
-      verb === 'new' &&
+      (verb === 'new' || verb === 'classic') &&
       (!(saved || damaged) ||
         confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.'))
     ) {
       inSession = true
+      world = new SessionWorld(verb === 'new')
       player.restore()
       factory.sync(world, content.camera)
       void play()
@@ -2504,7 +2583,7 @@ export async function game() {
       if (b) {
         const r = world.refuel(b)
         inspect(b)
-        feedback(r === 'ok' ? 'Kohle nachgefüllt' : errors[r])
+        feedback(r === 'ok' ? (b.kind === 'generator' ? 'Biomasse nachgefüllt' : 'Kohle nachgefüllt') : errors[r])
       }
     }
     if (verb === 'reactor-restart') {
@@ -2515,7 +2594,22 @@ export async function game() {
         feedback(r === 'ok' ? 'Wiederanlauf eingeleitet' : errors[r])
       }
     }
-    if (verb === 'craft' && !craftTimer) {
+    if (world.foundations && screen === 'inventory') {
+      if (verb === 'work' || verb === 'batch') {
+        const r = startWork(world, id, verb === 'work' ? 1 : 10)
+        inventory()
+        if (r !== 'ok') feedback(errors[r])
+      }
+      if (verb === 'cancel-work') {
+        world.work.job = null
+        inventory()
+      }
+      if (verb === 'discard' && items.includes(id as Item) && world.inventory[id as Item]) {
+        add(world.inventory, { [id]: 1 }, -1)
+        inventory()
+      }
+    }
+    if (verb === 'craft' && !craftTimer && !world.foundations) {
       feedback('Werkbank arbeitet …')
       craftTimer = window.setTimeout(() => {
         craftTimer = 0
@@ -2652,18 +2746,18 @@ export async function game() {
       if (!h?.id) feedback('Gebäude anvisieren')
       else if (wireStart === null) {
         wireStart = h.id
-        feedback('Leitung ab ' + catalog[world.buildings.get(h.id)!.kind].label + ' · zweites Ende anklicken')
+        feedback('Leitung ab ' + buildingName(world.buildings.get(h.id)!.kind) + ' · zweites Ende anklicken')
       } else {
         const start = wireStart
         wireStart = null
         if (h.id === start) feedback('Leitung abgebrochen')
         else if (world.linkable(start, h.id) === 'linked') {
           const r = world.disconnect(start, h.id, h.range)
-          feedback(r === 'ok' ? 'Leitung getrennt · 1 × Kupferdraht zurück' : errors[r])
+          feedback(r === 'ok' ? 'Leitung getrennt · ' + world.wireCost(start, h.id) + ' × Kupferdraht zurück' : errors[r])
         } else {
           const end = [start, h.id].find((id) => world.buildings.get(id)!.kind !== 'power_pole')
           world.power()
-          const wireless = end !== undefined && (world.grid(world.buildings.get(end)!)?.generators.some((g) => g.kind === 'generator') ?? false)
+          const wireless = !world.foundations && end !== undefined && (world.grid(world.buildings.get(end)!)?.generators.some((g) => g.kind === 'generator') ?? false)
           const r = world.connect(start, h.id, h.range)
           if (r === 'ok') sound.tone('build')
           feedback(
@@ -2671,8 +2765,8 @@ export async function game() {
               ? 'Leitung verlegt' +
                 (wireless ? ' · ' + catalog[world.buildings.get(end!)!.kind].label + ' wechselt von Funk ins Netz' : '')
               : r === 'cost'
-                ? costHint({ copper_wire: 1 })
-                : errors[r],
+                ? costHint({ copper_wire: world.wireCost(start, h.id) })
+                : r === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : errors[r],
           )
         }
       }
@@ -2705,7 +2799,7 @@ export async function game() {
         r === 'ok'
           ? 'Gebaut · ' + catalog[selected].label
           : r === 'cost'
-            ? costHint(catalog[selected].cost)
+            ? costHint(world.buildCost(selected))
             : errors[r],
       )
     }
@@ -2737,6 +2831,7 @@ export async function game() {
       dt = now - last
     last = now
     applyTravel()
+    const before = player.pose
     if (playing) {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)
@@ -2753,7 +2848,7 @@ export async function game() {
         saving = true
         void save().finally(() => (saving = false))
       }
-    } else if ((screen === 'statistics' || screen === 'logistics' || (screen === 'machine' &&
+    } else if (((screen === 'inventory' && world.work.job) || screen === 'statistics' || screen === 'logistics' || (screen === 'machine' &&
       (isDepot(world.buildings.get(inspected)?.kind ?? '') || world.buildings.get(inspected)?.kind === 'supply_hub'))) && document.hasFocus()) {
       // Menus pause the factory; statistics, logistics and the depot inspector keep it running so rates and vehicles move (D-30, D-49, D-51).
       clock.advance(dt, step)
@@ -2776,6 +2871,14 @@ export async function game() {
         anim.draw(world, camera, clock.remainder / 100, factory)
         factory.moveTrucks(world, clock.remainder / 100)
       }
+      plants(inSession ? world : null)
+      hands.update(dt, {
+        active: playing && !overhead && !document.hidden,
+        tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z) >= 0) ? 'hands' : 'mining',
+        walkSpeed: player.grounded && dt > 0 ? Math.hypot(player.pose.x - before.x, player.pose.z - before.z) * 1000 / dt : 0,
+        target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(current.x, current.z)
+          ? current.x + ',' + current.z : null,
+      })
       scene.render()
       lastMenuFrame = now
     }
@@ -2792,6 +2895,7 @@ export async function game() {
     'pagehide',
     (e) => {
       if (!e.persisted) {
+        hands.dispose()
         sound.dispose()
         engine.dispose()
       }

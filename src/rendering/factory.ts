@@ -34,6 +34,7 @@ const railKinds: string[] = ['rail_track', 'rail_crossing']
 const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_station']
 // [left, variant] per template of a kind: bends come in two hands, rail tiles in three axes.
 const variants = (kind: Kind): [boolean, string][] =>
+  kind === 'generator' ? [[false, ''], [false, 'Bio']] :
   kind === 'power_pole' ? [[false, ''], [false, 'Grid']] :
   bends(kind) ? [[false, ''], [true, '']] : railKinds.includes(kind) ? [[false, ''], [false, 'X'], [false, 'C']] : [[false, '']]
 // D-50: a wagon is 3.6 m long, so the next car trails 0.9 cells (4 m each) behind it.
@@ -742,9 +743,21 @@ export class FactoryView {
               for (const x of [-1.06, 1.06]) cyl(0.13, 1.42, x, 0.72, 0, rubber)
             }
           }
+          if (variant === 'Bio') {
+            // Rear feed hopper, inspection hatch, flue with insulated bands and rain cap.
+            cyl(0.7, 0.9, 0, 1.25, -1.12, steel, 1.48)
+            cyl(1.48, 0.08, 0, 1.7, -1.12, ochre)
+            cyl(1.32, 0.09, 0, 1.71, -1.12, rubber)
+            box(1.14, 0.95, 0.4, 0, 1.03, 1.43, brick)
+            box(0.91, 0.72, 0.12, 0, 1.04, 1.68, steel)
+            for (const y of [0.87, 1.04, 1.21]) box(0.64, 0.07, 0.04, 0, y, 1.76, rubber)
+            cyl(0.36, 3.6, 1.31, 2.4, -0.95, steel)
+            for (const y of [2.78, 3.64, 4.12]) cyl(0.42, 0.12, 1.31, y, -0.95, ochre)
+            cyl(0.62, 0.16, 1.31, 4.28, -0.95, rubber, 0.23)
+          }
           const port = { kind, left, rotation: 0, x: 0, z: 0 }
           for (const d of [0, 2]) {
-            if (!outputs(port).includes(d) && !acceptsSide(port, d)) continue
+            if (!outputs(port).includes(d) && !acceptsSide(port, d, variant === 'Bio')) continue
             const sign = d === 0 ? 1 : -1
             box(1.46, 0.31, 0.69, 0, 0.49, sign * 1.62, rubber)
             for (const x of [-0.74, 0.74])
@@ -936,6 +949,7 @@ export class FactoryView {
   // Template name of a placement. A rail tile's axis comes from its rail neighbours (world given), else from its rotation.
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
+    if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {
       const id = w.at(p.x, p.z)?.id
       return w.gridLinks.some(({ a, b }) => a === id || b === id) ? base + 'Grid' : base
@@ -1139,7 +1153,7 @@ export class FactoryView {
       this.position(this.ghost, p)
       this.ghost.material = ok ? this.green : this.red
     }
-    this.ring.setEnabled(p?.kind === 'generator' || p?.kind === 'power_pole')
+    this.ring.setEnabled((!this.owner?.foundations && p?.kind === 'generator') || p?.kind === 'power_pole')
     this.ring.scaling.setAll(p?.kind === 'power_pole' ? 0.5 : 1)
     if (p) {
       const c = this.centre(p)
@@ -1150,7 +1164,7 @@ export class FactoryView {
   }
   // 0.7.2 (D-57, N2): the supply area of a pole, while it is placed or inspected.
   showArea(p: Placement | null) {
-    this.area.setEnabled(Boolean(p))
+    this.area.setEnabled(Boolean(p) && !this.owner?.foundations)
     if (p) {
       const c = this.centre(p)
       this.area.position.set(c.x, 0.12, c.z)

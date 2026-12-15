@@ -1,0 +1,162 @@
+import { expect, it, vi } from 'vitest'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
+import { Scene } from '@babylonjs/core/scene'
+import '@babylonjs/core/Culling/ray'
+import { FirstPersonView, type FirstPersonFrame } from '../../src/rendering/first-person'
+
+const mining: FirstPersonFrame = { active: true, tool: 'mining', walkSpeed: 0, target: '24,31' }
+const point = new Vector3(0, -0.5, 3)
+
+function setup() {
+  const engine = new NullEngine()
+  const scene = new Scene(engine)
+  const camera = new FreeCamera('Ego', Vector3.Zero(), scene)
+  camera.minZ = 0.08
+  camera.fov = 1.12
+  const onImpact = vi.fn()
+  const view = new FirstPersonView(scene, camera, onImpact)
+  const node = (name: string) => scene.getTransformNodeByName(name)!
+  const root = node('Ego-Werkzeug')
+  const chips = () => scene.meshes.filter((m) => m.name === 'Gesteinssplitter' && m.isEnabled())
+  return { engine, scene, camera, view, onImpact, node, root, chips }
+}
+
+it('folgt der Ego-Kamera und hält Fadenkreuz und Auswahl bei Zoom frei', () => {
+  const { engine, scene, camera, view, root } = setup()
+  try {
+    const ore = CreateBox('Erz', { size: 1 }, scene)
+    ore.position.z = 4
+    view.update(0, mining)
+    const arms = root.getChildMeshes()
+    expect(arms.length).toBeGreaterThan(10)
+    expect(arms.every((m) => !m.isPickable && m.renderingGroupId === 2)).toBe(true)
+    for (const fov of [0.61, 1.12, 1.48]) {
+      camera.fov = fov
+      view.update(0, mining)
+      scene.render()
+      const ray = camera.getForwardRay(12)
+      expect(scene.pickWithRay(ray)?.pickedMesh).toBe(ore)
+      expect(scene.pickWithRay(ray, (m) => arms.includes(m) && m.isEnabled())?.hit).toBe(false)
+    }
+
+    camera.position.set(1, 1, 1)
+    camera.rotation.y = Math.PI / 2
+    scene.render()
+    expect(root.getAbsolutePosition().equalsWithEpsilon(camera.position)).toBe(true)
+
+    scene.activeCamera = new FreeCamera('Draufsicht', new Vector3(0, 5, 0), scene)
+    view.update(0, mining)
+    expect(root.isEnabled()).toBe(false)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('spielt Bewegung, Kontakt und Rückbewegung ab und verwendet Splitter erneut', () => {
+  const { engine, view, onImpact, node, chips } = setup()
+  try {
+    view.update(0, mining)
+    const wrist = node('Rechter Handschuh · Handgelenk')
+    const rest = wrist.position.clone()
+    view.update(65, { ...mining, walkSpeed: 4.5 })
+    expect(wrist.position.equalsWithEpsilon(rest)).toBe(false)
+
+    view.strike(mining.target!, point)
+    view.update(72, mining)
+    expect(wrist.position.y).toBeGreaterThan(rest.y + 0.15)
+    expect(onImpact).not.toHaveBeenCalled()
+    view.update(56, mining)
+    expect(onImpact).toHaveBeenCalledTimes(1)
+    const burst = chips()
+    expect(burst).toHaveLength(10)
+    expect(burst.every((piece) => !piece.isPickable && piece.position.subtract(point).length() < 0.1)).toBe(true)
+    const initialPosition = burst[0].position.clone()
+    view.update(72, mining)
+    expect(burst[0].position.y).toBeGreaterThan(initialPosition.y)
+    for (let i = 0; i < 10; i++) view.update(100, mining)
+    expect(chips()).toHaveLength(0)
+    expect(wrist.position.equalsWithEpsilon(rest)).toBe(true)
+
+    view.strike(mining.target!, point)
+    view.update(72, mining)
+    view.update(56, mining)
+    expect(chips()).toEqual(burst)
+    expect(onImpact).toHaveBeenCalledTimes(2)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('führt beide Unterarme auch beim Ausholen von unterhalb des Sichtfelds bis zum Handgelenk', () => {
+  const { engine, view, node } = setup()
+  try {
+    view.update(0, mining)
+    view.strike(mining.target!, point)
+    for (const dt of [0, 72, 56, 44]) {
+      view.update(dt, mining)
+      for (const hand of ['Linker Handschuh', 'Rechter Handschuh']) {
+        const matrix = node(hand + ' · Unterarm').computeWorldMatrix(true)
+        const elbow = Vector3.TransformCoordinates(new Vector3(0, -0.5, 0), matrix)
+        const cuff = Vector3.TransformCoordinates(new Vector3(0, 0.5, 0), matrix)
+        expect(elbow.y).toBeLessThan(-0.54)
+        expect(elbow.z).toBeLessThan(cuff.z)
+        const wrist = node(hand + ' · Handgelenk').computeWorldMatrix(true).getTranslation()
+        expect(Vector3.Distance(cuff, wrist)).toBeLessThan(0.001)
+      }
+    }
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('bricht Treffer bei Zielwechsel, Pause und Werkzeugwechsel ab', () => {
+  const { engine, view, root, onImpact, chips } = setup()
+  try {
+    for (const frame of [{ ...mining, target: '24,30' }, { ...mining, active: false }, { ...mining, tool: 'cable' as const }]) {
+      view.update(0, mining)
+      view.strike(mining.target!, point)
+      view.update(80, mining)
+      view.update(80, frame)
+      expect(root.isEnabled()).toBe(frame.active)
+      view.update(80, mining)
+      expect(onImpact).not.toHaveBeenCalled()
+      expect(chips()).toHaveLength(0)
+    }
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen frei', () => {
+  const { engine, scene, view, node, onImpact } = setup()
+  try {
+    view.update(0, mining)
+    expect(node('Hammer').isEnabled()).toBe(true)
+    view.gather()
+    view.update(89, mining)
+    expect(node('Hammer').isEnabled()).toBe(false)
+    expect(node('Rechter Handschuh · Handgelenk').position.z).toBeGreaterThan(0.9)
+    const fingers = node('Rechter Handschuh · Finger')
+    const reached = fingers.rotation.x
+    view.update(82, mining)
+    expect(fingers.rotation.x).toBeGreaterThan(reached)
+    expect(onImpact).not.toHaveBeenCalled()
+
+    view.update(16, { ...mining, tool: 'cable' })
+    expect(node('Kabelrolle').isEnabled()).toBe(true)
+    expect(node('Kabelende').isEnabled()).toBe(true)
+    expect(node('Meißel').isEnabled()).toBe(false)
+
+    view.dispose()
+    view.dispose()
+    expect(scene.meshes).toHaveLength(0)
+    expect(scene.transformNodes).toHaveLength(0)
+    expect(scene.lights).toHaveLength(0)
+    expect(scene.materials.filter((material) => material !== scene.defaultMaterial)).toHaveLength(0)
+  } finally {
+    engine.dispose()
+  }
+})

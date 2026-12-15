@@ -38,7 +38,7 @@ import { settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
 import { depotSpec, isDepot } from '../data/vehicles'
-import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, reactorMW, spentOutputLimit, spentStoreLimit } from './energy'
+import { bankSpec, biomassKJ, biomassMW, coalKJ, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, reactorMW, spentOutputLimit, spentStoreLimit } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
 const historyTicks = 3000
@@ -51,9 +51,20 @@ export type GridKey = [number, number]
 // Per network and tick: MW served, the key of the last served consumer, and bank charge moved (MW).
 // ready: the reactors that are cooled and can burn this tick (D-54).
 type GridPlan = { served: number; servedKey: GridKey | null; charged: number; discharged: number; ready: Building[]; transfer: number; capacity: number }
-// A radius generator needs no fuel; a coal generator supplies while it burns or holds coal (D-24).
-export function supplies(g: Building) {
-  return g.kind === 'generator' || (g.burn ?? 0) > 0 || (g.input.coal ?? 0) > 0
+// Foundations meters fuel in kJ. Legacy generators supply their full capacity while fuelled.
+function generatorEnergy(g: Building, foundations: boolean) {
+  if (g.kind !== 'generator' && g.kind !== 'coal_generator') return 0
+  if (!foundations) {
+    const fuelled = g.kind === 'generator' || g.burn || g.input.coal
+    return fuelled ? limits.power * KJ_PER_MW_TICK : 0
+  }
+  const biomass = g.kind === 'generator',
+    fuel = biomass ? (g.input.biomass ?? 0) * biomassKJ : (g.input.coal ?? 0) * coalKJ,
+    tickLimit = (biomass ? biomassMW : limits.power) * KJ_PER_MW_TICK
+  return Math.min(tickLimit, (g.burn ?? 0) + fuel)
+}
+function conveyor(b: Building) {
+  return b.slots.length > 0 || b.kind === 'buffer'
 }
 // Consumers are served in this order; the shed ones are the last ones.
 function gridOrder(x: Building, y: Building) {
@@ -92,6 +103,8 @@ function decisionOrder(x: Building, y: Building) {
 export class Factory extends World {
   readonly advanced = new Set<number>()
   readonly handoffs: Handoff[] = []
+  private beltRevision = -1
+  private readonly beltMotors = new Map<Building, Building[]>()
   private powerRevision = -1
   private powerSignal = -1
   // Bumped when a controller switches and by every signal command (D-46).
@@ -111,6 +124,7 @@ export class Factory extends World {
   readonly gridConsumers = new Map<number, Building[]>()
   readonly gridBanks = new Map<number, Building[]>()
   readonly gridPlan = new Map<number, GridPlan>()
+  private readonly generating = new Set<number>()
   // Signed MW per lower pole id. Positive means a → b.
   readonly linkFlow = new Map<number, number>()
   // V0.7 (D-54): reactors and cooling stations per network, in id order.
@@ -211,21 +225,29 @@ export class Factory extends World {
     }
     // 0.7.2 (D-57, N2): an unwired usable building in a pole's 5 × 5 area joins the network of the smallest such pole.
     // Area members add no links, so they never merge pole networks. A pole without lines is its own network.
-    const poles = this.sorted().filter((b) => b.kind === 'power_pole')
-    for (const b of this.sorted()) {
-      const usable = b.kind === 'coal_generator' || b.kind === 'storage_bank' || b.kind === 'reactor' || catalog[b.kind].mw > 0
-      if (!usable || this.network.has(b.id)) continue
-      const size = catalog[b.kind].size,
-        pole = poles.find((p) => b.x < p.x + 3 && b.x + size > p.x - 2 && b.z < p.z + 3 && b.z + size > p.z - 2)
-      if (!pole) continue
-      const id = this.network.get(pole.id) ?? pole.id
-      if (!parts.has(id)) parts.set(id, [pole])
-      this.network.set(pole.id, id)
-      this.network.set(b.id, id)
-      this.areaPole.set(b.id, pole.id)
-      parts.get(id)!.push(b)
+    if (!this.foundations) {
+      const poles = this.sorted().filter((b) => b.kind === 'power_pole')
+      for (const b of this.sorted()) {
+        const usable = b.kind === 'coal_generator' || b.kind === 'storage_bank' || b.kind === 'reactor' || catalog[b.kind].mw > 0
+        if (!usable || this.network.has(b.id)) continue
+        const size = catalog[b.kind].size,
+          pole = poles.find((p) => b.x < p.x + 3 && b.x + size > p.x - 2 && b.z < p.z + 3 && b.z + size > p.z - 2)
+        if (!pole) continue
+        const id = this.network.get(pole.id) ?? pole.id
+        if (!parts.has(id)) parts.set(id, [pole])
+        this.network.set(pole.id, id)
+        this.network.set(b.id, id)
+        this.areaPole.set(b.id, pole.id)
+        parts.get(id)!.push(b)
+      }
     }
     for (const [id, members] of parts) register(id, members)
+    if (!this.foundations) this.localNetworks(register)
+    for (const id of this.history.keys()) if (!this.buildings.has(id)) this.history.delete(id)
+    // Fresh network state for the UI right after a load or a line change, without burning fuel.
+    this.fuel(false)
+  }
+  private localNetworks(register: (id: number, parts: Building[]) => void) {
     // 0.7.2 (D-57): radius generators and the unwired consumers in their range form local networks, one per group.
     // A group's id is its smallest generator id, which no wired network has, because generators are never wired.
     const generators = this.sorted().filter((b) => b.kind === 'generator'),
@@ -260,9 +282,6 @@ export class Factory extends World {
       for (const m of members) this.network.set(m.id, g.id)
       register(g.id, members)
     }
-    for (const id of this.history.keys()) if (!this.buildings.has(id)) this.history.delete(id)
-    // Fresh network state for the UI right after a load or a line change, without burning coal.
-    this.fuel(false)
   }
   powered(b: Building) {
     this.power()
@@ -281,14 +300,14 @@ export class Factory extends World {
         .map(([member]) => this.buildings.get(member)!)
         .filter((m) => catalog[m.kind].mw > 0)
         .sort((x, y) => x.id - y.id),
-      fuelled = generators.filter(supplies)
+      fuelled = generators.filter((g) => generatorEnergy(g, this.foundations) > 0)
     const plan = this.gridPlan.get(id)!,
       load = this.gridLoad.get(id)!,
       banks = this.gridBanks.get(id)!
     return {
       id,
       load,
-      capacity: plan.transfer ? plan.capacity : limits.power * fuelled.length + reactorMW * plan.ready.length,
+      capacity: this.foundations || plan.transfer ? plan.capacity : limits.power * fuelled.length + reactorMW * plan.ready.length,
       transfer: plan.transfer,
       running: this.running.has(id),
       generators,
@@ -304,6 +323,12 @@ export class Factory extends World {
       storedMax: banks.length * bankSpec.capacity,
       banks,
     }
+  }
+  generationCapacity(b: Building) {
+    this.power()
+    if (this.foundations && !this.network.has(b.id)) return 0
+    if (b.kind === 'reactor') return this.grid(b)?.ready.includes(b) ? reactorMW : 0
+    return generatorEnergy(b, this.foundations) / KJ_PER_MW_TICK
   }
   // V0.7 (D-52): read on every tick by fuel(), so no network rebuild is needed. 5 is the default and is not stored.
   setGridPriority(b: Building, priority: number): Result {
@@ -375,9 +400,17 @@ export class Factory extends World {
       return effective(b) ? 'Frei' : 'Gesperrt'
     }
     if (b.kind === 'power_pole') return 'Strommast'
+    if (this.foundations && conveyor(b)) return this.beltDriven(b) ? 'Bandantrieb läuft' : 'Kein Bandantrieb'
     if (isDepot(b.kind)) return total(b.input) >= depotSpec[b.kind].capacity ? 'Voll' : 'Bereit'
     if (b.kind === 'valve') return b.open ? 'Offen' : 'Geschlossen'
     if (b.kind === 'tank' || b.kind === 'fuel_storage') return b.drain ? 'Ablassmodus' : 'Bereit'
+    if (this.foundations && this.fuelItem(b)) {
+      const grid = this.grid(b)
+      if (!grid) return 'Ohne Leitung'
+      if (!this.generationCapacity(b)) return 'Kein Brennstoff'
+      if (this.generating.has(b.id)) return grid.shed ? 'Überlast' : 'Liefert Strom'
+      return grid.load > grid.capacity ? 'Überlast' : 'Bereit'
+    }
     if (b.kind === 'coal_generator') {
       const grid = this.grid(b)
       if (!grid) return 'Ohne Leitung'
@@ -401,7 +434,8 @@ export class Factory extends World {
       if (!this.coolingOf(b)) return 'Kühlung fehlt'
       if (!b.burn && !b.input.nuclear_fuel) return 'Kein Brennstoff'
       if (!b.burn && (b.output.spent_fuel ?? 0) >= spentOutputLimit) return 'Ausgang voll'
-      return grid.ready.includes(b) && grid.running ? 'Liefert Strom' : 'Bereit'
+      const active = this.foundations ? this.generating.has(b.id) : grid.ready.includes(b) && grid.running
+      return active ? 'Liefert Strom' : 'Bereit'
     }
     if (!catalog[b.kind].mw) return 'Passiv'
     if (b.off) return 'Vom Netz genommen'
@@ -446,7 +480,7 @@ export class Factory extends World {
       if (port.item && port.item !== k) return false
       const [dx, dz] = directions[port.dir]
       const dest = this.at(port.x + dx, port.z + dz)
-      return Boolean(dest && accepts(dest, port.x + dx, port.z + dz, (port.dir + 2) % 4))
+      return Boolean(dest && accepts(dest, port.x + dx, port.z + dz, (port.dir + 2) % 4, this.foundations))
     })
   }
   rate(b: Building) {
@@ -500,8 +534,8 @@ export class Factory extends World {
     }
   }
   private gridSupply(id: number, burn: boolean) {
-    const supplying = this.gridGenerators.get(id)!.filter(supplies),
-      gens = supplying.filter((g) => g.kind === 'coal_generator')
+    const sources = this.gridGenerators.get(id)!.map((g) => ({ g, kJ: generatorEnergy(g, this.foundations) })),
+      generation = Math.floor(sources.reduce((sum, source) => sum + source.kJ, 0) / KJ_PER_MW_TICK)
     const cover = this.coolingCover(id),
       ready: Building[] = []
     for (const r of this.gridReactors.get(id)!) {
@@ -512,7 +546,24 @@ export class Factory extends World {
       if ((r.burn ?? 0) > 0 || ((r.input.nuclear_fuel ?? 0) > 0 && (r.output.spent_fuel ?? 0) < spentOutputLimit))
         ready.push(r)
     }
-    return { cover, gens, ready, generation: limits.power * supplying.length + reactorMW * ready.length }
+    return { cover, sources, ready, generation: generation + reactorMW * ready.length }
+  }
+  private dispatchFuel(sources: { g: Building; kJ: number }[], neededKJ: number, burn: boolean) {
+    for (const { g, kJ } of sources) {
+      if (!neededKJ) break
+      const used = Math.min(neededKJ, kJ)
+      if (!used) continue
+      neededKJ -= used
+      this.generating.add(g.id)
+      if (!burn) continue
+      let remaining = g.burn ?? 0
+      if (remaining < used) {
+        const item = this.fuelItem(g)!
+        remaining += item === 'biomass' ? biomassKJ : coalKJ
+        add(g.input, { [item]: 1 }, -1)
+      }
+      g.burn = remaining - used
+    }
   }
   private gridDemand(id: number, capacity: number) {
     const banks = this.gridBanks.get(id)!
@@ -534,11 +585,12 @@ export class Factory extends World {
   }
   // V0.7 (D-52): per network the generators serve load classes first, then the banks cover a deficit.
   // Classes come in ascending priority number; the first class that does not fit sheds itself and every later one.
-  // Coal burns one per 100 ticks in each generator (D-24) when the network serves load or charges a bank.
+  // Legacy coal burns one per 100 ticks in every available generator. Foundations meters delivered kJ.
   // A dry run (burn = false) only sets the plan; it changes no charge and no burn counter.
   private fuel(burn = true) {
     this.running.clear()
     this.gridPlan.clear()
+    this.generating.clear()
     if (burn) {
       for (const reactor of this.reactors)
         if (reactor.burn && !this.network.has(reactor.id)) reactor.tripped = true
@@ -553,7 +605,7 @@ export class Factory extends World {
       return supply.generation
     }, (id, mw) => this.gridDemand(id, mw).served, this.linkFlow) : null
     for (const id of this.gridLoad.keys()) {
-      const { cover, gens, ready, generation } = sources?.get(id) ?? this.gridSupply(id, burn)
+      const { cover, sources: localSources, ready, generation } = sources?.get(id) ?? this.gridSupply(id, burn)
       const transfer = exchange?.get(id) ?? 0
       const capacity = generation + transfer
       const banks = this.gridBanks.get(id)!
@@ -580,20 +632,30 @@ export class Factory extends World {
           moves.push({ bank, kJ: -give * KJ_PER_MW_TICK })
         }
       }
-      if (served || transfer < 0) this.running.add(id)
+      if (served || transfer < 0 || (this.foundations && charged)) this.running.add(id)
       this.gridPlan.set(id, { served, servedKey, charged, discharged, ready, transfer, capacity })
       if (servedKey) nextServed.set(id, servedKey)
+      // Imported energy and bank discharge do not burn local fuel. Charging and export do.
+      const used = served + charged - discharged - transfer,
+        reactors = this.foundations ? ready.slice(0, Math.ceil(used / reactorMW)) : ready
+      if (this.foundations) {
+        for (const reactor of reactors) this.generating.add(reactor.id)
+        this.dispatchFuel(localSources, Math.max(0, used - reactors.length * reactorMW) * KJ_PER_MW_TICK, burn)
+      }
       if (!burn) continue
       for (const m of moves) m.bank.charge! += m.kJ
       if (!served && !charged && transfer >= 0) continue
-      for (const g of gens)
-        if (!g.burn) {
-          add(g.input, { coal: 1 }, -1)
-          g.burn = limits.burn
+      if (!this.foundations)
+        for (const { g, kJ } of localSources) {
+          if (g.kind !== 'coal_generator' || !kJ) continue
+          if (!g.burn) {
+            add(g.input, { coal: 1 }, -1)
+            g.burn = limits.burn
+          }
+          g.burn--
         }
-      for (const g of gens) g.burn!--
       // V0.7 (D-54): a ready reactor takes an element when it has none, and every burning tick uses 100 mL of cooling water.
-      for (const r of ready) {
+      for (const r of reactors) {
         if (!r.burn) {
           add(r.input, { nuclear_fuel: 1 }, -1)
           r.burn = fuelBurnTicks
@@ -603,7 +665,7 @@ export class Factory extends World {
         const station = cover.get(r)!
         this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x, station.z), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
       }
-      for (const r of ready)
+      for (const r of reactors)
         if (--r.burn! === 0) {
           delete r.burn
           add(r.output, { spent_fuel: 1 })
@@ -668,7 +730,7 @@ export class Factory extends World {
         history.last = this.tick
       }
     }
-    applyChanges(networks.flatMap((net) => flowNetwork(net)))
+    applyChanges(networks.flatMap((net) => flowNetwork(net, this.foundations)))
   }
   // Fluid of a building goes to tanks of its networks first, same fluid before empty tanks (D-40).
   // The rest is the spill. Plans on the cached networks; nothing is booked here.
@@ -818,6 +880,48 @@ export class Factory extends World {
         ports: net.endpoints.filter((e) => e.b === b).map((e) => e.port),
       }))
   }
+  // Belts, junctions and buffers form a section at matching ports. Endpoints share their existing electrical supply.
+  private conveyorMotors() {
+    if (this.beltRevision === this.revision) return this.beltMotors
+    this.beltRevision = this.revision
+    this.beltMotors.clear()
+    const members = this.sorted().filter((b) => conveyor(b) || catalog[b.kind].mw > 0 || b.kind === 'reactor' || this.fuelItem(b))
+    const adjacent = new Map<Building, Building[]>(members.map((b) => [b, []]))
+    for (const b of members) {
+      for (const port of outPorts(b)) {
+        const [dx, dz] = directions[port.dir], x = port.x + dx, z = port.z + dz, dest = this.at(x, z)
+        if (!dest || !adjacent.has(dest) || (!conveyor(b) && !conveyor(dest)) ||
+          !accepts(dest, x, z, (port.dir + 2) % 4, true)) continue
+        adjacent.get(b)!.push(dest)
+        adjacent.get(dest)!.push(b)
+      }
+    }
+    for (const b of members) {
+      if (!conveyor(b) || this.beltMotors.has(b)) continue
+      const motors = new Set<Building>(), section = [b], shared: Building[] = []
+      this.beltMotors.set(b, shared)
+      for (let i = 0; i < section.length; i++) {
+        for (const part of adjacent.get(section[i])!) {
+          if (!conveyor(part)) motors.add(part)
+          else if (!this.beltMotors.has(part)) {
+            this.beltMotors.set(part, shared)
+            section.push(part)
+          }
+        }
+      }
+      shared.push(...motors)
+    }
+    return this.beltMotors
+  }
+  private motorPowered(b: Building) {
+    if (catalog[b.kind].mw > 0) return !this.blocked(b) && this.powered(b)
+    this.power()
+    const id = this.network.get(b.id)
+    return id !== undefined && this.gridPlan.get(id)!.served > 0
+  }
+  beltDriven(b: Building) {
+    return !this.foundations || (this.conveyorMotors().get(b)?.some((m) => this.motorPowered(m)) ?? false)
+  }
   // The main phase moves every belt. The extra phase (tick mod 5 = 2) moves only Mk2 belts and
   // deliveries into Mk2 belts, so a Mk2 link moves twice per 5 ticks (D-27).
   private transfer(fast: boolean) {
@@ -836,8 +940,16 @@ export class Factory extends World {
     const reserved = new Set<number>(),
       moves: (() => void)[] = []
     const mergerOffers = new Map<number, { priority: number; move: () => void }>()
+    const motors = this.foundations ? this.conveyorMotors() : null,
+      driven = motors ? new Map<Building[], boolean>() : null
+    const stalled = (b: Building) => {
+      const shared = motors?.get(b)
+      if (!shared || !driven) return false
+      if (!driven.has(shared)) driven.set(shared, shared.some((m) => this.motorPowered(m)))
+      return !driven.get(shared)
+    }
     for (const b of this.sorted()) {
-      if (fast && (b.kind === 'belt' || b.kind === 'curve')) continue
+      if ((fast && (b.kind === 'belt' || b.kind === 'curve')) || stalled(b)) continue
       if (b.slots.length === 2 && b.slots[0] && !b.slots[1]) {
         const item = b.slots[0]
         moves.push(() => {
@@ -858,11 +970,12 @@ export class Factory extends World {
         if (
           !item ||
           !dest ||
+          stalled(dest) ||
           reserved.has(dest.id) ||
           (fast && !fastBelt(b.kind) && !fastBelt(dest.kind)) ||
           (b.kind === 'splitter' && this.routeBlocked(b, index)) ||
           (dest.kind === 'merger' && this.routeBlocked(dest, mergerInputs(dest.rotation).indexOf((dir + 2) % 4))) ||
-          !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4) ||
+          !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4, this.foundations) ||
           !this.canReceive(dest, item)
         )
           continue
@@ -1017,7 +1130,7 @@ export class Factory extends World {
     if (!item) return false
     const [dx, dz] = directions[b.rotation]
     const dest = this.at(b.x + dx, b.z + dz)
-    return !dest || !connectsOutput(b, dest, b.rotation) || !this.canReceive(dest, item)
+    return !dest || !connectsOutput(b, dest, b.rotation, this.foundations) || !this.canReceive(dest, item)
   }
   portItem(b: Building, port: Port): Item | null {
     const slot = b.slots.length - 1
@@ -1041,7 +1154,8 @@ export class Factory extends World {
     if (b.kind === 'storage') return total(b.input) < limits.storage
     if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
-    if (b.kind === 'coal_generator') return item === 'coal' && (b.input.coal ?? 0) < limits.fuel
+    const fuel = this.fuelItem(b)
+    if (fuel) return item === fuel && (b.input[fuel] ?? 0) < limits.fuel
     if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
     if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
     // Unpack atomically. A blocked package stays with the sender.
