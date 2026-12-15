@@ -14,9 +14,9 @@ test('Überlandleitung auf der Karte schalten, abbauen, neu bauen und mit S22 sp
   await (await chooser).setFiles({ name: 'netz.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
   await button('Fortsetzen').click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
-  // The regional fixture has logistics I, but no follow-up reward for the buffer on key 0.
-  await expect(page.locator('.slots span:visible')).toHaveCount(9)
-  await expect(page.locator('.slots [data-kind="buffer"]')).toBeHidden()
+  // The regional fixture has logistics I, but no follow-up reward for the buffer on key 0: all ten slots show, the buffer greyed out.
+  await expect(page.locator('.slots span:visible')).toHaveCount(10)
+  await expect(page.locator('.slots [data-kind="buffer"]')).toHaveClass(/locked/)
   await expect(page.locator('.slots [data-kind="power_pole"]')).toBeHidden()
   expect(await page.locator('footer').evaluate((node) => node.getBoundingClientRect().height / window.innerHeight)).toBeLessThan(0.25)
   await page.screenshot({ path: testInfo.outputPath('netzmast.png') })
@@ -51,5 +51,6 @@ test('Überlandleitung auf der Karte schalten, abbauen, neu bauen und mit S22 sp
   await page.keyboard.press('b')
   await page.locator('[data-act="select/power_pole"]').click()
   await expect(page.locator('.slots [data-kind="power_pole"].active')).toBeVisible()
-  await expect(page.locator('.slots span:visible')).toHaveCount(10)
+  // The selection outside the quick slots shows as an eleventh entry.
+  await expect(page.locator('.slots span:visible')).toHaveCount(11)
 })

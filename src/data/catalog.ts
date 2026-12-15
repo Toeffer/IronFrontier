@@ -412,6 +412,109 @@ export const catalog = {
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
+// Baukatalog (V0.9.6-B): one category and German search tags per kind, next to the catalog data.
+export const categories = [
+  'Abbau',
+  'Verarbeitung',
+  'Montage',
+  'Chemie und Fluide',
+  'Elektronik',
+  'Energie',
+  'Logistik',
+  'Verkehr',
+  'Lager und Depots',
+  'Siedlung',
+  'Forschung und Steuerung',
+] as const
+export type Category = (typeof categories)[number]
+const meta = (category: Category, tags: string[]) => ({ category, tags })
+export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
+  miner: meta('Abbau', ['Erz', 'Bergbau', 'Eisenerz', 'Kupfererz', 'Kohle', 'Kalkstein']),
+  belt: meta('Logistik', ['Transportband', 'Band', 'Fördern']),
+  curve: meta('Logistik', ['Kurve', 'Band', 'Eck']),
+  smelter: meta('Verarbeitung', ['Schmelze', 'Eisenbarren', 'Kupferbarren', 'Barren', 'Erz schmelzen']),
+  constructor: meta('Verarbeitung', ['Eisenplatte', 'Eisenstange', 'Kupferdraht', 'Beton', 'Schraube', 'Zahnrad']),
+  storage: meta('Lager und Depots', ['Lagerhaus', 'Speicher', 'Kiste']),
+  generator: meta('Energie', ['Strom', 'Kraftwerk', 'Biomasse', 'Stromerzeugung']),
+  splitter: meta('Logistik', ['Verteiler', 'Aufteilen', 'Weiche']),
+  merger: meta('Logistik', ['Zusammenführen', 'Vereinigen', 'Verbinden']),
+  buffer: meta('Lager und Depots', ['Durchlauf', 'Zwischenlager', 'Puffer', 'Versandpuffer']),
+  coke_oven: meta('Verarbeitung', ['Koks', 'Koks brennen', 'Kokerei', 'Kohle']),
+  steelworks: meta('Verarbeitung', ['Stahl', 'Stahlbarren', 'Stahlträger', 'Stahlschmelze']),
+  assembler: meta('Montage', ['Montieren', 'Rahmen', 'Elektromotor', 'Spule', 'Rotor', 'Stator']),
+  research_lab: meta('Forschung und Steuerung', ['Forschung', 'Technologie', 'Labor']),
+  coal_generator: meta('Energie', ['Kohle', 'Kraftwerk', 'Strom']),
+  power_pole: meta('Energie', ['Strom', 'Mast', 'Stromleitung', 'Leitung']),
+  belt_mk2: meta('Logistik', ['Band', 'Mk2', 'Stahlband', 'Schnellband']),
+  curve_mk2: meta('Logistik', ['Kurve', 'Mk2', 'Stahlband', 'Eck']),
+  pipe: meta('Chemie und Fluide', ['Rohr', 'Leitung', 'Fluid', 'Wasser', 'Öl']),
+  pipe_curve: meta('Chemie und Fluide', ['Rohr', 'Bogen', 'Kurve', 'Fluid']),
+  pipe_tee: meta('Chemie und Fluide', ['Rohr', 'Abzweig', 'Verzweigung', 'Fluid']),
+  valve: meta('Chemie und Fluide', ['Absperren', 'Hahn', 'Fluid']),
+  tank: meta('Chemie und Fluide', ['Behälter', 'Flüssigkeit', 'Fluid']),
+  water_pump: meta('Chemie und Fluide', ['Pumpe', 'Wasser', 'Fluid']),
+  oil_pump: meta('Chemie und Fluide', ['Pumpe', 'Öl', 'Rohöl', 'Fluid']),
+  refinery: meta('Chemie und Fluide', ['Rohöl', 'Destillation', 'Brennstoff', 'Heizöl']),
+  polymer_plant: meta('Chemie und Fluide', ['Kunststoff', 'Plastik', 'Polymer']),
+  chemical_plant: meta('Chemie und Fluide', ['Säure', 'Kautschuk', 'Batteriezelle', 'Chemie']),
+  polymer_depot: meta('Lager und Depots', ['Kunststoff', 'Polymer', 'Depot', 'Lieferdepot']),
+  fuel_storage: meta('Lager und Depots', ['Brennstoff', 'Tanklager', 'Lager']),
+  silicon_furnace: meta('Elektronik', ['Silizium', 'Quarz', 'Ofen', 'Silizium reduzieren']),
+  wafer_station: meta('Elektronik', ['Wafer', 'Siliziumwafer', 'Polieren', 'Schneiden']),
+  semiconductor_fab: meta('Elektronik', ['Halbleiter', 'Ätzen', 'Chip']),
+  pcb_line: meta('Elektronik', ['Leiterplatte', 'Platine', 'Bestücken', 'PCB']),
+  electronics_assembler: meta('Elektronik', ['Prozessor', 'Computer', 'Sensor', 'Controller', 'Rechentechnik']),
+  signal_sensor: meta('Forschung und Steuerung', ['Messstelle', 'Sensor', 'Messung', 'Signal']),
+  signal_controller: meta('Forschung und Steuerung', ['Regler', 'Controller', 'Steuerung', 'Signal']),
+  freight_depot: meta('Lager und Depots', ['Fracht', 'Frachtcontainer', 'Depot', 'Güterlager']),
+  road: meta('Verkehr', ['Straße', 'LKW', 'Fahrweg', 'Lastwagen']),
+  rail_track: meta('Verkehr', ['Schiene', 'Gleis', 'Bahn', 'Schienen']),
+  rail_crossing: meta('Verkehr', ['Bahnübergang', 'Schiene', 'Kreuzung', 'Gleis']),
+  rail_station: meta('Verkehr', ['Güterbahnhof', 'Bahnhof', 'Zug', 'Lokomotive', 'Schiene']),
+  aluminum_plant: meta('Verarbeitung', ['Bauxit', 'Aluminium', 'Aluminiumbarren', 'Schmelze']),
+  alloy_foundry: meta('Verarbeitung', ['Legierung', 'Legierungsmodul', 'Turbinenteil', 'Gießerei']),
+  battery_factory: meta('Energie', ['Batterie', 'Akku', 'Batteriezelle', 'Speicher']),
+  storage_bank: meta('Energie', ['Akku', 'Batterie', 'Speicher', 'Strom']),
+  fuel_plant: meta('Energie', ['Brennelement', 'Uran', 'Kernbrennstoff', 'Atom']),
+  reactor: meta('Energie', ['Kernkraft', 'Atom', 'Kernreaktor', 'Strom', 'Uran']),
+  cooling_station: meta('Energie', ['Kühlung', 'Kühlwasser', 'Reaktor']),
+  spent_fuel_store: meta('Energie', ['Abklingbecken', 'Atommüll', 'Brennelement', 'Abgebrannt']),
+  farm: meta('Siedlung', ['Biomasse', 'Landwirtschaft', 'Anbau', 'Felder']),
+  water_treatment: meta('Siedlung', ['Wasser', 'Trinkwasser', 'Aufbereitung']),
+  food_factory: meta('Siedlung', ['Nahrung', 'Lebensmittel', 'Essen']),
+  supply_hub: meta('Siedlung', ['Versorgung', 'Siedlung', 'Station']),
+  housing_module: meta('Siedlung', ['Wohnen', 'Wohnung', 'Bewohner']),
+  consumer_goods_factory: meta('Siedlung', ['Konsumgüter', 'Konsum', 'Verbrauchsgüter', 'Waren']),
+}
+// Umlaut-tolerant: ä, ö, ü and ß match their ae, oe, ue and ss spelling on both sides.
+const foldText = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+// Empty query: all of the given kinds. Otherwise prefix of the name, then name contains, then tag contains; ties keep list order.
+export function searchCatalog(query: string, list: Kind[]): Kind[] {
+  const q = foldText(query.trim())
+  if (!q) return list
+  const rank = (k: Kind) => {
+    const name = foldText(catalog[k].label)
+    if (name.startsWith(q)) return 0
+    if (name.includes(q)) return 1
+    return kindMeta[k].tags.some((t) => foldText(t).includes(q)) ? 2 : -1
+  }
+  return list
+    .map((k, i) => ({ k, i, r: rank(k) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.k)
+}
+// Inventory groups (V0.9.6-B): display only, the inventory logic stays unchanged.
+export const itemGroups: [string, Item[]][] = [
+  ['Rohstoffe', ['iron_ore', 'copper_ore', 'coal', 'limestone', 'sulfur', 'salt', 'quartz', 'rare_earth_ore', 'bauxite', 'lithium_ore', 'uranium_ore', 'biomass']],
+  [
+    'Zwischenprodukte',
+    ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire', 'coke', 'concrete', 'steel_ingot', 'slag', 'aggregate', 'steel_plate', 'steel_beam', 'aluminum_ingot', 'cable', 'screw', 'gear', 'frame', 'copper_coil', 'rotor', 'stator', 'bearing', 'silicon', 'silicon_wafer', 'semiconductor', 'plastic', 'rubber', 'pcb', 'advanced_alloy', 'turbine_component', 'shielding', 'spent_fuel', 'nuclear_fuel'],
+  ],
+  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods']],
+  ['Fluide/Kanister', []], // fluids are not inventory items; the group stays empty and is hidden
+  ['Werkzeuge', ['construction_kit', 'infrastructure_module', 'grid_module', 'regional_supply_kit']],
+]
 // 1 = V0.2 content, 2 = V0.3 content of package B, 3 = research lab (package C),
 // 4 = coal generator and power pole (package D), 5 = Mk2 belts (package E), 6 = V0.4 data, package A,
 // 7 = V0.4 chemistry order, 8 = V0.5 data, package A, 9 = V0.5 electronics order,

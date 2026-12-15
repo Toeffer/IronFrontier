@@ -1,5 +1,6 @@
 import type { Renderer } from '../rendering/engine'
 import type { ModelStyle } from '../rendering/concept'
+import { catalog, kinds, type Kind } from '../data/catalog'
 export const profiles = {
   Low: { scale: 0.7, shadows: 0, distance: 100 },
   Medium: { scale: 0.85, shadows: 1024, distance: 160 },
@@ -17,6 +18,16 @@ export type Settings = {
   diagnostics: boolean
   renderer: Renderer
   modelStyle: ModelStyle
+  // Ten quick slots for the keys 1–0 (null = empty). Stored here, not in the save (V0.9.6-B).
+  quickSlots: (Kind | null)[]
+  favorites: Kind[]
+}
+const isKind = (v: unknown): v is Kind => typeof v === 'string' && Object.hasOwn(catalog, v)
+export const defaultQuickSlots = (): (Kind | null)[] => kinds.slice(0, 10)
+// Unknown kinds become empty; a missing or malformed list gets the default slots.
+export function parseQuickSlots(v: unknown): (Kind | null)[] {
+  if (!Array.isArray(v)) return defaultQuickSlots()
+  return Array.from({ length: 10 }, (_, i) => (isKind(v[i]) ? v[i] : null))
 }
 export function readSettings(): Settings {
   const defaults: Settings = {
@@ -28,6 +39,8 @@ export function readSettings(): Settings {
     diagnostics: false,
     renderer: 'auto',
     modelStyle: 'concept',
+    quickSlots: defaultQuickSlots(),
+    favorites: [],
   }
   try {
     const o = JSON.parse(localStorage.getItem('iron-frontier.settings') ?? 'null')
@@ -45,6 +58,8 @@ export function readSettings(): Settings {
       diagnostics: o.diagnostics === true,
       renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',
       modelStyle: o.modelStyle === 'classic' ? 'classic' : 'concept',
+      quickSlots: parseQuickSlots(o.quickSlots),
+      favorites: Array.isArray(o.favorites) ? [...new Set<Kind>(o.favorites.filter(isKind))] : [],
     }
   } catch {
     return defaults

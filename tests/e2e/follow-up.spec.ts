@@ -68,7 +68,7 @@ test('Abgeschlossene Schicht migriert und erfüllt Folgeaufträge nach Offline-N
     await panel.locator('[data-act="deliver-follow-up/' + item + '"]').click()
   }
 
-  await expect(page.locator('.slots [data-kind="merger"]')).toBeHidden()
+  await expect(page.locator('.slots [data-kind="merger"]')).toHaveClass(/locked/)
   await station()
   await expect(panel).toContainText('Schichtbuch · Phase A · Mechanisierung')
   await button('Folgeauftrag annehmen').click()
@@ -101,8 +101,8 @@ test('Abgeschlossene Schicht migriert und erfüllt Folgeaufträge nach Offline-N
   await deliver('iron_rod')
   await deliver('copper_wire')
   await button('Zurück ins Spiel').click()
-  await expect(page.locator('.slots [data-kind="merger"]')).toBeVisible()
-  await expect(page.locator('.slots [data-kind="buffer"]')).toBeHidden()
+  await expect(page.locator('.slots [data-kind="merger"]')).not.toHaveClass(/locked/)
+  await expect(page.locator('.slots [data-kind="buffer"]')).toHaveClass(/locked/)
   await look(126, 130, 0.04)
   await page.keyboard.press('9')
   await expect(page.locator('#hint')).toContainText('3 Anschlüsse rasten ein')
@@ -114,7 +114,7 @@ test('Abgeschlossene Schicht migriert und erfüllt Folgeaufträge nach Offline-N
   await button('Folgeauftrag annehmen').click()
   for (const product of ['iron_plate', 'iron_rod', 'copper_wire']) await deliver(product)
   await button('Zurück ins Spiel').click()
-  await expect(page.locator('.slots [data-kind="buffer"]')).toBeVisible()
+  await expect(page.locator('.slots [data-kind="buffer"]')).not.toHaveClass(/locked/)
   await walk(122, 134)
   await look(126, 134, 0.5)
   await page.keyboard.press('f')

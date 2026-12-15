@@ -369,6 +369,108 @@ pre {
     padding: 3px 7px;
   }
 }
+#panel[data-screen='build'] section {
+  width: min(760px, 94vw);
+}
+.catalog-tools {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#catalog-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  background: #1b302d;
+  border: 1px solid #59716a;
+  border-radius: 4px;
+  color: var(--paper);
+}
+#catalog-search::placeholder {
+  color: #8fa39b;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.chip {
+  margin: 0;
+  padding: 4px 9px;
+  font-size: 13px;
+  background: #1d3331;
+}
+.chip[aria-pressed='true'] {
+  background: #604d35;
+  border-color: #ffb852;
+  color: #ffdb91;
+}
+.slot-hint {
+  color: #b5c8bf;
+  font-size: 13px;
+}
+#catalog-list {
+  max-height: 42vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+.catalog .entry {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+.catalog .entry > button:first-child {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+.entry-text {
+  min-width: 0;
+}
+.fav {
+  flex: none;
+  margin: 3px 0;
+  padding: 4px 8px;
+}
+.cat-icon,
+.star {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  fill: none;
+  stroke: #ddbb78;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.star {
+  stroke: #8fa39b;
+}
+.star.on {
+  fill: #ffb852;
+  stroke: #ffb852;
+}
+.slot-no {
+  margin-right: 6px;
+  color: #ffb852;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+}
+.slots .locked,
+.slots .empty {
+  color: #7f8f88;
+  border-bottom-color: #3d4d49;
+}
 #guide-title {
   color: #b0fbe6;
 }

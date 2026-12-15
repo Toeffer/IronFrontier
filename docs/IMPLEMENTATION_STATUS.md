@@ -9,7 +9,8 @@ Paket A ist umgesetzt (D-71). B bis F sind offen, siehe [BACKLOG](BACKLOG.md).
 | Paket | Stand |
 |---|---|
 | A Ausgangsbasis | Umgesetzt: Screenshot-Satz `npm run test:baseline` (24 Bilder, Szenen und Regeln wie in D-71), Modellstil und Regelmodus in den Benchmark-Ergebnissen, Bewuchsabstand 1,5 m plus Radius im Konzeptstil. Zwei Läufe: 20 von 24 Bildern byteidentisch. Abweichend sind die vier Logistikkarten (Fabrik läuft weiter) und die zwei Handarbeitsbilder (Schlag ohne festen Zeitpunkt). Pixel-Differenzen nicht gemessen, da pngjs nicht installiert ist. Logistik-Rückgang vom 12.12. geprüft: Derselbe Stand 0253e60 misst heute 99,7, 100,7 und 85,3 FPS (Streuung rund ±15 %), HEAD im klassischen Stil 88 FPS. Zwischenstände von V0.7 bis 0.9.0 liegen zwischen 77 und 92 FPS ohne Stufe. Ein Rückschritt im Code ist innerhalb dieser Streuung nicht nachweisbar; die Draw Calls stiegen um 117 (V0.7 B1 und V0.9 B1, neue Felder und Region). Offen: die Eisenlinien-Kamera zeigt eine Versorgungsstation statt der Linie. |
-| B bis F | Offen. |
+| B Baukatalog und Schnellwahl | Umgesetzt: Kategorien, Suche, Favoriten, Symbole, zehn belegbare Schnellwahlplätze in den Einstellungen, Inventar nach Gruppen (D-71). Drei E2E-Tests an die sichtbare, abgeblendete Leiste angepasst (`build`, `follow-up`, `grid-links`). |
+| C bis F | Offen. |
 
 Gates für Paket A: Typecheck und Lint grün, Vitest 689 Tests (669 bestanden, 20 übersprungen), Build grün, test:e2e 71 von 71 bestanden, test:playthrough 2 von 2 bestanden, test:baseline zweimal 24 von 24 bestanden.
 

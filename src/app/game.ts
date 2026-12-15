@@ -3,7 +3,8 @@ import { version } from '../../package.json'
 import { landscape, Vector3 } from '../rendering/landscape'
 import { AnimatedFactory } from '../rendering/animated'
 import { Sound } from '../audio/sound'
-import { profiles, readSettings, persistSettings } from './settings'
+import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
+import { categoryIcon, starIcon } from '../ui/build-catalog'
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
@@ -59,8 +60,12 @@ import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import {
   catalog,
+  categories,
+  itemGroups,
+  kindMeta,
   kinds,
   items,
+  searchCatalog,
   names,
   recipes,
   add,
@@ -512,14 +517,8 @@ export async function game() {
     )
   }
   hud.innerHTML =
-    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots">' +
-    kinds
-      .map(
-        (k, i) =>
-          '<span data-kind="' + k + '">' + (i < 10 ? '<b>' + ((i + 1) % 10) + '</b>' : '') + catalog[k].label + '</span>',
-      )
-      .join('') +
-    '</div></footer>'
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
+  renderSlots()
   const el = (id: string) => document.getElementById(id)!
   function feedback(value: string) {
     const out = panel.querySelector('.feedback')
@@ -641,15 +640,19 @@ export async function game() {
       'Inventar',
       '<p>' +
         total(world.inventory) +
-        ' / 500 Stück</p><dl>' +
-        // The first seven items are V0.2 stock; newer items appear once they are in the inventory.
-        items
-          .filter((k, i) => i < 7 || (world.inventory[k] ?? 0) > 0)
-          .map(
-            (k) => '<div><dt>' + names[k] + '</dt><dd>' + (world.inventory[k] ?? 0) + '</dd></div>',
-          )
+        ' / 500 Stück</p>' +
+        // The first seven items are V0.2 stock; newer items appear once they are in the inventory. Empty groups are hidden.
+        itemGroups
+          .map(([title, list]) => {
+            const shown = list.filter((k) => items.indexOf(k) < 7 || (world.inventory[k] ?? 0) > 0)
+            return shown.length
+              ? '<h2>' + title + '</h2><dl>' +
+                  shown.map((k) => '<div><dt>' + names[k] + '</dt><dd>' + (world.inventory[k] ?? 0) + '</dd></div>').join('') +
+                  '</dl>'
+              : ''
+          })
           .join('') +
-        '</dl>' + (world.foundations ? workshop() : '<h2>Werkbank</h2>' +
+        (world.foundations ? workshop() : '<h2>Werkbank</h2>' +
         Object.entries(recipes)
           .filter(([id]) => world.canUseRecipe(id as Recipe) && handCraftable(id as Recipe))
           .map(([id, r]) =>
@@ -893,43 +896,99 @@ export async function game() {
     const tech = catalog[k].unlock
     return tech ? 'Forschung: ' + techs[tech].label : 'Freischaltung per Folgeauftrag'
   }
+  // Baukatalog (V0.9.6-B): search, category chips, favourites and the quick slots 1–0.
+  let catalogQuery = '',
+    catalogChip = 'all'
+  let hoverKind: Kind | null = null
+  const entryKind = (el: Element | null) =>
+    (el?.closest('.entry')?.querySelector<HTMLElement>('[data-act^="select/"]')?.dataset.act?.split('/')[1] ?? null) as Kind | null
+  const catalogVisible = () =>
+    kinds.filter((k) => {
+      const tech = catalog[k].unlock
+      // Techs that are not implemented yet stay hidden (D-19).
+      return !tech || world.canBuild(k) || implemented.includes(tech)
+    })
+  // Favourites chip only while a favourite exists; otherwise "Alle" is shown.
+  const chipNow = () => (catalogChip === 'fav' && !settings.favorites.length ? 'all' : catalogChip)
+  function catalogList() {
+    const base = catalogVisible()
+    const chip = chipNow()
+    const inChip = chip === 'all' ? base : chip === 'fav' ? base.filter((k) => settings.favorites.includes(k)) : base.filter((k) => kindMeta[k].category === chip)
+    return searchCatalog(catalogQuery, inChip)
+  }
+  function catalogChips() {
+    const base = catalogVisible()
+    const chip = (value: string, label: string) =>
+      '<button class="chip" data-act="chip/' + value + '" aria-pressed="' + (chipNow() === value) + '">' + label + '</button>'
+    return (
+      (settings.favorites.length ? chip('fav', 'Favoriten') : '') +
+      chip('all', 'Alle') +
+      categories.filter((c) => base.some((k) => kindMeta[k].category === c)).map((c) => chip(c, c)).join('')
+    )
+  }
+  function catalogEntry(k: Kind) {
+    const digits = settings.quickSlots.flatMap((s, i) => (s === k ? [String((i + 1) % 10)] : []))
+    const ok = world.canBuild(k)
+    const fav = settings.favorites.includes(k)
+    const short = listing(shortfall(world.inventory, world.buildCost(k)))
+    return (
+      '<div class="entry"><button data-act="select/' + k + '"' + (ok ? '' : ' disabled') + '>' +
+      categoryIcon(kindMeta[k].category) +
+      '<span class="entry-text"><strong>' +
+      (digits.length ? '<b class="slot-no">' + digits.join(' ') + '</b>' : '') +
+      buildingName(k) +
+      '</strong><small>' +
+      (ok
+        ? describe(world.buildCost(k)) + (world.foundations && catalog[k].size >= 3 ? ' inkl. Betonfundament' : '') + (short ? ' · Fehlt ' + short : '')
+        : lockText(k)) +
+      '</small></span></button><button class="fav" data-act="fav/' + k + '" aria-pressed="' + fav + '" aria-label="' +
+      (fav ? 'Favorit lösen: ' : 'Als Favorit merken: ') + buildingName(k) + '">' + starIcon(fav) + '</button></div>'
+    )
+  }
+  function renderCatalog() {
+    const focus = document.activeElement?.getAttribute('data-act')
+    panel.querySelector('#catalog-chips')!.innerHTML = catalogChips()
+    panel.querySelector('#catalog-list')!.innerHTML =
+      catalogList().map(catalogEntry).join('') +
+      (chipNow() === 'all' && !catalogQuery
+        ? button('select-line', '<strong>Stromleitung</strong><small>' +
+            (world.foundations ? '1 Kupferdraht je angefangene ' + wireSpec.metresPerWire + ' m · Mast mit 4 Anschlüssen' : world.researched.includes('power_grid') ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
+            '</small>', !world.foundations && !world.researched.includes('power_grid'))
+        : '')
+    // Re-rendering replaces the focused button; put the focus back on its successor.
+    if (focus) panel.querySelector<HTMLElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
+  }
   function buildMenu() {
     menu(
       'build',
       'Baukatalog',
-      '<div class="catalog">' +
-        kinds
-          .map((k, i) => {
-            const tech = catalog[k].unlock
-            // Techs that are not implemented yet stay hidden (D-19).
-            if (tech && !world.canBuild(k) && !implemented.includes(tech)) return ''
-            const short = listing(shortfall(world.inventory, world.buildCost(k)))
-            return button(
-              'select/' + k,
-              '<strong>' +
-                (i < 10 ? ((i + 1) % 10) + '　' : '') +
-                buildingName(k) +
-                '</strong><small>' +
-                (world.canBuild(k)
-                  ? describe(world.buildCost(k)) + (world.foundations && catalog[k].size >= 3 ? ' inkl. Betonfundament' : '') + (short ? ' · Fehlt ' + short : '')
-                  : lockText(k)) +
-                '</small>',
-              !world.canBuild(k),
-            )
-          })
-          .join('') +
-        button(
-          'select-line',
-          '<strong>Stromleitung</strong><small>' +
-            (world.foundations ? '1 Kupferdraht je angefangene ' + wireSpec.metresPerWire + ' m · Mast mit 4 Anschlüssen' : world.researched.includes('power_grid') ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
-            '</small>',
-          !world.foundations && !world.researched.includes('power_grid'),
-        ) +
-        '</div>' +
+      '<div class="catalog-tools"><input id="catalog-search" type="search" aria-label="Baukatalog durchsuchen" placeholder="Name oder Stichwort, z. B. Schmelzer" autocomplete="off" spellcheck="false"><div class="chips" id="catalog-chips"></div></div>' +
+        '<p class="slot-hint">Eintrag mit Maus oder Tab wählen, dann 1–0 drücken: belegt die Schnellwahl.</p>' +
+        '<div class="catalog" id="catalog-list"></div>' +
+        '<div class="catalog-actions">' +
         button('remove', 'Gebäude entfernen · F') +
         button('curve', 'Kurve nach ' + (left ? 'links' : 'rechts')) +
-        button('play', 'Zurück ins Spiel'),
+        button('slots-reset', 'Standard wiederherstellen') +
+        button('play', 'Zurück ins Spiel') +
+        '</div>',
     )
+    const search = panel.querySelector<HTMLInputElement>('#catalog-search')!
+    search.value = catalogQuery
+    renderCatalog()
+    search.focus({ preventScroll: true })
+  }
+  function assignSlot(k: Kind, slot: number) {
+    settings.quickSlots[slot] = k
+    persistSettings(settings)
+    renderSlots()
+    renderCatalog()
+    feedback('Taste ' + ((slot + 1) % 10) + ' belegt mit ' + buildingName(k))
+  }
+  function renderSlots() {
+    hud.querySelector('.slots')!.innerHTML =
+      settings.quickSlots
+        .map((k, i) => '<span class="slot" data-kind="' + (k ?? '') + '"><b>' + ((i + 1) % 10) + '</b>' + (k ? catalog[k].label : 'frei') + '</span>')
+        .join('') + '<span class="slot-extra" hidden></span>'
   }
   function showWorld() {
     panel.hidden = true
@@ -1994,16 +2053,19 @@ export async function game() {
             )
             .join(' · '),
       )
-    hud
-      .querySelectorAll<HTMLElement>('[data-kind]')
-      .forEach((v, index) => {
-        if (world.foundations && v.dataset.kind === 'generator' && v.lastChild?.nodeValue === 'Generator')
-          v.lastChild.nodeValue = 'Biomasse'
-        // The ten digit shortcuts and the current catalogue selection fit above the bottom edge even late in a game.
-        const active = v.dataset.kind === selected
-        v.hidden = (index >= 10 && !active) || !world.canBuild(v.dataset.kind as Kind)
-        v.classList.toggle('active', active)
-      })
+    hud.querySelectorAll<HTMLElement>('.slot').forEach((v, index) => {
+      const k = settings.quickSlots[index]
+      if (world.foundations && k === 'generator' && v.lastChild?.nodeValue === 'Generator') v.lastChild.nodeValue = 'Biomasse'
+      v.classList.toggle('active', !!k && k === selected)
+      v.classList.toggle('locked', !!k && !world.canBuild(k))
+      v.classList.toggle('empty', !k)
+    })
+    // The current selection stays visible in the bar when no quick slot holds it.
+    const extra = hud.querySelector<HTMLElement>('.slot-extra')!
+    extra.hidden = !selected || settings.quickSlots.includes(selected)
+    extra.dataset.kind = extra.hidden ? '' : selected!
+    extra.classList.toggle('active', !extra.hidden)
+    if (selected && !extra.hidden) extra.textContent = buildingName(selected)
   }
   function announceFollowUp() {
     const completed = followUpAt(world.completedFollowUps.length - 1)
@@ -2172,6 +2234,19 @@ export async function game() {
         (tanks ? ' · In Tanks: ' + tanks : '')
       : errors[result])
   }
+  panel.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement).id !== 'catalog-search') return
+    catalogQuery = (e.target as HTMLInputElement).value
+    renderCatalog()
+  })
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || (e.target as HTMLElement).id !== 'catalog-search') return
+    e.preventDefault()
+    panel.querySelector<HTMLButtonElement>('#catalog-list [data-act^="select/"]')?.click()
+  })
+  panel.addEventListener('pointerover', (e) => {
+    if (screen === 'build') hoverKind = entryKind(e.target as Element)
+  })
   panel.onclick = (e) => {
     const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
     if (!action || (repairing && action !== 'export')) return
@@ -2299,6 +2374,26 @@ export async function game() {
           feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')
         }
       }
+    }
+    if (verb === 'chip') {
+      catalogChip = id!
+      renderCatalog()
+      return
+    }
+    if (verb === 'fav') {
+      const k = id as Kind
+      settings.favorites = settings.favorites.includes(k) ? settings.favorites.filter((x) => x !== k) : [...settings.favorites, k]
+      persistSettings(settings)
+      renderCatalog()
+      return
+    }
+    if (verb === 'slots-reset') {
+      settings.quickSlots = defaultQuickSlots()
+      persistSettings(settings)
+      renderSlots()
+      renderCatalog()
+      feedback('Schnellwahl auf Standard zurückgesetzt')
+      return
     }
     if (verb === 'select') {
       if (select(id as Kind)) void play()
@@ -2655,6 +2750,11 @@ export async function game() {
       else escapeMenu = menuVersion // resume on release: the browser's own Esc handling would drop a lock taken on keydown
       return
     }
+    if (screen === 'build' && /^Digit[0-9]$/.test(e.code) && !(e.target instanceof HTMLInputElement)) {
+      const k = hoverKind ?? entryKind(document.activeElement)
+      if (k) assignSlot(k, (Number(e.code.slice(-1)) + 9) % 10)
+      return
+    }
     if (!playing) return
     if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
     player.keys.add(e.code)
@@ -2673,7 +2773,11 @@ export async function game() {
         else if (h.station) station()
       }
     }
-    if (e.code === 'KeyB') buildMenu()
+    // The search field takes focus in this keydown; preventDefault keeps the B from being typed into it.
+    if (e.code === 'KeyB') {
+      e.preventDefault()
+      buildMenu()
+    }
     if (e.code === 'KeyP') statisticsMenu()
     if (e.code === 'KeyM') logisticsMenu()
     if (e.code === 'KeyR') rotation = (rotation + 1) % 4
@@ -2682,7 +2786,12 @@ export async function game() {
       setDemolition(!demolition)
       refresh()
     }
-    if (/^Digit[0-9]$/.test(e.code)) select(kinds[(Number(e.code.slice(-1)) + 9) % 10])
+    if (/^Digit[0-9]$/.test(e.code)) {
+      const slot = (Number(e.code.slice(-1)) + 9) % 10,
+        k = settings.quickSlots[slot]
+      if (k) select(k)
+      else feedback('Schnellwahl ' + ((slot + 1) % 10) + ' ist frei · Im Baukatalog (B) belegen')
+    }
   })
   window.addEventListener('keyup', (e) => {
     player.keys.delete(e.code)
