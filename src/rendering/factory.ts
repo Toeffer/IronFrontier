@@ -539,7 +539,7 @@ export class FactoryView {
             for (const x of [-0.25, 0.25]) box(0.14, 0.5, 0.14, x, 0.85, 0, ochre)
           }
           // V0.7 (D-53, B2): 3 × 3 potline hall under a ridge roof, six pots with glow strips in front, a copper bus bar behind.
-          if (kind === 'aluminum_plant') {
+          if (classic && kind === 'aluminum_plant') {
             box(9, 1.7, 4.2, 0, 1.1, -0.4, teal)
             box(9.2, 0.3, 4.6, 0, 2.2, -0.4, steel)
             box(9, 0.5, 1.4, 0, 2.6, -0.4, ochre)
@@ -555,7 +555,7 @@ export class FactoryView {
           }
           // V0.7 (D-53, B2): furnace hall filling the 2 × 2 footprint, a glowing slot on the front, and a ladle on a
           // frame in the east strip beside the hall.
-          if (kind === 'alloy_foundry') {
+          if (classic && kind === 'alloy_foundry') {
             // Furnace hall on the west 4.6 m; the ladle frame stands in the open east strip so the ladle stays visible.
             box(4.6, 2.6, 5.8, -0.6, 1.55, 0, teal)
             box(4.8, 0.2, 6, -0.6, 2.95, 0, steel)

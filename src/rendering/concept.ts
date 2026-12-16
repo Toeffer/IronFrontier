@@ -326,7 +326,8 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(2.3, 0.08, 0.14, 0, 1.3, 1.56, m.steel)
       box(2.3, 0.08, 0.14, 0, 0.6, 1.56, m.steel)
       for (const x of [-1.15, 1.15]) box(0.08, 0.78, 0.14, x, 0.95, 1.56, m.steel)
-      for (const x of [-0.7, 0, 0.7]) box(0.5, 0.62, 0.1, x, 0.95, 1.58, m.hot)
+      // Dark doors: the pooled glow in front of them shows only while the oven works (0.9.7 heavy industry).
+      for (const x of [-0.7, 0, 0.7]) box(0.5, 0.62, 0.1, x, 0.95, 1.58, m.graphite)
       box(2.5, 0.22, 0.14, 0, 0.42, 1.56, m.orange)
       box(2.4, 0.06, 0.08, 0, 1.9, 1.52, m.cyan)
       slab(k, 3.0, 3.0, 0, 2.2, 0)
@@ -342,7 +343,7 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(3.6, 2.0, 3.6, -1.9, 2.7, -1.9, m.orange)
       slab(k, 3.6, 3.6, -1.9, 3.7, -1.9)
       box(2.2, 1.3, 0.1, -1.9, 1.0, -0.15, m.graphite)
-      box(1.2, 1.0, 0.1, -1.9, 1.1, -0.08, m.hot)
+      box(1.2, 1.0, 0.1, -1.9, 1.1, -0.08, m.steel)
       box(3.0, 0.07, 0.08, -1.9, 3.2, -0.12, m.cyan)
       for (const x of [-2.7, -1.2]) {
         cyl(0.6, 2.6, x, 5.3, -2.4, m.graphite)
@@ -356,6 +357,43 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       cyl(1.1, 0.8, 1.7, 2.4, 1.0, m.steel, 0.9)
       cyl(1.2, 0.14, 1.7, 2.87, 1.0, m.orange)
       box(1.2, 0.2, 0.2, 2.2, 2.95, 1.0, m.steel)
+      return true
+    case 'aluminum_plant':
+      base(k, 11.6)
+      // Potline hall over the back two thirds: graphite lower body, orange upper body, ceramic roof.
+      box(9.6, 1.3, 4.6, 0, 0.95, -1.2, m.graphite)
+      box(9.6, 1.1, 4.6, 0, 2.15, -1.2, m.orange)
+      slab(k, 9.6, 4.6, 0, 2.7, -1.2)
+      box(9.0, 0.07, 0.08, 0, 2.4, 1.14, m.cyan)
+      // Six pots in front of the hall; the pooled glow lights the hall windows above them while it works.
+      for (let n = 0; n < 6; n++) {
+        const x = -3.75 + n * 1.5
+        box(1.1, 0.8, 1.0, x, 0.7, 2.4, m.steel)
+        box(0.8, 0.06, 0.8, x, 1.13, 2.4, m.graphite)
+      }
+      // Bus bar behind the hall on steel posts, alumina silo in the free front strip.
+      box(10.4, 0.22, 0.22, 0, 1.25, -4.2, m.orange)
+      for (const x of [-4.5, -1.5, 1.5, 4.5]) box(0.12, 1, 0.12, x, 0.75, -4.2, m.steel)
+      cyl(1.6, 2.4, 3.6, 1.5, 4.2, m.steel, 1.4)
+      cyl(1.7, 0.2, 3.6, 2.7, 4.2, m.orange)
+      return true
+    case 'alloy_foundry':
+      base(k, 7.6)
+      // Furnace hall on the west side, ladle frame in the open east strip as in the classic model.
+      box(4.4, 1.3, 5.6, -0.8, 0.95, 0, m.graphite)
+      box(4.4, 1.2, 5.6, -0.8, 2.2, 0, m.orange)
+      slab(k, 4.4, 5.6, -0.8, 2.8, 0)
+      // Steel furnace door; the pooled glow covers it while the foundry works.
+      box(2.3, 1.2, 0.08, -0.8, 1.1, 2.84, m.steel)
+      box(3.8, 0.07, 0.08, -0.8, 2.5, 2.84, m.cyan)
+      cyl(0.6, 2.2, -2.0, 4.2, -1.6, m.graphite)
+      cyl(0.76, 0.3, -2.0, 5.3, -1.6, m.orange)
+      for (const z of [-2.2, 2.2]) box(0.16, 2.8, 0.16, 3.0, 1.7, z, m.steel)
+      box(0.16, 0.16, 4.6, 3.0, 3.0, 0, m.orange)
+      cyl(0.8, 1, 2.45, 2.2, 0, m.steel, 0.6).rotation.z = 0.4
+      cyl(0.9, 0.14, 2.45, 2.7, 0, m.orange).rotation.z = 0.4
+      // Casting mould under the ladle: the east strip stays pickable at aim height.
+      box(1.2, 1.1, 1.6, 2.45, 0.85, 0, m.steel)
       return true
     case 'assembler':
       base(k, 7.6)
@@ -674,6 +712,9 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['constructor', { x: -0.8, y: 3.35, z: -0.8 }],
   ['storage', { x: -1.2, y: 3.22, z: -1.2 }],
   ['generator', { x: -1.1, y: 1.9, z: -0.9 }],
+  // 0.9.7 heavy industry: on the roof corner, clear of stack and silo.
+  ['aluminum_plant', { x: -4.4, y: 3.0, z: -3.2 }],
+  ['alloy_foundry', { x: -2.6, y: 3.1, z: -2.4 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -705,4 +746,7 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['constructor', 3.35],
   ['storage', 3.2],
   ['generator', 2.9],
+  // The footprint centre lies under the hall roof: the drive bar runs on top of it.
+  ['aluminum_plant', 3.2],
+  ['alloy_foundry', 3.3],
 ])

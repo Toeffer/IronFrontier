@@ -32,6 +32,9 @@ const concept: Kind[] = [
   'constructor',
   'storage',
   'generator',
+  // 0.9.7 heavy industry.
+  'aluminum_plant',
+  'alloy_foundry',
 ]
 
 it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisses über der Grundplatte', () => {

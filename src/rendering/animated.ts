@@ -135,7 +135,7 @@ class Pool {
     mesh.isVisible = false
     mesh.thinInstanceSetBuffer('matrix', this.data, 16, false)
   }
-  put(x: number, y: number, z: number, angle = 0, height = 1) {
+  put(x: number, y: number, z: number, angle = 0, height = 1, width = 1) {
     if (this.count * 16 >= this.data.length) {
       const a = new Float32Array(this.data.length * 2)
       a.set(this.data)
@@ -145,8 +145,8 @@ class Pool {
     const i = this.count++ * 16,
       c = Math.cos(angle),
       s = Math.sin(angle)
-    this.data[i] = c
-    this.data[i + 2] = -s
+    this.data[i] = c * width
+    this.data[i + 2] = -s * width
     this.data[i + 5] = height
     this.data[i + 8] = s
     this.data[i + 10] = c
@@ -176,8 +176,16 @@ export type SignalSymbol = 'dot' | 'triangle' | 'cross' | 'dash'
 export function signalSymbol(sig: Signal): SignalSymbol {
   return sig === 'work' ? 'dot' : sig === 'warn' ? 'triangle' : sig === 'error' ? 'cross' : 'dash'
 }
-// Referenced machines whose parts move while they work (concept style only).
-const motorKinds = new Set<Kind>(['miner', 'smelter', 'constructor', 'generator'])
+// Referenced machines whose parts move while they work (concept style only); the heavy industry shows its furnace glow.
+const motorKinds = new Set<Kind>(['miner', 'smelter', 'constructor', 'generator', 'coke_oven', 'steelworks', 'aluminum_plant', 'alloy_foundry'])
+// Furnace glow of the heavy industry while it works: footprint-local centre, height and width of each glowing face.
+// The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its door or window.
+export const furnaceGlow = new Map<Kind, { x: number; y: number; z: number; h: number; w: number }[]>([
+  ['coke_oven', [-0.7, 0, 0.7].map((x) => ({ x, y: 0.95, z: 1.645, h: 0.62, w: 0.5 }))],
+  ['steelworks', [{ x: -1.9, y: 1.1, z: -0.015, h: 1.0, w: 1.2 }]],
+  ['aluminum_plant', [0, 1, 2, 3, 4, 5].map((n) => ({ x: -3.75 + n * 1.5, y: 1.3, z: 1.115, h: 0.4, w: 0.8 }))],
+  ['alloy_foundry', [{ x: -0.8, y: 1.1, z: 2.895, h: 0.9, w: 2.0 }]],
+])
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
 const armHeight: Partial<Record<Kind, number>> = {
   miner: 2.45,
@@ -558,12 +566,13 @@ export class AnimatedFactory {
     const time = w.tick + fraction
     for (const b of this.style === 'concept' ? this.motors : []) {
       const working = this.working.has(b),
-        cx = b.x * 4 + 2,
-        cz = b.z * 4 + 2,
+        half = catalog[b.kind].size * 2,
+        cx = b.x * 4 + half,
+        cz = b.z * 4 + half,
         angle = (b.rotation * Math.PI) / 2,
-        at = (x: number, y: number, z: number, pool: Pool, turn = 0) => {
+        at = (x: number, y: number, z: number, pool: Pool, turn = 0, height = 1, width = 1) => {
           const o = spin(x, z, b.rotation)
-          pool.put(cx + o.x, y, cz + o.z, angle + turn)
+          pool.put(cx + o.x, y, cz + o.z, angle + turn, height, width)
         }
       if (b.kind === 'miner') {
         at(0, 2.25, 0, this.drill, working ? time * 0.6 : 0)
@@ -576,7 +585,7 @@ export class AnimatedFactory {
         at(0, 2.2 - stroke, 0.3, this.ram)
       } else if (b.kind === 'generator') {
         at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
-      }
+      } else if (working) for (const g of furnaceGlow.get(b.kind) ?? []) at(g.x, g.y, g.z, this.glow, 0, g.h / 0.6, g.w / 0.8)
     }
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel]) p.flush()

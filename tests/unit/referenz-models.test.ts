@@ -119,3 +119,26 @@ it('Die Feldwerkstatt steht auf ihrer Zelle und auf dem Boden', async () => {
     engine.dispose()
   }
 })
+
+// 0.9.7 heavy industry: footprint, at most five materials, and furnace glow faces inside the footprint and in front of the model.
+it('Schwerindustrie: Grundriss, Materialzahl und Glutflächen', async () => {
+  const { furnaceGlow } = await import('../../src/rendering/animated')
+  const { catalog } = await import('../../src/data/catalog')
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const kind of ['coke_oven', 'steelworks', 'aluminum_plant', 'alloy_foundry'] as const) {
+    const { kit, materials, extent } = recorder(),
+      half = catalog[kind].size * 2 + 0.05
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit), kind).toBe(true)
+    expect(Math.max(-extent.minX, extent.maxX, -extent.minZ, extent.maxZ), kind).toBeLessThanOrEqual(half)
+    expect(materials.size, kind).toBeLessThanOrEqual(5)
+    // The glow shows only while working, so the static model keeps no hot material.
+    expect(materials.has('h'), kind).toBe(false)
+    const faces = furnaceGlow.get(kind)!
+    expect(faces.length, kind).toBeGreaterThan(0)
+    for (const g of faces) {
+      expect(Math.abs(g.x) + g.w / 2, kind).toBeLessThanOrEqual(half)
+      expect(Math.abs(g.z), kind).toBeLessThanOrEqual(half)
+      expect(g.y - g.h / 2, kind).toBeGreaterThan(0.3)
+    }
+  }
+})
