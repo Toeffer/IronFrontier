@@ -474,7 +474,7 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       // Pump jack: two steel legs meet at an apex over the roof; the orange walking beam spans them.
       box(0.14, 1.5, 0.14, -0.4, 2.61, -0.2, m.steel).rotation.z = -0.6
       box(0.14, 1.5, 0.14, 0.4, 2.61, -0.2, m.steel).rotation.z = 0.6
-      box(3.0, 0.22, 0.28, 0, 3.2, -0.2, m.orange)
+      // The orange walking beam across the apex is pooled in animated.ts and rocks while the pump works (0.9.7-G2).
       // Large orange flywheel on the front-left with a steel hub.
       cyl(1.2, 0.5, -1.25, 1.25, 1.1, m.orange).rotation.x = Math.PI / 2
       cyl(0.4, 0.6, -1.25, 1.25, 1.1, m.steel).rotation.x = Math.PI / 2
@@ -498,6 +498,8 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
         for (let y = 4.2; y < top - 0.5; y += 2.2) cyl(2 * r + 0.2, 0.2, x, y, z, m.orange)
         box(0.1, top - 4.2, 0.1, x, (top + 3.6) / 2, z + r + 0.02, m.cyan)
       }
+      // Flare pipe on the tallest tower; the pooled flame burns on it while the refinery works (0.9.7-G2).
+      cyl(0.24, 1.0, 0.4, 10.5, -1.4, m.steel)
       // Steel pipe bridge between the two left towers.
       cyl(0.4, 3.2, -1.2, 7.0, -1.4, m.steel).rotation.z = Math.PI / 2
       // Two dark round storage drums at the front corners, clear of the front port stubs.
@@ -541,9 +543,9 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
         box(0.1, 2.2, 0.1, x, 3.0, 0.74, m.cyan)
       }
       cyl(0.4, 4.8, 0, 5.95, -0.6, m.steel).rotation.z = Math.PI / 2
-      // Small petrol tank between the vessels.
-      cyl(1.8, 2.0, 0, 1.72, 1.0, m.petrol)
-      cyl(1.8, 0.4, 0, 2.92, 1.0, m.petrol, 1.0)
+      // Small graphite tank between the vessels (petrol until 0.9.7-G2: five materials); its stirrer is pooled in animated.ts.
+      cyl(1.8, 2.0, 0, 1.72, 1.0, m.graphite)
+      cyl(1.8, 0.4, 0, 2.92, 1.0, m.graphite, 1.0)
       // Low ceramic-roofed hall at the back, kept between the back-left port stub and the back-right corner.
       box(6.0, 1.0, 2.4, 0, 1.22, -3.9, m.graphite)
       box(6.0, 0.7, 2.4, 0, 2.2, -3.9, m.ceramic)

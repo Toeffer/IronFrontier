@@ -135,7 +135,8 @@ class Pool {
     mesh.isVisible = false
     mesh.thinInstanceSetBuffer('matrix', this.data, 16, false)
   }
-  put(x: number, y: number, z: number, angle = 0, height = 1, width = 1) {
+  // roll tilts the part about its own z axis before it turns with the building (the oil pump beam rocks this way).
+  put(x: number, y: number, z: number, angle = 0, height = 1, width = 1, roll = 0) {
     if (this.count * 16 >= this.data.length) {
       const a = new Float32Array(this.data.length * 2)
       a.set(this.data)
@@ -144,10 +145,15 @@ class Pool {
     }
     const i = this.count++ * 16,
       c = Math.cos(angle),
-      s = Math.sin(angle)
-    this.data[i] = c * width
-    this.data[i + 2] = -s * width
-    this.data[i + 5] = height
+      s = Math.sin(angle),
+      cr = Math.cos(roll),
+      sr = Math.sin(roll)
+    this.data[i] = cr * c * width
+    this.data[i + 1] = sr * width
+    this.data[i + 2] = -cr * s * width
+    this.data[i + 4] = -sr * c * height
+    this.data[i + 5] = cr * height
+    this.data[i + 6] = sr * s * height
     this.data[i + 8] = s
     this.data[i + 10] = c
     this.data[i + 12] = x
@@ -177,15 +183,46 @@ export function signalSymbol(sig: Signal): SignalSymbol {
   return sig === 'work' ? 'dot' : sig === 'warn' ? 'triangle' : sig === 'error' ? 'cross' : 'dash'
 }
 // Referenced machines whose parts move while they work (concept style only); the heavy industry shows its furnace glow.
-const motorKinds = new Set<Kind>(['miner', 'smelter', 'constructor', 'generator', 'coke_oven', 'steelworks', 'aluminum_plant', 'alloy_foundry'])
-// Furnace glow of the heavy industry while it works: footprint-local centre, height and width of each glowing face.
-// The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its door or window.
-export const furnaceGlow = new Map<Kind, { x: number; y: number; z: number; h: number; w: number }[]>([
+const motorKinds = new Set<Kind>([
+  'miner',
+  'smelter',
+  'constructor',
+  'generator',
+  'coke_oven',
+  'steelworks',
+  'aluminum_plant',
+  'alloy_foundry',
+  'oil_pump',
+  'water_pump',
+  'refinery',
+  'polymer_plant',
+  'chemical_plant',
+])
+// Furnace glow of the heavy industry and the refinery flare while they work: footprint-local centre, height, width and
+// turn of each glowing face. The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its
+// door or window. The flare is two crossed faces.
+export const furnaceGlow = new Map<Kind, { x: number; y: number; z: number; h: number; w: number; turn?: number }[]>([
+  ['refinery', [0, Math.PI / 2].map((turn) => ({ x: 0.4, y: 11.35, z: -1.4, h: 0.7, w: 0.4, turn }))],
   ['coke_oven', [-0.7, 0, 0.7].map((x) => ({ x, y: 0.95, z: 1.645, h: 0.62, w: 0.5 }))],
   ['steelworks', [{ x: -1.9, y: 1.1, z: -0.015, h: 1.0, w: 1.2 }]],
   ['aluminum_plant', [0, 1, 2, 3, 4, 5].map((n) => ({ x: -3.75 + n * 1.5, y: 1.3, z: 1.115, h: 0.4, w: 0.8 }))],
   ['alloy_foundry', [{ x: -0.8, y: 1.1, z: 2.895, h: 0.9, w: 2.0 }]],
 ])
+// Chemistry (0.9.7-G2): stirrers on the roofs and vessel tops that turn while the building works.
+export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
+  ['water_pump', [{ x: 0, y: 2.13, z: -0.1 }]],
+  ['chemical_plant', [{ x: 0, y: 3.18, z: 1.0 }]],
+  [
+    'polymer_plant',
+    [
+      { x: -3.6, y: 4.96, z: -1.5 },
+      { x: -1.5, y: 4.96, z: -1.5 },
+      { x: 3.4, y: 4.96, z: -1.5 },
+    ],
+  ],
+])
+// Oil pump walking beam: pivot on the apex of the legs, footprint-local.
+export const pumpBeam = { x: 0, y: 3.2, z: -0.2 }
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
 const armHeight: Partial<Record<Kind, number>> = {
   miner: 2.45,
@@ -365,6 +402,8 @@ export class AnimatedFactory {
   private readonly glow: Pool
   private readonly ram: Pool
   private readonly flywheel: Pool
+  private readonly stirrer: Pool
+  private readonly beam: Pool
   private motors: Building[] = []
   private working = new Set<Building>()
   private vessels: Building[] = []
@@ -434,6 +473,13 @@ export class AnimatedFactory {
     const disc = CreateCylinder('Schwungrad', { diameter: 1.8, height: 0.5, tessellation: 16 }, s),
       spokes = [CreateBox('Speiche', { width: 1.7, height: 0.6, depth: 0.14 }, s), CreateBox('Speiche', { width: 0.14, height: 0.6, depth: 1.7 }, s)]
     this.flywheel = piece('Schwungrad', Mesh.MergeMeshes([disc, ...spokes], true, true, undefined, false, true)!, '#849398')
+    const blade = (w: number, d: number) => CreateBox('Rührwerk', { width: w, height: 0.1, depth: d }, s)
+    this.stirrer = piece(
+      'Rührwerk',
+      Mesh.MergeMeshes([blade(0.9, 0.12), blade(0.12, 0.9), CreateCylinder('Rührwerk', { diameter: 0.3, height: 0.24, tessellation: 12 }, s)], true, true, undefined, false, true)!,
+      '#849398',
+    )
+    this.beam = piece('Schwengel', CreateBox('Schwengel', { width: 3.0, height: 0.22, depth: 0.28 }, s), '#D88A2D')
   }
   private shown?: readonly Building[]
   private updatePaths(w: Factory, interval: number, view?: FactoryView) {
@@ -570,9 +616,9 @@ export class AnimatedFactory {
         cx = b.x * 4 + half,
         cz = b.z * 4 + half,
         angle = (b.rotation * Math.PI) / 2,
-        at = (x: number, y: number, z: number, pool: Pool, turn = 0, height = 1, width = 1) => {
+        at = (x: number, y: number, z: number, pool: Pool, turn = 0, height = 1, width = 1, roll = 0) => {
           const o = spin(x, z, b.rotation)
-          pool.put(cx + o.x, y, cz + o.z, angle + turn, height, width)
+          pool.put(cx + o.x, y, cz + o.z, angle + turn, height, width, roll)
         }
       if (b.kind === 'miner') {
         at(0, 2.25, 0, this.drill, working ? time * 0.6 : 0)
@@ -585,10 +631,16 @@ export class AnimatedFactory {
         at(0, 2.2 - stroke, 0.3, this.ram)
       } else if (b.kind === 'generator') {
         at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
-      } else if (working) for (const g of furnaceGlow.get(b.kind) ?? []) at(g.x, g.y, g.z, this.glow, 0, g.h / 0.6, g.w / 0.8)
+      } else if (b.kind === 'oil_pump') {
+        // The beam is always drawn; it rocks once every two seconds while the pump works.
+        at(pumpBeam.x, pumpBeam.y, pumpBeam.z, this.beam, 0, 1, 1, working ? 0.22 * Math.sin((2 * Math.PI * time) / 20) : 0)
+      } else {
+        if (working) for (const g of furnaceGlow.get(b.kind) ?? []) at(g.x, g.y, g.z, this.glow, g.turn ?? 0, g.h / 0.6, g.w / 0.8)
+        for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? time * 0.6 : 0)
+      }
     }
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
-    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel]) p.flush()
+    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam]) p.flush()
     for (const b of this.vessels) {
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2
