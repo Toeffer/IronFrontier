@@ -236,3 +236,26 @@ it('Logistik: Konzeptmodelle, Materialzahl und freie LKW-Fläche', async () => {
   const inBay = parts.filter((p) => p.x + p.w / 2 > -3.7 && p.x - p.w / 2 < -0.3 && p.z + p.d / 2 > 0.3 && p.z - p.d / 2 < 3.7 && p.y - p.h / 2 < 2.4 && p.y + p.h / 2 > 0.4)
   expect(inBay.every((p) => p.w <= 0.22 && p.d <= 0.22), JSON.stringify(inBay)).toBe(true)
 })
+
+// 0.9.7-G6 settlement: the six settlement buildings in the kit, at most five materials, moving parts and lit windows inside the footprint.
+it('Siedlung: Konzeptmodelle, Materialzahl, Räumerbrücken, Regner und Fensterlicht', async () => {
+  const { furnaceGlow, stirrers, clarifiers } = await import('../../src/rendering/animated')
+  const { catalog } = await import('../../src/data/catalog')
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const kind of ['farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'] as const) {
+    const { kit, materials, extent } = recorder(),
+      half = catalog[kind].size * 2 + 0.05
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit), kind).toBe(true)
+    expect(Math.max(-extent.minX, extent.maxX, -extent.minZ, extent.maxZ), kind).toBeLessThanOrEqual(half)
+    expect(materials.size, kind).toBeLessThanOrEqual(5)
+    expect(materials.has('h'), kind).toBe(false)
+    for (const p of [...(stirrers.get(kind) ?? []), ...(furnaceGlow.get(kind) ?? [])]) {
+      expect(Math.abs(p.x) + 0.5, kind).toBeLessThanOrEqual(half)
+      expect(Math.abs(p.z), kind).toBeLessThanOrEqual(half)
+      expect(p.y, kind).toBeGreaterThan(0.3)
+    }
+  }
+  expect(furnaceGlow.get('housing_module')!.length).toBe(6)
+  // The 2.3 m bridges turn inside the 2.75 m clarifiers.
+  for (const x of clarifiers) expect(Math.abs(x) + 2.3 / 2, 'Räumerbrücke').toBeLessThanOrEqual(4.05)
+})

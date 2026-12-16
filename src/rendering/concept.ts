@@ -397,6 +397,88 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       // Casting mould under the ladle: the east strip stays pickable at aim height.
       box(1.2, 1.1, 1.6, 2.45, 0.85, 0, m.steel)
       return true
+    // 0.9.7-G6 settlement: the six settlement buildings in the kit, laid out like the classic models.
+    case 'farm':
+      base(k, 11.6)
+      // Three dark soil beds with green plant rows under open steel greenhouse frames.
+      for (const x of [-3.1, 0, 3.1]) {
+        box(2.55, 0.32, 8.4, x, 0.46, 0, m.graphite)
+        for (let z = -3; z <= 3; z += 1.5) box(1.95, 0.3, 0.62, x, 0.77, z, m.board)
+        box(0.1, 0.12, 8.5, x, 1.05, 0, m.orange)
+      }
+      for (const z of [-4.3, -1.45, 1.45, 4.3]) {
+        for (const x of [-4.75, 4.75]) box(0.18, 2.45, 0.18, x, 1.52, z, m.steel)
+        box(5.1, 0.12, 0.23, -2.37, 3.22, z, m.steel).rotation.z = 0.28
+        box(5.1, 0.12, 0.23, 2.37, 3.22, z, m.steel).rotation.z = -0.28
+      }
+      box(9.7, 0.18, 0.25, 0, 1.18, -4.55, m.orange)
+      // Irrigation pump on the front edge; its sprinkler head turns while the farm works (animated.ts).
+      box(1.8, 0.8, 0.6, 0, 0.83, 4.75, m.orange)
+      return true
+    case 'water_treatment':
+      base(k, 7.6)
+      // Two concrete clarifiers with water and a centre shaft; the scraper bridges turn while the plant works (animated.ts).
+      for (const x of [-1.72, 1.72]) {
+        cyl(2.75, 1.2, x, 0.9, 0, m.concrete)
+        cyl(2.4, 0.1, x, 1.48, 0, m.cyan)
+        cyl(0.17, 0.5, x, 1.7, 0, m.steel)
+        box(0.62, 1.18, 0.64, x, 0.9, 2.5, m.orange)
+      }
+      box(5.7, 0.24, 0.24, 0, 1.13, -2.55, m.steel)
+      return true
+    case 'food_factory':
+      base(k, 7.6)
+      box(4.5, 1.2, 5.2, 0.76, 0.9, 0, m.graphite)
+      box(4.5, 1.1, 5.2, 0.76, 2.05, 0, m.ceramic)
+      slab(k, 4.5, 5.2, 0.76, 2.6, 0)
+      box(3.55, 0.5, 0.06, 0.73, 1.9, 2.63, m.glass)
+      // Two steel silos with orange caps on the west side.
+      for (const z of [-1.55, 1.4]) {
+        cyl(1.43, 3.4, -2.42, 2.0, z, m.steel)
+        cyl(1.47, 0.42, -2.42, 3.91, z, m.orange, 0.55)
+      }
+      return true
+    case 'housing_module':
+      base(k, 7.6)
+      // Graphite ground floor, two ceramic upper floors, ceramic roof. The middle-floor windows light up while the
+      // module is inhabited (furnace glow pool in animated.ts).
+      box(5.8, 1.4, 4.7, 0, 1.0, 0, m.graphite)
+      box(5.8, 2.7, 4.7, 0, 3.05, 0, m.ceramic)
+      slab(k, 5.8, 4.7, 0, 4.4, 0)
+      for (const y of [1.32, 2.55, 3.77]) {
+        for (const x of [-1.88, 0, 1.88]) for (const z of [-2.38, 2.38]) box(1.04, 0.61, 0.08, x, y, z, m.glass)
+        box(6, 0.13, 0.51, 0, y - 0.46, 2.53, m.steel)
+      }
+      box(1.15, 2.05, 0.65, 0, 1.28, 2.42, m.orange)
+      box(2.25, 0.18, 1.04, 0, 2.38, 2.75, m.orange)
+      return true
+    case 'supply_hub':
+      base(k, 11.6)
+      box(9.2, 1.2, 6.4, 0, 0.9, 0, m.graphite)
+      box(9.2, 1.2, 6.4, 0, 2.1, 0, m.orange)
+      slab(k, 9.2, 6.4, 0, 2.7, 0)
+      box(5.6, 1.0, 3.45, 0, 3.5, -0.5, m.ceramic)
+      box(5.17, 0.49, 0.14, 0, 3.51, 1.26, m.glass)
+      // Three loading doors on the back.
+      for (const x of [-4, 0, 4]) {
+        box(1.8, 1.55, 0.12, x, 1.17, -3.25, m.steel)
+        box(1.84, 0.16, 0.17, x, 2.09, -3.28, m.orange)
+      }
+      // Stock panels on the front: animated.ts draws the fill marks for food, water and goods in front of them.
+      for (const x of [-2.05, 0, 2.05]) box(1.66, 0.6, 0.13, x, 1.64, 3.27, m.steel)
+      return true
+    case 'consumer_goods_factory':
+      base(k, 7.6)
+      box(5.4, 1.1, 5.7, 0.3, 0.85, 0, m.graphite)
+      box(5.4, 1.1, 5.7, 0.3, 1.95, 0, m.orange)
+      slab(k, 5.4, 5.7, 0.3, 2.5, 0)
+      for (const x of [-1.72, 0.35, 2.42]) {
+        box(1.22, 0.72, 1.31, x, 0.66, -3.2, m.steel)
+        box(1.1, 0.6, 0.06, x, 1.95, 2.88, m.glass)
+        box(1.4, 0.42, 1.95, x, 3.01, -0.4, m.steel)
+      }
+      box(0.85, 0.72, 1.1, -2.91, 1.05, -2, m.steel)
+      return true
     // 0.9.7-G5 logistics: freight depot and freight station. Roads, tracks and crossings stay flat surfaces as before.
     case 'freight_depot': {
       // Plate without the corner blocks: the truck bay in the front-left quarter must stay clear.
@@ -852,6 +934,13 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   // 0.9.7-G5 logistics.
   ['freight_depot', { x: 3.0, y: 3.2, z: -3.4 }],
   ['rail_station', { x: 5.0, y: 4.55, z: -5.0 }],
+  // 0.9.7-G6 settlement.
+  ['farm', { x: 0.6, y: 1.23, z: 4.75 }],
+  ['water_treatment', { x: 1.72, y: 1.49, z: 2.5 }],
+  ['food_factory', { x: 2.6, y: 2.9, z: -2.2 }],
+  ['housing_module', { x: -2.4, y: 4.7, z: -1.9 }],
+  ['supply_hub', { x: 4.2, y: 3.0, z: -2.8 }],
+  ['consumer_goods_factory', { x: -2.2, y: 2.8, z: 2.2 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -894,4 +983,10 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['spent_fuel_store', 3.2],
   ['freight_depot', 3.3],
   ['rail_station', 4.0],
+  ['farm', 1.6],
+  ['water_treatment', 1.6],
+  ['food_factory', 3.0],
+  ['housing_module', 2.0],
+  ['supply_hub', 3.2],
+  ['consumer_goods_factory', 2.9],
 ])

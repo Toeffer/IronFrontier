@@ -45,6 +45,13 @@ const concept: Kind[] = [
   // 0.9.7-G5 logistics.
   'freight_depot',
   'rail_station',
+  // 0.9.7-G6 settlement.
+  'farm',
+  'water_treatment',
+  'food_factory',
+  'housing_module',
+  'supply_hub',
+  'consumer_goods_factory',
 ]
 
 it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisses über der Grundplatte', () => {

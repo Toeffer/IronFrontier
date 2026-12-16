@@ -1570,3 +1570,12 @@ Beim Güterbahnhof:
 - Das Gleisbett ist Graphit, die Schwellen sind Beton.
 
 Straße, Gleis und Bahnübergang bleiben flache Beläge wie bisher; sie haben kein Petrol und schließen an ihre Nachbarn an. Der Zusammenführer trägt eine orange statt einer glühenden Marke (Verteiler: cyan) und nutzt damit fünf Materialien. Kurven bleiben bei der Grundrissprüfung außen vor, weil ihr Band zur Nachbarzelle reicht.
+
+**Siedlung (0.9.7-G6).** Alle sechs Siedlungsgebäude haben jetzt Konzeptmodelle aus dem Bausatz, nach der klassischen Anordnung und mit je höchstens fünf Materialien: Farm, Wasseraufbereitung, Nahrungsmittelfabrik, Wohnmodul, Versorgungsstation und Konsumgüterfabrik. Die Pflanzenreihen der Farm nutzen das grüne Platinenmaterial des Bausatzes. Status im Betrieb:
+- Die Räumerbrücken der Wasseraufbereitung (neues Poolteil) drehen sich einmal in 20 s.
+- Der Regner auf der Bewässerungspumpe der Farm dreht sich (Rührwerksteil aus G2).
+- Die Fenster der Mitteletage des Wohnmoduls leuchten nur, solange es bewohnt ist. Klassisch glühen sie immer.
+
+Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf der Front.
+
+**Abschluss der Gruppenmigration.** Mit G6 zeichnet der Konzeptstil alle Gebäude aus dem Bausatz. Ausnahmen sind Straße, Gleis und Bahnübergang, die als flache Beläge bleiben, wie sie sind. Forschungslabor und Regler nutzen weiter sechs Materialien. Der Konzeptstil verwendet kein dauerhaft glühendes Material mehr.

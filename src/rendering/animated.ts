@@ -201,6 +201,9 @@ const motorKinds = new Set<Kind>([
   'wafer_station',
   'semiconductor_fab',
   'cooling_station',
+  'farm',
+  'water_treatment',
+  'housing_module',
 ])
 // Furnace glow of the heavy industry and the refinery flare while they work: footprint-local centre, height, width and
 // turn of each glowing face. The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its
@@ -212,6 +215,8 @@ export const furnaceGlow = new Map<Kind, { x: number; y: number; z: number; h: n
   ['aluminum_plant', [0, 1, 2, 3, 4, 5].map((n) => ({ x: -3.75 + n * 1.5, y: 1.3, z: 1.115, h: 0.4, w: 0.8 }))],
   ['alloy_foundry', [{ x: -0.8, y: 1.1, z: 2.895, h: 0.9, w: 2.0 }]],
   ['silicon_furnace', [{ x: -1.6, y: 1.5, z: 0.345, h: 1.2, w: 1.2 }]],
+  // 0.9.7-G6: the middle-floor windows of an inhabited housing module, front and back.
+  ['housing_module', [-2.435, 2.435].flatMap((z) => [-1.88, 0, 1.88].map((x) => ({ x, y: 2.55, z, h: 0.61, w: 1.04 })))],
 ])
 // Chemistry (0.9.7-G2): stirrers on the roofs and vessel tops that turn while the building works. Electronics (G3)
 // uses the same part as the polishing head of the wafer station and the exhaust fan on the fab roof.
@@ -222,6 +227,8 @@ export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
   ['semiconductor_fab', [{ x: -1.8, y: 3.26, z: 0.8 }]],
   // 0.9.7-G4: the fan in the mouth of the cooling tower.
   ['cooling_station', [{ x: 0, y: 5.0, z: 0 }]],
+  // 0.9.7-G6: the sprinkler head on the farm's irrigation pump.
+  ['farm', [{ x: -0.4, y: 1.29, z: 4.75 }]],
   [
     'polymer_plant',
     [
@@ -231,6 +238,8 @@ export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
     ],
   ],
 ])
+// Scraper bridges of the water treatment, one over the centre of each clarifier (0.9.7-G6).
+export const clarifiers = [-1.72, 1.72]
 // Oil pump walking beam: pivot on the apex of the legs, footprint-local.
 export const pumpBeam = { x: 0, y: 3.2, z: -0.2 }
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
@@ -414,6 +423,7 @@ export class AnimatedFactory {
   private readonly flywheel: Pool
   private readonly stirrer: Pool
   private readonly beam: Pool
+  private readonly bridge: Pool
   private motors: Building[] = []
   private working = new Set<Building>()
   private vessels: Building[] = []
@@ -490,6 +500,7 @@ export class AnimatedFactory {
       '#849398',
     )
     this.beam = piece('Schwengel', CreateBox('Schwengel', { width: 3.0, height: 0.22, depth: 0.28 }, s), '#D88A2D')
+    this.bridge = piece('Räumerbrücke', CreateBox('Räumerbrücke', { width: 2.3, height: 0.11, depth: 0.15 }, s), '#849398')
   }
   private shown?: readonly Building[]
   private updatePaths(w: Factory, interval: number, view?: FactoryView) {
@@ -641,6 +652,9 @@ export class AnimatedFactory {
         at(0, 2.2 - stroke, 0.3, this.ram)
       } else if (b.kind === 'generator') {
         at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
+      } else if (b.kind === 'water_treatment') {
+        // One turn every 20 s while the plant works.
+        for (const x of clarifiers) at(x, 1.6, 0, this.bridge, working ? (time * Math.PI) / 100 : 0)
       } else if (b.kind === 'oil_pump') {
         // The beam is always drawn; it rocks once every two seconds while the pump works.
         at(pumpBeam.x, pumpBeam.y, pumpBeam.z, this.beam, 0, 1, 1, working ? 0.22 * Math.sin((2 * Math.PI * time) / 20) : 0)
@@ -650,7 +664,7 @@ export class AnimatedFactory {
       }
     }
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
-    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam]) p.flush()
+    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge]) p.flush()
     for (const b of this.vessels) {
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2
