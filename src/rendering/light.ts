@@ -58,7 +58,7 @@ export function environment(s: Scene) {
       gammaSpace: false,
     })
     s.environmentTexture = cube
-    s.environmentIntensity = 0.6
+    s.environmentIntensity = 1
     return true
   } catch (error) {
     s.environmentTexture = null

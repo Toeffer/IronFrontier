@@ -99,7 +99,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   // 0.9.7-A (D-72): pbr adds the sky light and tunes the shadows. A failed environment keeps the standard kit.
   const quality: MaterialQuality = materialQuality(profile, style) === 'pbr' && environment(s) ? 'pbr' : 'standard'
   if (quality === 'pbr') {
-    ambient.intensity = 0.5
+    ambient.intensity = 0.8
     shadow.bias = 0.0006
     shadow.normalBias = 0.02
     shadow.darkness = 0.3

@@ -47,7 +47,8 @@ export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMat
   if (quality === 'pbr')
     return {
       orange: pbrMaterial(s, 'Konzept Industrieorange', '#D88A2D', 'orange'),
-      graphite: pbrMaterial(s, 'Konzept Graphit', '#29343A', 'graphite'),
+      // Lighter than the standard kit: under PBR the shaded faces of #29343A read black (0.9.7-F).
+      graphite: pbrMaterial(s, 'Konzept Graphit', '#3B4850', 'graphite'),
       steel: pbrMaterial(s, 'Konzept Stahl', '#849398', 'steel'),
       petrol: pbrMaterial(s, 'Konzept Petrol', '#32666A', 'petrol'),
       cyan: pbrMaterial(s, 'Konzept Betriebslicht', '#53CFD0', 'cyan', true),
@@ -583,9 +584,9 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       return true
     case 'storage':
       base(k, 3.7)
-      box(3.2, 2.2, 0.3, 0, 1.82, -1.45, m.graphite)
+      box(3.2, 2.2, 0.3, 0, 1.82, -1.45, m.petrol)
       // Closed sides, open front: the hall stays pickable from the flanks.
-      for (const x of [-1.55, 1.55]) box(0.1, 2.2, 2.9, x, 1.82, 0, m.graphite)
+      for (const x of [-1.55, 1.55]) box(0.1, 2.2, 2.9, x, 1.82, 0, m.petrol)
       for (const x of [-1.45, 1.45]) box(0.14, 2.4, 0.14, x, 1.92, 1.45, m.steel)
       slab(k, 3.2, 3.2, 0, 2.92, 0)
       box(1.0, 0.7, 0.8, -0.7, 0.65, 0.4, m.ceramic)
