@@ -2,7 +2,14 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.6 Construction & Interface (Release 0.9.6, 15.12.2026)
+## 0. V0.9.7 Frontier Visual Overhaul (Release 0.9.7, 16.12.2026)
+
+Pakete A bis F1 sind umgesetzt (D-72). Offen:
+- **Gruppenmigration:** Schwerindustrie, Chemie, Elektronik, Energie, Logistik und Siedlung auf das Material- und Modellniveau der Referenzmaschinen bringen, je Gruppe ein Paket mit Baseline-Vergleich.
+- **Spielerabnahme:** Maschinengeräusche anhören (Pegel, Richtung, Übergänge), Teiche und Ölquellen aus der Nähe ansehen, Helligkeit der Konzeptmaschinen beurteilen.
+- **Aus Paket B:** Generator wirkt im Schatten dunkel, Glas kaum sichtbar.
+
+## 0a. V0.9.6 Construction & Interface (Release 0.9.6, 15.12.2026)
 
 - **A Ausgangsbasis (umgesetzt, D-71):** Screenshot-Satz mit festen Szenen je Regelmodus und Modellstil (`npm run test:baseline`), Modellstil in den Benchmark-Ergebnissen, Bewuchsabstand 1,5 m plus Radius. Logistik-Rückgang vom 12.12. per Bisektion geprüft: im Rahmen der Messstreuung von rund ±15 %, kein Rückschritt im Code nachweisbar.
 - **B Baukatalog und Schnellwahl (umgesetzt):** Kategorien und Suchbegriffe als Katalogdaten, Suche nach deutschem Namen, Favoriten und zehn belegbare Slots in den Einstellungen, ein Icon je Eintrag. Abnahme: alle Einträge erreichbar, Tasten 1–0 behalten die Standardbelegung, kein Abschneiden bei 720p und 1080p.

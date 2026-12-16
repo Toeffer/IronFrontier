@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.7 · Frontier Visual Overhaul · 16.12.2026
+
+Bestanden haben 757 Vitest-Tests (20 übersprungen), 97 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Unter Last liefen einzelne Tests in ihr Zeitlimit und bestanden bei der Wiederholung. Spielregeln und Spielstände sind unverändert (D-72). Mit 1000 Gebäuden sinken die Draw Calls von 526 auf 289.
+
+- **Materialien und Licht:** Im Konzeptstil haben Maschinen auf Medium und High Materialien mit Struktur, Glanz und Licht aus dem Himmelsverlauf. Low und der klassische Stil bleiben wie bisher.
+- **Referenzmaschinen:** Miner, Schmelzer, Konstruktor, Lager und Generator sind neu gebaut. Bohrgestänge, Glut, Pressstempel und Schwungrad bewegen sich nur im Betrieb, ein Zeichen über der Lampe zeigt den Status. In den Foundations-Regeln steht neben der Versorgungsstation die Feldwerkstatt.
+- **Landschaft:** Der Boden wechselt nach Höhe und Neigung zwischen Gras, Erde und Fels. Vorkommen sind in den Boden gemalt, Erzadern liegen halb im Boden. Felsen sind geschichtet, kleine Pflanzen erscheinen nur in der Nähe.
+- **Wasser und Öl:** Teiche und Ölquellen sind rund, mit nassem Ufer, Schilf und Kieseln.
+- **Geräusche:** Bis zu sechs Maschinen in der Nähe sind nach Abstand und Richtung zu hören. Ein Doppelton meldet eine Störung. Neue Regler „Maschinen“ und „Bedienung“ in den Einstellungen.
+
+[Vorschau mit separatem Profil](../Vorschau-V097.cmd) · [Browser-ZIP 0.9.7](../iron-frontier-web-0.9.7.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.7/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `100a1e512dbcce872cde6b90d40975386e45fa42f2da699b8fd903fe38c2df94`. Der Offline-Cache `91786bde746fdc0b26fa` enthält 109 Einträge.
+
 ## V0.9.6 · Construction & Interface · 15.12.2026
 
 Bestanden haben 724 Vitest-Tests (20 übersprungen), 90 Edge-Tests, beide Spieldurchläufe sowie je sechs Tests der Desktop-Hülle und der portablen App. Für die Eisenlinie braucht der neue Bauablauf 14 statt 36 Bauaktionen. Spielregeln und Spielstände sind unverändert (D-71).
