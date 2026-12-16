@@ -14,6 +14,8 @@ export type Settings = {
   distance: number
   sensitivity: number
   volume: number
+  machineVolume: number
+  uiVolume: number
   mute: boolean
   diagnostics: boolean
   renderer: Renderer
@@ -35,6 +37,8 @@ export function readSettings(): Settings {
     ...profiles.Medium,
     sensitivity: 1,
     volume: 0.45,
+    machineVolume: 0.8,
+    uiVolume: 1,
     mute: false,
     diagnostics: false,
     renderer: 'auto',
@@ -54,6 +58,8 @@ export function readSettings(): Settings {
       shadows: [0, 1024, 2048].includes(o.shadows) ? o.shadows : 1024,
       sensitivity: num(o.sensitivity, 0.3, 3, 1),
       volume: num(o.volume, 0, 1, 0.45),
+      machineVolume: num(o.machineVolume, 0, 1, 0.8),
+      uiVolume: num(o.uiVolume, 0, 1, 1),
       mute: o.mute === true,
       diagnostics: o.diagnostics === true,
       renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',

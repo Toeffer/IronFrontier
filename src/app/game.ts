@@ -1,7 +1,7 @@
 import { openScene, type Renderer } from '../rendering/engine'
 import { version } from '../../package.json'
 import { landscape, Vector3 } from '../rendering/landscape'
-import { AnimatedFactory } from '../rendering/animated'
+import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
 import { categoryIcon, starIcon } from '../ui/build-catalog'
@@ -262,6 +262,8 @@ export async function game() {
     player.sensitivity = settings.sensitivity
     sound.mute = settings.mute
     sound.volume = settings.volume
+    sound.machineVolume = settings.machineVolume
+    sound.uiVolume = settings.uiVolume
     sound.update()
   }
   applySettings()
@@ -2561,6 +2563,7 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
+    sound.machines?.update(world, position, (b) => signal(world, b))
     const scanner = el('scanner')
     scanner.hidden = !world.researched.includes('surveying')
     if (!scanner.hidden)
@@ -3575,6 +3578,8 @@ export async function game() {
         target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(current.x, current.z)
           ? current.x + ',' + current.z : null,
       })
+      // 0.9.7-C2 (D-72): the vegetation chunks follow the camera that is drawn.
+      content.vegetation.update(overhead ? overview.camera : content.camera)
       scene.render()
       lastMenuFrame = now
     }

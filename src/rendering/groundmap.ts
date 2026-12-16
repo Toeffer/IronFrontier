@@ -2,7 +2,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { CELL, DEPTH, deposits, random, SEED, vertexHeight, WIDTH } from '../core/terrain'
+import { CELL, DEPTH, deposits, fluidDeposits, random, SEED, vertexHeight, WIDTH } from '../core/terrain'
 import type { Item } from '../data/catalog'
 
 // 0.9.7-C1 (D-72): concept ground colour. One map covers the whole world (WIDTH*CELL by DEPTH*CELL metres) and blends
@@ -129,6 +129,28 @@ function mixDeposit(c: number[], w: number, rgb: number[], n15: number) {
   for (let k = 0; k < 3; k++) c[k] = c[k] * (1 - w) + rgb[k] * w + mottle
 }
 
+// 0.9.7-D (D-72): a fluid deposit is a wet pool inside its cells, with a shore band outside the edge up to 1.5 m.
+const poolWet = Color3.FromHexString('#4a4536'),
+  POOL_WET = [poolWet.r, poolWet.g, poolWet.b]
+const pools = fluidDeposits.flatMap((d) => {
+  const c = Color3.FromHexString(d.fluid === 'water' ? '#9a8a68' : '#3b3328')
+  return d.cells.map(([x, z]) => ({ x, z, shore: [c.r, c.g, c.b] }))
+})
+// The [wet, shore] weights of a pool cell at (x, z). The shore follows the solids' noisy outline.
+function poolWeights(p: { x: number; z: number }, x: number, z: number) {
+  const x0 = p.x * CELL,
+    z0 = p.z * CELL,
+    dx = Math.max(x0 - x, 0, x - x0 - CELL),
+    dz = Math.max(z0 - z, 0, z - z0 - CELL),
+    d = Math.hypot(dx, dz)
+  const e = d + 0.4 * coarseNoise(x, z) * Math.min(1, d / 0.6)
+  const edge = ss(0, 0.15, e)
+  return [1 - edge, edge * (1 - ss(1, 1.5, e))]
+}
+function mixPool(c: number[], wet: number, shore: number, shoreRgb: number[]) {
+  for (let k = 0; k < 3; k++) c[k] = c[k] * (1 - wet - shore) + POOL_WET[k] * wet + shoreRgb[k] * shore
+}
+
 // The colour at a world point (x, z) in metres, linear 0..1. The bake uses the same bands and blend.
 export function groundColourAt(x: number, z: number): number[] {
   const out = [0, 0, 0],
@@ -145,6 +167,18 @@ export function groundColourAt(x: number, z: number): number[] {
     }
   }
   if (best > 0) mixDeposit(out, best, bestRgb, n15)
+  let poolS = 0,
+    poolW = [0, 0],
+    poolShore: number[] = []
+  for (const p of pools) {
+    const w = poolWeights(p, x, z)
+    if (w[0] + w[1] > poolS) {
+      poolS = w[0] + w[1]
+      poolW = w
+      poolShore = p.shore
+    }
+  }
+  if (poolS > 0) mixPool(out, poolW[0], poolW[1], poolShore)
   return out
 }
 
@@ -171,6 +205,24 @@ export function bakeGroundMap(): Uint8Array {
         }
       }
   }
+  // Pools paint within 2 m of their cells, as the solids do within 1.7 m.
+  const poolS = new Float32Array(n * n),
+    poolCell: (typeof pools)[number][] = new Array(n * n)
+  for (const p of pools) {
+    const i0 = Math.max(0, Math.floor((p.x * CELL - 2) / px)),
+      i1 = Math.min(n - 1, Math.ceil((p.x * CELL + CELL + 2) / px)),
+      j0 = Math.max(0, Math.floor((p.z * CELL - 2) / pz)),
+      j1 = Math.min(n - 1, Math.ceil((p.z * CELL + CELL + 2) / pz))
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i,
+          w = poolWeights(p, (i + 0.5) * px, (j + 0.5) * pz)
+        if (w[0] + w[1] > poolS[k]) {
+          poolS[k] = w[0] + w[1]
+          poolCell[k] = p
+        }
+      }
+  }
   const bytes = new Uint8Array(n * n * 4),
     out = [0, 0, 0]
   for (let j = 0; j < n; j++)
@@ -182,6 +234,10 @@ export function bakeGroundMap(): Uint8Array {
         n15 = fineNoise(x, z)
       baseColour(sampleGrid(gridH, x, z), sampleGrid(gridS, x, z), n6, n15, out)
       if (bestW[k] > 0) mixDeposit(out, bestW[k], bestCell[k]!, n15)
+      if (poolS[k] > 0) {
+        const w = poolWeights(poolCell[k]!, x, z)
+        mixPool(out, w[0], w[1], poolCell[k]!.shore)
+      }
       for (let c = 0; c < 3; c++) bytes[k * 4 + c] = Math.round(clamp01(out[c]) * 255)
       bytes[k * 4 + 3] = 255
     }

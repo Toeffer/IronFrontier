@@ -22,6 +22,7 @@ import { materialQuality, type MaterialQuality } from './pbr'
 import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
 import { conceptTree, extraTrees, undergrowth } from './nature'
+import { VegetationLod } from './vegetation-lod'
 import { groundColourMap, groundGrain, depositPatch } from './groundmap'
 import { groundDetail, sign } from './surfaces'
 import {
@@ -46,6 +47,31 @@ export function material(s: Scene, name: string, hex: string, glow = false) {
   m.specularColor.set(0.09, 0.1, 0.09)
   if (glow) m.emissiveColor = m.diffuseColor.scale(0.65)
   return m
+}
+// 0.9.7-C2 (D-72): a concept rock is 2 to 4 flattened slabs in two greys, alternating per layer. The layer count and the
+// offsets come from a hash of the position, not from rand(), so the random streams stay in step.
+export function rockSlabs(x: number, y: number, z: number, k: number, r: number): [number, number[]][] {
+  const hash = (n: number) => {
+    const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453
+    return v - Math.floor(v)
+  }
+  const layers = 2 + Math.floor(hash(0) * 3),
+    step = (1.25 * k) / layers
+  return Array.from({ length: layers }, (_, j): [number, number[]] => {
+    const f = 1 - 0.08 * j
+    return [
+      j % 2,
+      [
+        x + (hash(j + 1) - 0.5) * 0.06 * k,
+        y - 0.025 * k + (j + 0.5) * step,
+        z + (hash(j + 5) - 0.5) * 0.06 * k,
+        1.45 * k * f,
+        step * 1.2,
+        1.7 * k * f,
+        r + (hash(j + 9) - 0.5) * 0.3,
+      ],
+    ]
+  })
 }
 // K5 (D-69): the concept style adds its own colours and vegetation; classic keeps the V0.3 to V0.9 landscape.
 export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low') {
@@ -163,12 +189,14 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     if (cast) shadow.addShadowCaster(mesh)
   }
   const rock = material(s, 'Granit', '#6d746a'),
+    rockLight = concept ? material(s, 'Granit hell', '#7b7f76') : rock,
     pine = material(s, 'Tanne', '#315549'),
     leaf = material(s, 'Nadelspitzen', '#51715b')
   const trunks: number[][] = [],
     tops: number[][] = [],
     crowns: number[][] = [],
-    rocks: number[][] = []
+    rocks: number[][] = [],
+    slabs: number[][][] = [[], []]
   const decor = props(SEED)
   for (const p of decor) {
     const { x, z, size: k, angle: r } = p,
@@ -183,6 +211,8 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
         crowns.push([x, y + 3 * k, z, 2.8 * k, 3.8 * k, 2.8 * k, r])
         tops.push([x, y + 4.4 * k, z, 2 * k, 3.2 * k, 2 * k, r + 0.5])
       }
+    } else if (concept) {
+      for (const [grey, slab] of rockSlabs(x, y, z, k, r)) slabs[grey].push(slab)
     } else rocks.push([x, y + 0.6 * k, z, 1.45 * k, 1.25 * k, 1.7 * k, r])
   }
   if (concept)
@@ -198,13 +228,17 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   batch(CreateBox('Stämme', {}, s), material(s, 'Rinde', '#5d493b'), trunks, false, true)
   batch(cone('Nadelwald'), pine, crowns, true)
   batch(cone('Baumkronen'), leaf, tops, true)
-  batch(
-    CreateIcoSphere('Felsblöcke', { radius: 1, subdivisions: 1, flat: true }, s),
-    rock,
-    rocks,
-    true,
-    true,
-  )
+  if (concept) {
+    batch(CreateIcoSphere('Felsblöcke', { radius: 1, subdivisions: 1, flat: true }, s), rock, slabs[0], true, true)
+    batch(CreateIcoSphere('Felsschicht', { radius: 1, subdivisions: 1, flat: true }, s), rockLight, slabs[1], true, true)
+  } else
+    batch(
+      CreateIcoSphere('Felsblöcke', { radius: 1, subdivisions: 1, flat: true }, s),
+      rock,
+      rocks,
+      true,
+      true,
+    )
   const markers: number[][] = []
   for (let i = 2; i < WIDTH * 4; i += 8)
     for (const [x, z] of [
@@ -233,21 +267,14 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       k = eastGrass()
     grasses.push([x, ground(x, z) + 0.12, z, 0.2 + k * 0.22, 0.28 + k * 0.35, 0.27, k * 7])
   }
-  batch(cone('Gräser'), material(s, 'Gras', '#80894b'), grasses)
+  const vegetation = new VegetationLod(shadow),
+    flat = (n: string) => CreateIcoSphere(n, { radius: 1, subdivisions: 1, flat: true }, s)
+  vegetation.add('grass', 'Gräser', grasses, cone, material(s, 'Gras', '#80894b'))
   if (concept) {
     const { tufts, ferns, shrubs } = undergrowth()
-    batch(cone('Grasbüschel'), material(s, 'Grasbüschel', '#8fa24e'), tufts)
-    batch(
-      CreateIcoSphere('Farnbüschel', { radius: 1, subdivisions: 1, flat: true }, s),
-      material(s, 'Farn', '#3c5f34'),
-      ferns,
-    )
-    batch(
-      CreateIcoSphere('Sträucher', { radius: 1, subdivisions: 1, flat: true }, s),
-      material(s, 'Strauch', '#4a6a34'),
-      shrubs,
-      true,
-    )
+    vegetation.add('tuft', 'Grasbüschel', tufts, cone, material(s, 'Grasbüschel', '#8fa24e'))
+    vegetation.add('fern', 'Farnbüschel', ferns, flat, material(s, 'Farn', '#3c5f34'))
+    vegetation.add('shrub', 'Sträucher', shrubs, flat, material(s, 'Strauch', '#4a6a34'), true)
   }
   const ridges: number[][] = []
   for (let i = 0; i < 83; i++) {
@@ -370,11 +397,28 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     const f = floz[d.fluid]!,
       m = material(s, f.label, f.patch)
     survey(d.cells, f, deposits.length + i + 1)
+    // 0.9.7-D (D-72): concept pools are one flat disc per cell; the shore is in the ground map. Oil keeps its bubbles.
+    const water = d.fluid === 'water',
+      pond = concept ? material(s, f.label + ' Teich', water ? '#2f6d86' : '#17130f') : null
+    if (pond) {
+      // Opaque: the discs overlap, and a translucent overlap would blend twice into darker rings.
+      pond.specularColor = water ? new Color3(0.5, 0.55, 0.6) : new Color3(0.7, 0.7, 0.7)
+      pond.specularPower = water ? 64 : 96
+    }
     for (const [x, z] of d.cells) {
-      if (d.fluid === 'water') box('Wasser', 3.9, 0.06, 3.9, x * 4 + 2, 0.04, z * 4 + 2, m).metadata = { ore: true }
-      else {
-        const patch = box('Ölfeld', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m)
-        patch.metadata = { ore: true }
+      if (pond) {
+        const cx = x * 4 + 2,
+          cz = z * 4 + 2,
+          disc = CreateCylinder(water ? 'Wasserteich' : 'Oelteich', { height: 0.02, diameter: 4.7, tessellation: 16 }, s)
+        disc.position.set(cx, ground(cx, cz) + 0.04, cz)
+        disc.material = pond
+        disc.receiveShadows = true
+        disc.metadata = { ore: true }
+      }
+      if (d.fluid === 'water') {
+        if (!concept) box('Wasser', 3.9, 0.06, 3.9, x * 4 + 2, 0.04, z * 4 + 2, m).metadata = { ore: true }
+      } else {
+        if (!concept) box('Ölfeld', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m).metadata = { ore: true }
         for (let k = 0; k < 3; k++) {
           const b = CreateIcoSphere('Ölblase', { radius: 0.4 + rand() * 0.2, subdivisions: 1, flat: true }, s)
           b.scaling.y = 0.65
@@ -385,6 +429,36 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       }
     }
   })
-  return { camera, shadow, decor, terrain, quality }
+  // 0.9.7-D (D-72): reeds and pebbles on the shore of the water pools, two meshes at most. Their own stream; rand is untouched.
+  if (concept) {
+    const shore = random(SEED + 42),
+      wetKeys = new Set(fluidDeposits.flatMap((d) => d.cells.map(([x, z]) => x + ',' + z))),
+      reeds: number[][] = [],
+      pebbles: number[][] = []
+    for (const d of fluidDeposits)
+      for (const [x, z] of d.cells)
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx,
+            nz = z + dz
+          if (d.fluid !== 'water' || nx < 0 || nz < 0 || nx >= WIDTH || nz >= DEPTH || wetKeys.has(nx + ',' + nz)) continue
+          const n = 6 + Math.floor(shore() * 5)
+          for (let k = 0; k < n; k++) {
+            // Outside the cell edge by 0.6 to 1.4 m, along it within 1.6 m of the middle.
+            const reach = 2 + 0.6 + shore() * 0.8,
+              along = (shore() - 0.5) * 3.2,
+              px = x * 4 + 2 + dx * reach - dz * along,
+              pz = z * 4 + 2 + dz * reach + dx * along
+            if (shore() < 0.5) reeds.push([px, ground(px, pz) + 0.45, pz, 0.07, 0.9, 0.07, shore() * 7])
+            else {
+              const r = 0.12 + shore() * 0.1
+              pebbles.push([px, ground(px, pz) + 0.02, pz, r, 0.6 * r, r, shore() * 7])
+            }
+          }
+        }
+    const reedMesh = CreateCylinder('Schilf', { height: 1, diameterTop: 0, diameterBottom: 1, tessellation: 5 }, s)
+    batch(reedMesh, material(s, 'Schilf', '#6f7a3c'), reeds)
+    batch(CreateIcoSphere('Kiesel', { radius: 1, subdivisions: 1, flat: true }, s), material(s, 'Kiesel', '#8d8a80'), pebbles)
+  }
+  return { camera, shadow, decor, terrain, quality, vegetation }
 }
 export type Landscape = ReturnType<typeof landscape>

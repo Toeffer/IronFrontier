@@ -1,26 +1,42 @@
+import { MachinePool } from './machines'
+
 export class Sound {
   private context: AudioContext | null = null
   private gain: GainNode | null = null
   private hum: GainNode | null = null
+  private busMachine: GainNode | null = null
+  private busUi: GainNode | null = null
   private warnedAt = -Infinity
+  machines: MachinePool | null = null
   volume = 0.45
+  machineVolume = 0.8
+  uiVolume = 1
   mute = false
   unlock() {
     try {
       if (!this.context) {
         const c = new AudioContext(),
-          gain = c.createGain()
+          gain = c.createGain(),
+          busMachine = c.createGain(),
+          busUi = c.createGain(),
+          busAmbient = c.createGain()
         gain.connect(c.destination)
+        busMachine.connect(gain)
+        busUi.connect(gain)
+        busAmbient.connect(gain)
         this.context = c
         this.gain = gain
+        this.busMachine = busMachine
+        this.busUi = busUi
         const drone = c.createOscillator(),
           hum = c.createGain()
         drone.frequency.value = 55
         drone.type = 'triangle'
         hum.gain.value = 0
-        drone.connect(hum).connect(gain)
+        drone.connect(hum).connect(busAmbient)
         drone.start()
         this.hum = hum
+        this.machines = new MachinePool(c, busMachine, () => this.mute || (typeof document !== 'undefined' && document.hidden))
       }
       void this.context.resume().catch(() => {})
       this.update()
@@ -29,8 +45,12 @@ export class Sound {
     }
   }
   update() {
-    if (this.gain && this.context)
-      this.gain.gain.setTargetAtTime(this.mute ? 0 : this.volume, this.context.currentTime, 0.03)
+    if (this.gain && this.context) {
+      const now = this.context.currentTime
+      this.gain.gain.setTargetAtTime(this.mute ? 0 : this.volume, now, 0.03)
+      this.busMachine?.gain.setTargetAtTime(this.machineVolume, now, 0.03)
+      this.busUi?.gain.setTargetAtTime(this.uiVolume, now, 0.03)
+    }
   }
   ambient(level: number) {
     if (this.hum && this.context)
@@ -38,7 +58,7 @@ export class Sound {
   }
   tone(kind: 'build' | 'remove' | 'ui') {
     const c = this.context
-    if (!c || !this.gain || this.mute) return
+    if (!c || !this.busUi || this.mute) return
     const oscillator = c.createOscillator(),
       g = c.createGain(),
       now = c.currentTime
@@ -47,7 +67,7 @@ export class Sound {
     oscillator.frequency.exponentialRampToValueAtTime(kind === 'build' ? 510 : 95, now + 0.115)
     g.gain.setValueAtTime(0.12, now)
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.14)
-    oscillator.connect(g).connect(this.gain)
+    oscillator.connect(g).connect(this.busUi)
     oscillator.onended = () => {
       oscillator.disconnect()
       g.disconnect()
@@ -72,7 +92,7 @@ export class Sound {
   }
   private notes(pitches: number[], step: number, type: OscillatorType, peak: number) {
     const c = this.context
-    if (!c || !this.gain || this.mute) return
+    if (!c || !this.busUi || this.mute) return
     pitches.forEach((hz, i) => {
       const oscillator = c.createOscillator(),
         g = c.createGain(),
@@ -81,7 +101,7 @@ export class Sound {
       oscillator.frequency.value = hz
       g.gain.setValueAtTime(peak, start)
       g.gain.exponentialRampToValueAtTime(0.001, start + step * 0.6)
-      oscillator.connect(g).connect(this.gain!)
+      oscillator.connect(g).connect(this.busUi!)
       oscillator.onended = () => {
         oscillator.disconnect()
         g.disconnect()
