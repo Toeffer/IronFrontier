@@ -172,7 +172,8 @@ function junction(k: ConceptKit, merger: boolean) {
   box(1.78, 0.08, 1.78, 0, 0.84, 0, m.orange)
   box(1.5, 0.04, 1.5, 0, 0.9, 0, m.petrol)
   box(1.1, 0.06, 0.04, 0, 0.6, 0.87, m.cyan)
-  cyl(0.36, 0.12, 0, 0.98, 0, merger ? m.hot : m.cyan)
+  // Orange marks the merger (hot until 0.9.7-G5), cyan the splitter.
+  cyl(0.36, 0.12, 0, 0.98, 0, merger ? m.orange : m.cyan)
   cyl(0.16, 0.7, 1.1, 0.65, -1.1, m.steel)
   cyl(0.22, 0.08, 1.1, 1.04, -1.1, m.cyan)
 }
@@ -395,6 +396,55 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       cyl(0.9, 0.14, 2.45, 2.7, 0, m.orange).rotation.z = 0.4
       // Casting mould under the ladle: the east strip stays pickable at aim height.
       box(1.2, 1.1, 1.6, 2.45, 0.85, 0, m.steel)
+      return true
+    // 0.9.7-G5 logistics: freight depot and freight station. Roads, tracks and crossings stay flat surfaces as before.
+    case 'freight_depot': {
+      // Plate without the corner blocks: the truck bay in the front-left quarter must stay clear.
+      box(7.6, 0.3, 7.6, 0, 0.15, 0, m.graphite)
+      for (const e of [-1, 1]) {
+        box(7.6, 0.06, 0.1, 0, 0.33, e * 3.75, m.steel)
+        box(0.1, 0.06, 7.6, e * 3.75, 0.33, 0, m.steel)
+      }
+      // Truck bay: concrete pad with an orange centre line under the crane gantry.
+      box(3.4, 0.03, 3.4, -2, 0.315, 2, m.concrete)
+      box(0.12, 0.03, 2.2, -2, 0.335, 2, m.orange)
+      // Hall over the back half: graphite lower body, orange upper body, ceramic roof, two steel doors.
+      box(6.6, 1.3, 3.6, 0, 0.95, -2, m.graphite)
+      box(6.6, 1.3, 3.6, 0, 2.25, -2, m.orange)
+      slab(k, 6.6, 3.6, 0, 2.9, -2)
+      for (const x of [-2, 1.2]) box(1.6, 1.8, 0.06, x, 1.2, -0.17, m.steel)
+      // Crane gantry over the truck bay with its hook block.
+      // The beam tops out at 3.8 m: at 3.6 m the depot had the same bounding box as the wafer station.
+      for (const x of [-3.4, -0.6]) box(0.22, 3.4, 0.22, x, 1.9, 3.4, m.steel)
+      box(3.2, 0.25, 0.3, -2, 3.7, 3.4, m.steel)
+      box(0.4, 0.5, 0.4, -2, 2.85, 3.4, m.orange)
+      // Container stack in the front-right quarter.
+      box(2.4, 1, 1.6, 2.3, 0.8, 2.3, m.orange)
+      box(2.4, 1, 1.6, 2.3, 1.8, 2.3, m.ceramic)
+      box(2.4, 1, 1.2, 2.3, 0.8, 0.6, m.graphite)
+      return true
+    }
+    case 'rail_station':
+      // Concrete platform with an orange edge; the siding in the front-left keeps the classic geometry so trains fit.
+      box(11.6, 0.3, 11.6, 0, 0.15, 0, m.concrete)
+      box(11.6, 0.02, 0.2, 0, 0.31, 5.7, m.orange)
+      box(2.4, 0.06, 4.4, -4, 0.33, 3.8, m.graphite)
+      for (const z of [2.2, 3, 3.8, 4.6, 5.4]) box(2, 0.05, 0.22, -4, 0.385, z, m.concrete)
+      for (const x of [-4.6, -3.4]) box(0.07, 0.05, 4.4, x, 0.44, 3.8, m.steel)
+      // Ceramic canopy over the back half on steel posts, two loading gantries with orange hook blocks.
+      for (const x of [-5.4, 5.4]) for (const z of [-5.4, -1.2]) box(0.3, 4, 0.3, x, 2.3, z, m.steel)
+      box(11.6, 0.25, 5, 0, 4.42, -3.3, m.ceramic)
+      for (const x of [-4, 4]) {
+        for (const z of [-2.6, 0.8]) box(0.22, 3.4, 0.22, x, 2, z, m.steel)
+        box(0.3, 0.3, 3.6, x, 3.7, -0.9, m.steel)
+        box(0.7, 0.5, 0.7, x, 3.1, -0.9, m.orange)
+      }
+      // Office in the back-right corner, container stacks on the front.
+      box(2.8, 1.2, 2.6, 3.6, 0.9, -4.4, m.graphite)
+      box(2.8, 1.2, 2.6, 3.6, 2.1, -4.4, m.orange)
+      box(2.2, 1, 2.4, 0.6, 0.8, 2.8, m.orange)
+      box(2.2, 1, 2.4, 0.6, 1.8, 2.8, m.graphite)
+      box(2.2, 1, 2.4, 3, 0.8, 2.8, m.ceramic)
       return true
     // 0.9.7-G4 energy: the six energy buildings that the concept style still drew classic.
     case 'battery_factory':
@@ -799,6 +849,9 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['reactor', { x: 3.2, y: 3.2, z: -3.4 }],
   ['cooling_station', { x: 2.3, y: 2.54, z: 2.3 }],
   ['spent_fuel_store', { x: -2.6, y: 3.15, z: -2.4 }],
+  // 0.9.7-G5 logistics.
+  ['freight_depot', { x: 3.0, y: 3.2, z: -3.4 }],
+  ['rail_station', { x: 5.0, y: 4.55, z: -5.0 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -839,4 +892,6 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['reactor', 3.3],
   ['cooling_station', 2.0],
   ['spent_fuel_store', 3.2],
+  ['freight_depot', 3.3],
+  ['rail_station', 4.0],
 ])

@@ -1558,3 +1558,15 @@ Dafür kann ein Poolteil jetzt auch um seine eigene z-Achse kippen. Der Tank des
 **Elektronik (0.9.7-G3).** Der Siliziumofen verliert sein dauerhaft glühendes Tor. Es ist jetzt Stahl, und die gepoolte Glut liegt nur im Betrieb davor. Auf dem Poliertisch der Waferstation dreht sich im Betrieb ein Polierkopf, auf dem Dach der Halbleiterfabrik ein Abluftlüfter. Beide nutzen das Rührwerksteil aus G2. Leiterplattenlinie und Elektronikmontage zeigen den Betrieb wie bisher über den Antriebsbalken. Die Halbleiterfabrik (Stahl- statt Petrolringe) und die Elektronikmontage (Stahl- statt Cyanflächen auf den Werkbänken) nutzen jetzt höchstens fünf Materialien. Forschungslabor und Regler aus „Forschung und Steuerung“ haben weiter sechs Materialien und gehören zu keiner der sechs Gruppen.
 
 **Energie (0.9.7-G4).** Sechs Energiegebäude zeichnete der Konzeptstil bisher klassisch: Batteriefabrik, Speicherbank, Brennelementwerk, Reaktor, Kühlstation und Abklingbecken. Alle haben jetzt Konzeptmodelle aus dem Bausatz, mit Grundplatte, Graphit, Orange, Keramik und je höchstens fünf Materialien. Die Anordnung folgt den klassischen Modellen. Die Ladeanzeige der Speicherbank und die Füllmarken des Abklingbeckens sitzen an denselben Stellen wie vorher, damit `animated.ts` sie unverändert zeichnet. Im Mund des Kühlturms dreht sich im Betrieb ein Lüfter (Rührwerksteil aus G2). Generator, Kohlekraftwerk und Strommast hatten schon Konzeptmodelle; Reaktor, Brennelementwerk, Batteriefabrik, Speicherbank und Abklingbecken zeigen den Status über Lampe, Zeichen und ihre bisherigen Anzeigen.
+
+**Logistik (0.9.7-G5).** Frachtdepot und Güterbahnhof haben Konzeptmodelle aus dem Bausatz, die der klassischen Anordnung folgen.
+
+Beim Frachtdepot:
+- Die Platte hat keine Eckblöcke, damit die LKW-Fläche vorn links frei bleibt. Ein Test prüft, dass dort zwischen 0,4 und 2,4 m nur die Pfosten des Kranportals stehen.
+- Der Kranträger liegt auf 3,8 m. Bei 3,6 m hatte das Depot dieselbe Silhouette wie die Waferstation, und der Größentest aus D-48 schlug an.
+
+Beim Güterbahnhof:
+- Das Abstellgleis behält die klassische Lage, damit Züge passen.
+- Das Gleisbett ist Graphit, die Schwellen sind Beton.
+
+Straße, Gleis und Bahnübergang bleiben flache Beläge wie bisher; sie haben kein Petrol und schließen an ihre Nachbarn an. Der Zusammenführer trägt eine orange statt einer glühenden Marke (Verteiler: cyan) und nutzt damit fünf Materialien. Kurven bleiben bei der Grundrissprüfung außen vor, weil ihr Band zur Nachbarzelle reicht.

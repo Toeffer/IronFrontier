@@ -211,3 +211,28 @@ it('Energie: Konzeptmodelle, Materialzahl, Ladeanzeige und Kühlturmlüfter', as
   // The fan turns inside the 3.2 m mouth of the 5 m tower.
   expect(stirrers.get('cooling_station')).toEqual([{ x: 0, y: 5.0, z: 0 }])
 })
+
+// 0.9.7-G5 logistics: freight depot and freight station in the kit, at most five materials, truck bay clear of parts.
+// Curves are left out: their belt reaches across the cell edge to meet the next piece.
+it('Logistik: Konzeptmodelle, Materialzahl und freie LKW-Fläche', async () => {
+  const { catalog } = await import('../../src/data/catalog')
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const [kind, left] of [['freight_depot', false], ['rail_station', false], ['splitter', false], ['merger', false], ['belt', false], ['belt_mk2', false], ['buffer', false]] as const) {
+    const { kit, materials, extent } = recorder(),
+      half = catalog[kind].size * 2 + 0.05
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit, left), kind).toBe(true)
+    expect(Math.max(-extent.minX, extent.maxX, -extent.minZ, extent.maxZ), kind).toBeLessThanOrEqual(half)
+    expect(materials.size, kind).toBeLessThanOrEqual(5)
+    expect(materials.has('h'), kind).toBe(false)
+  }
+  // Truck bay of the freight depot (x -3.7..-0.3, z 0.3..3.7): nothing above 0.4 m except the gantry posts and beam.
+  const parts: { x: number; y: number; z: number; w: number; d: number; h: number }[] = []
+  const kit = {
+    box: (w: number, h: number, d: number, x: number, y: number, z: number) => (parts.push({ x, y, z, w, d, h }), { rotation: { x: 0, y: 0, z: 0 } }),
+    cyl: (w: number, h: number, x: number, y: number, z: number) => (parts.push({ x, y, z, w, d: w, h }), { rotation: { x: 0, y: 0, z: 0 } }),
+    m: mats,
+  } as unknown as ConceptKit
+  conceptModel('freight_depot', kit)
+  const inBay = parts.filter((p) => p.x + p.w / 2 > -3.7 && p.x - p.w / 2 < -0.3 && p.z + p.d / 2 > 0.3 && p.z - p.d / 2 < 3.7 && p.y - p.h / 2 < 2.4 && p.y + p.h / 2 > 0.4)
+  expect(inBay.every((p) => p.w <= 0.22 && p.d <= 0.22), JSON.stringify(inBay)).toBe(true)
+})

@@ -346,7 +346,7 @@ export class FactoryView {
             box(1.16, 0.22, 0.96, 0, 1.91, 0, ochre)
           }
           // D-48: the back half is the hall, the front left bay is the vehicle connection, the front right holds the containers.
-          if (kind === 'freight_depot') {
+          if (classic && kind === 'freight_depot') {
             box(7, 0.12, 7, 0, 0.31, 0, concrete)
             for (const x of [-3.7, -0.3]) box(0.12, 0.03, 3.4, x, 0.385, 2, light)
             for (const z of [0.3, 3.7]) box(3.4, 0.03, 0.12, -2, 0.385, z, light)
@@ -406,7 +406,7 @@ export class FactoryView {
           }
           // D-50: 3 × 3 station: concrete platform, a siding from the front left into the anchor cell, a canopy over
           // the back half, two loading gantries with hook blocks, an office and container stacks.
-          if (kind === 'rail_station') {
+          if (classic && kind === 'rail_station') {
             box(11.6, 0.3, 11.6, 0, 0.15, 0, concrete)
             box(11.6, 0.02, 0.2, 0, 0.31, 5.7, ochre)
             box(2.4, 0.06, 4.4, -4, 0.33, 3.8, gravel)
