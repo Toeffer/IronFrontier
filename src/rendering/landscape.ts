@@ -21,7 +21,8 @@ import { environment } from './light'
 import { materialQuality, type MaterialQuality } from './pbr'
 import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
-import { conceptGround, conceptTree, extraTrees, undergrowth } from './nature'
+import { conceptTree, extraTrees, undergrowth } from './nature'
+import { groundColourMap, groundGrain, depositPatch } from './groundmap'
 import { groundDetail, sign } from './surfaces'
 import {
   random,
@@ -91,11 +92,11 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   for (let z = 0; z <= DEPTH; z++)
     for (let x = 0; x <= WIDTH; x++) {
       pos.push(x * 4, vertexHeight(x * 4, z * 4), z * 4)
-      uv.push(x * 0.75, z * 0.75)
+      uv.push(concept ? x / WIDTH : x * 0.75, concept ? z / DEPTH : z * 0.75)
       const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
       const v = 0.07 * (z > 64 ? northRand() : x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
-      if (concept) colors.push(...conceptGround(x * 4, z * 4, v), 1)
-      else colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
+      // 0.9.7-C1 (D-72): concept colours come from the ground map, so the vertices carry none.
+      if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
       if (x < WIDTH && z < DEPTH) {
         const i = z * (WIDTH + 1) + x
         idx.push(i, i + 1, i + WIDTH + 1, i + 1, i + WIDTH + 2, i + WIDTH + 1)
@@ -107,11 +108,19 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   data.positions = pos
   data.indices = idx
   data.normals = normals
-  data.colors = colors
+  if (!concept) data.colors = colors
   data.uvs = uv
   data.applyToMesh(terrain)
   const grass = material(s, 'Wiese', '#ffffff')
-  grass.diffuseTexture = groundDetail(s)
+  if (concept) {
+    grass.diffuseTexture = groundColourMap(s)
+    // Fine grain on top of the colour map; the detail blend and bump stay weak so the colours still read.
+    grass.detailMap.texture = groundGrain(s)
+    grass.detailMap.isEnabled = true
+    // Stronger values read as white glints in the foreground (review 16.12.).
+    grass.detailMap.diffuseBlendLevel = 0.2
+    grass.detailMap.bumpLevel = 0.15
+  } else grass.diffuseTexture = groundDetail(s)
   terrain.material = grass
   terrain.receiveShadows = true
   terrain.metadata = { ground: true }
@@ -318,11 +327,24 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     sign(s, f.abbr + '  /  ' + String(n).padStart(2, '0'), f.label, 1.8, 0.66, px, 2.27, pz, Math.PI, f.sign)
   }
   deposits.forEach((d, i) => survey(d.cells, floz[d.item]!, i + 1))
-  // K5 (D-69): concept colours for quartz, rare earth and salt; the classic patches stay.
-  const conceptPatch: Partial<Record<Item, string>> = { quartz: '#9fb9c8', rare_earth_ore: '#7d6f86', salt: '#ece9df' }
+  // 0.9.7-C1 (D-72): concept deposits have no 'Flöz' boxes, the patch is in the ground map. The nuggets draw the same
+  // radius, x and z as the classic ones, so the rand stream stays in step; their yaw has a stream of its own.
+  const nuggets = new Map<Item, number[][]>(),
+    yaw = random(SEED + 41)
   for (const d of deposits)
     for (const [x, z] of d.cells) {
-      const m = material(s, 'Erz' + x + z, (concept && conceptPatch[d.item]) || floz[d.item]!.patch)
+      if (concept) {
+        const list = nuggets.get(d.item) ?? []
+        nuggets.set(d.item, list)
+        for (let i = 0; i < 10; i++) {
+          const r = 0.52 + rand() * 0.28,
+            px = x * 4 + 0.7 + rand() * 2.6,
+            pz = z * 4 + 0.7 + rand() * 2.6
+          list.push([px, ground(px, pz) + 0.14 - 0.25 * r, pz, r, 0.65 * r, r, (yaw() - 0.5) * 0.8])
+        }
+        continue
+      }
+      const m = material(s, 'Erz' + x + z, floz[d.item]!.patch)
       const patch = box('Flöz', 3.72, 0.1, 3.72, x * 4 + 2, 0.045, z * 4 + 2, m)
       patch.metadata = { ore: true }
       for (let i = 0; i < 10; i++) {
@@ -337,6 +359,13 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
         b.metadata = { ore: true }
       }
     }
+  for (const [item, entries] of nuggets) {
+    const m = material(s, 'Erzader ' + item, depositPatch[item]!)
+    m.diffuseColor = m.diffuseColor.scale(0.85)
+    const veins = CreateIcoSphere('Erzader', { radius: 1, subdivisions: 1, flat: true }, s)
+    batch(veins, m, entries, false, true)
+    veins.metadata = { ore: true }
+  }
   fluidDeposits.forEach((d, i) => {
     const f = floz[d.fluid]!,
       m = material(s, f.label, f.patch)

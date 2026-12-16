@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { Scene } from '@babylonjs/core/scene'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import '@babylonjs/core/Meshes/thinInstanceMesh'
 import { buildable, CELL, deposits, fluidAt, fluidDeposits, onPass, ore, props, SEED, station } from '../../src/core/terrain'
 import { landscape } from '../../src/rendering/landscape'
 import { extraTrees, undergrowth } from '../../src/rendering/nature'
@@ -53,19 +55,23 @@ const PROP_COUNT = 407
 const PROP_TREES = 304
 
 // The decoration streams are new, so the Erzader spheres and the props of the classic landscape stay where they were.
+// 0.9.7-C1 (D-72): concept nuggets are thin instances of one mesh per item; their matrices carry the same x and z.
 it('Erzader-Positionen sind in beiden Stilen gleich', () => {
   const scenes = (['classic', 'concept'] as const).map((style) => {
     const engine = new NullEngine()
     const scene = new Scene(engine)
     landscape(scene, style)
     const spheres = scene.meshes
-      .filter((m) => m.name === 'Erzader')
-      .map((m) => [m.position.x, m.position.y, m.position.z, m.scaling.y].map((n) => n.toFixed(6)).join(' '))
+      .filter((m): m is Mesh => m.name === 'Erzader')
+      .flatMap((m) => (m.thinInstanceCount > 0 ? m.thinInstanceGetWorldMatrices().map((mx) => [mx.m[12], mx.m[14]]) : [[m.position.x, m.position.z]]))
     return { engine, spheres }
   })
   try {
     expect(scenes[0].spheres.length).toBe(deposits.reduce((n, d) => n + d.cells.length * 10, 0))
-    expect(scenes[1].spheres).toEqual(scenes[0].spheres)
+    expect(scenes[1].spheres.length).toBe(scenes[0].spheres.length)
+    // Float32 instance matrices, so every classic nugget must have a concept nugget within 1 mm.
+    for (const [x, z] of scenes[0].spheres)
+      expect(scenes[1].spheres.some(([u, v]) => Math.abs(u - x) < 1e-3 && Math.abs(v - z) < 1e-3), `${x} ${z}`).toBe(true)
   } finally {
     for (const s of scenes) s.engine.dispose()
   }
