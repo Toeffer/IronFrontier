@@ -1519,3 +1519,11 @@ Setzt das erste Designpaket K1 des Concept Atlas um. Grundlage ist das Konzeptbl
 Der Offline-Cache wächst durch die PBR-Shader von 97 auf 109 Dateien.
 
 **Review-Szene 06.** Die Szene zielte aus mehr als 4 m auf die Maschine; die Zielposition ist korrigiert. Das war schon in 5902e9b so und ist kein Spielfehler.
+
+**Referenzmaschinen (0.9.7-B).** Miner, Schmelzer, Konstruktor, Lager und Generator (normal und Bio) haben Konzeptmodelle aus dem Bausatz: Graphitplatte, oranges Gehäuse, Keramikdach, Betriebslicht. Bewegte Teile sind gepoolte Instanzen in `animated.ts`: Bohrgestänge und Gehäuse, Schmelzglut, Pressstempel, Schwungrad. Sie bewegen sich nur im Status Betrieb und folgen dem Simulationstick. Über der Lampe steht im Konzeptstil ein Statuszeichen: Punkt für Betrieb, Dreieck für Warnung, Kreuz für Fehler, Strich für Leerlauf. Neue Kitmaterialien sind Gummi, Beton und Glas (Glas mit 55 % Deckkraft und ohne Körnung). Der klassische Stil ist unverändert.
+
+Offene Modelle müssen auf 1,2 m Höhe und innerhalb der Reichweite anwählbar bleiben, weil Fadenkreuz und E dorthin zielen. Deshalb hat der Konstruktor seitliche Riegel zwischen den Pfosten und einen Matrizenblock unter dem Stempel, der Miner einen Bohrkopfkragen und das Lager geschlossene Seitenwände. Die Port-Markierungen bleiben, wie sie sind. Eine Schablone hat dadurch bis zu acht Teilgruppen; die Modelle selbst nutzen höchstens fünf Materialien.
+
+**Feldwerkstatt.** In den Foundations-Regeln zeigt die Zelle östlich der Versorgungsstation die Werkstattstufe als Dekor: Stufe 1 Klappwerkbank, Stufe 2 dazu Feldofen und Meiler, Stufe 3 Metallwerkbank statt Klappwerkbank. Rund um den Spawn ist jede Zelle bebaubar. Das Dekor weicht deshalb, solange dort ein Gebäude steht. Es hat keine Kollision, ist nicht anwählbar und wird nicht gespeichert.
+
+**Messung (0.9.7-B).** Konzeptstil, High, Median aus drei Läufen, vorher cd58db8: Logistik WebGPU 74,1 → 73,9 FPS, WebGL2 94,4 → 93,4 FPS, Draw Calls 2487 → 2510 (+0,9 %). Planetar unverändert (237 und 239 FPS, Draw Calls 427 → 430). Gemessen vor Riegeln und Matrizenblock des Konstruktors; beide hängen an vorhandenen Materialgruppen.

@@ -26,6 +26,12 @@ const concept: Kind[] = [
   'polymer_depot',
   'fuel_storage',
   'valve',
+  // 0.9.7-B (D-72): the referenced machines.
+  'miner',
+  'smelter',
+  'constructor',
+  'storage',
+  'generator',
 ]
 
 it('jede Konzeptart hat Statusleuchte und Antriebshöhe innerhalb des Grundrisses über der Grundplatte', () => {

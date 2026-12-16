@@ -21,6 +21,10 @@ export type ConceptMaterials = {
   hot: Material
   ceramic: Material
   board: Material
+  // 0.9.7-B (D-72): used by the referenced machines only.
+  rubber: Material
+  concrete: Material
+  glass: Material
 }
 
 // Parts are added through the factory's box() and cyl(), so every kind still merges into one template.
@@ -50,6 +54,9 @@ export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMat
       hot: pbrMaterial(s, 'Konzept Prozesshitze', '#FF9B42', 'hot', true),
       ceramic: pbrMaterial(s, 'Konzept Keramik', '#CFD3CC', 'ceramic'),
       board: pbrMaterial(s, 'Konzept Leiterplatte', '#2E7D4F', 'board'),
+      rubber: pbrMaterial(s, 'Konzept Gummi', '#252B2E', 'rubber'),
+      concrete: pbrMaterial(s, 'Konzept Beton', '#8E9290', 'concrete'),
+      glass: translucent(pbrMaterial(s, 'Konzept Glas', '#3F6F80', 'glass')),
     }
   return {
     orange: material(s, 'Konzept Industrieorange', '#D88A2D'),
@@ -60,7 +67,15 @@ export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMat
     hot: material(s, 'Konzept Prozesshitze', '#FF9B42', true),
     ceramic: material(s, 'Konzept Keramik', '#CFD3CC'),
     board: material(s, 'Konzept Leiterplatte', '#2E7D4F'),
+    rubber: material(s, 'Konzept Gummi', '#252B2E'),
+    concrete: material(s, 'Konzept Beton', '#8E9290'),
+    glass: translucent(material(s, 'Konzept Glas', '#3F6F80')),
   }
+}
+// 0.9.7-B (D-72): glass is see-through at 55 % opacity.
+function translucent(m: Material): Material {
+  m.alpha = 0.55
+  return m
 }
 
 // Bausatz: graphite plate with steel edge band and four orange corner pads. plate is 3.7 m (1x1) or 7.6 m (2x2).
@@ -195,9 +210,25 @@ function pipeBody(k: ConceptKit, sides: number[]) {
   }
 }
 
+// Genset: graphite housing on rubber mounts under a pooled flywheel, orange exhaust collar, cyan strip. The Bio variant
+// (Foundations) has a concrete fuel bunker and an orange hopper instead; it has no rubber, so it keeps five materials.
+function genset(k: ConceptKit, bio: boolean) {
+  const { box, cyl, m } = k
+  base(k, 3.7)
+  box(2.6, 1.6, 2.4, 0, 1.1, -0.2, m.graphite)
+  for (const x of [-0.8, 0.8]) box(0.5, 0.3, 0.5, x, 2.05, 0, bio ? m.graphite : m.rubber)
+  cyl(0.4, 1.4, 0.9, 2.6, -1.0, m.graphite)
+  cyl(0.6, 0.25, 0.9, 2.0, -1.0, m.orange)
+  box(1.8, 0.07, 0.07, 0, 1.45, 1.03, m.cyan)
+  if (bio) {
+    box(1.0, 2.0, 1.0, -1.1, 1.3, 0.9, m.concrete)
+    box(0.8, 0.8, 0.8, 0.9, 1.0, 1.2, m.orange)
+  }
+}
+
 // Concept models, drawn in metres around the footprint centre at rotation 0; front = +z.
-// Returns false for kinds without a concept model, which keep their classic look.
-export function conceptModel(kind: Kind, k: ConceptKit, left = false): boolean {
+// Returns false for kinds without a concept model, which keep their classic look. variant is the template variant ('Bio' for generators).
+export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = ''): boolean {
   const { box, cyl, m } = k
   switch (kind) {
     case 'silicon_furnace':
@@ -515,6 +546,56 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false): boolean {
       box(0.12, 2.3, 0.12, 1.46, 2.0, 0.91, m.cyan)
       cyl(0.7, 0.16, -1.1, 1.0, 1.25, m.orange).rotation.x = Math.PI / 2
       return true
+    // 0.9.7-B (D-72): the moving parts (miner housing and drill, smelter glow plate, press ram, flywheel) are pooled in animated.ts.
+    case 'miner':
+      base(k, 3.7)
+      for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) box(0.14, 3.2, 0.14, x, 2.2, z, m.steel)
+      for (const z of [-1.2, 1.2]) box(2.5, 0.12, 0.12, 0, 3.7, z, m.steel)
+      for (const x of [-1.2, 1.2]) box(0.12, 0.12, 2.5, x, 3.7, 0, m.steel)
+      // Drill head collar around the pooled drill string, so the centre of the tower stays pickable.
+      box(1.0, 0.8, 1.0, 0, 1.1, 0, m.graphite)
+      box(0.9, 0.3, 1.0, 0, 0.9, 1.2, m.rubber)
+      box(0.7, 0.06, 0.06, 0, 0.9, 1.72, m.cyan)
+      return true
+    case 'smelter':
+      base(k, 3.7)
+      box(2.6, 0.5, 2.6, 0, 0.55, 0, m.graphite)
+      cyl(2.4, 1.9, 0, 1.75, 0, m.ceramic)
+      cyl(2.5, 0.25, 0, 2.0, 0, m.orange)
+      box(0.9, 0.7, 0.12, 0, 1.3, 1.22, m.graphite)
+      cyl(0.9, 0.2, 0, 2.8, 0, m.orange)
+      cyl(0.7, 1.4, 0, 3.4, 0, m.steel)
+      return true
+    case 'constructor':
+      base(k, 3.7)
+      // Four narrow posts: the press frame and ram stay visible from the sides.
+      for (const x of [-1.0, 1.0]) for (const z of [-0.9, 0.9]) box(0.4, 2.4, 0.6, x, 1.9, z, m.graphite)
+      // Side rails at aim height: E from the flank reaches the press at the old slab distance.
+      for (const x of [-1.0, 1.0]) box(0.3, 0.5, 1.2, x, 1.2, 0, m.graphite)
+      // Back panel between the posts: the centre of the press must stay pickable.
+      box(1.8, 2.4, 0.12, 0, 1.9, -1.1, m.graphite)
+      box(2.4, 0.5, 2.4, 0, 3.1, 0, m.orange)
+      box(1.6, 0.15, 1.0, 0, 0.9, 0.4, m.graphite)
+      // Die block under the ram; it holds the centre at 1.2 m, so the press stays pickable through the open sides.
+      box(0.6, 0.35, 0.8, 0, 1.15, 0.3, m.steel)
+      box(1.5, 0.8, 0.04, 0, 1.6, 1.2, m.glass)
+      box(0.7, 1.0, 0.7, 1.4, 1.3, -0.8, m.orange)
+      return true
+    case 'storage':
+      base(k, 3.7)
+      box(3.2, 2.2, 0.3, 0, 1.82, -1.45, m.graphite)
+      // Closed sides, open front: the hall stays pickable from the flanks.
+      for (const x of [-1.55, 1.55]) box(0.1, 2.2, 2.9, x, 1.82, 0, m.graphite)
+      for (const x of [-1.45, 1.45]) box(0.14, 2.4, 0.14, x, 1.92, 1.45, m.steel)
+      slab(k, 3.2, 3.2, 0, 2.92, 0)
+      box(1.0, 0.7, 0.8, -0.7, 0.65, 0.4, m.ceramic)
+      box(1.0, 0.7, 0.8, 0.7, 0.65, 0.4, m.orange)
+      box(1.0, 0.6, 0.8, -0.7, 1.3, 0.4, m.orange)
+      box(1.0, 0.6, 0.8, 0.7, 1.3, 0.4, m.ceramic)
+      return true
+    case 'generator':
+      genset(k, variant === 'Bio')
+      return true
     case 'belt':
     case 'belt_mk2':
       belt(k, kind === 'belt_mk2')
@@ -586,6 +667,12 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   ['polymer_depot', { x: 1.2, y: 3.2, z: -1.2 }],
   ['fuel_storage', { x: 0, y: 4.42, z: 0 }],
   ['valve', { x: 1.35, y: 0.72, z: 1.35 }],
+  // 0.9.7-B (D-72): on the top of each referenced machine, on a corner clear of the moving parts.
+  ['miner', { x: -1.2, y: 3.8, z: -1.2 }],
+  ['smelter', { x: -0.7, y: 2.7, z: -0.7 }],
+  ['constructor', { x: -0.8, y: 3.35, z: -0.8 }],
+  ['storage', { x: -1.2, y: 3.22, z: -1.2 }],
+  ['generator', { x: -1.1, y: 1.9, z: -0.9 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -612,4 +699,9 @@ export const conceptArmHeight = new Map<Kind, number>([
   ['fuel_storage', 2.0],
   // A valve never draws a drive bar; the entry keeps both tables on the same kinds.
   ['valve', 1.0],
+  ['miner', 3.9],
+  ['smelter', 4.1],
+  ['constructor', 3.35],
+  ['storage', 3.2],
+  ['generator', 2.9],
 ])

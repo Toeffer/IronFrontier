@@ -4,11 +4,12 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 ## V0.9.7 Frontier Visual Overhaul (in Arbeit)
 
-Paket A ist umgesetzt (D-72, vorgeschlagen). B bis F sind offen, siehe [ROADMAP_V09X](ROADMAP_V09X.md).
+Paket A und B sind umgesetzt (D-72, vorgeschlagen). C bis F sind offen, siehe [ROADMAP_V09X](ROADMAP_V09X.md).
 
 | Paket | Stand |
 |---|---|
 | A Material- und Lichtkit | Umgesetzt: PBR-Materialien mit im Code erzeugten Texturen für das Konzeptkit auf Medium und High, Umgebungslicht aus dem Himmelsverlauf auf WebGL2 und WebGPU, abgestimmte Schatten, Rückfall auf StandardMaterial. Low und der klassische Stil sind unverändert. Kein Glow (zu teuer, D-72). Geprüft am 16.12.2026: Typecheck und Lint grün, Vitest 730 bestanden und 20 übersprungen (97 Dateien), Build (Offline-Cache `1f0704985bd081a73dd7`, 109 Dateien), test:e2e 96 von 96 (neu: `materials.spec.ts`, 6 Tests), test:baseline 24 von 24, npm run review 17 von 17 (Szene 06 neu ausgerichtet). Spieldurchlauf 2 von 2 lief auf dem Stand mit Glow; seitdem nur Darstellungscode entfernt. Logistik −7 % (WebGPU) und −11 % (WebGL2), Planetar unverändert. |
+| B Referenzmaschinen | Umgesetzt (D-72): Konzeptmodelle für Miner, Schmelzer, Konstruktor, Lager und Generator (auch Bio), bewegte Teile nur im Betrieb, Statuszeichen über der Lampe, Kitmaterialien Gummi, Beton und Glas. Dazu kommt das Dekor der Feldwerkstatt östlich der Versorgungsstation (Foundations, Stufen 1 bis 3; es weicht, solange dort ein Gebäude steht). Geprüft am 16.12.2026: Typecheck und Lint grün, Vitest 734 bestanden und 20 übersprungen (98 Dateien; neu: `referenz-models.test.ts`, 4 Tests), Build (Offline-Cache `2ccc30c059872db0e9ef`, 109 Dateien), test:e2e 97 von 97 (neu: `referenz-machines.spec.ts`), test:baseline 24 von 24, test:playthrough 2 von 2, npm run review 17 von 17. Nahaufnahmen der Modelle und aller drei Werkstattstufen angesehen. Logistik −0,3 % (WebGPU) und −1,1 % (WebGL2), Draw Calls +0,9 %. Offen: Der Generator ist im Schatten sehr dunkel, und Glas hebt sich kaum vom dunklen Inneren ab. |
 
 ## V0.9.6 Construction & Interface (Release 0.9.6)
 

@@ -64,6 +64,14 @@ export function undergrowth() {
   return { tufts, ferns, shrubs }
 }
 
+// 0.9.7-B (D-72): the field workshop decor stands on the cell east of the supply station, between station and spawn.
+// Every cell around the spawn is buildable, so game.ts hides the decor while a building occupies this cell.
+// The spot is the bench centre; bench, kiln and mound stay inside the cell (x +0.3..3.0 m, z +0.65..2.55 m).
+export const workshopTile = { x: station.x + 1, z: station.z }
+export function workshopSpot() {
+  return { x: workshopTile.x * CELL + 1, z: workshopTile.z * CELL + 1 }
+}
+
 function nearWater(x: number, z: number) {
   const tx = tile(x),
     tz = tile(z)

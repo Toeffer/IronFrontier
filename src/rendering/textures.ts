@@ -3,7 +3,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 
 // 0.9.7-A (D-72): procedural surface textures for the PBR kit. The bytes are built here, so Node tests can read them.
-export type Family = 'orange' | 'graphite' | 'steel' | 'petrol' | 'ceramic' | 'board' | 'cyan' | 'hot'
+export type Family = 'orange' | 'graphite' | 'steel' | 'petrol' | 'ceramic' | 'board' | 'cyan' | 'hot' | 'rubber' | 'concrete' | 'glass'
 type Pattern = 'paint' | 'brushed' | 'mottle' | 'trace' | 'grain'
 // Start values, tuned by eye with npm run review. cyan and hot keep their emissive colour in pbr.ts.
 export const families: Record<Family, { pattern: Pattern; roughness: number; metallic: number; bump: number }> = {
@@ -15,6 +15,10 @@ export const families: Record<Family, { pattern: Pattern; roughness: number; met
   board: { pattern: 'trace', roughness: 0.5, metallic: 0, bump: 2.5 },
   cyan: { pattern: 'grain', roughness: 0.4, metallic: 0, bump: 1 },
   hot: { pattern: 'grain', roughness: 0.4, metallic: 0, bump: 1 },
+  // 0.9.7-B (D-72): added at the end so the seeds of the families above stay the same. Glass has no albedo grain (pbr.ts).
+  rubber: { pattern: 'paint', roughness: 0.85, metallic: 0, bump: 1 },
+  concrete: { pattern: 'grain', roughness: 0.9, metallic: 0, bump: 1 },
+  glass: { pattern: 'grain', roughness: 0.1, metallic: 0, bump: 0 },
 }
 export const textureSize = 128
 // Seeded generator (mulberry32): the same bytes on every run.

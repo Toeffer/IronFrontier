@@ -26,6 +26,7 @@ import {
 } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
 import { Connections } from './connections'
+import { WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
@@ -82,6 +83,7 @@ export class FactoryView {
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string }>()
   private connections: Connections
+  private readonly decor: WorkshopDecor
   private powerLines: LinesMesh | null = null
   private lineKey = ''
   private revision = -1
@@ -115,12 +117,15 @@ export class FactoryView {
   private trains = new Map<number, Mesh[]>()
   // 0.9.7-A (D-72): class name of the concept kit material, shown in the body data for the e2e checks.
   readonly kit: string
+  // 0.9.7-B: templates drawn with a concept model, for the e2e checks (body data).
+  readonly conceptTemplates: string[] = []
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
     style: ModelStyle = 'concept',
   ) {
     this.connections = new Connections(scene)
+    this.decor = new WorkshopDecor(scene)
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
@@ -215,7 +220,8 @@ export class FactoryView {
         }
         // D-69: a concept model replaces the classic body of its kind; ports and flanges are added as before.
         const kit: ConceptKit | null = concept && { box, cyl, m: concept }
-        const classic = !(kit && conceptModel(kind, kit, left))
+        const classic = !(kit && conceptModel(kind, kit, left, variant))
+        if (!classic) this.conceptTemplates.push(kind + (variant ? '/' + variant : ''))
         const conveyor =
           kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
         if (conveyor && classic) {
@@ -317,14 +323,14 @@ export class FactoryView {
             for (const x of [-1.35, 1.35])
               for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
           }
-          if (kind === 'miner') {
+          if (classic && kind === 'miner') {
             box(2.6, 0.64, 2.75, 0, 0.76, 0, teal)
             for (const x of [-1.03, 1.03]) box(0.29, 3.1, 0.38, x, 2.04, -0.2, ochre)
             box(2.55, 0.46, 0.91, 0, 3.6, -0.2, ochre)
             cyl(0.24, 2.65, 0, 2.15, -0.2, light)
             for (let n = 0; n < 4; n++) cyl(0.85, 0.28, 0, 1.35 + n * 0.39, -0.2, steel, 0.26)
           }
-          if (kind === 'smelter') {
+          if (classic && kind === 'smelter') {
             cyl(2.65, 1.8, 0, 1.35, 0, teal)
             cyl(2.45, 0.29, 0, 2.32, 0, ochre)
             cyl(2.3, 0.8, 0, 2.84, 0, steel, 1.15)
@@ -332,7 +338,7 @@ export class FactoryView {
             cyl(1.13, 0.14, 0, 4.45, 0, ochre)
             for (const z of [-1.31, 1.31]) box(1.22, 0.55, 0.18, 0, 1.2, z, hot)
           }
-          if (kind === 'constructor') {
+          if (classic && kind === 'constructor') {
             box(2.88, 1.1, 2.6, 0, 0.89, 0, teal)
             for (const x of [-1.1, 1.1]) box(0.34, 1.73, 0.65, x, 2.15, 0, light)
             box(2.77, 0.56, 1.05, 0, 3, 0, ochre)
@@ -421,7 +427,7 @@ export class FactoryView {
             box(2.2, 1, 2.4, 0.6, 1.8, 2.8, teal)
             box(2.2, 1, 2.4, 3, 0.8, 2.8, ochre)
           }
-          if (kind === 'storage') {
+          if (classic && kind === 'storage') {
             box(2.95, 2.27, 2.94, 0, 1.52, 0, teal)
             for (const z of [-1.12, -0.38, 0.38, 1.12]) box(3.04, 2.39, 0.14, 0, 1.52, z, ochre)
             box(3.15, 0.22, 3.18, 0, 2.76, 0, steel)
@@ -445,7 +451,7 @@ export class FactoryView {
             for (const z of [-1.35, 1.35]) box(3.17, 0.24, 0.13, 0, 2.64, z, ochre)
             box(1.43, 0.17, 0.11, 0, 2.6, 1.43, light)
           }
-          if (kind === 'generator') {
+          if (classic && kind === 'generator') {
             for (const x of [-0.77, 0.77]) {
               cyl(1.26, 2.25, x, 1.62, 0, teal)
               for (const y of [0.8, 1.2, 1.6, 2]) cyl(1.4, 0.15, x, y, 0, light)
@@ -1115,6 +1121,10 @@ export class FactoryView {
       m.position.set(p.x * 4, 0, p.z * 4)
       m.rotation.y = Math.atan2(p.dx, p.dz)
     }
+  }
+  // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
+  setWorkshopStage(stage: number) {
+    this.decor.update(stage)
   }
   sync(w: World, camera: Camera) {
     const viewChanged = this.regions.update(camera, this.owner !== w)

@@ -171,6 +171,13 @@ const signalColor: Record<Signal, string> = {
   error: '#E65C58',
   idle: '#8A969B',
 }
+// 0.9.7-B (D-72): a shape code next to the lamp colour, so a status reads without colour.
+export type SignalSymbol = 'dot' | 'triangle' | 'cross' | 'dash'
+export function signalSymbol(sig: Signal): SignalSymbol {
+  return sig === 'work' ? 'dot' : sig === 'warn' ? 'triangle' : sig === 'error' ? 'cross' : 'dash'
+}
+// Referenced machines whose parts move while they work (concept style only).
+const motorKinds = new Set<Kind>(['miner', 'smelter', 'constructor', 'generator'])
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
 const armHeight: Partial<Record<Kind, number>> = {
   miner: 2.45,
@@ -343,11 +350,22 @@ export class AnimatedFactory {
   private readonly valveOpen: Pool
   private readonly valveClosed: Pool
   private readonly bankCharge: Pool
+  private readonly glyphs: Record<SignalSymbol, Pool>
+  // 0.9.7-B: pooled moving parts, one pool per part; they stay in their rest pose unless the building works.
+  private readonly housing: Pool
+  private readonly drill: Pool
+  private readonly glow: Pool
+  private readonly ram: Pool
+  private readonly flywheel: Pool
+  private motors: Building[] = []
+  private working = new Set<Building>()
   private vessels: Building[] = []
   private banks: Building[] = []
   private spentStores: Building[] = []
   private hubs: Building[] = []
   visible = 0
+  // 0.9.7-B: status symbols drawn in the last frame, for the e2e checks.
+  symbolCount = 0
   constructor(
     s: Scene,
     private readonly style: ModelStyle = 'concept',
@@ -380,6 +398,34 @@ export class AnimatedFactory {
     this.valveOpen = indicator('Ventil offen', 0.2, 0.13, 1.05, '#4bd9bd')
     this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
     this.bankCharge = indicator('Ladeanzeige', 0.14, 0.09, 0.02, '#53CFD0')
+    // Symbols and parts are concept-only; their colours follow the lamp they belong to.
+    const piece = (name: string, mesh: Mesh, colour: string, glow = false) => {
+      mesh.name = name
+      mesh.material = material(s, name, colour, glow)
+      mesh.isPickable = false
+      return new Pool(mesh)
+    }
+    const bar = (angle: number) => {
+      const b = CreateBox('Symbolbalken', { width: 0.4, height: 0.07, depth: 0.07 }, s)
+      b.rotation.z = angle
+      return b
+    }
+    const prism = CreateCylinder('Symbol Warnung', { height: 0.06, diameter: 0.36, tessellation: 3 }, s)
+    prism.rotation.x = Math.PI / 2
+    this.glyphs = {
+      dot: piece('Symbol Betrieb', CreateIcoSphere('Symbol Betrieb', { subdivisions: 1, radius: 0.1 }, s), signalColor.work, true),
+      triangle: piece('Symbol Warnung', prism, signalColor.warn, true),
+      cross: piece('Symbol Störung', Mesh.MergeMeshes([bar(Math.PI / 4), bar(-Math.PI / 4)], true, true, undefined, false, true)!, signalColor.error, true),
+      dash: piece('Symbol Ruhe', CreateBox('Symbol Ruhe', { width: 0.36, height: 0.07, depth: 0.07 }, s), signalColor.idle, true),
+    }
+    this.housing = piece('Getriebegehäuse', CreateBox('Getriebegehäuse', { width: 2.3, height: 0.6, depth: 2.2 }, s), '#D88A2D')
+    const shaft = (w: number, d: number) => CreateBox('Bohrgestänge', { width: w, height: 2.6, depth: d }, s)
+    this.drill = piece('Bohrgestänge', Mesh.MergeMeshes([shaft(0.5, 0.12), shaft(0.12, 0.5)], true, true, undefined, false, true)!, '#849398')
+    this.glow = piece('Schmelzglut', CreateBox('Schmelzglut', { width: 0.8, height: 0.6, depth: 0.02 }, s), '#FF9B42', true)
+    this.ram = piece('Pressstempel', CreateBox('Pressstempel', { width: 0.8, height: 0.5, depth: 0.8 }, s), '#849398')
+    const disc = CreateCylinder('Schwungrad', { diameter: 1.8, height: 0.5, tessellation: 16 }, s),
+      spokes = [CreateBox('Speiche', { width: 1.7, height: 0.6, depth: 0.14 }, s), CreateBox('Speiche', { width: 0.14, height: 0.6, depth: 1.7 }, s)]
+    this.flywheel = piece('Schwungrad', Mesh.MergeMeshes([disc, ...spokes], true, true, undefined, false, true)!, '#849398')
   }
   private shown?: readonly Building[]
   private updatePaths(w: Factory, interval: number, view?: FactoryView) {
@@ -478,6 +524,8 @@ export class AnimatedFactory {
         const sig = signal(w, b)
         return sig ? [{ b, sig }] : []
       })
+      this.motors = buildings.filter((b) => motorKinds.has(b.kind))
+      this.working = new Set(this.signals.filter((s) => s.sig === 'work').map((s) => s.b))
       this.vessels = buildings.filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
       this.banks = buildings.filter((b) => b.kind === 'storage_bank')
       this.spentStores = buildings.filter((b) => b.kind === 'spent_fuel_store')
@@ -493,6 +541,8 @@ export class AnimatedFactory {
         for (const side of concept ? [1] : [1, -1]) {
           const o = spin(side * spot.x, side * spot.z, b.rotation)
           this.lamps[sig].put(cx + o.x, spot.y + 0.09 * roofLamp, cz + o.z, 0, roofLamp)
+          // The shape code sits on top of the lamp column (0.54 m tall).
+          if (concept) this.glyphs[signalSymbol(sig)].put(cx + o.x, spot.y + 0.74, cz + o.z)
         }
       // V0.2 machines keep their fixed world corner.
       else this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
@@ -504,7 +554,32 @@ export class AnimatedFactory {
           (w.tick + fraction) * 0.24,
         )
     }
-    for (const p of Object.values(this.lamps)) p.flush()
+    // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
+    const time = w.tick + fraction
+    for (const b of this.style === 'concept' ? this.motors : []) {
+      const working = this.working.has(b),
+        cx = b.x * 4 + 2,
+        cz = b.z * 4 + 2,
+        angle = (b.rotation * Math.PI) / 2,
+        at = (x: number, y: number, z: number, pool: Pool, turn = 0) => {
+          const o = spin(x, z, b.rotation)
+          pool.put(cx + o.x, y, cz + o.z, angle + turn)
+        }
+      if (b.kind === 'miner') {
+        at(0, 2.25, 0, this.drill, working ? time * 0.6 : 0)
+        at(0, 3.95 + (working ? 0.03 * Math.sin(time * 0.6) : 0), 0, this.housing)
+      } else if (b.kind === 'smelter') {
+        if (working) at(0, 1.3, 1.3, this.glow)
+      } else if (b.kind === 'constructor') {
+        // One stroke of 0.25 m per second (ten ticks).
+        const stroke = working ? (0.25 * (1 - Math.cos((2 * Math.PI * time) / 10))) / 2 : 0
+        at(0, 2.2 - stroke, 0.3, this.ram)
+      } else if (b.kind === 'generator') {
+        at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
+      }
+    }
+    this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
+    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel]) p.flush()
     for (const b of this.vessels) {
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2

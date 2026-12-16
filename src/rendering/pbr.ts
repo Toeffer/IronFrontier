@@ -17,7 +17,7 @@ export function pbrMaterial(s: Scene, name: string, hex: string, family: Family,
   const m = new PBRMaterial(name, s),
     t = familyTextures(s, family)
   m.albedoColor = Color3.FromHexString(hex).toLinearSpace()
-  m.albedoTexture = t.detail
+  if (family !== 'glass') m.albedoTexture = t.detail
   m.bumpTexture = t.normal
   m.metallicTexture = t.orm
   m.useRoughnessFromMetallicTextureGreen = true

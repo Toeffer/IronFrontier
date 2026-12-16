@@ -21,6 +21,7 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ground, ore, spawn, WIDTH } from '../core/terrain'
+import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { biomassMW, wireSpec, bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
@@ -163,6 +164,7 @@ export async function game() {
     material: content.quality,
     kit: factory.kit,
     ibl: scene.environmentTexture ? '1' : '0',
+    conceptTemplates: factory.conceptTemplates.join(','),
   })
   if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
@@ -3554,10 +3556,15 @@ export async function game() {
       }
     }
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
+      // 0.9.7-B (D-72): the field workshop decor shows in Foundations sessions only.
+      // It stands on a buildable cell and steps aside while a building occupies that cell.
+      factory.setWorkshopStage(inSession && world.foundations && !world.at(workshopTile.x, workshopTile.z) ? world.work.stage : -1)
       if (inSession) {
         const camera = overhead ? overview.camera : content.camera
         factory.sync(world, camera)
         anim.draw(world, camera, clock.remainder / 100, factory)
+        // 0.9.7-B: read-only count for the e2e checks.
+        if (document.body.dataset.symbols !== String(anim.symbolCount)) document.body.dataset.symbols = String(anim.symbolCount)
         factory.moveTrucks(world, clock.remainder / 100)
       }
       plants(inSession ? world : null)

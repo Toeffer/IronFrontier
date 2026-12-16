@@ -1,0 +1,121 @@
+import { expect, it } from 'vitest'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
+import { Scene } from '@babylonjs/core/scene'
+import type { Kind } from '../../src/data/catalog'
+import { conceptModel, type ConceptKit } from '../../src/rendering/concept'
+import { signalSymbol } from '../../src/rendering/animated'
+import { FactoryView } from '../../src/rendering/factory'
+import { Mesh, type Landscape } from '../../src/rendering/landscape'
+
+// 0.9.7-B (D-72): the referenced machines. Each template stays inside its 4 m cell (plus 0.05 m) and uses at most five materials.
+const referenced: { kind: Kind; variant: string; name: string }[] = [
+  { kind: 'miner', variant: '', name: 'Miner' },
+  { kind: 'smelter', variant: '', name: 'Schmelzer' },
+  { kind: 'constructor', variant: '', name: 'Konstruktor' },
+  { kind: 'storage', variant: '', name: 'Lager' },
+  { kind: 'generator', variant: '', name: 'Generator' },
+  { kind: 'generator', variant: 'Bio', name: 'Generator Bio' },
+]
+
+it('Referenzmaschinen bauen im NullEngine-Szenario und bleiben im Grundriss', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    new FactoryView(scene, {} as Landscape, 'concept')
+    for (const { name } of referenced) {
+      const template = scene.meshes.find((m) => m.name === name) as Mesh | undefined
+      expect(template, name).toBeDefined()
+      expect(template!.getTotalIndices(), name).toBeGreaterThan(0)
+      const box = template!.getBoundingInfo().boundingBox
+      for (const axis of ['x', 'z'] as const) {
+        expect(box.minimum[axis], name + ' ' + axis).toBeGreaterThanOrEqual(-2.05)
+        expect(box.maximum[axis], name + ' ' + axis).toBeLessThanOrEqual(2.05)
+      }
+      // Port markers add their own materials to every template; the five-material rule is checked on the model parts below.
+    }
+  } finally {
+    engine.dispose()
+  }
+})
+
+// The same footprint and material check without a scene: every box and cylinder a concept model adds.
+function recorder() {
+  const materials = new Set<unknown>()
+  const extent = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+  const grow = (x: number, z: number, rx: number, rz: number) => {
+    extent.minX = Math.min(extent.minX, x - rx)
+    extent.maxX = Math.max(extent.maxX, x + rx)
+    extent.minZ = Math.min(extent.minZ, z - rz)
+    extent.maxZ = Math.max(extent.maxZ, z + rz)
+  }
+  const part = () => ({ rotation: { x: 0, y: 0, z: 0 } })
+  const kit = {
+    box: (w: number, _h: number, d: number, x: number, _y: number, z: number, m: unknown, angle = 0) => {
+      materials.add(m)
+      grow(
+        x,
+        z,
+        (Math.abs(w * Math.cos(angle)) + Math.abs(d * Math.sin(angle))) / 2,
+        (Math.abs(w * Math.sin(angle)) + Math.abs(d * Math.cos(angle))) / 2,
+      )
+      return part()
+    },
+    cyl: (w: number, _h: number, x: number, _y: number, z: number, m: unknown) => {
+      materials.add(m)
+      grow(x, z, w / 2, w / 2)
+      return part()
+    },
+  }
+  return { kit, materials, extent }
+}
+
+it('Konzeptmodelle der Referenzmaschinen: Grundriss und Materialzahl je Modell', () => {
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const { kind, variant, name } of referenced) {
+    const { kit, materials, extent } = recorder()
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit, false, variant), name).toBe(true)
+    expect(extent.minX, name).toBeGreaterThanOrEqual(-2.05)
+    expect(extent.minZ, name).toBeGreaterThanOrEqual(-2.05)
+    expect(extent.maxX, name).toBeLessThanOrEqual(2.05)
+    expect(extent.maxZ, name).toBeLessThanOrEqual(2.05)
+    expect(materials.size, name).toBeLessThanOrEqual(5)
+  }
+})
+
+// 0.9.7-B (D-72): the shape code of each status.
+it('Statuscode: Betrieb Punkt, Warnung Dreieck, Störung Kreuz, Ruhe Strich', () => {
+  expect(signalSymbol('work')).toBe('dot')
+  expect(signalSymbol('warn')).toBe('triangle')
+  expect(signalSymbol('error')).toBe('cross')
+  expect(signalSymbol('idle')).toBe('dash')
+})
+
+it('Die Feldwerkstatt steht auf ihrer Zelle und auf dem Boden', async () => {
+  const { WorkshopDecor } = await import('../../src/rendering/workshop')
+  const { workshopTile } = await import('../../src/rendering/nature')
+  const { CELL, ground } = await import('../../src/core/terrain')
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    const decor = new WorkshopDecor(scene)
+    for (const stage of [1, 2, 3]) {
+      decor.update(stage)
+      const parts = scene.meshes.filter((m) => !m.isDisposed())
+      expect(parts.length, 'Stufe ' + stage).toBeGreaterThan(0)
+      for (const part of parts) {
+        part.computeWorldMatrix(true)
+        const { minimumWorld: lo, maximumWorld: hi } = part.getBoundingInfo().boundingBox
+        expect(lo.x, part.name).toBeGreaterThanOrEqual(workshopTile.x * CELL)
+        expect(hi.x, part.name).toBeLessThanOrEqual((workshopTile.x + 1) * CELL)
+        expect(lo.z, part.name).toBeGreaterThanOrEqual(workshopTile.z * CELL)
+        expect(hi.z, part.name).toBeLessThanOrEqual((workshopTile.z + 1) * CELL)
+        // Legs, kiln and mound start on the ground; the bench tops rest on their legs.
+        if (!/tisch|Metallwerkbank$/.test(part.name)) expect(Math.abs(lo.y - ground((lo.x + hi.x) / 2, (lo.z + hi.z) / 2)), part.name).toBeLessThan(0.05)
+      }
+    }
+    decor.update(-1)
+    expect(scene.meshes.filter((m) => !m.isDisposed()).length).toBe(0)
+  } finally {
+    engine.dispose()
+  }
+})
