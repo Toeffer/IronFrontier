@@ -237,7 +237,8 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(3.6, 1.4, 3.4, -1.6, 1.0, -1.6, m.graphite)
       box(3.6, 2.8, 3.4, -1.6, 3.1, -1.6, m.orange)
       box(2.2, 2.4, 0.1, -1.6, 1.8, 0.15, m.graphite)
-      box(1.2, 1.2, 0.12, -1.6, 1.5, 0.27, m.hot)
+      // Steel door; the pooled glow covers it while the furnace works (0.9.7-G3).
+      box(1.2, 1.2, 0.12, -1.6, 1.5, 0.27, m.steel)
       slab(k, 3.6, 3.4, -1.6, 4.5, -1.6)
       for (const x of [-2.4, -1.6, -0.8]) cyl(0.4, 1.2, x, 5.4, -1.6, m.steel)
       box(2.4, 1.6, 2.2, 2.0, 1.1, 1.6, m.ceramic)
@@ -265,7 +266,7 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(7.0, 0.9, 6.0, 0, 2.45, -0.8, m.ceramic)
       slab(k, 7.0, 6.0, 0, 2.9, -0.8)
       for (const x of [-2.2, 0, 2.2]) {
-        cyl(1.3, 0.12, x, 1.5, 2.26, m.petrol).rotation.x = Math.PI / 2
+        cyl(1.3, 0.12, x, 1.5, 2.26, m.steel).rotation.x = Math.PI / 2
         cyl(1.0, 0.14, x, 1.5, 2.3, m.cyan).rotation.x = Math.PI / 2
       }
       cyl(0.4, 4.6, 0.3, 3.5, -1.8, m.steel).rotation.z = Math.PI / 2
@@ -293,9 +294,9 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       slab(k, 7.0, 3.4, 0, 2.9, -2.0)
       box(7.0, 0.25, 3.6, 0, 0.425, 2.0, m.steel)
       box(1.4, 0.5, 1.0, -0.8, 0.8, 2.8, m.graphite)
-      box(1.0, 0.06, 0.6, -0.8, 1.08, 2.8, m.cyan)
+      box(1.0, 0.06, 0.6, -0.8, 1.08, 2.8, m.steel)
       box(1.4, 0.5, 1.0, 1.4, 0.8, 2.4, m.graphite)
-      box(1.0, 0.06, 0.6, 1.4, 1.08, 2.4, m.cyan)
+      box(1.0, 0.06, 0.6, 1.4, 1.08, 2.4, m.steel)
       for (const x of [-2.6, 2.6]) arm(k, x, 0.55, 2.0, 1.0)
       return true
     case 'signal_sensor':

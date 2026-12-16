@@ -167,3 +167,26 @@ it('Chemie: Materialzahl, Rührwerke und Fackel im Grundriss', async () => {
   // The 3 m beam turns with the pump: it must stay inside the 4 m cell at every rotation.
   expect(Math.abs(pumpBeam.z) + 1.5, 'Schwengel').toBeLessThanOrEqual(2.05)
 })
+
+// 0.9.7-G3 electronics: at most five materials and no hot material; the furnace glow and the spinning parts inside the footprint.
+it('Elektronik: Materialzahl, Ofenglut, Polierkopf und Lüfter im Grundriss', async () => {
+  const { furnaceGlow, stirrers } = await import('../../src/rendering/animated')
+  const { catalog } = await import('../../src/data/catalog')
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const kind of ['silicon_furnace', 'wafer_station', 'semiconductor_fab', 'pcb_line', 'electronics_assembler'] as const) {
+    const { kit, materials, extent } = recorder(),
+      half = catalog[kind].size * 2 + 0.05
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit), kind).toBe(true)
+    expect(Math.max(-extent.minX, extent.maxX, -extent.minZ, extent.maxZ), kind).toBeLessThanOrEqual(half)
+    expect(materials.size, kind).toBeLessThanOrEqual(5)
+    expect(materials.has('h'), kind).toBe(false)
+    for (const p of [...(stirrers.get(kind) ?? []), ...(furnaceGlow.get(kind) ?? [])]) {
+      expect(Math.abs(p.x) + 0.6, kind).toBeLessThanOrEqual(half)
+      expect(Math.abs(p.z) + 0.6, kind).toBeLessThanOrEqual(half)
+      expect(p.y, kind).toBeGreaterThan(0.3)
+    }
+  }
+  expect(furnaceGlow.get('silicon_furnace')!.length).toBe(1)
+  expect(stirrers.get('wafer_station')!.length).toBe(1)
+  expect(stirrers.get('semiconductor_fab')!.length).toBe(1)
+})

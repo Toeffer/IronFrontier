@@ -197,6 +197,9 @@ const motorKinds = new Set<Kind>([
   'refinery',
   'polymer_plant',
   'chemical_plant',
+  'silicon_furnace',
+  'wafer_station',
+  'semiconductor_fab',
 ])
 // Furnace glow of the heavy industry and the refinery flare while they work: footprint-local centre, height, width and
 // turn of each glowing face. The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its
@@ -207,11 +210,15 @@ export const furnaceGlow = new Map<Kind, { x: number; y: number; z: number; h: n
   ['steelworks', [{ x: -1.9, y: 1.1, z: -0.015, h: 1.0, w: 1.2 }]],
   ['aluminum_plant', [0, 1, 2, 3, 4, 5].map((n) => ({ x: -3.75 + n * 1.5, y: 1.3, z: 1.115, h: 0.4, w: 0.8 }))],
   ['alloy_foundry', [{ x: -0.8, y: 1.1, z: 2.895, h: 0.9, w: 2.0 }]],
+  ['silicon_furnace', [{ x: -1.6, y: 1.5, z: 0.345, h: 1.2, w: 1.2 }]],
 ])
-// Chemistry (0.9.7-G2): stirrers on the roofs and vessel tops that turn while the building works.
+// Chemistry (0.9.7-G2): stirrers on the roofs and vessel tops that turn while the building works. Electronics (G3)
+// uses the same part as the polishing head of the wafer station and the exhaust fan on the fab roof.
 export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
   ['water_pump', [{ x: 0, y: 2.13, z: -0.1 }]],
   ['chemical_plant', [{ x: 0, y: 3.18, z: 1.0 }]],
+  ['wafer_station', [{ x: 0, y: 1.1, z: 1.2 }]],
+  ['semiconductor_fab', [{ x: -1.8, y: 3.26, z: 0.8 }]],
   [
     'polymer_plant',
     [
