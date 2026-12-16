@@ -4,7 +4,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 ## V0.9.7 Frontier Visual Overhaul (in Arbeit)
 
-Paket A bis E sind umgesetzt (D-72, vorgeschlagen). F und das Release 0.9.7 sind offen, siehe [ROADMAP_V09X](ROADMAP_V09X.md).
+Paket A bis E und der Vergleich F1 sind umgesetzt (D-72, vorgeschlagen). Das Release 0.9.7 und die Gruppenmigration sind offen, siehe [ROADMAP_V09X](ROADMAP_V09X.md).
 
 | Paket | Stand |
 |---|---|
@@ -15,6 +15,7 @@ Paket A bis E sind umgesetzt (D-72, vorgeschlagen). F und das Release 0.9.7 sind
 | D Wasser und Ölfelder | Umgesetzt (D-72): runde, deckende Teich- und Ölscheiben je Zelle, nasser Grund und Ufer in der Bodenkarte, Schilf und Kiesel. Klassik unverändert. Neu: `water.test.ts`, `groundmap.test.ts` erweitert. Keine Review-Szene zeigt einen Teich aus der Nähe; das Bild prüft die Spielerabnahme. |
 | E Maschinengeräusche | Umgesetzt (D-72): bis zu sechs Maschinenstimmen nach Abstand und Richtung, Klassen Bohrer, Ofen, Presse, Generator und allgemein, Doppelton bei Störung, Regler „Maschinen“ und „Bedienung“. Neu: `machine-audio.test.ts`. Klang und Pegel prüft nur das Anhören. |
 | Gates C2 bis E | Geprüft am 16.12.2026: Typecheck und Lint grün, Vitest 757 bestanden und 20 übersprungen (102 Dateien; Elektronik und Fixtures v14 liefen unter Last in ihr eigenes Zeitlimit und bestanden einzeln), Build, test:e2e 97 von 97, test:baseline 24 von 24, test:playthrough 2 von 2 (19,0 min), npm run review 17 von 17. Draw Calls gleich, CPU-Renderzeit in der Logistik −20 bis −35 %; FPS weiter auf 60 begrenzt. |
+| F1 Vorher-nachher-Vergleich | Umgesetzt (D-72): Baseline-Satz mit `IRON_FRONTIER_BASELINE_PROFILES=1` auf 0.9.6 (51a3020) und 8b7e198, je 24 von 24, Gegenüberstellung lokal in `.local/compare-097/index.html`. 1000 Gebäude: Draw Calls 526 → 289, p95-Tick 0,9 ms, keine verworfenen Ticks, 59,9 FPS am 60-FPS-Deckel. Offen: Urteil über die dunkleren Konzeptmaschinen, Gruppenmigration nach dem Release. |
 
 ## V0.9.6 Construction & Interface (Release 0.9.6)
 

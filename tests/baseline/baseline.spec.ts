@@ -13,7 +13,10 @@ import { SessionWorld } from '../../src/simulation/objectives'
 // test.info().outputPath and to .local/baseline/<git short hash>/ with an index.md. Nothing here is committed.
 const hash = execSync('git rev-parse --short HEAD').toString().trim()
 const dirty = execSync('git status --porcelain').toString().trim() !== ''
-const dir = join(process.cwd(), '.local', 'baseline', hash)
+// 0.9.7-F: IRON_FRONTIER_BASELINE_PROFILES=1 shoots 1920 on High and 1280 on Medium, into a separate folder.
+const profiled = process.env.IRON_FRONTIER_BASELINE_PROFILES === '1'
+const profileFor = (width: number) => (width === 1920 ? { profile: 'High', scale: 1, shadows: 2048, distance: 220 } : {})
+const dir = join(process.cwd(), '.local', 'baseline', hash + (profiled ? '-profiles' : ''))
 const rows: string[] = []
 
 const save = (name: string) => readFileSync(new URL('../fixtures/saves/' + name, import.meta.url))
@@ -197,7 +200,10 @@ for (const scene of scenes)
         test.setTimeout(240000)
         await page.setViewportSize({ width, height: width === 1920 ? 1080 : 720 })
         // Diagnostics stay on so the hand-work walk can read the pose; they are hidden again before the shot.
-        await page.addInitScript((s) => localStorage.setItem('iron-frontier.settings', JSON.stringify({ modelStyle: s, diagnostics: true })), style)
+        await page.addInitScript(
+          ([s, p]) => localStorage.setItem('iron-frontier.settings', JSON.stringify({ modelStyle: s, diagnostics: true, ...p })),
+          [style, profiled ? profileFor(width) : {}] as const,
+        )
         await scene.open(page)
         await page.waitForTimeout(1500)
         await page.addStyleTag({ content: '#diag{display:none!important}' })
