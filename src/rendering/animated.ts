@@ -200,6 +200,7 @@ const motorKinds = new Set<Kind>([
   'silicon_furnace',
   'wafer_station',
   'semiconductor_fab',
+  'cooling_station',
 ])
 // Furnace glow of the heavy industry and the refinery flare while they work: footprint-local centre, height, width and
 // turn of each glowing face. The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its
@@ -219,6 +220,8 @@ export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
   ['chemical_plant', [{ x: 0, y: 3.18, z: 1.0 }]],
   ['wafer_station', [{ x: 0, y: 1.1, z: 1.2 }]],
   ['semiconductor_fab', [{ x: -1.8, y: 3.26, z: 0.8 }]],
+  // 0.9.7-G4: the fan in the mouth of the cooling tower.
+  ['cooling_station', [{ x: 0, y: 5.0, z: 0 }]],
   [
     'polymer_plant',
     [

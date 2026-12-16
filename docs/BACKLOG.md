@@ -5,7 +5,8 @@ V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D
 ## 0. V0.9.7 Frontier Visual Overhaul (Release 0.9.7, 16.12.2026)
 
 Pakete A bis F1 sind umgesetzt (D-72). Offen:
-- **Gruppenmigration:** Schwerindustrie, Chemie, Elektronik, Energie, Logistik und Siedlung auf das Material- und Modellniveau der Referenzmaschinen bringen, je Gruppe ein Paket mit Baseline-Vergleich.
+- **Gruppenmigration:** G1 Schwerindustrie, G2 Chemie, G3 Elektronik und G4 Energie sind umgesetzt (D-72). Offen sind G5 Logistik und G6 Siedlung.
+- **Review-Szene `08_overload` schwankt:** In zwei von vier Läufen am 16.12. traf das Fadenkreuz den Generator nicht; die Wiederholung bestand jeweils. Vermutlich dreht sich die Ansicht nach dem Pointer-Lock noch.
 - **Spielerabnahme:** Maschinengeräusche anhören (Pegel, Richtung, Übergänge), Teiche und Ölquellen aus der Nähe ansehen, Helligkeit der Konzeptmaschinen beurteilen.
 - **Aus Paket B:** Generator wirkt im Schatten dunkel, Glas kaum sichtbar.
 

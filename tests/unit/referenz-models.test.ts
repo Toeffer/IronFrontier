@@ -190,3 +190,24 @@ it('Elektronik: Materialzahl, Ofenglut, Polierkopf und Lüfter im Grundriss', as
   expect(stirrers.get('wafer_station')!.length).toBe(1)
   expect(stirrers.get('semiconductor_fab')!.length).toBe(1)
 })
+
+// 0.9.7-G4 energy: concept models for the six energy buildings, at most five materials, fan inside the tower mouth.
+it('Energie: Konzeptmodelle, Materialzahl, Ladeanzeige und Kühlturmlüfter', async () => {
+  const { stirrers } = await import('../../src/rendering/animated')
+  const { catalog } = await import('../../src/data/catalog')
+  const { bankSegmentX, bankSegmentY, bankSegmentZ } = await import('../../src/rendering/factory')
+  const mats = { orange: 'o', graphite: 'g', steel: 's', petrol: 'p', cyan: 'c', hot: 'h', ceramic: 'k', board: 'b', rubber: 'r', concrete: 'n', glass: 'l' }
+  for (const kind of ['battery_factory', 'storage_bank', 'fuel_plant', 'reactor', 'cooling_station', 'spent_fuel_store'] as const) {
+    const { kit, materials, extent } = recorder(),
+      half = catalog[kind].size * 2 + 0.05
+    expect(conceptModel(kind, { ...kit, m: mats } as unknown as ConceptKit), kind).toBe(true)
+    expect(Math.max(-extent.minX, extent.maxX, -extent.minZ, extent.maxZ), kind).toBeLessThanOrEqual(half)
+    expect(materials.size, kind).toBeLessThanOrEqual(5)
+  }
+  // The lit charge segments sit just in front of the panel on the middle front cabinet.
+  expect(bankSegmentY).toBe(1.75)
+  expect(bankSegmentZ).toBeGreaterThan(2.12)
+  for (const x of bankSegmentX) expect(Math.abs(x + 0.55)).toBeLessThan(0.5)
+  // The fan turns inside the 3.2 m mouth of the 5 m tower.
+  expect(stirrers.get('cooling_station')).toEqual([{ x: 0, y: 5.0, z: 0 }])
+})

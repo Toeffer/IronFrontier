@@ -567,7 +567,7 @@ export class FactoryView {
           }
           // V0.7 (D-53, B2): clean hall filling the 2 × 2 footprint. Glass band and rack of cell modules on the front,
           // back wall with vents, side walls with a glass band and vents, a small conveyor on the roof.
-          if (kind === 'battery_factory') {
+          if (classic && kind === 'battery_factory') {
             box(5.8, 2.2, 5.8, 0, 1.35, 0, cleanroom)
             box(6, 0.2, 6, 0, 2.55, 0, steel)
             box(4.4, 0.5, 0.08, 0, 2, 2.95, glass)
@@ -584,7 +584,7 @@ export class FactoryView {
           // V0.7 (D-53, B2): two rows of battery cabinets under one canopy fill the 2 × 2 footprint; a transformer
           // runs along the east side and a grounded cable entry stands on its back. The charge panel sits on the
           // front of the front row's middle cabinet and shows four segments (driven in animated.ts).
-          if (kind === 'storage_bank') {
+          if (classic && kind === 'storage_bank') {
             for (const x of [-2, -0.55, 0.9])
               for (const z of [-1.7, 1.1]) {
                 box(1.3, 2.1, 2, x, 1.3, z, teal)
@@ -597,7 +597,7 @@ export class FactoryView {
             box(1, 0.24, 0.02, -0.55, 1.75, 2.11, rubber)
             for (const x of bankSegmentX) box(0.14, 0.09, 0.02, x, bankSegmentY, 2.14, steel)
           }
-          if (kind === 'fuel_plant') {
+          if (classic && kind === 'fuel_plant') {
             box(9.4, 2.8, 8.6, 0, 1.65, 0, teal)
             box(9.6, 0.25, 8.8, 0, 3.18, 0, steel)
             box(6.6, 0.75, 0.1, 0, 2.2, 4.35, glass)
@@ -607,7 +607,7 @@ export class FactoryView {
             }
             cyl(0.7, 2.5, 3.8, 4.5, -2.8, steel)
           }
-          if (kind === 'reactor') {
+          if (classic && kind === 'reactor') {
             box(10.2, 0.45, 10.2, 0, 0.3, 0, concrete)
             cyl(6.4, 4.1, -1.5, 2.5, -0.5, light)
             cyl(6.5, 0.3, -1.5, 4.7, -0.5, steel, 5.3)
@@ -618,7 +618,7 @@ export class FactoryView {
             box(0.35, 2.6, 0.35, -4.5, 1.6, -3.5, steel)
             for (const z of [-2.4, 0, 2.4]) box(2.5, 0.16, 0.24, 3.2, 2.35, z, ochre)
           }
-          if (kind === 'cooling_station') {
+          if (classic && kind === 'cooling_station') {
             box(6.3, 0.35, 6.3, 0, 0.2, 0, concrete)
             cyl(4.5, 4.7, 0, 2.7, 0, light, 3.2)
             cyl(3.45, 0.24, 0, 5.15, 0, steel)
@@ -626,7 +626,7 @@ export class FactoryView {
             box(4.8, 0.18, 0.2, 0, 2.45, 2.3, ochre)
             box(0.3, 2.25, 0.3, -2.3, 1.415, -2.3, steel)
           }
-          if (kind === 'spent_fuel_store') {
+          if (classic && kind === 'spent_fuel_store') {
             box(6.2, 2.6, 5.8, 0, 1.55, 0, concrete)
             box(6.4, 0.3, 6, 0, 3, 0, steel)
             for (const x of [-2, 0, 2]) {

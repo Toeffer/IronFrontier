@@ -396,6 +396,80 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       // Casting mould under the ladle: the east strip stays pickable at aim height.
       box(1.2, 1.1, 1.6, 2.45, 0.85, 0, m.steel)
       return true
+    // 0.9.7-G4 energy: the six energy buildings that the concept style still drew classic.
+    case 'battery_factory':
+      base(k, 7.6)
+      // Clean hall over the back half: graphite lower body, ceramic upper body, glass band on the front.
+      box(7.0, 1.3, 4.4, 0, 0.95, -1.4, m.graphite)
+      box(7.0, 1.0, 4.4, 0, 2.1, -1.4, m.ceramic)
+      slab(k, 7.0, 4.4, 0, 2.6, -1.4)
+      box(5.6, 0.5, 0.06, 0, 2.1, 0.83, m.glass)
+      // Open rack of orange cell modules in front of the hall; it fills the aim height.
+      for (const y of [0.6, 1.1, 1.6]) box(5.0, 0.07, 1.0, 0, y, 2.2, m.steel)
+      for (const y of [0.6, 1.1]) for (const x of [-1.6, 0, 1.6]) box(0.9, 0.36, 0.6, x, y + 0.22, 2.2, m.orange)
+      for (const x of [-2.5, 2.5]) for (const z of [1.75, 2.65]) box(0.1, 1.7, 0.1, x, 1.15, z, m.steel)
+      return true
+    case 'storage_bank':
+      base(k, 7.6)
+      // Two rows of graphite cabinets with orange caps under a ceramic canopy, transformer on the east side.
+      for (const x of [-2, -0.55, 0.9])
+        for (const z of [-1.7, 1.1]) {
+          box(1.3, 2.0, 2, x, 1.3, z, m.graphite)
+          box(1.32, 0.12, 2.02, x, 2.36, z, m.orange)
+        }
+      box(5.4, 0.15, 5.4, -0.2, 2.6, -0.3, m.ceramic)
+      box(1.3, 1.3, 5, 2.4, 0.95, 0, m.steel)
+      box(1.4, 0.1, 5.1, 2.4, 1.65, 0, m.orange)
+      // Charge panel on the middle front cabinet: animated.ts lights its four segments (bankSegmentX/Y/Z in factory.ts).
+      box(1, 0.24, 0.02, -0.55, 1.75, 2.11, m.rubber)
+      for (const x of [-0.85, -0.65, -0.45, -0.25]) box(0.14, 0.09, 0.02, x, 1.75, 2.14, m.steel)
+      return true
+    case 'fuel_plant':
+      base(k, 11.6)
+      box(9.4, 1.4, 8.0, 0, 1.0, -0.4, m.graphite)
+      box(9.4, 1.4, 8.0, 0, 2.4, -0.4, m.ceramic)
+      slab(k, 9.4, 8.0, 0, 3.1, -0.4)
+      box(6.6, 0.6, 0.06, 0, 2.4, 3.63, m.glass)
+      // Three loading docks on the front, a stack on the back right.
+      for (const x of [-3, 0, 3]) {
+        box(2.2, 1.2, 0.4, x, 0.95, 3.8, m.steel)
+        box(1.6, 0.12, 0.08, x, 1.4, 4.04, m.orange)
+      }
+      cyl(0.7, 2.5, 3.8, 4.6, -2.8, m.steel)
+      cyl(0.86, 0.2, 3.8, 5.7, -2.8, m.orange)
+      return true
+    case 'reactor':
+      base(k, 11.6)
+      // Ceramic containment with a steel dome and an orange cap, turbine hall on the east, vent stack on the back left.
+      cyl(6.4, 4.1, -1.5, 2.35, -0.5, m.ceramic)
+      cyl(6.5, 0.3, -1.5, 4.55, -0.5, m.steel, 5.3)
+      cyl(2.6, 1.1, -1.5, 5.25, -0.5, m.orange, 1.6)
+      box(3.1, 1.3, 7.8, 3.2, 0.95, 0, m.graphite)
+      box(3.1, 1.3, 7.8, 3.2, 2.25, 0, m.orange)
+      slab(k, 3.1, 7.8, 3.2, 2.9, 0)
+      box(2.6, 0.07, 0.08, 3.2, 2.0, 3.94, m.cyan)
+      cyl(0.4, 5.0, -4.6, 2.8, -4.0, m.steel)
+      cyl(0.56, 0.2, -4.6, 5.2, -4.0, m.orange)
+      return true
+    case 'cooling_station':
+      base(k, 7.6)
+      // Ceramic cooling tower on a graphite basin; the fan in its mouth turns while the station works (animated.ts).
+      cyl(4.9, 0.3, 0, 0.45, 0, m.graphite)
+      cyl(4.5, 4.7, 0, 2.65, 0, m.ceramic, 3.2)
+      cyl(3.45, 0.24, 0, 5.1, 0, m.orange)
+      for (const x of [-2.3, 2.3]) box(0.2, 2.1, 0.2, x, 1.35, 2.3, m.steel)
+      box(4.8, 0.18, 0.2, 0, 2.45, 2.3, m.orange)
+      return true
+    case 'spent_fuel_store':
+      base(k, 7.6)
+      // Concrete store under a ceramic roof; three graphite doors with orange lintels. The fill marks (animated.ts) sit above the middle door.
+      box(6.2, 2.6, 5.8, 0, 1.55, 0, m.concrete)
+      slab(k, 6.2, 5.8, 0, 2.85, 0)
+      for (const x of [-2, 0, 2]) {
+        box(1.5, 1.7, 0.12, x, 1.35, 2.96, m.graphite)
+        box(1.2, 0.15, 0.16, x, 2.0, 3.05, m.orange)
+      }
+      return true
     case 'assembler':
       base(k, 7.6)
       box(7.0, 0.3, 7.0, 0, 0.45, 0, m.graphite)
@@ -718,6 +792,13 @@ export const conceptLampSpot = new Map<Kind, { x: number; y: number; z: number }
   // 0.9.7 heavy industry: on the roof corner, clear of stack and silo.
   ['aluminum_plant', { x: -4.4, y: 3.0, z: -3.2 }],
   ['alloy_foundry', { x: -2.6, y: 3.1, z: -2.4 }],
+  // 0.9.7-G4 energy.
+  ['battery_factory', { x: -3.0, y: 2.9, z: -3.2 }],
+  ['storage_bank', { x: 2.4, y: 1.7, z: -2.0 }],
+  ['fuel_plant', { x: -4.2, y: 3.4, z: -4.0 }],
+  ['reactor', { x: 3.2, y: 3.2, z: -3.4 }],
+  ['cooling_station', { x: 2.3, y: 2.54, z: 2.3 }],
+  ['spent_fuel_store', { x: -2.6, y: 3.15, z: -2.4 }],
 ])
 
 // Drive bar height per concept kind, following the new geometry.
@@ -752,4 +833,10 @@ export const conceptArmHeight = new Map<Kind, number>([
   // The footprint centre lies under the hall roof: the drive bar runs on top of it.
   ['aluminum_plant', 3.2],
   ['alloy_foundry', 3.3],
+  ['battery_factory', 3.0],
+  ['storage_bank', 1.6],
+  ['fuel_plant', 3.5],
+  ['reactor', 3.3],
+  ['cooling_station', 2.0],
+  ['spent_fuel_store', 3.2],
 ])
