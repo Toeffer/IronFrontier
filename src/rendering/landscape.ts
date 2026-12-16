@@ -17,6 +17,9 @@ import '@babylonjs/core/Rendering/outlineRenderer'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { skyDome } from './sky'
+import { environment } from './light'
+import { materialQuality, type MaterialQuality } from './pbr'
+import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
 import { conceptGround, conceptTree, extraTrees, undergrowth } from './nature'
 import { groundDetail, sign } from './surfaces'
@@ -44,7 +47,7 @@ export function material(s: Scene, name: string, hex: string, glow = false) {
   return m
 }
 // K5 (D-69): the concept style adds its own colours and vegetation; classic keeps the V0.3 to V0.9 landscape.
-export function landscape(s: Scene, style: ModelStyle = 'concept') {
+export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low') {
   const concept = style === 'concept'
   const camera = new FreeCamera('Ego', new Vector3(spawn.x, spawn.y, spawn.z), s)
   camera.minZ = 0.08
@@ -66,6 +69,15 @@ export function landscape(s: Scene, style: ModelStyle = 'concept') {
   const shadow = new ShadowGenerator(1024, sun)
   shadow.usePercentageCloserFiltering = true
   shadow.bias = 0.001
+  // 0.9.7-A (D-72): pbr adds the sky light and tunes the shadows. A failed environment keeps the standard kit.
+  const quality: MaterialQuality = materialQuality(profile, style) === 'pbr' && environment(s) ? 'pbr' : 'standard'
+  if (quality === 'pbr') {
+    ambient.intensity = 0.5
+    shadow.bias = 0.0006
+    shadow.normalBias = 0.02
+    shadow.darkness = 0.3
+    if (profile === 'High') shadow.filteringQuality = ShadowGenerator.QUALITY_MEDIUM
+  }
   // East and north draw from their own streams, so the draws of the old area match V0.3 (D-39, D-62).
   const rand = random(SEED),
     eastRand = random(SEED + 1),
@@ -344,6 +356,6 @@ export function landscape(s: Scene, style: ModelStyle = 'concept') {
       }
     }
   })
-  return { camera, shadow, decor, terrain }
+  return { camera, shadow, decor, terrain, quality }
 }
 export type Landscape = ReturnType<typeof landscape>

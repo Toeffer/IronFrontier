@@ -4,6 +4,8 @@ import { RegionView } from './region-view'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import type { Material } from '@babylonjs/core/Materials/material'
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
@@ -26,6 +28,7 @@ import { truckPose } from '../simulation/truck-pose'
 import { Connections } from './connections'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
+import { boxFaceUV, cylinderFaceUV } from './pbr'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
@@ -110,6 +113,8 @@ export class FactoryView {
   private locomotive: Mesh
   private wagon: Mesh
   private trains = new Map<number, Mesh[]>()
+  // 0.9.7-A (D-72): class name of the concept kit material, shown in the body data for the e2e checks.
+  readonly kit: string
   constructor(
     readonly scene: Scene,
     readonly land: Landscape,
@@ -157,7 +162,8 @@ export class FactoryView {
       m.isPickable = false
       m.setEnabled(false)
     }
-    const concept = style === 'concept' ? conceptMaterials(scene) : null
+    const concept = style === 'concept' ? conceptMaterials(scene, land.quality) : null
+    this.kit = concept?.graphite.getClassName() ?? 'StandardMaterial'
     for (const kind of kinds)
       for (const [left, variant] of variants(kind)) {
         const parts: Mesh[] = []
@@ -168,10 +174,14 @@ export class FactoryView {
           x: number,
           y: number,
           z: number,
-          m: StandardMaterial,
+          m: Material,
           angle = 0,
         ) {
-          const b = CreateBox(kind, { width: w, height: h, depth: d }, scene)
+          const b = CreateBox(
+            kind,
+            { width: w, height: h, depth: d, ...(m instanceof PBRMaterial ? { faceUV: boxFaceUV(w, h, d) } : {}) },
+            scene,
+          )
           b.position.set(x, y, z)
           b.rotation.y = angle
           b.material = m
@@ -184,12 +194,18 @@ export class FactoryView {
           x: number,
           y: number,
           z: number,
-          m: StandardMaterial,
+          m: Material,
           top = w,
         ) {
           const b = CreateCylinder(
             kind,
-            { diameterBottom: w, diameterTop: top, height: h, tessellation: 12 },
+            {
+              diameterBottom: w,
+              diameterTop: top,
+              height: h,
+              tessellation: 12,
+              ...(m instanceof PBRMaterial ? { faceUV: cylinderFaceUV(w, h) } : {}),
+            },
             scene,
           )
           b.position.set(x, y, z)
@@ -839,9 +855,9 @@ export class FactoryView {
               angle - side * 0.64,
             )
         }
-        const groups = new Map<StandardMaterial, Mesh[]>()
+        const groups = new Map<Material, Mesh[]>()
         for (const part of parts) {
-          const m = part.material as StandardMaterial
+          const m = part.material as Material
           if (!groups.has(m)) groups.set(m, [])
           groups.get(m)!.push(part)
         }

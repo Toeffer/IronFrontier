@@ -37,7 +37,7 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     '></label>'
   return (
     '<p id="graphics-info" class="graphics-info"></p><div class="settings">' +
-    select('profile', 'Grafikprofil', Object.keys(profiles)) +
+    select('profile', 'Grafikprofil · Material beim Neustart', Object.keys(profiles)) +
     range('scale', 'Render-Skalierung', 0.5, 1.5, 0.05) +
     range('distance', 'Sichtweite in Metern', 80, 360, 10) +
     select('shadows', 'Schattenauflösung', [0, 1024, 2048]) +

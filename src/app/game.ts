@@ -136,6 +136,8 @@ export async function game() {
   if (query.get('graphics') === 'low') Object.assign(settings, profiles.Low, { profile: 'Low' })
   const factoryBench = bench === 'chemistry' || bench === 'electronics' || bench === 'logistics' || bench === 'energy' || bench === 'settlement' || bench === 'planetary'
   const initialGraphics = bench === '300' || factoryBench ? profiles.High : bench === '1000' ? profiles.Medium : settings
+  // 0.9.7-A (D-72): the material quality is decided once, at scene creation, from the profile of this start.
+  const initialProfile = bench === '300' || factoryBench ? 'High' : bench === '1000' ? 'Medium' : settings.profile
   const {
     engine,
     scene,
@@ -143,7 +145,7 @@ export async function game() {
     canvas,
     backend,
   } = await openScene(document.querySelector('canvas')!, mode, initialGraphics.scale, (s) => {
-    const land = landscape(s, settings.modelStyle)
+    const land = landscape(s, settings.modelStyle, initialProfile)
     land.camera.maxZ = initialGraphics.distance
     s.shadowsEnabled = initialGraphics.shadows > 0
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
@@ -156,6 +158,12 @@ export async function game() {
   }, factoryBench)
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
+  // 0.9.7-A (D-72): read-only body data for the e2e checks of the material kit.
+  Object.assign(document.body.dataset, {
+    material: content.quality,
+    kit: factory.kit,
+    ibl: scene.environmentTexture ? '1' : '0',
+  })
   if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
     await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, settings.modelStyle)

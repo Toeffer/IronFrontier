@@ -5,6 +5,13 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { random, SEED } from '../core/terrain'
+// Cloud-deck gradient from zenith (0) to the ground (1); light.ts builds the environment cube from the same stops.
+export const skyStops: [number, string][] = [
+  [0, '#4883a2'],
+  [0.35, '#83adc1'],
+  [0.5, '#dae2d9'],
+  [1, '#b7c7b9'],
+]
 export function skyDome(s: Scene) {
   const dome = CreateSphere(
     'Tageshimmel',
@@ -17,10 +24,7 @@ export function skyDome(s: Scene) {
   const tex = new DynamicTexture('Wolkendecke', { width: 2048, height: 1024 }, s, false)
   const ctx = tex.getContext() as CanvasRenderingContext2D,
     grad = ctx.createLinearGradient(0, 0, 0, 1024)
-  grad.addColorStop(0, '#4883a2')
-  grad.addColorStop(0.35, '#83adc1')
-  grad.addColorStop(0.5, '#dae2d9')
-  grad.addColorStop(1, '#b7c7b9')
+  for (const [at, colour] of skyStops) grad.addColorStop(at, colour)
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 2048, 1024)
   const rand = random(SEED + 22)

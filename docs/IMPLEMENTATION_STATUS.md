@@ -2,6 +2,14 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.7 Frontier Visual Overhaul (in Arbeit)
+
+Paket A ist umgesetzt (D-72, vorgeschlagen). B bis F sind offen, siehe [ROADMAP_V09X](ROADMAP_V09X.md).
+
+| Paket | Stand |
+|---|---|
+| A Material- und Lichtkit | Umgesetzt: PBR-Materialien mit im Code erzeugten Texturen für das Konzeptkit auf Medium und High, Umgebungslicht aus dem Himmelsverlauf auf WebGL2 und WebGPU, abgestimmte Schatten, Rückfall auf StandardMaterial. Low und der klassische Stil sind unverändert. Kein Glow (zu teuer, D-72). Geprüft am 16.12.2026: Typecheck und Lint grün, Vitest 730 bestanden und 20 übersprungen (97 Dateien), Build (Offline-Cache `1f0704985bd081a73dd7`, 109 Dateien), test:e2e 96 von 96 (neu: `materials.spec.ts`, 6 Tests), test:baseline 24 von 24, npm run review 17 von 17 (Szene 06 neu ausgerichtet). Spieldurchlauf 2 von 2 lief auf dem Stand mit Glow; seitdem nur Darstellungscode entfernt. Logistik −7 % (WebGPU) und −11 % (WebGL2), Planetar unverändert. |
+
 ## V0.9.6 Construction & Interface (Release 0.9.6)
 
 Paket A bis F sind umgesetzt und als 0.9.6 veröffentlicht (D-71, vorgeschlagen). Die persönliche Spielerabnahme steht aus. Nächster Schritt ist V0.9.7 Frontier Visual Overhaul nach [ROADMAP_V09X](ROADMAP_V09X.md).

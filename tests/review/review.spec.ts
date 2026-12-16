@@ -178,7 +178,8 @@ test('06_machine_panel', async ({ page }) => {
     [90, 106],
   ]) await player.walk(x, z)
   await player.walk(90, 110)
-  await aimFrom(page, await player.pose(), 93, 112)
+  // The west face (x 92) is within 4 m of the player; the former aim at (93, 112) hit a point beyond the reach.
+  await aimFrom(page, await player.pose(), 92.5, 110)
   await page.keyboard.press('KeyE')
   await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'machine')
   await shot(page, '06_machine_panel', 'Maschinenmenü des laufenden Stahlwerks', info)

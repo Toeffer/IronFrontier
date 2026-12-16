@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene'
-import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import type { Material } from '@babylonjs/core/Materials/material'
 import { material, type Mesh } from './landscape'
+import { pbrMaterial, type MaterialQuality } from './pbr'
 import type { Kind } from '../data/catalog'
 import { fluidPortsOf } from '../data/fluids'
 import { directions } from '../simulation/world'
@@ -12,14 +13,14 @@ export type ModelStyle = 'concept' | 'classic'
 export const beltTop = 0.61
 
 export type ConceptMaterials = {
-  orange: StandardMaterial
-  graphite: StandardMaterial
-  steel: StandardMaterial
-  petrol: StandardMaterial
-  cyan: StandardMaterial
-  hot: StandardMaterial
-  ceramic: StandardMaterial
-  board: StandardMaterial
+  orange: Material
+  graphite: Material
+  steel: Material
+  petrol: Material
+  cyan: Material
+  hot: Material
+  ceramic: Material
+  board: Material
 }
 
 // Parts are added through the factory's box() and cyl(), so every kind still merges into one template.
@@ -31,14 +32,25 @@ export type ConceptKit = {
     x: number,
     y: number,
     z: number,
-    m: StandardMaterial,
+    m: Material,
     angle?: number,
   ) => Mesh
-  cyl: (w: number, h: number, x: number, y: number, z: number, m: StandardMaterial, top?: number) => Mesh
+  cyl: (w: number, h: number, x: number, y: number, z: number, m: Material, top?: number) => Mesh
   m: ConceptMaterials
 }
 
-export function conceptMaterials(s: Scene): ConceptMaterials {
+export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMaterials {
+  if (quality === 'pbr')
+    return {
+      orange: pbrMaterial(s, 'Konzept Industrieorange', '#D88A2D', 'orange'),
+      graphite: pbrMaterial(s, 'Konzept Graphit', '#29343A', 'graphite'),
+      steel: pbrMaterial(s, 'Konzept Stahl', '#849398', 'steel'),
+      petrol: pbrMaterial(s, 'Konzept Petrol', '#32666A', 'petrol'),
+      cyan: pbrMaterial(s, 'Konzept Betriebslicht', '#53CFD0', 'cyan', true),
+      hot: pbrMaterial(s, 'Konzept Prozesshitze', '#FF9B42', 'hot', true),
+      ceramic: pbrMaterial(s, 'Konzept Keramik', '#CFD3CC', 'ceramic'),
+      board: pbrMaterial(s, 'Konzept Leiterplatte', '#2E7D4F', 'board'),
+    }
   return {
     orange: material(s, 'Konzept Industrieorange', '#D88A2D'),
     graphite: material(s, 'Konzept Graphit', '#29343A'),
@@ -87,7 +99,7 @@ function arm(k: ConceptKit, x: number, y0: number, z: number, reach: number) {
 }
 
 // Roller run of length len along x or z, centred on (x, z). The rollers' tops lie on beltTop.
-function run(k: ConceptKit, along: 'x' | 'z', len: number, x: number, z: number, guard: StandardMaterial) {
+function run(k: ConceptKit, along: 'x' | 'z', len: number, x: number, z: number, guard: Material) {
   const { box, cyl, m } = k
   if (along === 'z') box(1.5, 0.1, len, x, 0.47, z, m.graphite)
   else box(len, 0.1, 1.5, x, 0.47, z, m.graphite)
