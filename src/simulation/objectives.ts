@@ -138,6 +138,8 @@ export class SessionWorld extends Factory {
   }
   canBuild(kind: Kind) {
     if (this.foundations && kind === 'power_pole') return true
+    // 0.9.8-B (D-73): storey structure exists only in the Foundations rules.
+    if (kind === 'deck' || kind === 'stairs' || kind === 'wall') return this.foundations
     if (this.foundations && kind === 'miner') return this.work.stage === 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
     const tech = catalog[kind].unlock

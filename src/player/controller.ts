@@ -15,7 +15,9 @@ export class Controller {
   constructor(
     readonly camera: FreeCamera,
     readonly decor: Landscape['decor'],
-    readonly occupied: (x: number, z: number) => boolean,
+    readonly occupied: (x: number, z: number, storey: number) => boolean,
+    // D-73: walkable structure height under (x, z) for the given feet height, or null (see World.surface).
+    readonly surface: (x: number, z: number, feet: number) => number | null = () => null,
   ) {}
   get pose(): Pose {
     const p = this.camera.position,
@@ -23,7 +25,7 @@ export class Controller {
     return { x: p.x, y: p.y, z: p.z, pitch: r.x, yaw: r.y }
   }
   restore(p: Pose = spawn) {
-    if (this.blocked(p.x, p.z)) {
+    if (this.blocked(p.x, p.z, this.storey(p.x, p.y, p.z))) {
       // A factory can occupy the original spawn after the player leaves it.
       let candidate: Pose | undefined
       for (let radius = 0; radius < 64 && !candidate; radius++)
@@ -32,7 +34,7 @@ export class Controller {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue
             const x = spawn.x + dx * 4,
               z = spawn.z + dz * 4
-            if (!this.blocked(x, z)) candidate = { ...spawn, x, z, y: ground(x, z) + 1.75 }
+            if (!this.blocked(x, z, 0)) candidate = { ...spawn, x, z, y: ground(x, z) + 1.75 }
           }
       if (candidate) p = candidate
     }
@@ -80,15 +82,19 @@ export class Controller {
       this.grounded = false
     }
   }
-  blocked(x: number, z: number) {
+  // D-73: the storey of the feet; storey 1 starts 3.5 m above the ground.
+  storey(x: number, y: number, z: number) {
+    return y - 1.75 - ground(x, z) >= 3.5 ? 1 : 0
+  }
+  blocked(x: number, z: number, storey = 0) {
     if (x < 0.4 || z < 0.4 || x > WIDTH * 4 - 0.4 || z > DEPTH * 4 - 0.4) return true
     for (const a of [-0.32, 0.32])
       for (const b of [-0.32, 0.32]) {
         const cx = Math.floor((x + a) / 4),
           cz = Math.floor((z + b) / 4)
-        if ((cx === station.x && cz === station.z) || this.occupied(cx, cz)) return true
+        if ((cx === station.x && cz === station.z && !storey) || this.occupied(cx, cz, storey)) return true
       }
-    return this.decor.some(
+    return !storey && this.decor.some(
       (p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.size * (p.tree ? 0.38 : 1.55) + 0.32) ** 2,
     )
   }
@@ -108,12 +114,14 @@ export class Controller {
     while (time > 0) {
       const dt = Math.min(0.016, time)
       time -= dt
-      const p = c.position
-      if (!this.blocked(p.x + dx * dt, p.z)) p.x += dx * dt
-      if (!this.blocked(p.x, p.z + dz * dt)) p.z += dz * dt
+      const p = c.position,
+        s = this.storey(p.x, p.y, p.z)
+      if (!this.blocked(p.x + dx * dt, p.z, s)) p.x += dx * dt
+      if (!this.blocked(p.x, p.z + dz * dt, s)) p.z += dz * dt
       this.velocity -= 18 * dt
       p.y += this.velocity * dt
-      const floor = ground(p.x, p.z) + 1.75
+      const base = ground(p.x, p.z),
+        floor = base + Math.max(0, this.surface(p.x, p.z, p.y - 1.75 - base) ?? 0) + 1.75
       this.grounded = p.y <= floor
       if (this.grounded) {
         p.y = floor

@@ -4,10 +4,11 @@ import type { Kind } from '../../src/data/catalog'
 import { Controller } from '../../src/player/controller'
 import { blocksWalk } from '../../src/simulation/roads'
 import { World, type Building } from '../../src/simulation/world'
+import { ground } from '../../src/core/terrain'
 
 // Places a building without the build rules: these tests cover walking only.
-function put(w: World, kind: Kind, x: number, z: number): Building {
-  const b = { id: w.nextId++, kind, x, z, rotation: 0, left: false, recipe: null, input: {}, output: {}, job: null, slots: [], cursor: 0 } as Building
+function put(w: World, kind: Kind, x: number, z: number, storey?: number): Building {
+  const b = { id: w.nextId++, kind, x, z, ...(storey ? { storey } : {}), rotation: 0, left: false, recipe: null, input: {}, output: {}, job: null, slots: [], cursor: 0 } as Building
   w.index(b)
   return b
 }
@@ -38,4 +39,24 @@ it('Eine Pose auf einem Fahrweg wird nicht auf den Spawn zurückgesetzt', () => 
   player.restore({ x: 42, y: 1.75, z: 42, pitch: 0.1, yaw: 0 })
   expect(cam.position.x).toBe(42)
   expect(cam.position.z).toBe(42)
+})
+
+it('Treppe und Stahlbühne tragen die Spielfigur in Geschoss 1 (D-73)', () => {
+  const w = new World()
+  put(w, 'stairs', 20, 10)
+  put(w, 'deck', 20, 11)
+  put(w, 'deck', 20, 12)
+  put(w, 'storage', 20, 12, 1)
+  const cam = camera()
+  const player = new Controller(cam as unknown as FreeCamera, [], (x, z, s) => blocksWalk(w.at(x, z, s)), (x, z, feet) => w.surface(x, z, feet))
+  player.restore({ x: 82, y: ground(82, 40.5) + 1.75, z: 40.5, pitch: 0, yaw: 0 })
+  player.keys.add('KeyW')
+  for (let i = 0; i < 12; i++) player.move(100)
+  expect(cam.position.z).toBeGreaterThan(44)
+  expect(cam.position.y - ground(cam.position.x, cam.position.z)).toBeCloseTo(5.75, 1)
+  // The storage on storey 1 stops the walk; under the decks storey 0 stays free.
+  for (let i = 0; i < 20; i++) player.move(100)
+  expect(cam.position.z).toBeLessThan(48)
+  expect(player.blocked(82, 50, 0)).toBe(false)
+  expect(player.blocked(82, 50, 1)).toBe(true)
 })

@@ -13,7 +13,7 @@ export function anchor(d: Placement): Cell {
 
 // Roads and rails are flat, so the player walks over them; every other building blocks the way (D-49, D-50).
 export function blocksWalk(b: Building | undefined) {
-  return Boolean(b) && b!.kind !== 'road' && b!.kind !== 'rail_track' && b!.kind !== 'rail_crossing'
+  return Boolean(b) && b!.kind !== 'road' && b!.kind !== 'rail_track' && b!.kind !== 'rail_crossing' && b!.kind !== 'stairs'
 }
 
 export function steps(path: Cell[]) {

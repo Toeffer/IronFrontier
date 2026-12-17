@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { buildable, ore, type Pose } from '../../src/core/terrain'
-import { catalog, goal, items, kinds, type Bag, type Kind } from '../../src/data/catalog'
+import { catalog, goal, items, kindMeta, kinds, type Bag, type Kind } from '../../src/data/catalog'
 import { followUps } from '../../src/data/follow-up'
 import { electronicsTechs, energyTechs, implemented, logisticsTechs, settlementTechs } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
@@ -82,6 +82,8 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
     if (['miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
+    // D-73: the storey structure exists only in the Foundations rules.
+    if (kindMeta[kind].category === 'Bauwerk') continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
     if (electronics.includes(kind) || logistics.includes(kind) || energy.includes(kind) || settlement.includes(kind)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])

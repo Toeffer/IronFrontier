@@ -11,7 +11,7 @@ import {
   type World,
 } from '../simulation/world'
 
-type Link = { x: number; z: number; direction: number }
+type Link = { x: number; y?: number; z: number; direction: number }
 
 // Link across the edge from cell (x, z) towards `direction`; a and b are the buildings on either side.
 function link(
@@ -87,10 +87,12 @@ export class Connections {
     for (const building of changed)
       for (const { x, z } of footprint(building))
         directions.forEach(([dx, dz], direction) => {
-          const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2)
-          const a = w.at(x, z), b = w.at(x + dx, z + dz)
+          // D-73: links join neighbours within one storey.
+          const s = building.storey ?? 0,
+            key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2) + '/' + s
+          const a = w.at(x, z, s), b = w.at(x + dx, z + dz, s)
           const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction, w.foundations)
-          if (found) this.links.set(key, found)
+          if (found) this.links.set(key, { ...found, y: s * 4 })
           else this.links.delete(key)
         })
     this.mesh.isVisible = this.links.size > 0
@@ -98,9 +100,9 @@ export class Connections {
     const buffer = new Float32Array(this.links.size * 16),
       transform = Matrix.Identity()
     let offset = 0
-    for (const { x, z, direction } of this.links.values()) {
+    for (const { x, y, z, direction } of this.links.values()) {
       Matrix.RotationYToRef((direction * Math.PI) / 2, transform)
-      transform.setTranslationFromFloats(x, 0, z)
+      transform.setTranslationFromFloats(x, y ?? 0, z)
       transform.copyToArray(buffer, offset)
       offset += 16
     }
@@ -108,7 +110,7 @@ export class Connections {
   }
 
   preview(w: World | null, p: Placement | null, valid: boolean) {
-    const key = p && w ? [w.revision, p.x, p.z, p.kind, p.rotation, p.left, valid].join('/') : ''
+    const key = p && w ? [w.revision, p.x, p.z, p.storey, p.kind, p.rotation, p.left, valid].join('/') : ''
     if (key === this.previewKey) return this.notice
     this.previewKey = key
     this.notice = ''
@@ -122,12 +124,12 @@ export class Connections {
         const nx = x + dx,
           nz = z + dz
         if (cells.some((c) => c.x === nx && c.z === nz)) return
-        const neighbor = w.at(nx, nz)
+        const neighbor = w.at(nx, nz, p.storey)
         if (!neighbor) return
         const found = link(p, neighbor, x, z, direction, w.foundations)
         if (found) {
           const m = this.previews[count++]
-          m.position.set(found.x, 0, found.z)
+          m.position.set(found.x, (p.storey ?? 0) * 4, found.z)
           m.rotation.y = (found.direction * Math.PI) / 2
           m.isVisible = true
           return

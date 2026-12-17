@@ -12,7 +12,7 @@ const machines = new Set<Kind>(Object.values(recipes).map((r) => r.machine))
 // The building on the cell in front of b; any cell of a multi-cell building counts.
 export function facing(w: World, b: Building): Building | null {
   const [dx, dz] = directions[b.rotation]
-  return w.at(b.x + dx, b.z + dz) ?? null
+  return w.at(b.x + dx, b.z + dz, b.storey) ?? null
 }
 
 export function measureOf(t: Building): Measure | null {

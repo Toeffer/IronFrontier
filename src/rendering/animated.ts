@@ -157,7 +157,7 @@ class Pool {
     this.data[i + 8] = s
     this.data[i + 10] = c
     this.data[i + 12] = x
-    this.data[i + 13] = y
+    this.data[i + 13] = y + lift
     this.data[i + 14] = z
     this.data[i + 15] = 1
   }
@@ -169,7 +169,9 @@ class Pool {
   }
 }
 type Point = { x: number; z: number }
-type Path = { item: Item; points: Point[]; fast: boolean }
+// D-73: height of the storey whose parts are being put; Pool.put adds it. Reset to 0 for the goods on belts.
+let lift = 0
+type Path = { item: Item; points: Point[]; fast: boolean; lift: number }
 export type Signal = 'work' | 'warn' | 'error' | 'idle'
 const signalColor: Record<Signal, string> = {
   work: '#53CFD0',
@@ -532,7 +534,7 @@ export class AnimatedFactory {
             ),
       )
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
-      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast })
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: (from.storey ?? 0) * 4 })
     }
     for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
@@ -541,7 +543,7 @@ export class AnimatedFactory {
           slot === 1 && w.advanced.has(b.id)
             ? samples((t) => track(b, 0.25 + 0.5 * t))
             : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
-        this.paths.push({ item, points, fast: fastBelt(b.kind) })
+        this.paths.push({ item, points, fast: fastBelt(b.kind), lift: (b.storey ?? 0) * 4 })
       })
       if (b.slots.length) continue
       for (const port of outPorts(b)) {
@@ -551,7 +553,7 @@ export class AnimatedFactory {
         if (b.queue?.length === 1 && receiving.has(b.id)) continue
         const item = w.portItem(b, port)
         if (item)
-          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false })
+          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: (b.storey ?? 0) * 4 })
       }
     }
   }
@@ -566,10 +568,11 @@ export class AnimatedFactory {
     const slow = segment(w.tick, fraction, false),
       quick = segment(w.tick, fraction, true)
     this.visible = 0
+    lift = 0
     const planes = view?.frustumPlanes ?? cam.getScene().frustumPlanes
     const forward = cam.getForwardRay().direction,
       p = cam.position
-    for (const { item, points, fast } of this.paths) {
+    for (const { item, points, fast, lift: up } of this.paths) {
       const t = fast ? quick : slow,
         progress = t * (points.length - 1),
         index = Math.floor(progress),
@@ -579,7 +582,7 @@ export class AnimatedFactory {
         x = a.x + (b.x - a.x) * blend,
         z = a.z + (b.z - a.z) * blend,
         rock = rocks[item],
-        y = item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86,
+        y = (item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86) + up,
         dx = x - p.x,
         dy = y - p.y,
         dz = z - p.z,
@@ -607,6 +610,7 @@ export class AnimatedFactory {
       this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
     for (const { b, sig } of this.signals) {
+      lift = (b.storey ?? 0) * 4
       const size = catalog[b.kind].size,
         cx = b.x * 4 + size * 2,
         cz = b.z * 4 + size * 2,
@@ -632,6 +636,7 @@ export class AnimatedFactory {
     // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
     const time = w.tick + fraction
     for (const b of this.style === 'concept' ? this.motors : []) {
+      lift = (b.storey ?? 0) * 4
       const working = this.working.has(b),
         half = catalog[b.kind].size * 2,
         cx = b.x * 4 + half,
@@ -666,6 +671,7 @@ export class AnimatedFactory {
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge]) p.flush()
     for (const b of this.vessels) {
+      lift = (b.storey ?? 0) * 4
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2
       if (b.kind === 'valve') {
@@ -679,12 +685,14 @@ export class AnimatedFactory {
     }
     // Charge panel: the lit segments follow the charge of each bank, turned with it.
     for (const b of this.banks) {
+      lift = (b.storey ?? 0) * 4
       const cx = b.x * 4 + 4,
         cz = b.z * 4 + 4,
         angle = (b.rotation * Math.PI) / 2
       for (const o of segmentSpots(b.charge ?? 0, b.rotation)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
     }
     for (const b of this.spentStores) {
+      lift = (b.storey ?? 0) * 4
       const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
       for (let i = 0; i < count; i++) {
         const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
@@ -692,6 +700,7 @@ export class AnimatedFactory {
       }
     }
     for (const b of this.hubs) {
+      lift = (b.storey ?? 0) * 4
       const fills = [
         (b.input.food ?? 0) / settlementSpec.stock.item,
         (b.fluid?.potable_water ?? 0) / settlementSpec.stock.potable_water,
@@ -709,6 +718,7 @@ export class AnimatedFactory {
     this.tankLevel.flush()
     this.bankCharge.flush()
     this.arm.flush()
+    lift = 0
     for (const p of this.goods.values()) p.flush()
   }
 }

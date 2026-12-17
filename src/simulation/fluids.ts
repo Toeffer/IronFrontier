@@ -35,14 +35,15 @@ export function buildNetworks(buildings: Building[]): FluidNetwork[] {
   const at = new Map<string, number>()
   const first = new Map<Building, number>()
   ends.forEach((e, i) => {
-    at.set(e.x + ',' + e.z + ',' + e.dir, i)
+    // D-73: ports meet only within one storey.
+    at.set(e.x + ',' + e.z + ',' + e.dir + ',' + (e.b.storey ?? 0), i)
     if (!joined.includes(e.b.kind)) return
     if (first.has(e.b)) union(i, first.get(e.b)!)
     else first.set(e.b, i)
   })
   ends.forEach((e, i) => {
     const [dx, dz] = directions[e.dir]
-    const j = at.get(e.x + dx + ',' + (e.z + dz) + ',' + ((e.dir + 2) % 4))
+    const j = at.get(e.x + dx + ',' + (e.z + dz) + ',' + ((e.dir + 2) % 4) + ',' + (e.b.storey ?? 0))
     if (j !== undefined) union(i, j)
   })
   const groups = new Map<number, Endpoint[]>()

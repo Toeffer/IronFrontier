@@ -222,6 +222,17 @@ export class FactoryView {
         const kit: ConceptKit | null = concept && { box, cyl, m: concept }
         const classic = !(kit && conceptModel(kind, kit, left, variant))
         if (!classic) this.conceptTemplates.push(kind + (variant ? '/' + variant : ''))
+        // 0.9.8-B (D-73): storey structure, the same in both styles. Deck floor top at 4 m on four posts; the stairs
+        // rise 4 m toward local +z in eight steps; the wall is a 4 m panel across the cell.
+        if (kind === 'deck') {
+          box(4, 0.2, 4, 0, 3.9, 0, steel)
+          for (const x of [-1.8, 1.8]) for (const z of [-1.8, 1.8]) box(0.24, 3.8, 0.24, x, 1.9, z, ochre)
+        }
+        if (kind === 'stairs') {
+          for (let i = 0; i < 8; i++) box(1.6, 0.12, 0.5, 0, 0.44 + i * 0.5, -1.75 + i * 0.5, steel)
+          for (const x of [-0.86, 0.86]) box(0.1, 0.3, 5.66, x, 2, 0, ochre).rotation.x = -Math.PI / 4
+        }
+        if (kind === 'wall') box(4, 4, 0.3, 0, 2, 0, concrete)
         const conveyor =
           kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
         if (conveyor && classic) {
@@ -1019,7 +1030,7 @@ export class FactoryView {
   }
   private position(mesh: AbstractMesh, p: Placement) {
     const c = this.centre(p)
-    mesh.position.set(c.x, 0, c.z)
+    mesh.position.set(c.x, (p.storey ?? 0) * 4, c.z)
     // Rail templates already carry their axis, so they are not turned again.
     mesh.rotation.y = railKinds.includes(p.kind) ? 0 : (p.rotation * Math.PI) / 2
   }
@@ -1055,7 +1066,7 @@ export class FactoryView {
   }
   private attach(b: Building) {
     const c = this.centre(b)
-    return { x: c.x, y: b.kind === 'power_pole' ? 6.3 : 3, z: c.z }
+    return { x: c.x, y: (b.kind === 'power_pole' ? 6.3 : 3) + (b.storey ?? 0) * 4, z: c.z }
   }
   // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
   get vehicleMeshes() {
@@ -1188,7 +1199,7 @@ export class FactoryView {
     this.ring.scaling.setAll(p?.kind === 'power_pole' ? 0.5 : 1)
     if (p) {
       const c = this.centre(p)
-      this.ring.position.set(c.x, 0, c.z)
+      this.ring.position.set(c.x, (p.storey ?? 0) * 4, c.z)
     }
     this.showArea(p?.kind === 'power_pole' ? p : null)
     return this.connections.preview(this.owner, p, ok)

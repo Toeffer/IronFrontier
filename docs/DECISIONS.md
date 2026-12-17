@@ -1600,8 +1600,10 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 - Die Treppe ist 1 × 1 groß. Sie belegt die Zelle in beiden Geschossen, steht nur auf dem Boden und steigt in Blickrichtung um 4 m. Über ihr liegt keine Bühne.
 - Die Wand ist 1 × 1 groß und sperrt die Zelle in ihrem Geschoss.
 
-**Kollision.** Die Figur steht in dem Geschoss, in dem ihre Füße sind. Gesperrt sind die belegten Zellen dieses Geschosses, ausgenommen Treppen. Der Boden ist die Bühne, wenn die Füße höchstens 0,5 m darunter liegen, sonst das Gelände. Am Rand einer Bühne fällt die Figur. Auf einer Treppe steigt der Boden linear über die Zelle.
+**Kollision.** Die Figur steht in dem Geschoss, in dem ihre Füße sind. Gesperrt sind die belegten Zellen dieses Geschosses, ausgenommen Treppen. Der Boden ist die Bühne, wenn die Füße höchstens 0,5 m darunter liegen, sonst das Gelände. Am Rand einer Bühne fällt die Figur. Auf einer Treppe steigt der Boden linear über die Zelle. Vereinfachungen: Die Stützen einer Bühne haben keine Kollision, und eine Treppe lässt sich auch von der Seite betreten.
+
+**Zielen (B).** Trifft der Blick die Oberseite einer Bühne, gilt das Ziel als Boden von Geschoss 1. Der Linienbau übernimmt das Geschoss seiner Startzelle. Bühne, Treppe und Wand stehen im Baukatalog unter der neuen Kategorie Bauwerk.
 
 **Aufzug und Steigleitung (C).** Der Förderlift ist 1 × 1 groß und belegt beide Geschosse. Er nimmt hinten in Geschoss 0 auf und gibt vorn in Geschoss 1 ab; die Richtung links (`left`) kehrt das um. Sein Durchsatz entspricht dem eines Bandes Mk1. Die Steigleitung verbindet die Rohrnetze beider Geschosse zu einem Netz. Sie zählt für die Förderhöhe der Pumpe mit 4 m (D-70).
 
-**Baugruppen, Übersicht, Abnahme.** Baugruppen erfassen in 0.9.8 nur Geschoss 0; ihr `level` bleibt 0. Die Draufsicht zeigt Geschoss 1 über Geschoss 0. Eine Taste blendet Geschoss 1 aus. Die Abnahme ist eine zweigeschossige Halle mit Eisenförderung und -verhüttung in einem Fixture-Test und einem E2E-Lauf.
+**Baugruppen, Übersicht, Abnahme.** Baugruppen erfassen in 0.9.8 nur Geschoss 0; ihr `level` bleibt 0. Die Draufsicht zeigt Geschoss 1 über Geschoss 0. Eine Taste zum Ausblenden von Geschoss 1 folgt mit C. Die Abnahme ist eine zweigeschossige Halle mit Eisenförderung und -verhüttung in einem Fixture-Test und einem E2E-Lauf.

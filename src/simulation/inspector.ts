@@ -55,7 +55,7 @@ function adjacent(w: Factory, b: Building) {
   for (const c of footprint(b))
     for (let dir = 0; dir < 4; dir++) {
       const t = offset(c.x, c.z, dir),
-        m = w.at(t.x, t.z)
+        m = w.at(t.x, t.z, b.storey)
       if (m && m !== b && !own.has(t.x + ',' + t.z)) touching.set(m.id, m)
     }
   return [...touching.values()]
@@ -65,7 +65,7 @@ function adjacent(w: Factory, b: Building) {
 function takesFrom(w: Factory, from: Building, belts: number, seen: Set<number>, found: Map<number, Neighbour>) {
   for (const port of outPorts(from)) {
     const t = offset(port.x, port.z, port.dir),
-      m = w.at(t.x, t.z)
+      m = w.at(t.x, t.z, from.storey)
     if (!m || seen.has(m.id) || !accepts(m, t.x, t.z, (port.dir + 2) % 4, w.foundations)) continue
     seen.add(m.id)
     if (slotCount(m.kind) > 0) {
@@ -80,7 +80,7 @@ function feedsInto(w: Factory, target: Building, belts: number, seen: Set<number
     if (seen.has(m.id)) continue
     const hands = outPorts(m).some((port) => {
       const t = offset(port.x, port.z, port.dir)
-      return w.at(t.x, t.z) === target && accepts(target, t.x, t.z, (port.dir + 2) % 4, w.foundations)
+      return w.at(t.x, t.z, target.storey) === target && accepts(target, t.x, t.z, (port.dir + 2) % 4, w.foundations)
     })
     if (!hands) continue
     seen.add(m.id)
@@ -95,14 +95,14 @@ const joinedFluid = ['pipe', 'pipe_curve', 'pipe_tee', 'tank']
 function fluidEnds(b: Building) {
   return fluidPortsOf(b.kind, b.left).map((p) => {
     const cell = toWorld(b, p.u, p.v)
-    return { x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io }
+    return { x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io, storey: b.storey }
   })
 }
 
 // Follows one fluid port across pipes and tanks; the first building that is not joined is a neighbour.
-function fluidReach(w: Factory, end: { x: number; z: number; dir: number }, seen: Set<number>, pipes: number, found: Map<number, Neighbour>) {
+function fluidReach(w: Factory, end: { x: number; z: number; dir: number; storey?: number }, seen: Set<number>, pipes: number, found: Map<number, Neighbour>) {
   const t = offset(end.x, end.z, end.dir),
-    m = w.at(t.x, t.z)
+    m = w.at(t.x, t.z, end.storey)
   if (!m || seen.has(m.id)) return
   if (!fluidEnds(m).some((f) => f.x === t.x && f.z === t.z && f.dir === (end.dir + 2) % 4)) return
   seen.add(m.id)

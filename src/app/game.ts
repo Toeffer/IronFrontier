@@ -175,7 +175,7 @@ export async function game() {
   const plants = coppice(scene)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
-  const player = new Controller(content.camera, content.decor, (x, z) => blocksWalk(world.at(x, z))),
+  const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet)),
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
@@ -199,8 +199,8 @@ export async function game() {
   let wiring = false,
     wireStart: number | null = null
   // 0.9.6-C: start cell of a line drag (left button held on a valid cell of a line kind).
-  let lineStart: { x: number; z: number } | null = null
-  type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean }
+  let lineStart: { x: number; z: number; storey?: number } | null = null
+  type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean; storey?: number }
   let current: Hit | null = null
   // 0.9.6-D: settings copied with Q, the last build for Ctrl+Z, and the aim where an area demolition drag started.
   let clip: { kind: Kind; settings: Settings } | null = null,
@@ -2112,6 +2112,8 @@ export async function game() {
     const p = pick.pickedPoint,
       meta = pick.pickedMesh?.metadata,
       b = world.buildings.get(meta?.building)
+    // D-73: the top of a deck is the floor of storey 1.
+    const upper = b?.kind === 'deck' && p.y > 3.95
     const pose = player.pose
     let range = pick.distance,
       blocked = false
@@ -2140,7 +2142,8 @@ export async function game() {
       point: p,
       id: b?.id,
       station: meta?.station,
-      floor: Boolean(meta?.ground || meta?.ore),
+      floor: Boolean(meta?.ground || meta?.ore) || upper,
+      ...(upper ? { storey: 1 } : {}),
     }
   }
   // One click on a cell with the selected kind (also the first and last cell of a line drag that did not move).
@@ -2174,7 +2177,7 @@ export async function game() {
       refresh()
       return
     }
-    const cells = linePlacements(selected, start, h, rotation, left)
+    const cells = linePlacements(selected, start, h, rotation, left).map((c) => ({ ...c, storey: start.storey }))
     if (cells.length === 1) buildAt(h)
     else {
       const total = lineTotal(cells),
@@ -2310,7 +2313,7 @@ export async function game() {
     feedback('Rückgängig · ' + n + ' Gebäude entfernt · Zurück im Inventar: ' + describe(r.refund))
   }
   function placement(h: Hit): Placement {
-    return { x: h.x, z: h.z, kind: selected!, rotation, left }
+    return { x: h.x, z: h.z, kind: selected!, rotation, left, ...(h.storey ? { storey: h.storey } : {}) }
   }
   function taskText(index: number) {
     if (world.foundations) {
@@ -2357,7 +2360,7 @@ export async function game() {
   // 0.9.6-C: one placement per cell of the line from the drag start to the aimed cell; the player position is the range origin.
   function linePlan() {
     const line = lineStart !== null && selected !== null && lineKinds.includes(selected)
-    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left) : []
+    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left).map((c) => ({ ...c, storey: lineStart!.storey })) : []
     return { line, cells, results: line ? world.checkLine(cells, { px: player.pose.x, pz: player.pose.z }) : [] }
   }
   function refresh() {
@@ -3477,7 +3480,7 @@ export async function game() {
     }
     // 0.9.6-C: a press on a valid cell of a line kind starts a line; the build waits for the release.
     if (!demolition && selected && lineKinds.includes(selected) && h.floor && world.checkLine([placement(h)], { px: player.pose.x, pz: player.pose.z })[0] === 'ok') {
-      lineStart = { x: h.x, z: h.z }
+      lineStart = { x: h.x, z: h.z, storey: h.storey }
       refresh()
       return
     }

@@ -409,6 +409,10 @@ export const catalog = {
   supply_hub: building('Versorgungshub', { steel_beam: 30, concrete: 40, frame: 10, controller: 4 }, 1, 3, 'settlement_services'),
   housing_module: building('Wohnmodul', { construction_kit: 50, steel_beam: 10 }, 1, 2, 'housing'),
   consumer_goods_factory: building('Konsumgüterfabrik', { steel_plate: 20, frame: 10, controller: 4, cable: 10 }, 12, 2, 'civic_industry'),
+  // 0.9.8-B (D-73): storey structure, Foundations rules only (canBuild).
+  deck: building('Stahlbühne', { iron_plate: 2, iron_rod: 2 }),
+  stairs: building('Treppe', { iron_plate: 3, iron_rod: 2 }),
+  wall: building('Wand', { iron_plate: 2 }),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
@@ -425,6 +429,7 @@ export const categories = [
   'Lager und Depots',
   'Siedlung',
   'Forschung und Steuerung',
+  'Bauwerk',
 ] as const
 export type Category = (typeof categories)[number]
 const meta = (category: Category, tags: string[]) => ({ category, tags })
@@ -485,6 +490,9 @@ export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
   supply_hub: meta('Siedlung', ['Versorgung', 'Siedlung', 'Station']),
   housing_module: meta('Siedlung', ['Wohnen', 'Wohnung', 'Bewohner']),
   consumer_goods_factory: meta('Siedlung', ['Konsumgüter', 'Konsum', 'Verbrauchsgüter', 'Waren']),
+  deck: meta('Bauwerk', ['Bühne', 'Geschoss', 'Ebene', 'Boden', 'Laufsteg', 'Stockwerk']),
+  stairs: meta('Bauwerk', ['Treppe', 'Geschoss', 'Ebene', 'Aufgang', 'Stockwerk']),
+  wall: meta('Bauwerk', ['Wand', 'Mauer', 'Halle']),
 }
 // Umlaut-tolerant: ä, ö, ü and ß match their ae, oe, ue and ss spelling on both sides.
 const foldText = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')

@@ -987,7 +987,9 @@ export function decode(text: string) {
   for (const entry of o.buildings) {
     const b = building(entry, w)
     check(
-      !w.buildings.has(b.id) && footprint(b).every((c) => !w.at(c.x, c.z, b.storey)) && w.nextId > b.id,
+      !w.buildings.has(b.id) && w.nextId > b.id &&
+        // D-73: Foundations uses the storey and deck rules; classic keeps the plain cell check.
+        (w.foundations ? w.structure(b) === 'ok' : footprint(b).every((c) => !w.at(c.x, c.z))),
       'Doppelte ID, Zelle oder ID-Folge',
     )
     w.index(b)

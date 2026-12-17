@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
+import { decode, encode } from '../../src/persistence/schema'
+import type { Pose } from '../../src/core/terrain'
+import type { SessionWorld } from '../../src/simulation/objectives'
+
+// 0.9.8-B (D-73): stairs and decks in the Foundations rules. The schema-24 fixture is the base world.
+const saved = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v24-097-foundations-iron.json'), 'utf8')
+
+async function load(page: Page, w: SessionWorld, pose: Pose) {
+  await page.goto('./?renderer=webgl2')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => dialog.accept())
+  await (await chooser).setFiles({ name: 'geschoss.json', mimeType: 'application/json', buffer: Buffer.from(encode(w, pose)) })
+  await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+}
+
+async function exported(page: Page) {
+  await page.keyboard.press('Escape')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'JSON exportieren' }).click()
+  return decode(await readFile((await (await download).path())!, 'utf8'))
+}
+
+test('Treppe hinauf auf die Stahlbühne und ein Band in Geschoss 1 bauen', async ({ page }, testInfo) => {
+  const w = decode(saved).world
+  w.guide.enabled = false
+  w.inventory = { iron_plate: 40, iron_rod: 20 }
+  // Stairs at (30, 36) rise toward +z onto two decks at (30, 37) and (30, 38).
+  for (const [kind, z] of [['stairs', 36], ['deck', 37], ['deck', 38]] as const)
+    expect(w.place({ kind, x: 30, z, rotation: 0, left: false }, { x: 30, z, range: 3, px: 30 * 4 - 6, pz: z * 4 + 2 }), kind).toBe('ok')
+  await load(page, w, { x: 122, y: 1.75, z: 144.5, pitch: 0, yaw: 0 })
+
+  // About 7 m forward: up the stairs and onto the first deck, which spans z 148 to 156.
+  await page.keyboard.down('w')
+  await page.waitForTimeout(1600)
+  await page.keyboard.up('w')
+  await page.waitForTimeout(300)
+  const walked = await exported(page)
+  expect(walked.pose.z).toBeGreaterThan(148)
+  expect(walked.pose.z).toBeLessThan(156)
+  expect(walked.pose.y).toBeGreaterThan(5.5)
+  expect(walked.pose.y).toBeLessThan(6)
+
+  // On the far deck, looking back down at the near one: a belt goes onto storey 1.
+  await load(page, walked.world, { x: 122, y: 5.75, z: 154, pitch: 0.5, yaw: Math.PI })
+  await page.keyboard.press('b')
+  await page.locator('#panel [data-act="select/belt"]').click()
+  await expect(page.locator('#hint')).toContainText('Förderband')
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page.locator('#notice')).toContainText('Gebaut')
+  await page.screenshot({ path: testInfo.outputPath('geschoss-band.png') })
+  const built = (await exported(page)).world
+  const belt = built.at(30, 37, 1)
+  expect(belt?.kind).toBe('belt')
+  expect(belt?.storey).toBe(1)
+  expect(built.at(30, 37)).toBeUndefined()
+})

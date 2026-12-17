@@ -42,7 +42,7 @@ export type Route = {
 // D-49: order set = busy with it; order null and arrivalTick set = empty return; both null = waiting at the source since `since`.
 // D-50: wagons 0 = truck, 1 to 4 = train.
 export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null; wagons: number }
-export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean }
+export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean; storey?: number }
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
@@ -103,6 +103,12 @@ export function slotCount(kind: Kind) {
   if (kind === 'belt' || kind === 'curve' || fastBelt(kind)) return 2
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
 }
+// 0.9.8-B (D-73): storey 0 under a deck holds only these flat kinds; these kinds never leave the ground.
+// Deck, stairs and wall carry no goods: no item ports (D-73).
+const structure = new Set<Kind>(['deck', 'stairs', 'wall'])
+const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
+const groundOnly = new Set<Kind>(['deck', 'stairs', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot',
+  'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
   const n = catalog[p.kind].size,
     cells: { x: number; z: number }[] = []
@@ -157,7 +163,7 @@ export function accepts(b: Placement, x: number, z: number, side: number, founda
 }
 export function outputs(b: Placement & { outlet?: Outlet }) {
   // Fluid kinds take no part in item logistics (D-37).
-  if (fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing') return []
+  if (fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || structure.has(b.kind)) return []
   const local =
     b.kind === 'storage'
       ? b.outlet
@@ -178,7 +184,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number, foundations = false) {
-  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing') return false
+  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || structure.has(b.kind)) return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
@@ -252,6 +258,9 @@ export const errors = {
   installed: 'Zuerst das Regionalterminal auf der Planetenkarte abbauen',
   gridLink: 'Zwei freie Strommasten in verschiedenen Regionen wählen',
   gridLinked: 'Zuerst die Überlandleitung auf der Planetenkarte abbauen',
+  storey: 'Geschoss 1 nur auf einer Stahlbühne; diese Art bleibt am Boden',
+  deck: 'Unter einer Stahlbühne nur Bänder, Rohre, Ventile, Messstellen und Wände',
+  loaded: 'Auf der Stahlbühne steht noch etwas',
   gridLocked: 'Zuerst Planetares Netz erforschen',
 }
 export type Result = keyof typeof errors
@@ -266,6 +275,8 @@ export class World {
   inventory: Bag
   buildings = new Map<number, Building>()
   cells = new Map<number, Building>()
+  // 0.9.8-B (D-73): decks by ground cell; a deck is the floor of storey 1 and occupies no cell itself.
+  floors = new Map<number, Building>()
   // D-48: open freight orders in id order.
   orders: Order[] = []
   nextOrderId = 1
@@ -303,7 +314,11 @@ export class World {
   }
   index(b: Building) {
     this.buildings.set(b.id, b)
-    for (const c of footprint(b)) this.cells.set(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x, b)
+    for (const c of footprint(b)) {
+      if (b.kind === 'deck') this.floors.set(c.z * WIDTH + c.x, b)
+      else this.cells.set(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x, b)
+      if (b.kind === 'stairs') this.cells.set((DEPTH + c.z) * WIDTH + c.x, b)
+    }
     this.revision++
   }
   buildCost(kind: Kind): Bag {
@@ -331,7 +346,8 @@ export class World {
     const cells = footprint(p),
       size = catalog[p.kind].size
     if (!cells.every((c) => buildable(c.x, c.z))) return 'ground'
-    if (cells.some((c) => this.at(c.x, c.z))) return 'occupied'
+    const structure = this.structure(p)
+    if (structure !== 'ok') return structure
     if (cells.some((c) => this.spills.has(c.z * WIDTH + c.x))) return 'spill'
     const near = (cell: number, player: number) =>
       player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
@@ -346,6 +362,33 @@ export class World {
     )
       return 'controllers'
     return 'ok'
+  }
+  // 0.9.8-B (D-73): occupancy across storeys and the deck rules. Also used when a save is loaded.
+  structure(p: Placement): Result {
+    const s = p.storey ?? 0,
+      cells = footprint(p),
+      floor = (c: { x: number; z: number }) => this.floors.has(c.z * WIDTH + c.x)
+    if (s !== 0 && (s !== 1 || !this.foundations || groundOnly.has(p.kind) || !cells.every(floor))) return 'storey'
+    if (p.kind === 'deck') {
+      if (cells.some((c) => floor(c) || this.at(c.x, c.z, 1))) return 'occupied'
+      return cells.some((c) => { const below = this.at(c.x, c.z); return below && !underDeck.has(below.kind) }) ? 'deck' : 'ok'
+    }
+    if (cells.some((c) => this.at(c.x, c.z, s) || (p.kind === 'stairs' && this.at(c.x, c.z, 1)))) return 'occupied'
+    return s === 0 && !underDeck.has(p.kind) && cells.some(floor) ? 'deck' : 'ok'
+  }
+  // 0.9.8-B (D-73): height of the walkable structure at world point (x, z) for feet at height feet, or null. Stairs rise
+  // 4 m across their cell toward their rotation; a deck carries feet that are at most 0.5 m below its top.
+  surface(x: number, z: number, feet: number): number | null {
+    const cx = Math.floor(x / 4),
+      cz = Math.floor(z / 4),
+      stairs = this.at(cx, cz)
+    if (stairs?.kind === 'stairs') {
+      const [dx, dz] = directions[stairs.rotation],
+        t = 0.5 + (x / 4 - cx - 0.5) * dx + (z / 4 - cz - 0.5) * dz,
+        h = 4 * Math.max(0, Math.min(1, t))
+      return feet >= h - 0.6 ? h : null
+    }
+    return this.floors.has(cz * WIDTH + cx) && feet >= 3.5 ? 4 : null
   }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
@@ -402,10 +445,11 @@ export class World {
     this.build(p)
     return 'ok'
   }
-  private build(p: Placement) {
+  private build({ storey, ...p }: Placement) {
     add(this.inventory, this.buildCost(p.kind), -1)
     this.index({
       ...p,
+      ...(storey ? { storey } : {}),
       id: this.nextId++,
       recipe: null,
       input: {},
@@ -446,6 +490,7 @@ export class World {
     if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
     if (b.kind === 'power_pole' && this.gridLinks.some(({ a, b }) => a === id || b === id))
       return { result: 'gridLinked' } as const
+    if (b.kind === 'deck' && this.at(b.x, b.z, 1)) return { result: 'loaded' } as const
     const refund = this.machineGoods(b)
     if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
     add(refund, this.buildCost(b.kind))
@@ -463,7 +508,11 @@ export class World {
     add(this.inventory, quote.refund)
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
-    for (const c of footprint(b)) this.cells.delete(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x)
+    for (const c of footprint(b)) {
+      if (b.kind === 'deck') this.floors.delete(c.z * WIDTH + c.x)
+      else this.cells.delete(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x)
+      if (b.kind === 'stairs') this.cells.delete((DEPTH + c.z) * WIDTH + c.x)
+    }
     this.revision++
     return 'ok'
   }

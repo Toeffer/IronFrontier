@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { portMarkers } from '../../src/rendering/ports'
-import { catalog, items, kinds, type Kind } from '../../src/data/catalog'
+import { catalog, items, kindMeta, kinds, type Kind } from '../../src/data/catalog'
 import { fluidAt, ore } from '../../src/core/terrain'
 import { pumpFluid } from '../../src/data/fluids'
 import { Factory } from '../../src/simulation/production'
@@ -74,7 +74,8 @@ function check(kind: Kind, left: boolean, rotation: number) {
 }
 
 it('prüft Ausgangs- und Eingangsmarker aller Gebäude in allen 4 Drehungen', () => {
-  for (const kind of kinds)
+  // D-73: deck, stairs and wall have no ports, and a deck occupies no cell.
+  for (const kind of kinds.filter((k) => kindMeta[k].category !== 'Bauwerk'))
     for (const left of kind === 'curve' || kind === 'curve_mk2' ? [false, true] : [false])
       for (let rotation = 0; rotation < 4; rotation++) check(kind, left, rotation)
 })

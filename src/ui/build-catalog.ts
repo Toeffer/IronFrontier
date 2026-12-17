@@ -13,6 +13,7 @@ const paths: Record<Category, string> = {
   'Lager und Depots': '<path d="M3.5 9 12 4.5 20.5 9v11.5h-17z"/><path d="M9 20.5v-6h6v6"/>',
   Siedlung: '<path d="M4 20V10.5L12 4l8 6.5V20"/><path d="M10 20v-5.5h4V20"/>',
   'Forschung und Steuerung': '<circle cx="12" cy="12" r="3.25"/><circle cx="12" cy="12" r="8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"/>',
+  Bauwerk: '<path d="M3.5 20.5h17"/><path d="M5 20.5V11h14v9.5"/><path d="M5 11 8 4.5h8l3 6.5"/><path d="M9.5 20.5v-5h5v5"/>',
 }
 
 export const categoryIcon = (c: Category) =>
