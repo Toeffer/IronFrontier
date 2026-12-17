@@ -87,3 +87,18 @@ test('Förderlift, Draufsicht mit ausgeblendetem Geschoss 1', async ({ page }, t
   await page.keyboard.press('h')
   await expect(page.locator('#notice')).toContainText('Geschoss 1 eingeblendet')
 })
+
+// 0.9.8-D: the acceptance hall from tests/integration/iron-hall.test.ts runs in the browser.
+test('Zweigeschossige Eisenhalle läuft im Spiel weiter', async ({ page }, testInfo) => {
+  const { world, pose } = decode(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v25-098-iron-hall.json'), 'utf8'))
+  world.guide.enabled = false
+  const before = [...world.buildings.values()].find((b) => b.kind === 'storage' && b.x === 12)!.input.iron_ingot ?? 0
+  expect(pose).toBeDefined()
+  await load(page, world, { x: 66, y: 1.75, z: 66, pitch: -0.05, yaw: -Math.PI / 2 })
+  await page.waitForTimeout(8000)
+  await page.screenshot({ path: testInfo.outputPath('eisenhalle.png') })
+  const after = (await exported(page)).world
+  const storage = [...after.buildings.values()].find((b) => b.kind === 'storage' && b.x === 12)!
+  expect(storage.input.iron_ingot ?? 0).toBeGreaterThan(before)
+  expect(after.at(12, 17, 1)?.kind).toBe('smelter')
+})
