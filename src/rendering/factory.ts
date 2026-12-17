@@ -378,6 +378,16 @@ export class FactoryView {
             cyl(0.58, 0.85, 0, 2.4, 0, steel)
             box(1.16, 0.22, 0.96, 0, 1.91, 0, ochre)
           }
+          // D-77: Handwagen, a crate bed on two wheels with a pull handle. Both styles draw it.
+          if (kind === 'hand_cart') {
+            box(2.2, 0.8, 1.6, 0, 1.0, 0, ochre)
+            box(2.3, 0.1, 1.7, 0, 0.58, 0, steel)
+            for (const z of [-0.95, 0.95]) {
+              const wheel = cyl(1.0, 0.18, 0, 0.5, z, rubber)
+              wheel.rotation.x = Math.PI / 2
+            }
+            box(0.1, 0.1, 1.4, 0, 0.9, 1.45, steel)
+          }
           // D-75: Kleinminer, drill rod in a frame over the seam, engine block with exhaust at the back. Both styles draw it.
           if (kind === 'fuel_miner') {
             for (const x of [-0.9, 0.9]) box(0.22, 2.4, 0.3, x, 1.45, 0.4, ochre)

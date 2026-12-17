@@ -34,6 +34,7 @@ import {
 } from '../data/catalog'
 import {
   footprint,
+  handCartCapacity,
   mergerInputs,
   slotCount,
   type Building,
@@ -174,6 +175,8 @@ function building(v: unknown, world: SessionWorld): Building {
       o.input,
       kind === 'storage' || kind === 'polymer_depot'
         ? limits.storage
+        : kind === 'hand_cart'
+          ? handCartCapacity
         : isDepot(kind)
           ? depotSpec[kind].capacity
         : kind === 'supply_hub'
@@ -207,7 +210,7 @@ function building(v: unknown, world: SessionWorld): Building {
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
     check(Object.keys(output).every((k) => k === 'spent_fuel'), 'Ausgangsware')
-  else if (kind !== 'storage' && !isDepot(kind) && !world.fuelItem({ kind }))
+  else if (kind !== 'storage' && kind !== 'hand_cart' && !isDepot(kind) && !world.fuelItem({ kind }))
     for (const k of items) {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')

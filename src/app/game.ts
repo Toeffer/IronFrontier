@@ -23,7 +23,7 @@ import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
 import { workshopTile } from '../rendering/nature'
-import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { wireSpec, gridReserve, powerText, storedPair, storedText } from '../simulation/energy'
 import { industrialPower } from '../data/industrial'
@@ -2099,6 +2099,10 @@ export async function game() {
           ? '<p class="machine-note">Bei einem Rezeptwechsel brauchen vorhandene Fluide Platz in passenden Tanks.</p>'
           : '') +
         (b.kind === 'storage' ? outletRows(b) : '') +
+        (world.profile === 'industrial' && (b.kind === 'storage' || b.kind === 'hand_cart')
+          ? '<p>Bestand ' + total(b.input) + ' / ' + world.storeCapacity(b) + ' · Baustellen bis ' + supplyRange + ' m nutzen dieses Lager.</p>' +
+            button('stow', 'Inventar einlagern', !total(world.inventory))
+          : '') +
         (b.kind === 'power_pole'
           ? ''
           : button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output))) +
@@ -3308,6 +3312,14 @@ export async function game() {
         const r = world.withdraw(b)
         inspect(b)
         feedback(r === 'ok' ? 'Übernommen' : errors[r])
+      }
+    }
+    if (verb === 'stow') {
+      const b = world.buildings.get(inspected)
+      if (b) {
+        const r = world.stow(b)
+        inspect(b)
+        feedback(r === 'ok' ? 'Eingelagert' : errors[r])
       }
     }
     if (verb === 'refuel') {

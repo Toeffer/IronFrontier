@@ -144,6 +144,8 @@ export class SessionWorld extends Factory {
     if ((kind === 'freight_terminal' || kind === 'rail_signal') && !this.foundations) return false
     // D-75: the Kleinminer exists only in the industrial profile and unlocks with the miner.
     if (kind === 'fuel_miner' && this.profile !== 'industrial') return false
+    // D-77: the hand cart exists only in the industrial profile.
+    if (kind === 'hand_cart') return this.profile === 'industrial'
     if (this.foundations && (kind === 'miner' || kind === 'fuel_miner')) return this.work.stage >= 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
     const tech = catalog[kind].unlock

@@ -81,8 +81,8 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   const entries: [Kind, number, boolean][] = []
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
-    // D-75: the Kleinminer exists only in the industrial profile; this scene uses the classic rules.
-    if (['miner', 'fuel_miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
+    // D-75, D-77: Kleinminer and Handwagen exist only in the industrial profile; this scene uses the classic rules.
+    if (['miner', 'fuel_miner', 'hand_cart', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
     // D-73: the storey structure, lift and riser exist only in the Foundations rules.
     if (kindMeta[kind].category === 'Bauwerk' || kind === 'lift' || kind === 'pipe_riser') continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue

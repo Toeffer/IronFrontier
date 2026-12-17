@@ -12,7 +12,8 @@ Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Letzter veröffen
 | B · Materialsystem | Neue Partien über „Neues Spiel“ nutzen das Industrieprofil 25/24. Werkstatt, Fertigung, Auftragsspeicher, Planung, Statistik und Fracht folgen der Welt. Bisherige Partien behalten ihre Regeln. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) trennt Nettomassen und Transportwerte. |
 | C · Spielbeginn | D-75 (vorgeschlagen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Browserprüfung und menschliche Zeitmessung stehen aus. |
 | D · Energie | D-76 (vorgeschlagen): Im Industrieprofil rechnet das Netz in kW und speichert J. Biomassegenerator 250 kW, Kohlegenerator 1 MW, Reaktor 20 MW, Speicher 1 MWh bei 500 kW. Planwerte für Miner, Schmelzer, Konstruktor und Forschung. Prozesswärme je Verbraucher im Inspektor. Der Planer nutzt Profilwerte und 60 Erz/min je Miner. Tests für Brennstoffreichweite, Lastabwurf, Speicher, Wiederanlauf und Fortsetzen. Überlandleitungen im Industrieprofil sind ungetestet. |
-| E und F | Bauversorgung und Gesamtabnahme stehen aus. |
+| E · Bauversorgung | D-77 (vorgeschlagen): Bauen nimmt fehlendes Material aus Lagern und Handwagen bis 16 m, ein Abriss legt Überschuss dort ab, ohne Platz bleibt das Gebäude stehen. Neuer Handwagen (100 Stück, ohne Bandanschluss) und „Inventar einlagern“ für Lager. Traglast bleibt 500. Die Fehlmengenanzeige im Baukatalog zählt weiter nur das Inventar. |
+| F | Gesamtabnahme und Release stehen aus. |
 
 ## V0.9.9 Logistics, Exploration & Polish (Release 0.9.9)
 

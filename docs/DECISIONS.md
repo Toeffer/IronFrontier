@@ -1662,3 +1662,15 @@ Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien rec
 **Planer.** Der Planer rechnet mit den Werten des Profils, mit 60 Erz/min je Miner im Industrieprofil und dem Kohlegenerator als Bezugsgröße.
 
 **Folge.** Industrie-Spielstände aus dem Entwicklungsbuild vor D-76 speichern Generatorenergie in kJ. Nach dem Laden gelten diese Werte als J; ein Rest im Brennraum ist damit kleiner. Weitere Folgen gibt es nicht, und kein veröffentlichter Build schreibt das Industrieprofil.
+
+## D-77 V0.9.10 E Bauversorgung im Industrieprofil · vorgeschlagen
+
+Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien bauen weiter nur aus dem Inventar.
+
+**Lager in Reichweite.** Bauen nimmt das Material zuerst aus dem Inventar, dann aus Lagern und Handwagen, deren Mitte höchstens 16 m von der Mitte der Baustelle entfernt ist, ältestes Lager zuerst. Linien und Baupläne nutzen alle Lager in Reichweite eines ihrer Felder als gemeinsamen Vorrat, alle Felder oder keins.
+
+**Abriss.** Die Rückgabe geht zuerst ins Inventar, der Rest in Lager in Reichweite. Passt sie nirgends hin, bleibt das Gebäude stehen wie bisher. Es geht nichts verloren.
+
+**Handwagen.** Neue Gebäudeart, 1 × 1 Feld, zwei Platten und vier Stangen. Er fasst 100 Stück, hat keine Bandanschlüsse und wird von Hand befüllt („Inventar einlagern“) und geleert. Versetzen heißt abreißen und neu bauen; der Inhalt kommt dabei mit. Lager haben im Industrieprofil denselben Knopf.
+
+**Traglast.** Das Inventar bleibt bei 500 Stück. Eine Trennung von persönlichem Inventar und Baumaterial folgt mit späteren Transportstufen (Bauwagen, Baulogistik, Drohnen).

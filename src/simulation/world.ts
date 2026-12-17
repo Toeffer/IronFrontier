@@ -43,6 +43,10 @@ export type Route = {
 // D-50: wagons 0 = truck, 1 to 4 = train.
 export type Vehicle = { id: number; route: number; order: number | null; since: number; departureTick: number | null; arrivalTick: number | null; wagons: number }
 export type Placement = { kind: Kind; x: number; z: number; rotation: number; left: boolean; storey?: number }
+// D-77: in the industrial profile, building and demolition use stores (Lager, Handwagen) within 16 m of the site.
+export const supplyRange = 16
+export const handCartCapacity = 100
+const centre = (p: { kind: Kind; x: number; z: number }) => ({ x: p.x * 4 + catalog[p.kind].size * 2, z: p.z * 4 + catalog[p.kind].size * 2 })
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
@@ -196,6 +200,7 @@ export function acceptsSide(b: Placement, d: number, foundations = false) {
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
+    b.kind !== 'hand_cart' &&
     (b.kind !== 'generator' || foundations) &&
     b.kind !== 'power_pole' &&
     b.kind !== 'research_lab' &&
@@ -216,6 +221,7 @@ export const errors = {
   rotation: 'Drehung ungültig',
   ore: 'Miner benötigen Erz, Pumpen ein passendes Vorkommen. Andere Gebäude brauchen freien Boden.',
   space: 'Inventar voll',
+  storeFull: 'Lager voll',
   orders: 'Depot hat offene Frachtaufträge oder Strecken',
   freight: 'Ware im Depot nicht frei verfügbar',
   filter: 'Zieldepot nimmt diese Ware nicht an',
@@ -376,7 +382,39 @@ export class World {
       return 'range'
     const cell = this.cellResult(p, a.px, a.pz)
     if (cell !== 'ok') return cell
-    return affords(this.inventory, this.buildCost(p.kind)) ? 'ok' : 'cost'
+    return affords(this.supply([p]), this.buildCost(p.kind)) ? 'ok' : 'cost'
+  }
+  storeCapacity(b: Building) {
+    return b.kind === 'hand_cart' ? handCartCapacity : limits.storage
+  }
+  // Stores within supplyRange of any site, oldest first; empty outside the industrial profile.
+  supplyStores(sites: { kind: Kind; x: number; z: number }[], except = -1): Building[] {
+    if (this.#profile !== 'industrial') return []
+    return this.sorted().filter((b) => (b.kind === 'storage' || b.kind === 'hand_cart') && b.id !== except &&
+      sites.some((p) => {
+        const a = centre(p), c = centre(b)
+        return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
+      }))
+  }
+  // Inventory plus the stores in range: what a build at these sites can use.
+  supply(sites: { kind: Kind; x: number; z: number }[]): Bag {
+    const pool = { ...this.inventory }
+    for (const s of this.supplyStores(sites)) add(pool, s.input)
+    return pool
+  }
+  // D-77: the player puts the whole inventory into a store, as far as it has room.
+  stow(b: Building): Result {
+    if (this.buildings.get(b.id) !== b || this.#profile !== 'industrial' || (b.kind !== 'storage' && b.kind !== 'hand_cart')) return 'missing'
+    let room = this.storeCapacity(b) - total(b.input)
+    if (room <= 0) return 'storeFull'
+    for (const k of items) {
+      const n = Math.min(room, this.inventory[k] ?? 0)
+      if (n <= 0) continue
+      add(this.inventory, { [k]: n }, -1)
+      add(b.input, { [k]: n })
+      room -= n
+    }
+    return 'ok'
   }
   // 0.9.6-C: the cell rules of check(), without range and cost. Shared with checkLine().
   private cellResult(p: Placement, px: number, pz: number): Result {
@@ -450,18 +488,20 @@ export class World {
     const results = this.checkGroup(ps, anchor, player)
     const index = results.findIndex((r) => r !== 'ok')
     if (index >= 0) return { result: results[index], index }
-    for (const p of ps) this.build(p)
+    const stores = this.supplyStores(ps)
+    for (const p of ps) this.build(p, stores)
     return { result: 'ok', index: -1 }
   }
   private checkCells(ps: Placement[], player: { px: number; pz: number }, reach: (i: number) => boolean): Result[] {
     const total: Bag = {}
+    const pool = this.supply(ps)
     let short = false
     return ps.map((p, i) => {
       if (reach(i)) return 'range'
       const cell = this.cellResult(p, player.px, player.pz)
       if (cell !== 'ok') return cell
       add(total, this.buildCost(p.kind))
-      if (!short && !affords(this.inventory, total)) {
+      if (!short && !affords(pool, total)) {
         short = true
         return 'cost'
       }
@@ -473,7 +513,8 @@ export class World {
     const results = this.checkLine(ps, player)
     const index = results.findIndex((r) => r !== 'ok')
     if (index >= 0) return { result: results[index], index }
-    for (const p of ps) this.build(p)
+    const stores = this.supplyStores(ps)
+    for (const p of ps) this.build(p, stores)
     return { result: 'ok', index: -1 }
   }
   place(p: Placement, a: Aim): Result {
@@ -482,8 +523,18 @@ export class World {
     this.build(p)
     return 'ok'
   }
-  private build({ storey, ...p }: Placement) {
-    add(this.inventory, this.buildCost(p.kind), -1)
+  // The cost comes from the inventory first, then from the stores in order (D-77).
+  private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
+    const cost = this.buildCost(p.kind)
+    for (const k of Object.keys(cost) as Item[]) {
+      let need = cost[k]!
+      for (const bag of [this.inventory, ...stores.map((s) => s.input)]) {
+        const n = Math.min(need, bag[k] ?? 0)
+        if (n > 0) add(bag, { [k]: n }, -1)
+        need -= n
+        if (!need) break
+      }
+    }
     this.index({
       ...p,
       ...(storey ? { storey } : {}),
@@ -535,14 +586,32 @@ export class World {
     for (const item of b.queue ?? []) add(refund, { [item]: 1 })
     const wire = this.lines.reduce((sum, [a, b]) => sum + (a === id || b === id ? this.wireCost(a, b) : 0), 0)
     add(refund, { copper_wire: wire })
-    const shortage = Math.max(0, total(refund) + total(this.inventory) - limits.player)
-    return { result: shortage ? 'space' : 'ok', refund, shortage, building: b } as const
+    // D-77: what the inventory cannot hold goes to stores in range; nothing is dropped.
+    const stores = this.supplyStores([b], id),
+      room = limits.player - total(this.inventory) + stores.reduce((sum, s) => sum + Math.max(0, this.storeCapacity(s) - total(s.input)), 0)
+    const shortage = Math.max(0, total(refund) - room)
+    return { result: shortage ? 'space' : 'ok', refund, shortage, building: b, stores } as const
   }
   demolish(id: number, range: number): Result {
     const quote = this.demolitionQuote(id, range)
     if (quote.result !== 'ok') return quote.result
     const b = quote.building
-    add(this.inventory, quote.refund)
+    let room = limits.player - total(this.inventory)
+    const rooms = quote.stores.map((s) => Math.max(0, this.storeCapacity(s) - total(s.input)))
+    for (const k of items) {
+      let left = quote.refund[k] ?? 0
+      const n = Math.min(left, room)
+      if (n > 0) add(this.inventory, { [k]: n })
+      room -= n
+      left -= n
+      quote.stores.forEach((s, i) => {
+        const m = Math.min(left, rooms[i])
+        if (m <= 0) return
+        add(s.input, { [k]: m })
+        rooms[i] -= m
+        left -= m
+      })
+    }
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
     for (const c of footprint(b)) {
