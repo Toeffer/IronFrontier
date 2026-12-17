@@ -13,6 +13,7 @@ import { blows, harvest, operations, possible, standAt, startWork } from '../sim
 import { FirstPersonView } from '../rendering/first-person'
 import { FactoryView } from '../rendering/factory'
 import { GuideView } from '../rendering/guide-view'
+import { SettlementDecor } from '../rendering/settlement-decor'
 import { Overview } from '../rendering/overview'
 import { Ray } from '@babylonjs/core/Culling/ray'
 import { Controller } from '../player/controller'
@@ -58,7 +59,7 @@ import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
   assignSettlementRoute, emergencySupply, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
-  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, type Settlement,
+  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
@@ -177,6 +178,7 @@ export async function game() {
   const plants = coppice(scene)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
+  const settlementDecor = new SettlementDecor(scene)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet)),
     clock = new TickClock(),
     overview = new Overview(scene)
@@ -1455,7 +1457,7 @@ export async function game() {
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
     ]
     return (world.energyComplete && s.region === 'east' ? '<p>' + settlementProgress() + '</p>' : '') +
-      '<p>Siedlung ' + regions[s.region].label + ' · ' + people + ' Einwohner · Wohnraum ' + housing +
+      '<p>Siedlung ' + regions[s.region].label + ' · ' + people + ' Einwohner · ' + settlementStages[settlementStage(people)].label + ' · Wohnraum ' + housing +
       ' · Attraktivität ' + s.attractiveness + ' %</p>' +
       '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
         s.full >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
@@ -3624,6 +3626,8 @@ export async function game() {
       // 0.9.7-B (D-72): the field workshop decor shows in Foundations sessions only.
       // It stands on a buildable cell and steps aside while a building occupies that cell.
       factory.setWorkshopStage(inSession && world.foundations && !world.at(workshopTile.x, workshopTile.z) ? world.work.stage : -1)
+      // 0.9.9-D (D-74): houses around each supply hub grow with the settlement's stage.
+      settlementDecor.update(inSession ? world : null)
       if (inSession) {
         const camera = overhead ? overview.camera : content.camera
         factory.sync(world, camera)

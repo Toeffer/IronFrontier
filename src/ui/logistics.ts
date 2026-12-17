@@ -8,6 +8,7 @@ import type { RegionOverview } from '../simulation/planet'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type Waypoint, type World } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
+import { settlementStage, settlementStages } from '../simulation/settlement'
 
 // Buildable land as one rect per run of cells; rows with the same run merge into one rect, so no seams show.
 // It never changes, so it is built once.
@@ -264,7 +265,7 @@ export function regionFigures(o: RegionOverview) {
 // Set as HTML by game.ts; the texts are fixed German strings, no user input.
 export function regionSettlement(r: Region, o: RegionOverview) {
   if (!o.settlement) return ''
-  const lines = ['Siedlung: ' + o.settlement.population + ' Einwohner', ...o.settlement.missing.map((g) => 'Keine Strecke liefert ' + g + ' zur Siedlung ' + regions[r].label)]
+  const lines = ['Siedlung: ' + o.settlement.population + ' Einwohner · ' + settlementStages[settlementStage(o.settlement.population)].label, ...o.settlement.missing.map((g) => 'Keine Strecke liefert ' + g + ' zur Siedlung ' + regions[r].label)]
   return lines.map((line) => '<div>' + line + '</div>').join('')
 }
 

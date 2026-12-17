@@ -28,6 +28,19 @@ export const settlementSpec = {
 export type Need = keyof typeof settlementSpec.demand
 export const settlementGoods = ['food', 'consumer_goods'] as const
 export const settlementGoal = { population: 100, minutes: 10 }
+
+// 0.9.9-D (D-74): visible growth stages; the stage follows from the population and is not saved.
+export const settlementStages = [
+  { min: 0, label: 'Lager', houses: 0 },
+  { min: 40, label: 'Weiler', houses: 2 },
+  { min: 100, label: 'Dorf', houses: 5 },
+  { min: 200, label: 'Kleinstadt', houses: 8 },
+] as const
+export function settlementStage(population: number) {
+  let i = 0
+  while (i + 1 < settlementStages.length && population >= settlementStages[i + 1].min) i++
+  return i
+}
 export type SettlementGood = typeof settlementGoods[number]
 export type Quota = { food: number; potable_water: number; consumer_goods: number | null; power: number }
 // V0.9 (D-64): one settlement per region; the array order is east before north.
