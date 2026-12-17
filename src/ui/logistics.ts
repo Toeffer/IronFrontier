@@ -51,6 +51,9 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
       for (const c of footprint(b)) roads += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
     } else if (b.kind === 'rail_track') {
       rails += '<rect x="' + b.x + '" y="' + b.z + '" width="1" height="1"/>'
+    } else if (b.kind === 'rail_signal') {
+      // 0.9.9-B (D-74): a signal is a track cell with a red dot.
+      rails += '<rect x="' + b.x + '" y="' + b.z + '" width="1" height="1"/><circle fill="#d9534f" cx="' + (b.x + 0.5) + '" cy="' + (b.z + 0.5) + '" r="0.35"/>'
     } else if (b.kind === 'rail_crossing') {
       // D-50: a crossing is road and rail at once: the road cell with a light rail cross.
       roads += '<rect x="' + b.x + '" y="' + b.z + '" width="1" height="1"/>'

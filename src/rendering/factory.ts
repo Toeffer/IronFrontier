@@ -35,8 +35,8 @@ const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_st
 // Curves and fluid bends come in a left and a right variant.
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve' || kind === 'lift'
 // D-50: rail tiles take a rail axis (z, x or both) from their rail neighbours; the axis is part of the template name.
-const railKinds: string[] = ['rail_track', 'rail_crossing']
-const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_station']
+const railKinds: string[] = ['rail_track', 'rail_crossing', 'rail_signal']
+const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_signal', 'rail_station']
 // [left, variant] per template of a kind: bends come in two hands, rail tiles in three axes.
 const variants = (kind: Kind): [boolean, string][] =>
   kind === 'generator' ? [[false, ''], [false, 'Bio']] :
@@ -351,7 +351,7 @@ export class FactoryView {
             }
           } else if (classic && kind === 'power_pole') {
             box(1.2, 0.3, 1.2, 0, 0.15, 0, steel)
-          } else if (classic && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_station') {
+          } else if (classic && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_signal' && kind !== 'rail_station') {
             box(3.55, 0.24, 3.55, 0, 0.13, 0, steel)
             for (const x of [-1.35, 1.35])
               for (const z of [-1.35, 1.35]) box(0.37, 0.45, 0.37, x, 0.34, z, ochre)
@@ -426,7 +426,7 @@ export class FactoryView {
           }
           // D-50: a track is a gravel bed with wooden sleepers and two steel rails, all below 0.2 m. The variant
           // gives the rail axis: along z (''), along x ('X') or both ('C').
-          if (kind === 'rail_track') {
+          if (kind === 'rail_track' || kind === 'rail_signal') {
             box(3.96, 0.06, 3.96, 0, 0.03, 0, gravel)
             for (const alongZ of variant === 'C' ? [true, false] : [variant === '']) {
               for (const s of [-0.6, 0.6]) {
@@ -438,6 +438,14 @@ export class FactoryView {
                 else box(0.22, 0.05, 2, t, 0.09, 0, wood)
               }
             }
+          }
+          // 0.9.9-B (D-74): the block signal is a track with a mast in one corner: a dark head with a red and a green lamp.
+          if (kind === 'rail_signal') {
+            box(0.5, 0.2, 0.5, 1.6, 0.1, 1.6, concrete)
+            box(0.14, 3, 0.14, 1.6, 1.6, 1.6, steel)
+            box(0.5, 1, 0.3, 1.6, 3.4, 1.6, rubber)
+            box(0.26, 0.26, 0.06, 1.6, 3.65, 1.44, warning)
+            box(0.26, 0.26, 0.06, 1.6, 3.2, 1.44, teal)
           }
           // D-50: an asphalt slab like the road with flush rails of its axis and red-and-white marks at two corners.
           if (kind === 'rail_crossing') {
@@ -884,7 +892,7 @@ export class FactoryView {
                   (m.dir * Math.PI) / 2 - side * 0.64,
                 )
           }
-          for (const side of classic && catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' ? [-1, 1] : []) {
+          for (const side of classic && catalog[kind].size === 1 && kind !== 'power_pole' && kind !== 'road' && kind !== 'rail_track' && kind !== 'rail_crossing' && kind !== 'rail_signal' ? [-1, 1] : []) {
             const x = side * 1.48
             box(0.13, 0.12, 2.66, x, 0.5, 0, light)
             for (const z of [-1.12, -0.87, -0.62]) box(0.15, 0.16, 0.12, x, 0.65, z, ochre)

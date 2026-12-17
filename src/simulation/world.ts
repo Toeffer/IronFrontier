@@ -113,7 +113,7 @@ export function liftStoreys(b: { left: boolean }) {
   return b.left ? { in: 1, out: 0 } : { in: 0, out: 1 }
 }
 const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
-const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot', 'freight_terminal',
+const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_signal', 'rail_station', 'freight_depot', 'freight_terminal',
   'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
   const n = catalog[p.kind].size,
@@ -171,7 +171,7 @@ export function accepts(b: Placement, x: number, z: number, side: number, founda
 }
 export function outputs(b: Placement & { outlet?: Outlet }) {
   // Fluid kinds take no part in item logistics (D-37).
-  if (fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || structure.has(b.kind)) return []
+  if (fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || b.kind === 'rail_signal' || structure.has(b.kind)) return []
   const local =
     b.kind === 'storage'
       ? b.outlet
@@ -192,7 +192,7 @@ export function outputs(b: Placement & { outlet?: Outlet }) {
   return local.map((d) => (b.rotation + d) % 4)
 }
 export function acceptsSide(b: Placement, d: number, foundations = false) {
-  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || structure.has(b.kind)) return false
+  if (catalog[b.kind].size > 1 || fluidPortsOf(b.kind).length || b.kind === 'road' || b.kind === 'rail_track' || b.kind === 'rail_crossing' || b.kind === 'rail_signal' || structure.has(b.kind)) return false
   if (b.kind === 'merger') return mergerInputs(b.rotation).includes(d)
   return (
     b.kind !== 'miner' &&
@@ -221,6 +221,7 @@ export const errors = {
   filter: 'Zieldepot nimmt diese Ware nicht an',
   route: 'Herkunft und Ziel müssen zwei verschiedene Frachtdepots sein',
   returning: 'Auftrag kehrt bereits zurück',
+  block: 'Die Rückfahrt kreuzt einen belegten Blockabschnitt',
   backlog: 'Höchstens 128 offene Frachtaufträge',
   reserve: 'Mindestpuffer ganzzahlig von 0 bis zur Kapazität des Depots',
   missing: 'Ziel fehlt',

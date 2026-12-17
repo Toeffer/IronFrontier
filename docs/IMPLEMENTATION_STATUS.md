@@ -9,6 +9,7 @@ Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte m
 | Paket | Stand |
 |---|---|
 | A Ladung und Ladeplätze | Umgesetzt: LKW und Waggons fahren leer ohne Container. Neues Frachtterminal (3 × 3, drei Ladeplätze, 3.600 Stück, nur Foundations, Forschung Depots); Strecken verbinden Terminal und Frachtdepot, auch beim Laden eines Spielstands. Das Depotfenster nennt die Zahl der Ladeplätze. Geprüft am 17.12.2026: Typecheck, Lint und Vitest grün (776 bestanden, 20 übersprungen), E2E 100 von 100. |
+| B Signale und Blockabschnitte | Umgesetzt: Blocksignal als Gleisstück mit Signalmast (nur Foundations). Ein Gleisnetz ohne Signal behält die Regel aus D-50. Mit Signal belegt ein fahrender Zug je Abschnitt ein Zeitfenster; er verlässt den Bahnsteig erst, wenn sein ganzer Weg frei ist, auch für die Rückfahrt und den Abbruch. Folgezüge fahren mit Abschnittsabstand, Gegenverkehr wartet am Bahnsteig. Der Spielstand prüft die Abschnittszeiten statt gemeinsamer Zellen. Neue Fixture `v25-099-rail-signals.json` und E2E-Lauf mit zwei Zügen hintereinander. Geprüft am 17.12.2026: Typecheck, Lint und Vitest grün (782 bestanden, 20 übersprungen), E2E 101 von 101. |
 
 ## V0.9.8 Factory Architecture (Release 0.9.8)
 

@@ -1,7 +1,8 @@
 import { add, affords, items, limits, total, type Bag, type Item } from '../data/catalog'
 import { cargoLoad, materialSpecs, type Payload } from '../data/materials'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
-import { roadPath, steps } from './roads'
+import { WIDTH } from '../core/terrain'
+import { railBlocks, roadPath, signalled, steps } from './roads'
 import { errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
 
 // D-48: goods free for a new order: stock minus reservations minus the minimum buffer.
@@ -252,7 +253,8 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false, urgent = 
     path = roadPath(w, src, dst)
   if (!path) return v.wagons ? 'Kein Gleisweg' : 'Kein Fahrweg'
   if (r.item && dst.item && dst.item !== r.item) return 'Ziel nimmt die Ware nicht an'
-  if (v.wagons && !ignoreBlock) {
+  // 0.9.9-B (D-74): with signals a train books and loads at the platform; it waits for free blocks before it leaves.
+  if (v.wagons && !ignoreBlock && !signalled(w, path)) {
     const other = blockingTrain(w, v, path) ?? (urgent ? undefined : queuedTrain(w, v, path))
     if (other) return 'Wartet auf freien Block (Zug #' + other.id + ')'
   }
@@ -335,10 +337,12 @@ export function abortOrder(w: World, id: number): Result {
   } else if (o.status === 'transit') {
     // Return trip takes as long as the way out so far (D-48).
     const back = Math.max(1, w.tick - o.departureTick!)
+    if (blockedLeg(w, o, true, back) !== null) return 'block'
     o.departureTick = w.tick
     o.arrivalTick = w.tick + back
     o.status = 'returning'
   } else if (o.status === 'unloading') {
+    if (blockedLeg(w, o, true) !== null) return 'block'
     o.departureTick = w.tick
     o.arrivalTick = w.tick + o.travel
     o.status = 'returning'
@@ -359,12 +363,86 @@ function load(w: World, o: Order, depot: { input: Bag }) {
   add(o.reservation, { [k]: 1 }, -1)
   add(depot.input, { [k]: 1 }, -1)
   add(o.cargo, { [k]: 1 })
-  if (!total(o.reservation)) {
-    o.status = 'transit'
-    o.departureTick = w.tick
-    o.arrivalTick = w.tick + o.travel
-  }
+  if (!total(o.reservation) && blockedLeg(w, o, false) === null) leave(w, o)
   return true
+}
+
+function leave(w: World, o: Order) {
+  o.status = 'transit'
+  o.departureTick = w.tick
+  o.arrivalTick = w.tick + o.travel
+}
+
+// 0.9.9-B (D-74): a block a moving train holds from `from` to `to` (ticks); train is the vehicle id, or minus the order id.
+type Hold = { block: number; from: number; to: number; train: number }
+
+// The blocks of one run along `path` that ends at `arrival`; `full` is the time for the whole path. A train holds a block
+// from the moment its locomotive enters it until its last wagon has left it (1 + 0.9 cells per wagon), at most until arrival.
+function holds(w: World, path: { x: number; z: number }[], start: number, arrival: number, full: number, wagons: number, train: number) {
+  const { block } = railBlocks(w),
+    n = steps(path),
+    perStep = full / n,
+    begin = arrival - full,
+    length = 1 + 0.9 * wagons,
+    span = new Map<number, [number, number]>()
+  path.forEach((c, i) => {
+    const b = block.get(c.z * WIDTH + c.x)
+    if (b === undefined) return
+    const s = span.get(b)
+    span.set(b, s ? [s[0], i] : [i, i])
+  })
+  const out: Hold[] = []
+  for (const [b, [first, last]] of span) {
+    const from = Math.max(start, begin + perStep * first),
+      to = Math.min(arrival, begin + perStep * (last + 1 + length))
+    if (to > from) out.push({ block: b, from, to, train })
+  }
+  return out
+}
+
+// Blocks held now or later by every moving train: runs out, runs back after an abort and empty runs back.
+export function heldBlocks(w: World): Hold[] {
+  return moving(w)
+}
+function moving(w: World): Hold[] {
+  const out: Hold[] = []
+  const path = (source: number, destination: number) => {
+    const src = w.buildings.get(source), dst = w.buildings.get(destination)
+    return src?.kind === 'rail_station' && dst ? roadPath(w, src, dst) : null
+  }
+  for (const o of w.orders) {
+    if (o.status !== 'transit' && o.status !== 'returning') continue
+    const p = path(o.source, o.destination)
+    if (!p) continue
+    const v = w.vehicles.find((x) => x.order === o.id)
+    out.push(...holds(w, o.status === 'transit' ? p : [...p].reverse(), o.departureTick!, o.arrivalTick!, o.travel, v?.wagons ?? train.maxWagons, v?.id ?? -o.id))
+  }
+  for (const v of w.vehicles) {
+    if (!v.wagons || v.order !== null || v.arrivalTick === null) continue
+    const r = w.routes.find((x) => x.id === v.route)!,
+      p = path(r.source, r.destination)
+    if (p) out.push(...holds(w, [...p].reverse(), v.departureTick!, v.arrivalTick, v.arrivalTick - v.departureTick!, v.wagons, v.id))
+  }
+  return out.filter((h) => h.to > w.tick)
+}
+
+// 0.9.9-B (D-74): in a rail network with signals, the train that holds a block this run would need, else null.
+// back: the run from the destination (or from where the train is, after `back` ticks of the way out) to the source.
+function blockedLeg(w: World, o: Order, back: boolean, elapsed = o.travel): number | null {
+  const src = w.buildings.get(o.source)!, dst = w.buildings.get(o.destination)!
+  if (src.kind !== 'rail_station') return null
+  const p = roadPath(w, src, dst)
+  if (!p || !signalled(w, p)) return null
+  const v = w.vehicles.find((x) => x.order === o.id)
+  if (back && !v) return null
+  const self = v?.id ?? -o.id,
+    mine = holds(w, back ? [...p].reverse() : p, w.tick, w.tick + elapsed, o.travel, v?.wagons ?? train.maxWagons, self)
+  const others = moving(w).filter((h) => h.train !== self)
+  for (const m of mine) {
+    const hit = others.find((h) => h.block === m.block && h.from < m.to && m.from < h.to)
+    if (hit) return Math.abs(hit.train)
+  }
+  return null
 }
 
 // Unloading at the destination obeys its filter; a restored order goes back to its source without it.
@@ -428,6 +506,9 @@ function bays(w: World) {
   // D-51: orders by route priority, then by id; equal priority keeps the id order.
   const priority = (o: Order) => o.urgent ? 0 : priorityOf(w, o.route)
   const ordered = [...w.orders].sort((a, b) => priority(a) - priority(b) || a.id - b.id)
+  // 0.9.9-B (D-74): a loaded train that waits at the platform for free blocks tries again.
+  for (const o of ordered)
+    if (o.status === 'loading' && !total(o.reservation) && total(o.cargo) && blockedLeg(w, o, false) === null) leave(w, o)
   for (let pass = 0; pass < 3; pass++) {
     const used = new Set<number>()
     for (const o of ordered) {
@@ -442,9 +523,12 @@ function bays(w: World) {
       }
     }
   }
-  const done = w.orders.filter((o) => (o.status === 'unloading' || o.status === 'restoring') && !total(o.cargo))
-  w.orders = w.orders.filter((o) => !done.includes(o))
-  for (const o of done) {
+  // One order after the other, so a train that starts its way back holds its blocks for the next (D-74).
+  const done: Order[] = []
+  for (const o of w.orders) {
+    if ((o.status !== 'unloading' && o.status !== 'restoring') || total(o.cargo)) continue
+    if (o.status === 'unloading' && blockedLeg(w, o, true) !== null) continue
+    done.push(o)
     const v = w.vehicles.find((x) => x.order === o.id)
     if (!v) continue
     v.order = null
@@ -453,13 +537,22 @@ function bays(w: World) {
       v.arrivalTick = w.tick + o.travel
     } else v.since = w.tick
   }
+  w.orders = w.orders.filter((o) => !done.includes(o))
 }
 
 export function orderState(w: World, o: Order): string {
   const eta = (t: number) => Math.ceil((t - w.tick) / 10)
+  if (o.status === 'loading' && !total(o.reservation)) {
+    const other = blockedLeg(w, o, false)
+    return 'Beladen · ' + (other === null ? 'fährt ab' : 'wartet auf freien Block (Zug #' + other + ')')
+  }
   if (o.status === 'loading') return 'Beladen ' + total(o.cargo) + '/' + (total(o.cargo) + total(o.reservation))
   if (o.status === 'transit') return 'Fahrt · Ankunft in ' + eta(o.arrivalTick!) + ' s'
   if (o.status === 'returning') return 'Rückfahrt · Ankunft in ' + eta(o.arrivalTick!) + ' s'
+  if (o.status === 'unloading' && !total(o.cargo)) {
+    const other = blockedLeg(w, o, true)
+    return other === null ? 'Entladen · fährt zurück' : 'Wartet auf freien Block für Rückfahrt (Zug #' + other + ')'
+  }
   if (o.status === 'unloading') {
     const dst = w.buildings.get(o.destination)!
     if (total(dst.input) >= depotCapacity(dst)) return 'Entladen · Ziel voll'

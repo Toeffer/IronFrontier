@@ -1,4 +1,4 @@
-import { cargoFits } from '../simulation/freight'
+import { cargoFits, heldBlocks } from '../simulation/freight'
 import { biomassKJ, coalKJ } from '../simulation/energy'
 import { operations, regrowth, stands } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
@@ -45,7 +45,7 @@ import {
   type Rule,
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
-import { roadPath } from '../simulation/roads'
+import { roadPath, signalled } from '../simulation/roads'
 import { canInstall } from '../simulation/regional'
 import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
@@ -439,11 +439,12 @@ function restoreFreight(w: SessionWorld, value: unknown) {
       arrivalTick = o.arrivalTick === null ? null : integer(o.arrivalTick, 'Frachtauftrag')
     const idle = total(reservation) === 0 && total(cargo) >= 1
     const valid: Record<FreightStatus, boolean> = {
-      loading: departureTick === null && arrivalTick === null && total(reservation) >= 1,
+      // 0.9.9-B (D-74): with signals a loaded train may wait at the platform, and an unloaded one at the destination.
+      loading: departureTick === null && arrivalTick === null && (total(reservation) >= 1 || (w.foundations && idle)),
       transit:
         idle && departureTick !== null && arrivalTick !== null && departureTick <= w.tick && w.tick < arrivalTick && arrivalTick - departureTick === travel,
       unloading:
-        idle && departureTick !== null && arrivalTick !== null && arrivalTick - departureTick === travel && arrivalTick <= w.tick,
+        (idle || (w.foundations && total(reservation) === 0 && total(cargo) === 0)) && departureTick !== null && arrivalTick !== null && arrivalTick - departureTick === travel && arrivalTick <= w.tick,
       returning:
         idle && departureTick !== null && arrivalTick !== null && departureTick <= w.tick && w.tick < arrivalTick && arrivalTick - departureTick >= 1 && arrivalTick - departureTick <= travel,
       restoring: idle && (departureTick === null ? arrivalTick === null : arrivalTick !== null && arrivalTick <= w.tick),
@@ -496,12 +497,18 @@ function restoreFreight(w: SessionWorld, value: unknown) {
   const held = new Set<string>()
   for (const v of w.vehicles) {
     if (!v.wagons || (v.order === null && v.arrivalTick === null)) continue
-    const r = w.routes.find((x) => x.id === v.route)!
-    for (const c of roadPath(w, w.buildings.get(r.source)!, w.buildings.get(r.destination)!) ?? []) {
+    const r = w.routes.find((x) => x.id === v.route)!,
+      path = roadPath(w, w.buildings.get(r.source)!, w.buildings.get(r.destination)!) ?? []
+    // 0.9.9-B (D-74): with signals, trains share a line; their block times are checked below instead.
+    if (path.length && signalled(w, path)) continue
+    for (const c of path) {
       check(!held.has(c.x + ',' + c.z), 'Fahrzeug')
       held.add(c.x + ',' + c.z)
     }
   }
+  const holds = heldBlocks(w)
+  for (const a of holds)
+    check(!holds.some((b) => b.train !== a.train && b.block === a.block && a.from < b.to && b.from < a.to), 'Blockabschnitt')
   // Every order on a route belongs to exactly one truck of that route.
   for (const o of w.orders) {
     check(o.route === null || assigned.has(o.id), 'Frachtauftrag')

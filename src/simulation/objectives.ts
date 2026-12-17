@@ -142,7 +142,7 @@ export class SessionWorld extends Factory {
     if (kind === 'deck' || kind === 'stairs' || kind === 'wall') return this.foundations
     if ((kind === 'lift' || kind === 'pipe_riser') && !this.foundations) return false
     // 0.9.9-A (D-74): the freight terminal exists only in the Foundations rules.
-    if (kind === 'freight_terminal' && !this.foundations) return false
+    if ((kind === 'freight_terminal' || kind === 'rail_signal') && !this.foundations) return false
     if (this.foundations && kind === 'miner') return this.work.stage === 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
     const tech = catalog[kind].unlock

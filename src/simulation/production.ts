@@ -814,7 +814,7 @@ export class Factory extends World {
   // D-49/D-50: a road cell under a moving truck, or a track cell under an active train, stays until the vehicle is parked.
   protected override blockedByTraffic(b: Building) {
     const road = b.kind === 'road' || b.kind === 'rail_crossing',
-      rail = b.kind === 'rail_track' || b.kind === 'rail_crossing'
+      rail = b.kind === 'rail_track' || b.kind === 'rail_crossing' || b.kind === 'rail_signal'
     return this.vehicles.some((v) => (v.wagons === 0 ? road && this.truckMoving(v) : rail && this.trainActive(v)) && this.onRoute(b, v.route))
   }
   private truckMoving(v: Vehicle) {

@@ -395,6 +395,8 @@ export const catalog = {
   road: building('Fahrweg', { concrete: 2 }, 0, 1, 'freight_vehicles'),
   rail_track: building('Gleis', { rail: 1, concrete: 1 }, 0, 1, 'rail_transport'),
   rail_crossing: building('Bahnübergang', { rail: 2, concrete: 2 }, 0, 1, 'rail_transport'),
+  // 0.9.9-B (D-74): a track piece with a block signal, Foundations only.
+  rail_signal: building('Blocksignal', { rail: 1, concrete: 1, steel_plate: 2, cable: 2 }, 0, 1, 'rail_transport'),
   rail_station: building('Güterbahnhof', { steel_beam: 30, concrete: 40, rail: 12, frame: 10 }, 0, 3, 'rail_transport'),
   aluminum_plant: building('Aluminiumwerk', { steel_beam: 40, concrete: 30, cable: 30, electric_motor: 6 }, 60, 3, 'advanced_alloys'),
   alloy_foundry: building('Legierungswerk', { steel_beam: 20, frame: 10, cable: 20, electric_motor: 4 }, 30, 2, 'advanced_alloys'),
@@ -481,6 +483,7 @@ export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
   road: meta('Verkehr', ['Straße', 'LKW', 'Fahrweg', 'Lastwagen']),
   rail_track: meta('Verkehr', ['Schiene', 'Gleis', 'Bahn', 'Schienen']),
   rail_crossing: meta('Verkehr', ['Bahnübergang', 'Schiene', 'Kreuzung', 'Gleis']),
+  rail_signal: meta('Verkehr', ['Signal', 'Blocksignal', 'Abschnitt', 'Gleis', 'Schiene', 'Zug']),
   rail_station: meta('Verkehr', ['Güterbahnhof', 'Bahnhof', 'Zug', 'Lokomotive', 'Schiene']),
   aluminum_plant: meta('Verarbeitung', ['Bauxit', 'Aluminium', 'Aluminiumbarren', 'Schmelze']),
   alloy_foundry: meta('Verarbeitung', ['Legierung', 'Legierungsmodul', 'Turbinenteil', 'Gießerei']),

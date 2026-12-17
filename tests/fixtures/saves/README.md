@@ -43,3 +43,5 @@ Alle Dateien sind rohe Ausgaben von `encode(world, pose)` ohne Nachbearbeitung. 
 Die V0.4-Fixture entsteht mit `$env:IRON_FRONTIER_CHEMISTRY_FIXTURE='.local/chemistry-delivery.json'` und `npm.cmd test -- tests/integration/chemistry.test.ts`.
 
 Die V0.5-Fixture entsteht mit `$env:IRON_FRONTIER_ELECTRONICS_FIXTURE='.local/electronics-contract.json'` und `npm.cmd test -- tests/integration/electronics-contract.test.ts`. Die Datei wird danach unverändert nach `v8-070-electronics-contract.json` kopiert.
+
+| `v25-099-rail-signals.json` | V0.9.9 Paket B (D-74), `tests/integration/rail-signals.test.ts`, Generator `IRON_FRONTIER_SIGNAL_FIXTURE=<Pfad>` | 25, Inhalt 23 | Foundations-Regeln, Tick 1.040. Gleis bei z 43 von x 20 bis 50 mit Blocksignalen bei x 30, 35, 40 und 45; die Güterbahnhöfe bei x 20 und 26 liefern Eisenplatten zum Bahnhof bei x 50. Zwei Züge mit je einem Waggon fahren einen Abschnitt hintereinander. |
