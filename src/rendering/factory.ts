@@ -112,11 +112,15 @@ export class FactoryView {
   private puddleMaterials = new Map<Fluid, StandardMaterial>()
   // D-49: one truck model named 'LKW', cloned per vehicle and posed from the simulation.
   private truck: Mesh
+  private truckEmpty: Mesh
   private trucks = new Map<number, Mesh>()
+  // 0.9.9-A (D-74): drawn load state per vehicle; a change re-clones the vehicle's meshes.
+  private drawnLoaded = new Map<number, boolean>()
   private truckOwner: World | null = null
   // D-50: one locomotive and one wagon model, cloned per train; the cars are posed behind one another.
   private locomotive: Mesh
   private wagon: Mesh
+  private wagonEmpty: Mesh
   private trains = new Map<number, Mesh[]>()
   // 0.9.7-A (D-72): class name of the concept kit material, shown in the body data for the e2e checks.
   readonly kit: string
@@ -373,6 +377,23 @@ export class FactoryView {
             box(2.77, 0.56, 1.05, 0, 3, 0, ochre)
             cyl(0.58, 0.85, 0, 2.4, 0, steel)
             box(1.16, 0.22, 0.96, 0, 1.91, 0, ochre)
+          }
+          // 0.9.9-A (D-74): terminal, hall over the back two rows, three truck bays along the front row under one gantry.
+          // Both model styles draw it: it has no concept model.
+          if (kind === 'freight_terminal') {
+            box(11.4, 0.12, 11.4, 0, 0.31, 0, concrete)
+            for (const x of [-4, 0, 4]) {
+              box(3.4, 0.03, 3.4, x, 0.385, 4, light)
+              box(3.2, 0.03, 3.2, x, 0.4, 4, concrete)
+              box(0.12, 0.03, 2.2, x, 0.42, 4, ochre)
+              box(2.4, 2.4, 0.06, x, 1.6, 1.53, rubber)
+            }
+            box(11, 3.2, 7, 0, 1.97, -2, teal)
+            box(11.2, 0.2, 7.2, 0, 3.67, -2, steel)
+            for (const x of [-2, 2]) box(0.2, 3.2, 0.2, x, 1.97, 1.6, ochre)
+            for (const x of [-5.6, 5.6]) box(0.22, 3.3, 0.22, x, 1.95, 5.4, steel)
+            box(11.6, 0.25, 0.3, 0, 3.6, 5.4, steel)
+            for (const x of [-4, 0, 4]) box(0.4, 0.5, 0.4, x, 3.2, 5.4, ochre)
           }
           // D-48: the back half is the hall, the front left bay is the vehicle connection, the front right holds the containers.
           if (classic && kind === 'freight_depot') {
@@ -904,32 +925,39 @@ export class FactoryView {
         merged.receiveShadows = true
         this.templates.set(kind + (left ? 'L' : '') + variant, merged)
       }
-    // D-49: truck, nose towards +z, about 1.7 × 3.6 × 2.4 m.
-    const truckParts: Mesh[] = []
-    const truckBox = (w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
-      const b = CreateBox('LKW', { width: w, height: h, depth: d }, scene)
-      b.position.set(x, y, z)
-      b.material = m
-      truckParts.push(b)
-    }
-    truckBox(1.5, 0.3, 3.6, 0, 0.6, 0, steel)
-    truckBox(1.7, 1.2, 1.1, 0, 1.4, 1.1, teal)
-    truckBox(1.5, 0.6, 0.06, 0, 1.5, 1.66, glass)
-    for (const x of [-0.6, 0.6]) truckBox(0.2, 0.14, 0.06, x, 0.95, 1.67, light)
-    truckBox(1.7, 1.6, 2.2, 0, 1.6, -0.9, ochre)
-    for (const x of [-0.85, 0.85]) for (const z of [-1.9, -1.3, -0.7, -0.1]) truckBox(0.06, 1.6, 0.08, x, 1.6, z, steel)
-    for (const x of [-0.85, 0.85])
-      for (const z of [1.1, -0.9, -1.8]) {
-        const wheel = CreateCylinder('LKW', { diameter: 0.9, height: 0.3, tessellation: 12 }, scene)
-        wheel.rotation.z = Math.PI / 2
-        wheel.position.set(x, 0.45, z)
-        wheel.material = rubber
-        truckParts.push(wheel)
+    // D-49: truck, nose towards +z, about 1.7 × 3.6 × 2.4 m. 0.9.9-A (D-74): the empty truck has no container.
+    const makeTruck = (loaded: boolean) => {
+      const truckParts: Mesh[] = []
+      const truckBox = (w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
+        const b = CreateBox('LKW', { width: w, height: h, depth: d }, scene)
+        b.position.set(x, y, z)
+        b.material = m
+        truckParts.push(b)
       }
-    this.truck = Mesh.MergeMeshes(truckParts, true, true, undefined, false, true)!
-    this.truck.name = 'LKW'
-    this.truck.isVisible = false
-    this.truck.isPickable = false
+      truckBox(1.5, 0.3, 3.6, 0, 0.6, 0, steel)
+      truckBox(1.7, 1.2, 1.1, 0, 1.4, 1.1, teal)
+      truckBox(1.5, 0.6, 0.06, 0, 1.5, 1.66, glass)
+      for (const x of [-0.6, 0.6]) truckBox(0.2, 0.14, 0.06, x, 0.95, 1.67, light)
+      if (loaded) {
+        truckBox(1.7, 1.6, 2.2, 0, 1.6, -0.9, ochre)
+        for (const x of [-0.85, 0.85]) for (const z of [-1.9, -1.3, -0.7, -0.1]) truckBox(0.06, 1.6, 0.08, x, 1.6, z, steel)
+      }
+      for (const x of [-0.85, 0.85])
+        for (const z of [1.1, -0.9, -1.8]) {
+          const wheel = CreateCylinder('LKW', { diameter: 0.9, height: 0.3, tessellation: 12 }, scene)
+          wheel.rotation.z = Math.PI / 2
+          wheel.position.set(x, 0.45, z)
+          wheel.material = rubber
+          truckParts.push(wheel)
+        }
+      const m = Mesh.MergeMeshes(truckParts, true, true, undefined, false, true)!
+      m.name = loaded ? 'LKW' : 'LKW leer'
+      m.isVisible = false
+      m.isPickable = false
+      return m
+    }
+    this.truck = makeTruck(true)
+    this.truckEmpty = makeTruck(false)
     // D-50: parts of one train car; every part is merged into one mesh named after the car.
     const carParts = (name: string) => {
       const parts: Mesh[] = []
@@ -967,21 +995,27 @@ export class FactoryView {
     this.locomotive.isVisible = false
     this.locomotive.isPickable = false
     // D-50: flat wagon, about 2 × 3.8 × 3.6 m, with steel bogies and two ribbed ochre containers.
-    const wagon = carParts('Waggon')
-    for (const z of [-1.2, 1.2]) {
-      wagon.box(1.8, 0.2, 0.9, 0, 0.35, z, steel)
-      for (const x of [-0.7, 0.7]) for (const dz of [-0.35, 0.35]) wagon.wheel(x, z + dz)
+    // 0.9.9-A (D-74): the empty wagon is the flat car without containers.
+    const makeWagon = (loaded: boolean) => {
+      const wagon = carParts(loaded ? 'Waggon' : 'Waggon leer')
+      for (const z of [-1.2, 1.2]) {
+        wagon.box(1.8, 0.2, 0.9, 0, 0.35, z, steel)
+        for (const x of [-0.7, 0.7]) for (const dz of [-0.35, 0.35]) wagon.wheel(x, z + dz)
+      }
+      wagon.box(2, 0.2, 3.6, 0, 0.8, 0, steel)
+      for (const x of [-0.95, 0.95]) wagon.box(0.1, 0.25, 3.6, x, 0.95, 0, steel)
+      if (loaded) for (const zc of [-0.9, 0.9]) {
+        wagon.box(1.8, 1.3, 1.6, 0, 1.6, zc, ochre)
+        for (const x of [-0.92, 0.92]) for (const k of [-0.6, -0.2, 0.2, 0.6]) wagon.box(0.06, 1.3, 0.06, x, 1.6, zc + k, light)
+      }
+      const m = Mesh.MergeMeshes(wagon.parts, true, true, undefined, false, true)!
+      m.name = loaded ? 'Waggon' : 'Waggon leer'
+      m.isVisible = false
+      m.isPickable = false
+      return m
     }
-    wagon.box(2, 0.2, 3.6, 0, 0.8, 0, steel)
-    for (const x of [-0.95, 0.95]) wagon.box(0.1, 0.25, 3.6, x, 0.95, 0, steel)
-    for (const zc of [-0.9, 0.9]) {
-      wagon.box(1.8, 1.3, 1.6, 0, 1.6, zc, ochre)
-      for (const x of [-0.92, 0.92]) for (const k of [-0.6, -0.2, 0.2, 0.6]) wagon.box(0.06, 1.3, 0.06, x, 1.6, zc + k, light)
-    }
-    this.wagon = Mesh.MergeMeshes(wagon.parts, true, true, undefined, false, true)!
-    this.wagon.name = 'Waggon'
-    this.wagon.isVisible = false
-    this.wagon.isPickable = false
+    this.wagon = makeWagon(true)
+    this.wagonEmpty = makeWagon(false)
     const points = Array.from(
       { length: 97 },
       (_, i) =>
@@ -1098,11 +1132,17 @@ export class FactoryView {
       }
       this.trucks.clear()
       this.trains.clear()
+      this.drawnLoaded.clear()
       this.truckOwner = w
     }
     const visible = w.vehicles.map((v) => ({ v, p: truckPose(w, v, w.tick + fraction) }))
       .filter(({ p }) => this.regions.includes(p.x, p.z))
     const ids = new Set(visible.map(({ v }) => v.id))
+    for (const { v, p } of visible)
+      if (this.drawnLoaded.get(v.id) !== p.loaded) {
+        ids.delete(v.id)
+        this.drawnLoaded.set(v.id, p.loaded)
+      }
     for (const [id, m] of this.trucks)
       if (!ids.has(id)) {
         this.land.shadow.removeShadowCaster(m)
@@ -1117,13 +1157,14 @@ export class FactoryView {
         }
         this.trains.delete(id)
       }
+    for (const id of this.drawnLoaded.keys()) if (!w.vehicles.some((v) => v.id === id)) this.drawnLoaded.delete(id)
     // D-50: each train car is posed behind the one before it; the locomotive leads.
     for (const { v, p: engine } of visible) {
       if (!v.wagons) continue
       let cars = this.trains.get(v.id)
       if (!cars) {
         cars = [this.locomotive.clone('Lokomotive ' + v.id)!]
-        for (let k = 0; k < v.wagons; k++) cars.push(this.wagon.clone('Waggon ' + v.id)!)
+        for (let k = 0; k < v.wagons; k++) cars.push((engine.loaded ? this.wagon : this.wagonEmpty).clone('Waggon ' + v.id)!)
         for (const m of cars) {
           m.isVisible = true
           m.isPickable = false
@@ -1141,7 +1182,7 @@ export class FactoryView {
       if (v.wagons) continue
       let m = this.trucks.get(v.id)
       if (!m) {
-        m = this.truck.clone('LKW ' + v.id)!
+        m = (p.loaded ? this.truck : this.truckEmpty).clone('LKW ' + v.id)!
         m.isVisible = true
         m.isPickable = false
         this.land.shadow.addShadowCaster(m)

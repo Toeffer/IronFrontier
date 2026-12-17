@@ -97,3 +97,20 @@ it('Gleis, Bahnübergang und Zugmodelle bleiben im Dreiecksbudget', () => {
     engine.dispose()
   }
 })
+
+// 0.9.9-A (D-74): empty trucks and wagons drop their containers; the freight terminal stays within budget.
+it('leere Fahrzeuge ohne Container und Frachtterminal im Dreiecksbudget', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine)
+    new FactoryView(scene, {} as Landscape)
+    const tris = (name: string) => (scene.getMeshByName(name) as Mesh).getTotalIndices() / 3
+    expect(tris('LKW leer')).toBeLessThan(tris('LKW'))
+    expect(tris('Waggon leer')).toBeLessThan(tris('Waggon'))
+    const terminal = scene.getMeshByName(catalog.freight_terminal.label) as Mesh
+    expect(terminal.getTotalIndices() / 3).toBeLessThanOrEqual(8000)
+    expect(terminal.getBoundingInfo().boundingBox.maximum.x).toBeLessThanOrEqual(6)
+  } finally {
+    engine.dispose()
+  }
+})

@@ -396,7 +396,9 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     lastRoute = id
     const source = depot(r.source, 'Strecke'),
       destination = depot(r.destination, 'Strecke')
-    check(source !== destination && w.buildings.get(source)!.kind === w.buildings.get(destination)!.kind, 'Strecke')
+    // 0.9.9-A (D-74): both ends on one network: rail stations by rail, freight depots and terminals by road.
+    const rail = (id: number) => w.buildings.get(id)!.kind === 'rail_station'
+    check(source !== destination && rail(source) === rail(destination), 'Strecke')
     check(r.item === null || items.includes(r.item as Item), 'Strecke')
     const wait = r.wait === null ? null : integer(r.wait, 'Strecke', 36000, 10),
       every = r.every === null ? null : integer(r.every, 'Strecke', 36000, 60)

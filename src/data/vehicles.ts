@@ -10,7 +10,12 @@ export const truck = {
 }
 
 // D-48/D-50: stock and loading ports per depot kind.
-export const depotSpec = { freight_depot: { capacity: 1200, ports: 1 }, rail_station: { capacity: 2400, ports: 2 } } as const
+// 0.9.9-A (D-74): the freight terminal has three bays.
+export const depotSpec = {
+  freight_depot: { capacity: 1200, ports: 1 },
+  freight_terminal: { capacity: 3600, ports: 3 },
+  rail_station: { capacity: 2400, ports: 2 },
+} as const
 export type DepotKind = keyof typeof depotSpec
 export function isDepot(kind: string): kind is DepotKind {
   return Object.hasOwn(depotSpec, kind)

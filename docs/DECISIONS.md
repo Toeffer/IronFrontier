@@ -1607,3 +1607,28 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 **Aufzug und Steigleitung (C).** Der Förderlift ist 1 × 1 groß und belegt beide Geschosse. Er nimmt hinten in Geschoss 0 auf und gibt vorn in Geschoss 1 ab; die Richtung links (`left`) kehrt das um. Sein Durchsatz entspricht dem eines Bandes Mk1. Die Steigleitung verbindet die Rohrnetze beider Geschosse zu einem Netz. Sie zählt für die Förderhöhe der Pumpe mit 4 m (D-70). Umsetzung (C): Der Lift steht auf dem Boden, belegt die Zelle in beiden Geschossen und hat zwei Bandplätze. Waren im Schacht werden nicht gezeichnet. Die Taste C (links) macht ihn zum Abwärtslift. Eine Ware, die im falschen Geschoss ankommt, nimmt er nicht an (`World.receiver`). Die Steigleitung steht auf dem Boden und hat zwei Anschlüsse auf ihrer Rückseite, einen je Geschoss. Lift und Steigleitung gibt es nur in den Foundations-Regeln; die Steigleitung braucht wie das Rohr die Fluidtechnik.
 
 **Baugruppen, Übersicht, Abnahme.** Baugruppen erfassen in 0.9.8 nur Geschoss 0; ihr `level` bleibt 0. Die Draufsicht zeigt Geschoss 1 über Geschoss 0. In der Draufsicht blendet H Bühnen und Geschoss 1 aus und wieder ein. Beim Wechsel in die Egoansicht ist Geschoss 1 immer sichtbar. Die Abnahme ist eine zweigeschossige Halle mit Eisenförderung und -verhüttung in einem Fixture-Test und einem E2E-Lauf.
+
+## D-74 V0.9.9 Logistics, Exploration & Polish · vorgeschlagen
+
+**Paketplan.** V0.9.9 folgt ROADMAP_V09X.md in fünf Paketen: A Ladung und Ladeplätze, B Signale und Blockabschnitte, C Karte mit Layern und Wegpunkten, D sichtbare Wachstumsstufen der Siedlung, E Abnahme-Fixtures und Release 0.9.9. Die Abstimmung des Einstiegs braucht eine Messung mit Menschen und bleibt bis dahin offen; sie ist kein Teil des Releases.
+
+**Regelmodus und Spielstände.** Neue Gebäudearten gibt es nur in den Foundations-Regeln. Klassik ändert seine Bedeutung nicht und schreibt weiter Schema 23. Foundations bleibt bei Schema 25: Die neuen Arten brauchen kein neues Feld, und eine ältere Fassung lehnt eine unbekannte Art mit einem Fehler ab, statt sie still zu übergehen. Wegpunkte (C) sind ein optionales Feld, das nur geschrieben wird, wenn es Wegpunkte gibt; eine ältere Fassung verliert dabei nur die Markierungen.
+
+**Ladung (A).** Waggons und LKW zeigen ihre Ladung: Beladen tragen sie Container, leer fahren sie ohne. Grundlage ist `loaded` aus der Fahrzeugpose, die Simulation ändert sich dabei nicht.
+
+**Ladeplätze (A).** Das Frachtterminal ist ein größeres Frachtdepot für LKW mit drei Ladeplätzen und 3.600 Stück Lager (Frachtdepot: ein Platz, 1.200 Stück). Ein Ladeplatz bewegt wie bisher ein Stück je Zyklus (D-48). Das Terminal ist 3 × 3 groß, nutzt dieselbe Forschung wie das Frachtdepot und gibt es nur in den Foundations-Regeln. Der Güterbahnhof behält zwei Ladeplätze.
+
+**Signale und Blockabschnitte (B).**
+- Das Blocksignal ist ein Gleisstück mit Signal (1 × 1, nur Foundations). Züge fahren darüber wie über ein Gleis.
+- Ein Gleisnetz ohne Signal behält die Regel aus D-50: Ein Zug wartet, solange ein anderer aktiver Zug einen Weg mit gemeinsamer Zelle hat.
+- In einem Gleisnetz mit mindestens einem Signal teilen die Signale den Weg in Abschnitte. Ein fahrender Zug belegt einen Abschnitt von der Einfahrt der Lok bis zur Ausfahrt des letzten Waggons (Länge 1 + 0,9 Zellen je Waggon). Ein stehender Zug belegt keinen Abschnitt, er steht am Bahnsteig.
+- Ein Zug fährt nur ab, wenn sich seine Belegung auf dem ganzen Weg zeitlich mit keiner bekannten Belegung eines anderen fahrenden Zugs überschneidet. Das gilt für die Hinfahrt, die Leerfahrt zurück und den Abbruch. Weil Fahrzeiten fest sind, kann sich kein Zug auf der Strecke festfahren.
+- Nach dem Entladen wartet ein Zug am Ziel, bis die Rückfahrt frei ist („Wartet auf freien Block für Rückfahrt“). Folgezüge in derselben Richtung fahren mit Abschnittsabstand hintereinander.
+- Ein Abbruch während der Fahrt wird abgelehnt, wenn die Rückfahrt einen belegten Abschnitt kreuzt.
+- Es gibt kein neues Feld; die Belegung folgt aus den Abfahrts- und Ankunftszeiten der Aufträge und Fahrzeuge.
+
+**Karte (C).** Die Logistikkarte bekommt schaltbare Layer: Strom, Warenfluss, Schienen, Vorkommen, Siedlung und Warnungen. Ein Klick auf die Karte setzt einen Wegpunkt; es gibt höchstens acht. Der gewählte Wegpunkt erscheint im HUD mit Richtung und Entfernung. Wegpunkte gibt es in beiden Regelmodi, weil sie keine Spielregel ändern.
+
+**Siedlung (D).** Die Siedlung zeigt ihre Stufe am Versorgungshub: Lager unter 40 Einwohnern, Weiler ab 40, Dorf ab 100, Kleinstadt ab 200. Mit der Stufe wachsen die Wohnhäuser um den Hub. Die Stufe folgt aus der Einwohnerzahl und wird nicht gespeichert.
+
+**Abnahme (E).** Je ein Fixture-Test für Chemie, Elektronik, Zug (mit Signal), Energie, Siedlung und den Planetaren Auftrag, soweit noch keiner besteht. Danach Release 0.9.9 mit der vollen Prüfreihe.

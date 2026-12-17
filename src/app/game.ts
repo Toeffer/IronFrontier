@@ -1715,7 +1715,7 @@ export async function game() {
     const a = anchor(b),
       outgoing = world.routes.filter((r) => r.source === b.id),
       inbound = world.routes.filter((r) => r.destination === b.id),
-      others = world.sorted().filter((x) => x.kind === b.kind && x.id !== b.id),
+      others = world.sorted().filter((x) => isDepot(x.kind) && (x.kind === 'rail_station') === rail && x.id !== b.id),
       routeRows = outgoing
         .map((r) => {
           const dst = world.buildings.get(r.destination)!,
@@ -1769,7 +1769,7 @@ export async function game() {
       .join('')
     return (
       '<p>' + regions[regionOf(b.x, b.z)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
-        '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p data-live="goods">' + describe(b.input) + '</p>' +
+        '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p>Ladeplätze · ' + depotSpec[b.kind as DepotKind].ports + '</p><p data-live="goods">' + describe(b.input) + '</p>' +
         '<p data-live="reserved">Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
         '<p data-live="incoming">Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
         (transit.length ? ' · nächste Ankunft in ' + Math.ceil((next - world.tick) / 10) + ' s' : '') + '</p>' +

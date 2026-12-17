@@ -24,7 +24,7 @@ function bookCargo(
 ): Result {
   const src = w.buildings.get(source),
     dst = w.buildings.get(destination)
-  if (!src || !dst || !isDepot(src.kind) || src.kind !== dst.kind || source === destination) return 'route'
+  if (!src || !dst || !isDepot(src.kind) || !isDepot(dst.kind) || (src.kind === 'rail_station') !== (dst.kind === 'rail_station') || source === destination) return 'route'
   if (w.orders.length >= limits.orders) return 'backlog'
   if (!Number.isSafeInteger(travel) || travel < 1 || travel > limits.travel) return 'freight'
   const keys = Object.keys(cargo) as Item[]
@@ -55,10 +55,11 @@ const validWait = (wait: number | null) => wait === null || (Number.isSafeIntege
 const validEvery = (every: number | null) => every === null || (Number.isSafeInteger(every) && every >= 60 && every <= 36000)
 
 // D-49: a route connects two depots of one kind: two freight depots by road, two rail stations by rail (D-50).
+// 0.9.9-A (D-74): a freight terminal is a road depot, so it connects with freight depots and other terminals.
 export function addRoute(w: World, source: number, destination: number, item: Item | null, wait: number | null, every: number | null = null): Result {
   const src = w.buildings.get(source),
     dst = w.buildings.get(destination)
-  if (!src || !dst || !isDepot(src.kind) || src.kind !== dst.kind || source === destination) return 'route'
+  if (!src || !dst || !isDepot(src.kind) || !isDepot(dst.kind) || (src.kind === 'rail_station') !== (dst.kind === 'rail_station') || source === destination) return 'route'
   if (w.routes.length >= limits.routes) return 'routes'
   if (item !== null && !items.includes(item)) return 'missing'
   if (!validWait(wait)) return 'wait'
@@ -427,7 +428,7 @@ function bays(w: World) {
   // D-51: orders by route priority, then by id; equal priority keeps the id order.
   const priority = (o: Order) => o.urgent ? 0 : priorityOf(w, o.route)
   const ordered = [...w.orders].sort((a, b) => priority(a) - priority(b) || a.id - b.id)
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 3; pass++) {
     const used = new Set<number>()
     for (const o of ordered) {
       const at = o.status === 'loading' || o.status === 'restoring' ? o.source : o.status === 'unloading' ? o.destination : -1

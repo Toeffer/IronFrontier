@@ -2,6 +2,7 @@ import { DEPTH, TERRAIN_VERSION, WIDTH, buildable, deposits, fluidDeposits } fro
 import { catalog } from '../data/catalog'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
 import { techs } from '../data/tech'
+import { isDepot } from '../data/vehicles'
 import { anchor } from '../simulation/roads'
 import type { RegionOverview } from '../simulation/planet'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
@@ -56,7 +57,7 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
       rails +=
         '<rect x="' + (b.x + 0.375) + '" y="' + b.z + '" width="0.25" height="1"/>' +
         '<rect x="' + b.x + '" y="' + (b.z + 0.375) + '" width="1" height="0.25"/>'
-    } else if (b.kind === 'freight_depot' || b.kind === 'rail_station') {
+    } else if (isDepot(b.kind)) {
       const a = anchor(b),
         rail = b.kind === 'rail_station'
       depots +=

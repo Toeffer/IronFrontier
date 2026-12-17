@@ -113,7 +113,7 @@ export function liftStoreys(b: { left: boolean }) {
   return b.left ? { in: 1, out: 0 } : { in: 0, out: 1 }
 }
 const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
-const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot',
+const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot', 'freight_terminal',
   'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
   const n = catalog[p.kind].size,

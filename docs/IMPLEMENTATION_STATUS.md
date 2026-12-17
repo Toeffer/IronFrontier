@@ -2,6 +2,14 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.9 Logistics, Exploration & Polish (in Arbeit)
+
+Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen.
+
+| Paket | Stand |
+|---|---|
+| A Ladung und Ladeplätze | Umgesetzt: LKW und Waggons fahren leer ohne Container. Neues Frachtterminal (3 × 3, drei Ladeplätze, 3.600 Stück, nur Foundations, Forschung Depots); Strecken verbinden Terminal und Frachtdepot, auch beim Laden eines Spielstands. Das Depotfenster nennt die Zahl der Ladeplätze. Geprüft am 17.12.2026: Typecheck, Lint und Vitest grün (776 bestanden, 20 übersprungen), E2E 100 von 100. |
+
 ## V0.9.8 Factory Architecture (Release 0.9.8)
 
 Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 ist Teil des Release 0.9.8. Release-Prüfung am 17.12.2026: Vitest 771 (20 übersprungen), E2E 100 von 100, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.

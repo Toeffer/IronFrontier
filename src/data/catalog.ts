@@ -390,6 +390,8 @@ export const catalog = {
   signal_sensor: building('Messstelle', { sensor: 1, cable: 2, steel_plate: 2 }, 0, 1, 'programmable_control'),
   signal_controller: building('Regler', { controller: 1, cable: 4, steel_plate: 2 }, 0, 1, 'programmable_control'),
   freight_depot: building('Frachtdepot', { steel_beam: 20, steel_plate: 20, frame: 8, concrete: 20 }, 0, 2, 'depots'),
+  // 0.9.9-A (D-74): a larger truck depot with three bays, Foundations only.
+  freight_terminal: building('Frachtterminal', { steel_beam: 40, steel_plate: 30, frame: 16, concrete: 40 }, 0, 3, 'depots'),
   road: building('Fahrweg', { concrete: 2 }, 0, 1, 'freight_vehicles'),
   rail_track: building('Gleis', { rail: 1, concrete: 1 }, 0, 1, 'rail_transport'),
   rail_crossing: building('Bahnübergang', { rail: 2, concrete: 2 }, 0, 1, 'rail_transport'),
@@ -475,6 +477,7 @@ export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
   signal_sensor: meta('Forschung und Steuerung', ['Messstelle', 'Sensor', 'Messung', 'Signal']),
   signal_controller: meta('Forschung und Steuerung', ['Regler', 'Controller', 'Steuerung', 'Signal']),
   freight_depot: meta('Lager und Depots', ['Fracht', 'Frachtcontainer', 'Depot', 'Güterlager']),
+  freight_terminal: meta('Lager und Depots', ['Fracht', 'Terminal', 'Depot', 'Ladeplatz', 'LKW', 'Güterlager']),
   road: meta('Verkehr', ['Straße', 'LKW', 'Fahrweg', 'Lastwagen']),
   rail_track: meta('Verkehr', ['Schiene', 'Gleis', 'Bahn', 'Schienen']),
   rail_crossing: meta('Verkehr', ['Bahnübergang', 'Schiene', 'Kreuzung', 'Gleis']),
@@ -590,6 +593,11 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
     { u: 0, v: 0, side: 2, io: 'in' },
     { u: 1, v: 0, side: 2, io: 'in' },
     { u: 1, v: 1, side: 0, io: 'out' },
+  ],
+  freight_terminal: [
+    { u: 0, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 0, side: 2, io: 'in' },
+    { u: 2, v: 2, side: 0, io: 'out' },
   ],
   rail_station: [
     { u: 0, v: 0, side: 2, io: 'in' },
