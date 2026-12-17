@@ -63,3 +63,27 @@ test('Treppe hinauf auf die Stahlbühne und ein Band in Geschoss 1 bauen', async
   expect(belt?.storey).toBe(1)
   expect(built.at(30, 37)).toBeUndefined()
 })
+
+// The riser needs Fluidtechnik deep in the research tree; its network is covered in tests/integration/storeys.test.ts.
+test('Förderlift, Draufsicht mit ausgeblendetem Geschoss 1', async ({ page }, testInfo) => {
+  const w = decode(saved).world
+  w.guide.enabled = false
+  w.inventory = { iron_plate: 60, iron_rod: 30 }
+  const put = (kind: Parameters<typeof w.place>[0]['kind'], x: number, z: number, storey = 0, left = false) =>
+    expect(w.place({ kind, x, z, rotation: 0, left, storey }, { x, z, range: 3, px: x * 4 - 6, pz: z * 4 + 2 }), kind).toBe('ok')
+  // Belt, lift, two decks with a belt on top.
+  put('belt', 30, 36)
+  put('lift', 30, 37)
+  for (const z of [38, 39]) put('deck', 30, z)
+  put('belt', 30, 38, 1)
+  await load(page, w, { x: 126, y: 1.75, z: 138, pitch: 0.12, yaw: 0.15 })
+  await page.screenshot({ path: testInfo.outputPath('foerderlift.png') })
+  await page.keyboard.press('v')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: testInfo.outputPath('draufsicht.png') })
+  await page.keyboard.press('h')
+  await expect(page.locator('#notice')).toContainText('Geschoss 1 ausgeblendet')
+  await page.screenshot({ path: testInfo.outputPath('draufsicht-ohne-geschoss-1.png') })
+  await page.keyboard.press('h')
+  await expect(page.locator('#notice')).toContainText('Geschoss 1 eingeblendet')
+})

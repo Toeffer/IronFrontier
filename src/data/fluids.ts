@@ -40,7 +40,7 @@ export const pumpFluid: Partial<Record<Kind, Fluid>> = Object.assign(Object.crea
 
 // Pipe pieces store nothing (D-38); every other kind with fluid ports holds a bag.
 export function holdsFluid(kind: string) {
-  return fluidPortsOf(kind).length > 0 && !['pipe', 'pipe_curve', 'pipe_tee'].includes(kind)
+  return fluidPortsOf(kind).length > 0 && !['pipe', 'pipe_curve', 'pipe_tee', 'pipe_riser'].includes(kind)
 }
 
 // Like add() in catalog.ts: a key that reaches zero is deleted.
@@ -58,7 +58,8 @@ export function litres(ml: number) {
 }
 
 // Local frame as D-17: u = right, v = forward; side 0 = forward, 1 = right, 2 = back, 3 = left.
-export type FluidPortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out' | 'both' }
+// storey: 1 for the top port of a riser (D-73); absent means the storey of the building.
+export type FluidPortDef = { u: number; v: number; side: 0 | 1 | 2 | 3; io: 'in' | 'out' | 'both'; storey?: 1 }
 export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
   pipe: [
     { u: 0, v: 0, side: 0, io: 'both' },
@@ -67,6 +68,10 @@ export const fluidPorts: Partial<Record<string, FluidPortDef[]>> = {
   pipe_curve: [
     { u: 0, v: 0, side: 2, io: 'both' },
     { u: 0, v: 0, side: 1, io: 'both' },
+  ],
+  pipe_riser: [
+    { u: 0, v: 0, side: 2, io: 'both' },
+    { u: 0, v: 0, side: 2, io: 'both', storey: 1 },
   ],
   pipe_tee: [
     { u: 0, v: 0, side: 2, io: 'both' },

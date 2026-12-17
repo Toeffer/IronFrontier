@@ -82,8 +82,8 @@ it('Maschinenaufstellung: jede Art in den Drehungen 0 bis 3, Kurven in beiden Ri
   for (const kind of kinds) {
     // V0.4 kinds stay locked until their techs are implemented (D-18). Pumps need their deposit (D-39).
     if (['miner', 'water_pump', 'oil_pump', 'refinery', 'polymer_plant', 'chemical_plant'].includes(kind)) continue
-    // D-73: the storey structure exists only in the Foundations rules.
-    if (kindMeta[kind].category === 'Bauwerk') continue
+    // D-73: the storey structure, lift and riser exist only in the Foundations rules.
+    if (kindMeta[kind].category === 'Bauwerk' || kind === 'lift' || kind === 'pipe_riser') continue
     if (catalog[kind].unlock && !implemented.includes(catalog[kind].unlock)) continue
     if (electronics.includes(kind) || logistics.includes(kind) || energy.includes(kind) || settlement.includes(kind)) continue
     for (let r = 0; r < 4; r++) entries.push([kind, r, false])

@@ -534,10 +534,12 @@ export class AnimatedFactory {
             ),
       )
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
-      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: (from.storey ?? 0) * 4 })
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: Math.max(from.storey ?? 0, to.storey ?? 0) * 4 })
     }
     for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
+        // D-73: goods inside a lift shaft are not drawn.
+        if (b.kind === 'lift') return
         if (!item || (slot === 0 && receiving.has(b.id))) return
         const points =
           slot === 1 && w.advanced.has(b.id)

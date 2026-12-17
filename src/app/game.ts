@@ -2091,7 +2091,11 @@ export async function game() {
     if (overhead) {
       cursor.x = cursor.y = 0.5
       overview.enter(player.pose, fromWheel)
-    } else overview.leave(content.camera)
+    } else {
+      overview.leave(content.camera)
+      // D-73: the ego view always shows storey 1.
+      factory.upperHidden = false
+    }
     updateCursor()
     showZoom(performance.now())
   }
@@ -3357,6 +3361,11 @@ export async function game() {
     if (e.code === 'KeyM') logisticsMenu()
     if (e.code === 'KeyR') rotation = (rotation + 1) % 4
     if (e.code === 'KeyC') left = !left
+    // D-73: H hides decks and storey 1 in the overview.
+    if (e.code === 'KeyH' && overhead) {
+      factory.upperHidden = !factory.upperHidden
+      feedback(factory.upperHidden ? 'Geschoss 1 ausgeblendet · H einblenden' : 'Geschoss 1 eingeblendet')
+    }
     if (e.code === 'KeyF') {
       setDemolition(!demolition)
       refresh()

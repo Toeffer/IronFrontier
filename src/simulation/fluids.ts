@@ -5,11 +5,11 @@ import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fl
 import { directions, toWorld, type Building } from './world'
 
 // One fluid port of a building. k is the index among the ports with the same io (D-37 table order).
-export type Endpoint = { b: Building; port: number; k: number; x: number; z: number; dir: number; io: 'in' | 'out' | 'both' }
+export type Endpoint = { b: Building; port: number; k: number; x: number; z: number; dir: number; io: 'in' | 'out' | 'both'; storey: number }
 export type FluidNetwork = { endpoints: Endpoint[]; tanks: Building[]; medium: Fluid | null; mixed: boolean; moved: number }
 export type Change = { b: Building; fluid: Fluid; ml: number }
 
-const joined = ['pipe', 'pipe_curve', 'pipe_tee', 'tank']
+const joined = ['pipe', 'pipe_curve', 'pipe_tee', 'pipe_riser', 'tank']
 
 export function bagOf(b: Building): FluidBag {
   return (b.fluid ??= {})
@@ -24,7 +24,7 @@ export function buildNetworks(buildings: Building[]): FluidNetwork[] {
     defs.forEach((p, port) => {
       const cell = toWorld(b, p.u, p.v)
       const k = defs.slice(0, port).filter((q) => q.io === p.io).length
-      ends.push({ b, port, k, x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io })
+      ends.push({ b, port, k, x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io, storey: (b.storey ?? 0) + (p.storey ?? 0) })
     })
   }
   const parent = ends.map((_, i) => i)
@@ -36,14 +36,14 @@ export function buildNetworks(buildings: Building[]): FluidNetwork[] {
   const first = new Map<Building, number>()
   ends.forEach((e, i) => {
     // D-73: ports meet only within one storey.
-    at.set(e.x + ',' + e.z + ',' + e.dir + ',' + (e.b.storey ?? 0), i)
+    at.set(e.x + ',' + e.z + ',' + e.dir + ',' + e.storey, i)
     if (!joined.includes(e.b.kind)) return
     if (first.has(e.b)) union(i, first.get(e.b)!)
     else first.set(e.b, i)
   })
   ends.forEach((e, i) => {
     const [dx, dz] = directions[e.dir]
-    const j = at.get(e.x + dx + ',' + (e.z + dz) + ',' + ((e.dir + 2) % 4) + ',' + (e.b.storey ?? 0))
+    const j = at.get(e.x + dx + ',' + (e.z + dz) + ',' + ((e.dir + 2) % 4) + ',' + e.storey)
     if (j !== undefined) union(i, j)
   })
   const groups = new Map<number, Endpoint[]>()
@@ -111,9 +111,10 @@ export function pumpRate(pump: Building, net: FluidNetwork) {
   // Linear pump curve. A shared header is sized for its highest outlet.
   const source = ground(pump.x * 4 + 2, pump.z * 4 + 2)
   let rise = 0
-  for (const { b, x, z } of net.endpoints) {
+  // D-73: an endpoint on storey 1 lies 4 m higher.
+  for (const { b, x, z, storey } of net.endpoints) {
     const level = b.kind === 'tank' ? 4 * Object.values(b.fluid ?? {}).reduce((a, n) => a + n, 0) / fluidLimits.tank : 0
-    rise = Math.max(rise, ground(x * 4 + 2, z * 4 + 2) + level - source)
+    rise = Math.max(rise, ground(x * 4 + 2, z * 4 + 2) + 4 * (storey ?? 0) + level - source)
   }
   return Math.max(0, Math.floor(fluidLimits.pump * (1 - rise / 12)))
 }

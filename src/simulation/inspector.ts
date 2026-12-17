@@ -65,7 +65,7 @@ function adjacent(w: Factory, b: Building) {
 function takesFrom(w: Factory, from: Building, belts: number, seen: Set<number>, found: Map<number, Neighbour>) {
   for (const port of outPorts(from)) {
     const t = offset(port.x, port.z, port.dir),
-      m = w.at(t.x, t.z, from.storey)
+      m = w.receiver(t.x, t.z, port.storey ?? from.storey)
     if (!m || seen.has(m.id) || !accepts(m, t.x, t.z, (port.dir + 2) % 4, w.foundations)) continue
     seen.add(m.id)
     if (slotCount(m.kind) > 0) {
@@ -80,7 +80,7 @@ function feedsInto(w: Factory, target: Building, belts: number, seen: Set<number
     if (seen.has(m.id)) continue
     const hands = outPorts(m).some((port) => {
       const t = offset(port.x, port.z, port.dir)
-      return w.at(t.x, t.z, target.storey) === target && accepts(target, t.x, t.z, (port.dir + 2) % 4, w.foundations)
+      return w.receiver(t.x, t.z, port.storey ?? m.storey) === target && accepts(target, t.x, t.z, (port.dir + 2) % 4, w.foundations)
     })
     if (!hands) continue
     seen.add(m.id)
@@ -91,11 +91,11 @@ function feedsInto(w: Factory, target: Building, belts: number, seen: Set<number
 }
 
 // Fluid ports of a building in world cells. Pipes and tanks join ports that face each other across one cell edge.
-const joinedFluid = ['pipe', 'pipe_curve', 'pipe_tee', 'tank']
+const joinedFluid = ['pipe', 'pipe_curve', 'pipe_tee', 'pipe_riser', 'tank']
 function fluidEnds(b: Building) {
   return fluidPortsOf(b.kind, b.left).map((p) => {
     const cell = toWorld(b, p.u, p.v)
-    return { x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io, storey: b.storey }
+    return { x: cell.x, z: cell.z, dir: (b.rotation + p.side) % 4, io: p.io, storey: (b.storey ?? 0) + (p.storey ?? 0) }
   })
 }
 
@@ -104,7 +104,7 @@ function fluidReach(w: Factory, end: { x: number; z: number; dir: number; storey
   const t = offset(end.x, end.z, end.dir),
     m = w.at(t.x, t.z, end.storey)
   if (!m || seen.has(m.id)) return
-  if (!fluidEnds(m).some((f) => f.x === t.x && f.z === t.z && f.dir === (end.dir + 2) % 4)) return
+  if (!fluidEnds(m).some((f) => f.x === t.x && f.z === t.z && f.dir === (end.dir + 2) % 4 && f.storey === (end.storey ?? 0))) return
   seen.add(m.id)
   if (joinedFluid.includes(m.kind)) {
     if (pipes >= chainLimit) return

@@ -479,7 +479,7 @@ export class Factory extends World {
     return outPorts(b).some((port) => {
       if (port.item && port.item !== k) return false
       const [dx, dz] = directions[port.dir]
-      const dest = this.at(port.x + dx, port.z + dz, b.storey)
+      const dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey)
       return Boolean(dest && accepts(dest, port.x + dx, port.z + dz, (port.dir + 2) % 4, this.foundations))
     })
   }
@@ -889,7 +889,7 @@ export class Factory extends World {
     const adjacent = new Map<Building, Building[]>(members.map((b) => [b, []]))
     for (const b of members) {
       for (const port of outPorts(b)) {
-        const [dx, dz] = directions[port.dir], x = port.x + dx, z = port.z + dz, dest = this.at(x, z, b.storey)
+        const [dx, dz] = directions[port.dir], x = port.x + dx, z = port.z + dz, dest = this.receiver(x, z, port.storey ?? b.storey)
         if (!dest || !adjacent.has(dest) || (!conveyor(b) && !conveyor(dest)) ||
           !accepts(dest, x, z, (port.dir + 2) % 4, true)) continue
         adjacent.get(b)!.push(dest)
@@ -966,7 +966,7 @@ export class Factory extends World {
           dir = port.dir,
           [dx, dz] = directions[dir],
           item = this.portItem(b, port),
-          dest = this.at(port.x + dx, port.z + dz, b.storey)
+          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey)
         if (
           !item ||
           !dest ||
@@ -1129,7 +1129,7 @@ export class Factory extends World {
     const item = b.queue?.[0]
     if (!item) return false
     const [dx, dz] = directions[b.rotation]
-    const dest = this.at(b.x + dx, b.z + dz, b.storey)
+    const dest = this.receiver(b.x + dx, b.z + dz, b.storey)
     return !dest || !connectsOutput(b, dest, b.rotation, this.foundations) || !this.canReceive(dest, item)
   }
   portItem(b: Building, port: Port): Item | null {

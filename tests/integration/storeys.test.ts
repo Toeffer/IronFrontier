@@ -6,7 +6,9 @@ import { spawn, WIDTH } from '../../src/core/terrain'
 import { decode, encode } from '../../src/persistence/schema'
 import type { Kind } from '../../src/data/catalog'
 import { SessionWorld } from '../../src/simulation/objectives'
-import { acceptsSide, outPorts } from '../../src/simulation/world'
+import { acceptsSide, outPorts, slotCount, type Building } from '../../src/simulation/world'
+import { Factory } from '../../src/simulation/production'
+import { buildNetworks, pumpRate, type FluidNetwork } from '../../src/simulation/fluids'
 
 // 0.9.8-A (D-73): the storey data model. Placement on storey 1 follows in B.
 const raw = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v24-097-foundations-iron.json'), 'utf8')
@@ -82,4 +84,50 @@ it('Bühne, Treppe und Wand haben keine Warenanschlüsse', () => {
       expect(outPorts(p)).toEqual([])
       for (let side = 0; side < 4; side++) expect(acceptsSide(p, side, true)).toBe(false)
     }
+})
+
+// Places a building without the build rules (classic belts run without a drive), as in controller.test.ts.
+function put(w: Factory, kind: Kind, x: number, z: number, extra: Partial<Building> = {}): Building {
+  const b = { id: w.nextId++, kind, x, z, rotation: 0, left: false, recipe: null, input: {}, output: {}, job: null,
+    slots: Array<null>(slotCount(kind)).fill(null), cursor: 0, ...extra } as Building
+  w.index(b)
+  return b
+}
+
+it('Förderlift hebt Erz auf die Bühne und senkt es wieder ab (0.9.8-C)', () => {
+  const w = new Factory()
+  // Up: storage, belt, lift at (20, 22), belt and storage on storey 1 north of it.
+  put(w, 'storage', 20, 20, { outlet: 'all', input: { iron_ore: 6 } })
+  put(w, 'belt', 20, 21)
+  put(w, 'lift', 20, 22)
+  for (const z of [23, 24]) put(w, 'deck', 20, z)
+  put(w, 'belt', 20, 23, { storey: 1 })
+  const upper = put(w, 'storage', 20, 24, { storey: 1 })
+  // Down (C): a storey-1 belt hands into a lift at (24, 22) that drops onto the ground.
+  put(w, 'deck', 24, 21)
+  const source = put(w, 'storage', 24, 20, { storey: 1, outlet: 'all', input: { iron_ore: 4 } })
+  put(w, 'deck', 24, 20)
+  put(w, 'belt', 24, 21, { storey: 1 })
+  put(w, 'lift', 24, 22, { left: true })
+  put(w, 'belt', 24, 23)
+  const lower = put(w, 'storage', 24, 24)
+  for (let i = 0; i < 400; i++) w.step()
+  expect(upper.input.iron_ore).toBe(6)
+  expect(lower.input.iron_ore).toBe(4)
+  expect(source.input.iron_ore ?? 0).toBe(0)
+  // The down lift takes goods only on storey 1.
+  expect(w.receiver(24, 22, 0)).toBeUndefined()
+  expect(w.receiver(24, 22, 1)!.kind).toBe('lift')
+})
+
+it('Steigleitung verbindet die Rohrnetze beider Geschosse, die Pumpe rechnet 4 m mehr', () => {
+  const pipe = (storey?: number) => ({ id: storey ? 3 : 2, kind: 'pipe', x: 30, z: 29, rotation: 0, left: false, ...(storey ? { storey } : {}) }) as Building
+  const riser = { id: 1, kind: 'pipe_riser', x: 30, z: 30, rotation: 0, left: false } as Building
+  const joined = buildNetworks([riser, pipe(), pipe(1)])
+  expect(joined).toHaveLength(1)
+  expect(new Set(joined[0].endpoints.map((e) => e.b.id))).toEqual(new Set([1, 2, 3]))
+  expect(buildNetworks([pipe(), pipe(1)])).toHaveLength(2)
+  const pump = { x: 30, z: 31 } as Building
+  const at = (storey: number) => pumpRate(pump, { endpoints: [{ b: pipe(), x: 30, z: 29, storey }] } as FluidNetwork)
+  expect(at(1)).toBeLessThan(at(0))
 })

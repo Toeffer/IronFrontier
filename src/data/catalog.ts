@@ -413,6 +413,9 @@ export const catalog = {
   deck: building('Stahlbühne', { iron_plate: 2, iron_rod: 2 }),
   stairs: building('Treppe', { iron_plate: 3, iron_rod: 2 }),
   wall: building('Wand', { iron_plate: 2 }),
+  // 0.9.8-C (D-73): link storey 0 and storey 1.
+  lift: building('Förderlift', { iron_plate: 6, iron_rod: 4 }),
+  pipe_riser: building('Steigleitung', { steel_plate: 2 }, 0, 1, 'fluid_handling'),
 }
 export type Kind = keyof typeof catalog
 export const kinds = Object.keys(catalog) as Kind[]
@@ -493,6 +496,8 @@ export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
   deck: meta('Bauwerk', ['Bühne', 'Geschoss', 'Ebene', 'Boden', 'Laufsteg', 'Stockwerk']),
   stairs: meta('Bauwerk', ['Treppe', 'Geschoss', 'Ebene', 'Aufgang', 'Stockwerk']),
   wall: meta('Bauwerk', ['Wand', 'Mauer', 'Halle']),
+  lift: meta('Logistik', ['Lift', 'Aufzug', 'Förderlift', 'Geschoss', 'Ebene', 'Stockwerk']),
+  pipe_riser: meta('Chemie und Fluide', ['Steigleitung', 'Rohr', 'Steigrohr', 'Geschoss', 'Ebene']),
 }
 // Umlaut-tolerant: ä, ö, ü and ß match their ae, oe, ue and ss spelling on both sides.
 const foldText = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')

@@ -5,6 +5,7 @@ import {
   accepts,
   directions,
   footprint,
+  liftStoreys,
   outPorts,
   type Building,
   type Placement,
@@ -21,6 +22,8 @@ function link(
   z: number,
   direction: number,
   foundations: boolean,
+  // D-73: the storey of the edge; a lift's out port and input belong to one storey each.
+  s = 0,
 ): Link | null {
   if (!a || !b || a === b) return null
   const [dx, dz] = directions[direction],
@@ -30,10 +33,11 @@ function link(
     mx = x * 4 + 2 + dx * 2,
     mz = z * 4 + 2 + dz * 2
   const isOut = (p: Placement, cx: number, cz: number, d: number) =>
-    outPorts(p).some((port) => port.x === cx && port.z === cz && port.dir === d)
-  if (isOut(a, x, z, direction) && accepts(b, nx, nz, opposite, foundations))
+    outPorts(p).some((port) => port.x === cx && port.z === cz && port.dir === d && (port.storey ?? p.storey ?? 0) === s)
+  const takes = (p: Placement) => p.kind !== 'lift' || liftStoreys(p).in === s
+  if (isOut(a, x, z, direction) && takes(b) && accepts(b, nx, nz, opposite, foundations))
     return { x: mx, z: mz, direction }
-  if (isOut(b, nx, nz, opposite) && accepts(a, x, z, direction, foundations))
+  if (isOut(b, nx, nz, opposite) && takes(a) && accepts(a, x, z, direction, foundations))
     return { x: mx, z: mz, direction: opposite }
   return null
 }
@@ -87,13 +91,14 @@ export class Connections {
     for (const building of changed)
       for (const { x, z } of footprint(building))
         directions.forEach(([dx, dz], direction) => {
-          // D-73: links join neighbours within one storey.
-          const s = building.storey ?? 0,
-            key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2) + '/' + s
-          const a = w.at(x, z, s), b = w.at(x + dx, z + dz, s)
-          const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction, w.foundations)
-          if (found) this.links.set(key, { ...found, y: s * 4 })
-          else this.links.delete(key)
+          // D-73: links join neighbours within one storey; a lift has an edge on each storey.
+          for (const s of building.kind === 'lift' ? [0, 1] : [building.storey ?? 0]) {
+            const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2) + '/' + s
+            const a = w.at(x, z, s), b = w.at(x + dx, z + dz, s)
+            const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction, w.foundations, s)
+            if (found) this.links.set(key, { ...found, y: s * 4 })
+            else this.links.delete(key)
+          }
         })
     this.mesh.isVisible = this.links.size > 0
     if (!this.mesh.isVisible) return
@@ -126,7 +131,7 @@ export class Connections {
         if (cells.some((c) => c.x === nx && c.z === nz)) return
         const neighbor = w.at(nx, nz, p.storey)
         if (!neighbor) return
-        const found = link(p, neighbor, x, z, direction, w.foundations)
+        const found = link(p, neighbor, x, z, direction, w.foundations, p.storey ?? 0)
         if (found) {
           const m = this.previews[count++]
           m.position.set(found.x, (p.storey ?? 0) * 4, found.z)

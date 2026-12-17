@@ -33,7 +33,7 @@ import { boxFaceUV, cylinderFaceUV } from './pbr'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
-const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve'
+const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve' || kind === 'lift'
 // D-50: rail tiles take a rail axis (z, x or both) from their rail neighbours; the axis is part of the template name.
 const railKinds: string[] = ['rail_track', 'rail_crossing']
 const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_station']
@@ -74,6 +74,9 @@ export class FactoryView {
     return this.regions.planes
   }
   private shown: Building[] = []
+  // 0.9.8-C (D-73): hides decks and storey 1 in the overview; hidden buildings leave the shown list (and their parts).
+  upperHidden = false
+  private upperShownAs = false
   get buildings(): readonly Building[] {
     return this.shown
   }
@@ -233,6 +236,21 @@ export class FactoryView {
           for (const x of [-0.86, 0.86]) box(0.1, 0.3, 5.66, x, 2, 0, ochre).rotation.x = -Math.PI / 4
         }
         if (kind === 'wall') box(4, 4, 0.3, 0, 2, 0, concrete)
+        // 0.9.8-C: the lift is a closed shaft over both storeys with a belt stub at its entry and exit (C turns it
+        // downward: entry on top at the back, exit below at the front). The riser climbs at the back of its cell.
+        if (kind === 'lift') {
+          box(2.2, 7.8, 2.2, 0, 3.9, 0, teal)
+          for (const x of [-1.15, 1.15]) for (const z of [-1.15, 1.15]) box(0.18, 7.8, 0.18, x, 3.9, z, ochre)
+          box(1.5, 0.35, 0.9, 0, (left ? 4 : 0) + 0.43, -1.55, rubber)
+          box(1.5, 0.35, 0.9, 0, (left ? 0 : 4) + 0.43, 1.55, rubber)
+        }
+        if (kind === 'pipe_riser') {
+          cyl(0.5, 4.8, 0, 2.4, -1.2, steel)
+          for (const y of [0.6, 4.6]) {
+            box(0.5, 0.5, 0.8, 0, y, -1.6, steel)
+            box(0.8, 0.8, 0.12, 0, y, -1.94, ochre)
+          }
+        }
         const conveyor =
           kind === 'belt' || kind === 'curve' || kind === 'splitter' || kind === 'merger' || fastBelt(kind)
         if (conveyor && classic) {
@@ -1138,7 +1156,8 @@ export class FactoryView {
     this.decor.update(stage)
   }
   sync(w: World, camera: Camera) {
-    const viewChanged = this.regions.update(camera, this.owner !== w)
+    const viewChanged = this.regions.update(camera, this.owner !== w) || this.upperShownAs !== this.upperHidden
+    this.upperShownAs = this.upperHidden
     if (this.owner !== w) {
       for (const { mesh: m } of this.units.values()) {
         this.land.shadow.removeShadowCaster(m)
@@ -1154,11 +1173,12 @@ export class FactoryView {
     }
     if (!viewChanged && w.revision === this.revision) return
     this.revision = w.revision
-    this.shown = w.sorted().filter((b) => this.regions.includes(b.x, b.z))
+    this.shown = w.sorted().filter((b) => this.regions.includes(b.x, b.z) && !(this.upperHidden && (b.storey || b.kind === 'deck')))
     const changed: Building[] = []
     // D-50: a rail tile whose neighbours changed takes another rail axis, so it is rebuilt.
+    const shown = new Set(this.shown)
     for (const [id, { mesh: m, building, key }] of this.units)
-      if (!w.buildings.has(id) || !this.regions.includes(building.x, building.z) || this.modelKey(w, building) !== key) {
+      if (!w.buildings.has(id) || !shown.has(building) || this.modelKey(w, building) !== key) {
         this.land.shadow.removeShadowCaster(m)
         m.dispose()
         this.units.delete(id)

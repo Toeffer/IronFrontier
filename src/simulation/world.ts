@@ -100,14 +100,20 @@ export function fastBelt(kind: Kind) {
   return kind === 'belt_mk2' || kind === 'curve_mk2'
 }
 export function slotCount(kind: Kind) {
-  if (kind === 'belt' || kind === 'curve' || fastBelt(kind)) return 2
+  if (kind === 'belt' || kind === 'curve' || fastBelt(kind) || kind === 'lift') return 2
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
 }
 // 0.9.8-B (D-73): storey 0 under a deck holds only these flat kinds; these kinds never leave the ground.
 // Deck, stairs and wall carry no goods: no item ports (D-73).
 const structure = new Set<Kind>(['deck', 'stairs', 'wall'])
+// These kinds stand on the ground and fill the cell on both storeys.
+const spans = new Set<Kind>(['stairs', 'lift', 'pipe_riser'])
+// 0.9.8-C (D-73): a lift takes goods in on one storey and hands them on on the other; C (left) turns it downward.
+export function liftStoreys(b: { left: boolean }) {
+  return b.left ? { in: 1, out: 0 } : { in: 0, out: 1 }
+}
 const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
-const groundOnly = new Set<Kind>(['deck', 'stairs', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot',
+const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_station', 'freight_depot',
   'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
   const n = catalog[p.kind].size,
@@ -142,9 +148,11 @@ export function toWorld(p: Placement, u: number, v: number) {
     z: p.z + c + a * right[1] + b * forward[1],
   }
 }
-export type Port = { x: number; z: number; dir: number; item?: Item }
+// storey: the storey the port hands into when it differs from the building's own (a lift, D-73).
+export type Port = { x: number; z: number; dir: number; item?: Item; storey?: number }
 export function outPorts(b: Placement): Port[] {
-  if (catalog[b.kind].size === 1) return outputs(b).map((dir) => ({ x: b.x, z: b.z, dir }))
+  if (catalog[b.kind].size === 1)
+    return outputs(b).map((dir) => ({ x: b.x, z: b.z, dir, ...(b.kind === 'lift' ? { storey: liftStoreys(b).out } : {}) }))
   return (portTable[b.kind] ?? [])
     .filter((port) => port.io === 'out')
     .map((port) => ({
@@ -306,6 +314,11 @@ export class World {
   at(x: number, z: number, storey = 0) {
     return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get((storey * DEPTH + z) * WIDTH + x) : undefined
   }
+  // D-73: the building that takes goods handed into (x, z) on storey s; a lift takes them only on its input storey.
+  receiver(x: number, z: number, s = 0) {
+    const b = this.at(x, z, s)
+    return b?.kind === 'lift' && liftStoreys(b).in !== s ? undefined : b
+  }
   // D-48: goods held back in the depot for open orders, by item.
   reserved(id: number): Bag {
     const bag: Bag = {}
@@ -317,7 +330,7 @@ export class World {
     for (const c of footprint(b)) {
       if (b.kind === 'deck') this.floors.set(c.z * WIDTH + c.x, b)
       else this.cells.set(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x, b)
-      if (b.kind === 'stairs') this.cells.set((DEPTH + c.z) * WIDTH + c.x, b)
+      if (spans.has(b.kind)) this.cells.set((DEPTH + c.z) * WIDTH + c.x, b)
     }
     this.revision++
   }
@@ -373,7 +386,7 @@ export class World {
       if (cells.some((c) => floor(c) || this.at(c.x, c.z, 1))) return 'occupied'
       return cells.some((c) => { const below = this.at(c.x, c.z); return below && !underDeck.has(below.kind) }) ? 'deck' : 'ok'
     }
-    if (cells.some((c) => this.at(c.x, c.z, s) || (p.kind === 'stairs' && this.at(c.x, c.z, 1)))) return 'occupied'
+    if (cells.some((c) => this.at(c.x, c.z, s) || (spans.has(p.kind) && this.at(c.x, c.z, 1)))) return 'occupied'
     return s === 0 && !underDeck.has(p.kind) && cells.some(floor) ? 'deck' : 'ok'
   }
   // 0.9.8-B (D-73): height of the walkable structure at world point (x, z) for feet at height feet, or null. Stairs rise
@@ -511,7 +524,7 @@ export class World {
     for (const c of footprint(b)) {
       if (b.kind === 'deck') this.floors.delete(c.z * WIDTH + c.x)
       else this.cells.delete(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x)
-      if (b.kind === 'stairs') this.cells.delete((DEPTH + c.z) * WIDTH + c.x)
+      if (spans.has(b.kind)) this.cells.delete((DEPTH + c.z) * WIDTH + c.x)
     }
     this.revision++
     return 'ok'
