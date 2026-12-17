@@ -37,6 +37,7 @@ test('Abgeschlossene Schicht migriert und erfüllt Folgeaufträge nach Offline-N
   world.guide.enabled = false
   const legacy = JSON.parse(encode(world, { ...spawn, x: 121.5, yaw: -Math.PI / 2 }))
   legacy.schemaVersion = 1
+  delete legacy.contentVersion
   delete legacy.followUp
   delete legacy.completedFollowUps
 

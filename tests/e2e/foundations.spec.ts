@@ -25,9 +25,11 @@ test('Neue Welt startet ohne Bauteile und erlaubt Handabbau und Ernte', async ({
   await look(99.1, 126, 0.26)
   await expect(page.locator('#hint')).toContainText('Schlag')
   await page.keyboard.down('e')
-  await expect(page.locator('#hint')).toContainText('Schlag 2/3')
+  await expect(page.locator('#hint')).toContainText('Hammer und Meißel · E halten · Schlag 2/5')
   await page.screenshot({ path: info.outputPath('handabbau.jpg') })
-  await expect(page.locator('#guide-title')).toHaveText('Biomasse ernten')
+  // D-75: one ore takes 5 s with hammer and chisel in the industrial profile.
+  await expect(page.locator('#guide-title')).toHaveText('Biomasse ernten', { timeout: 10000 })
+  await expect(page.locator('#guide-needs')).toHaveText('Checkliste · Biomasse 0/2')
   await page.keyboard.up('e')
   await walk(109, 120)
   await look(110, 118, 0.5)

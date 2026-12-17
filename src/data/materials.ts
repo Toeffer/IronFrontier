@@ -1,4 +1,5 @@
 import { items, type Bag, type Item } from './catalog'
+import type { RulesProfile } from './industrial'
 
 export type Payload = Readonly<{ kg: number; litres: number }>
 
@@ -68,12 +69,109 @@ export const materialSpecs: Readonly<Record<Item, Payload>> = {
   regional_supply_kit: { kg: 165, litres: 330 },
 }
 
-export function cargoLoad(cargo: Bag, reservation?: Bag): Payload {
+type MaterialClass = 'Erz' | 'Mineral' | 'Brennstoff' | 'Metall' | 'Baustoff' | 'Bauteil' | 'Baugruppe' |
+  'Elektronik' | 'Chemie' | 'Kernmaterial' | 'Lebensmittel'
+type StorageForm = 'Schüttbox' | 'Sack' | 'Stapel' | 'Palette' | 'Spule' | 'Kiste' | 'Gestell' |
+  'Magazin' | 'Schutzbehälter' | 'Ballen' | 'Mehrwegbox'
+
+type IndustrialMaterial = Readonly<{
+  netGrams: number
+  packagingGrams: number
+  grossGrams: number
+  volumeMl: number
+  unitsPerBundle: number
+  materialClass: MaterialClass
+  storage: StorageForm
+}>
+
+function bundle(netGrams: number, packagingGrams: number, volumeMl: number, unitsPerBundle: number,
+  materialClass: MaterialClass, storage: StorageForm): IndustrialMaterial {
+  return { netGrams, packagingGrams, grossGrams: netGrams + packagingGrams, volumeMl, unitsPerBundle, materialClass, storage }
+}
+
+// Alle Werte gelten je Spielgebinde. Bei Schüttgut bezeichnet eine Einheit eine Füllung.
+// Das Ladevolumen umfasst Verpackung und Stapelraum. Stückzahlen im Gebinde dienen der Beschreibung.
+export const industrialMaterials: Readonly<Record<Item, IndustrialMaterial>> = {
+  iron_ore: bundle(50_000, 2_000, 30_000, 1, 'Erz', 'Schüttbox'),
+  copper_ore: bundle(50_000, 2_000, 30_000, 1, 'Erz', 'Schüttbox'),
+  iron_ingot: bundle(25_000, 1_000, 6_000, 1, 'Metall', 'Stapel'),
+  copper_ingot: bundle(25_000, 1_000, 6_000, 1, 'Metall', 'Stapel'),
+  iron_plate: bundle(25_000, 1_000, 8_000, 1, 'Metall', 'Stapel'),
+  iron_rod: bundle(5_000, 500, 4_000, 1, 'Metall', 'Stapel'),
+  copper_wire: bundle(12_000, 1_000, 10_000, 1, 'Metall', 'Spule'),
+  coal: bundle(25_000, 1_000, 40_000, 1, 'Brennstoff', 'Sack'),
+  limestone: bundle(25_000, 1_000, 20_000, 1, 'Mineral', 'Sack'),
+  coke: bundle(35_000, 1_000, 85_000, 1, 'Brennstoff', 'Sack'),
+  concrete: bundle(50_000, 2_000, 27_000, 1, 'Baustoff', 'Sack'),
+  steel_ingot: bundle(25_000, 1_000, 6_000, 1, 'Metall', 'Stapel'),
+  slag: bundle(30_000, 1_000, 24_000, 1, 'Mineral', 'Schüttbox'),
+  aggregate: bundle(28_000, 1_000, 20_000, 1, 'Baustoff', 'Sack'),
+  steel_plate: bundle(50_000, 1_000, 14_000, 1, 'Metall', 'Stapel'),
+  steel_beam: bundle(100_000, 3_000, 65_000, 1, 'Baustoff', 'Gestell'),
+  screw: bundle(1_200, 300, 1_000, 24, 'Bauteil', 'Kiste'),
+  gear: bundle(8_500, 500, 6_000, 1, 'Bauteil', 'Kiste'),
+  frame: bundle(200_000, 6_000, 600_000, 1, 'Baugruppe', 'Gestell'),
+  cable: bundle(23_500, 500, 21_000, 1, 'Bauteil', 'Spule'),
+  copper_coil: bundle(52_000, 2_000, 35_000, 1, 'Bauteil', 'Kiste'),
+  rotor: bundle(114_000, 4_000, 58_000, 1, 'Bauteil', 'Kiste'),
+  stator: bundle(150_000, 5_000, 76_000, 1, 'Bauteil', 'Kiste'),
+  electric_motor: bundle(282_000, 8_000, 150_000, 1, 'Baugruppe', 'Palette'),
+  sulfur: bundle(10_000, 500, 12_000, 1, 'Chemie', 'Sack'),
+  salt: bundle(900, 100, 1_000, 1, 'Mineral', 'Sack'),
+  plastic: bundle(900, 100, 2_000, 1, 'Chemie', 'Sack'),
+  rubber: bundle(3_500, 500, 7_000, 1, 'Chemie', 'Kiste'),
+  quartz: bundle(25_000, 1_000, 20_000, 1, 'Mineral', 'Sack'),
+  rare_earth_ore: bundle(2_000, 500, 2_000, 1, 'Erz', 'Kiste'),
+  silicon: bundle(24_000, 1_000, 14_000, 1, 'Metall', 'Kiste'),
+  silicon_wafer: bundle(12_000, 1_000, 10_000, 96, 'Elektronik', 'Magazin'),
+  semiconductor: bundle(5_500, 500, 6_000, 256, 'Elektronik', 'Magazin'),
+  pcb: bundle(30_000, 1_000, 36_000, 48, 'Elektronik', 'Magazin'),
+  processor: bundle(40_000, 1_000, 42_000, 48, 'Elektronik', 'Magazin'),
+  computer: bundle(290_000, 8_000, 680_000, 1, 'Elektronik', 'Gestell'),
+  sensor: bundle(36_000, 1_000, 40_000, 48, 'Elektronik', 'Kiste'),
+  controller: bundle(114_000, 4_000, 110_000, 1, 'Elektronik', 'Kiste'),
+  bearing: bundle(33_000, 1_000, 15_000, 8, 'Bauteil', 'Kiste'),
+  vehicle_chassis: bundle(795_000, 15_000, 3_400_000, 1, 'Baugruppe', 'Gestell'),
+  battery_cell: bundle(2_000, 500, 3_000, 1, 'Bauteil', 'Kiste'),
+  freight_container: bundle(390_000, 8_000, 2_800_000, 1, 'Baugruppe', 'Gestell'),
+  rail: bundle(60_000, 2_000, 42_000, 1, 'Baustoff', 'Gestell'),
+  locomotive: bundle(2_750_000, 25_000, 10_000_000, 1, 'Baugruppe', 'Gestell'),
+  bauxite: bundle(18_000, 1_000, 16_000, 1, 'Erz', 'Sack'),
+  lithium_ore: bundle(12_000, 1_000, 12_000, 1, 'Erz', 'Sack'),
+  uranium_ore: bundle(50_000, 5_000, 24_000, 1, 'Erz', 'Schutzbehälter'),
+  aluminum_ingot: bundle(25_000, 1_000, 14_000, 1, 'Metall', 'Stapel'),
+  advanced_alloy: bundle(98_000, 3_000, 38_000, 1, 'Metall', 'Palette'),
+  battery: bundle(102_000, 4_000, 95_000, 1, 'Baugruppe', 'Palette'),
+  turbine_component: bundle(385_000, 10_000, 440_000, 1, 'Baugruppe', 'Gestell'),
+  shielding: bundle(780_000, 12_000, 370_000, 1, 'Baustoff', 'Gestell'),
+  nuclear_fuel: bundle(140_000, 18_000, 166_000, 1, 'Kernmaterial', 'Schutzbehälter'),
+  spent_fuel: bundle(140_000, 18_000, 166_000, 1, 'Kernmaterial', 'Schutzbehälter'),
+  biomass: bundle(10_000, 500, 55_000, 1, 'Brennstoff', 'Ballen'),
+  food: bundle(9_500, 500, 15_000, 10, 'Lebensmittel', 'Mehrwegbox'),
+  construction_kit: bundle(390_000, 10_000, 740_000, 1, 'Baugruppe', 'Gestell'),
+  consumer_goods: bundle(27_500, 1_500, 40_000, 8, 'Bauteil', 'Kiste'),
+  infrastructure_module: bundle(970_000, 20_000, 1_400_000, 1, 'Baugruppe', 'Gestell'),
+  grid_module: bundle(510_000, 10_000, 310_000, 1, 'Baugruppe', 'Palette'),
+  // Fünf Lebensmittelboxen und zwei Konsumgüterkisten behalten ihre Verpackung. Dazu kommen 2 kg Ladungsträger.
+  regional_supply_kit: bundle(102_500, 7_500, 170_000, 1, 'Baugruppe', 'Palette'),
+}
+
+const industrialPayloads: typeof materialSpecs = Object.fromEntries(items.map((item) => {
+  const { grossGrams, volumeMl } = industrialMaterials[item]
+  return [item, { kg: grossGrams / 1000, litres: volumeMl / 1000 }]
+})) as typeof materialSpecs
+
+export function payloadsFor(profile: RulesProfile): typeof materialSpecs {
+  return profile === 'industrial' ? industrialPayloads : materialSpecs
+}
+
+export function cargoLoad(cargo: Bag, reservation?: Bag, profile: RulesProfile = 'legacy'): Payload {
+  const payloads = payloadsFor(profile)
   let kg = 0, litres = 0
   for (const item of items) {
     const count = (cargo[item] ?? 0) + (reservation?.[item] ?? 0)
-    kg += count * materialSpecs[item].kg
-    litres += count * materialSpecs[item].litres
+    kg += count * payloads[item].kg
+    litres += count * payloads[item].litres
   }
   return { kg, litres }
 }

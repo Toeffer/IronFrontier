@@ -20,7 +20,6 @@ import {
   catalog,
   items,
   kitContents,
-  recipes,
   limits,
   type Bag,
   type Item,
@@ -387,9 +386,13 @@ export class Factory extends World {
     return 'ok'
   }
   process(b: Building) {
+    // D-75: Miner I mines 60 ore/min in the industrial profile, 30 elsewhere.
     if (b.kind === 'miner')
-      return { input: {}, output: { [ore(b.x, b.z)!]: 1 } as Bag, ticks: 20, fluidIn: {}, fluidOut: {} }
-    return b.recipe ? recipes[b.recipe] : null
+      return { input: {}, output: { [ore(b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? 10 : 20, fluidIn: {}, fluidOut: {} }
+    // D-75: the Kleinminer burns one biomass for five ore in 10 s (30/min).
+    if (b.kind === 'fuel_miner')
+      return { input: { biomass: 1 } as Bag, output: { [ore(b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
+    return b.recipe ? this.recipes[b.recipe] : null
   }
   status(b: Building) {
     if (b.kind === 'signal_sensor') return readingOf(this, b).value === null ? 'Kein Messziel' : 'Misst'
@@ -437,10 +440,10 @@ export class Factory extends World {
       const active = this.foundations ? this.generating.has(b.id) : grid.ready.includes(b) && grid.running
       return active ? 'Liefert Strom' : 'Bereit'
     }
-    if (!catalog[b.kind].mw) return 'Passiv'
+    if (!catalog[b.kind].mw && b.kind !== 'fuel_miner') return 'Passiv'
     if (b.off) return 'Vom Netz genommen'
     if (this.blocked(b)) return 'Durch Regler gesperrt'
-    if (!this.powered(b)) {
+    if (!this.powered(b) && b.kind !== 'fuel_miner') {
       // V0.7 (D-52): a consumer on a running network is shed by its class, not cut off by an overload.
       const network = this.network.get(b.id)
       return network !== undefined && this.running.has(network) ? 'Abgeworfen (Priorität ' + (b.gridPriority ?? 5) + ')' : 'Kein Strom'
@@ -499,7 +502,8 @@ export class Factory extends World {
     return
   }
   private produce(b: Building) {
-    if (!catalog[b.kind].mw || !this.powered(b) || this.blocked(b)) return
+    if (b.kind === 'fuel_miner' ? b.off : !catalog[b.kind].mw || !this.powered(b)) return
+    if (this.blocked(b)) return
     const r = this.process(b)
     if (!r) return
     if (b.job) {
@@ -730,7 +734,7 @@ export class Factory extends World {
         history.last = this.tick
       }
     }
-    applyChanges(networks.flatMap((net) => flowNetwork(net, this.foundations)))
+    applyChanges(networks.flatMap((net) => flowNetwork(net, this.foundations, this.recipes)))
   }
   // Fluid of a building goes to tanks of its networks first, same fluid before empty tanks (D-40).
   // The rest is the spill. Plans on the cached networks; nothing is booked here.
@@ -743,7 +747,7 @@ export class Factory extends World {
     const found = new Map<number, Building>()
     const portTanks = new Map<Fluid, Set<number>>()
     const touched: FluidNetwork[] = []
-    const recipe = b.recipe && recipes[b.recipe]
+    const recipe = b.recipe && this.recipes[b.recipe]
     for (const net of this.fluidNetworks()) {
       const endpoints = net.endpoints.filter((e) => e.b === b)
       if (!endpoints.length) continue
@@ -1154,7 +1158,7 @@ export class Factory extends World {
     if (b.kind === 'storage') return total(b.input) < limits.storage
     if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
-    const fuel = this.fuelItem(b)
+    const fuel = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
     if (fuel) return item === fuel && (b.input[fuel] ?? 0) < limits.fuel
     if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
     if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
@@ -1164,7 +1168,7 @@ export class Factory extends World {
         (b.input.consumer_goods ?? 0) + kitContents.consumer_goods <= settlementSpec.stock.item
     if (b.kind === 'supply_hub') return (item === 'food' || item === 'consumer_goods') && (b.input[item] ?? 0) < settlementSpec.stock.item
     return Boolean(
-      b.recipe && recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
+      b.recipe && this.recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
     )
   }
 }

@@ -1,5 +1,36 @@
 # Balancebericht
 
+## V0.9.10 C · Spielbeginn (D-75)
+
+Ein Testskript spielt den Start im Industrieprofil ohne Laufwege und ohne parallele Handgriffe (`tests/integration/industrial-start.test.ts`). Gemessen wird reine Handlungs- und Wartezeit ab Spielbeginn. Die Planziele enthalten zusätzlich Laufwege und Orientierung.
+
+| Meilenstein | Planziel | Direkte Elektrifizierung | Mit Kleinminer |
+|---|---:|---:|---:|
+| Erstes Erz | < 1 min | 5 s | 5 s |
+| Klappwerkbank | 3 min | 13 s | 13 s |
+| Erster Barren | 5 min | 54 s | 66 s |
+| Erster automatischer Abbau | 10–15 min | 5:27 min (Miner I) | 2:23 min (Kleinminer) |
+| Miner I fördert | – | 5:27 min | 4:40 min |
+
+Ohne Kleinminer schlägt der Spieler 20 Eisenerz von Hand, mit Kleinminer fünf. Der Kleinminer liefert die übrigen 20 Erz, während der Spieler Kupfer abbaut. Das kostet vier zusätzliche Kalksteine und vier Biomasse. Der Kleinminer fördert damit drei Minuten vor dem Miner I und verkürzt den Weg zum Miner I um 47 s. Ob die Zeitziele mit Laufwegen erreicht werden, zeigt erst die menschliche Messung.
+
+## V0.9.10 B · Entwicklungsstand
+
+Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) rechnet mit Nettomassen in Gramm. [Ältere Partien](MATERIALBILANZ.md) verwenden weiter die bisherigen Gebinde. Alle Angaben sind Modellwerte. Bei 45 Rezepten ohne Fluide überschreitet die feste Ausgabemasse in keinem Fall die feste Eingabemasse. Die übrigen zehn Fälle sind offen. Die Farm abstrahiert beispielsweise Wachstum und weitere natürliche Zuflüsse. Die Brennstoffenergie pro Biomassegebinde bleibt bis zur Energieabstimmung in Paket D unverändert.
+
+| Prüfgröße | Bisherige Foundations | Industrie |
+|---|---:|---:|
+| Erz für Metallwerkbank, 34 Platten und 20 Stangen | 90 | 40 |
+| Erzbedarf für 150 Eisenplatten/min | 300/min | 150/min |
+| Stangen/min je Konstruktor mit freiem Ausgang | 30 | 150 |
+| Stahlbarren je Träger | 2 | 4 |
+| Stahlträger je LKW | 47 | 69 |
+| Stahlträger je Waggon | 184 | 271 |
+
+Der Vergleich der Startlinie umfasst zwei Barren für die Werkbank. Kupfer, Brennstoff, Kabel und Laufwege kommen hinzu. Die Produktionsraten sind theoretische Maschinenwerte. Der Abtransport kann die Leistung begrenzen. Lager und Maschinenpuffer zählen weiterhin Spielgebinde. Bei Fahrzeugen begrenzen zusätzlich Bruttomasse und Volumen die Beladung, auch für reservierte Ware.
+
+Ein Träger hat 100 kg netto und wiegt auf dem Gestell 103 kg. Beim Versorgungspaket bleiben die 102,5 kg Inhalt erhalten. Die Einzelgebinde wiegen zusammen 108 kg, der Ladungsträger erhöht das Transportgewicht auf 110 kg. Verpackungen werden außerhalb der Produktion bereitgestellt und beim Entpacken abgegeben.
+
 ## V0.9 D · Planetarer Auftrag
 
 Der Abnahmelauf übernimmt den erreichten Ostauftrag aus dem bis Tick 18.600 weitergespielten Stand v18-180 in den vorbereiteten Aufbau mit drei Regionen. Die beiden Siedlungen werden anschließend von Tick 18.601 bis 30.600 aus den endlichen Vorräten des C4-Aufbaus versorgt. Der Austausch umfasst das Werk und beide Siedlungsregionen. Die letzte Entladung auf beiden Strecken erfolgt in Minute 37. Die Verbindung Ost–Nord liefert auch noch in Minute 51 Strom. Alle Nachweise liegen im selben Zeitfenster von Minute 32 bis 51. Der Spielstand v23-240 bei Tick 30.500 liegt zehn Spielsekunden vor dem Abschluss. Er enthält keine laufende autonome Produktion neuer Pakete.

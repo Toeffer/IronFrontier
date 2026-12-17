@@ -5,7 +5,6 @@ import {
   items,
   limits,
   portTable,
-  recipes,
   starter,
   total,
   type Bag,
@@ -15,6 +14,7 @@ import {
 } from '../data/catalog'
 import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
+import { recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
 import { wireSpec } from './energy'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
@@ -113,7 +113,7 @@ export function liftStoreys(b: { left: boolean }) {
   return b.left ? { in: 1, out: 0 } : { in: 0, out: 1 }
 }
 const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
-const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'road', 'rail_track', 'rail_crossing', 'rail_signal', 'rail_station', 'freight_depot', 'freight_terminal',
+const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'fuel_miner', 'road', 'rail_track', 'rail_crossing', 'rail_signal', 'rail_station', 'freight_depot', 'freight_terminal',
   'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
   const n = catalog[p.kind].size,
@@ -305,8 +305,17 @@ export class World {
   revision = 0
   private orderedRevision = -1
   private ordered: Building[] = []
-  constructor(readonly foundations = false) {
+  readonly #profile: RulesProfile
+  constructor(readonly foundations = false, profile: RulesProfile = 'legacy') {
+    if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
+    this.#profile = profile
     this.inventory = foundations ? {} : { ...starter }
+  }
+  get profile(): RulesProfile {
+    return this.#profile
+  }
+  get recipes() {
+    return recipesFor(this.#profile)
   }
   sorted() {
     if (this.orderedRevision !== this.revision) {
@@ -370,7 +379,7 @@ export class World {
       player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
     if (near(p.x, px) && near(p.z, pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
-    if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner')) return 'ore'
+    if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner' || p.kind === 'fuel_miner')) return 'ore'
     const fluid = pumpFluid[p.kind] ?? null
     if (cells.some((c) => fluidAt(c.x, c.z) !== fluid)) return 'ore'
     if (
@@ -579,7 +588,7 @@ export class World {
     return 'ok'
   }
   craft(id: Recipe): Result {
-    const r = recipes[id]
+    const r = this.recipes[id]
     if (!affords(this.inventory, r.input)) return 'input'
     if (total(this.inventory) - total(r.input) + total(r.output) > limits.player) return 'space'
     add(this.inventory, r.input, -1)
@@ -594,7 +603,7 @@ export class World {
   }
   recipeChangeQuote(b: Building, id: Recipe): RecipeChangeQuote {
     if (this.buildings.get(b.id) !== b) return { result: 'missing' } as const
-    if (recipes[id]?.machine !== b.kind) return { result: 'recipe' } as const
+    if (this.recipes[id]?.machine !== b.kind) return { result: 'recipe' } as const
     const refund = b.recipe === id ? {} : this.machineGoods(b)
     const shortage = Math.max(0, total(this.inventory) + total(refund) - limits.player)
     return { result: shortage ? 'space' : 'ok', refund, shortage } as const
@@ -671,7 +680,7 @@ export class World {
   }
   // Manual emergency start: fills the fuel buffer from the inventory.
   refuel(b: Building): Result {
-    const item = this.fuelItem(b)
+    const item = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
     if (this.buildings.get(b.id) !== b || !item) return 'missing'
     const available = this.inventory[item] ?? 0
     if (!available) return 'fuel'

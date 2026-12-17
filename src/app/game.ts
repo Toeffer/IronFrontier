@@ -9,7 +9,7 @@ import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
 import { coppice } from '../rendering/coppice'
-import { blows, harvest, operations, possible, standAt, startWork } from '../simulation/fieldwork'
+import { blows, blowTicks, harvest, operations, possible, standAt, startWork, tool } from '../simulation/fieldwork'
 import { FirstPersonView } from '../rendering/first-person'
 import { FactoryView } from '../rendering/factory'
 import { GuideView } from '../rendering/guide-view'
@@ -75,7 +75,6 @@ import {
   items,
   searchCatalog,
   names,
-  recipes,
   add,
   describe,
   total,
@@ -564,7 +563,7 @@ export async function game() {
     )
   }
   hud.innerHTML =
-    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small><small id="waypoint" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-needs"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small><small id="waypoint" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
   renderSlots()
   const el = (id: string) => document.getElementById(id)!
   function feedback(value: string) {
@@ -641,7 +640,8 @@ export async function game() {
     menu(
       'pause',
       'Pause',
-      button('play', 'Fortsetzen', Boolean(graphicsError)) +
+      '<p>Regelprofil ' + (world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
+        button('play', 'Fortsetzen', Boolean(graphicsError)) +
         button('save', 'Speichern') +
         button('export', 'JSON exportieren') +
         button('repair-graphics', 'Grafikstart reparieren') +
@@ -669,7 +669,7 @@ export async function game() {
       ? '<p>' + active.label + ' · noch ' + job.count + ' · <span id="job-time">' + job.ticks / 10 + '</span> s</p>' +
         button('cancel-work', 'Auftrag abbrechen')
       : '<p>Halte E am Strauch oder Flöz. Aufträge laufen im Spiel und im Inventar weiter.</p>'
-    return '<h2>Feldwerkstatt</h2><p>' + ['Grundausrüstung', 'Klappwerkbank', 'Feldofen und Meiler', 'Metallwerkbank und Feldofen'][stage] +
+    return '<h2>Feldwerkstatt</h2><p>' + ['Grundausrüstung', 'Klappwerkbank', 'Feldofen und Meiler', 'Metallwerkbank und Feldofen', 'Metallwerkbank, Feldofen und Handbohrer'][stage] +
       (stage >= 2 ? ' · Holzkohle ' + charcoal + ' / 100' : '') + '</p>' + jobText +
       list.map((op) => {
         const cost = describe(op.input) + (op.heat ? ' + 1 Holzkohle' : '')
@@ -700,7 +700,7 @@ export async function game() {
           })
           .join('') +
         (world.foundations ? workshop() : '<h2>Werkbank</h2>' +
-        Object.entries(recipes)
+        Object.entries(world.recipes)
           .filter(([id]) => world.canUseRecipe(id as Recipe) && handCraftable(id as Recipe))
           .map(([id, r]) =>
             button(
@@ -760,7 +760,7 @@ export async function game() {
                   ...r.fluidRates.map((f) =>
                     fluidNames[f.fluid] + ' ' + (measure === 'target' ? fmt(f.target) : rateText(f.actual)) + ' L'),
                 ].join('<br>')
-                return '<tr>' + cell(recipes[r.recipe].label) + cell(String(r.machines), true) +
+                return '<tr>' + cell(world.recipes[r.recipe].label) + cell(String(r.machines), true) +
                   cell(side('target'), true) + cell(side('actual'), true) +
                   cell(Object.entries(r.states).map(([st, n]) => n + ' × ' + st).join(' · ')) + '</tr>'
               })
@@ -772,10 +772,10 @@ export async function game() {
           ? s.machines
               .map((m) => {
                 const b = world.buildings.get(m.id)!,
-                  deposit = m.kind === 'miner' ? ore(b.x, b.z) : null
+                  deposit = m.kind === 'miner' || m.kind === 'fuel_miner' ? ore(b.x, b.z) : null
                 return (
                   '<tr>' + cell(String(m.id), true) + cell(catalog[m.kind].label) +
-                  cell(m.recipe ? recipes[m.recipe].label : deposit ? names[deposit] : '–') +
+                  cell(m.recipe ? world.recipes[m.recipe].label : deposit ? names[deposit] : '–') +
                   cell(m.status) + cell(m.powered ? 'ja' : 'nein') +
                   cell(describe(m.input)) +
                   cell([describe(m.output), fluidText(m.fluid)].filter(Boolean).join('<br>')) +
@@ -810,14 +810,14 @@ export async function game() {
     const shown = (tech?: Tech) => !tech || implemented.includes(tech)
     // V0.8 (D-58): only fluids from a pump or a released recipe; potable water stays hidden until it is buildable.
     const shownFluids = fluids.filter(
-      (f) => Object.values(pumpFluid).includes(f) || Object.values(recipes).some((r) => f in r.fluidOut && shown(r.unlock)),
+      (f) => Object.values(pumpFluid).includes(f) || Object.values(world.recipes).some((r) => f in r.fluidOut && shown(r.unlock)),
     )
     const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
-      ...items.filter((k) => Object.values(recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
+      ...items.filter((k) => Object.values(world.recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
       ...shownFluids,
     ]
-    const alternative = alternatives()
+    const alternative = alternatives(world.recipes)
     const p = planResult
     const view = statisticsView()
     menu(
@@ -837,7 +837,7 @@ export async function game() {
         '</select></label><label>Material <select id="stats-item">' +
         option('', 'Alle Waren und Fluide', statMaterial) +
         items
-          .filter((k, i) => i < 7 || Object.values(recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
+          .filter((k, i) => i < 7 || Object.values(world.recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
           .map((k) => option(k, names[k], statMaterial))
           .join('') +
         '<optgroup label="Fluide">' + shownFluids.map((f) => option(f, fluidNames[f], statMaterial)).join('') + '</optgroup>' +
@@ -851,7 +851,7 @@ export async function game() {
         planRate + '"></label>' +
         (Object.keys(alternative) as Material[]).map((m) =>
           '<label>' + materialName(m) + ' <select id="plan-alt-' + m + '">' +
-          alternative[m]!.map((id) => option(id, recipes[id].label, planChoice[m] ?? defaultRecipe(m))).join('') +
+          alternative[m]!.map((id) => option(id, world.recipes[id].label, planChoice[m] ?? defaultRecipe(m, world.recipes))).join('') +
           '</select></label>'
         ).join('') +
         button('stats-plan', 'Berechnen') +
@@ -860,7 +860,7 @@ export async function game() {
           ? '<table class="stats"><thead><tr><th>Rezept</th><th class="num">Maschinen</th><th class="num">aufgerundet</th>' +
             '<th class="num">Auslastung</th><th class="num">Strom</th></tr></thead><tbody>' +
             p.machines
-              .map((m) => '<tr>' + cell(recipes[m.recipe].label) + cell(fmt2(m.count), true) +
+              .map((m) => '<tr>' + cell(world.recipes[m.recipe].label) + cell(fmt2(m.count), true) +
                 cell(String(Math.ceil(m.count - 1e-6)), true) + cell(Math.round(m.utilization * 100) + ' %', true) +
                 cell(fmt(m.mw) + ' MW', true) + '</tr>')
               .join('') +
@@ -982,7 +982,8 @@ export async function game() {
     return world.foundations && k === 'generator' ? 'Biomassegenerator' : catalog[k].label
   }
   function lockText(k: Kind) {
-    if (world.foundations && k === 'miner') return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
+    if (k === 'fuel_miner' && world.profile !== 'industrial') return 'Nur im Industrieprofil (Neues Spiel)'
+    if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
     if (k === 'merger') return 'Folgeauftrag oder Logistik I'
     const tech = catalog[k].unlock
@@ -1629,7 +1630,7 @@ export async function game() {
     const ports = fluidPortsOf(b.kind, b.left)
     if (!ports.length) return ''
     const networks = world.fluidStatus(b)
-    const recipe = b.recipe && recipes[b.recipe]
+    const recipe = b.recipe && world.recipes[b.recipe]
     return (
       '<h2>Fluidanschlüsse</h2><table class="stats"><thead><tr><th>Anschluss</th><th>Puffer</th><th>Rohrnetz</th></tr></thead><tbody>' +
       ports.map((port, index) => {
@@ -1800,7 +1801,7 @@ export async function game() {
           dst = world.buildings.get(o.destination)!,
           goods: Bag = { ...o.reservation }
         add(goods, o.cargo)
-        const load = cargoLoad(goods)
+        const load = cargoLoad(goods, undefined, world.profile)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
           '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x, src.z)].label + ' → ' + regions[regionOf(dst.x, dst.z)].label + ' · ' +
@@ -1994,7 +1995,7 @@ export async function game() {
       local = !world.foundations && Boolean(grid?.generators.some((g) => g.kind === 'generator')),
       wireable = Boolean(fuel) || b.kind === 'power_pole' || (world.foundations && catalog[b.kind].mw > 0),
       supplied = b.kind === 'power_pole' ? [...world.areaPole.values()].filter((pole) => pole === b.id).length : 0
-    const recipesFor = Object.entries(recipes).filter(
+    const recipesFor = Object.entries(world.recipes).filter(
       ([id, v]) => v.machine === b.kind && world.canUseRecipe(id as Recipe),
     )
     // 0.9.6-F: Soll from the recipe at full speed, Ist from the statistics ledger, the status reason with its hint.
@@ -2021,6 +2022,10 @@ export async function game() {
             ' · Restenergie ' + (b.burn ?? 0) / 1000 + ' MJ · maximal ' + (fuel === 'coal' ? limits.power : biomassMW) + ' MW</p>' +
             button('refuel', names[fuel] + ' nachfüllen', !world.inventory[fuel]) +
             '<p>Über B → Stromleitung am Mast anschließen. Brennstoff per Band von hinten zuführen.</p>'
+          : b.kind === 'fuel_miner'
+          ? '<p>Brennstoff · ' + (b.input.biomass ?? 0) + ' / ' + limits.fuel + ' Biomasse · 1 Biomasse für 5 Erz · 30 Erz/min ohne Strom</p>' +
+            button('refuel', 'Biomasse nachfüllen', !world.inventory.biomass) +
+            '<p>Biomasse per Band von hinten zuführen.</p>'
           : b.kind === 'coal_generator'
           ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
@@ -2059,7 +2064,7 @@ export async function game() {
             '</dd></div><div><dt>Ausgang</dt><dd>' +
             describe(b.output) +
             '</dd></div></dl>') +
-        (b.recipe ? '<p>Rezept · ' + recipes[b.recipe].label + '</p>' : '') +
+        (b.recipe ? '<p>Rezept · ' + world.recipes[b.recipe].label + '</p>' : '') +
         (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + catalog[b.kind].mw + ' MW</p>' : '') +
         powerToggle(b) +
         (r
@@ -2248,7 +2253,7 @@ export async function game() {
   function clipText(c: { kind: Kind; settings: Settings }) {
     const s = c.settings,
       parts = [buildingName(c.kind)]
-    if (s.recipe) parts.push(recipes[s.recipe].label)
+    if (s.recipe) parts.push(world.recipes[s.recipe].label)
     if (s.item) parts.push(names[s.item])
     if (s.filter) parts.push(fluidNames[s.filter])
     return 'Einstellungen: ' + parts.join(' · ') + (parts.length === 1 ? ' · ohne Einstellungen' : '')
@@ -2542,7 +2547,7 @@ export async function game() {
                 ? world.work.cuts[stand] > world.tick ? 'Nachwuchs in ' + Math.ceil((world.work.cuts[stand] - world.tick) / 10) + ' s'
                   : 'Biomasse · ' + (current!.range <= 4 ? 'E zum Ernten halten' : interact)
               : deposit
-                ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? 'E halten · Schlag ' + (Math.floor(hold / 6) + 1) + '/' + blows(deposit) : 'E zum Sammeln halten') : interact)
+                ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? tool(world) + ' · E halten · Schlag ' + (Math.floor(hold / blowTicks(world)) + 1) + '/' + blows(world, deposit) : 'E zum Sammeln halten') : interact)
                 : overhead
                   ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
                   : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 M Karte　 V Draufsicht　 Esc Pause',
@@ -2563,6 +2568,11 @@ export async function game() {
           ? 'Die Einführung ist abgeschlossen. Das Schichtbuch zeigt dir die nächsten Aufträge.'
           : ''),
     )
+    const needs = guidance?.needs
+    setText(el('guide-needs'), needs ? 'Checkliste · ' + (Object.keys(needs) as Item[]).map((k) => {
+      const have = world.inventory[k] ?? 0, need = needs[k]!
+      return names[k] + ' ' + Math.min(have, need) + '/' + need + (have >= need ? ' ✓' : '')
+    }).join(' · ') : '')
     setText(el('guide-target'), guideView.show(guidance, player.pose, overhead))
     setText(el('guide-handoff'), now < tutorialHandoffUntil ? tutorialHandoff : '')
     el('mission').hidden = (Boolean(guidance) && guidance?.stage !== 'phase') || celebrating
@@ -2754,8 +2764,8 @@ export async function game() {
       if (key !== holdCell) hold = 0
       holdCell = key
       if (!spill && plant >= 0 && !hold) hands.gather()
-      if (!spill && mineral && hold % (world.foundations ? 6 : 10) === 0) hands.strike(key, current.point)
-      const duration = world.foundations && mineral && !spill ? blows(mineral) * 6 : 10
+      if (!spill && mineral && hold % blowTicks(world) === 0) hands.strike(key, current.point)
+      const duration = mineral && !spill ? blows(world, mineral) * blowTicks(world) : 10
       if (++hold >= duration) {
         if (spill) {
           const r = world.clean(current.x, current.z, current.range),
@@ -2806,7 +2816,7 @@ export async function game() {
     const returning = total(quote.refund) > 0
     const tanks = quote.toTanks ? fluidText(quote.toTanks) : ''
     if ((returning || tanks) && !confirm(
-      'Auf „' + recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet.' +
+      'Auf „' + world.recipes[recipe].label + '“ umstellen? Ein laufender Auftrag wird beendet.' +
       (returning ? '\nIns Inventar · ' + describe(quote.refund) : '') +
       (tanks ? '\nIn Tanks · ' + tanks : ''),
     )) return false
@@ -2886,7 +2896,8 @@ export async function game() {
         confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.'))
     ) {
       inSession = true
-      world = new SessionWorld(verb === 'new')
+      world = verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld()
+      planResult = null
       undo = null
       player.restore()
       factory.sync(world, content.camera)
@@ -2899,6 +2910,7 @@ export async function game() {
       const state = decode(saved)
       inSession = true
       world = state.world
+      planResult = null
       undo = null
       demolition = world.guide.enabled && world.guide.practice === 'exit'
       player.restore(state.pose)
@@ -2959,10 +2971,10 @@ export async function game() {
       else {
         planItem = (el('plan-item') as HTMLSelectElement).value as Material
         planRate = rate
-        for (const m of Object.keys(alternatives()) as Material[])
+        for (const m of Object.keys(alternatives(world.recipes)) as Material[])
           planChoice[m] = (el('plan-alt-' + m) as HTMLSelectElement).value as Recipe
         try {
-          planResult = plan(planItem, planRate, planChoice)
+          planResult = plan(planItem, planRate, planChoice, world.recipes)
           statisticsMenu()
         } catch {
           feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')
@@ -3298,7 +3310,7 @@ export async function game() {
       if (b) {
         const r = world.refuel(b)
         inspect(b)
-        feedback(r === 'ok' ? (b.kind === 'generator' ? 'Biomasse nachgefüllt' : 'Kohle nachgefüllt') : errors[r])
+        feedback(r === 'ok' ? (b.kind === 'coal_generator' ? 'Kohle nachgefüllt' : 'Biomasse nachgefüllt') : errors[r])
       }
     }
     if (verb === 'reactor-restart') {
@@ -3332,7 +3344,7 @@ export async function game() {
           const r = world.craft(id as Recipe)
           inventory()
           feedback(
-            r === 'ok' ? 'Hergestellt · ' + describe(recipes[id as Recipe].output) : errors[r],
+            r === 'ok' ? 'Hergestellt · ' + describe(world.recipes[id as Recipe].output) : errors[r],
           )
         }
       }, 1000)

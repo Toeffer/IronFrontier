@@ -1632,3 +1632,17 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 **Siedlung (D).** Die Siedlung zeigt ihre Stufe am Versorgungshub: Lager unter 40 Einwohnern, Weiler ab 40, Dorf ab 100, Kleinstadt ab 200. Mit der Stufe wachsen die Wohnhäuser um den Hub. Die Stufe folgt aus der Einwohnerzahl und wird nicht gespeichert.
 
 **Abnahme (E).** Je ein Fixture-Test für Chemie, Elektronik, Zug (mit Signal), Energie, Siedlung und den Planetaren Auftrag, soweit noch keiner besteht. Danach Release 0.9.9 mit der vollen Prüfreihe.
+
+## D-75 V0.9.10 C Spielbeginn im Industrieprofil · vorgeschlagen
+
+Gilt nur für das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten Handabbau, Miner und Feldwerkstatt unverändert.
+
+**Handabbau.** Ein Stück kostet Schläge mal Schlagdauer. Erz braucht fünf Schläge, Kalkstein, Kohle und Salz drei, anderes acht. Mit Hammer und Meißel dauert ein Schlag 1 s, also 12 Erz/min. Der Handbohrer halbiert die Schlagdauer auf 24 Erz/min. Er ist die vierte Ausbaustufe der Feldwerkstatt, kostet eine Eisenplatte und fünf Stangen und ist für den Miner nicht nötig. Der Hinweis am Flöz nennt das aktive Werkzeug.
+
+**Checkliste.** Die Einführung zeigt unter dem Auftrag die Materialien des nächsten Ziels mit Bestand und Bedarf: zuerst die Ausbaustufen, danach Generator, Miner und Strommast. Sie gilt für alle Foundations-Partien und ändert keine Regel.
+
+**Kleinminer.** Neue Gebäudeart, 1 × 1 Feld auf einem Vorkommen, ab der Metallwerkbank wie der Miner. Kosten zwei Platten, fünf Stangen, vier Kalkstein. Er verbrennt ein Biomassegebinde für fünf Erz in 10 s (30 Erz/min) und braucht keinen Strom. Biomasse kommt von Hand oder per Band von hinten, bis 30 Gebinde. Ältere Versionen lehnen Spielstände mit Kleinminer über die unbekannte Gebäudeart ab.
+
+**Miner I.** Fördert im Industrieprofil 60 Erz/min statt 30. Miner II und III sowie der Leistungsbedarf folgen mit Paket D und späteren Versionen.
+
+**Messung.** Ein skriptgesteuerter Start ohne Laufwege misst die reine Handlungszeit. Die menschliche Messung bleibt offen.

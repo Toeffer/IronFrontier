@@ -70,7 +70,7 @@ function held(bag: FluidBag): Fluid | null {
 
 // The fluid an endpoint offers (D-38 sources), or null.
 // Pipe pieces hold nothing, so they never get a bag here (their schema rejects a fluid field).
-function offered(e: Endpoint): Fluid | null {
+function offered(e: Endpoint, recipeBook: typeof recipes): Fluid | null {
   const b = e.b
   if (!holdsFluid(b.kind)) return null
   const bag = bagOf(b)
@@ -80,12 +80,12 @@ function offered(e: Endpoint): Fluid | null {
   if (b.kind === 'valve') return b.open ? held(bag) : null
   if (b.kind === 'water_pump' || b.kind === 'oil_pump') return held(bag)
   if (!b.recipe) return null
-  const key = recipeFluidAt(recipes[b.recipe], 'out', e.k)
+  const key = recipeFluidAt(recipeBook[b.recipe], 'out', e.k)
   return key && (bag[key] ?? 0) > 0 ? key : null
 }
 
 // The mL an endpoint accepts of fluid m (D-38 sinks), capped by the per-tick rate.
-function accepts(e: Endpoint, m: Fluid, rate: number): number {
+function accepts(e: Endpoint, m: Fluid, rate: number, recipeBook: typeof recipes): number {
   const b = e.b
   if (e.io !== 'in' || !holdsFluid(b.kind)) return 0
   const bag = bagOf(b)
@@ -100,7 +100,7 @@ function accepts(e: Endpoint, m: Fluid, rate: number): number {
     return Math.min(fluidLimits.valve - (bag[m] ?? 0), rate)
   }
   if (b.recipe) {
-    const recipe = recipes[b.recipe]
+    const recipe = recipeBook[b.recipe]
     if (recipeFluidAt(recipe, 'in', e.k) !== m) return 0
     return Math.max(0, Math.min(2 * recipe.fluidIn[m]! - (bag[m] ?? 0), rate))
   }
@@ -119,7 +119,7 @@ export function pumpRate(pump: Building, net: FluidNetwork) {
   return Math.max(0, Math.floor(fluidLimits.pump * (1 - rise / 12)))
 }
 // Plans one network against the tick's snapshot and returns the changes; sets medium, mixed and moved.
-export function flowNetwork(net: FluidNetwork, foundations = false): Change[] {
+export function flowNetwork(net: FluidNetwork, foundations = false, recipeBook = recipes): Change[] {
   net.medium = null
   net.mixed = false
   net.moved = 0
@@ -130,7 +130,7 @@ export function flowNetwork(net: FluidNetwork, foundations = false): Change[] {
   }
   const rate = fluidLimits.rate,
     ends = net.endpoints,
-    sourceFluid = ends.map(offered),
+    sourceFluid = ends.map((e) => offered(e, recipeBook)),
     medium = tankFluids[0] ?? sourceFluid.find((f) => f) ?? null
   if (!medium) return []
   net.medium = medium
@@ -141,7 +141,7 @@ export function flowNetwork(net: FluidNetwork, foundations = false): Change[] {
       sourceFluid[i] === medium ? [{ b: e.b, offer: Math.min(bagOf(e.b)[medium] ?? 0, flowLimit(e.b)) }] : [],
     ),
     sinks = ends.flatMap((e) => {
-      const demand = accepts(e, medium, rate)
+      const demand = accepts(e, medium, rate, recipeBook)
       return demand ? [{ b: e.b, demand }] : []
     }),
     buffers = net.tanks.filter((t) => !t.drain),

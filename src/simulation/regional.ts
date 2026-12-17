@@ -68,7 +68,7 @@ export function regionalAllowance(w: World, r: Route) {
 
 // Project a self-contained production chain into the selected region. A missing resource is an import requirement.
 export function regionalProduction(w: SessionWorld, region: Region, item: Item, rate: number) {
-  const recipePlan = plan(item, rate)
+  const recipePlan = plan(item, rate, {}, w.recipes)
   const observed = statistics(w, 3000, { region })
   const made = observed.items.find((row) => row.item === item)
   const machines = recipePlan.machines.map(({ recipe, whole }) => {

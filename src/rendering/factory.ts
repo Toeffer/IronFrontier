@@ -378,6 +378,14 @@ export class FactoryView {
             cyl(0.58, 0.85, 0, 2.4, 0, steel)
             box(1.16, 0.22, 0.96, 0, 1.91, 0, ochre)
           }
+          // D-75: Kleinminer, drill rod in a frame over the seam, engine block with exhaust at the back. Both styles draw it.
+          if (kind === 'fuel_miner') {
+            for (const x of [-0.9, 0.9]) box(0.22, 2.4, 0.3, x, 1.45, 0.4, ochre)
+            box(2.1, 0.3, 0.5, 0, 2.7, 0.4, ochre)
+            cyl(0.18, 2.3, 0, 1.4, 0.4, light)
+            box(1.5, 0.9, 1.1, 0, 0.7, -1.0, teal)
+            cyl(0.16, 1.5, 0.5, 1.6, -1.2, rubber)
+          }
           // 0.9.9-A (D-74): terminal, hall over the back two rows, three truck bays along the front row under one gantry.
           // Both model styles draw it: it has no concept model.
           if (kind === 'freight_terminal') {

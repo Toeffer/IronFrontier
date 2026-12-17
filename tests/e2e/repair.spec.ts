@@ -67,6 +67,6 @@ test('Grafikreparatur hält bei gesperrtem Speicher den JSON-Export offen', asyn
   await page.getByRole('button', { name: 'Grafikstart reparieren' }).click()
   await expect(page.locator('.feedback')).toContainText('Speichern fehlgeschlagen')
   const saved = await exportSave(page)
-  expect(saved).toMatchObject({ schemaVersion: 25, contentVersion: 23, work: { stage: 0 } })
+  expect(saved).toMatchObject({ schemaVersion: 25, contentVersion: 24, work: { stage: 0 } })
   await expect(page).toHaveURL(/\?renderer=webgl2$/)
 })

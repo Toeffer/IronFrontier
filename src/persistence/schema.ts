@@ -1,6 +1,6 @@
 import { cargoFits, heldBlocks } from '../simulation/freight'
 import { biomassKJ, coalKJ } from '../simulation/energy'
-import { operations, regrowth, stands } from '../simulation/fieldwork'
+import { lastStage, operations, regrowth, stands } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
@@ -22,7 +22,6 @@ import {
   catalog,
   CONTENT_VERSION,
   kinds,
-  recipes,
   items,
   goal,
   limits,
@@ -54,12 +53,14 @@ import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, typ
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = 5 * 1024 * 1024
+const legacyFoundationsContent = 23
+const industrialContent = 24
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
     schemaVersion: w.foundations ? 25 : 23,
-    contentVersion: w.foundations ? 23 : CONTENT_VERSION,
+    contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     terrainVersion: TERRAIN_VERSION,
     seed: SEED,
@@ -145,7 +146,8 @@ function sameFluid(a: FluidBag, b: FluidBag) {
 }
 function building(v: unknown, world: SessionWorld): Building {
   const o = record(v, 'Gebäude'),
-    kind = o.kind as Kind
+    kind = o.kind as Kind,
+    recipes = world.recipes
   check(kinds.includes(kind) && world.canBuild(kind), 'Gebäudetyp oder Freischaltung')
   const x = integer(o.x, 'Raster', WIDTH - 1),
     z = integer(o.z, 'Raster', DEPTH - 1)
@@ -153,7 +155,7 @@ function building(v: unknown, world: SessionWorld): Building {
   const deposit = pumpFluid[kind] ?? null
   check(
     cells.every((c) => buildable(c.x, c.z) && fluidAt(c.x, c.z) === deposit) &&
-      (kind === 'miner'
+      (kind === 'miner' || kind === 'fuel_miner'
         ? Boolean(ore(x, z))
         : cells.every((c) => !ore(c.x, c.z, 1))),
     'Baugrund',
@@ -179,7 +181,7 @@ function building(v: unknown, world: SessionWorld): Building {
           ? settlementSpec.stock.item * items.length
         : machine
           ? limits.buffer * items.length
-          : world.fuelItem({ kind }) || kind === 'reactor'
+          : world.fuelItem({ kind }) || kind === 'reactor' || kind === 'fuel_miner'
             ? limits.fuel
             : kind === 'spent_fuel_store'
               ? spentStoreLimit
@@ -189,14 +191,14 @@ function building(v: unknown, world: SessionWorld): Building {
     ),
     output = bag(
       o.output,
-      machine || kind === 'miner' ? limits.buffer * items.length : kind === 'reactor' ? spentOutputLimit : 0,
+      machine || kind === 'miner' || kind === 'fuel_miner' ? limits.buffer * items.length : kind === 'reactor' ? spentOutputLimit : 0,
       'Ausgang',
-      machine || kind === 'miner' ? limits.buffer : kind === 'reactor' ? spentOutputLimit : 0,
+      machine || kind === 'miner' || kind === 'fuel_miner' ? limits.buffer : kind === 'reactor' ? spentOutputLimit : 0,
     )
   const r = recipe
     ? recipes[recipe]
-    : kind === 'miner'
-      ? { input: {} as Bag, output: { [ore(x, z)!]: 1 } as Bag, ticks: 20 }
+    : kind === 'miner' || kind === 'fuel_miner'
+      ? world.process({ kind, x, z, recipe: null } as unknown as Building)!
       : null
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
@@ -517,7 +519,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     if (w.foundations) {
       const wagons = w.vehicles.find((v) => v.order === o.id)?.wagons ??
         (w.buildings.get(o.source)!.kind === 'rail_station' ? train.maxWagons : 0)
-      check(cargoFits(o.cargo, wagons, o.reservation), 'Nutzlast')
+      check(cargoFits(o.cargo, wagons, o.reservation, w.profile), 'Nutzlast')
     }
   }
   for (const d of w.buildings.values()) {
@@ -793,7 +795,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check(((schemaVersion === 23 && contentVersion === 22) || ((schemaVersion === 24 || schemaVersion === 25) && contentVersion === 23)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check((w.foundations || (schemaVersion === 23 && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -869,6 +871,22 @@ export function decode(text: string) {
       o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25,
     'Schemaversion ' + String(o.schemaVersion),
   )
+  const schemaVersion = o.schemaVersion
+  const foundations = schemaVersion === 24 || schemaVersion === 25
+  const implicitContent = schemaVersion === 1 || schemaVersion === 2
+  let minimum = 1, maximum = CONTENT_VERSION
+  if (foundations) {
+    minimum = legacyFoundationsContent
+    maximum = schemaVersion === 25 ? industrialContent : legacyFoundationsContent
+  } else if (schemaVersion === 23) {
+    minimum = CONTENT_VERSION
+  } else if (implicitContent) {
+    maximum = 1
+  }
+  const contentVersion = integer(
+    implicitContent && o.contentVersion === undefined ? 1 : o.contentVersion,
+    'Inhaltsversion', maximum, minimum,
+  )
   if (o.schemaVersion === 1) o = from1(o)
   if (o.schemaVersion === 2) o = from2(o)
   if (o.schemaVersion === 3) o = from3(o)
@@ -888,12 +906,10 @@ export function decode(text: string) {
   if (o.schemaVersion === 17) o = from17(o)
   if (o.schemaVersion === 18) o = from18(o)
   if (o.schemaVersion === 19) o = from19(o)
-  const foundations = o.schemaVersion === 24 || o.schemaVersion === 25
-  const contentVersion = integer(o.contentVersion, 'Inhaltsversion', foundations ? 23 : CONTENT_VERSION, foundations ? 23 : 1)
   check(foundations ? o.terrainVersion === TERRAIN_VERSION : o.work === undefined, 'Feldwerkstatt')
   check(o.seed === SEED, 'Geländeversion')
   integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
-  const w = new SessionWorld(foundations)
+  const w = new SessionWorld(foundations, contentVersion === industrialContent ? 'industrial' : 'legacy')
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
   w.inventory = bag(o.inventory, 500, 'Inventar')
@@ -946,7 +962,7 @@ export function decode(text: string) {
   if (foundations) {
     const label = 'Feldwerkstatt'
     const work = record(o.work, label)
-    w.work.stage = integer(work.stage, label, 3)
+    w.work.stage = integer(work.stage, label, lastStage(w))
     w.work.charcoal = integer(work.charcoal, label, 100)
     check(w.work.stage >= 2 || (!w.work.charcoal && !w.flags.crafted), label)
     check(Array.isArray(work.cuts) && work.cuts.length === stands.length, label)

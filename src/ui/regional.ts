@@ -1,4 +1,4 @@
-import { items, kitContents, names, recipes, type Item } from '../data/catalog'
+import { items, kitContents, names, type Item } from '../data/catalog'
 import { fluidNames, isFluid } from '../data/fluids'
 import { regions, type Region } from '../data/regions'
 import type { SessionWorld } from '../simulation/objectives'
@@ -41,7 +41,7 @@ export function regionalMenu(w: SessionWorld, here: Region) {
     '<h2>Regionaler Produktionsplaner</h2><div class="stats-filter"><label>Region <select id="regional-region">' +
     w.regionsUnlocked.map((r) => option(r, regions[r].label, r === here)).join('') +
     '</select></label><label>Produkt <select id="regional-item">' +
-    items.filter((k) => defaultRecipe(k)).map((k) => option(k, names[k], k === 'food')).join('') +
+    items.filter((k) => defaultRecipe(k, w.recipes)).map((k) => option(k, names[k], k === 'food')).join('') +
     '</select></label><label>Stück/min <input id="regional-rate" type="number" min="0.1" max="2400" step="0.1" required value="10"></label>' +
     '</div><div id="regional-result"></div></details>'
 }
@@ -66,7 +66,7 @@ function productionText(menu: HTMLElement, w: SessionWorld) {
   return '<p>Produktion ' + fmt(p.produced) + '/min · Verbrauch ' + fmt(p.consumed) + '/min · ' +
     (p.warming ? 'Messung läuft' : 'letzte 5 min') + '</p><small>Lokale Fertigung mit Standardrezepten · geplanter Bedarf ' + fmt(p.power) + ' MW</small>' +
     '<table class="stats"><thead><tr><th>Rezept</th><th>Gebaut / nötig</th><th>Betrieb</th></tr></thead><tbody>' +
-    p.machines.map((m) => '<tr><td>' + recipes[m.recipe].label + '</td><td>' + m.installed + ' / ' + m.required +
+    p.machines.map((m) => '<tr><td>' + w.recipes[m.recipe].label + '</td><td>' + m.installed + ' / ' + m.required +
       '</td><td>' + (m.installed < m.required ? '<span class="warning">Es ' + (m.required - m.installed === 1 ? 'fehlt ' : 'fehlen ') +
         (m.required - m.installed) + '</span> ' : '') +
       Object.entries(m.states).map(([state, count]) => count + ' × ' + state).join(', ') + '</td></tr>').join('') +

@@ -2,6 +2,17 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.10 Industrial Rebalance (Entwicklung)
+
+Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Letzter veröffentlichter Stand ist 0.9.9.
+
+| Paket | Stand |
+|---|---|
+| A · Bestandsaufnahme | [Bisherige Materialbilanz](MATERIALBILANZ.md) für 55 Katalogrezepte samt Nebenprodukten, Gebinden, Flüssigkeiten, Ausstoß und Nennenergie. |
+| B · Materialsystem | Neue Partien über „Neues Spiel“ nutzen das Industrieprofil 25/24. Werkstatt, Fertigung, Auftragsspeicher, Planung, Statistik und Fracht folgen der Welt. Bisherige Partien behalten ihre Regeln. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) trennt Nettomassen und Transportwerte. |
+| C · Spielbeginn | D-75 (vorgeschlagen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Browserprüfung und menschliche Zeitmessung stehen aus. |
+| D bis F | Energiewerte, Bauversorgung und Gesamtabnahme stehen aus. |
+
 ## V0.9.9 Logistics, Exploration & Polish (Release 0.9.9)
 
 Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen. Release-Prüfung am 17.12.2026: Vitest 795 (20 übersprungen), E2E 102 von 102, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.

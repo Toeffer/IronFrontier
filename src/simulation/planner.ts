@@ -21,17 +21,17 @@ const defaultFluidProducer: Partial<Record<Fluid, Recipe>> = {
 }
 
 // Default producer: the first recipe whose first output is the item (D-28).
-export function defaultRecipe(material: Material): Recipe | undefined {
+export function defaultRecipe(material: Material, recipeBook = recipes): Recipe | undefined {
   return isFluid(material)
     ? defaultFluidProducer[material]
-    : recipeIds.find((id) => Object.keys(recipes[id].output)[0] === material)
+    : recipeIds.find((id) => Object.keys(recipeBook[id].output)[0] === material)
 }
 
 // Materials with at least two released recipes; the planner offers a choice for each.
-export function alternatives() {
+export function alternatives(recipeBook = recipes) {
   const result: Partial<Record<Material, Recipe[]>> = {}
   for (const id of recipeIds) {
-    const r = recipes[id]
+    const r = recipeBook[id]
     if (r.unlock && !implemented.includes(r.unlock)) continue
     for (const material of Object.keys(outputs(r)) as Material[]) (result[material] ??= []).push(id)
   }
@@ -40,11 +40,11 @@ export function alternatives() {
 }
 
 // Public rates are pieces/min or L/min; recipe arithmetic uses pieces and mL.
-export function plan(target: Material, perMin: number, choice: Partial<Record<Material, Recipe>> = {}) {
+export function plan(target: Material, perMin: number, choice: Partial<Record<Material, Recipe>> = {}, recipeBook = recipes) {
   for (const [material, id] of Object.entries(choice))
-    if (!id || !Object.hasOwn(recipes, id) || !Object.hasOwn(outputs(recipes[id]), material))
+    if (!id || !Object.hasOwn(recipeBook, id) || !Object.hasOwn(outputs(recipeBook[id]), material))
       throw Error('Rezept ' + id + ' erzeugt ' + material + ' nicht')
-  const producer = (material: Material) => choice[material] ?? defaultRecipe(material)
+  const producer = (material: Material) => choice[material] ?? defaultRecipe(material, recipeBook)
 
   // Reverse post-order puts the target first and every item before its inputs.
   const order: Material[] = [],
@@ -55,7 +55,7 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
     if (s === 'open') throw Error('Zyklus im Rezeptgraph')
     state.set(material, 'open')
     const id = producer(material)
-    if (id) for (const input of Object.keys(inputs(recipes[id])) as Material[]) visit(input)
+    if (id) for (const input of Object.keys(inputs(recipeBook[id])) as Material[]) visit(input)
     state.set(material, 'done')
     order.push(material)
   }
@@ -85,7 +85,7 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
       else if (want) external[material] = want
       continue
     }
-    const r = recipes[id],
+    const r = recipeBook[id],
       needed = inputs(r),
       made = outputs(r),
       jobs = want / made[material]!

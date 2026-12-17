@@ -17,7 +17,7 @@ export function facing(w: World, b: Building): Building | null {
 
 export function measureOf(t: Building): Measure | null {
   if (t.kind === 'storage') return 'stock'
-  if (t.kind === 'miner' || machines.has(t.kind)) return 'load'
+  if (t.kind === 'miner' || t.kind === 'fuel_miner' || machines.has(t.kind)) return 'load'
   if (t.kind === 'generator' || t.kind === 'coal_generator' || t.kind === 'power_pole') return 'reserve'
   return null
 }

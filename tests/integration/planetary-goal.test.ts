@@ -197,6 +197,7 @@ it('lädt S22 ohne Gutschrift und weist unplausible Auftragsstände zurück', ()
   const prior = JSON.parse(saved)
   prior.schemaVersion = 22
   expect(decode(JSON.stringify(prior)).world.planetaryGoal).toBeUndefined()
+  expect(() => decode(JSON.stringify({ ...JSON.parse(saved), contentVersion: 21 }))).toThrow('Inhaltsversion')
 
   for (const state of [null, [], { minutes: 1.5 }, { minutes: 21 }, { minutes: -1 }, { minutes: 19, extra: true },
     { minutes: 19, last: { homeEast: minute(1) } }, { minutes: 19, last: { homeEast: minute(21) } },
@@ -208,7 +209,6 @@ it('lädt S22 ohne Gutschrift und weist unplausible Auftragsstände zurück', ()
   }
   for (const patch of [
     (raw: typeof prior) => { raw.schemaVersion = 22 },
-    (raw: typeof prior) => { raw.contentVersion = 21 },
     (raw: typeof prior) => { raw.researched.pop() },
     (raw: typeof prior) => { raw.settlements[0].goal.minutes = 9 },
     (raw: typeof prior) => { raw.settlements[1].full = 18 },

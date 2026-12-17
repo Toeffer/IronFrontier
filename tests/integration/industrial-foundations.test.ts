@@ -11,8 +11,10 @@ function run(w: SessionWorld, n: number) {
   for (let i = 0; i < n; i++) w.step()
 }
 
-it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung und Wiederanlauf', () => {
-  let w = new SessionWorld(true)
+it.each(['legacy', 'industrial'] as const)('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung und Wiederanlauf (%s)', (profile) => {
+  const industrial = profile === 'industrial'
+  const iron = industrial ? 40 : 90
+  let w = new SessionWorld(true, profile)
   expect(w.inventory).toEqual({})
   expect(w.canBuild('miner')).toBe(false)
   expect(w.craft('smelt_iron')).toBe('recipe')
@@ -22,7 +24,7 @@ it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung 
     expect(harvest(w, x, z, 2)).toBe('missing')
   }
   for (let i = 0; i < 4; i++) expect(w.gather(40, 20, 2)).toBe('ok')
-  for (let i = 0; i < 90; i++) expect(w.gather(24, 31, 2)).toBe('ok')
+  for (let i = 0; i < iron; i++) expect(w.gather(24, 31, 2)).toBe('ok')
   for (let i = 0; i < 10; i++) expect(w.gather(38, 31, 2)).toBe('ok')
   function make(id: string, n = 1) {
     for (let left = n; left > 0; left -= 10) {
@@ -42,12 +44,14 @@ it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung 
   run(copy, 11)
   expect(JSON.parse(encode(copy, spawn))).toEqual(JSON.parse(encode(w, spawn)))
   w = copy
-  make('smelt_iron', 89)
+  make('smelt_iron', iron - 1)
   make('smelt_copper', 10)
   make('forge')
   expect(w.canBuild('miner')).toBe(true)
   make('make_plate', 34)
-  make('make_rod', 20)
+  make('make_rod', industrial ? 4 : 20)
+  expect(w.inventory).toMatchObject({ iron_plate: 34, iron_rod: 20 })
+  expect(w.inventory.iron_ingot ?? 0).toBe(0)
   make('make_wire', 10)
   function build(kind: Kind, x: number, z: number) {
     expect(w.place({ kind, x, z, left: false, rotation: 0 }, { x, z, px: x * 4 - 2, pz: z * 4, range: 3 }), kind).toBe('ok')
@@ -69,7 +73,7 @@ it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung 
   run(w, 200)
   expect(store.input.iron_plate).toBeGreaterThan(0)
   // 0.9.8-A: writes the schema-24 fixture v24-097-foundations-iron.json (D-73); run once with the 0.9.7 code.
-  if (process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE) writeFileSync(process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE, encode(w, spawn))
+  if (!industrial && process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE) writeFileSync(process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE, encode(w, spawn))
   const loaded = decode(encode(w, spawn)).world
   run(loaded, 100)
   run(w, 100)

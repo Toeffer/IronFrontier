@@ -479,6 +479,13 @@ pre {
   margin-top: 3px;
   font-size: 14px;
 }
+#guide-needs {
+  margin-top: 4px;
+  font-size: 13px;
+}
+#guide-needs:empty {
+  display: none;
+}
 #guide-target {
   color: #9af9df;
   font-size: 13px;

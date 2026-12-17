@@ -15,7 +15,8 @@
     "test:baseline": "playwright test -c baseline.config.ts",
     "test:desktop": "playwright test -c desktop.config.ts",
     "benchmark": "playwright test -c benchmark.config.ts",
-    "review": "node scripts/review.mjs"
+    "review": "node scripts/review.mjs",
+    "balance": "node scripts/material-balance.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "8.26.0"

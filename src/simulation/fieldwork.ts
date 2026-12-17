@@ -1,4 +1,4 @@
-import { add, affords, handCraftable, limits, recipes, total, type Bag, type Item, type Recipe } from '../data/catalog'
+import { add, affords, handCraftable, limits, total, type Bag, type Item, type Recipe } from '../data/catalog'
 import type { SessionWorld } from './objectives'
 import type { Result } from './world'
 
@@ -18,16 +18,33 @@ export function harvest(w: SessionWorld, x: number, z: number, range: number): R
   w.work.cuts[index] = w.tick + regrowth
   return 'ok'
 }
-export function blows(item: Item) {
-  if (item === 'limestone' || item === 'coal' || item === 'salt') return 2
-  if (item === 'iron_ore' || item === 'copper_ore') return 3
-  return 5
+// Hand mining: blows per piece × ticks per blow. Classic collects in one 1 s hold.
+// D-75: the industrial profile mines 12 ore/min with hammer and chisel and 24 ore/min with the hand drill.
+export function blows(w: SessionWorld, item: Item) {
+  if (!w.foundations) return 1
+  const soft = item === 'limestone' || item === 'coal' || item === 'salt',
+    ore = item === 'iron_ore' || item === 'copper_ore'
+  if (w.profile === 'industrial') return soft ? 3 : ore ? 5 : 8
+  return soft ? 2 : ore ? 3 : 5
+}
+export function blowTicks(w: SessionWorld) {
+  if (!w.foundations) return 10
+  if (w.profile !== 'industrial') return 6
+  return w.work.stage >= 4 ? 5 : 10
+}
+export function tool(w: SessionWorld) {
+  return w.profile === 'industrial' && w.work.stage >= 4 ? 'Handbohrer' : 'Hammer und Meißel'
 }
 export const equipment = [
   { id: 'bench', label: 'Klappwerkbank montieren', input: { biomass: 2 }, ticks: 30 },
   { id: 'kiln', label: 'Feldofen mit Meiler bauen', input: { limestone: 4, biomass: 1 }, ticks: 60 },
   { id: 'forge', label: 'Metallwerkbank ausrüsten', input: { iron_ingot: 2 }, ticks: 40 },
+  { id: 'drill', label: 'Handbohrer fertigen', input: { iron_plate: 1, iron_rod: 5 }, ticks: 40 },
 ] as const
+// D-75: the hand drill (stage 4) exists only in the industrial profile.
+export function lastStage(w: SessionWorld) {
+  return w.profile === 'industrial' ? 4 : 3
+}
 type Task = Recipe | typeof equipment[number]['id'] | 'charcoal'
 export type FieldWork = {
   stage: number
@@ -41,7 +58,8 @@ export function fieldWork(): FieldWork {
 export type Operation = { id: Task; label: string; input: Bag; output: Bag; ticks: number; heat: number; upgrade?: boolean }
 export function operations(w: SessionWorld): Operation[] {
   const ops: Operation[] = []
-  const kit = equipment[w.work.stage]
+  const recipes = w.recipes
+  const kit = w.work.stage < lastStage(w) ? equipment[w.work.stage] : null
   if (kit) ops.push({ ...kit, output: {}, heat: 0, upgrade: true })
   if (w.work.stage >= 2) {
     ops.push({ id: 'charcoal', label: 'Meiler · 10 Portionen Holzkohle', input: { biomass: 1 }, output: {}, ticks: 40, heat: 0 })

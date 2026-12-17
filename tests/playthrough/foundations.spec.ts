@@ -37,11 +37,13 @@ test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async 
   await gather(130, 118, 'Biomasse', 8, 0.13)
   await gather(110, 118, 'Biomasse', 16, 0.13)
   await gather(162, 90, 'Biomasse', 24, 0.13)
-  await gather(162, 82, 'Kalkstein', 4, 1.2)
-  await gather(154, 126, 'Kupfererz', 10, 1.8)
+  // D-75: industrial hand mining, 3 s per limestone and 5 s per ore.
+  await gather(162, 82, 'Kalkstein', 4, 3.0)
+  await gather(154, 126, 'Kupfererz', 10, 5.0)
   await walk(126, 118)
   await walk(102.6, 118)
-  await gather(98, 126, 'Eisenerz', 90, 1.8)
+  // Industrial: 2 Barren für die Werkbank, 10 für 50 Stangen, 38 für Platten.
+  await gather(98, 126, 'Eisenerz', 50, 5.0)
   await key('Tab')
   async function make(id: string, batches = 0) {
     for (let n = 0; n < Math.max(1, batches); n++) {
@@ -52,12 +54,14 @@ test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async 
   await make('bench')
   await make('kiln')
   await make('charcoal', 1)
-  await make('smelt_iron', 9)
+  await make('smelt_iron', 5)
   await make('smelt_copper', 1)
   await make('forge')
-  await make('make_rod', 2)
+  await make('make_rod', 1)
   await make('make_plate', 4)
   await make('make_wire', 1)
+  await expect(page.locator('#panel dt').filter({ hasText: /^Eisenstange$/ }).locator('..').locator('dd')).toHaveText('50')
+  await expect(page.locator('#panel dt').filter({ hasText: /^Eisenplatte$/ }).locator('..').locator('dd')).toHaveText('38')
   await resume()
   await key('Escape')
   await button('Speichern').click()

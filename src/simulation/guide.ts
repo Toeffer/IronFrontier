@@ -1,5 +1,5 @@
 import { buildable, ore } from '../core/terrain'
-import { catalog, limits, total, type Kind, type Recipe } from '../data/catalog'
+import { catalog, limits, total, type Bag, type Kind, type Recipe } from '../data/catalog'
 import type { Factory } from './production'
 import { connectsOutput, directions, outputs, type Building } from './world'
 
@@ -17,6 +17,8 @@ export type GuideStep = {
   instruction: string
   target?: GuideTarget
   recipe?: Recipe
+  // D-75: materials of the next field-workshop or building goal, shown as a checklist.
+  needs?: Bag
   stage:
     | 'zoom'
     | 'gather'

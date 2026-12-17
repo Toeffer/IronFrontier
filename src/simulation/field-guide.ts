@@ -1,9 +1,24 @@
 import type { SessionWorld } from './objectives'
 import type { GuideStep } from './guide'
-import { operations, stands } from './fieldwork'
+import { equipment, operations, stands } from './fieldwork'
 import { catalog, describe, shortfall, total, type Bag } from '../data/catalog'
 
 export function fieldGuide(w: SessionWorld): GuideStep | null {
+  const step = fieldStep(w)
+  if (!step) return null
+  const needs = fieldGoal(w)
+  return total(needs) ? { ...step, needs } : step
+}
+// The next equipment stage, then generator, miner and pole: the same order as the guide.
+function fieldGoal(w: SessionWorld): Bag {
+  const { stage } = w.work
+  if (stage < 3) return equipment[stage].input
+  const found = w.sorted()
+  const has = (kind: string) => found.some((b) => b.kind === kind)
+  return !has('generator') ? catalog.generator.cost : !has('miner') ? catalog.miner.cost
+    : !has('power_pole') ? catalog.power_pole.cost : {}
+}
+function fieldStep(w: SessionWorld): GuideStep | null {
   if (!w.foundations || !w.guide.enabled || !w.guide.zoomed || w.guideComplete) return null
   const { stage, charcoal, job } = w.work
   const bag = w.inventory
@@ -33,7 +48,8 @@ export function fieldGuide(w: SessionWorld): GuideStep | null {
   const need = shortfall(bag, needed)
   if (total(need)) {
     if (need.iron_ingot || need.iron_plate || need.iron_rod) {
-      if ((bag.iron_ingot ?? 0) >= (need.iron_rod ? 1 : 2) && stage === 3)
+      const part = need.iron_rod ? w.recipes.make_rod : w.recipes.make_plate
+      if ((bag.iron_ingot ?? 0) >= (part.input.iron_ingot ?? 0) && stage >= 3)
         return craft('Fertige die fehlenden Bauteile. Es fehlen ' + describe(need) + '.')
       if (!bag.iron_ore) {
         const z = w.at(24, 31) ? 30 : 31

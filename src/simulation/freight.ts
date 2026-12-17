@@ -1,5 +1,6 @@
 import { add, affords, items, limits, total, type Bag, type Item } from '../data/catalog'
-import { cargoLoad, materialSpecs, type Payload } from '../data/materials'
+import { payloadsFor, type RulesProfile } from '../data/industrial'
+import { cargoLoad, type Payload } from '../data/materials'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
 import { WIDTH } from '../core/terrain'
 import { railBlocks, roadPath, signalled, steps } from './roads'
@@ -32,7 +33,8 @@ function bookCargo(
   if (!keys.length || keys.some((k) => !items.includes(k) || !Number.isSafeInteger(cargo[k]) || cargo[k]! < 1)) return 'freight'
   if (w.foundations) {
     if (route !== null && vehicle?.route !== route) return 'route'
-    if (!cargoFits(cargo, vehicle?.wagons ?? (src.kind === 'rail_station' ? train.maxWagons : 0))) return 'freight'
+    const wagons = vehicle?.wagons ?? (src.kind === 'rail_station' ? train.maxWagons : 0)
+    if (!cargoFits(cargo, wagons, undefined, w.profile)) return 'freight'
   }
   if (keys.some((k) => cargo[k]! > freeAt(w, src, k))) return 'freight'
   if (dst.item && keys.some((k) => k !== dst.item)) return 'filter'
@@ -157,8 +159,8 @@ export function vehiclePayload(wagons: number): Payload {
     : truck.payload
 }
 
-export function cargoFits(cargo: Bag, wagons: number, reservation?: Bag) {
-  const load = cargoLoad(cargo, reservation)
+export function cargoFits(cargo: Bag, wagons: number, reservation?: Bag, profile: RulesProfile = 'legacy') {
+  const load = cargoLoad(cargo, reservation, profile)
   const limit = vehiclePayload(wagons)
   return total(cargo) + (reservation ? total(reservation) : 0) <= capacityOf({ wagons }) &&
     load.kg <= limit.kg && load.litres <= limit.litres
@@ -188,6 +190,7 @@ function goods(r: Route, dst: Building): Item[] {
 // prevents loading available freight or another package of any loaded kind.
 function planLoad(w: World, v: Vehicle, src: Building, list: Item[], fuel: number, allowance: number | null) {
   const cargo: Bag = {}
+  const materialSpecs = payloadsFor(w.profile)
   const reserved = w.reserved(src.id)
   const capacity = Math.min(capacityOf(v), allowance ?? Infinity)
   const payload = w.foundations ? vehiclePayload(v.wagons) : null

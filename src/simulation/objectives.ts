@@ -21,7 +21,6 @@ import {
   handCraftable,
   items,
   products,
-  recipes,
   total,
   type Item,
   type Product,
@@ -143,7 +142,9 @@ export class SessionWorld extends Factory {
     if ((kind === 'lift' || kind === 'pipe_riser') && !this.foundations) return false
     // 0.9.9-A (D-74): the freight terminal exists only in the Foundations rules.
     if ((kind === 'freight_terminal' || kind === 'rail_signal') && !this.foundations) return false
-    if (this.foundations && kind === 'miner') return this.work.stage === 3 && this.flags.gathered && this.flags.crafted
+    // D-75: the Kleinminer exists only in the industrial profile and unlocks with the miner.
+    if (kind === 'fuel_miner' && this.profile !== 'industrial') return false
+    if (this.foundations && (kind === 'miner' || kind === 'fuel_miner')) return this.work.stage >= 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
     const tech = catalog[kind].unlock
     if (tech) return this.researched.includes(tech)
@@ -156,7 +157,7 @@ export class SessionWorld extends Factory {
     )
   }
   canUseRecipe(id: Recipe) {
-    const tech = recipes[id].unlock
+    const tech = this.recipes[id].unlock
     return !tech || this.researched.includes(tech)
   }
   // Missing amount per item, counting the inventory and all storages.
@@ -379,7 +380,7 @@ export class SessionWorld extends Factory {
   }
   protected completed(b: Building) {
     if (b.recipe === 'make_motor') this.motors++
-    if (b.kind === 'miner' && ore(b.x, b.z) === 'iron_ore') this.flags.miner = true
+    if ((b.kind === 'miner' || b.kind === 'fuel_miner') && ore(b.x, b.z) === 'iron_ore') this.flags.miner = true
     if (b.recipe === 'smelt_iron' && !this.flags.beltIngot) {
       const [dx, dz] = directions[b.rotation],
         prev = this.at(b.x - dx, b.z - dz)
