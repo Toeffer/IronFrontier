@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { spawn } from '../../src/core/terrain'
 import type { Kind } from '../../src/data/catalog'
@@ -67,6 +68,8 @@ it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung 
   for (const b of [generator, miner, oven, press]) expect(w.connect(mast.id, b.id, 3)).toBe('ok')
   run(w, 200)
   expect(store.input.iron_plate).toBeGreaterThan(0)
+  // 0.9.8-A: writes the schema-24 fixture v24-097-foundations-iron.json (D-73); run once with the 0.9.7 code.
+  if (process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE) writeFileSync(process.env.IRON_FRONTIER_FOUNDATIONS_FIXTURE, encode(w, spawn))
   const loaded = decode(encode(w, spawn)).world
   run(loaded, 100)
   run(w, 100)
@@ -83,7 +86,7 @@ it('vom Werkzeug bis zur gelagerten Platte ohne Startwaren, danach Netztrennung 
 
 it('akzeptiert weder falsche Versionspaare noch erfundene Arbeitsaufträge', () => {
   const save = JSON.parse(encode(new SessionWorld(true), spawn))
-  expect(save.schemaVersion).toBe(24)
+  expect(save.schemaVersion).toBe(25)
   for (const patch of [{ schemaVersion: 23 }, { contentVersion: 22 }, { work: { ...save.work, stage: 4 } },
     { work: { ...save.work, job: { id: 'forge', ticks: 1, count: 1 } } }])
     expect(() => decode(JSON.stringify({ ...save, ...patch }))).toThrow()

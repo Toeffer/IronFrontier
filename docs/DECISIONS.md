@@ -1579,3 +1579,29 @@ Straße, Gleis und Bahnübergang bleiben flache Beläge wie bisher; sie haben ke
 Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf der Front.
 
 **Abschluss der Gruppenmigration.** Mit G6 zeichnet der Konzeptstil alle Gebäude aus dem Bausatz. Ausnahmen sind Straße, Gleis und Bahnübergang, die als flache Beläge bleiben, wie sie sind. Forschungslabor und Regler nutzen weiter sechs Materialien. Der Konzeptstil verwendet kein dauerhaft glühendes Material mehr.
+
+## D-73 V0.9.8 Factory Architecture · vorgeschlagen
+
+**Paketplan.** V0.9.8 folgt ROADMAP_V09X.md: A Datenmodell, B Bühnen, Treppen und Wände mit Kollision je Geschoss, C Förderlift und Rohrsteigleitung, D zweigeschossige Eisenhalle als Abnahme. Die Gruppenmigration aus 0.9.7-G1 bis G6 erscheint mit dem Release 0.9.8 und bekommt keine eigene Nummer.
+
+**Name.** Das Gebäudefeld heißt `storey` (Geschoss). `level` ist schon der Messwert der Messstelle (D-46), und das Feld `level` einer Baugruppe bleibt 0 (D-71, 0.9.6-E). Die tragende Fläche heißt Stahlbühne, nicht Fundament: `foundations` ist der Regelmodus, und das Fundament ist ein Betonzuschlag ab 3 × 3 Feldern (D-70).
+
+**Höhenraster.** Ein Geschoss ist 4 m hoch, so hoch wie eine Zelle breit ist. 0.9.8 kennt Geschoss 0 (Boden) und Geschoss 1. Ein fehlendes Feld bedeutet Geschoss 0 und wird nicht geschrieben.
+
+**Regelmodus und Spielstände.** Geschosse gibt es nur in den Foundations-Regeln. Klassik schreibt weiter Schema 23, Inhalt 22, und ändert seine Bedeutung nicht. Foundations schreibt ab A Schema 25, Inhalt 23, und liest Schema 24 und 25. Ein Stand mit Schema 24 liegt vollständig auf Geschoss 0; eine Migration ist dafür nicht nötig. Der neue Schemawert ist nötig, weil ältere Fassungen unbekannte Felder ohne Fehler übergehen: Ein Gebäude auf Geschoss 1 stünde dort sonst auf dem Boden. Ältere Fassungen lehnen Schema 25 ab.
+
+**Belegung.** Die Belegung führt Zellen je Geschoss. `at(x, z)` meint Geschoss 0; jede Nachbarsuche von Bändern, Rohren, Ports und Leitungen sucht im Geschoss des fragenden Gebäudes. Nur der Förderlift und die Steigleitung verbinden zwei Geschosse.
+
+**Tragwerk (B).**
+- Die Stahlbühne ist 1 × 1 groß und bildet den Boden einer Zelle in Geschoss 1. Sie belegt nicht die Zelle in Geschoss 1, sondern liegt in einer eigenen Bodenschicht.
+- Ein Gebäude in Geschoss 1 braucht unter jeder Zelle seines Fußabdrucks eine Bühne.
+- Unter einer Bühne sind in Geschoss 0 nur flache Arten erlaubt: Bänder, Kurven, Verteiler, Zusammenführungen, Rohre, Ventile, Messstellen und Wände. Maschinen sind dort nicht erlaubt, weil die Konzeptmodelle höher als 4 m sind.
+- Eine Bühne lässt sich nur abreißen, wenn auf ihr nichts steht.
+- Die Treppe ist 1 × 1 groß. Sie belegt die Zelle in beiden Geschossen, steht nur auf dem Boden und steigt in Blickrichtung um 4 m. Über ihr liegt keine Bühne.
+- Die Wand ist 1 × 1 groß und sperrt die Zelle in ihrem Geschoss.
+
+**Kollision.** Die Figur steht in dem Geschoss, in dem ihre Füße sind. Gesperrt sind die belegten Zellen dieses Geschosses, ausgenommen Treppen. Der Boden ist die Bühne, wenn die Füße höchstens 0,5 m darunter liegen, sonst das Gelände. Am Rand einer Bühne fällt die Figur. Auf einer Treppe steigt der Boden linear über die Zelle.
+
+**Aufzug und Steigleitung (C).** Der Förderlift ist 1 × 1 groß und belegt beide Geschosse. Er nimmt hinten in Geschoss 0 auf und gibt vorn in Geschoss 1 ab; die Richtung links (`left`) kehrt das um. Sein Durchsatz entspricht dem eines Bandes Mk1. Die Steigleitung verbindet die Rohrnetze beider Geschosse zu einem Netz. Sie zählt für die Förderhöhe der Pumpe mit 4 m (D-70).
+
+**Baugruppen, Übersicht, Abnahme.** Baugruppen erfassen in 0.9.8 nur Geschoss 0; ihr `level` bleibt 0. Die Draufsicht zeigt Geschoss 1 über Geschoss 0. Eine Taste blendet Geschoss 1 aus. Die Abnahme ist eine zweigeschossige Halle mit Eisenförderung und -verhüttung in einem Fixture-Test und einem E2E-Lauf.

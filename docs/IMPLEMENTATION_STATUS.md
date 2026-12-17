@@ -2,6 +2,17 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.8 Factory Architecture (in Arbeit)
+
+Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 erscheint mit dem Release 0.9.8.
+
+| Paket | Stand |
+|---|---|
+| A Datenmodell | Umgesetzt: Gebäudefeld `storey`, Belegung je Geschoss, Foundations schreibt Schema 25 und liest 24 und 25. Neue Fixture `v24-097-foundations-iron.json` (Schema 24) lädt auf Geschoss 0. Geprüft am 17.12.2026: Typecheck, Lint und Vitest grün (765 bestanden, 20 übersprungen), Build grün, E2E 97 von 97 bestanden. |
+| B Bühnen, Treppen, Wände | In Arbeit. |
+| C Förderlift und Steigleitung | Offen. |
+| D Zweigeschossige Eisenhalle | Offen. |
+
 ## V0.9.7 Frontier Visual Overhaul (Release 0.9.7)
 
 Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, vorgeschlagen). Die Gruppenmigration G1 bis G6 ist danach auf `main` umgesetzt, aber noch in keinem Release enthalten. Offen ist die persönliche Spielerabnahme, siehe [ROADMAP_V09X](ROADMAP_V09X.md) und [BACKLOG](BACKLOG.md).

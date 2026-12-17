@@ -57,7 +57,8 @@ export const MAX_BYTES = 5 * 1024 * 1024
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
   return JSON.stringify({
-    schemaVersion: w.foundations ? 24 : 23,
+    // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
+    schemaVersion: w.foundations ? 25 : 23,
     contentVersion: w.foundations ? 23 : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     terrainVersion: TERRAIN_VERSION,
@@ -285,6 +286,11 @@ function building(v: unknown, world: SessionWorld): Building {
     job,
     slots: [...o.slots],
     cursor: integer(o.cursor, 'Förderrichtung', kind === 'splitter' || kind === 'merger' ? 2 : 0),
+  }
+  // D-73: only Foundations saves from schema 25 on carry storeys; storey 0 is never written.
+  if (o.storey !== undefined) {
+    check(world.foundations && o.storey === 1, 'Geschoss')
+    fields.storey = 1
   }
   if (kind === 'buffer') {
     check(
@@ -776,7 +782,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check(((schemaVersion === 23 && contentVersion === 22) || (schemaVersion === 24 && contentVersion === 23)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check(((schemaVersion === 23 && contentVersion === 22) || ((schemaVersion === 24 || schemaVersion === 25) && contentVersion === 23)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -849,7 +855,7 @@ export function decode(text: string) {
       o.schemaVersion === 20 ||
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
-      o.schemaVersion === 23 || o.schemaVersion === 24,
+      o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25,
     'Schemaversion ' + String(o.schemaVersion),
   )
   if (o.schemaVersion === 1) o = from1(o)
@@ -871,7 +877,7 @@ export function decode(text: string) {
   if (o.schemaVersion === 17) o = from17(o)
   if (o.schemaVersion === 18) o = from18(o)
   if (o.schemaVersion === 19) o = from19(o)
-  const foundations = o.schemaVersion === 24
+  const foundations = o.schemaVersion === 24 || o.schemaVersion === 25
   const contentVersion = integer(o.contentVersion, 'Inhaltsversion', foundations ? 23 : CONTENT_VERSION, foundations ? 23 : 1)
   check(foundations ? o.terrainVersion === TERRAIN_VERSION : o.work === undefined, 'Feldwerkstatt')
   check(o.seed === SEED, 'Geländeversion')
@@ -981,7 +987,7 @@ export function decode(text: string) {
   for (const entry of o.buildings) {
     const b = building(entry, w)
     check(
-      !w.buildings.has(b.id) && footprint(b).every((c) => !w.at(c.x, c.z)) && w.nextId > b.id,
+      !w.buildings.has(b.id) && footprint(b).every((c) => !w.at(c.x, c.z, b.storey)) && w.nextId > b.id,
       'Doppelte ID, Zelle oder ID-Folge',
     )
     w.index(b)
@@ -996,7 +1002,7 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
@@ -1029,7 +1035,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {

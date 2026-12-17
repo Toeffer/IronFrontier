@@ -31,6 +31,7 @@ Synthetische Spielstände für Regressionstests des Speicherformats (`src/persis
 | `v22-220-grid-link.json` | V0.9 Paket C3, `tests/integration/grid-links.test.ts`, Generator `IRON_FRONTIER_GRID_LINK_FIXTURE=1` | 22, Inhalt 21 | Tick 691. Zwei LKW unterwegs, Ostregion speist über Mast 1 die Nordregion an Mast 45 mit 2 MW. |
 | `v22-230-supply-kits.json` | V0.9 Paket C4, `tests/integration/two-settlements.test.ts`, Generator `IRON_FRONTIER_KITS_FIXTURE=1` | 22, Inhalt 22 | Tick 690. Zwei LKW mit Versorgungspaketen, zwei Regionalterminals und eine Überlandleitung. |
 | `v23-240-planetary-goal.json` | V0.9 Paket D, `tests/integration/two-settlements.test.ts`, Generator `IRON_FRONTIER_PLANET_FIXTURE=1` | 23, Inhalt 22 | Tick 30.500, 19 volle Minuten, drei Regionspaare. Nach 100 Ticks schließt der Auftrag ab. |
+| `v24-097-foundations-iron.json` | V0.9.8 Paket A (D-73), `tests/integration/industrial-foundations.test.ts`, Generator `IRON_FRONTIER_FOUNDATIONS_FIXTURE=<Pfad>`, erzeugt mit dem Stand 742156f | 24, Inhalt 23 | Foundations-Regeln, Tick 4.740. Eisenlinie aus Miner, Band, Schmelzer, Konstruktor und Lager an Generator und Mast. Liegt nach D-73 vollständig auf Geschoss 0. |
 
 Der Test für v23-240 spielt v18-180 bis zum Ostziel weiter und setzt die erreichten Meilensteine in den Drei-Regionen-Aufbau von C4 ein. Die Gebäude, Forschungen und Startvorräte sind für den Test vorbereitet. Die anschließenden 20 Minuten laufen ohne Eingriff.
 

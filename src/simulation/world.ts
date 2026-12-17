@@ -80,6 +80,8 @@ export type Building = Placement & {
   reserve?: number
   busy?: number
   level?: number
+  // 0.9.8-A (D-73): storey 1 sits 4 m above the ground; absent means storey 0. Foundations rules only.
+  storey?: number
   // D-46: controller rule and its automatic state (true = frei).
   rule?: Rule
   on?: boolean
@@ -290,8 +292,8 @@ export class World {
     }
     return this.ordered
   }
-  at(x: number, z: number) {
-    return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get(z * WIDTH + x) : undefined
+  at(x: number, z: number, storey = 0) {
+    return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get((storey * DEPTH + z) * WIDTH + x) : undefined
   }
   // D-48: goods held back in the depot for open orders, by item.
   reserved(id: number): Bag {
@@ -301,7 +303,7 @@ export class World {
   }
   index(b: Building) {
     this.buildings.set(b.id, b)
-    for (const c of footprint(b)) this.cells.set(c.z * WIDTH + c.x, b)
+    for (const c of footprint(b)) this.cells.set(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x, b)
     this.revision++
   }
   buildCost(kind: Kind): Bag {
@@ -461,7 +463,7 @@ export class World {
     add(this.inventory, quote.refund)
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
-    for (const c of footprint(b)) this.cells.delete(c.z * WIDTH + c.x)
+    for (const c of footprint(b)) this.cells.delete(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x)
     this.revision++
     return 'ok'
   }
