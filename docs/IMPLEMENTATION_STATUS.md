@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.9 Logistics, Exploration & Polish (in Arbeit)
+## V0.9.9 Logistics, Exploration & Polish (Release 0.9.9)
 
-Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen.
+Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen. Release-Prüfung am 17.12.2026: Vitest 795 (20 übersprungen), E2E 102 von 102, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|

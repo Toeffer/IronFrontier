@@ -2,7 +2,15 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.8 Factory Architecture (Release 0.9.8, 17.12.2026)
+## 0. V0.9.9 Logistics, Exploration & Polish (Release 0.9.9, 17.12.2026)
+
+Pakete A bis E sind umgesetzt (D-74, vorgeschlagen). Offen:
+- **Spielerabnahme:** Signalstrecke mit mehreren Zügen bauen, Frachtterminal, Kartenlayer und Wegpunkte, Siedlungsstufen beurteilen.
+- **Einstieg:** Die Abstimmung des Einstiegs braucht eine Messung mit Menschen (Zeit bis zur ersten Platte, Abbruchstellen) und bleibt bis dahin offen.
+- **Vereinfachungen aus D-74:** Ein stehender Zug belegt keinen Abschnitt (Bahnsteig-Abstraktion); Signale zeigen keine Schaltstellung; Wohnhäuser haben keine Kollision; die Karte steht unter der Regionsübersicht, nicht als eigene Vollbildansicht.
+- **Nicht in 0.9.9:** Wegpunkte im 3D-Bild, Ladeplatz-Anbauten für bestehende Depots, Signale für LKW-Strecken.
+
+## 0c. V0.9.8 Factory Architecture (Release 0.9.8, 17.12.2026)
 
 Pakete A bis D sind umgesetzt (D-73, vorgeschlagen). Offen:
 - **Spielerabnahme:** Treppe, Bühnen und Lift selbst begehen und bauen; Höhe von 4 m je Geschoss und die Taste H in der Draufsicht beurteilen.

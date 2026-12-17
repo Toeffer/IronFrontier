@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.9 · Logistics, Exploration & Polish · 17.12.2026
+
+Bestanden haben 795 Vitest-Tests (20 übersprungen), 102 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Klassik-Spielstände bleiben bei Schema 23 und unverändert. Foundations-Spielstände bleiben bei Schema 25; mit Blocksignal oder Frachtterminal lassen sie sich erst ab 0.9.9 öffnen (D-74).
+
+- **Blocksignale (nur Foundations):** Ein Signal ist ein Gleisstück mit Mast und teilt die Strecke in Abschnitte. Mehrere Züge teilen sich so eine Strecke: Folgezüge fahren einen Abschnitt hintereinander, Gegenverkehr wartet am Bahnsteig. Ohne Signal gilt die bisherige Regel: ein Zug je Strecke.
+- **Frachtterminal (nur Foundations):** 3 × 3 groß, drei Ladeplätze und 3.600 Stück Lager, verbunden mit Frachtdepots per LKW-Strecke.
+- **Ladung sichtbar:** LKW und Waggons fahren leer ohne Container.
+- **Planetenkarte:** Layer für Strom, Warenfluss, Schienen, Vorkommen, Siedlung und Warnungen. Ein Klick setzt einen Wegpunkt; das HUD zeigt Richtung und Entfernung zum neuesten. Wegpunkte bleiben im Spielstand.
+- **Siedlungen:** Lager, Weiler, Dorf und Kleinstadt je nach Einwohnerzahl, mit wachsenden Wohnhäusern um den Versorgungshub.
+
+[Vorschau mit separatem Profil](../Vorschau-V099.cmd) · [Browser-ZIP 0.9.9](../iron-frontier-web-0.9.9.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.9/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `af7b6ac36cdd9e26fa8c7a09f4ed4bc633bb4ce0bac30a7cd8e4b45d95cc82f4`. Der Offline-Cache `8af2adf3140c1969d3e7` enthält 109 Einträge.
+
 ## V0.9.8 · Factory Architecture · 17.12.2026
 
 Bestanden haben 771 Vitest-Tests (20 übersprungen), 100 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Klassik-Spielstände bleiben bei Schema 23 und unverändert. Neue Foundations-Spielstände schreiben Schema 25 und lassen sich mit älteren Versionen nicht öffnen (D-73).
