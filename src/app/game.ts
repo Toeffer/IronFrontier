@@ -25,7 +25,7 @@ import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
 import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
-import { wireSpec, gridReserve, powerText, storedText } from '../simulation/energy'
+import { wireSpec, gridReserve, powerText, storedPair, storedText } from '../simulation/energy'
 import { industrialPower } from '../data/industrial'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
@@ -742,7 +742,7 @@ export async function game() {
             ' · versorgt ' + watt(grid.served) + ' · abgeworfen ' + watt(grid.shed) + '</p>' +
             transferText(grid.transfer) +
             '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0), world.energySpec.bank.rate)) + ' · Speicher ' +
-            energyText(grid.stored) + ' / ' + energyText(grid.storedMax, false) +
+            storedPair(grid.stored, grid.storedMax, world.energySpec) +
             (grid.discharged ? ' · entlädt ' + watt(grid.discharged) + ' · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + watt(grid.charged) : '') + '</p>' +
             gridClasses(grid.consumers, grid.running) +
             [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
@@ -2050,7 +2050,7 @@ export async function game() {
             (grid.shed ? '' : '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0), world.energySpec.bank.rate)) + '</p>') +
             gridClasses(grid.consumers, grid.running) +
             (grid.banks.length
-              ? '<p>Speicher ' + energyText(grid.stored) + ' / ' + energyText(grid.storedMax, false) + ' · ' +
+              ? '<p>Speicher ' + storedPair(grid.stored, grid.storedMax, world.energySpec) + ' · ' +
                 (grid.charged ? 'lädt ' + watt(grid.charged) : grid.discharged ? 'entlädt ' + watt(grid.discharged) : 'ruht') + '</p>'
               : '')
           : '') +

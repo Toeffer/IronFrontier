@@ -54,6 +54,13 @@ export function storedText(stored: number, spec: EnergySpec, fixed = true) {
   if (spec.unit === 'kW' && amount < 1000) return amount.toLocaleString('de-DE', one) + ' kWh'
   return (spec.unit === 'kW' ? amount / 1000 : amount).toLocaleString('de-DE', one) + ' MWh'
 }
+// "stored / capacity unit", both in the unit of the capacity (legacy MWh, industrial kWh or MWh).
+export function storedPair(stored: number, capacity: number, spec: EnergySpec) {
+  const scale = spec.unit === 'kW' && mwh(capacity) >= 1000 ? 1000 : 1,
+    unit = spec.unit === 'kW' && scale === 1 ? ' kWh' : ' MWh'
+  return (mwh(stored) / scale).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' / ' +
+    (mwh(capacity) / scale).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + unit
+}
 // V0.7 (D-54): a ready reactor adds 200 MW for as long as it burns; coal stays at 40 MW per generator (D-24).
 export const reactorMW = 200
 // One nuclear_fuel element burns for 3000 ticks (5 min), then one spent_fuel leaves the reactor.

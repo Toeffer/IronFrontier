@@ -3,7 +3,7 @@ import { spawn } from '../../src/core/terrain'
 import { catalog, kinds, type Kind } from '../../src/data/catalog'
 import { industrialPower } from '../../src/data/industrial'
 import { decode, encode } from '../../src/persistence/schema'
-import { industrialEnergy, legacyEnergy, powerText, storedText } from '../../src/simulation/energy'
+import { industrialEnergy, legacyEnergy, powerText, storedPair, storedText } from '../../src/simulation/energy'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { plan } from '../../src/simulation/planner'
 import type { Building } from '../../src/simulation/world'
@@ -67,6 +67,8 @@ it('kW-Tabelle deckt genau die Verbraucher ab, Planwerte stimmen', () => {
   expect(powerText(40, legacyEnergy)).toBe('40 MW')
   expect(storedText(industrialEnergy.bank.capacity, industrialEnergy, false)).toBe('1 MWh')
   expect(storedText(500 * 3_600_000, industrialEnergy)).toBe('500,0 kWh')
+  expect(storedPair(500 * 3_600_000, industrialEnergy.bank.capacity, industrialEnergy)).toBe('0,5 / 1 MWh')
+  expect(storedPair(0, legacyEnergy.bank.capacity, legacyEnergy)).toBe('0,0 / 100 MWh')
 })
 
 it('Brennstoffreichweite und Wiederanlauf: ein Biomassegebinde trägt die erste Eisenlinie 220 s', () => {
