@@ -24,6 +24,14 @@ it('Handabbau je Werkzeug: Industrie 12 und 24 Erz/min, bisherige Regeln unverä
   expect(perPiece(new SessionWorld(), 'iron_ore')).toBe(10)
 })
 
+it('Klassik-Spielstände mit Schema 23 verlangen weiter Inhaltsversion 22', () => {
+  const save = JSON.parse(encode(new SessionWorld(), spawn))
+  expect([save.schemaVersion, save.contentVersion]).toEqual([23, 22])
+  expect(decode(JSON.stringify(save)).world.profile).toBe('legacy')
+  expect(() => decode(JSON.stringify({ ...save, contentVersion: 21 }))).toThrow('Inhaltsversion')
+  expect(() => decode(JSON.stringify({ ...save, contentVersion: 23 }))).toThrow('Inhaltsversion')
+})
+
 it('Handbohrer und Kleinminer gibt es nur im Industrieprofil', () => {
   for (const profile of ['legacy', 'industrial'] as const) {
     const w = new SessionWorld(true, profile)

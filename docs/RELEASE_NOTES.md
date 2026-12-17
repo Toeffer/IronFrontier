@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.10 · Industrial Rebalance · 18.12.2026
+
+Bestanden haben Typecheck, Lint, die Prüfung der Materialbilanzen, 830 Vitest-Tests (20 übersprungen), 104 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. „Neues Spiel“ startet mit dem Regelprofil **Industrie** und schreibt Schema 25 mit Inhalt 24; diese Spielstände brauchen mindestens 0.9.10. Klassik-Spielstände (Schema 23) und bisherige Foundations-Spielstände (Schema 25, Inhalt 23) behalten ihre Regeln. Die Entscheidungen D-75 bis D-77 sind vorgeschlagen.
+
+- **Materialsystem:** Ein Eisenbarren ergibt eine Platte oder fünf Stangen, ein Stahlträger braucht vier Stahlbarren. Nettomassen und Transportwerte sind getrennt. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) rechnet alle Rezepte nach.
+- **Spielbeginn:** Hammer und Meißel liefern 12 Erz pro Minute, der neue Handbohrer aus der Metallwerkbank 24. Die Einführung zeigt eine Materialcheckliste. Der neue Kleinminer fördert mit Biomasse 30 Erz pro Minute ohne Strom, der Miner I 60.
+- **Energie in kW:** Biomassegenerator 250 kW, Kohlegenerator 1 MW, Reaktor 20 MW, Speicher 1 MWh bei 500 kW. Die erste Eisenlinie braucht 170 kW. Der Inspektor zeigt zusätzlich die Prozesswärme.
+- **Bauversorgung:** Fehlendes Baumaterial kommt aus Lagern und dem neuen Handwagen bis 16 m um die Baustelle. Ein Abriss legt Überschuss dort ab. „Inventar einlagern“ leert das Inventar ins Lager.
+- **Balance:** Den Vergleich mit den bisherigen Regeln zeigt der [Balancebericht](BALANCE_REPORT.md).
+
+[Vorschau mit separatem Profil](../Vorschau-V0910.cmd) · [Browser-ZIP 0.9.10](../iron-frontier-web-0.9.10.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.10/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `d560e91c9acef28d74219f3297c42949db9d0d67b22f3c1accf5bf9390599b92`. Der Offline-Cache `1562cc4f3e23d1cc387c` enthält 109 Einträge.
+
 ## V0.9.9 · Logistics, Exploration & Polish · 17.12.2026
 
 Bestanden haben 795 Vitest-Tests (20 übersprungen), 102 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Klassik-Spielstände bleiben bei Schema 23 und unverändert. Foundations-Spielstände bleiben bei Schema 25; mit Blocksignal oder Frachtterminal lassen sie sich erst ab 0.9.9 öffnen (D-74).

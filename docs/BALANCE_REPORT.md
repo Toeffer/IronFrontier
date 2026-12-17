@@ -1,5 +1,37 @@
 # Balancebericht
 
+## V0.9.10 F · Gesamtabnahme
+
+**Erreichbarkeit:** Jedes Produkt im Rezeptbuch des Industrieprofils ist planbar. Der Planer liefert für alle einen endlichen Leistungsbedarf und mindestens einen Generator (`tests/integration/industrial-reach.test.ts`).
+
+**Späte Ketten bei 10 Stück pro Minute:**
+
+| Produkt | Bisherige Foundations | Industrie | Anteil |
+|---|---:|---:|---:|
+| Elektromotor | 204 MW | 2.880 kW | 1,4 % |
+| Hochleistungslegierung | 243 MW | 6.700 kW | 2,8 % |
+| Batterie | 380 MW | 7.300 kW | 1,9 % |
+| Versorgungspaket | 418 MW | 6.720 kW | 1,6 % |
+| Kernbrennstoff | 1.443 MW | 36.700 kW | 2,5 % |
+
+**Erzeuger im Verhältnis:**
+- Der Biomassegenerator liefert 1,7 % seines bisherigen Werts.
+- Der Kohlegenerator liefert 2,5 %, der Reaktor 10 %.
+- Kohle und Reaktor sind damit im Industrieprofil verhältnismäßig stärker als bisher.
+- Für die Kernbrennstoffkette reichen rechnerisch zwei Reaktoren statt acht.
+- Ob das die späten Stufen zu leicht macht, zeigt erst ein Spieltest. Bis dahin bleiben die Werte stehen.
+
+**Abgedeckt:**
+- Beide Regelmodi laufen im Spieldurchlauf mit regulären Eingaben. Klassik läuft bis zum Lieferziel. „Neues Spiel“ läuft im Industrieprofil von der leeren Welt bis zur ersten automatisch gefertigten Eisenplatte an der verkabelten Linie.
+- Alte Spielstände laden über die unveränderten Fixtures von Schema 1 bis 25.
+- Klassik-Spielstände mit Schema 23 verlangen weiter Inhaltsversion 22.
+- Lager, Energie und Transport prüfen die Tests aus C bis E.
+
+**Nicht abgedeckt:**
+- Überlandleitungen im Industrieprofil.
+- Lieferziele und Versorgungspakete mit kW-Werten in einer vollständig gespielten Partie.
+- Zeitmessung mit Menschen.
+
 ## V0.9.10 D · Energie (D-76)
 
 Das Industrieprofil rechnet in kW. Die Tests stehen in `tests/integration/industrial-energy.test.ts`.

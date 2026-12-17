@@ -2,18 +2,18 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.10 Industrial Rebalance (Entwicklung)
+## V0.9.10 Industrial Rebalance (Release 0.9.10)
 
-Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Letzter veröffentlichter Stand ist 0.9.9.
+Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Entscheidungen D-75 bis D-77 (vorgeschlagen). „Neues Spiel“ nutzt das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten ihre Regeln. Release-Prüfung am 18.12.2026: Typecheck, Lint und Materialbilanz-Prüfung grün, Vitest 830 (20 übersprungen), E2E 104 von 104, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen sind die persönliche Spielerabnahme und die Zeitmessung mit Menschen.
 
 | Paket | Stand |
 |---|---|
 | A · Bestandsaufnahme | [Bisherige Materialbilanz](MATERIALBILANZ.md) für 55 Katalogrezepte samt Nebenprodukten, Gebinden, Flüssigkeiten, Ausstoß und Nennenergie. |
 | B · Materialsystem | Neue Partien über „Neues Spiel“ nutzen das Industrieprofil 25/24. Werkstatt, Fertigung, Auftragsspeicher, Planung, Statistik und Fracht folgen der Welt. Bisherige Partien behalten ihre Regeln. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) trennt Nettomassen und Transportwerte. |
-| C · Spielbeginn | D-75 (vorgeschlagen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Browserprüfung und menschliche Zeitmessung stehen aus. |
+| C · Spielbeginn | D-75 (vorgeschlagen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Die menschliche Zeitmessung steht aus. |
 | D · Energie | D-76 (vorgeschlagen): Im Industrieprofil rechnet das Netz in kW und speichert J. Biomassegenerator 250 kW, Kohlegenerator 1 MW, Reaktor 20 MW, Speicher 1 MWh bei 500 kW. Planwerte für Miner, Schmelzer, Konstruktor und Forschung. Prozesswärme je Verbraucher im Inspektor. Der Planer nutzt Profilwerte und 60 Erz/min je Miner. Tests für Brennstoffreichweite, Lastabwurf, Speicher, Wiederanlauf und Fortsetzen. Überlandleitungen im Industrieprofil sind ungetestet. |
 | E · Bauversorgung | D-77 (vorgeschlagen): Bauen nimmt fehlendes Material aus Lagern und Handwagen bis 16 m, ein Abriss legt Überschuss dort ab, ohne Platz bleibt das Gebäude stehen. Neuer Handwagen (100 Stück, ohne Bandanschluss) und „Inventar einlagern“ für Lager. Traglast bleibt 500. Die Fehlmengenanzeige im Baukatalog zählt weiter nur das Inventar. |
-| F | Gesamtabnahme und Release stehen aus. |
+| F · Freigabe | Jedes Rezeptprodukt ist im Industrieprofil planbar, mit endlichem Leistungsbedarf (`industrial-reach.test.ts`). Späte Ketten und das Verhältnis der Erzeuger stehen im [Balancebericht](BALANCE_REPORT.md): Kohlegenerator und Reaktor sind verhältnismäßig stärker als bisher. Beide Regelmodi im Spieldurchlauf, alte Fixtures von Schema 1 bis 25 laden unverändert. Klassik-Spielstände mit Schema 23 verlangen weiter Inhalt 22. Eine unabhängige Prüfung von C bis E fand keine bestätigten Fehler. Überlandleitungen und Lieferziele im Industrieprofil sind in keiner vollständig gespielten Partie geprüft. Release 0.9.10 mit [Vorschau-V0910.cmd](../Vorschau-V0910.cmd). |
 
 ## V0.9.9 Logistics, Exploration & Polish (Release 0.9.9)
 
