@@ -72,7 +72,8 @@ it('fertigt in parallelen Welten nach ihrem Profil weiter und misst den profilab
 
     const wrongVersion = JSON.parse(raw)
     wrongVersion.contentVersion = w.profile === 'industrial' ? 23 : 24
-    expect(() => decode(JSON.stringify(wrongVersion))).toThrow('Reservierung')
+    // D-76: an industrial generator stores J, which exceeds the kJ range of the legacy rules first.
+    expect(() => decode(JSON.stringify(wrongVersion))).toThrow(w.profile === 'industrial' ? 'Restenergie' : 'Reservierung')
   }
 })
 

@@ -1,6 +1,7 @@
 import { describe } from '../data/catalog'
 import { regionOf, regions } from '../data/regions'
-import { changeGridLink, gridLinkQuote, gridLinkSpec, installGridLink, type GridLink } from '../simulation/grid-links'
+import { changeGridLink, gridLinkQuote, installGridLink, type GridLink } from '../simulation/grid-links'
+import { powerText } from '../simulation/energy'
 import type { SessionWorld } from '../simulation/objectives'
 import { errors, type Building } from '../simulation/world'
 
@@ -32,8 +33,8 @@ function controls(w: SessionWorld) {
 export function gridMenu(w: SessionWorld) {
   if (!w.researched.includes('planetary_grid')) return ''
   return '<details id="grid-menu"><summary>Planetares Netz · Überlandleitungen</summary>' +
-    '<small>Lokale Verbraucher haben Vorrang. Jede Leitung überträgt bis zu ' + gridLinkSpec.mw +
-    ' MW in beide Richtungen. Netzmodule entstehen in der Montageanlage.</small>' +
+    '<small>Lokale Verbraucher haben Vorrang. Jede Leitung überträgt bis zu ' + powerText(w.energySpec.link, w.energySpec) +
+    ' in beide Richtungen. Netzmodule entstehen in der Montageanlage.</small>' +
     '<div id="grid-controls">' + controls(w) + '</div><div role="status" id="grid-message"></div></details>'
 }
 
@@ -46,7 +47,7 @@ function lineStatus(w: SessionWorld, link: GridLink) {
     first === second ? 'Beide Masten gehören zum selben Netz' :
     mw ? region(w.buildings.get(mw > 0 ? a : b)!) + ' → ' + region(w.buildings.get(mw > 0 ? b : a)!) :
     'Bereit · kein nutzbarer Überschuss oder kein Bedarf'
-  return gridLinkQuote(w, a, b)!.distance + ' m · ' + Math.abs(mw) + ' / ' + gridLinkSpec.mw + ' MW · ' + state
+  return gridLinkQuote(w, a, b)!.distance + ' m · ' + Math.abs(mw) + ' / ' + powerText(w.energySpec.link, w.energySpec) + ' · ' + state
 }
 
 function selected(menu: HTMLElement) {

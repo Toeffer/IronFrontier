@@ -32,7 +32,7 @@ it('Gebäude, Depots, Bahnhöfe und Strom je Region: abgeschaltete Verbraucher z
   expect(home.buildings).toBe(4)
   expect(home.depots).toBe(0)
   expect(home.stations).toBe(0)
-  expect(home.power).toEqual({ generation: limits.power, demand: catalog.miner.mw })
+  expect(home.power).toMatchObject({ generation: limits.power, demand: catalog.miner.mw, spec: { unit: 'MW' } })
   expect(regionOverview(w, 'east')).toMatchObject({ buildings: 0, power: { generation: 0, demand: 0 } })
 })
 

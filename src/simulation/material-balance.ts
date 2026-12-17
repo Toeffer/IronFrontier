@@ -1,7 +1,7 @@
 import { catalog, items, kitContents, names, type Bag, type Recipe } from '../data/catalog'
 import { fluidNames } from '../data/fluids'
 import { cargoLoad, industrialMaterials } from '../data/materials'
-import { recipesFor, type RulesProfile } from '../data/industrial'
+import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 
 const ticksPerSecond = 10
 const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 })
@@ -39,7 +39,8 @@ export function materialBalance(profile: RulesProfile = 'legacy') {
       fluidOutput,
       fluidBalanceOpen: fluidInput.length > 0 || fluidOutput.length > 0,
       cycleSeconds,
-      nominalEnergyMj: catalog[recipe.machine].mw * cycleSeconds,
+      // D-76: the industrial profile counts kW, so kW × s / 1000 is MJ.
+      nominalEnergyMj: profile === 'industrial' ? ((industrialPower[recipe.machine]?.kw ?? 0) * cycleSeconds) / 1000 : catalog[recipe.machine].mw * cycleSeconds,
       outputPerMinute: flows(recipe.output, names, cyclesPerMinute),
       fluidOutputPerMinute: flows(recipe.fluidOut, fluidNames, cyclesPerMinute),
     }

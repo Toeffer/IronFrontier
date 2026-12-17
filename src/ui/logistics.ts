@@ -5,6 +5,7 @@ import { techs } from '../data/tech'
 import { isDepot } from '../data/vehicles'
 import { anchor, roadPath } from '../simulation/roads'
 import type { RegionOverview } from '../simulation/planet'
+import { powerText } from '../simulation/energy'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type Waypoint, type World } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
@@ -256,7 +257,8 @@ export function regionFigures(o: RegionOverview) {
     o.buildings + ' Gebäude',
     ...(o.depots ? [count(o.depots, 'Depot', 'Depots')] : []),
     ...(o.stations ? [count(o.stations, 'Bahnhof', 'Bahnhöfe')] : []),
-    'Strom ' + fmt(o.power.generation) + ' / ' + fmt(o.power.demand) + ' MW',
+    'Strom ' + (o.power.spec.unit === 'MW' ? fmt(o.power.generation) + ' / ' + fmt(o.power.demand) + ' MW'
+      : powerText(o.power.generation, o.power.spec) + ' / ' + powerText(o.power.demand, o.power.spec)),
     o.goods.length ? o.goods.map((g) => g.label + ' ' + fmt1(g.perMin) + '/min').join(', ') : 'keine Produktion',
   ].join(' · ')
 }

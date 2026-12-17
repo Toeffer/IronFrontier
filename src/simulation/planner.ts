@@ -1,5 +1,5 @@
 import { deposits } from '../core/terrain'
-import { catalog, limits, recipes, type Bag, type Item, type Recipe } from '../data/catalog'
+import { catalog, limits, recipes, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { implemented } from '../data/tech'
 import { fluidLimits, isFluid, type Fluid, type FluidBag } from '../data/fluids'
 
@@ -40,7 +40,9 @@ export function alternatives(recipeBook = recipes) {
 }
 
 // Public rates are pieces/min or L/min; recipe arithmetic uses pieces and mL.
-export function plan(target: Material, perMin: number, choice: Partial<Record<Material, Recipe>> = {}, recipeBook = recipes) {
+// site: power per kind, generator size and miner output of the rules profile (D-75, D-76); the defaults are the legacy values.
+export function plan(target: Material, perMin: number, choice: Partial<Record<Material, Recipe>> = {}, recipeBook = recipes,
+  site = { power: (kind: Kind) => catalog[kind].mw as number, generator: limits.power as number, minerPerMin: 30 }) {
   for (const [material, id] of Object.entries(choice))
     if (!id || !Object.hasOwn(recipeBook, id) || !Object.hasOwn(outputs(recipeBook[id]), material))
       throw Error('Rezept ' + id + ' erzeugt ' + material + ' nicht')
@@ -76,11 +78,11 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
     if (!id) {
       if (material === 'water' || material === 'crude_oil') {
         const pumps = want / (fluidLimits.pump * 600), pump = material === 'water' ? 'water_pump' : 'oil_pump'
-        rawFluids.push({ fluid: material, perMin: want / 1000, pumps, mw: Math.ceil(pumps - 1e-6) * catalog[pump].mw })
+        rawFluids.push({ fluid: material, perMin: want / 1000, pumps, mw: Math.ceil(pumps - 1e-6) * site.power(pump) })
       } else if (isFluid(material)) externalFluids[material] = want / 1000
       else if (rawItems.has(material)) {
-        const miners = want / 30
-        raw.push({ item: material, perMin: want, miners, mw: Math.ceil(miners - 1e-6) * catalog.miner.mw })
+        const miners = want / site.minerPerMin
+        raw.push({ item: material, perMin: want, miners, mw: Math.ceil(miners - 1e-6) * site.power('miner') })
       }
       else if (want) external[material] = want
       continue
@@ -91,7 +93,7 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
       jobs = want / made[material]!
     const count = (jobs * r.ticks) / 600,
       whole = Math.ceil(count - 1e-6)
-    machines.push({ recipe: id, count, whole, utilization: count / whole, mw: whole * catalog[r.machine].mw })
+    machines.push({ recipe: id, count, whole, utilization: count / whole, mw: whole * site.power(r.machine) })
     for (const input of Object.keys(needed) as Material[])
       demand[input] = (demand[input] ?? 0) + jobs * needed[input]!
     for (const output of Object.keys(made) as Material[]) {
@@ -110,6 +112,6 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
     fluidByproducts,
     external,
     externalFluids,
-    power: { mw, generators: Math.ceil(mw / limits.power) },
+    power: { mw, generators: Math.ceil(mw / site.generator) },
   }
 }

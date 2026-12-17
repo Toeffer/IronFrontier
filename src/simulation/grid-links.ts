@@ -56,6 +56,7 @@ export function planTransfers(
   links: readonly GridLink[], network: Map<number, number>, loads: Map<number, number>,
   generation: (id: number) => number, servedAt: (id: number, capacity: number) => number,
   flow: Map<number, number>,
+  linkLimit: number = gridLinkSpec.mw,
 ) {
   const remaining = new Map<number, number>()
   const incoming = new Map<number, { supplier: number; line: GridLink; sign: number }[]>()
@@ -80,7 +81,7 @@ export function planTransfers(
     const reserved = new Map<number, number>()
     const amounts = offers.map(({ supplier }) => {
       const used = reserved.get(supplier) ?? 0
-      const amount = Math.min(gridLinkSpec.mw, surplus(supplier) - used)
+      const amount = Math.min(linkLimit, surplus(supplier) - used)
       reserved.set(supplier, used + amount)
       available += amount
       return amount

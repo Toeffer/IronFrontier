@@ -25,7 +25,8 @@ import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
 import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
-import { biomassMW, wireSpec, bankSpec, gridReserve, mwh, reactorMW } from '../simulation/energy'
+import { wireSpec, gridReserve, powerText, storedText } from '../simulation/energy'
+import { industrialPower } from '../data/industrial'
 import { fluidLimits, fluidNames, fluidPortsOf, fluids, isFluid, litres, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import {
   SessionWorld,
@@ -119,7 +120,6 @@ function setText(el: HTMLElement, value: string) {
   if (el.textContent !== value) el.textContent = value
 }
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
-const mwhText = (kJ: number) => mwh(kJ).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fmt2 = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const materialName = (material: Material) => isFluid(material) ? fluidNames[material] : names[material]
@@ -174,6 +174,9 @@ export async function game() {
     return
   }
   let world = new SessionWorld()
+  // D-76: power and stored energy in the grid unit of the rules profile (MW legacy, kW industrial).
+  const watt = (n: number) => powerText(n, world.energySpec)
+  const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = coppice(scene)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
@@ -735,12 +738,12 @@ export async function game() {
           const member = world.buildings.get(id)!
           const grid = world.grid(member)!
           const duration = grid.discharged ? Math.floor(grid.stored / (grid.discharged * 1000)) : 0
-          return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load +
-            ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
+          return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + watt(grid.capacity) + ' · Last ' + watt(grid.load) +
+            ' · versorgt ' + watt(grid.served) + ' · abgeworfen ' + watt(grid.shed) + '</p>' +
             transferText(grid.transfer) +
-            '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0)) + ' MW · Speicher ' +
-            mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh' +
-            (grid.discharged ? ' · entlädt ' + grid.discharged + ' MW · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + grid.charged + ' MW' : '') + '</p>' +
+            '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0), world.energySpec.bank.rate)) + ' · Speicher ' +
+            energyText(grid.stored) + ' / ' + energyText(grid.storedMax, false) +
+            (grid.discharged ? ' · entlädt ' + watt(grid.discharged) + ' · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + watt(grid.charged) : '') + '</p>' +
             gridClasses(grid.consumers, grid.running) +
             [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
         }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
@@ -862,15 +865,15 @@ export async function game() {
             p.machines
               .map((m) => '<tr>' + cell(world.recipes[m.recipe].label) + cell(fmt2(m.count), true) +
                 cell(String(Math.ceil(m.count - 1e-6)), true) + cell(Math.round(m.utilization * 100) + ' %', true) +
-                cell(fmt(m.mw) + ' MW', true) + '</tr>')
+                cell(watt(m.mw), true) + '</tr>')
               .join('') +
             '</tbody></table>' +
             '<h2>Rohstoffe</h2><ul class="plan-list">' +
-            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + fmt(r.mw) + ' MW</li>').join('') +
-            p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen · ' + fmt(r.mw) + ' MW</li>').join('') +
-            '</ul><h2>Energiebedarf</h2><p>Gesamt ' + fmt(p.power.mw) + ' MW · ' + p.power.generators +
-            (world.foundations ? ' Kohlegenerator(en) zu je ' + limits.power + ' MW oder ' + Math.ceil(p.power.mw / biomassMW) + ' Biomassegenerator(en) zu je ' + biomassMW :
-              (p.power.generators === 1 ? ' Generator zu ' : ' Generatoren zu je ') + fmt(limits.power)) + ' MW</p><h2>Nebenprodukte</h2><ul class="plan-list">' +
+            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + watt(r.mw) + '</li>').join('') +
+            p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen · ' + watt(r.mw) + '</li>').join('') +
+            '</ul><h2>Energiebedarf</h2><p>Gesamt ' + watt(p.power.mw) + ' · ' + p.power.generators +
+            (world.foundations ? ' Kohlegenerator(en) zu je ' + watt(world.energySpec.coal) + ' oder ' + Math.ceil(p.power.mw / world.energySpec.biomass) + ' Biomassegenerator(en) zu je ' + watt(world.energySpec.biomass) :
+              (p.power.generators === 1 ? ' Generator zu ' : ' Generatoren zu je ') + watt(limits.power)) + '</p><h2>Nebenprodukte</h2><ul class="plan-list">' +
             ([
               ...items.filter((k) => p.byproducts[k]).map((k) => '<li>' + names[k] + ' ' + fmt(p.byproducts[k]!) + '/min</li>'),
               ...fluids.filter((f) => p.fluidByproducts[f]).map((f) => '<li>' + fluidNames[f] + ' ' + fmt(p.fluidByproducts[f]!) + ' L/min</li>'),
@@ -1418,17 +1421,17 @@ export async function game() {
       .sort((x, y) => x - y)
       .map((p) => {
         const members = live.filter((m) => (m.gridPriority ?? 5) === p),
-          need = members.reduce((sum, m) => sum + catalog[m.kind].mw, 0),
-          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + catalog[m.kind].mw, 0),
+          need = members.reduce((sum, m) => sum + world.powerOf(m.kind), 0),
+          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + world.powerOf(m.kind), 0),
           state =
             served === need
               ? 'versorgt'
               : served
-                ? 'teilweise (' + served + ' von ' + need + ' MW)'
+                ? 'teilweise (' + served + ' von ' + watt(need) + ')'
                 : running
                   ? 'abgeworfen'
                   : 'kein Strom'
-        return '<p>Priorität ' + p + ' · ' + need + ' MW · ' + state + '</p>'
+        return '<p>Priorität ' + p + ' · ' + watt(need) + ' · ' + state + '</p>'
       })
       .join('')
   }
@@ -1468,7 +1471,7 @@ export async function game() {
       line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
       line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) +
       (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
-      line('Strom', houses.length + ' MW', (houses.length - unpowered.length) + ' MW', 0, 0, s.last?.power) +
+      line('Strom', watt(houses.length * world.powerOf('housing_module')), watt((houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
       '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
   }
   function hubMenu(b: Building) {
@@ -1525,14 +1528,15 @@ export async function game() {
   function storageMenu(b: Building) {
     const grid = world.grid(b),
       charge = b.charge ?? 0,
-      flow = grid?.charged ? 'lädt ' + grid.charged + ' MW' : grid?.discharged ? 'entlädt ' + grid.discharged + ' MW' : 'ruht'
+      flow = grid?.charged ? 'lädt ' + watt(grid.charged) : grid?.discharged ? 'entlädt ' + watt(grid.discharged) : 'ruht',
+      bank = world.energySpec.bank
     menu(
       'machine',
       catalog[b.kind].label,
-      '<p>Ladezustand · ' + mwhText(charge) + ' MWh · ' + Math.round((charge * 100) / bankSpec.capacity) + ' %</p>' +
+      '<p>Ladezustand · ' + energyText(charge) + ' · ' + Math.round((charge * 100) / bank.capacity) + ' %</p>' +
         '<p>' + flow + '</p>' +
         '<p>Netz · ' + (grid ? grid.id + mastText(b) : 'Ohne Leitung') + '</p>' +
-        '<p>' + mwh(bankSpec.capacity) + ' MWh · ' + bankSpec.rate + ' MW Laden/Entladen · ' + bankSpec.chargeEfficiency + ' % Wirkungsgrad beim Laden</p>' +
+        '<p>' + energyText(bank.capacity, false) + ' · ' + watt(bank.rate) + ' Laden/Entladen · ' + bank.chargeEfficiency + ' % Wirkungsgrad beim Laden</p>' +
         button('play', 'Zurück ins Spiel'),
     )
   }
@@ -1544,7 +1548,7 @@ export async function game() {
       'machine',
       catalog[b.kind].label,
       '<p>' + world.status(b) + '</p>' +
-        '<p>Leistung ' + (grid?.ready.includes(b) && grid.running ? reactorMW : 0) + ' MW</p>' +
+        '<p>Leistung ' + watt(grid?.ready.includes(b) && grid.running ? world.energySpec.reactor : 0) + '</p>' +
         '<p>' + (b.burn ? 'Brennelement noch ' + Math.ceil(b.burn / 10) + ' s' : 'Kein Element im Brennvorgang') + '</p>' +
         '<p>Brennelemente im Eingang · ' + (b.input.nuclear_fuel ?? 0) + ' · abgebrannt im Ausgang · ' + (b.output.spent_fuel ?? 0) + '</p>' +
         '<p>' + (station ? 'Kühlung: Station ' + station.id + ' bereit' : 'Kühlung fehlt – Kühlstation mit Wasser und Strom anschließen') + '</p>' +
@@ -2010,7 +2014,7 @@ export async function game() {
         status +
         ' · ' +
         (grid
-          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + grid.load + ' / ' + grid.capacity + ' MW'
+          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + grid.load + ' / ' + watt(grid.capacity)
           : wireable
             ? 'Ohne Leitung'
             : 'Keine Versorgungszone') +
@@ -2019,7 +2023,7 @@ export async function game() {
         gateRows(b) +
         (world.foundations && fuel
           ? '<p>Brennstoff · ' + (b.input[fuel] ?? 0) + ' / ' + limits.fuel + ' ' + names[fuel] +
-            ' · Restenergie ' + (b.burn ?? 0) / 1000 + ' MJ · maximal ' + (fuel === 'coal' ? limits.power : biomassMW) + ' MW</p>' +
+            ' · Restenergie ' + fmt((b.burn ?? 0) / (world.energySpec.unit === 'kW' ? 1_000_000 : 1000)) + ' MJ · maximal ' + watt(fuel === 'coal' ? world.energySpec.coal : world.energySpec.biomass) + '</p>' +
             button('refuel', names[fuel] + ' nachfüllen', !world.inventory[fuel]) +
             '<p>Über B → Stromleitung am Mast anschließen. Brennstoff per Band von hinten zuführen.</p>'
           : b.kind === 'fuel_miner'
@@ -2041,13 +2045,13 @@ export async function game() {
             ' mit Brennstoff) · ' +
             (grid.reactors.length ? grid.reactors.length + (grid.reactors.length === 1 ? ' Reaktor' : ' Reaktoren') + ' (' + grid.ready.length + ' bereit) · ' : '') +
             (grid.consumers.length ? grid.consumers.length + ' Verbraucher' : 'ohne Verbraucher') + '</p>' +
-            '<p>Leistung ' + grid.capacity + ' MW · Last ' + grid.load + ' MW · versorgt ' + grid.served + ' MW · abgeworfen ' + grid.shed + ' MW</p>' +
+            '<p>Leistung ' + watt(grid.capacity) + ' · Last ' + watt(grid.load) + ' · versorgt ' + watt(grid.served) + ' · abgeworfen ' + watt(grid.shed) + '</p>' +
             // Only without shedding: with a class shed the spare MW cannot carry it, so a reserve figure would mislead.
-            (grid.shed ? '' : '<p>Reserve ' + gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0)) + ' MW</p>') +
+            (grid.shed ? '' : '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((bank) => bank.charge ?? 0), world.energySpec.bank.rate)) + '</p>') +
             gridClasses(grid.consumers, grid.running) +
             (grid.banks.length
-              ? '<p>Speicher ' + mwhText(grid.stored) + ' / ' + fmt(mwh(grid.storedMax)) + ' MWh · ' +
-                (grid.charged ? 'lädt ' + grid.charged + ' MW' : grid.discharged ? 'entlädt ' + grid.discharged + ' MW' : 'ruht') + '</p>'
+              ? '<p>Speicher ' + energyText(grid.stored) + ' / ' + energyText(grid.storedMax, false) + ' · ' +
+                (grid.charged ? 'lädt ' + watt(grid.charged) : grid.discharged ? 'entlädt ' + watt(grid.discharged) : 'ruht') + '</p>'
               : '')
           : '') +
         (grid && catalog[b.kind].mw
@@ -2065,7 +2069,8 @@ export async function game() {
             describe(b.output) +
             '</dd></div></dl>') +
         (b.recipe ? '<p>Rezept · ' + world.recipes[b.recipe].label + '</p>' : '') +
-        (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + catalog[b.kind].mw + ' MW</p>' : '') +
+        (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + watt(world.powerOf(b.kind)) +
+          (industrialPower[b.kind]?.heat && world.profile === 'industrial' ? ' · davon Prozesswärme ' + watt(industrialPower[b.kind]!.heat) : '') + '</p>' : '') +
         powerToggle(b) +
         (r
           ? '<p>Zyklus ' +
@@ -2974,7 +2979,7 @@ export async function game() {
         for (const m of Object.keys(alternatives(world.recipes)) as Material[])
           planChoice[m] = (el('plan-alt-' + m) as HTMLSelectElement).value as Recipe
         try {
-          planResult = plan(planItem, planRate, planChoice, world.recipes)
+          planResult = plan(planItem, planRate, planChoice, world.recipes, world.planning)
           statisticsMenu()
         } catch {
           feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')

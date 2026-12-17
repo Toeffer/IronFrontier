@@ -1,5 +1,4 @@
 import { cargoFits, heldBlocks } from '../simulation/freight'
-import { biomassKJ, coalKJ } from '../simulation/energy'
 import { lastStage, operations, regrowth, stands } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
@@ -48,7 +47,7 @@ import { roadPath, signalled } from '../simulation/roads'
 import { canInstall } from '../simulation/regional'
 import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
-import { bankSpec, fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
+import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
@@ -322,7 +321,7 @@ function building(v: unknown, world: SessionWorld): Building {
   if (world.foundations && fuel) {
     check(Object.keys(input).every((k) => k === fuel), 'Eingangsware')
     if (o.burn !== undefined) {
-      fields.burn = integer(o.burn, 'Restenergie', (fuel === 'coal' ? coalKJ : biomassKJ) - 1)
+      fields.burn = integer(o.burn, 'Restenergie', (fuel === 'coal' ? world.energySpec.coalFuel : world.energySpec.biomassFuel) - 1)
     }
   } else if (kind === 'coal_generator') {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
@@ -347,7 +346,7 @@ function building(v: unknown, world: SessionWorld): Building {
     check(o.off === true && catalog[kind].mw > 0, 'Vom Netz')
     fields.off = true
   }
-  if (kind === 'storage_bank') fields.charge = integer(o.charge, 'Speicherladung', bankSpec.capacity)
+  if (kind === 'storage_bank') fields.charge = integer(o.charge, 'Speicherladung', world.energySpec.bank.capacity)
   else check(o.charge === undefined, 'Speicherladung')
   if (fluid) fields.fluid = fluid
   if (kind === 'valve') {

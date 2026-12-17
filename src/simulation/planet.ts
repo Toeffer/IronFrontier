@@ -21,7 +21,7 @@ export function regionOverview(w: SessionWorld, region: Region) {
     demand = 0
   for (const b of own) {
     if (b.kind === 'generator' || b.kind === 'coal_generator' || b.kind === 'reactor') generation += w.generationCapacity(b)
-    if (catalog[b.kind].mw > 0 && !w.blocked(b)) demand += catalog[b.kind].mw
+    if (catalog[b.kind].mw > 0 && !w.blocked(b)) demand += w.powerOf(b.kind)
   }
   return {
     resources: [...items.filter((k) => ores.has(k)).map((k) => names[k]), ...fluids.filter((f) => liquids.has(f)).map((f) => fluidNames[f])],
@@ -33,7 +33,7 @@ export function regionOverview(w: SessionWorld, region: Region) {
       .sort((a, b) => b.produced - a.produced)
       .slice(0, 3)
       .map((r) => ({ label: names[r.item], perMin: Math.round(r.produced * 10) / 10 })),
-    power: { generation, demand },
+    power: { generation, demand, spec: w.energySpec },
     settlement: settlement ? { population: settlement.population, missing: missingSettlementRoutes(w, settlement).map((g) => names[g]) } : null,
   }
 }

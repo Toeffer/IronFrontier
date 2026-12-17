@@ -1646,3 +1646,19 @@ Gilt nur für das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige 
 **Miner I.** Fördert im Industrieprofil 60 Erz/min statt 30. Miner II und III sowie der Leistungsbedarf folgen mit Paket D und späteren Versionen.
 
 **Messung.** Ein skriptgesteuerter Start ohne Laufwege misst die reine Handlungszeit. Die menschliche Messung bleibt offen.
+
+## D-76 V0.9.10 D Energie im Industrieprofil · vorgeschlagen
+
+Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien rechnen weiter in MW und kJ.
+
+**Einheit.** Das Netz rechnet in ganzen kW statt MW. Die Rechnung bleibt gleich: Eine Leistungseinheit für einen Tick sind 100 Energieeinheiten. Im Industrieprofil speichern Generatoren und Speicher deshalb J statt kJ. Die Anzeige wechselt ab 1.000 kW auf MW und bei Speichern ab 1.000 kWh auf MWh.
+
+**Erzeuger.** Der Biomassegenerator liefert 250 kW. Ein Biomassegebinde enthält 37,5 MJ (10 kg, 15 MJ/kg, 25 % elektrischer Wirkungsgrad), das reicht 150 s bei Volllast. Der Kohlegenerator liefert 1 MW. Ein Kohlegebinde enthält 262,5 MJ (25 kg, 30 MJ/kg, 35 %). Der Reaktor liefert 20 MW.
+
+**Verbraucher.** Plan-Versuchswerte: Miner 40 kW, Schmelzer 100 kW, Konstruktor 30 kW, Forschungsstation 50 kW. Alle übrigen 24 Verbraucher haben abgeleitete Werte in `src/data/industrial.ts`. Jeder Wert nennt seinen Anteil an Prozesswärme, der Inspektor zeigt ihn an. Der Anteil ist eine Angabe und ändert keine Regel. Bandantriebe sind in der Leistung der Maschinen enthalten, Bänder brauchen weiter keinen Anschluss.
+
+**Speicher und Leitungen.** Die Speicherbank fasst 1 MWh und lädt oder entlädt bis 500 kW, beim Laden mit 90 % Wirkungsgrad. Eine Überlandleitung überträgt bis 1 MW.
+
+**Planer.** Der Planer rechnet mit den Werten des Profils, mit 60 Erz/min je Miner im Industrieprofil und dem Kohlegenerator als Bezugsgröße.
+
+**Folge.** Industrie-Spielstände aus dem Entwicklungsbuild vor D-76 speichern Generatorenergie in kJ. Nach dem Laden gelten diese Werte als J; ein Rest im Brennraum ist damit kleiner. Weitere Folgen gibt es nicht, und kein veröffentlichter Build schreibt das Industrieprofil.

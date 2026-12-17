@@ -263,14 +263,14 @@ const armHeight: Partial<Record<Kind, number>> = {
   electronics_assembler: 3.35,
 }
 // Lit charge segments of a storage bank: none when empty, one above zero, one more at each quarter of the capacity.
-export function chargeSegments(charge: number) {
+export function chargeSegments(charge: number, capacity = bankSpec.capacity) {
   if (charge <= 0) return 0
-  const share = charge / bankSpec.capacity
+  const share = charge / capacity
   return share >= 0.75 ? 4 : share >= 0.5 ? 3 : share >= 0.25 ? 2 : 1
 }
 // Centre-relative spots of the lit charge segments, turned with the bank (the panel faces +z at rotation 0).
-export function segmentSpots(charge: number, rotation: number) {
-  return bankSegmentX.slice(0, chargeSegments(charge)).map((x) => spin(x, bankSegmentZ, rotation))
+export function segmentSpots(charge: number, rotation: number, capacity = bankSpec.capacity) {
+  return bankSegmentX.slice(0, chargeSegments(charge, capacity)).map((x) => spin(x, bankSegmentZ, rotation))
 }
 // Lamp class of a building, or null for buildings without a lamp.
 export function signal(w: Factory, b: Building): Signal | null {
@@ -430,6 +430,7 @@ export class AnimatedFactory {
   private working = new Set<Building>()
   private vessels: Building[] = []
   private banks: Building[] = []
+  private bankCapacity = bankSpec.capacity
   private spentStores: Building[] = []
   private hubs: Building[] = []
   visible = 0
@@ -608,6 +609,7 @@ export class AnimatedFactory {
       this.working = new Set(this.signals.filter((s) => s.sig === 'work').map((s) => s.b))
       this.vessels = buildings.filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
       this.banks = buildings.filter((b) => b.kind === 'storage_bank')
+      this.bankCapacity = w.energySpec.bank.capacity
       this.spentStores = buildings.filter((b) => b.kind === 'spent_fuel_store')
       this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
@@ -691,7 +693,7 @@ export class AnimatedFactory {
       const cx = b.x * 4 + 4,
         cz = b.z * 4 + 4,
         angle = (b.rotation * Math.PI) / 2
-      for (const o of segmentSpots(b.charge ?? 0, b.rotation)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
+      for (const o of segmentSpots(b.charge ?? 0, b.rotation, this.bankCapacity)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
     }
     for (const b of this.spentStores) {
       lift = (b.storey ?? 0) * 4

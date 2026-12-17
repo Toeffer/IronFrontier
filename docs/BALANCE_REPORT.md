@@ -1,5 +1,20 @@
 # Balancebericht
 
+## V0.9.10 D · Energie (D-76)
+
+Das Industrieprofil rechnet in kW. Die Tests stehen in `tests/integration/industrial-energy.test.ts`.
+
+| Prüfgröße | Bisherige Foundations | Industrie |
+|---|---:|---:|
+| Biomassegenerator | 15 MW | 250 kW |
+| Erste Eisenlinie (Miner, Schmelzer, Konstruktor) | 13 MW (87 %) | 170 kW (68 %) |
+| Ein Biomassegebinde an der ersten Linie | 92 s | 220 s |
+| Volle Brennkammer (30 Gebinde) bei Volllast | 40 min | 75 min |
+| Kohlegebinde bei Volllast des Kohlegenerators | 10 s | 262 s |
+| Speicherbank | 100 MWh · 40 MW | 1 MWh · 500 kW |
+
+Ein Biomassegenerator trägt die erste Linie mit 80 kW Reserve. Ein zweiter Schmelzer überlastet ihn: Der neueste Verbraucher wird abgeworfen, über die Netzpriorität lässt sich die Reihenfolge ändern. Ohne Brennstoff bricht das Netz nach 220 s ab und läuft nach dem Nachfüllen im nächsten Tick wieder an. Kohle trägt im Industrieprofil pro Gebinde deutlich länger als bisher, weil das Gebinde jetzt 25 kg Kohle mit realistischem Heizwert darstellt. Ob das die Kohle zu billig macht, zeigt erst die Gesamtabnahme in Paket F.
+
 ## V0.9.10 C · Spielbeginn (D-75)
 
 Ein Testskript spielt den Start im Industrieprofil ohne Laufwege und ohne parallele Handgriffe (`tests/integration/industrial-start.test.ts`). Gemessen wird reine Handlungs- und Wartezeit ab Spielbeginn. Die Planziele enthalten zusätzlich Laufwege und Orientierung.

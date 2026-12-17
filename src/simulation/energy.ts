@@ -14,10 +14,45 @@ export function mwh(kJ: number) {
   return kJ / KJ_PER_MWH
 }
 // MW that could still be served this tick: unused generator capacity (none once served exceeds it) plus what the banks can still discharge.
-export function gridReserve(capacity: number, served: number, charges: number[]) {
+export function gridReserve(capacity: number, served: number, charges: number[], rate = bankSpec.rate) {
   const spare = served <= capacity ? capacity - served : 0
-  const discharge = charges.reduce((sum, charge) => sum + Math.min(bankSpec.rate, Math.floor(charge / KJ_PER_MW_TICK)), 0)
+  const discharge = charges.reduce((sum, charge) => sum + Math.min(rate, Math.floor(charge / KJ_PER_MW_TICK)), 0)
   return Math.max(0, spare + discharge)
+}
+// The grid counts whole power units per tick; stored energy is 100 per unit and tick. Legacy units are MW (kJ stored).
+// D-76: the industrial profile counts kW, so the same arithmetic stores J (1 kW for 0.1 s is 100 J; 1 kWh is 3.6 MJ).
+export type EnergySpec = {
+  unit: 'MW' | 'kW'
+  biomass: number
+  coal: number
+  reactor: number
+  biomassFuel: number
+  coalFuel: number
+  bank: { capacity: number; rate: number; chargeEfficiency: number }
+  link: number
+}
+export const legacyEnergy: EnergySpec = {
+  unit: 'MW', biomass: 15, coal: limits.power, reactor: 200,
+  biomassFuel: 1_200_000, coalFuel: limits.power * KJ_PER_MW_TICK * limits.burn,
+  bank: { capacity: 100 * KJ_PER_MWH, rate: 40, chargeEfficiency: 90 }, link: 20,
+}
+// Biomass: 10 kg at 15 MJ/kg and 25 % electrical efficiency. Coal: 25 kg at 30 MJ/kg and 35 %.
+export const industrialEnergy: EnergySpec = {
+  unit: 'kW', biomass: 250, coal: 1000, reactor: 20_000,
+  biomassFuel: 37_500_000, coalFuel: 262_500_000,
+  bank: { capacity: 1000 * KJ_PER_MWH, rate: 500, chargeEfficiency: 90 }, link: 1000,
+}
+// Power with its unit; kW values from 1000 on read as MW.
+export function powerText(n: number, spec: EnergySpec) {
+  if (spec.unit === 'kW' && Math.abs(n) >= 1000) return (n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' MW'
+  return n.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ' + spec.unit
+}
+// Stored energy with its unit: MWh in the legacy grid, kWh (from 1000 on MWh) in the industrial grid.
+export function storedText(stored: number, spec: EnergySpec, fixed = true) {
+  const amount = mwh(stored),
+    one = { minimumFractionDigits: fixed ? 1 : 0, maximumFractionDigits: 1 }
+  if (spec.unit === 'kW' && amount < 1000) return amount.toLocaleString('de-DE', one) + ' kWh'
+  return (spec.unit === 'kW' ? amount / 1000 : amount).toLocaleString('de-DE', one) + ' MWh'
 }
 // V0.7 (D-54): a ready reactor adds 200 MW for as long as it burns; coal stays at 40 MW per generator (D-24).
 export const reactorMW = 200

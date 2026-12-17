@@ -149,61 +149,61 @@ Die Ausstoßraten gelten theoretisch für eine Maschine im Dauerbetrieb und sind
 
 | Rezept-ID | Rezept | Feststoffe ein | Feststoffe aus | Gebinde ein (kg) | Gebinde aus (kg) | Δ Gebinde (kg) | Fluide ein | Fluide aus | Massenbilanz mit Fluiden | Zykluszeit (s) | Nennenergie (MJ) | Feststoffausstoß | Fluidausstoß |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- | ---: | ---: | --- | --- |
-| `smelt_iron` | Eisen schmelzen | Eisenerz (1 Stück) | Eisenbarren (1 Stück) | 52 | 26 | -26 (Verlust) | – | – | – | 2 | 8 | Eisenbarren (30 Stück/min) | – |
-| `smelt_copper` | Kupfer schmelzen | Kupfererz (1 Stück) | Kupferbarren (1 Stück) | 52 | 26 | -26 (Verlust) | – | – | – | 2 | 8 | Kupferbarren (30 Stück/min) | – |
-| `make_plate` | Platten walzen | Eisenbarren (1 Stück) | Eisenplatte (1 Stück) | 26 | 26 | 0 | – | – | – | 4 | 16 | Eisenplatte (15 Stück/min) | – |
-| `make_rod` | Stangen ziehen | Eisenbarren (1 Stück) | Eisenstange (5 Stück) | 26 | 27,5 | **+1,5 (Zunahme)** | – | – | – | 2 | 8 | Eisenstange (150 Stück/min) | – |
-| `make_wire` | Draht ziehen | Kupferbarren (1 Stück) | Kupferdraht (2 Stück) | 26 | 26 | 0 | – | – | – | 2 | 8 | Kupferdraht (60 Stück/min) | – |
-| `make_concrete` | Beton mischen | Kalkstein (2 Stück) | Beton (1 Stück) | 52 | 52 | 0 | – | – | – | 3 | 12 | Beton (20 Stück/min) | – |
-| `make_coke` | Koks brennen | Kohle (2 Stück) | Koks (1 Stück) | 52 | 36 | -16 (Verlust) | – | – | – | 4 | 20 | Koks (15 Stück/min) | – |
-| `make_steel` | Stahl kochen | Eisenbarren (2 Stück), Koks (1 Stück) | Stahlbarren (2 Stück), Schlacke (1 Stück) | 88 | 83 | -5 (Verlust) | – | – | – | 6 | 60 | Stahlbarren (20 Stück/min), Schlacke (10 Stück/min) | – |
-| `make_aggregate` | Schlacke brechen | Schlacke (1 Stück) | Zuschlagstoff (1 Stück) | 31 | 29 | -2 (Verlust) | – | – | – | 3 | 12 | Zuschlagstoff (20 Stück/min) | – |
-| `concrete_recovery` | Recyclingbeton | Zuschlagstoff (1 Stück), Kalkstein (1 Stück) | Beton (1 Stück) | 55 | 52 | -3 (Verlust) | – | – | – | 3 | 12 | Beton (20 Stück/min) | – |
-| `steel_plate` | Stahlplatten walzen | Stahlbarren (2 Stück) | Stahlplatte (1 Stück) | 52 | 51 | -1 (Verlust) | – | – | – | 4 | 16 | Stahlplatte (15 Stück/min) | – |
-| `steel_beam` | Stahlträger formen | Stahlbarren (4 Stück) | Stahlträger (1 Stück) | 104 | 103 | -1 (Verlust) | – | – | – | 4 | 16 | Stahlträger (15 Stück/min) | – |
-| `make_screw` | Schrauben drehen | Eisenstange (1 Stück) | Schraube (4 Stück) | 5,5 | 6 | **+0,5 (Zunahme)** | – | – | – | 4 | 16 | Schraube (60 Stück/min) | – |
-| `make_gear` | Zahnräder fräsen | Eisenstange (2 Stück) | Zahnrad (1 Stück) | 11 | 9 | -2 (Verlust) | – | – | – | 4 | 16 | Zahnrad (15 Stück/min) | – |
-| `make_frame` | Rahmen montieren | Stahlträger (2 Stück), Schraube (4 Stück) | Rahmen (1 Stück) | 212 | 206 | -6 (Verlust) | – | – | – | 8 | 64 | Rahmen (7,5 Stück/min) | – |
-| `make_cable` | Kabel isolieren | Kupferdraht (2 Stück) | Kabel (1 Stück) | 26 | 24 | -2 (Verlust) | – | – | – | 3 | 12 | Kabel (20 Stück/min) | – |
-| `make_coil` | Spulen wickeln | Kupferdraht (4 Stück), Eisenstange (1 Stück) | Kupferspule (1 Stück) | 57,5 | 54 | -3,5 (Verlust) | – | – | – | 6 | 48 | Kupferspule (10 Stück/min) | – |
-| `make_rotor` | Rotor bauen | Stahlplatte (2 Stück), Zahnrad (2 Stück) | Rotor (1 Stück) | 120 | 118 | -2 (Verlust) | – | – | – | 8 | 64 | Rotor (7,5 Stück/min) | – |
-| `make_stator` | Stator bauen | Stahlplatte (1 Stück), Kupferspule (2 Stück) | Stator (1 Stück) | 159 | 155 | -4 (Verlust) | – | – | – | 8 | 64 | Stator (7,5 Stück/min) | – |
-| `make_motor` | Motor montieren | Rotor (1 Stück), Stator (1 Stück), Kabel (1 Stück) | Elektromotor (1 Stück) | 297 | 290 | -7 (Verlust) | – | – | – | 12 | 96 | Elektromotor (5 Stück/min) | – |
-| `refine_crude` | Rohöl destillieren | – | – | 0 | 0 | 0 | Rohöl (30.000 ml) | Leichtöl (20.000 ml), Schweröl (10.000 ml) | Offen | 30 | 600 | – | Leichtöl (40.000 ml/min), Schweröl (20.000 ml/min) |
-| `make_fuel` | Brennstoff raffinieren | – | – | 0 | 0 | 0 | Schweröl (20.000 ml) | Brennstoff (20.000 ml) | Offen | 20 | 400 | – | Brennstoff (60.000 ml/min) |
-| `recover_residue` | Restfluid aufbereiten | – | – | 0 | 0 | 0 | Restfluid (20.000 ml) | Schweröl (10.000 ml) | Offen | 20 | 400 | – | Schweröl (30.000 ml/min) |
-| `make_plastic` | Kunststoff polymerisieren | – | Kunststoff (10 Stück) | 0 | 10 | **+10 (Zunahme)** | Leichtöl (20.000 ml) | Restfluid (5.000 ml) | Offen | 30 | 450 | Kunststoff (20 Stück/min) | Restfluid (10.000 ml/min) |
-| `make_acid` | Säure ansetzen | Schwefel (2 Stück) | – | 21 | 0 | -21 (Verlust) | Wasser (20.000 ml) | Säure (20.000 ml) | Offen | 20 | 300 | – | Säure (60.000 ml/min) |
-| `make_rubber` | Kautschuk herstellen | Salz (1 Stück) | Kautschuk (2 Stück) | 1 | 8 | **+7 (Zunahme)** | Leichtöl (10.000 ml), Säure (5.000 ml) | – | Offen | 30 | 450 | Kautschuk (4 Stück/min) | – |
-| `make_silicon` | Silizium reduzieren | Quarz (2 Stück), Koks (1 Stück) | Silizium (1 Stück) | 88 | 25 | -63 (Verlust) | – | – | – | 4 | 48 | Silizium (15 Stück/min) | – |
-| `make_wafer` | Wafer schneiden und polieren | Silizium (2 Stück), Seltenerderz (1 Stück) | Siliziumwafer (4 Stück) | 52,5 | 52 | -0,5 (Verlust) | – | – | – | 12 | 72 | Siliziumwafer (20 Stück/min) | – |
-| `make_semiconductor` | Halbleiter ätzen | Siliziumwafer (1 Stück) | Halbleiter (2 Stück) | 13 | 12 | -1 (Verlust) | Säure (5.000 ml) | – | Offen | 8 | 80 | Halbleiter (15 Stück/min) | – |
-| `make_pcb` | Leiterplatte bestücken | Kunststoff (1 Stück), Kupferdraht (2 Stück), Halbleiter (1 Stück) | Leiterplatte (1 Stück) | 33 | 31 | -2 (Verlust) | – | – | – | 6 | 48 | Leiterplatte (10 Stück/min) | – |
-| `make_processor` | Prozessor fertigen | Leiterplatte (1 Stück), Halbleiter (2 Stück) | Prozessor (1 Stück) | 43 | 41 | -2 (Verlust) | – | – | – | 12 | 96 | Prozessor (5 Stück/min) | – |
-| `make_computer` | Computer montieren | Prozessor (1 Stück), Leiterplatte (2 Stück), Rahmen (1 Stück) | Computer (1 Stück) | 309 | 298 | -11 (Verlust) | – | – | – | 15 | 120 | Computer (4 Stück/min) | – |
-| `make_sensor` | Sensor bauen | Leiterplatte (1 Stück), Halbleiter (1 Stück), Seltenerderz (1 Stück) | Sensor (1 Stück) | 39,5 | 37 | -2,5 (Verlust) | – | – | – | 10 | 80 | Sensor (6 Stück/min) | – |
-| `make_controller` | Controller bauen | Prozessor (1 Stück), Leiterplatte (1 Stück), Kabel (2 Stück) | Controller (1 Stück) | 120 | 118 | -2 (Verlust) | – | – | – | 15 | 120 | Controller (4 Stück/min) | – |
-| `make_bearing` | Kugellager fertigen | Stahlplatte (1 Stück), Zahnrad (2 Stück) | Kugellager (2 Stück) | 69 | 68 | -1 (Verlust) | – | – | – | 6 | 48 | Kugellager (20 Stück/min) | – |
-| `make_chassis` | Fahrwerk montieren | Stahlträger (4 Stück), Kugellager (4 Stück), Elektromotor (1 Stück) | Fahrwerk (1 Stück) | 838 | 810 | -28 (Verlust) | – | – | – | 24 | 192 | Fahrwerk (2,5 Stück/min) | – |
-| `make_battery_cell` | Batteriezellen herstellen | Salz (1 Stück), Kunststoff (1 Stück) | Batteriezelle (2 Stück) | 2 | 5 | **+3 (Zunahme)** | Säure (5.000 ml) | – | Offen | 20 | 300 | Batteriezelle (6 Stück/min) | – |
-| `make_container` | Frachtcontainer bauen | Stahlplatte (4 Stück), Rahmen (1 Stück) | Frachtcontainer (1 Stück) | 410 | 398 | -12 (Verlust) | – | – | – | 12 | 96 | Frachtcontainer (5 Stück/min) | – |
-| `make_rail` | Schienen walzen | Stahlträger (1 Stück), Kabel (1 Stück) | Schiene (2 Stück) | 127 | 124 | -3 (Verlust) | – | – | – | 6 | 48 | Schiene (20 Stück/min) | – |
-| `make_locomotive` | Lokomotive montieren | Fahrwerk (2 Stück), Elektromotor (4 Stück), Controller (1 Stück) | Lokomotive (1 Stück) | 2.898 | 2.775 | -123 (Verlust) | – | – | – | 60 | 480 | Lokomotive (1 Stück/min) | – |
-| `smelt_aluminum` | Aluminium schmelzen | Bauxit (4 Stück), Koks (1 Stück) | Aluminiumbarren (1 Stück) | 112 | 26 | -86 (Verlust) | – | – | – | 6 | 360 | Aluminiumbarren (10 Stück/min) | – |
-| `make_alloy` | Legierungsmodul gießen | Aluminiumbarren (2 Stück), Stahlbarren (1 Stück), Kupferbarren (1 Stück) | Legierungsmodul (1 Stück) | 104 | 101 | -3 (Verlust) | – | – | – | 12 | 360 | Legierungsmodul (5 Stück/min) | – |
-| `make_turbine_component` | Turbinenteil fertigen | Legierungsmodul (2 Stück), Stahlträger (2 Stück) | Turbinenteil (1 Stück) | 408 | 395 | -13 (Verlust) | – | – | – | 18 | 540 | Turbinenteil (3,333 Stück/min) | – |
-| `make_battery` | Batterie fertigen | Lithiumerz (4 Stück), Aluminiumbarren (1 Stück), Batteriezelle (2 Stück), Leiterplatte (1 Stück) | Batterie (1 Stück) | 114 | 106 | -8 (Verlust) | – | – | – | 24 | 480 | Batterie (2,5 Stück/min) | – |
-| `make_shielding` | Abschirmung gießen | Beton (10 Stück), Stahlplatte (4 Stück), Legierungsmodul (1 Stück) | Abschirmung (1 Stück) | 825 | 792 | -33 (Verlust) | – | – | – | 24 | 192 | Abschirmung (2,5 Stück/min) | – |
-| `make_nuclear_fuel` | Brennelement herstellen | Uranerz (10 Stück), Legierungsmodul (1 Stück) | Brennelement (1 Stück) | 651 | 158 | -493 (Verlust) | – | – | – | 60 | 2.400 | Brennelement (1 Stück/min) | – |
-| `recover_fuel` | Brennelement aufarbeiten | Abgebranntes Brennelement (2 Stück) | Uranerz (5 Stück) | 316 | 275 | -41 (Verlust) | – | – | – | 60 | 2.400 | Uranerz (5 Stück/min) | – |
-| `grow_biomass` | Biomasse anbauen | – | Biomasse (4 Stück) | 0 | 42 | **+42 (Zunahme)** | Wasser (1.000 ml) | – | Offen | 24 | 144 | Biomasse (10 Stück/min) | – |
-| `treat_water` | Wasser aufbereiten | – | – | 0 | 0 | 0 | Wasser (2.400 ml) | Trinkwasser (2.000 ml) | Offen | 6 | 48 | – | Trinkwasser (20.000 ml/min) |
-| `make_food` | Nahrung herstellen | Biomasse (4 Stück), Salz (1 Stück) | Nahrung (4 Stück) | 43 | 40 | -3 (Verlust) | – | – | – | 24 | 240 | Nahrung (10 Stück/min) | – |
-| `make_construction_kit` | Baukit fertigen | Stahlplatte (2 Stück), Beton (2 Stück), Rahmen (1 Stück) | Baukit (1 Stück) | 412 | 400 | -12 (Verlust) | – | – | – | 12 | 96 | Baukit (5 Stück/min) | – |
-| `make_consumer_goods` | Konsumgüter fertigen | Kunststoff (2 Stück), Aluminiumbarren (1 Stück), Leiterplatte (1 Stück) | Konsumgüter (2 Stück) | 59 | 58 | -1 (Verlust) | – | – | – | 30 | 360 | Konsumgüter (4 Stück/min) | – |
-| `make_infrastructure_module` | Infrastrukturmodul fertigen | Baukit (2 Stück), Controller (1 Stück), Kabel (4 Stück) | Infrastrukturmodul (1 Stück) | 1.014 | 990 | -24 (Verlust) | – | – | – | 30 | 240 | Infrastrukturmodul (2 Stück/min) | – |
-| `make_grid_module` | Netzmodul fertigen | Legierungsmodul (2 Stück), Kupferspule (4 Stück), Controller (1 Stück) | Netzmodul (1 Stück) | 536 | 520 | -16 (Verlust) | – | – | – | 30 | 240 | Netzmodul (2 Stück/min) | – |
-| `make_regional_supply_kit` | Versorgungspaket packen | Nahrung (5 Stück), Konsumgüter (2 Stück) | Versorgungspaket (1 Stück) | 108 | 110 | **+2 (Zunahme)** | – | – | – | 15 | 120 | Versorgungspaket (4 Stück/min) | – |
+| `smelt_iron` | Eisen schmelzen | Eisenerz (1 Stück) | Eisenbarren (1 Stück) | 52 | 26 | -26 (Verlust) | – | – | – | 2 | 0,2 | Eisenbarren (30 Stück/min) | – |
+| `smelt_copper` | Kupfer schmelzen | Kupfererz (1 Stück) | Kupferbarren (1 Stück) | 52 | 26 | -26 (Verlust) | – | – | – | 2 | 0,2 | Kupferbarren (30 Stück/min) | – |
+| `make_plate` | Platten walzen | Eisenbarren (1 Stück) | Eisenplatte (1 Stück) | 26 | 26 | 0 | – | – | – | 4 | 0,12 | Eisenplatte (15 Stück/min) | – |
+| `make_rod` | Stangen ziehen | Eisenbarren (1 Stück) | Eisenstange (5 Stück) | 26 | 27,5 | **+1,5 (Zunahme)** | – | – | – | 2 | 0,06 | Eisenstange (150 Stück/min) | – |
+| `make_wire` | Draht ziehen | Kupferbarren (1 Stück) | Kupferdraht (2 Stück) | 26 | 26 | 0 | – | – | – | 2 | 0,06 | Kupferdraht (60 Stück/min) | – |
+| `make_concrete` | Beton mischen | Kalkstein (2 Stück) | Beton (1 Stück) | 52 | 52 | 0 | – | – | – | 3 | 0,09 | Beton (20 Stück/min) | – |
+| `make_coke` | Koks brennen | Kohle (2 Stück) | Koks (1 Stück) | 52 | 36 | -16 (Verlust) | – | – | – | 4 | 0,6 | Koks (15 Stück/min) | – |
+| `make_steel` | Stahl kochen | Eisenbarren (2 Stück), Koks (1 Stück) | Stahlbarren (2 Stück), Schlacke (1 Stück) | 88 | 83 | -5 (Verlust) | – | – | – | 6 | 2,4 | Stahlbarren (20 Stück/min), Schlacke (10 Stück/min) | – |
+| `make_aggregate` | Schlacke brechen | Schlacke (1 Stück) | Zuschlagstoff (1 Stück) | 31 | 29 | -2 (Verlust) | – | – | – | 3 | 0,09 | Zuschlagstoff (20 Stück/min) | – |
+| `concrete_recovery` | Recyclingbeton | Zuschlagstoff (1 Stück), Kalkstein (1 Stück) | Beton (1 Stück) | 55 | 52 | -3 (Verlust) | – | – | – | 3 | 0,09 | Beton (20 Stück/min) | – |
+| `steel_plate` | Stahlplatten walzen | Stahlbarren (2 Stück) | Stahlplatte (1 Stück) | 52 | 51 | -1 (Verlust) | – | – | – | 4 | 0,12 | Stahlplatte (15 Stück/min) | – |
+| `steel_beam` | Stahlträger formen | Stahlbarren (4 Stück) | Stahlträger (1 Stück) | 104 | 103 | -1 (Verlust) | – | – | – | 4 | 0,12 | Stahlträger (15 Stück/min) | – |
+| `make_screw` | Schrauben drehen | Eisenstange (1 Stück) | Schraube (4 Stück) | 5,5 | 6 | **+0,5 (Zunahme)** | – | – | – | 4 | 0,12 | Schraube (60 Stück/min) | – |
+| `make_gear` | Zahnräder fräsen | Eisenstange (2 Stück) | Zahnrad (1 Stück) | 11 | 9 | -2 (Verlust) | – | – | – | 4 | 0,12 | Zahnrad (15 Stück/min) | – |
+| `make_frame` | Rahmen montieren | Stahlträger (2 Stück), Schraube (4 Stück) | Rahmen (1 Stück) | 212 | 206 | -6 (Verlust) | – | – | – | 8 | 0,48 | Rahmen (7,5 Stück/min) | – |
+| `make_cable` | Kabel isolieren | Kupferdraht (2 Stück) | Kabel (1 Stück) | 26 | 24 | -2 (Verlust) | – | – | – | 3 | 0,09 | Kabel (20 Stück/min) | – |
+| `make_coil` | Spulen wickeln | Kupferdraht (4 Stück), Eisenstange (1 Stück) | Kupferspule (1 Stück) | 57,5 | 54 | -3,5 (Verlust) | – | – | – | 6 | 0,36 | Kupferspule (10 Stück/min) | – |
+| `make_rotor` | Rotor bauen | Stahlplatte (2 Stück), Zahnrad (2 Stück) | Rotor (1 Stück) | 120 | 118 | -2 (Verlust) | – | – | – | 8 | 0,48 | Rotor (7,5 Stück/min) | – |
+| `make_stator` | Stator bauen | Stahlplatte (1 Stück), Kupferspule (2 Stück) | Stator (1 Stück) | 159 | 155 | -4 (Verlust) | – | – | – | 8 | 0,48 | Stator (7,5 Stück/min) | – |
+| `make_motor` | Motor montieren | Rotor (1 Stück), Stator (1 Stück), Kabel (1 Stück) | Elektromotor (1 Stück) | 297 | 290 | -7 (Verlust) | – | – | – | 12 | 0,72 | Elektromotor (5 Stück/min) | – |
+| `refine_crude` | Rohöl destillieren | – | – | 0 | 0 | 0 | Rohöl (30.000 ml) | Leichtöl (20.000 ml), Schweröl (10.000 ml) | Offen | 30 | 12 | – | Leichtöl (40.000 ml/min), Schweröl (20.000 ml/min) |
+| `make_fuel` | Brennstoff raffinieren | – | – | 0 | 0 | 0 | Schweröl (20.000 ml) | Brennstoff (20.000 ml) | Offen | 20 | 8 | – | Brennstoff (60.000 ml/min) |
+| `recover_residue` | Restfluid aufbereiten | – | – | 0 | 0 | 0 | Restfluid (20.000 ml) | Schweröl (10.000 ml) | Offen | 20 | 8 | – | Schweröl (30.000 ml/min) |
+| `make_plastic` | Kunststoff polymerisieren | – | Kunststoff (10 Stück) | 0 | 10 | **+10 (Zunahme)** | Leichtöl (20.000 ml) | Restfluid (5.000 ml) | Offen | 30 | 9 | Kunststoff (20 Stück/min) | Restfluid (10.000 ml/min) |
+| `make_acid` | Säure ansetzen | Schwefel (2 Stück) | – | 21 | 0 | -21 (Verlust) | Wasser (20.000 ml) | Säure (20.000 ml) | Offen | 20 | 6 | – | Säure (60.000 ml/min) |
+| `make_rubber` | Kautschuk herstellen | Salz (1 Stück) | Kautschuk (2 Stück) | 1 | 8 | **+7 (Zunahme)** | Leichtöl (10.000 ml), Säure (5.000 ml) | – | Offen | 30 | 9 | Kautschuk (4 Stück/min) | – |
+| `make_silicon` | Silizium reduzieren | Quarz (2 Stück), Koks (1 Stück) | Silizium (1 Stück) | 88 | 25 | -63 (Verlust) | – | – | – | 4 | 2 | Silizium (15 Stück/min) | – |
+| `make_wafer` | Wafer schneiden und polieren | Silizium (2 Stück), Seltenerderz (1 Stück) | Siliziumwafer (4 Stück) | 52,5 | 52 | -0,5 (Verlust) | – | – | – | 12 | 0,96 | Siliziumwafer (20 Stück/min) | – |
+| `make_semiconductor` | Halbleiter ätzen | Siliziumwafer (1 Stück) | Halbleiter (2 Stück) | 13 | 12 | -1 (Verlust) | Säure (5.000 ml) | – | Offen | 8 | 1,6 | Halbleiter (15 Stück/min) | – |
+| `make_pcb` | Leiterplatte bestücken | Kunststoff (1 Stück), Kupferdraht (2 Stück), Halbleiter (1 Stück) | Leiterplatte (1 Stück) | 33 | 31 | -2 (Verlust) | – | – | – | 6 | 0,6 | Leiterplatte (10 Stück/min) | – |
+| `make_processor` | Prozessor fertigen | Leiterplatte (1 Stück), Halbleiter (2 Stück) | Prozessor (1 Stück) | 43 | 41 | -2 (Verlust) | – | – | – | 12 | 0,96 | Prozessor (5 Stück/min) | – |
+| `make_computer` | Computer montieren | Prozessor (1 Stück), Leiterplatte (2 Stück), Rahmen (1 Stück) | Computer (1 Stück) | 309 | 298 | -11 (Verlust) | – | – | – | 15 | 1,2 | Computer (4 Stück/min) | – |
+| `make_sensor` | Sensor bauen | Leiterplatte (1 Stück), Halbleiter (1 Stück), Seltenerderz (1 Stück) | Sensor (1 Stück) | 39,5 | 37 | -2,5 (Verlust) | – | – | – | 10 | 0,8 | Sensor (6 Stück/min) | – |
+| `make_controller` | Controller bauen | Prozessor (1 Stück), Leiterplatte (1 Stück), Kabel (2 Stück) | Controller (1 Stück) | 120 | 118 | -2 (Verlust) | – | – | – | 15 | 1,2 | Controller (4 Stück/min) | – |
+| `make_bearing` | Kugellager fertigen | Stahlplatte (1 Stück), Zahnrad (2 Stück) | Kugellager (2 Stück) | 69 | 68 | -1 (Verlust) | – | – | – | 6 | 0,36 | Kugellager (20 Stück/min) | – |
+| `make_chassis` | Fahrwerk montieren | Stahlträger (4 Stück), Kugellager (4 Stück), Elektromotor (1 Stück) | Fahrwerk (1 Stück) | 838 | 810 | -28 (Verlust) | – | – | – | 24 | 1,44 | Fahrwerk (2,5 Stück/min) | – |
+| `make_battery_cell` | Batteriezellen herstellen | Salz (1 Stück), Kunststoff (1 Stück) | Batteriezelle (2 Stück) | 2 | 5 | **+3 (Zunahme)** | Säure (5.000 ml) | – | Offen | 20 | 6 | Batteriezelle (6 Stück/min) | – |
+| `make_container` | Frachtcontainer bauen | Stahlplatte (4 Stück), Rahmen (1 Stück) | Frachtcontainer (1 Stück) | 410 | 398 | -12 (Verlust) | – | – | – | 12 | 0,72 | Frachtcontainer (5 Stück/min) | – |
+| `make_rail` | Schienen walzen | Stahlträger (1 Stück), Kabel (1 Stück) | Schiene (2 Stück) | 127 | 124 | -3 (Verlust) | – | – | – | 6 | 0,36 | Schiene (20 Stück/min) | – |
+| `make_locomotive` | Lokomotive montieren | Fahrwerk (2 Stück), Elektromotor (4 Stück), Controller (1 Stück) | Lokomotive (1 Stück) | 2.898 | 2.775 | -123 (Verlust) | – | – | – | 60 | 3,6 | Lokomotive (1 Stück/min) | – |
+| `smelt_aluminum` | Aluminium schmelzen | Bauxit (4 Stück), Koks (1 Stück) | Aluminiumbarren (1 Stück) | 112 | 26 | -86 (Verlust) | – | – | – | 6 | 12 | Aluminiumbarren (10 Stück/min) | – |
+| `make_alloy` | Legierungsmodul gießen | Aluminiumbarren (2 Stück), Stahlbarren (1 Stück), Kupferbarren (1 Stück) | Legierungsmodul (1 Stück) | 104 | 101 | -3 (Verlust) | – | – | – | 12 | 9,6 | Legierungsmodul (5 Stück/min) | – |
+| `make_turbine_component` | Turbinenteil fertigen | Legierungsmodul (2 Stück), Stahlträger (2 Stück) | Turbinenteil (1 Stück) | 408 | 395 | -13 (Verlust) | – | – | – | 18 | 14,4 | Turbinenteil (3,333 Stück/min) | – |
+| `make_battery` | Batterie fertigen | Lithiumerz (4 Stück), Aluminiumbarren (1 Stück), Batteriezelle (2 Stück), Leiterplatte (1 Stück) | Batterie (1 Stück) | 114 | 106 | -8 (Verlust) | – | – | – | 24 | 7,2 | Batterie (2,5 Stück/min) | – |
+| `make_shielding` | Abschirmung gießen | Beton (10 Stück), Stahlplatte (4 Stück), Legierungsmodul (1 Stück) | Abschirmung (1 Stück) | 825 | 792 | -33 (Verlust) | – | – | – | 24 | 1,44 | Abschirmung (2,5 Stück/min) | – |
+| `make_nuclear_fuel` | Brennelement herstellen | Uranerz (10 Stück), Legierungsmodul (1 Stück) | Brennelement (1 Stück) | 651 | 158 | -493 (Verlust) | – | – | – | 60 | 60 | Brennelement (1 Stück/min) | – |
+| `recover_fuel` | Brennelement aufarbeiten | Abgebranntes Brennelement (2 Stück) | Uranerz (5 Stück) | 316 | 275 | -41 (Verlust) | – | – | – | 60 | 60 | Uranerz (5 Stück/min) | – |
+| `grow_biomass` | Biomasse anbauen | – | Biomasse (4 Stück) | 0 | 42 | **+42 (Zunahme)** | Wasser (1.000 ml) | – | Offen | 24 | 0,72 | Biomasse (10 Stück/min) | – |
+| `treat_water` | Wasser aufbereiten | – | – | 0 | 0 | 0 | Wasser (2.400 ml) | Trinkwasser (2.000 ml) | Offen | 6 | 0,36 | – | Trinkwasser (20.000 ml/min) |
+| `make_food` | Nahrung herstellen | Biomasse (4 Stück), Salz (1 Stück) | Nahrung (4 Stück) | 43 | 40 | -3 (Verlust) | – | – | – | 24 | 2,4 | Nahrung (10 Stück/min) | – |
+| `make_construction_kit` | Baukit fertigen | Stahlplatte (2 Stück), Beton (2 Stück), Rahmen (1 Stück) | Baukit (1 Stück) | 412 | 400 | -12 (Verlust) | – | – | – | 12 | 0,72 | Baukit (5 Stück/min) | – |
+| `make_consumer_goods` | Konsumgüter fertigen | Kunststoff (2 Stück), Aluminiumbarren (1 Stück), Leiterplatte (1 Stück) | Konsumgüter (2 Stück) | 59 | 58 | -1 (Verlust) | – | – | – | 30 | 3,6 | Konsumgüter (4 Stück/min) | – |
+| `make_infrastructure_module` | Infrastrukturmodul fertigen | Baukit (2 Stück), Controller (1 Stück), Kabel (4 Stück) | Infrastrukturmodul (1 Stück) | 1.014 | 990 | -24 (Verlust) | – | – | – | 30 | 1,8 | Infrastrukturmodul (2 Stück/min) | – |
+| `make_grid_module` | Netzmodul fertigen | Legierungsmodul (2 Stück), Kupferspule (4 Stück), Controller (1 Stück) | Netzmodul (1 Stück) | 536 | 520 | -16 (Verlust) | – | – | – | 30 | 1,8 | Netzmodul (2 Stück/min) | – |
+| `make_regional_supply_kit` | Versorgungspaket packen | Nahrung (5 Stück), Konsumgüter (2 Stück) | Versorgungspaket (1 Stück) | 108 | 110 | **+2 (Zunahme)** | – | – | – | 15 | 0,9 | Versorgungspaket (4 Stück/min) | – |
 
 ## Quellen und Vorgänge außerhalb des Rezeptkatalogs
 

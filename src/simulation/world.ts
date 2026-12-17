@@ -14,9 +14,9 @@ import {
 } from '../data/catalog'
 import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
-import { recipesFor, type RulesProfile } from '../data/industrial'
+import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
-import { wireSpec } from './energy'
+import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -316,6 +316,17 @@ export class World {
   }
   get recipes() {
     return recipesFor(this.#profile)
+  }
+  // Power demand of a kind in the grid unit of the profile (MW or kW, D-76).
+  powerOf(kind: Kind) {
+    return this.#profile === 'industrial' ? industrialPower[kind]?.kw ?? 0 : catalog[kind].mw
+  }
+  get energySpec() {
+    return this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
+  }
+  // Planner inputs that depend on the profile: power per kind, generator size and miner output per minute (D-75, D-76).
+  get planning() {
+    return { power: (kind: Kind) => this.powerOf(kind), generator: this.energySpec.coal, minerPerMin: this.#profile === 'industrial' ? 60 : 30 }
   }
   sorted() {
     if (this.orderedRevision !== this.revision) {

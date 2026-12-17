@@ -6,6 +6,7 @@ import { defaultRecipe } from '../simulation/planner'
 import { regionalPlan, regionalProduction } from '../simulation/regional'
 import { forecastMinutes, settlementRegions, supplyForecast } from '../simulation/settlement'
 import { planetaryPanel } from './planetary-goal'
+import { powerText } from '../simulation/energy'
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
 const option = (id: string, label: string, selected: boolean) =>
@@ -64,7 +65,7 @@ function productionText(menu: HTMLElement, w: SessionWorld) {
     materials.push('<li>' + label + ' · ' + fmt(n) + (isFluid(k) ? ' L/min' : '/min') + ' · Nebenprodukt oder Zulieferung nötig</li>')
   }
   return '<p>Produktion ' + fmt(p.produced) + '/min · Verbrauch ' + fmt(p.consumed) + '/min · ' +
-    (p.warming ? 'Messung läuft' : 'letzte 5 min') + '</p><small>Lokale Fertigung mit Standardrezepten · geplanter Bedarf ' + fmt(p.power) + ' MW</small>' +
+    (p.warming ? 'Messung läuft' : 'letzte 5 min') + '</p><small>Lokale Fertigung mit Standardrezepten · geplanter Bedarf ' + powerText(p.power, w.energySpec) + '</small>' +
     '<table class="stats"><thead><tr><th>Rezept</th><th>Gebaut / nötig</th><th>Betrieb</th></tr></thead><tbody>' +
     p.machines.map((m) => '<tr><td>' + w.recipes[m.recipe].label + '</td><td>' + m.installed + ' / ' + m.required +
       '</td><td>' + (m.installed < m.required ? '<span class="warning">Es ' + (m.required - m.installed === 1 ? 'fehlt ' : 'fehlen ') +
