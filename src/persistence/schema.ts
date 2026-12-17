@@ -69,6 +69,8 @@ export function encode(w: SessionWorld, pose: Pose) {
     buildings: w.sorted().map((b) => (b.gridPriority === 5 ? { ...b, gridPriority: undefined } : b)),
     lines: w.lines,
     gridLinks: w.gridLinks.length ? w.gridLinks : undefined,
+    // 0.9.9-C (D-74): waypoints are written only when there are some; older versions drop them.
+    waypoints: w.waypoints.length ? w.waypoints : undefined,
     inventory: w.inventory,
     delivered: w.delivered,
     completedFollowUps: w.completedFollowUps,
@@ -1055,6 +1057,14 @@ export function decode(text: string) {
       check(a > previous && a < b && typeof link.enabled === 'boolean' && Boolean(freeGridLink(w, a, b)), label)
       w.gridLinks.push({ a, b, enabled: link.enabled })
       previous = a
+    }
+  }
+  if (o.waypoints !== undefined) {
+    check(Array.isArray(o.waypoints) && o.waypoints.length >= 1 && o.waypoints.length <= 8, 'Wegpunkt')
+    for (const entry of o.waypoints) {
+      const p = record(entry, 'Wegpunkt')
+      check(Object.keys(p).length === 3 && typeof p.label === 'string' && p.label.length >= 1 && p.label.length <= 24, 'Wegpunkt')
+      w.waypoints.push({ x: integer(p.x, 'Wegpunkt', WIDTH - 1), z: integer(p.z, 'Wegpunkt', DEPTH - 1), label: p.label })
     }
   }
   restoreFollowUp(w, o.followUp)

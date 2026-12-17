@@ -20,7 +20,7 @@ import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
-import { ground, ore, spawn, WIDTH } from '../core/terrain'
+import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
 import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
@@ -38,7 +38,9 @@ import { cargoLoad } from '../data/materials'
 import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, removeVehicle, setRoute, vehicleCost, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
-import { dispatchLine, logisticsList, logisticsMap, regionFigures, regionRows, regionSettlement } from '../ui/logistics'
+import {
+  dispatchLine, logisticsList, logisticsMap, mapLayers, regionFigures, regionRows, regionSettlement, waypointHint, waypointList, type MapLayer,
+} from '../ui/logistics'
 import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } from '../data/regions'
 import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { setRegionalOrder, terminalCost } from '../simulation/regional'
@@ -241,7 +243,11 @@ export async function game() {
   // V0.9 (D-61): the region filter of the statistics; a requested travel is applied at the start of the next frame, between two ticks.
   let statRegion: Region | undefined,
     pendingTravel: Region | null = null,
-    shownRegions = ''
+    shownRegions = '',
+    shownWaypoints = ''
+  // 0.9.9-C (D-74): the map layers stay as the player left them; the hidden ones are stored.
+  const layerKey = 'iron-frontier-map-layers'
+  const shownLayers = new Set<MapLayer>(mapLayers.map(([k]) => k).filter((k) => !(localStorage.getItem(layerKey) ?? '').split(',').includes(k)))
   let planItem: Material = 'electric_motor',
     planRate = 5,
     planResult: ReturnType<typeof plan> | null = null
@@ -556,7 +562,7 @@ export async function game() {
     )
   }
   hud.innerHTML =
-    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small><small id="waypoint" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
   renderSlots()
   const el = (id: string) => document.getElementById(id)!
   function feedback(value: string) {
@@ -890,15 +896,47 @@ export async function game() {
     menu(
       'logistics',
       'Planetenkarte',
+      // 0.9.9-C (D-74): the map follows the region overview, before the regional and grid menus, with layers and waypoints.
       '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+        '<div id="map-layers" class="stats-filter" role="group" aria-label="Kartenlayer">' +
+        mapLayers.map(([k, label]) => '<label><input type="checkbox" data-layer="' + k + '"' + (shownLayers.has(k) ? ' checked' : '') + '> ' + label + '</label>').join('') +
+        '</div><div id="logistics-map"></div><div id="waypoints"></div>' +
         regionalMenu(world, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4))) +
         gridMenu(world) +
-        '<div id="logistics-map"></div><div id="logistics-list"></div>' +
+        '<div id="logistics-list"></div>' +
         button('play', 'Zurück ins Spiel'),
     )
     shownRegions = ''
+    shownWaypoints = ''
+    el('map-layers').onchange = (e) => {
+      const input = e.target as HTMLInputElement,
+        layer = input.dataset.layer as MapLayer
+      if (input.checked) shownLayers.add(layer)
+      else shownLayers.delete(layer)
+      localStorage.setItem(layerKey, mapLayers.map(([k]) => k).filter((k) => !shownLayers.has(k)).join(','))
+      refreshLogistics()
+    }
+    el('logistics-map').onclick = setWaypoint
     refreshLogistics()
     logisticsTimer = window.setInterval(refreshLogistics, 500)
+  }
+  // 0.9.9-C (D-74): a click on the map sets a waypoint on that cell; the newest one is the HUD target.
+  function setWaypoint(e: MouseEvent) {
+    const m = el('logistics-map').querySelector('svg')?.getScreenCTM()
+    if (!m) return
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()),
+      x = Math.floor(p.x),
+      z = Math.floor(p.y)
+    if (x < 0 || z < 0 || x >= WIDTH || z >= DEPTH) return
+    if (world.waypoints.length >= 8) {
+      feedback('Höchstens acht Wegpunkte · zuerst einen löschen')
+      return
+    }
+    let n = 1
+    while (world.waypoints.some((q) => q.label === 'Wegpunkt ' + n)) n++
+    world.waypoints.unshift({ x, z, label: 'Wegpunkt ' + n })
+    feedback('Wegpunkt ' + n + ' gesetzt')
+    refreshLogistics()
   }
   function refreshLogistics() {
     if (screen !== 'logistics') {
@@ -906,7 +944,9 @@ export async function game() {
       return
     }
     const c = content.camera.position
-    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked)
+    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked, shownLayers)
+    const waypoints = waypointList(world.waypoints)
+    if (waypoints !== shownWaypoints) el('waypoints').innerHTML = (shownWaypoints = waypoints)
     el('logistics-list').innerHTML = logisticsList(world)
     updateRegionalMenu(panel, world)
     refreshGridMenu(panel, world)
@@ -2571,6 +2611,10 @@ export async function game() {
       }
     sound.ambient(ambientLevel)
     sound.machines?.update(world, position, (b) => signal(world, b))
+    // 0.9.9-C (D-74): direction and distance to the active waypoint.
+    const waypoint = world.waypoints[0]
+    el('waypoint').hidden = !waypoint
+    if (waypoint) setText(el('waypoint'), waypointHint(player.pose, waypoint, overhead))
     const scanner = el('scanner')
     scanner.hidden = !world.researched.includes('surveying')
     if (!scanner.hidden)
@@ -2793,6 +2837,12 @@ export async function game() {
     const [verb, id] = action.split('/')
     if (screen === 'logistics' && verb.startsWith('grid-')) {
       gridAction(panel, world, verb.slice(5), Number(id))
+      refreshLogistics()
+      return
+    }
+    if (screen === 'logistics' && (verb === 'waypoint-go' || verb === 'waypoint-remove')) {
+      const [p] = world.waypoints.splice(Number(id), 1)
+      if (p && verb === 'waypoint-go') world.waypoints.unshift(p)
       refreshLogistics()
       return
     }

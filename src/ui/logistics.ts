@@ -3,10 +3,10 @@ import { catalog } from '../data/catalog'
 import { regionIds, regionOf, regions, type Region } from '../data/regions'
 import { techs } from '../data/tech'
 import { isDepot } from '../data/vehicles'
-import { anchor } from '../simulation/roads'
+import { anchor, roadPath } from '../simulation/roads'
 import type { RegionOverview } from '../simulation/planet'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
-import { footprint, type Route, type World } from '../simulation/world'
+import { footprint, type Route, type Waypoint, type World } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
 
 // Buildable land as one rect per run of cells; rows with the same run merge into one rect, so no seams show.
@@ -39,8 +39,52 @@ function landRects() {
   return (land = rects.join(''))
 }
 
+// 0.9.9-C (D-74): switchable map layers; roads, depots, vehicles, regions, waypoints and the player always show.
+export type MapLayer = 'power' | 'goods' | 'rail' | 'deposits' | 'settlement' | 'warnings'
+export const mapLayers: [MapLayer, string][] = [
+  ['power', 'Strom'], ['goods', 'Warenfluss'], ['rail', 'Schienen'], ['deposits', 'Vorkommen'], ['settlement', 'Siedlung'], ['warnings', 'Warnungen'],
+]
+const allLayers: ReadonlySet<MapLayer> = new Set(mapLayers.map(([k]) => k))
+
+// The settlement layer reads hubs and populations; World has no settlements, the session world does.
+type MapWorld = World & { settlements?: { hub: number | null; population: number }[] }
+
+// 0.9.9-C (D-74): numbered waypoint marks; the first (active) one is white and larger.
+function waypointMarks(list: readonly Waypoint[]) {
+  return list
+    .map((p, i) =>
+      '<g data-waypoint="' + i + '"><circle cx="' + (p.x + 0.5) + '" cy="' + (p.z + 0.5) + '" r="' + (i ? 0.9 : 1.2) + '" fill="' +
+      (i ? '#ffbd69' : '#ffffff') + '" stroke="#0b1012" stroke-width="0.2"/><text x="' + (p.x + 1.7) + '" y="' + (p.z + 1) +
+      '" font-size="1.6" fill="#ffffff">' + escapeText(p.label) + '</text></g>')
+    .join('')
+}
+
+function escapeText(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+// 0.9.9-C (D-74): the waypoint list under the map; the first one is the HUD target.
+export function waypointList(list: readonly Waypoint[]) {
+  if (!list.length) return '<p class="machine-note">Klick auf die Karte setzt einen Wegpunkt (höchstens acht).</p>'
+  return '<ul class="plan-list">' + list.map((p, i) =>
+    '<li><b>' + escapeText(p.label) + '</b> · ' + (p.x * 4) + ' m, ' + (p.z * 4) + ' m' + (i ? '' : ' · Ziel im HUD') + ' ' +
+    (i ? '<button data-act="waypoint-go/' + i + '">Ansteuern</button>' : '') +
+    '<button data-act="waypoint-remove/' + i + '">Löschen</button></li>').join('') + '</ul>'
+}
+
+// 0.9.9-C (D-74): HUD line to the active waypoint: arrow relative to the view (north up in the overhead view) and metres.
+const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
+export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Waypoint, overhead: boolean) {
+  const dx = (p.x + 0.5) * 4 - pose.x,
+    dz = (p.z + 0.5) * 4 - pose.z,
+    distance = Math.hypot(dx, dz)
+  if (distance < 4) return '● ' + p.label + ' · erreicht'
+  const sector = Math.round((Math.atan2(dx, dz) - (overhead ? 0 : pose.yaw)) / (Math.PI / 4))
+  return arrows[((sector % 8) + 8) % 8] + ' ' + p.label + ' · ' + Math.round(distance) + ' m'
+}
+
 // D-49 logistics map in cell units (viewBox 0 0 96 64): regions, buildings, roads, depots, rails, trucks, trains and the player.
-export function logisticsMap(w: World, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[]) {
+export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[], layers = allLayers) {
   let faint = '',
     roads = '',
     rails = '',
@@ -70,14 +114,34 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     } else faint += '<rect x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>'
   }
   // D-51: a route below 90 % of its target draws its line in the warning color.
-  let late = ''
+  // 0.9.9-C (D-74): every route is a line on the goods layer; late, locked and pathless routes are warnings.
+  let late = '',
+    flows = ''
   for (const r of w.routes) {
+    const src = w.buildings.get(r.source)!,
+      dst = w.buildings.get(r.destination)!,
+      a = anchor(src),
+      b = anchor(dst),
+      xy = 'x1="' + (a.x + 0.5) + '" y1="' + (a.z + 0.5) + '" x2="' + (b.x + 0.5) + '" y2="' + (b.z + 0.5) + '"'
+    flows += '<line ' + xy + ' stroke="#8fd3c8" stroke-width="0.25" stroke-opacity="0.8"/>'
     const q = routeQuota(w, r).quota
-    if (q === null || q >= 0.9) continue
-    const a = anchor(w.buildings.get(r.source)!),
-      b = anchor(w.buildings.get(r.destination)!)
-    late += '<line x1="' + (a.x + 0.5) + '" y1="' + (a.z + 0.5) + '" x2="' + (b.x + 0.5) + '" y2="' + (b.z + 0.5) + '" stroke="#f2b34e" stroke-width="0.4"/>'
+    if (r.locked || !roadPath(w, src, dst)) late += '<line ' + xy + ' stroke="#d9534f" stroke-width="0.4" stroke-dasharray="1 0.6"/>'
+    else if (q !== null && q < 0.9) late += '<line ' + xy + ' stroke="#f2b34e" stroke-width="0.4"/>'
   }
+  let power = '',
+    homes = ''
+  for (const b of w.sorted()) {
+    if (b.kind === 'power_pole') power += '<circle cx="' + (b.x + 0.5) + '" cy="' + (b.z + 0.5) + '" r="0.35"/>'
+    else if (b.kind === 'supply_hub' || b.kind === 'housing_module') {
+      const size = catalog[b.kind].size
+      homes += '<rect x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>'
+    }
+  }
+  for (const s of w.settlements ?? []) {
+    const hub = s.hub === null ? undefined : w.buildings.get(s.hub)
+    if (hub) homes += '<text x="' + hub.x + '" y="' + (hub.z - 0.4) + '" font-size="1.6" fill="#e8e2d0">' + s.population + ' Einw.</text>'
+  }
+  const on = (layer: MapLayer, svg: string) => (layers.has(layer) ? '<g data-layer="' + layer + '">' + svg + '</g>' : '')
   const trucks = w.vehicles
     .map((v) => {
       const p = truckPose(w, v, w.tick)
@@ -129,14 +193,17 @@ export function logisticsMap(w: World, player: { x: number; z: number; yaw: numb
     '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects() + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
     '<g fill="#273239">' + roads + '</g>' +
-    '<g fill="#a9b2b8">' + rails + '</g>' +
+    on('rail', '<g fill="#a9b2b8">' + rails + '</g>') +
+    on('settlement', '<g fill="#9bd36a">' + homes + '</g>') +
     '<g>' + depots + '</g>' +
-    '<g>' + late + '</g>' +
-    '<g fill="#8a5a2b">' + ores + '</g><g fill="#2f7fb8">' + liquids + '</g>' +
+    on('goods', flows) +
+    on('warnings', late) +
+    on('deposits', '<g fill="#8a5a2b">' + ores + '</g><g fill="#2f7fb8">' + liquids + '</g>') +
     veil +
     borders +
-    cables +
+    on('power', cables + '<g fill="#5ff3e3">' + power + '</g>') +
     trucks +
+    waypointMarks(w.waypoints) +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
     '</svg>'
   )

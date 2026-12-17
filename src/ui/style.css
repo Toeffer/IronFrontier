@@ -571,6 +571,11 @@ pre {
   color: var(--paper);
   padding: 7px 8px;
 }
+/* 0.9.9-C (D-74): the map layer switches are plain checkboxes, not number fields. */
+#map-layers input {
+  width: auto;
+  padding: 0;
+}
 .stats {
   width: 100%;
   border-collapse: collapse;

@@ -276,6 +276,7 @@ export type Result = keyof typeof errors
 type RecipeChangeQuote =
   | { result: 'missing' | 'recipe' | 'drain' }
   | { result: 'ok' | 'space'; refund: Bag; shortage: number; toTanks?: FluidBag }
+export type Waypoint = { x: number; z: number; label: string }
 export class World {
   freightAllowance?(route: Route, urgent: boolean): number | null
   recordExchange?(source: number, destination: number): void
@@ -297,6 +298,8 @@ export class World {
   // Each pair is stored with the smaller building id first.
   lines: [number, number][] = []
   gridLinks: { a: number; b: number; enabled: boolean }[] = []
+  // 0.9.9-C (D-74): map waypoints in cells, at most eight; the first one is shown in the HUD.
+  waypoints: Waypoint[] = []
   // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
   spills = new Map<number, FluidBag>()
   revision = 0
