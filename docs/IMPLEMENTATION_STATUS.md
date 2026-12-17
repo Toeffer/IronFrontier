@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.8 Factory Architecture (in Arbeit)
+## V0.9.8 Factory Architecture (Release 0.9.8)
 
-Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 erscheint mit dem Release 0.9.8.
+Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 ist Teil des Release 0.9.8. Release-Prüfung am 17.12.2026: Vitest 771 (20 übersprungen), E2E 100 von 100, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -15,7 +15,7 @@ Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundatio
 
 ## V0.9.7 Frontier Visual Overhaul (Release 0.9.7)
 
-Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, vorgeschlagen). Die Gruppenmigration G1 bis G6 ist danach auf `main` umgesetzt, aber noch in keinem Release enthalten. Offen ist die persönliche Spielerabnahme, siehe [ROADMAP_V09X](ROADMAP_V09X.md) und [BACKLOG](BACKLOG.md).
+Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, vorgeschlagen). Die Gruppenmigration G1 bis G6 erschien mit dem Release 0.9.8. Offen ist die persönliche Spielerabnahme, siehe [ROADMAP_V09X](ROADMAP_V09X.md) und [BACKLOG](BACKLOG.md).
 
 | Paket | Stand |
 |---|---|

@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.8 · Factory Architecture · 17.12.2026
+
+Bestanden haben 771 Vitest-Tests (20 übersprungen), 100 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Klassik-Spielstände bleiben bei Schema 23 und unverändert. Neue Foundations-Spielstände schreiben Schema 25 und lassen sich mit älteren Versionen nicht öffnen (D-73).
+
+- **Zweites Geschoss (nur Foundations):** Stahlbühnen tragen Geschoss 1 in 4 m Höhe. Darunter passen Bänder, Rohre, Ventile, Messstellen und Wände. Treppen führen hinauf, Wände sperren eine Zelle. Alles steht im Baukatalog unter **Bauwerk**.
+- **Bauen oben:** Wer auf die Oberseite einer Bühne zielt, baut in Geschoss 1, auch als Linie. Miner, Pumpen, Verkehrs- und Siedlungsbauten bleiben am Boden.
+- **Förderlift und Steigleitung:** Der Lift hebt Waren vom Boden in Geschoss 1; mit **C** senkt er sie ab. Die Steigleitung verbindet die Rohre beider Geschosse; die Pumpe rechnet die 4 m mit.
+- **Draufsicht:** **H** blendet Bühnen und Geschoss 1 aus und wieder ein.
+- **Modelle:** Im Konzeptstil haben jetzt alle Gebäude Modelle aus dem Bausatz (Gruppenmigration aus 0.9.7). Ausgenommen sind Straße, Gleis und Bahnübergang.
+
+[Vorschau mit separatem Profil](../Vorschau-V098.cmd) · [Browser-ZIP 0.9.8](../iron-frontier-web-0.9.8.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.8/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `eb12b9b19c263c04052a8b699f58947ece08deef12d37569eae40db128e6e311`. Der Offline-Cache `48ce6756ef136b90a5bb` enthält 109 Einträge.
+
 ## V0.9.7 · Frontier Visual Overhaul · 16.12.2026
 
 Bestanden haben 757 Vitest-Tests (20 übersprungen), 97 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Unter Last liefen einzelne Tests in ihr Zeitlimit und bestanden bei der Wiederholung. Spielregeln und Spielstände sind unverändert (D-72). Mit 1000 Gebäuden sinken die Draw Calls von 526 auf 289.

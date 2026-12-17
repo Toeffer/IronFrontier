@@ -2,10 +2,17 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.7 Frontier Visual Overhaul (Release 0.9.7, 16.12.2026)
+## 0. V0.9.8 Factory Architecture (Release 0.9.8, 17.12.2026)
+
+Pakete A bis D sind umgesetzt (D-73, vorgeschlagen). Offen:
+- **Spielerabnahme:** Treppe, Bühnen und Lift selbst begehen und bauen; Höhe von 4 m je Geschoss und die Taste H in der Draufsicht beurteilen.
+- **Vereinfachungen aus D-73:** Bühnenstützen ohne Kollision, Treppe auch von der Seite begehbar, Waren im Liftschacht unsichtbar, die Steigleitung ist nicht im Browser geprüft.
+- **Nicht in 0.9.8:** Geschoss 2, Baugruppen mit Geschossen (ihr `level` bleibt 0), Inspektor-Nachbarn über einen Abwärtslift hinweg.
+
+## 0b. V0.9.7 Frontier Visual Overhaul (Release 0.9.7, 16.12.2026)
 
 Pakete A bis F1 sind umgesetzt (D-72). Offen:
-- **Gruppenmigration (umgesetzt, D-72):** G1 Schwerindustrie bis G6 Siedlung, auf `main` nach dem Release 0.9.7. Ein Release mit der Migration steht aus. Forschungslabor und Regler nutzen weiter sechs Materialien.
+- **Gruppenmigration (umgesetzt, D-72):** G1 Schwerindustrie bis G6 Siedlung, erschienen mit dem Release 0.9.8. Forschungslabor und Regler nutzen weiter sechs Materialien.
 - **Review-Szene `08_overload` schwankt:** In zwei von vier Läufen am 16.12. traf das Fadenkreuz den Generator nicht; die Wiederholung bestand jeweils. Vermutlich dreht sich die Ansicht nach dem Pointer-Lock noch.
 - **Spielerabnahme:** Maschinengeräusche anhören (Pegel, Richtung, Übergänge), Teiche und Ölquellen aus der Nähe ansehen, Helligkeit der Konzeptmaschinen beurteilen.
 - **Aus Paket B:** Generator wirkt im Schatten dunkel, Glas kaum sichtbar.
