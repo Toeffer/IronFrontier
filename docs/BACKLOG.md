@@ -2,7 +2,14 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.11 Engineering Interface (Release 0.9.11, 18.12.2026)
+## 0. V0.9.12 Industrial Immersion (Release 0.9.12, 18.12.2026)
+
+Pakete A bis E sind umgesetzt (D-79, vorgeschlagen). Offen:
+- **Spielerabnahme:** Tagesverlauf über einen ganzen Tag (24 Minuten) mit Arbeitslicht in der Nacht, Stau- und Stromausfallanzeige an echten Maschinen, Kiesflächen und Wegränder, Klang von Stau, Stromausfall, Lkw, Zug und Warnruf beurteilen. Die Lautstärken sind nur nach Gehör am Entwicklungsrechner gesetzt.
+- **Vereinfachungen:** Fenster leuchten nachts nicht, weil sich alle Gebäude einer Bauart ein Modell teilen; das Arbeitslicht liegt als warmer Schein auf dem Boden. Bearbeitete Flächen gibt es nur im Konzeptstil und nur im Erdgeschoss. Ebenen-Decks haben keine Absturzsicherung. Die Kamera steht auf 1,75 m Augenhöhe.
+- **Messungen:** Benchmarks, Review und Bildvergleich laufen fest am Mittag; die Nacht ist nicht gemessen.
+
+## 0f. V0.9.11 Engineering Interface (Release 0.9.11, 18.12.2026)
 
 Pakete A bis F sind umgesetzt (D-78, vorgeschlagen). Offen:
 - **Spielerabnahme:** Katalogdetails mit Skizze, Maschinenfluss, „Ursache suchen“ an einer echten Engpasskette, Band um die Ecke mit Umschalt, Karte mit Seitenspalten und Lichtsäule beurteilen.

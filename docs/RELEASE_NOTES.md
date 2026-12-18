@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.12 · Industrial Immersion · 18.12.2026
+
+Bestanden haben Typecheck, Lint, 850 Vitest-Tests (20 übersprungen), 106 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.11. Die Entscheidung D-79 ist vorgeschlagen.
+
+- **Betriebszustände:** Bewegte Teile laufen mit dem Arbeitsfortschritt. Stau lässt die gelbe Lampe langsam pulsieren, Stromausfall schaltet Glühen und Arbeitslicht ab und lässt die rote Lampe blinken. Montageanlage und Elektronikfertigung haben einen Greifarm, Kohlegeneratoren einen Lüfter.
+- **Tagesverlauf:** Ein Tag dauert 24 Minuten. Die Nacht bleibt als helle blaue Stunde lesbar, arbeitende Maschinen werfen einen warmen Lichtschein auf den Boden. „Tageszeit: fest: Mittag“ in den Einstellungen hält den Mittag. ([Mittag](screenshots/v0912-mittag-1080.jpg) · [Abend](screenshots/v0912-abend-1080.jpg) · [Nacht](screenshots/v0912-nacht-1080.jpg))
+- **Bearbeitete Flächen:** Kiesflächen um Maschinen, ausgefahrene Ränder an Straßen und Gleisen (Konzeptstil).
+- **Klang:** Stau klopft leise, Stromausfall endet mit einem Abschaltton, fahrende Lkw und Züge sind in der Nähe zu hören, eine neue Warnung ruft kurz (höchstens alle 10 s).
+- **Maßstab:** Treppen mit 25-cm-Stufen und Handlauf, Geländer 1,1 m, Türen 2,0 bis 2,1 m.
+
+[Vorschau mit separatem Profil](../Vorschau-V0912.cmd) · [Browser-ZIP 0.9.12](../iron-frontier-web-0.9.12.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.12/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `9db96758703fb99144b4ee9a0330cdfcf663a9821047a693b422593e600b1b22`. Der Offline-Cache `bfbd4413106f20995935` enthält 109 Einträge.
+
 ## V0.9.11 · Engineering Interface · 18.12.2026
 
 Bestanden haben Typecheck, Lint, 840 Vitest-Tests (20 übersprungen), 105 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.10. Baugruppen mit Obergeschoss speichern Version 2, die ältere Builds nicht lesen. Die Entscheidung D-78 ist vorgeschlagen.

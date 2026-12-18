@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.12 Industrial Immersion (Entwicklung)
+## V0.9.12 Industrial Immersion (Release 0.9.12)
 
-Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.11.
+Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 850 (20 übersprungen), E2E 106 von 106, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -13,7 +13,7 @@ Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplan
 | C · Bearbeitete Flächen | Maschinen, Lager, Kraftwerke und Bahnhöfe stehen auf einem Schotterplatz, der 1,8 m über den Grundriss hinaus ausläuft; Wege und Gleise bekommen einen 1,4 m breiten ausgefahrenen Randstreifen. Bänder, Rohre, Masten, Signale, Handwagen, Farm und Geschoss 1 lassen den Boden unverändert (`workedAreas`, `paintWorked`, `worked-ground.test.ts`). Die Geländekarte wird bei geänderter Weltrevision höchstens einmal pro Sekunde neu gemalt, nur im Konzeptstil. |
 | D Klang | Stau: leises, unregelmäßiges Klopfen (Schleife 3,7 s, Schläge 0 / 1,3 / 2,05 s). Stromausfall: kurzer Abschalt-Ton (Sägezahn 240→40 Hz, 0,6 s), höchstens alle 10 s je Anlage. Fahrende Lkw und Züge im Umkreis von 30 m: Motor und Reifen bzw. Rollgeräusch mit Schienenstoß, über die vorhandenen Stimmen mit Entfernung und Seite. Neue Warngruppe (gleiche Gruppen wie im Kartenfilter): kurzer Zwei-Ton-Ruf, höchstens alle 10 s; die erste Prüfung nach dem Laden lernt nur. Tests: `tests/unit/machine-audio.test.ts`. |
 | E Maßstab | Geprüft an den Konzeptmodellen: Augenhöhe 1,75 m (Kamera, bleibt; reale Augenhöhe ≈ 1,62 m, die Ego-Sicht wirkt damit leicht erhöht), Bandbreite 1,46 m bei 0,61 m Laufhöhe (passt). Behoben: Treppe von acht 50-cm-Stufen auf sechzehn 25-cm-Stufen mit Handlauf 1 m (45° bleiben, weil die Treppe in einer 4-m-Zelle 4 m steigt; das ist die steilste zulässige Treppe, kein Normtritt), Geländer der Montageanlage von 0,69 m auf 1,1 m mit Knieleiste, Türen am Polymerdepot von 1,8 auf 2,1 m und am Lager für abgebrannte Brennelemente von 1,7 auf 2,0 m (die Füllmarken sitzen jetzt über dem Sturz). Offen und benannt: Ebenen-Decks haben keine Absturzsicherung, weil Decks aneinanderstoßen. |
-| E Abnahme | Offen. |
+| E Abnahme | Bildvergleich gegen 0.9.11 (`npm run test:baseline`, Standard sowie High/Medium, beide Modellstile, je 24 Szenen, alle bestanden): Katalog, Karte, Siedlung, Strom und Startgebiet unverändert; sichtbar sind die Kiesflächen (Eisenlinie, Chemie, Zug ≤ 1 % der Pixel). Die großen Abweichungen der Handabbau-Szene kommen nur vom Zeitpunkt im Hammerschwung. Leistung abwechselnd gemessen (WebGPU, High, 1920 × 1080): Logistik Median 9,2–9,3 ms gegen 9,1–9,2 ms je Bild, Energie 4,2 ms gegen 4,2 ms, also gleich innerhalb der Messstreuung. Die Fahrzeugstimmen und der Warnruf rechnen nur bei aktivem Ton. Draufsicht und Ego-Ansicht prüfen Review und E2E. Bilder des Tagesverlaufs unter `docs/screenshots/v0912-*`. Release 0.9.12 mit [Vorschau-V0912.cmd](../Vorschau-V0912.cmd). |
 
 ## V0.9.11 Engineering Interface (Release 0.9.11)
 

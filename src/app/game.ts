@@ -2738,9 +2738,10 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
-    // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels.
+    // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels. Skipped while audio is off
+    // (no context yet, e.g. before the first click): two poses per vehicle per frame cost the logistics benchmark ~1 ms.
     const moving: Spot[] = []
-    for (const v of world.vehicles) {
+    if (sound.machines) for (const v of world.vehicles) {
       const a = truckPose(world, v, world.tick),
         x = a.x * 4,
         z = a.z * 4
@@ -2753,7 +2754,7 @@ export async function game() {
     }
     sound.machines?.update(world, position, (b) => signal(world, b), moving)
     // D-79 D: every 2 s, a warning reason that was not there before calls once (the sound limits it to one per 10 s).
-    if (now - warnedAt >= 2000) {
+    if (sound.machines && now - warnedAt >= 2000) {
       warnedAt = now
       const reasons = new Set(groupWarnings([...world.buildings.values()]
         .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
