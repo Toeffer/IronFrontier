@@ -1674,3 +1674,19 @@ Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien bau
 **Handwagen.** Neue Gebäudeart, 1 × 1 Feld, zwei Platten und vier Stangen. Er fasst 100 Stück, hat keine Bandanschlüsse und wird von Hand befüllt („Inventar einlagern“) und geleert. Versetzen heißt abreißen und neu bauen; der Inhalt kommt dabei mit. Lager haben im Industrieprofil denselben Knopf.
 
 **Traglast.** Das Inventar bleibt bei 500 Stück. Eine Trennung von persönlichem Inventar und Baumaterial folgt mit späteren Transportstufen (Bauwagen, Baulogistik, Drohnen).
+
+## D-78 V0.9.11 Engineering Interface · vorgeschlagen
+
+Grundlage ist der Abschnitt 0.9.11 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Kategorien, Suche, Favoriten, Schnellwahl, Kopieren (Q), Sammelabriss, Rückgängig, Baugruppen und Ist/Soll im Inspektor gibt es seit 0.9.6 (D-71). 0.9.11 ergänzt nur, was fehlt. Spielregeln und Spielstandformat bleiben unverändert: Klassik 23, Foundations 25 mit Inhalt 23, Industrie 25 mit Inhalt 24.
+
+**A · Katalogdetails.** Neben der Liste zeigt eine Detailspalte zum Eintrag unter Maus oder Tastaturfokus Abmessungen in Metern, Strombedarf oder -leistung in der Einheit des Profils, Anschlüsse in Worten und die Freischaltung. Kosten und Fehlmengen bleiben im Eintrag selbst. Im Industrieprofil zählen die Fehlmengen die Lager in 16 m um die Spielfigur mit, auch in der Meldung beim Auswählen. Die drehbare Vorschau ist eine Grundrissskizze mit Anschlusspfeilen und markierter Vorderseite. „Drehen“ dreht sie und zugleich die Bauausrichtung, wie R im Spiel. Eine zweite 3D-Szene kostet zu viel Leistung. Für die Schnellwahl 1–0 gilt der Eintrag, den Maus oder Tastatur zuletzt berührt hat.
+
+**B · Maschinenansicht.** Der Inspektor zeigt eine Maschine als Fluss: Eingänge mit Puffer und Soll, der Prozess mit Fortschritt, Ist/Soll, Auslastung und Leistung, danach die Ausgänge. Er nutzt nur vorhandene Werte. Eine übliche Maschine passt bei 1280 × 720 ohne Scrollen.
+
+**C · Engpassverfolgung.** Steht eine Maschine, folgt „Ursache suchen“ der Kette: bei fehlendem Eingang zur Maschine, die diesen Stoff liefert, bei vollem Ausgang zur Abnahme, bei fehlendem Strom zu den Generatoren des Netzes und bei fehlendem Brennstoff zu deren Zuführung. Die Kette endet bei der ersten Ursache, die kein Warten auf eine andere Maschine ist, oder nach 16 Schritten. Eine Maschine, die schon in der Kette vorkommt, beendet sie als Kreislauf. Jeder Schritt hat „Zeigen“. Die Verfolgung liest nur und ändert nichts. Ein Zulieferer, der arbeitet, aber zu wenig liefert, ist die Ursache. Ein Lager, das den Stoff noch hat, beendet die Kette mit „Weitergabe prüfen“.
+
+**D · Bauwerkzeuge.** Hält der Spieler beim Ziehen eines Bandes die Umschalttaste, entsteht eine L-Strecke: gerade, eine Kurve, gerade, höchstens 32 Felder. Ohne Umschalt bleibt die gerade Linie wie seit 0.9.6. Kosten, Platz und Freischaltung werden wie beim Linienbau für alle Felder gemeinsam geprüft. Baugruppen erfassen Geschoss 1. Eine Bühne der Gruppe trägt beim Prüfen die Gebäude, die in der Liste nach ihr kommen. Eine Gruppe mit Geschoss 1 wird als Version 2 gespeichert, eine ohne bleibt Version 1, damit ältere Stände sie lesen. Die Bauvorschau ohne Material gab es schon. Ihre Fehlmenge zählt im Industrieprofil jetzt die Lager am Bauort mit, ebenso bei Linien und Baugruppen. Pipette und Einstellungsübernahme bleiben Q und Shift+Q.
+
+**E · Karte.** M öffnet die Planetenkarte als eigene Ansicht mit der Karte in der Mitte. Regionen, Layer, Verkehr, Netze und gruppierte Warnungen stehen am Rand. Wegpunkte erscheinen zusätzlich als Lichtsäule in der 3D-Welt.
+
+**F · Freigabe.** Bilder der neuen Ansichten in 1280 × 720 und 1920 × 1080, Bedienung mit Tastatur und Maus in Ego- und Draufsicht, danach die vollständige Release-Prüfung.

@@ -52,6 +52,19 @@ test('Inspektor zeigt Soll, Ist, Statusgrund mit Hinweis und die Nachbarn mit Ze
   await expect(panel).toContainText('Lager #')
   await expect(button(page, 'Zeigen').first()).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('inspektor.png') })
+  // D-78 B: the flow reads inputs, the process and outputs left to right; the full output buffer shows as a full bar.
+  const flow = panel.locator('.flow')
+  await expect(flow.locator('h3')).toHaveText(['Eingang', 'Rezept · Eisen schmelzen', 'Ausgang'])
+  await expect(flow.locator('.flow-side').last()).toContainText('Puffer ' + limits.buffer + ' / ' + limits.buffer)
+  await expect(flow.locator('.flow-side').last().locator('.bar i')).toHaveAttribute('style', 'width:100%')
+  // A usual machine fits without scrolling at 1280 × 720 (the configured viewport).
+  expect(await panel.locator('section').evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true)
+  // D-78 C: without a network the chain ends at the smelter itself, with the hint as the cause.
+  await button(page, 'Ursache suchen').click()
+  await expect(panel.locator('.trace li')).toHaveCount(1)
+  await expect(panel.locator('.trace li.cause')).toContainText('Kein Strom → Strommast')
+  await expect(panel).toContainText('Ursache gefunden')
+  await page.screenshot({ path: testInfo.outputPath('inspektor-ursache.png') })
 })
 
 test('Zeigen in der Egoansicht nennt Richtung und Entfernung, ohne die Spielerposition zu ändern', async ({ page }) => {

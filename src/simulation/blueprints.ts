@@ -5,22 +5,24 @@ import { DEPTH } from '../core/terrain'
 import { regionOf } from '../data/regions'
 import { copySettings, pasteOnNew, type Settings } from './buildTools'
 import type { SessionWorld } from './objectives'
-import { accepts, directions, footprint, outPorts, toWorld, type Building, type Placement, type Result, type Rule } from './world'
+import { accepts, directions, footprint, outPorts, toWorld, underDeck, type Building, type Placement, type Result, type Rule } from './world'
 import { validRule } from './signals'
 
 // 0.9.6-E: building groups (D-71). A group is a local, versioned recipe with relative coordinates. It never holds ids,
 // inventory, buffers, jobs, fluids, routes, links or absolute positions. The level field is reserved for 0.9.8.
+// D-78 D: version 2 adds storey 1 per building. A group without one is still written as version 1, so older builds read it.
 export const blueprintFormat = 'iron-frontier-blueprint'
-export const blueprintVersion = 1
+export const blueprintVersion = 2
+export const versionFor = (buildings: BlueprintBuilding[]) => (buildings.some((e) => e.storey) ? 2 : 1)
 export const blueprintMaxSize = 16
 export const blueprintMaxBuildings = 256
 export const blueprintMaxGroups = 32
 export const blueprintNameMax = 40
 
-export type BlueprintBuilding = { kind: Kind; dx: number; dz: number; rotation: number; left: boolean; settings?: Settings }
+export type BlueprintBuilding = { kind: Kind; dx: number; dz: number; rotation: number; left: boolean; storey?: 1; settings?: Settings }
 export type Blueprint = {
   format: typeof blueprintFormat
-  version: typeof blueprintVersion
+  version: 1 | 2
   name: string
   level: 0
   size: { w: number; d: number }
@@ -69,6 +71,7 @@ export function captureGroup(w: SessionWorld, r: Rect): Capture {
       dz: b.z - r.z0,
       rotation: b.rotation,
       left: b.left,
+      ...(b.storey ? { storey: 1 as const } : {}),
       ...(Object.keys(settings).length ? { settings } : {}),
     })
   }
@@ -97,7 +100,7 @@ export function rotateTimes(b: Blueprint, turns: number): Blueprint {
 
 // Placements in list order; the anchor is the aimed cell, which becomes the group's minimum corner.
 export function groupPlacements(b: Blueprint, anchor: { x: number; z: number }): Placement[] {
-  return b.buildings.map((e) => ({ kind: e.kind, x: anchor.x + e.dx, z: anchor.z + e.dz, rotation: e.rotation, left: e.left }))
+  return b.buildings.map((e) => ({ kind: e.kind, x: anchor.x + e.dx, z: anchor.z + e.dz, rotation: e.rotation, left: e.left, ...(e.storey ? { storey: e.storey } : {}) }))
 }
 
 const key = (x: number, z: number) => x + ',' + z
@@ -167,7 +170,7 @@ export function checkBlueprint(data: unknown): ParseResult {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fail('Keine Baugruppe: Die Datei ist kein JSON-Objekt.')
   const o = data as Record<string, unknown>
   if (o.format !== blueprintFormat) return fail('Falsches Format: Erwartet wird eine Baugruppe (iron-frontier-blueprint).')
-  if (o.version !== blueprintVersion) return fail('Version nicht unterstützt: Erwartet wird Version 1.')
+  if (o.version !== 1 && o.version !== blueprintVersion) return fail('Version nicht unterstützt: Erwartet wird Version 1 oder 2.')
   if (o.level !== 0) return fail('Ebene ungültig: Die Ebene muss 0 sein, Stockwerke folgen später.')
   const name = typeof o.name === 'string' ? o.name.trim() : ''
   if (!name || [...name].length > blueprintNameMax) return fail('Name fehlt oder hat nicht 1 bis 40 Zeichen.')
@@ -193,13 +196,19 @@ export function checkBlueprint(data: unknown): ParseResult {
       dz = e.dz as number
     if (!Number.isInteger(e.rotation) || (e.rotation as number) < 0 || (e.rotation as number) > 3) return fail(label + ': Drehung muss 0 bis 3 sein.')
     if (e.left !== undefined && typeof e.left !== 'boolean') return fail(label + ': Richtung links ist kein Wahrheitswert.')
+    if (e.storey !== undefined && (o.version === 1 || e.storey !== 1)) return fail(label + ': Geschoss muss 1 sein oder fehlen, und nur ab Version 2.')
+    const storey = e.storey === 1 ? 1 : 0
     const n = catalog[kind].size
     if (dx < 0 || dz < 0 || dx + n > w || dz + n > d) return fail(label + ': liegt außerhalb der Größe.')
     for (let u = 0; u < n; u++)
       for (let v = 0; v < n; v++) {
-        const cell = key(dx + u, dz + v)
-        if (taken.has(cell)) return fail(label + ': überlappt ein anderes Gebäude.')
-        taken.add(cell)
+        // A deck holds its own layer: belts, pipes and the other under-deck kinds may share its cells on storey 0.
+        const cells = kind === 'deck' ? ['d'] : storey === 0 && !underDeck.has(kind) ? ['0', 'd'] : [String(storey)]
+        for (const layer of cells) {
+          const cell = key(dx + u, dz + v) + ',' + layer
+          if (taken.has(cell)) return fail(label + ': überlappt ein anderes Gebäude.')
+          taken.add(cell)
+        }
       }
     let settings: Settings | undefined
     if (e.settings !== undefined) {
@@ -216,10 +225,11 @@ export function checkBlueprint(data: unknown): ParseResult {
       dz,
       rotation: e.rotation as number,
       left: e.left === true,
+      ...(storey ? { storey: 1 as const } : {}),
       ...(settings && Object.keys(settings).length ? { settings } : {}),
     })
   }
-  return { ok: true, blueprint: { format: blueprintFormat, version: blueprintVersion, name, level: 0, size: { w, d }, buildings }, notes }
+  return { ok: true, blueprint: { format: blueprintFormat, version: o.version as 1 | 2, name, level: 0, size: { w, d }, buildings }, notes }
 }
 
 function settingValid(kind: Kind, field: string, v: unknown): boolean {

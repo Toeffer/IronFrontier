@@ -1,4 +1,4 @@
-import { catalog, type Kind } from '../data/catalog'
+import { catalog, names, type Item, type Kind } from '../data/catalog'
 import { fluidPortsOf } from '../data/fluids'
 import { statistics, windows } from './statistics'
 import type { Factory } from './production'
@@ -165,4 +165,80 @@ export function groupWarnings(rows: WarningRow[]): WarningGroup[] {
     else groups.set(row.status, { reason: row.status, hint: statusHint(row.status), ids: [row.id], first: row })
   }
   return [...groups.values()].sort((x, y) => y.ids.length - x.ids.length || x.reason.localeCompare(y.reason, 'de'))
+}
+
+// D-78 C: follows a standing machine to the first cause that is not waiting on another machine. Read-only.
+export const traceLimit = 16
+export type TraceStep = { building: Building; status: string; note: string }
+export type Trace = { steps: TraceStep[]; end: 'running' | 'cause' | 'loop' | 'limit' }
+
+const waiting = new Set(['Wartet auf Input', 'Output blockiert', 'Kein Strom', 'Kein Brennstoff', 'Passiv'])
+const working = new Set(['Arbeitet', 'Liefert Strom', 'Fördert', 'Bandantrieb läuft'])
+
+// The input item a building is short of: for a recipe the first one below its need, for a store the asked item.
+function shortItem(w: Factory, b: Building, asked: Item | null): Item | null {
+  const r = w.process(b)
+  if (!r) return asked
+  return (Object.keys(r.input) as Item[]).find((k) => (b.input[k] ?? 0) < r.input[k]!) ?? null
+}
+
+// A feeder that can hand over k: a recipe making k or a store. Stalled feeders come first, they explain more.
+function feederOf(w: Factory, b: Building, k: Item) {
+  const candidates = neighbours(w, b).feeds.map((n) => n.building).filter((f) => {
+    const r = w.process(f)
+    return r ? (r.output[k] ?? 0) > 0 : !catalog[f.kind].mw
+  })
+  return candidates.find((f) => !working.has(w.status(f))) ?? candidates[0] ?? null
+}
+
+export function traceCause(w: Factory, start: Building): Trace {
+  const steps: TraceStep[] = [],
+    seen = new Set<number>()
+  let b: Building | null = start,
+    asked: Item | null = null
+  while (b) {
+    if (seen.has(b.id)) return { steps, end: 'loop' }
+    if (steps.length >= traceLimit) return { steps, end: 'limit' }
+    seen.add(b.id)
+    const status = w.status(b),
+      step: TraceStep = { building: b, status, note: statusHint(status) || status }
+    steps.push(step)
+    if (working.has(status)) {
+      if (steps.length === 1) return { steps, end: 'running' }
+      step.note = 'Läuft, liefert aber zu wenig → zweite Maschine bauen oder Zulieferung verstärken'
+      return { steps, end: 'cause' }
+    }
+    if (!waiting.has(status)) return { steps, end: 'cause' }
+    let next: Building | null = null
+    if (status === 'Wartet auf Input' || status === 'Passiv') {
+      const k: Item | null = status === 'Passiv' ? (asked && (b.input[asked] ?? 0) + (b.output[asked] ?? 0) === 0 ? asked : null) : shortItem(w, b, asked)
+      // A store that still holds the item, or a passive building nobody asked about, is not the cause.
+      if (!k) {
+        step.note = status === 'Passiv' && asked ? 'Hat Vorrat, Weitergabe prüfen' : status
+        return { steps, end: 'cause' }
+      }
+      next = feederOf(w, b, k)
+      asked = k
+      step.note = (status === 'Passiv' ? 'Leer, ' : 'Wartet auf ') + names[k]
+      if (!next) step.note += ' → keine Zuführung für ' + names[k] + ' angeschlossen'
+    } else if (status === 'Output blockiert') {
+      const takers: Building[] = neighbours(w, b).takes.map((n) => n.building)
+      next = takers.find((t) => !working.has(w.status(t))) ?? takers[0] ?? null
+      asked = null
+      if (!next) step.note = 'Ausgang voll → Abnahme anschließen'
+    } else if (status === 'Kein Strom') {
+      const grid = w.grid(b)
+      next = grid?.generators.find((g) => !working.has(w.status(g))) ?? grid?.generators[0] ?? null
+      asked = null
+      if (!next) step.note = grid ? 'Netz ohne Generator → Generator anschließen' : statusHint(status)
+    } else if (status === 'Kein Brennstoff') {
+      const fuel: Item | null = w.fuelItem(b) ?? (b.kind === 'coal_generator' ? 'coal' : b.kind === 'reactor' ? 'nuclear_fuel' : null)
+      next = fuel ? feederOf(w, b, fuel) : null
+      asked = fuel
+      step.note = 'Kein Brennstoff' + (fuel ? ': ' + names[fuel] : '') + (next ? '' : ' → Zuführung anschließen oder nachfüllen')
+    }
+    if (!next) return { steps, end: 'cause' }
+    b = next
+  }
+  return { steps, end: 'cause' }
 }

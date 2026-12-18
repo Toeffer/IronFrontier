@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { categories, itemGroups, items, kindMeta, kinds, searchCatalog } from '../../src/data/catalog'
 import { defaultQuickSlots, parseQuickSlots } from '../../src/app/settings'
+import { portWords, sketchPorts, sketchSvg } from '../../src/ui/build-catalog'
 
 it('V0.9.6-B: jede Art hat eine bekannte Kategorie, und keine Kategorie ist leer', () => {
   for (const k of kinds) expect(categories).toContain(kindMeta[k].category)
@@ -55,4 +56,20 @@ it('V0.9.6-B: Schnellwahl wird geprüft, unbekannte Arten werden leer, Duplikate
   expect(parsed).toHaveLength(10)
   expect(parsed.slice(0, 5)).toEqual(['smelter', null, null, 'smelter', null])
   expect(parsed.slice(5)).toEqual([null, null, null, null, null])
+})
+
+it('D-78 A: Grundrissskizze zählt Anschlüsse und dreht sie mit der Bauausrichtung', () => {
+  expect(portWords(sketchPorts('steelworks', 0, false, false))).toBe('2 Eingänge · 2 Ausgänge')
+  expect(portWords(sketchPorts('refinery', 0, false, false))).toBe('Fluid 1 Eingang, 2 Ausgänge')
+  // A belt facing east hands out east and takes from the west.
+  const belt = sketchPorts('belt', 1, false, false)
+  expect(belt.filter((p) => p.io === 'out').map((p) => p.dir)).toEqual([1])
+  expect(belt.filter((p) => p.io === 'in').map((p) => p.dir)).toEqual([3])
+  expect(portWords(sketchPorts('road', 0, false, false))).toBe('keine Anschlüsse')
+  for (const r of [0, 1, 2, 3]) {
+    const svg = sketchSvg('steelworks', r, false, false)
+    expect(svg.match(/class="sk-cell"/g)).toHaveLength(4)
+    expect(svg).not.toContain('NaN')
+  }
+  expect(sketchSvg('steelworks', 0, false, false)).not.toBe(sketchSvg('steelworks', 1, false, false))
 })

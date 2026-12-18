@@ -116,7 +116,7 @@ const spans = new Set<Kind>(['stairs', 'lift', 'pipe_riser'])
 export function liftStoreys(b: { left: boolean }) {
   return b.left ? { in: 1, out: 0 } : { in: 0, out: 1 }
 }
-const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
+export const underDeck = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'pipe', 'valve', 'signal_sensor', 'wall'])
 const groundOnly = new Set<Kind>(['deck', 'stairs', 'lift', 'pipe_riser', 'miner', 'fuel_miner', 'road', 'rail_track', 'rail_crossing', 'rail_signal', 'rail_station', 'freight_depot', 'freight_terminal',
   'farm', 'water_treatment', 'food_factory', 'housing_module', 'supply_hub', 'consumer_goods_factory'])
 export function footprint(p: { kind: Kind; x: number; z: number }) {
@@ -130,7 +130,24 @@ export const lineKinds: Kind[] = ['belt', 'belt_mk2', 'pipe', 'rail_track', 'roa
 export const lineCells = 32
 // Straight line from start to end along the dominant axis, at most lineCells long. Belts and rail tracks face along
 // the line (a rail's rotation picks its axis model); pipes and roads are symmetric and keep the given rotation.
-export function linePlacements(kind: Kind, start: { x: number; z: number }, end: { x: number; z: number }, rotation: number, left: boolean): Placement[] {
+// D-78 D: with corner set, a belt line that ends off the axis turns once: straight, one curve, straight, lineCells in all.
+export function linePlacements(kind: Kind, start: { x: number; z: number }, end: { x: number; z: number }, rotation: number, left: boolean, corner = false): Placement[] {
+  const curve: Kind | null = !corner ? null : kind === 'belt' ? 'curve' : kind === 'belt_mk2' ? 'curve_mk2' : null
+  if (curve && end.x !== start.x && end.z !== start.z) {
+    const first = linePlacements(kind, start, end, rotation, left),
+      bend = first.at(-1)!,
+      d1 = bend.rotation,
+      d2 = Math.abs(end.x - bend.x) > 0 ? (end.x > bend.x ? 1 : 3) : end.z > bend.z ? 0 : 2,
+      [ux, uz] = directions[d2]
+    const rest = Math.min(Math.abs(end.x - bend.x) + Math.abs(end.z - bend.z), lineCells - first.length)
+    // A first leg cut at lineCells never reaches the bend: no curve into a dead end.
+    if (rest === 0 || d2 === d1) return first
+    return [
+      ...first.slice(0, -1),
+      { kind: curve, x: bend.x, z: bend.z, rotation: d1, left: d2 === (d1 + 3) % 4 },
+      ...Array.from({ length: rest }, (_, i) => ({ kind, x: bend.x + ux * (i + 1), z: bend.z + uz * (i + 1), rotation: d2, left })),
+    ]
+  }
   const dx = end.x - start.x,
     dz = end.z - start.z,
     alongX = Math.abs(dx) >= Math.abs(dz),
@@ -293,6 +310,8 @@ export class World {
   cells = new Map<number, Building>()
   // 0.9.8-B (D-73): decks by ground cell; a deck is the floor of storey 1 and occupies no cell itself.
   floors = new Map<number, Building>()
+  // D-78 D: deck cells of a group under check, so the storey-1 buildings after the deck find their floor.
+  #lentFloors = new Set<number>()
   // D-48: open freight orders in id order.
   orders: Order[] = []
   nextOrderId = 1
@@ -442,7 +461,7 @@ export class World {
   structure(p: Placement): Result {
     const s = p.storey ?? 0,
       cells = footprint(p),
-      floor = (c: { x: number; z: number }) => this.floors.has(c.z * WIDTH + c.x)
+      floor = (c: { x: number; z: number }) => this.floors.has(c.z * WIDTH + c.x) || this.#lentFloors.has(c.z * WIDTH + c.x)
     if (s !== 0 && (s !== 1 || !this.foundations || groundOnly.has(p.kind) || !cells.every(floor))) return 'storey'
     if (p.kind === 'deck') {
       if (cells.some((c) => floor(c) || this.at(c.x, c.z, 1))) return 'occupied'
@@ -496,17 +515,23 @@ export class World {
     const total: Bag = {}
     const pool = this.supply(ps)
     let short = false
-    return ps.map((p, i) => {
-      if (reach(i)) return 'range'
-      const cell = this.cellResult(p, player.px, player.pz)
-      if (cell !== 'ok') return cell
-      add(total, this.buildCost(p.kind))
-      if (!short && !affords(pool, total)) {
-        short = true
-        return 'cost'
-      }
-      return 'ok'
-    })
+    // D-78 D: a deck earlier in the list carries storey-1 placements after it; its cells count as floor only during the check.
+    try {
+      return ps.map((p, i) => {
+        if (reach(i)) return 'range'
+        const cell = this.cellResult(p, player.px, player.pz)
+        if (cell !== 'ok') return cell
+        if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(c.z * WIDTH + c.x)
+        add(total, this.buildCost(p.kind))
+        if (!short && !affords(pool, total)) {
+          short = true
+          return 'cost'
+        }
+        return 'ok'
+      })
+    } finally {
+      this.#lentFloors.clear()
+    }
   }
   // 0.9.6-C: all cells or none. Returns the first failing cell (index) and its result; index -1 on success.
   placeLine(ps: Placement[], player: { px: number; pz: number }): { result: Result; index: number } {

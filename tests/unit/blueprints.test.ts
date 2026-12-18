@@ -71,7 +71,7 @@ describe('Baugruppen: Format und Prüfung (0.9.6-E)', () => {
     const cases: [string, unknown][] = [
       ['kein JSON', '{'],
       ['falsches Format', { ...sample(), format: 'other' }],
-      ['Version 2', { ...sample(), version: 2 }],
+      ['Version 3', { ...sample(), version: 3 }],
       ['Ebene 1', { ...sample(), level: 1 }],
       ['Name leer', { ...sample(), name: '  ' }],
       ['Name 41 Zeichen', { ...sample(), name: 'x'.repeat(41) }],

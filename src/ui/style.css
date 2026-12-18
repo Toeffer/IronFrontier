@@ -369,8 +369,242 @@ pre {
     padding: 3px 7px;
   }
 }
+/* D-78 B: machine view as a flow, inputs → process → outputs. */
+#panel[data-screen='machine'] section {
+  width: min(720px, 94vw);
+}
+#panel[data-screen='machine'] h1 {
+  font-size: clamp(30px, 3vw, 46px);
+}
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1.25fr) 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  margin: 6px 0 8px;
+  padding: 10px 0 4px;
+  border-block: 1px solid #496060;
+}
+.flow h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #b5c8bf;
+}
+.flow-core h3 {
+  color: var(--paper);
+}
+.flow-item {
+  margin-bottom: 8px;
+}
+.flow-item b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.flow small {
+  font-size: 13px;
+}
+.flow-arrow {
+  width: 16px;
+  height: 24px;
+  margin-top: 28px;
+  fill: none;
+  stroke: #8fa39b;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bar {
+  display: block;
+  height: 6px;
+  margin: 5px 0 3px;
+  background: #0f1f20;
+  border: 1px solid #3d5551;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+.flow-side .bar i {
+  background: #9af9df;
+}
+.trace {
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.trace li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0 5px 26px;
+  border-bottom: 1px solid #3d5551;
+  position: relative;
+  counter-increment: step;
+}
+.trace li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 18px;
+  font-size: 13px;
+  color: #8fa39b;
+  text-align: right;
+}
+.trace li.cause b {
+  color: var(--amber);
+}
+.trace button {
+  margin: 0;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.near {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+}
+.near p {
+  margin-bottom: 0.35em;
+}
+@media (max-width: 640px) {
+  .flow {
+    grid-template-columns: 1fr;
+  }
+  .flow-arrow {
+    display: none;
+  }
+}
 #panel[data-screen='build'] section {
-  width: min(760px, 94vw);
+  width: min(1080px, 96vw);
+}
+/* D-78 A: list and detail side by side; the detail stacks under the list in narrow windows. */
+.catalog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+  align-items: start;
+}
+#catalog-detail {
+  max-height: 42vh;
+  overflow: auto;
+  padding-left: 18px;
+  border-left: 1px solid #496060;
+  font-size: 14px;
+}
+#catalog-detail h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+#catalog-detail dl {
+  grid-template-columns: 1fr;
+  margin: 8px 0 6px;
+}
+#catalog-detail dl div {
+  gap: 12px;
+}
+@media (max-height: 760px) {
+  .sketch {
+    max-width: 92px;
+  }
+}
+#catalog-detail dd {
+  margin: 0;
+  text-align: right;
+}
+.sketch-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.sketch {
+  flex: none;
+  max-width: 116px;
+  height: auto;
+}
+.sk-cell {
+  fill: #1f3634;
+  stroke: #59716a;
+  stroke-width: 1;
+}
+.sk-front {
+  stroke: var(--paper);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sk-port {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sk-in,
+.sk-head-in {
+  stroke: #9af9df;
+  fill: #9af9df;
+}
+.sk-out,
+.sk-head-out {
+  stroke: var(--amber);
+  fill: var(--amber);
+}
+.sk-fluid,
+.sk-head-fluid {
+  stroke: #7cc4ff;
+  fill: #7cc4ff;
+  stroke-dasharray: 4 3;
+}
+.sk-head-in,
+.sk-head-out,
+.sk-head-fluid {
+  stroke: none;
+}
+.sketch-key {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  color: #b5c8bf;
+}
+.sketch-key span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin: 0 7px 3px 0;
+  vertical-align: middle;
+  background: currentColor;
+}
+.key-in {
+  color: #9af9df;
+}
+.key-out {
+  color: var(--amber);
+}
+.key-fluid {
+  color: #7cc4ff;
+}
+.key-front {
+  color: var(--paper);
+}
+.sketch-key button {
+  margin: 4px 0 0;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .catalog-body {
+    grid-template-columns: 1fr;
+  }
+  #catalog-detail {
+    padding-left: 0;
+    border-left: 0;
+    max-height: none;
+  }
 }
 .catalog-tools {
   display: grid;

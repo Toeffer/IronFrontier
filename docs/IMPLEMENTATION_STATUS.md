@@ -2,6 +2,18 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.11 Engineering Interface (Entwicklung)
+
+Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.10.
+
+| Paket | Stand |
+|---|---|
+| A · Katalogdetails | Detailspalte mit Grundrissskizze, Anschlusspfeilen, Vorderseite und „Drehen“, dazu Größe, Strom, Anschlüsse und Freischaltung. Fehlmengen zählen im Industrieprofil die Lager in 16 m mit. Bei 1280 × 720 und 1920 × 1080 ohne Scrollen. |
+| B · Maschinenansicht | Rezeptmaschinen zeigen Eingang → Prozess → Ausgang mit Pufferbalken, Fortschritt, Ist/Soll-Auslastung und Leistung. Zuführung und Abnahme stehen nebeneinander. Die Schmelzerprobe passt bei 1280 × 720 ohne Scrollen. |
+| C · Engpassverfolgung | „Ursache suchen“ im Inspektor folgt Eingang, Ausgang, Strom und Brennstoff bis zur Ursache, höchstens 16 Schritte, mit Kreislauferkennung und „Zeigen“ je Schritt (`traceCause`, `trace-cause.test.ts`). Die Kreislauferkennung hat keinen eigenen Test, weil sich eine Lagerschleife mit einem Ausgang je Lager nicht bauen lässt. |
+| D · Bauwerkzeuge | Umschalt beim Ziehen eines Bandes ergibt eine L-Strecke. Baugruppen erfassen Geschoss 1 (Version 2) und setzen sich auch gedreht, eine Gruppe ohne Geschoss 1 bleibt Version 1. Die Fehlmenge in Vorschau, Linie und Baugruppe zählt im Industrieprofil die Lager am Bauort mit. |
+| E, F | Offen. |
+
 ## V0.9.10 Industrial Rebalance (Release 0.9.10)
 
 Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Entscheidungen D-75 bis D-77 (vorgeschlagen). „Neues Spiel“ nutzt das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten ihre Regeln. Release-Prüfung am 18.12.2026: Typecheck, Lint und Materialbilanz-Prüfung grün, Vitest 830 (20 übersprungen), E2E 104 von 104, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen sind die persönliche Spielerabnahme und die Zeitmessung mit Menschen.

@@ -94,6 +94,36 @@ test('Linie in der Übersicht: ziehen, abbrechen, blockieren und Mitteltaste-Sch
   await go(startX, startY)
   await expect(hint).toContainText('Zelle belegt')
 
+  // D-78 D: with Shift held the drag turns once; the release builds the same route, curve included. Only the start
+  // cell must be in build range, so the route leads away from the built row.
+  let turned = false
+  for (const y of [160, -160]) {
+    for (let x = -320; x <= 320 && !turned; x += 80) {
+      await go(x, y)
+      if (!(await hint.innerText()).includes('Bereit')) continue
+      await page.keyboard.down('Shift')
+      await page.mouse.down({ button: 'left' })
+      await move(240, 0)
+      await page.waitForTimeout(200)
+      await move(0, Math.sign(y) * 160)
+      await page.waitForTimeout(300)
+      const route = await hint.innerText()
+      if (route.includes('Linie') && !route.includes('Feld ')) {
+        await page.mouse.up({ button: 'left' })
+        await page.keyboard.up('Shift')
+        await expect(notice).toContainText(/Linie gebaut · \d+ × Förderband, 1 × Kurvenband/)
+        turned = true
+      } else {
+        await page.mouse.down({ button: 'right' })
+        await page.mouse.up({ button: 'right' })
+        await page.mouse.up({ button: 'left' })
+        await page.keyboard.up('Shift')
+      }
+    }
+    if (turned) break
+  }
+  expect(turned).toBe(true)
+
   // Middle-button drag pans the overview with a line kind selected and starts no line.
   await page.mouse.down({ button: 'middle' })
   await move(120)

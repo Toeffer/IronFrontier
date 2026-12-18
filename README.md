@@ -65,6 +65,7 @@ Der komplette Inhalt von `dist/` kann durch einen autorisierten Betreiber unter 
 | 9 oder 0 | Zusammenführer oder Durchgangslager nach der Freischaltung wählen |
 | R, C | Ausgang um 90° drehen, Kurvenrichtung wechseln |
 | Linksklick | Grüne Vorschau innerhalb von 12 m bauen, im Abrissmodus abbauen |
+| Linksklick ziehen | Bänder, Rohre, Gleise und Fahrwege als gerade Linie bauen. Mit gehaltener Umschalttaste biegt ein Band einmal um die Ecke. |
 | F, Rechtsklick | Abrissmodus umschalten, Werkzeug ablegen. Im Baukatalog steht auch **Gebäude entfernen**. |
 | Esc | Gebäude- oder Werkzeugmenü schließen und zur Spielfläche zurückkehren. Auf der Spielfläche pausieren. |
 

@@ -4,7 +4,7 @@ import { landscape, Vector3 } from '../rendering/landscape'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
-import { categoryIcon, starIcon } from '../ui/build-catalog'
+import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
@@ -50,7 +50,7 @@ import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { statistics, type StatWindow } from '../simulation/statistics'
-import { actualRate, bearing, centreOf, groupWarnings, neighbours, perMinute, sharePercent, statusHint, type Neighbour, type WarningGroup } from '../simulation/inspector'
+import { actualRate, bearing, centreOf, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
 import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
@@ -65,7 +65,7 @@ import {
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan } from '../simulation/scanner'
 import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
-import { blueprintFileName, blueprintFormat, blueprintMaxGroups, blueprintVersion, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, type Blueprint, type Capture } from '../simulation/blueprints'
+import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
 import { loadBlueprints, persistBlueprints } from './blueprints'
 import {
   catalog,
@@ -574,9 +574,11 @@ export async function game() {
     if (out) out.textContent = value
     setText(el('notice'), value)
   }
-  function costHint(cost: Bag) {
-    const short = shortfall(world.inventory, cost)
-    return total(short) ? errors.cost + ' im Inventar: ' + listing(short) : errors.cost
+  // D-78 D: with build sites the shortage counts the stores in range as well (industrial profile, D-77).
+  function costHint(cost: Bag, sites?: Placement[]) {
+    const short = shortfall(sites ? world.supply(sites) : world.inventory, cost)
+    const where = sites && world.profile === 'industrial' ? ' in Inventar und Lagern: ' : ' im Inventar: '
+    return total(short) ? errors.cost + where + listing(short) : errors.cost
   }
   function releasePointer() {
     if (pointerRelease || document.pointerLockElement !== canvas) return
@@ -1026,7 +1028,7 @@ export async function game() {
     const digits = settings.quickSlots.flatMap((s, i) => (s === k ? [String((i + 1) % 10)] : []))
     const ok = world.canBuild(k)
     const fav = settings.favorites.includes(k)
-    const short = listing(shortfall(world.inventory, world.buildCost(k)))
+    const short = listing(shortfall(buildPool(k), world.buildCost(k)))
     return (
       '<div class="entry"><button data-act="select/' + k + '"' + (ok ? '' : ' disabled') + '>' +
       categoryIcon(kindMeta[k].category) +
@@ -1041,6 +1043,37 @@ export async function game() {
       (fav ? 'Favorit lösen: ' : 'Als Favorit merken: ') + buildingName(k) + '">' + starIcon(fav) + '</button></div>'
     )
   }
+  // D-78 A: what a build near the player can draw on. Inventory, plus stores within 16 m in the industrial profile.
+  const buildPool = (k: Kind) => world.supply([{ kind: k, x: Math.floor(player.pose.x / 4), z: Math.floor(player.pose.z / 4) }])
+  const facing = ['Norden', 'Osten', 'Süden', 'Westen']
+  let detailKind: Kind | null = null
+  function catalogDetail(k: Kind | null) {
+    if (!k) return '<p class="slot-hint">Maus über einen Eintrag führen oder mit Tab wählen: Hier stehen Grundriss, Strom und Anschlüsse.</p>'
+    const n = catalog[k].size,
+      spec = world.energySpec,
+      supplies = k === 'generator' ? spec.biomass : k === 'coal_generator' ? spec.coal : k === 'reactor' ? spec.reactor : 0
+    const row = (term: string, value: string) => '<div><dt>' + term + '</dt><dd>' + value + '</dd></div>'
+    return (
+      '<h3>' + buildingName(k) + '</h3>' +
+      '<div class="sketch-row">' + sketchSvg(k, rotation, left, world.foundations) +
+      '<div class="sketch-key"><span class="key-in">Eingang</span><span class="key-out">Ausgang</span>' +
+      (fluidPortsOf(k, left).length ? '<span class="key-fluid">Fluid</span>' : '') + '<span class="key-front">Vorderseite</span>' +
+      button('detail-turn', 'Drehen · nach ' + facing[rotation]) + '</div></div>' +
+      '<dl>' +
+      row('Größe', n + ' × ' + n + (n === 1 ? ' Feld' : ' Felder') + ' · ' + n * 4 + ' × ' + n * 4 + ' m') +
+      row('Strom', world.powerOf(k) ? 'braucht ' + watt(world.powerOf(k)) : supplies ? 'liefert bis ' + watt(supplies) : 'ohne Strom') +
+      row('Anschlüsse', portWords(sketchPorts(k, rotation, left, world.foundations))) +
+      row('Freischaltung', world.canBuild(k) ? 'verfügbar' : lockText(k)) +
+      '</dl>' +
+      (world.profile === 'industrial' ? '<p class="slot-hint">„Fehlt“ zählt Lager bis ' + supplyRange + ' m um dich mit.</p>' : '')
+    )
+  }
+  function renderDetail(k: Kind | null = detailKind) {
+    const aside = panel.querySelector('#catalog-detail')
+    if (!aside) return
+    detailKind = k
+    aside.innerHTML = catalogDetail(k)
+  }
   function renderCatalog() {
     const focus = document.activeElement?.getAttribute('data-act')
     panel.querySelector('#catalog-chips')!.innerHTML = catalogChips()
@@ -1053,6 +1086,8 @@ export async function game() {
         : '')
     // Re-rendering replaces the focused button; put the focus back on its successor.
     if (focus) panel.querySelector<HTMLElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
+    const shown = catalogList()
+    renderDetail(detailKind && shown.includes(detailKind) ? detailKind : (shown[0] ?? null))
   }
   function buildTabChip(value: string, label: string) {
     return '<button class="chip" data-act="build-tab/' + value + '" aria-pressed="' + (buildTab === value) + '">' + label + '</button>'
@@ -1068,7 +1103,7 @@ export async function game() {
       'Baukatalog',
       '<div class="catalog-tools">' + tabs + '<input id="catalog-search" type="search" aria-label="Baukatalog durchsuchen" placeholder="Name oder Stichwort, z. B. Schmelzer" autocomplete="off" spellcheck="false"><div class="chips" id="catalog-chips"></div></div>' +
         '<p class="slot-hint">Eintrag mit Maus oder Tab wählen, dann 1–0 drücken: belegt die Schnellwahl.</p>' +
-        '<div class="catalog" id="catalog-list"></div>' +
+        '<div class="catalog-body"><div class="catalog" id="catalog-list"></div><div id="catalog-detail" role="region" aria-label="Details zum Eintrag" aria-live="polite"></div></div>' +
         '<div class="catalog-actions">' +
         button('remove', 'Gebäude entfernen · F') +
         button('curve', 'Kurve nach ' + (left ? 'links' : 'rechts')) +
@@ -1176,7 +1211,7 @@ export async function game() {
   function saveGroupName(index: number | null, name: string) {
     const candidate =
       index === null
-        ? pendingGroup && { format: blueprintFormat, version: blueprintVersion, name, level: 0, size: pendingGroup.size, buildings: pendingGroup.buildings }
+        ? pendingGroup && { format: blueprintFormat, version: versionFor(pendingGroup.buildings), name, level: 0, size: pendingGroup.size, buildings: pendingGroup.buildings }
         : { ...groups[index], name }
     const r = checkBlueprint(candidate)
     if (!r.ok) {
@@ -1207,7 +1242,7 @@ export async function game() {
   }
   function groupHintText(name: string, ps: Placement[], res: Result[], cost: Bag) {
     const bad = res.findIndex((r) => r !== 'ok')
-    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost) : errors[res[bad]]) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
+    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost, ps) : errors[res[bad]]) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
     const links = outsideLinks(world, ps).length
     if (links) return connectWarning(links) + ' · R drehen · Rechtsklick beendet'
     return name + ' · ' + describe(cost) + ' · R drehen · Klick baut · Rechtsklick beendet'
@@ -1220,7 +1255,7 @@ export async function game() {
       bad = res.findIndex((r) => r !== 'ok')
     if (bad >= 0) {
       groupWarn = null
-      feedback(res[bad] === 'cost' ? costHint(groupCost(group)) : errors[res[bad]] + ' · ' + buildingName(ps[bad].kind))
+      feedback(res[bad] === 'cost' ? costHint(groupCost(group), ps) : errors[res[bad]] + ' · ' + buildingName(ps[bad].kind))
       return
     }
     const links = outsideLinks(world, ps),
@@ -1349,9 +1384,10 @@ export async function game() {
     setDemolition(false)
     clip = null
     selected = k
-    const short = listing(shortfall(world.inventory, world.buildCost(k)))
+    const short = listing(shortfall(buildPool(k), world.buildCost(k)))
     feedback(
-      buildingName(k) + ' · ' + describe(world.buildCost(k)) + (short ? ' · Fehlt im Inventar: ' + short : ''),
+      buildingName(k) + ' · ' + describe(world.buildCost(k)) +
+        (short ? ' · Fehlt' + (world.profile === 'industrial' ? ' in Inventar und Lagern' : ' im Inventar') + ': ' + short : ''),
     )
     return true
   }
@@ -1929,6 +1965,55 @@ export async function game() {
         (n.belts ? ' · über ' + n.belts + ' Felder' : '') + ' ' + button('show/' + n.building.id, 'Zeigen') + '</p>').join('')
       : '<p class="machine-note">Keine</p>'
   }
+  // D-78 B: a recipe machine as a flow: inputs with buffer and Soll, the process, outputs. Snapshot values only.
+  function powerLine(b: Building) {
+    return catalog[b.kind].mw
+      ? '<p>Leistungsbedarf · ' + watt(world.powerOf(b.kind)) +
+          (industrialPower[b.kind]?.heat && world.profile === 'industrial' ? ' · davon Prozesswärme ' + watt(industrialPower[b.kind]!.heat) : '') + '</p>'
+      : ''
+  }
+  const bar = (share: number, label: string) =>
+    '<span class="bar" role="img" aria-label="' + label + '"><i style="width:' + Math.round(Math.max(0, Math.min(1, share)) * 100) + '%"></i></span>'
+  function flowItems(bag: Bag, buffer: Bag, ticks: number, head: string) {
+    const rows = (Object.entries(bag) as [Item, number][]).map(([k, n]) => {
+      const held = buffer[k] ?? 0
+      return '<div class="flow-item"><b>' + names[k] + '</b>' + bar(held / limits.buffer, 'Puffer ' + held + ' von ' + limits.buffer) +
+        '<small>Puffer ' + held + ' / ' + limits.buffer + ' · Soll ' + fmt(perMinute(n, ticks)) + ' /min</small></div>'
+    })
+    return '<div class="flow-side"><h3>' + head + '</h3>' + (rows.join('') || '<small>keiner</small>') + '</div>'
+  }
+  const flowArrow = '<svg class="flow-arrow" viewBox="0 0 16 24" aria-hidden="true" focusable="false"><path d="M4 4l8 8-8 8"/></svg>'
+  function flowView(b: Building, r: { input: Bag; output: Bag; ticks: number }, target: number, actual: number) {
+    const done = b.job ? r.ticks - b.job.remaining : 0
+    return (
+      '<div class="flow">' + flowItems(r.input, b.input, r.ticks, 'Eingang') + flowArrow +
+      '<div class="flow-core"><h3>' + (b.recipe ? 'Rezept · ' + world.recipes[b.recipe].label : buildingName(b.kind)) + '</h3>' +
+      bar(done / r.ticks, 'Fortschritt') + '<small>Zyklus ' + done + ' / ' + r.ticks + ' Ticks</small>' +
+      (total(r.output)
+        ? bar(target ? actual / target : 0, 'Auslastung') +
+          '<small>Soll ' + fmt(target) + ' Stück/min · Ist ' + fmt(actual) + ' Stück/min (' + sharePercent(actual, target) + ' %)</small>'
+        : '') +
+      powerLine(b).replace('<p>', '<small>').replace('</p>', '</small>') + '</div>' + flowArrow +
+      flowItems(r.output, b.output, r.ticks, 'Ausgang') + '</div>'
+    )
+  }
+  // D-78 C: the cause chain of a standing machine, each step with Zeigen.
+  function traceView(b: Building) {
+    const t = traceCause(world, b)
+    if (t.end === 'running') return '<p class="machine-note">Die Maschine läuft, es gibt keine Ursache zu suchen.</p>'
+    const ends = {
+      cause: 'Ursache gefunden',
+      loop: 'Kreislauf: Die Kette führt zu einer Maschine zurück, die schon vorkommt.',
+      limit: 'Nach ' + traceLimit + ' Schritten abgebrochen.',
+    }
+    return (
+      '<ol class="trace">' +
+      t.steps.map((s, i) =>
+        '<li' + (i === t.steps.length - 1 && t.end === 'cause' ? ' class="cause"' : '') + '><span><b>' + buildingName(s.building.kind) + ' #' + s.building.id +
+        '</b><small>' + s.note + '</small></span>' + (s.building.id === b.id ? '' : button('show/' + s.building.id, 'Zeigen')) + '</li>').join('') +
+      '</ol><p class="machine-note">' + ends[t.end] + '</p>'
+    )
+  }
   function inspect(b: Building) {
     inspected = b.id
     if (b.kind === 'research_lab') {
@@ -2063,31 +2148,13 @@ export async function game() {
           : '') +
         (b.kind === 'power_pole'
           ? ''
-          : '<dl><div><dt>Eingang</dt><dd>' +
-            describe(b.input) +
-            '</dd></div><div><dt>Ausgang</dt><dd>' +
-            describe(b.output) +
-            '</dd></div></dl>') +
-        (b.recipe ? '<p>Rezept · ' + world.recipes[b.recipe].label + '</p>' : '') +
-        (catalog[b.kind].mw ? '<p>Leistungsbedarf · ' + watt(world.powerOf(b.kind)) +
-          (industrialPower[b.kind]?.heat && world.profile === 'industrial' ? ' · davon Prozesswärme ' + watt(industrialPower[b.kind]!.heat) : '') + '</p>' : '') +
+          : r
+            ? flowView(b, r, target, actual)
+            : '<dl><div><dt>Eingang</dt><dd>' + describe(b.input) + '</dd></div><div><dt>Ausgang</dt><dd>' + describe(b.output) + '</dd></div></dl>' +
+              (b.recipe ? '<p>Rezept · ' + world.recipes[b.recipe].label + '</p>' : '') + powerLine(b)) +
         powerToggle(b) +
-        (r
-          ? '<p>Zyklus ' +
-            (b.job ? r.ticks - b.job.remaining : 0) +
-            ' / ' +
-            r.ticks +
-            ' Ticks' +
-            (total(r.output) ? ' · ' + describe(r.output) + ' · Soll ' + fmt(target) + ' Stück/min · Ist ' +
-              fmt(actual) + ' Stück/min (' + sharePercent(actual, target) + ' %)' : '') + '</p>'
-          : '') +
-        (r
-          ? (Object.entries(r.input) as [Item, number][]).map(([k, n]) => '<p>Eingang · ' + names[k] + ' · Soll ' + fmt(perMinute(n, r.ticks)) +
-            ' /min · Puffer ' + (b.input[k] ?? 0) + '</p>').join('') +
-            (Object.entries(r.output) as [Item, number][]).map(([k, n]) => '<p>Ausgang · ' + names[k] + ' · Soll ' + fmt(perMinute(n, r.ticks)) +
-              ' /min · Puffer ' + (b.output[k] ?? 0) + '</p>').join('')
-          : '') +
-        (near ? '<p><b>Zuführung</b></p>' + nearRows(near.feeds) + '<p><b>Abnahme</b></p>' + nearRows(near.takes) : '') +
+        (near && r && status !== 'Arbeitet' ? '<div id="trace-result">' + button('trace', 'Ursache suchen') + '</div>' : '') +
+        (near ? '<div class="near"><div><p><b>Zuführung</b></p>' + nearRows(near.feeds) + '</div><div><p><b>Abnahme</b></p>' + nearRows(near.takes) + '</div></div>' : '') +
         fluidRecipeRows(b) +
         recipesFor
           .map(([id, v]) => button('recipe/' + id, (id === b.recipe ? '✓ ' : '') + v.label))
@@ -2224,7 +2291,7 @@ export async function game() {
       r === 'ok'
         ? 'Gebaut · ' + catalog[selected!].label + pasted
         : r === 'cost'
-          ? costHint(world.buildCost(selected!))
+          ? costHint(world.buildCost(selected!), [placement(h)])
           : errors[r],
     )
   }
@@ -2237,7 +2304,8 @@ export async function game() {
       refresh()
       return
     }
-    const cells = linePlacements(selected, start, h, rotation, left).map((c) => ({ ...c, storey: start.storey }))
+    const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
+    const cells = linePlacements(selected, start, h, rotation, left, corner).map((c) => ({ ...c, storey: start.storey }))
     if (cells.length === 1) buildAt(h)
     else {
       const total = lineTotal(cells),
@@ -2249,9 +2317,9 @@ export async function game() {
       }
       feedback(
         r.result === 'ok'
-          ? 'Linie gebaut · ' + cells.length + ' × ' + catalog[selected].label + ' · ' + describe(total)
+          ? 'Linie gebaut · ' + kindCounts(cells) + ' · ' + describe(total)
           : r.result === 'cost'
-            ? costHint(total)
+            ? costHint(total, cells)
             : 'Feld ' + (r.index + 1) + ': ' + errors[r.result],
       )
     }
@@ -2412,6 +2480,12 @@ export async function game() {
     if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + taskText(next)
     return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
   }
+  // "6 × Förderband", or "5 × Förderband, 1 × Kurvenband" for a route around a corner (D-78 D).
+  function kindCounts(cells: Placement[]) {
+    const n = new Map<Kind, number>()
+    for (const c of cells) n.set(c.kind, (n.get(c.kind) ?? 0) + 1)
+    return [...n].map(([k, count]) => count + ' × ' + catalog[k].label).join(', ')
+  }
   function lineTotal(cells: Placement[]) {
     const total: Bag = {}
     for (const c of cells) add(total, world.buildCost(c.kind))
@@ -2420,7 +2494,8 @@ export async function game() {
   // 0.9.6-C: one placement per cell of the line from the drag start to the aimed cell; the player position is the range origin.
   function linePlan() {
     const line = lineStart !== null && selected !== null && lineKinds.includes(selected)
-    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left).map((c) => ({ ...c, storey: lineStart!.storey })) : []
+    const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
+    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left, corner).map((c) => ({ ...c, storey: lineStart!.storey })) : []
     return { line, cells, results: line ? world.checkLine(cells, { px: player.pose.x, pz: player.pose.z }) : [] }
   }
   function refresh() {
@@ -2504,7 +2579,8 @@ export async function game() {
         first = invalid[0]
       lineHint = cells.length
         ? 'Linie ' + cells.length + ' Felder · ' + describe(total) + ' · ' +
-          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total) : errors[results[first]])) +
+          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total, cells) : errors[results[first]])) +
+          (selected === 'belt' || selected === 'belt_mk2' ? ' · Umschalt hält: um die Ecke' : '') +
           ' · Rechtsklick oder Esc bricht ab'
         : 'Linie · Boden anvisieren · Rechtsklick oder Esc bricht ab'
     }
@@ -2532,7 +2608,7 @@ export async function game() {
             (valid === 'range' && overhead
               ? blockedHint
               : valid === 'cost'
-                ? costHint(world.buildCost(selected))
+                ? costHint(world.buildCost(selected), p ? [p] : undefined)
                 : valid
                   ? errors[valid]
                   : 'Boden in 12 m anvisieren') +
@@ -2847,8 +2923,18 @@ export async function game() {
     e.preventDefault()
     panel.querySelector<HTMLButtonElement>('#catalog-list [data-act^="select/"]')?.click()
   })
-  panel.addEventListener('pointerover', (e) => {
-    if (screen === 'build') hoverKind = entryKind(e.target as Element)
+  // pointermove, not pointerover: scrolling the list under a resting mouse must not change the entry 1–0 assigns.
+  panel.addEventListener('pointermove', (e) => {
+    if (screen !== 'build') return
+    hoverKind = entryKind(e.target as Element)
+    if (hoverKind && hoverKind !== detailKind) renderDetail(hoverKind)
+  })
+  panel.addEventListener('focusin', (e) => {
+    const k = screen === 'build' ? entryKind(e.target as Element) : null
+    if (!k) return
+    // The latest of pointer and keyboard decides which entry 1–0 assigns and the detail shows.
+    hoverKind = k
+    if (k !== detailKind) renderDetail(k)
   })
   panel.onclick = (e) => {
     const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
@@ -2911,6 +2997,13 @@ export async function game() {
       player.restore()
       factory.sync(world, content.camera)
       void play()
+    }
+    if (verb === 'trace') {
+      const b = world.buildings.get(inspected),
+        box = panel.querySelector('#trace-result')
+      if (b && box) box.innerHTML = traceView(b)
+      panel.querySelector<HTMLElement>('#trace-result button, #trace-result')?.focus({ preventScroll: true })
+      return
     }
     if (verb === 'show') pointTo(Number(id))
     if (verb === 'warn') showWarningGroup(Number(id))
@@ -2989,6 +3082,12 @@ export async function game() {
           feedback('Diese Rezeptwahl bildet einen Kreislauf. Wähle eine andere Rohstoffquelle.')
         }
       }
+    }
+    if (verb === 'detail-turn') {
+      rotation = (rotation + 1) % 4
+      renderDetail()
+      panel.querySelector<HTMLElement>('[data-act="detail-turn"]')?.focus({ preventScroll: true })
+      return
     }
     if (verb === 'chip') {
       catalogChip = id!
