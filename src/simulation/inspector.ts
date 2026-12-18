@@ -2,7 +2,7 @@ import { catalog, names, type Item, type Kind } from '../data/catalog'
 import { fluidNames, fluidPortsOf, type Fluid } from '../data/fluids'
 import { statistics, windows } from './statistics'
 import type { Factory } from './production'
-import { accepts, directions, footprint, outPorts, slotCount, toWorld, type Building } from './world'
+import { accepts, directions, footprint, liftStoreys, outPorts, slotCount, toWorld, type Building } from './world'
 
 // 0.9.6-F (D-71): the inspector's rate, neighbour and warning rules. Pure; game.ts only renders them.
 
@@ -48,14 +48,16 @@ function record(found: Map<number, Neighbour>, building: Building, belts: number
   if (!old || belts < old.belts) found.set(building.id, { building, belts })
 }
 
-// Buildings that touch the footprint of b from outside.
+// Buildings that touch the footprint of b from outside. A lift is fed on its input storey (D-80 B: storey 1 for a
+// downward lift).
 function adjacent(w: Factory, b: Building) {
   const own = new Set(footprint(b).map((c) => c.x + ',' + c.z)),
+    storey = b.kind === 'lift' ? liftStoreys(b).in : b.storey,
     touching = new Map<number, Building>()
   for (const c of footprint(b))
     for (let dir = 0; dir < 4; dir++) {
       const t = offset(c.x, c.z, dir),
-        m = w.at(t.x, t.z, b.storey)
+        m = w.at(t.x, t.z, storey)
       if (m && m !== b && !own.has(t.x + ',' + t.z)) touching.set(m.id, m)
     }
   return [...touching.values()]

@@ -9,6 +9,7 @@ import { SessionWorld } from '../../src/simulation/objectives'
 import { acceptsSide, outPorts, slotCount, type Building } from '../../src/simulation/world'
 import { Factory } from '../../src/simulation/production'
 import { buildNetworks, pumpRate, type FluidNetwork } from '../../src/simulation/fluids'
+import { neighbours } from '../../src/simulation/inspector'
 
 // 0.9.8-A (D-73): the storey data model. Placement on storey 1 follows in B.
 const raw = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v24-097-foundations-iron.json'), 'utf8')
@@ -118,6 +119,10 @@ it('Förderlift hebt Erz auf die Bühne und senkt es wieder ab (0.9.8-C)', () =>
   // The down lift takes goods only on storey 1.
   expect(w.receiver(24, 22, 0)).toBeUndefined()
   expect(w.receiver(24, 22, 1)!.kind).toBe('lift')
+  // D-80 B: the inspector sees across both lifts, up and down.
+  expect(neighbours(w, lower).feeds.map((n) => n.building.id)).toEqual([source.id])
+  expect(neighbours(w, source).takes.map((n) => n.building.id)).toEqual([lower.id])
+  expect(neighbours(w, upper).feeds.map((n) => n.building.kind)).toEqual(['storage'])
 })
 
 it('Steigleitung verbindet die Rohrnetze beider Geschosse, die Pumpe rechnet 4 m mehr', () => {

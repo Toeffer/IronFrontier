@@ -88,6 +88,26 @@ test('Förderlift, Draufsicht mit ausgeblendetem Geschoss 1', async ({ page }, t
   await expect(page.locator('#notice')).toContainText('Geschoss 1 eingeblendet')
 })
 
+// D-80 B: the riser joins a ground pipe and a pipe on the deck; it is drawn, survives the export and shows both storeys.
+test('Steigleitung zwischen Geschoss 0 und Geschoss 1', async ({ page }, testInfo) => {
+  // The rail-signal fixture has Fluidtechnik researched; the cells around (30, 36) are free there.
+  const w = decode(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v25-099-rail-signals.json'), 'utf8')).world
+  w.guide.enabled = false
+  w.inventory = { iron_plate: 20, iron_rod: 20, steel_plate: 20 }
+  const put = (kind: Parameters<typeof w.place>[0]['kind'], x: number, z: number, storey = 0) =>
+    expect(w.place({ kind, x, z, rotation: 0, left: false, storey }, { x, z, range: 3, px: x * 4 - 6, pz: z * 4 + 2 }), kind).toBe('ok')
+  put('pipe_riser', 30, 37)
+  put('pipe', 30, 36)
+  put('deck', 30, 36)
+  put('pipe', 30, 36, 1)
+  await load(page, w, { x: 126, y: 1.75, z: 132, pitch: 0.12, yaw: 0.15 })
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: testInfo.outputPath('steigleitung.png') })
+  const back = (await exported(page)).world
+  const kinds = [...back.buildings.values()].filter((b) => b.x === 30 && (b.z === 36 || b.z === 37)).map((b) => b.kind + '@' + (b.storey ?? 0)).sort()
+  expect(kinds).toEqual(['deck@0', 'pipe@0', 'pipe@1', 'pipe_riser@0'])
+})
+
 // 0.9.8-D: the acceptance hall from tests/integration/iron-hall.test.ts runs in the browser.
 test('Zweigeschossige Eisenhalle läuft im Spiel weiter', async ({ page }, testInfo) => {
   const { world, pose } = decode(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves/v25-098-iron-hall.json'), 'utf8'))

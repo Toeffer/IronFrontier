@@ -9,7 +9,8 @@ Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9
 | Paket | Stand |
 |---|---|
 | A · Bedienlücken | Warnzeile im HUD unter Mission und Wegpunkt („⚠ N Warnungen · größte Gruppe · M Karte“, alle 2 s aus denselben Warngruppen wie Karte und Warnruf, nur bei Warnungen sichtbar). „Ursache suchen“ folgt Fluiden: „Wartet auf Fluid“ führt über Rohre und Tanks zur liefernden Anlage oder Pumpe, sonst „keine Zuleitung für …“; „Fluidausgang blockiert“ führt zum Abnehmer, sonst „Fluidausgang voll → …“ (`fluids.test.ts`). Der Handbohrer erscheint in der Hand als eigener Bohrer mit drehender Spitze und wird vorgeschoben statt geschwungen (`first-person.test.ts`). Test für Rohranschlüsse an Baugruppen, auch gedreht (E13b). |
-| B bis E | Offen. |
+| B · Geschosse und Kollision | Bühnenstützen und Wohnhäuser halten die Spielfigur auf (`World.obstacle`, `SettlementDecor.blocks`, dritte Prüfung im Controller). Die Treppe ist nur über die Trittfläche begehbar, die Wangen sperren den seitlichen Einstieg. Freie Deckkanten tragen ein Geländer von 1,1 m mit Knieleiste (`deck-rails.ts`), offen zu Nachbardecks, ankommenden Treppen und Liften; es ist nur Darstellung, damit niemand auf einem Deck ohne Treppe festsitzt, und verschwindet mit H in der Draufsicht. Der Förderlift ist an den Flanken offen und zeigt seine Waren im Schacht. Der Inspektor sieht über einen Abwärtslift hinweg (`storeys.test.ts`). Neuer Browser-Test für die Steigleitung (`storeys.spec.ts`). |
+| C bis E | Offen. |
 
 ## V0.9.12 Industrial Immersion (Release 0.9.12)
 

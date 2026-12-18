@@ -248,7 +248,10 @@ export class FactoryView {
         // 0.9.8-C: the lift is a closed shaft over both storeys with a belt stub at its entry and exit (C turns it
         // downward: entry on top at the back, exit below at the front). The riser climbs at the back of its cell.
         if (kind === 'lift') {
-          box(2.2, 7.8, 2.2, 0, 3.9, 0, teal)
+          // D-80 B: walls only toward the belt stubs; the two flanks are open behind steel bands, so the goods
+          // inside the shaft (animated.ts) can be seen.
+          for (const z of [-1.05, 1.05]) box(2.2, 7.8, 0.1, 0, 3.9, z, teal)
+          for (const x of [-1.1, 1.1]) for (const y of [0.9, 2.9, 4.9, 6.9]) box(0.06, 0.08, 2.2, x, y, 0, ochre)
           for (const x of [-1.15, 1.15]) for (const z of [-1.15, 1.15]) box(0.18, 7.8, 0.18, x, 3.9, z, ochre)
           box(1.5, 0.35, 0.9, 0, (left ? 4 : 0) + 0.43, -1.55, rubber)
           box(1.5, 0.35, 0.9, 0, (left ? 0 : 4) + 0.43, 1.55, rubber)

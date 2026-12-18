@@ -38,6 +38,7 @@ export function houseCells(w: SettlementWorld) {
 export class SettlementDecor {
   private mesh: Mesh | null = null
   private key = ''
+  private cells = new Set<string>()
   private readonly wall: StandardMaterial
   private readonly roof: StandardMaterial
   private readonly window: StandardMaterial
@@ -48,11 +49,18 @@ export class SettlementDecor {
     this.window = material(scene, 'Wohnhaus Fenster', '#ffd98a')
   }
 
+  // D-80 B: a house stops the body (2.6 m walls plus the 0.32 m body radius) on storey 0.
+  blocks(x: number, z: number) {
+    const cx = Math.floor(x / 4),
+      cz = Math.floor(z / 4)
+    return this.cells.has(cx + ',' + cz) && Math.abs(x - cx * 4 - 2) < 1.62 && Math.abs(z - cz * 4 - 2) < 1.62
+  }
   update(w: SettlementWorld | null) {
     const cells = w ? houseCells(w) : []
     const key = cells.map((c) => c.x + ',' + c.z).join(' ')
     if (key === this.key) return
     this.key = key
+    this.cells = new Set(cells.map((c) => c.x + ',' + c.z))
     this.mesh?.dispose()
     this.mesh = null
     if (!cells.length) return

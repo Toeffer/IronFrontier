@@ -484,6 +484,27 @@ export class World {
     }
     return this.floors.has(cz * WIDTH + cx) && feet >= 3.5 ? 4 : null
   }
+  // D-80 B: thin solid parts inside cells that are otherwise walkable. The stairs are walkable only along their
+  // treads (1.6 m wide minus the body radius), so they cannot be entered from the side; the four posts of a deck stop
+  // the body on storey 0. (x, z) is the body centre in metres.
+  obstacle(x: number, z: number, storey: number) {
+    const cx = Math.floor(x / 4),
+      cz = Math.floor(z / 4),
+      stairs = this.at(cx, cz, storey)
+    if (stairs?.kind === 'stairs') {
+      const [dx, dz] = directions[stairs.rotation]
+      if (Math.abs((x - cx * 4 - 2) * dz - (z - cz * 4 - 2) * dx) > 0.5) return true
+    }
+    if (storey) return false
+    for (const ox of [-0.44, 0.44])
+      for (const oz of [-0.44, 0.44]) {
+        const px = Math.floor((x + ox) / 4),
+          pz = Math.floor((z + oz) / 4)
+        if (!this.floors.has(pz * WIDTH + px)) continue
+        if (Math.abs(Math.abs(x - px * 4 - 2) - 1.8) < 0.44 && Math.abs(Math.abs(z - pz * 4 - 2) - 1.8) < 0.44) return true
+      }
+    return false
+  }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
       cx = (p.x + size / 2) * 4,

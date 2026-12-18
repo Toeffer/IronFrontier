@@ -9,7 +9,7 @@ import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material
 import { items, catalog, type Item, type Kind } from '../data/catalog'
 import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
-import { directions, fastBelt, outPorts, type Building } from '../simulation/world'
+import { directions, fastBelt, liftStoreys, outPorts, type Building } from '../simulation/world'
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
 import { settlementSpec } from '../simulation/settlement'
@@ -626,8 +626,13 @@ export class AnimatedFactory {
     }
     for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
-        // D-73: goods inside a lift shaft are not drawn.
-        if (b.kind === 'lift') return
+        // D-80 B: goods in a lift shaft show through its open flanks: the first slot low, the second high on the way.
+        if (b.kind === 'lift') {
+          if (!item) return
+          const s = liftStoreys(b)
+          this.paths.push({ item, points: [{ x: 4 * b.x + 2, z: 4 * b.z + 2 }], fast: false, lift: 4 * (s.in + (s.out - s.in) * (slot ? 0.7 : 0.3)) })
+          return
+        }
         if (!item || (slot === 0 && receiving.has(b.id))) return
         const points =
           slot === 1 && w.advanced.has(b.id)

@@ -5,6 +5,7 @@ import { dayPhase, daylight } from '../rendering/daylight'
 import { updateWorkedGround, workedAreas } from '../rendering/groundmap'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
+import { DeckRails } from '../rendering/deck-rails'
 import { freshWarnings, type Spot } from '../audio/machines'
 import { truckPose } from '../simulation/truck-pose'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
@@ -187,7 +188,9 @@ export async function game() {
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
   const settlementDecor = new SettlementDecor(scene)
-  const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet)),
+  const deckRails = new DeckRails(scene)
+  const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
+    (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z))),
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
@@ -3819,6 +3822,7 @@ export async function game() {
       factory.setWorkshopStage(inSession && world.foundations && !world.at(workshopTile.x, workshopTile.z) ? world.work.stage : -1)
       // 0.9.9-D (D-74): houses around each supply hub grow with the settlement's stage.
       settlementDecor.update(inSession ? world : null)
+      deckRails.update(inSession ? world : null, overhead && factory.upperHidden)
       if (inSession) {
         const camera = overhead ? overview.camera : content.camera
         // D-79 B: the light follows the game tick, so a paused game keeps its moment of the day.

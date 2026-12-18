@@ -18,6 +18,8 @@ export class Controller {
     readonly occupied: (x: number, z: number, storey: number) => boolean,
     // D-73: walkable structure height under (x, z) for the given feet height, or null (see World.surface).
     readonly surface: (x: number, z: number, feet: number) => number | null = () => null,
+    // D-80 B: solid parts smaller than a cell (deck posts, stair sides, houses) at the body centre.
+    readonly solid: (x: number, z: number, storey: number) => boolean = () => false,
   ) {}
   get pose(): Pose {
     const p = this.camera.position,
@@ -88,6 +90,7 @@ export class Controller {
   }
   blocked(x: number, z: number, storey = 0) {
     if (x < 0.4 || z < 0.4 || x > WIDTH * 4 - 0.4 || z > DEPTH * 4 - 0.4) return true
+    if (this.solid(x, z, storey)) return true
     for (const a of [-0.32, 0.32])
       for (const b of [-0.32, 0.32]) {
         const cx = Math.floor((x + a) / 4),
