@@ -7,6 +7,7 @@ export class Sound {
   private busMachine: GainNode | null = null
   private busUi: GainNode | null = null
   private warnedAt = -Infinity
+  private alertedAt = -Infinity
   machines: MachinePool | null = null
   volume = 0.45
   machineVolume = 0.8
@@ -89,6 +90,13 @@ export class Sound {
     if (!c || c.currentTime - this.warnedAt < 3) return
     this.warnedAt = c.currentTime
     this.notes([150, 150], 0.2, 'triangle', 0.14)
+  }
+  // D-79 D: a new warning group: a short falling two-note call, at most one per 10 s.
+  alert() {
+    const c = this.context
+    if (!c || c.currentTime - this.alertedAt < 10) return
+    this.alertedAt = c.currentTime
+    this.notes([523, 392], 0.12, 'triangle', 0.08)
   }
   private notes(pitches: number[], step: number, type: OscillatorType, peak: number) {
     const c = this.context

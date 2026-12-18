@@ -1,7 +1,8 @@
 import type { Signal } from '../rendering/animated'
 import type { Building } from '../simulation/world'
 
-export type SoundClass = 'drill' | 'furnace' | 'press' | 'generator' | 'generic'
+// D-79 D: 'jam' is a stalled machine, 'truck' and 'train' are moving vehicles.
+export type SoundClass = 'drill' | 'furnace' | 'press' | 'generator' | 'generic' | 'jam' | 'truck' | 'train'
 
 const classes = new Map<string, SoundClass>([
   ['miner', 'drill'],
@@ -22,13 +23,20 @@ const classes = new Map<string, SoundClass>([
 ])
 
 // Base level per class; the distance falloff multiplies it.
-const baseLevel: Record<SoundClass, number> = { drill: 0.06, furnace: 0.05, press: 0.07, generator: 0.05, generic: 0.05 }
+const baseLevel: Record<SoundClass, number> = { drill: 0.06, furnace: 0.05, press: 0.07, generator: 0.05, generic: 0.05, jam: 0.03, truck: 0.06, train: 0.08 }
 const voiceCount = 6
 const reach = 24
 const fadeSeconds = 0.15
 
 export function soundClass(kind: string): SoundClass {
   return classes.get(kind) ?? 'generic'
+}
+// D-79 D: knock times of the jam loop in seconds (3.7 s long), uneven on purpose so it never reads as a working rhythm.
+export const jamKnocks = [0, 1.3, 2.05]
+export const jamLoop = 3.7
+// D-79 D: warning reasons that were not there at the last check. The first check only learns the current set.
+export function freshWarnings(previous: ReadonlySet<string> | null, current: ReadonlySet<string>) {
+  return previous ? [...current].filter((r) => !previous.has(r)) : []
 }
 
 // Nearest candidates within range fill the slots. A candidate keeps the slot it had in `previous` while it stays in the set.
@@ -65,7 +73,7 @@ export function voicePan(dx: number, dz: number, yaw: number) {
   return Math.max(-0.8, Math.min(0.8, Math.sin(Math.atan2(right, forward))))
 }
 
-type Spot = { x: number; z: number; cls: SoundClass }
+export type Spot = { x: number; z: number; cls: SoundClass }
 type Graph = { fade: GainNode; sources: AudioScheduledSourceNode[] }
 type Voice = { spot: Spot | null; cls: SoundClass; graph: Graph | null; level: GainNode; pan: StereoPannerNode }
 type Plant = { sorted(): Building[]; powered(b: Building): boolean }
@@ -74,12 +82,13 @@ type Point = { x: number; z: number; yaw: number }
 // Pooled synthetic loops for the nearest working machines. Renders nothing when no AudioContext exists.
 export class MachinePool {
   private readonly voices: Voice[] = []
-  private readonly spots = new WeakMap<Building, Spot>()
+  private readonly spots = new WeakMap<Building, Partial<Record<SoundClass, Spot>>>()
   private readonly last = new WeakMap<Building, Signal>()
   private readonly beepAt = new WeakMap<Building, number>()
   private calls = 0
   private noise: AudioBuffer | null = null
   private thump: AudioBuffer | null = null
+  private knocks = new Map<string, AudioBuffer>()
 
   constructor(
     private readonly ctx: AudioContext,
@@ -94,14 +103,15 @@ export class MachinePool {
     }
   }
 
-  // Assignment runs on every 4th call; levels and pan follow the player on every call.
-  update(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null) {
+  // Assignment runs on every 4th call; levels and pan follow the player on every call. `vehicles` are moving trucks and
+  // trains as spots that the caller keeps and moves (D-79 D).
+  update(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null, vehicles: Spot[] = []) {
     if (this.silenced()) {
       this.clear()
       return
     }
     const now = this.ctx.currentTime
-    if (this.calls++ % 4 === 0) this.assign(world, pose, signalOf, now)
+    if (this.calls++ % 4 === 0) this.assign(world, pose, signalOf, now, vehicles)
     for (const v of this.voices) {
       if (!v.spot) continue
       const dx = v.spot.x - pose.x,
@@ -111,8 +121,8 @@ export class MachinePool {
     }
   }
 
-  private assign(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null, now: number) {
-    const candidates: Spot[] = []
+  private assign(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null, now: number, vehicles: Spot[]) {
+    const candidates: Spot[] = [...vehicles]
     for (const b of world.sorted()) {
       const x = b.x * 4 + 2,
         z = b.z * 4 + 2
@@ -124,12 +134,14 @@ export class MachinePool {
       if (!sig) continue
       const prev = this.last.get(b)
       this.last.set(b, sig)
-      // One soft double beep when a building turns into an error within reach, at most once per 10 s.
+      // D-79 D: a short power-down when a building turns into an error within reach, at most once per 10 s.
       if (sig === 'error' && prev && prev !== 'error' && now - (this.beepAt.get(b) ?? -Infinity) >= 10) {
         this.beepAt.set(b, now)
-        this.beep(now)
+        this.powerDown(now)
       }
-      if (sig === 'work' && b.job && world.powered(b)) candidates.push(this.spot(b, x, z))
+      if (sig === 'work' && b.job && world.powered(b)) candidates.push(this.spot(b, x, z, soundClass(b.kind)))
+      // D-79 D: a stalled production machine knocks quietly.
+      else if (sig === 'warn' && (b.recipe || classes.has(b.kind))) candidates.push(this.spot(b, x, z, 'jam'))
     }
     const next = pickVoices(pose, candidates, voiceCount, reach, this.voices.map((v) => v.spot))
     this.voices.forEach((v, i) => {
@@ -145,13 +157,10 @@ export class MachinePool {
     })
   }
 
-  private spot(b: Building, x: number, z: number): Spot {
-    let s = this.spots.get(b)
-    if (!s) {
-      s = { x, z, cls: soundClass(b.kind) }
-      this.spots.set(b, s)
-    }
-    return s
+  private spot(b: Building, x: number, z: number, cls: SoundClass): Spot {
+    let byClass = this.spots.get(b)
+    if (!byClass) this.spots.set(b, (byClass = {}))
+    return (byClass[cls] ??= { x, z, cls })
   }
 
   private build(cls: SoundClass, into: AudioNode): Graph {
@@ -186,6 +195,14 @@ export class MachinePool {
       o.connect(g).connect(target)
       o.start()
       sources.push(o)
+    }
+    const loopInto = (dest: AudioNode, buffer: AudioBuffer) => {
+      const s = c.createBufferSource()
+      s.buffer = buffer
+      s.loop = true
+      s.connect(dest)
+      s.start()
+      sources.push(s)
     }
     const noiseInto = (dest: AudioNode, type: BiquadFilterType, hz: number, q: number) => {
       const s = c.createBufferSource(),
@@ -233,6 +250,26 @@ export class MachinePool {
         lfo(0.3, 0.3, a.gain)
         break
       }
+      case 'jam':
+        loopInto(fade, this.knockBuffer('jam', jamLoop, jamKnocks, 180))
+        break
+      case 'truck': {
+        // Engine: a low sawtooth through a lowpass, a slight surge, and tyre noise.
+        const a = bus(0.7),
+          f = c.createBiquadFilter()
+        f.type = 'lowpass'
+        f.frequency.value = 320
+        f.connect(a)
+        osc('sawtooth', 38, 1, f)
+        lfo(2.1, 0.12, a.gain)
+        noiseInto(bus(0.25), 'lowpass', 420, 0.7)
+        break
+      }
+      case 'train':
+        noiseInto(bus(0.8), 'lowpass', 160, 0.8)
+        // Rail joints: two clacks per 1.2 s.
+        loopInto(bus(0.6), this.knockBuffer('train', 1.2, [0, 0.18], 420))
+        break
     }
     return { fade, sources }
   }
@@ -263,24 +300,45 @@ export class MachinePool {
     }
   }
 
-  private beep(now: number) {
-    const c = this.ctx
-    for (let i = 0; i < 2; i++) {
-      const o = c.createOscillator(),
-        g = c.createGain(),
-        start = now + i * 0.15
-      o.type = 'sine'
-      o.frequency.value = 660
-      g.gain.setValueAtTime(0.04, start)
-      g.gain.exponentialRampToValueAtTime(0.001, start + 0.1)
-      o.connect(g).connect(this.out)
-      o.onended = () => {
-        o.disconnect()
-        g.disconnect()
-      }
-      o.start(start)
-      o.stop(start + 0.12)
+  // D-79 D: a machine winding down: a filtered sawtooth falling from 240 to 40 Hz in 0.6 s.
+  private powerDown(now: number) {
+    const c = this.ctx,
+      o = c.createOscillator(),
+      f = c.createBiquadFilter(),
+      g = c.createGain()
+    o.type = 'sawtooth'
+    o.frequency.setValueAtTime(240, now)
+    o.frequency.exponentialRampToValueAtTime(40, now + 0.6)
+    f.type = 'lowpass'
+    f.frequency.value = 900
+    g.gain.setValueAtTime(0.05, now)
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.65)
+    o.connect(f).connect(g).connect(this.out)
+    o.onended = () => {
+      o.disconnect()
+      f.disconnect()
+      g.disconnect()
     }
+    o.start(now)
+    o.stop(now + 0.7)
+  }
+
+  // A looped buffer with short decaying knocks at the given times, cached per name.
+  private knockBuffer(name: string, seconds: number, times: number[], hz: number) {
+    let b = this.knocks.get(name)
+    if (!b) {
+      const rate = this.ctx.sampleRate
+      b = this.ctx.createBuffer(1, Math.round(rate * seconds), rate)
+      const d = b.getChannelData(0)
+      for (const at of times)
+        for (let i = 0; i < rate * 0.12; i++) {
+          const t = i / rate,
+            k = Math.round(at * rate) + i
+          if (k < d.length) d[k] += 0.8 * Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / 0.02)
+        }
+      this.knocks.set(name, b)
+    }
+    return b
   }
 
   private noiseBuffer() {

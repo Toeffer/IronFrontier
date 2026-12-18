@@ -5,6 +5,8 @@ import { dayPhase, daylight } from '../rendering/daylight'
 import { updateWorkedGround, workedAreas } from '../rendering/groundmap'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
+import { freshWarnings, type Spot } from '../audio/machines'
+import { truckPose } from '../simulation/truck-pose'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
 import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
 import { settingsPanel, changeSetting } from '../ui/settings'
@@ -194,6 +196,11 @@ export async function game() {
     pointToken = 0,
     warningGroups: WarningGroup[] = []
   const warningCycle = new Map<number, number>()
+  // D-79 D: sound spots of the vehicles (kept per id, moved each frame) and the warning reasons of the last check.
+  const vehicleSpots = new Map<number, Spot>()
+  let warnedReasons: Set<string> | null = null,
+    warnedOf: object | null = null,
+    warnedAt = -Infinity
   const cursor = { x: 0.5, y: 0.5 }
   let playing = false,
     screen = 'start',
@@ -2731,7 +2738,30 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
-    sound.machines?.update(world, position, (b) => signal(world, b))
+    // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels.
+    const moving: Spot[] = []
+    for (const v of world.vehicles) {
+      const a = truckPose(world, v, world.tick),
+        x = a.x * 4,
+        z = a.z * 4
+      if (Math.hypot(x - position.x, z - position.z) > 30) continue
+      const b = truckPose(world, v, world.tick + 1)
+      if (a.x === b.x && a.z === b.z) continue
+      const spot = vehicleSpots.get(v.id) ?? { x, z, cls: v.wagons ? 'train' : 'truck' }
+      vehicleSpots.set(v.id, Object.assign(spot, { x, z }))
+      moving.push(spot)
+    }
+    sound.machines?.update(world, position, (b) => signal(world, b), moving)
+    // D-79 D: every 2 s, a warning reason that was not there before calls once (the sound limits it to one per 10 s).
+    if (now - warnedAt >= 2000) {
+      warnedAt = now
+      const reasons = new Set(groupWarnings([...world.buildings.values()]
+        .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
+        .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) }))).map((g) => g.reason))
+      if (freshWarnings(warnedOf === world ? warnedReasons : null, reasons).length) sound.alert()
+      warnedReasons = reasons
+      warnedOf = world
+    }
     // 0.9.9-C (D-74): direction and distance to the active waypoint.
     const waypoint = world.waypoints[0]
     el('waypoint').hidden = !waypoint

@@ -1,9 +1,21 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { pickVoices, soundClass, voiceGain, voicePan } from '../../src/audio/machines'
+import { freshWarnings, jamKnocks, jamLoop, pickVoices, soundClass, voiceGain, voicePan } from '../../src/audio/machines'
 import { Sound } from '../../src/audio/sound'
 import { readSettings } from '../../src/app/settings'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('calls only warning reasons that are new since the last check (D-79 D)', () => {
+  expect(freshWarnings(null, new Set(['Kein Strom']))).toEqual([])
+  expect(freshWarnings(new Set(['Kein Strom']), new Set(['Kein Strom', 'Ausgang voll']))).toEqual(['Ausgang voll'])
+  expect(freshWarnings(new Set(['Ausgang voll']), new Set())).toEqual([])
+})
+
+it('knocks unevenly inside the jam loop (D-79 D)', () => {
+  const gaps = jamKnocks.slice(1).map((t, i) => t - jamKnocks[i]).concat(jamLoop - jamKnocks[jamKnocks.length - 1])
+  expect(new Set(gaps.map((g) => g.toFixed(2))).size).toBe(gaps.length)
+  expect(Math.max(...jamKnocks)).toBeLessThan(jamLoop)
+})
 
 it('maps the main kinds to their sound class and falls back to generic', () => {
   expect(soundClass('miner')).toBe('drill')
