@@ -1690,3 +1690,18 @@ Grundlage ist der Abschnitt 0.9.11 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Kateg
 **E · Karte.** M öffnet die Planetenkarte als eigene Ansicht mit der Karte in der Mitte. Regionen, Layer, Verkehr, Netze und gruppierte Warnungen stehen am Rand. Wegpunkte erscheinen zusätzlich als Lichtsäule in der 3D-Welt.
 
 **F · Freigabe.** Bilder der neuen Ansichten in 1280 × 720 und 1920 × 1080, Bedienung mit Tastatur und Maus in Ego- und Draufsicht, danach die vollständige Release-Prüfung.
+
+
+## D-79 V0.9.12 Industrial Immersion · vorgeschlagen
+
+Grundlage ist der Abschnitt 0.9.12 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Statuslampen, bewegte Teile der Referenzmaschinen, Ofenglühen, Geländekarte, Felsen, Teiche, Vegetation und Maschinengeräusche gibt es seit 0.9.7 (D-72). 0.9.12 ergänzt nur, was fehlt. Spielregeln, Simulation und Spielstandformat bleiben unverändert; alles ist Darstellung und Klang. Das Vier-Meter-Raster bleibt.
+
+**A · Betriebszustände.** Bewegte Teile folgen dem Fortschritt des laufenden Auftrags statt einer festen Uhr: ein Hub, eine Bohrdrehung oder ein Schwung je Zyklus. Drei Zustände sind ohne Inspektor unterscheidbar: Stau (Eingang fehlt oder Ausgang voll) hält die Teile an und lässt die gelbe Lampe langsam pulsieren, Stromausfall schaltet Glühen und Fenster ab und lässt die rote Lampe schnell blinken, Stillstand (vom Netz genommen, gesperrt) bleibt ruhig grau. Montageanlagen und Elektronikfertigung bekommen einen Greifarm, Pumpen und Generatoren einen Lüfter.
+
+**B · Tagesverlauf und Licht.** Ein Tag dauert 24 Minuten Spielzeit und folgt dem Spieltick, ein angehaltenes Spiel steht still. Sonnenstand, Licht- und Nebelfarbe, Himmel und Schattenrichtung ändern sich. Die Nacht bleibt eine helle blaue Stunde, in der Wege und Maschinen lesbar sind. Arbeitende Maschinen zeigen nachts Arbeitslicht und beleuchtete Fenster. In den Einstellungen gibt es „Tageszeit: Verlauf“ oder „fest: Mittag“. Messungen, Review und Bildvergleich laufen mit fester Mittagszeit, damit Bilder vergleichbar bleiben.
+
+**C · Bearbeitete Flächen.** Um gebaute Maschinen erscheint ein Arbeitsplatz aus Schotter und Beton auf der Geländekarte, entlang von Fahrwegen und Gleisen ein ausgefahrener Randstreifen. Die Karte wird beim Bauen und Abreißen gesammelt neu gezeichnet, nicht in jedem Bild.
+
+**D · Klang.** Stau klingt als leises, unregelmäßiges Klopfen, Stromausfall als kurzer Abschaltton der Maschine. Lkw und Züge haben einen eigenen Motor- und Fahrklang mit Entfernung. Eine neue Warnungsgruppe meldet sich mit einem kurzen Ton, höchstens alle zehn Sekunden.
+
+**E · Freigabe.** Maßstabsprüfung von Augenhöhe, Türen, Treppen, Geländern und Bandbreite an den Konzeptmodellen, Abweichungen werden behoben oder benannt. Abnahme in Ego- und Draufsicht, in beiden Modellstilen und den drei Grafikprofilen mit Bildvergleich gegen 0.9.11 und Leistungsmessung, danach die vollständige Release-Prüfung.

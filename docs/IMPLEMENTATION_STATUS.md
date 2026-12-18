@@ -2,6 +2,15 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.12 Industrial Immersion (Entwicklung)
+
+Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.11.
+
+| Paket | Stand |
+|---|---|
+| A · Betriebszustände | Antriebsbalken, Bohrgestänge, Pressstempel und Rührwerke drehen in ganzen Umdrehungen je Auftrag und stehen am Zyklusende in Ruhelage (`jobCycle`, `cycleAngle`). Ohne Auftrag (Kraftwerke) laufen sie wie bisher nach der Uhr. Stau pulsiert die gelbe Lampe langsam (1,2 s an, 0,4 s aus), Stromausfall blinkt die rote schnell (0,25 s); das Formsymbol bleibt stehen. Montageanlage mit Portalbrücke und Greifer, Elektronikfertigung mit Greifer über dem Tisch, Kohlegenerator mit Dachlüfter. Nur Konzeptstil; die Lampen blinken in beiden Stilen (`motion.test.ts`). Fenster, die bei Stromausfall dunkel werden, kommen mit dem Arbeitslicht in B. |
+| B bis E | Offen. |
+
 ## V0.9.11 Engineering Interface (Release 0.9.11)
 
 Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 840 (20 übersprungen), E2E 105 von 105, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.

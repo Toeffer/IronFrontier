@@ -181,6 +181,24 @@ const signalColor: Record<Signal, string> = {
 }
 // 0.9.7-B (D-72): a shape code next to the lamp colour, so a status reads without colour.
 export type SignalSymbol = 'dot' | 'triangle' | 'cross' | 'dash'
+// D-79 A: a jam pulses the yellow lamp slowly (1.2 s on, 0.4 s off), a power failure blinks the red lamp fast (0.25 s);
+// the shape code on top stays lit, so the state reads without colour. Time is in ticks, a paused game holds the lamp.
+export function lampLit(sig: Signal, time: number) {
+  if (sig === 'warn') return time % 16 < 12
+  if (sig === 'error') return time % 5 < 2.5
+  return true
+}
+// D-79 A: progress of the running job in [0, 1] and the cycle length, or null without a job (power plants, idle machines).
+export function jobCycle(w: Factory, b: Building, fraction: number) {
+  const r = b.job ? w.process(b) : null
+  if (!b.job || !r) return null
+  return { progress: Math.min(1, Math.max(0, 1 - (b.job.remaining - fraction) / r.ticks)), ticks: r.ticks }
+}
+// A part that turns at about `speed` rad per tick makes whole turns per job cycle, so it is back at rest when the cycle ends.
+export function cycleAngle(cycle: { progress: number; ticks: number } | null, time: number, speed: number) {
+  if (!cycle) return time * speed
+  return 2 * Math.PI * Math.max(1, Math.round((cycle.ticks * speed) / (2 * Math.PI))) * cycle.progress
+}
 export function signalSymbol(sig: Signal): SignalSymbol {
   return sig === 'work' ? 'dot' : sig === 'warn' ? 'triangle' : sig === 'error' ? 'cross' : 'dash'
 }
@@ -206,6 +224,10 @@ const motorKinds = new Set<Kind>([
   'farm',
   'water_treatment',
   'housing_module',
+  // D-79 A: gantry grippers and the boiler-house fan.
+  'assembler',
+  'electronics_assembler',
+  'coal_generator',
 ])
 // Furnace glow of the heavy industry and the refinery flare while they work: footprint-local centre, height, width and
 // turn of each glowing face. The pooled glow plate is 0.8 m wide and 0.6 m tall; each face sits 0.015 m in front of its
@@ -244,6 +266,19 @@ export const stirrers = new Map<Kind, { x: number; y: number; z: number }[]>([
 export const clarifiers = [-1.72, 1.72]
 // Oil pump walking beam: pivot on the apex of the legs, footprint-local.
 export const pumpBeam = { x: 0, y: 3.2, z: -0.2 }
+// D-79 A: gripper paths, footprint-local: from `from` over `via` to `to` and back within one job cycle, lowered at the
+// ends. The assembler's head hangs from a bridge that runs on the side beams of its portal (y 3.4).
+export const gripperPaths = new Map<Kind, { from: number[]; via: number[]; to: number[]; bridge?: number }>([
+  ['assembler', { from: [-2.4, 2.75, 1.5], via: [0, 2.95, -0.4], to: [2.4, 2.75, 1.5], bridge: 3.4 }],
+  ['electronics_assembler', { from: [-0.8, 1.7, 2.8], via: [0.3, 2.1, 2.6], to: [1.4, 1.7, 2.4] }],
+])
+// Position on a gripper path at progress p: out to `to` in the first half, back in the second.
+export function gripperAt(path: { from: number[]; via: number[]; to: number[] }, p: number) {
+  const t = p < 0.5 ? p * 2 : 2 - p * 2,
+    u = 1 - t
+  return path.from.map((a, i) => u * u * a + 2 * u * t * path.via[i]! + t * t * path.to[i]!)
+}
+export const coalFan = { x: 0.8, y: 2.02, z: -1.0 }
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
 const armHeight: Partial<Record<Kind, number>> = {
   miner: 2.45,
@@ -426,6 +461,8 @@ export class AnimatedFactory {
   private readonly stirrer: Pool
   private readonly beam: Pool
   private readonly bridge: Pool
+  private readonly gripper: Pool
+  private readonly gantry: Pool
   private motors: Building[] = []
   private working = new Set<Building>()
   private vessels: Building[] = []
@@ -504,6 +541,11 @@ export class AnimatedFactory {
     )
     this.beam = piece('Schwengel', CreateBox('Schwengel', { width: 3.0, height: 0.22, depth: 0.28 }, s), '#D88A2D')
     this.bridge = piece('Räumerbrücke', CreateBox('Räumerbrücke', { width: 2.3, height: 0.11, depth: 0.15 }, s), '#849398')
+    this.gripper = piece('Greifer', Mesh.MergeMeshes([
+      CreateBox('Greifer', { width: 0.42, height: 0.5, depth: 0.42 }, s),
+      ...[-0.14, 0.14].map((x) => { const f = CreateBox('Greiferfinger', { width: 0.08, height: 0.3, depth: 0.2 }, s); f.position.set(x, -0.38, 0); return f }),
+    ], true, true, undefined, false, true)!, '#D88A2D')
+    this.gantry = piece('Portalbrücke', CreateBox('Portalbrücke', { width: 6.0, height: 0.3, depth: 0.35 }, s), '#849398')
   }
   private shown?: readonly Building[]
   private updatePaths(w: Factory, interval: number, view?: FactoryView) {
@@ -620,21 +662,22 @@ export class AnimatedFactory {
         cz = b.z * 4 + size * 2,
         concept = this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
         spot = concept ?? lampSpot.get(b.kind)
+      const lit = lampLit(sig, w.tick + fraction)
       if (spot)
         for (const side of concept ? [1] : [1, -1]) {
           const o = spin(side * spot.x, side * spot.z, b.rotation)
-          this.lamps[sig].put(cx + o.x, spot.y + 0.09 * roofLamp, cz + o.z, 0, roofLamp)
+          if (lit) this.lamps[sig].put(cx + o.x, spot.y + 0.09 * roofLamp, cz + o.z, 0, roofLamp)
           // The shape code sits on top of the lamp column (0.54 m tall).
           if (concept) this.glyphs[signalSymbol(sig)].put(cx + o.x, spot.y + 0.74, cz + o.z)
         }
       // V0.2 machines keep their fixed world corner.
-      else this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
+      else if (lit) this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
       if (sig === 'work' && b.job)
         this.arm.put(
           cx,
           (this.style === 'concept' ? conceptArmHeight.get(b.kind) : undefined) ?? armHeight[b.kind] ?? 3.37,
           cz,
-          (w.tick + fraction) * 0.24,
+          cycleAngle(jobCycle(w, b, fraction), w.tick + fraction, 0.24),
         )
     }
     // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
@@ -642,6 +685,7 @@ export class AnimatedFactory {
     for (const b of this.style === 'concept' ? this.motors : []) {
       lift = (b.storey ?? 0) * 4
       const working = this.working.has(b),
+        cycle = working ? jobCycle(w, b, fraction) : null,
         half = catalog[b.kind].size * 2,
         cx = b.x * 4 + half,
         cz = b.z * 4 + half,
@@ -651,13 +695,13 @@ export class AnimatedFactory {
           pool.put(cx + o.x, y, cz + o.z, angle + turn, height, width, roll)
         }
       if (b.kind === 'miner') {
-        at(0, 2.25, 0, this.drill, working ? time * 0.6 : 0)
+        at(0, 2.25, 0, this.drill, working ? cycleAngle(cycle, time, 0.6) : 0)
         at(0, 3.95 + (working ? 0.03 * Math.sin(time * 0.6) : 0), 0, this.housing)
       } else if (b.kind === 'smelter') {
         if (working) at(0, 1.3, 1.3, this.glow)
       } else if (b.kind === 'constructor') {
-        // One stroke of 0.25 m per second (ten ticks).
-        const stroke = working ? (0.25 * (1 - Math.cos((2 * Math.PI * time) / 10))) / 2 : 0
+        // One stroke of 0.25 m per job cycle; without a job one per second (ten ticks).
+        const stroke = working ? (0.25 * (1 - Math.cos(cycle ? 2 * Math.PI * cycle.progress : (2 * Math.PI * time) / 10))) / 2 : 0
         at(0, 2.2 - stroke, 0.3, this.ram)
       } else if (b.kind === 'generator') {
         at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
@@ -667,13 +711,21 @@ export class AnimatedFactory {
       } else if (b.kind === 'oil_pump') {
         // The beam is always drawn; it rocks once every two seconds while the pump works.
         at(pumpBeam.x, pumpBeam.y, pumpBeam.z, this.beam, 0, 1, 1, working ? 0.22 * Math.sin((2 * Math.PI * time) / 20) : 0)
+      } else if (gripperPaths.has(b.kind)) {
+        // D-79 A: the gripper rests over its first pad unless a job runs.
+        const path = gripperPaths.get(b.kind)!,
+          [x, y, z] = gripperAt(path, cycle?.progress ?? 0)
+        at(x!, y!, z!, this.gripper)
+        if (path.bridge) at(0, path.bridge, z!, this.gantry)
+      } else if (b.kind === 'coal_generator') {
+        at(coalFan.x, coalFan.y, coalFan.z, this.stirrer, working ? time * 0.6 : 0)
       } else {
         if (working) for (const g of furnaceGlow.get(b.kind) ?? []) at(g.x, g.y, g.z, this.glow, g.turn ?? 0, g.h / 0.6, g.w / 0.8)
-        for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? time * 0.6 : 0)
+        for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? cycleAngle(cycle, time, 0.6) : 0)
       }
     }
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
-    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge]) p.flush()
+    for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge, this.gripper, this.gantry]) p.flush()
     for (const b of this.vessels) {
       lift = (b.storey ?? 0) * 4
       const x = b.x * 4 + 2, z = b.z * 4 + 2
