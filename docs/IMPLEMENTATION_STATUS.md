@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.11 Engineering Interface (Entwicklung)
+## V0.9.11 Engineering Interface (Release 0.9.11)
 
-Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.10.
+Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 840 (20 übersprungen), E2E 105 von 105, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -13,7 +13,7 @@ Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplan
 | C · Engpassverfolgung | „Ursache suchen“ im Inspektor folgt Eingang, Ausgang, Strom und Brennstoff bis zur Ursache, höchstens 16 Schritte, mit Kreislauferkennung und „Zeigen“ je Schritt (`traceCause`, `trace-cause.test.ts`). Die Kreislauferkennung hat keinen eigenen Test, weil sich eine Lagerschleife mit einem Ausgang je Lager nicht bauen lässt. |
 | D · Bauwerkzeuge | Umschalt beim Ziehen eines Bandes ergibt eine L-Strecke. Baugruppen erfassen Geschoss 1 (Version 2) und setzen sich auch gedreht, eine Gruppe ohne Geschoss 1 bleibt Version 1. Die Fehlmenge in Vorschau, Linie und Baugruppe zählt im Industrieprofil die Lager am Bauort mit. |
 | E · Karte | M öffnet die Karte als eigene Ansicht: links Regionen, Layer und Wegpunkte, in der Mitte die quadratische Karte (bleibt beim Scrollen stehen, passt bei 1280 × 720 in die Höhe), rechts gruppierte Warnungen mit „Zeigen“, Verkehr und Überlandleitungen. Der Regionalplaner folgt in voller Breite. Der aktive Wegpunkt steht als ungeleuchtete, nicht anklickbare Lichtsäule in der Welt (`waypoint-beam.ts`). Unter 900 px Breite stapeln sich die Spalten mit der Karte oben. |
-| F | Offen. |
+| F · Freigabe | Bilder in 1280 × 720 und 1920 × 1080 unter `docs/screenshots/v0911-*` (Katalog, Maschine mit Ursache, Karte, Lichtsäule). Die Bedienung mit Tastatur und Maus prüfen die E2E-Tests in der Egoansicht; Karte und Katalog sind Menüs und gelten in beiden Ansichten gleich. Eine unabhängige Prüfung von A bis D fand vier Fehler, alle behoben und mit Tests abgesichert. Release 0.9.11 mit [Vorschau-V0911.cmd](../Vorschau-V0911.cmd). |
 
 ## V0.9.10 Industrial Rebalance (Release 0.9.10)
 

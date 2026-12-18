@@ -2,13 +2,20 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.10 Industrial Rebalance (Release 0.9.10, 17.12.2026)
+## 0. V0.9.11 Engineering Interface (Release 0.9.11, 18.12.2026)
+
+Pakete A bis F sind umgesetzt (D-78, vorgeschlagen). Offen:
+- **Spielerabnahme:** Katalogdetails mit Skizze, Maschinenfluss, „Ursache suchen“ an einer echten Engpasskette, Band um die Ecke mit Umschalt, Karte mit Seitenspalten und Lichtsäule beurteilen.
+- **Vereinfachungen:** „Ursache suchen“ folgt je Schritt nur einem Zulieferer oder Abnehmer und prüft Fluide nicht. Die L-Strecke biegt genau einmal und nur bei Förderbändern. Die Lichtsäule zeigt nur den aktiven Wegpunkt.
+- **Kompatibilität:** Baugruppen mit Obergeschoss speichern Version 2; ältere Builds lehnen sie beim Import ab.
+
+## 0e. V0.9.10 Industrial Rebalance (Release 0.9.10, 17.12.2026)
 
 Pakete A bis F sind umgesetzt (D-75 bis D-77, vorgeschlagen). Offen:
 - **Spielerabnahme:** Start im Industrieprofil mit Laufwegen messen (Ziel: erster automatischer Abbau nach 10 bis 15 Minuten), Handbohrer, Kleinminer, Handwagen und kW-Anzeige beurteilen.
 - **Balance:** Kohlegenerator und Reaktor sind im Industrieprofil verhältnismäßig stärker als der Biomassegenerator (siehe [Balancebericht](BALANCE_REPORT.md)). Werte erst nach einem Spieltest ändern.
 - **Ungetestet im Industrieprofil:** Überlandleitungen sowie Lieferziele und Versorgungspakete in einer vollständig gespielten Partie.
-- **Vereinfachungen:** Die Fehlmengenanzeige im Baukatalog zählt nur das Inventar, nicht die Lager in Reichweite. Der Lagerbereich von 16 m gilt geschossübergreifend. Inventar und Baumaterial sind noch nicht getrennt, die Traglast bleibt 500. Der Handbohrer zeigt in der Hand noch Hammer und Meißel.
+- **Vereinfachungen:** Die Fehlmengenanzeige im Baukatalog zählt seit 0.9.11 die Lager in Reichweite mit. Der Lagerbereich von 16 m gilt geschossübergreifend. Inventar und Baumaterial sind noch nicht getrennt, die Traglast bleibt 500. Der Handbohrer zeigt in der Hand noch Hammer und Meißel.
 - **Nicht in 0.9.10:** Miner II und III mit Industriewerten, Bauwagen, Baustellenlager und Lieferdrohnen.
 
 ## 0d. V0.9.9 Logistics, Exploration & Polish (Release 0.9.9, 17.12.2026)

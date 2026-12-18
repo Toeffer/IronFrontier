@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.9.11 · Engineering Interface · 18.12.2026
+
+Bestanden haben Typecheck, Lint, 840 Vitest-Tests (20 übersprungen), 105 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.10. Baugruppen mit Obergeschoss speichern Version 2, die ältere Builds nicht lesen. Die Entscheidung D-78 ist vorgeschlagen.
+
+- **Katalogdetails:** Grundrissskizze mit Ein- und Ausgängen, Fluidanschlüssen und Vorderseite, „Drehen“ im Detail, dazu Größe, Strom, Anschlüsse und Freischaltung. Im Industrieprofil zählt „Fehlt“ die Lager bis 16 m mit. ([Bild](screenshots/v0911-katalog-1080.jpg))
+- **Maschinenansicht:** Rezeptmaschinen als Fluss von Eingang über Prozess zu Ausgang, mit Pufferbalken, Zyklus, Ist/Soll-Auslastung und Leistung. ([Bild](screenshots/v0911-maschine-720.jpg))
+- **Ursache suchen:** Folgt einer stehenden Maschine über Zulieferer, Abnehmer, Strom und Brennstoff bis zur Ursache, höchstens 16 Schritte, mit „Zeigen“ je Schritt.
+- **Bauwerkzeuge:** Ein Band mit gehaltener Umschalttaste biegt einmal um die Ecke. Die Linienmeldung nennt die Bauarten. Baugruppen nehmen Geschoss 1 mit.
+- **Karte:** M öffnet die Karte als eigene Ansicht mit Regionen, Layern und Wegpunkten links sowie Warnungen, Verkehr und Netzen rechts. Der aktive Wegpunkt steht als Lichtsäule in der Welt. ([Karte](screenshots/v0911-karte-1080.jpg) · [Lichtsäule](screenshots/v0911-lichtsaeule-720.jpg))
+
+[Vorschau mit separatem Profil](../Vorschau-V0911.cmd) · [Browser-ZIP 0.9.11](../iron-frontier-web-0.9.11.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.11/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `4e4dad6e702219e2548add2bbc0f8756eea5616805926c67eac79af702d992a8`. Der Offline-Cache `98096cf78287e7bf4eb6` enthält 109 Einträge.
+
 ## V0.9.10 · Industrial Rebalance · 18.12.2026
 
 Bestanden haben Typecheck, Lint, die Prüfung der Materialbilanzen, 830 Vitest-Tests (20 übersprungen), 104 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. „Neues Spiel“ startet mit dem Regelprofil **Industrie** und schreibt Schema 25 mit Inhalt 24; diese Spielstände brauchen mindestens 0.9.10. Klassik-Spielstände (Schema 23) und bisherige Foundations-Spielstände (Schema 25, Inhalt 23) behalten ihre Regeln. Die Entscheidungen D-75 bis D-77 sind vorgeschlagen.
