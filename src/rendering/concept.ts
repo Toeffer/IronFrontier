@@ -57,7 +57,7 @@ export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMat
       board: pbrMaterial(s, 'Konzept Leiterplatte', '#2E7D4F', 'board'),
       rubber: pbrMaterial(s, 'Konzept Gummi', '#252B2E', 'rubber'),
       concrete: pbrMaterial(s, 'Konzept Beton', '#8E9290', 'concrete'),
-      glass: translucent(pbrMaterial(s, 'Konzept Glas', '#3F6F80', 'glass')),
+      glass: translucent(pbrMaterial(s, 'Konzept Glas', '#6FA7B8', 'glass')),
     }
   return {
     orange: material(s, 'Konzept Industrieorange', '#D88A2D'),
@@ -70,12 +70,12 @@ export function conceptMaterials(s: Scene, quality: MaterialQuality): ConceptMat
     board: material(s, 'Konzept Leiterplatte', '#2E7D4F'),
     rubber: material(s, 'Konzept Gummi', '#252B2E'),
     concrete: material(s, 'Konzept Beton', '#8E9290'),
-    glass: translucent(material(s, 'Konzept Glas', '#3F6F80')),
+    glass: translucent(material(s, 'Konzept Glas', '#6FA7B8')),
   }
 }
-// 0.9.7-B (D-72): glass is see-through at 55 % opacity.
+// 0.9.7-B (D-72): glass is see-through. D-80 D: lighter tint and 65 % opacity, it was hardly visible.
 function translucent(m: Material): Material {
-  m.alpha = 0.55
+  m.alpha = 0.65
   return m
 }
 
@@ -217,13 +217,17 @@ function pipeBody(k: ConceptKit, sides: number[]) {
 function genset(k: ConceptKit, bio: boolean) {
   const { box, cyl, m } = k
   base(k, 3.7)
-  box(2.6, 1.6, 2.4, 0, 1.1, -0.2, m.graphite)
-  for (const x of [-0.8, 0.8]) box(0.5, 0.3, 0.5, x, 2.05, 0, bio ? m.graphite : m.rubber)
+  // D-80 D: graphite plinth, petrol housing and a steel access door, so the set does not read black in shade.
+  box(2.6, 0.5, 2.4, 0, 0.55, -0.2, m.graphite)
+  box(2.6, 1.1, 2.4, 0, 1.35, -0.2, m.petrol)
+  box(0.9, 0.6, 0.05, -0.6, 1.0, 1.02, m.steel)
+  // Five materials at most (D-72): the petrol housing takes the place of rubber caps and the concrete bunker.
+  for (const x of [-0.8, 0.8]) box(0.5, 0.3, 0.5, x, 2.05, 0, m.graphite)
   cyl(0.4, 1.4, 0.9, 2.6, -1.0, m.graphite)
   cyl(0.6, 0.25, 0.9, 2.0, -1.0, m.orange)
   box(1.8, 0.07, 0.07, 0, 1.45, 1.03, m.cyan)
   if (bio) {
-    box(1.0, 2.0, 1.0, -1.1, 1.3, 0.9, m.concrete)
+    box(1.0, 2.0, 1.0, -1.1, 1.3, 0.9, m.steel)
     box(0.8, 0.8, 0.8, 0.9, 1.0, 1.2, m.orange)
   }
 }
