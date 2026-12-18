@@ -185,5 +185,25 @@ export function firstPersonModels(rig: TransformNode) {
   plugParts.box([0.012, 0.011, 0.025], [0.009, 0, 0.126], copper)
   plugParts.finish()
 
-  return { left, right, hammer, chisel, spool, plug, materials }
+  // D-80 A: the hand drill (industrial profile, stage 4) replaces hammer and chisel: pistol grip in the right hand,
+  // body and chuck pointing forward; the bit is its own node so it can spin.
+  const drill = node('Handbohrer', right.wrist)
+  drill.position.set(-0.027, -0.035, 0.125)
+  const drillParts = new Parts(drill)
+  drillParts.cylinder(0.05, 0.056, 0.17, [0, -0.02, 0], rubber)
+  for (let i = 0; i < 4; i++) drillParts.cylinder(0.059, 0.059, 0.007, [0, -0.085 + i * 0.03, 0], leather)
+  drillParts.box([0.09, 0.11, 0.25], [0, 0.115, 0.03], saffron)
+  drillParts.box([0.094, 0.03, 0.2], [0, 0.18, 0.02], gunmetal)
+  drillParts.box([0.03, 0.05, 0.03], [0, 0.04, 0.07], steel)
+  drillParts.cylinder(0.05, 0.05, 0.06, [0, 0.115, 0.18], gunmetal, [Math.PI / 2, 0, 0], 8)
+  drillParts.cylinder(0.034, 0.044, 0.045, [0, 0.115, 0.23], steel, [Math.PI / 2, 0, 0], 8)
+  drillParts.finish()
+  const bit = node('Bohrspitze', drill)
+  bit.position.set(0, 0.115, 0.25)
+  const bitParts = new Parts(bit)
+  bitParts.cylinder(0.014, 0.014, 0.13, [0, 0, 0.065], steel, [Math.PI / 2, 0, 0], 6)
+  bitParts.cylinder(0.003, 0.014, 0.03, [0, 0, 0.145], steel, [Math.PI / 2, 0, 0], 6)
+  bitParts.finish()
+
+  return { left, right, hammer, chisel, drill, bit, spool, plug, materials }
 }

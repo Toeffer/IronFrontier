@@ -2,6 +2,15 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.9.13 Restarbeiten (Entwicklung)
+
+Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9.12 in den Paketen A bis E. Regeln, Balance und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.12.
+
+| Paket | Stand |
+|---|---|
+| A · Bedienlücken | Warnzeile im HUD unter Mission und Wegpunkt („⚠ N Warnungen · größte Gruppe · M Karte“, alle 2 s aus denselben Warngruppen wie Karte und Warnruf, nur bei Warnungen sichtbar). „Ursache suchen“ folgt Fluiden: „Wartet auf Fluid“ führt über Rohre und Tanks zur liefernden Anlage oder Pumpe, sonst „keine Zuleitung für …“; „Fluidausgang blockiert“ führt zum Abnehmer, sonst „Fluidausgang voll → …“ (`fluids.test.ts`). Der Handbohrer erscheint in der Hand als eigener Bohrer mit drehender Spitze und wird vorgeschoben statt geschwungen (`first-person.test.ts`). Test für Rohranschlüsse an Baugruppen, auch gedreht (E13b). |
+| B bis E | Offen. |
+
 ## V0.9.12 Industrial Immersion (Release 0.9.12)
 
 Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 850 (20 übersprungen), E2E 106 von 106, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.

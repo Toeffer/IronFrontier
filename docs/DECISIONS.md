@@ -1705,3 +1705,19 @@ Grundlage ist der Abschnitt 0.9.12 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Statu
 **D · Klang.** Stau klingt als leises, unregelmäßiges Klopfen, Stromausfall als kurzer Abschaltton der Maschine. Lkw und Züge haben einen eigenen Motor- und Fahrklang mit Entfernung. Eine neue Warnungsgruppe meldet sich mit einem kurzen Ton, höchstens alle zehn Sekunden.
 
 **E · Freigabe.** Maßstabsprüfung von Augenhöhe, Türen, Treppen, Geländern und Bandbreite an den Konzeptmodellen, Abweichungen werden behoben oder benannt. Abnahme in Ego- und Draufsicht, in beiden Modellstilen und den drei Grafikprofilen mit Bildvergleich gegen 0.9.11 und Leistungsmessung, danach die vollständige Release-Prüfung.
+
+## D-80 V0.9.13 Restarbeiten · vorgeschlagen
+
+Grundlage sind die offenen Punkte der Backlog-Abschnitte zu V0.9.6 bis V0.9.12. Der Nutzer hat am 18.12.2026 entschieden, vor V0.10 diese Reste abzuarbeiten. Spielregeln, Balance und Spielstandformat bleiben unverändert.
+
+**A · Bedienlücken.** Eine Warnzeile im HUD nennt Anzahl und größte Gruppe aus denselben Warngruppen wie Karte und Warnruf und erscheint nur bei Warnungen (offen seit 0.9.6-F). „Ursache suchen“ folgt auch Fluiden: ein leerer Fluideingang führt über das Rohrnetz zur Quelle, ein voller Fluidausgang zum Abnehmer (offen seit 0.9.11). Der Handbohrer erscheint in der Hand als eigenes Werkzeug statt Hammer und Meißel (offen seit 0.9.10). Ein Test deckt Fluidanschlüsse in Baugruppen ab (offen seit 0.9.6-E).
+
+**B · Geschosse und Kollision.** Bühnenstützen und Wohnhäuser bekommen Kollision. Die Treppe ist nur in Laufrichtung begehbar. Freie Deckkanten bekommen ein Geländer von 1,1 m. Waren im Förderlift sind durch ein Sichtfenster zu sehen. Der Inspektor zeigt Nachbarn über einen Abwärtslift hinweg. Die Steigleitung bekommt einen Browser-Test.
+
+**C · Logistik-Anzeige.** Blocksignale zeigen ihre Stellung rot oder grün aus dem Blockzustand. Die Review-Szene `08_overload` wartet, bis die Ansicht nach dem Pointer-Lock ruht.
+
+**D · Optik.** Der Generator im Schatten wird heller, Glas deutlicher. Ein Fluss aus dem Designpass, rein darstellend und nur auf nicht bebaubaren Zellen.
+
+**E · Freigabe.** Bildvergleich gegen 0.9.12, abwechselnde Leistungsmessung alt/neu, vollständige Release-Prüfung.
+
+**Nicht in 0.9.13:** Miner II und III mit Industriewerten und die Balance von Kohlegenerator und Reaktor warten auf einen Spieltest. Bauwagen, Baustellenlager und Lieferdrohnen gehören zu V0.14, Signale für LKW-Strecken und Ladeplatz-Anbauten zu V0.13. Geschoss 2 und die Trennung von Inventar und Baumaterial brauchen eine eigene Entscheidung.

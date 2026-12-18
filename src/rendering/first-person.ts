@@ -12,6 +12,8 @@ export type FirstPersonTool = 'hands' | 'mining' | 'cable'
 export type FirstPersonFrame = {
   active: boolean
   tool: FirstPersonTool
+  // D-80 A: mining with the hand drill instead of hammer and chisel.
+  drill?: boolean
   walkSpeed: number
   target: string | null
 }
@@ -27,6 +29,8 @@ const handsLeft: ArmPose = [-0.42, -0.333, 0.8, -0.12, 0.15, -0.27]
 const handsRight: ArmPose = [0.43, -0.337, 0.8, -0.07, -0.21, 0.29]
 const cableLeft: ArmPose = [-0.355, -0.255, 0.85, 0.07, 0.29, -0.14]
 const cableRight: ArmPose = [0.41, -0.275, 0.87, -0.13, -0.39, 0.34]
+// D-80 A: the drill is pushed forward into the rock instead of swung.
+const drillPush: ArmPose = [0.34, -0.2, 0.99, 0.12, -0.3, 0.22]
 const brace: ArmPose = [-0.145, -0.055, 0.92, 0.82, 0.39, -0.44]
 const windup: ArmPose = [0.45, -0.083, 0.83, -0.68, -0.37, 0.42]
 const contact: ArmPose = [0.15, -0.115, 0.88, 0.53, -0.9, 0.88]
@@ -55,6 +59,7 @@ export class FirstPersonView {
   private burstTime = pieceLifetime
   private gesture: Gesture | null = null
   private tool: FirstPersonTool = 'mining'
+  private drill = false
   private stride = 0
   private sway = 0
   private disposed = false
@@ -116,6 +121,7 @@ export class FirstPersonView {
 
     if (this.tool !== frame.tool && (frame.tool === 'cable' || this.tool === 'cable')) this.cancel()
     this.tool = frame.tool
+    this.drill = !!frame.drill
     if (this.gesture?.kind === 'strike' && (frame.tool !== 'mining' || this.gesture.target !== frame.target)) {
       this.cancel()
     }
@@ -143,11 +149,12 @@ export class FirstPersonView {
   }
 
   private pose() {
-    const { left, right, hammer, chisel, spool, plug } = this.model
+    const { left, right, hammer, chisel, drill, bit, spool, plug } = this.model
     const g = this.gesture
     const tool = g?.kind === 'gather' ? 'hands' : this.tool
-    hammer.setEnabled(tool === 'mining')
-    chisel.setEnabled(tool === 'mining')
+    hammer.setEnabled(tool === 'mining' && !this.drill)
+    chisel.setEnabled(tool === 'mining' && !this.drill)
+    drill.setEnabled(tool === 'mining' && this.drill)
     spool.setEnabled(tool === 'cable')
     plug.setEnabled(tool === 'cable')
     left.fingers.rotation.x = right.fingers.rotation.x = tool === 'hands' ? 0.28 : 0.99
@@ -163,7 +170,12 @@ export class FirstPersonView {
       arm.rotation.set(a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t, a[5] + (b[5] - a[5]) * t)
     }
 
-    if (g?.kind === 'strike') {
+    if (g?.kind === 'strike' && this.drill) {
+      const t = g.elapsed
+      place(left.wrist, miningLeft, brace, ease(t / 95) * (1 - ease((t - 180) / 160)), -1)
+      place(right.wrist, miningRight, drillPush, ease(t / impactAt) * (1 - ease((t - 220) / (strikeDuration - 220))))
+      bit.rotation.z = t * 0.09
+    } else if (g?.kind === 'strike') {
       const t = g.elapsed
       place(left.wrist, miningLeft, brace, ease(t / 95) * (1 - ease((t - 180) / 160)), -1)
       if (t < 72) place(right.wrist, miningRight, windup, ease(t / 72))

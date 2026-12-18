@@ -130,6 +130,31 @@ it('bricht Treffer bei Zielwechsel, Pause und Werkzeugwechsel ab', () => {
   }
 })
 
+it('zeigt mit dem Handbohrer den Bohrer statt Hammer und Meißel, schiebt ihn vor und dreht die Spitze (D-80 A)', () => {
+  const { engine, view, node, onImpact } = setup()
+  try {
+    const drilling = { ...mining, drill: true }
+    view.update(0, drilling)
+    expect(node('Handbohrer').isEnabled()).toBe(true)
+    expect(node('Hammer').isEnabled()).toBe(false)
+    expect(node('Meißel').isEnabled()).toBe(false)
+    const wrist = node('Rechter Handschuh · Handgelenk'),
+      rest = wrist.position.clone()
+    view.strike(drilling.target!, point)
+    // One frame advances at most 100 ms.
+    view.update(64, drilling)
+    view.update(64, drilling)
+    expect(onImpact).toHaveBeenCalledTimes(1)
+    expect(wrist.position.z).toBeGreaterThan(rest.z + 0.08)
+    expect(node('Bohrspitze').rotation.z).toBeGreaterThan(1)
+    view.update(16, mining)
+    expect(node('Handbohrer').isEnabled()).toBe(false)
+    expect(node('Hammer').isEnabled()).toBe(true)
+  } finally {
+    engine.dispose()
+  }
+})
+
 it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen frei', () => {
   const { engine, scene, view, node, onImpact } = setup()
   try {

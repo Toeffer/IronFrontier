@@ -584,9 +584,15 @@ export async function game() {
     )
   }
   hud.innerHTML =
-    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-needs"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small><small id="waypoint" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
+    '<div id="resume-mouse" role="status" hidden>Klicke ins Spielfeld, um die Maussteuerung aufzunehmen.</div><div class="reticle" id="aim" aria-hidden="true"></div><aside><div id="guide" hidden><b id="guide-title" role="status"></b><div id="guide-instruction"></div><div id="guide-needs"></div><div id="guide-target"></div><div id="guide-handoff"></div></div><b id="mission">Iron Frontier</b><small id="diag"></small><small id="scanner" hidden></small><small id="waypoint" hidden></small><small id="warnings" hidden></small></aside><output id="view-angle" hidden></output><footer><div id="hint"></div><div id="notice"></div><div class="slots"></div></footer>'
   renderSlots()
   const el = (id: string) => document.getElementById(id)!
+  // Grouped warnings of the machines and power plants, shared by the map, the HUD line and the warning call.
+  function currentWarnings() {
+    return groupWarnings([...world.buildings.values()]
+      .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
+      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
+  }
   function feedback(value: string) {
     const out = panel.querySelector('.feedback')
     if (out) out.textContent = value
@@ -977,9 +983,7 @@ export async function game() {
     const waypoints = waypointList(world.waypoints)
     if (waypoints !== shownWaypoints) el('waypoints').innerHTML = (shownWaypoints = waypoints)
     // D-78 E: the same grouped warnings as in the statistics; rebuilt only on change, so a click on Zeigen is not lost.
-    warningGroups = groupWarnings([...world.buildings.values()]
-      .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
-      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
+    warningGroups = currentWarnings()
     const warnings = warningGroups.length
       ? '<ul class="plan-list">' + warningGroups.map((g, i) => '<li><b>' + g.reason + '</b> · ' + g.ids.length + ' ' +
           button('warn/' + i, 'Zeigen') + '<br><small>' + g.hint + '</small></li>').join('') + '</ul>'
@@ -2753,15 +2757,18 @@ export async function game() {
       moving.push(spot)
     }
     sound.machines?.update(world, position, (b) => signal(world, b), moving)
-    // D-79 D: every 2 s, a warning reason that was not there before calls once (the sound limits it to one per 10 s).
-    if (sound.machines && now - warnedAt >= 2000) {
+    // Every 2 s: the HUD names the warnings (D-80 A), and a reason that was not there before calls once (D-79 D; the
+    // sound limits it to one per 10 s).
+    if (now - warnedAt >= 2000) {
       warnedAt = now
-      const reasons = new Set(groupWarnings([...world.buildings.values()]
-        .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
-        .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) }))).map((g) => g.reason))
-      if (freshWarnings(warnedOf === world ? warnedReasons : null, reasons).length) sound.alert()
+      const groups = currentWarnings(),
+        reasons = new Set(groups.map((g) => g.reason)),
+        count = groups.reduce((n, g) => n + g.ids.length, 0)
+      if (sound.machines && freshWarnings(warnedOf === world ? warnedReasons : null, reasons).length) sound.alert()
       warnedReasons = reasons
       warnedOf = world
+      el('warnings').hidden = !count
+      if (count) setText(el('warnings'), '⚠ ' + count + (count === 1 ? ' Warnung' : ' Warnungen') + ' · ' + groups[0].reason + ' · M Karte')
     }
     // 0.9.9-C (D-74): direction and distance to the active waypoint.
     const waypoint = world.waypoints[0]
@@ -3839,6 +3846,7 @@ export async function game() {
       hands.update(dt, {
         active: playing && !overhead && !document.hidden,
         tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z) >= 0) ? 'hands' : 'mining',
+        drill: tool(world) === 'Handbohrer',
         walkSpeed: player.grounded && dt > 0 ? Math.hypot(player.pose.x - before.x, player.pose.z - before.z) * 1000 / dt : 0,
         target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(current.x, current.z)
           ? current.x + ',' + current.z : null,

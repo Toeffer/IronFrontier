@@ -1,5 +1,5 @@
 import { catalog, names, type Item, type Kind } from '../data/catalog'
-import { fluidPortsOf } from '../data/fluids'
+import { fluidNames, fluidPortsOf, type Fluid } from '../data/fluids'
 import { statistics, windows } from './statistics'
 import type { Factory } from './production'
 import { accepts, directions, footprint, outPorts, slotCount, toWorld, type Building } from './world'
@@ -172,7 +172,7 @@ export const traceLimit = 16
 export type TraceStep = { building: Building; status: string; note: string }
 export type Trace = { steps: TraceStep[]; end: 'running' | 'cause' | 'loop' | 'limit' }
 
-const waiting = new Set(['Wartet auf Input', 'Output blockiert', 'Kein Strom', 'Kein Brennstoff', 'Passiv'])
+const waiting = new Set(['Wartet auf Input', 'Output blockiert', 'Kein Strom', 'Kein Brennstoff', 'Passiv', 'Wartet auf Fluid', 'Fluidausgang blockiert'])
 const working = new Set(['Arbeitet', 'Liefert Strom', 'Fördert', 'Bandantrieb läuft'])
 
 // The input item a building is short of: for a recipe the first one below its need, for a store the asked item.
@@ -190,6 +190,15 @@ function feederOf(w: Factory, b: Building, k: Item) {
   })
   return candidates.find((f) => !working.has(w.status(f))) ?? candidates[0] ?? null
 }
+
+// D-80 A: the buildings behind a building's fluid ports of one direction, across pipes and tanks.
+function fluidSide(w: Factory, b: Building, io: 'in' | 'out') {
+  const reached = new Map<number, Neighbour>()
+  for (const end of fluidEnds(b)) if (end.io === io || !end.io) fluidReach(w, end, new Set([b.id]), 0, reached)
+  return [...reached.values()].map((n) => n.building).sort((x, y) => x.id - y.id)
+}
+// A stalled one explains more than a running one.
+const stalledFirst = (w: Factory, list: Building[]) => list.find((x) => !working.has(w.status(x))) ?? list[0] ?? null
 
 export function traceCause(w: Factory, start: Building): Trace {
   const steps: TraceStep[] = [],
@@ -226,6 +235,23 @@ export function traceCause(w: Factory, start: Building): Trace {
       next = takers.find((t) => !working.has(w.status(t))) ?? takers[0] ?? null
       asked = null
       if (!next) step.note = 'Ausgang voll → Abnahme anschließen'
+    } else if (status === 'Wartet auf Fluid') {
+      const here: Building = b,
+        need: Partial<Record<Fluid, number>> = w.process(here)?.fluidIn ?? {},
+        f = (Object.keys(need) as Fluid[]).find((k) => (here.fluid?.[k] ?? 0) < need[k]!) ?? null
+      // A recipe making the fluid, or a pump or well (no recipe) at the other end of the pipe.
+      next = f
+        ? stalledFirst(w, fluidSide(w, here, 'in').filter((s) => {
+            const out: Partial<Record<Fluid, number>> | undefined = w.process(s)?.fluidOut
+            return out ? (out[f] ?? 0) > 0 : true
+          }))
+        : null
+      asked = null
+      step.note = 'Wartet auf ' + (f ? fluidNames[f] : 'Fluid') + (next ? '' : ' → keine Zuleitung für ' + (f ? fluidNames[f] : 'das Fluid') + ' angeschlossen')
+    } else if (status === 'Fluidausgang blockiert') {
+      next = stalledFirst(w, fluidSide(w, b, 'out'))
+      asked = null
+      if (!next) step.note = 'Fluidausgang voll → Rohr zu einem Abnehmer oder Tank anschließen'
     } else if (status === 'Kein Strom') {
       const grid = w.grid(b)
       next = grid?.generators.find((g) => !working.has(w.status(g))) ?? grid?.generators[0] ?? null

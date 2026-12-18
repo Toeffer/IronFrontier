@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { items, recipes, type Bag, type Item, type Kind, type Recipe } from '../../src/data/catalog'
 import { pumpFluid as fluidOfPump, type Fluid } from '../../src/data/fluids'
+import { traceCause } from '../../src/simulation/inspector'
 import { plan } from '../../src/simulation/planner'
 import { Factory } from '../../src/simulation/production'
 import { statistics } from '../../src/simulation/statistics'
@@ -362,6 +363,33 @@ it('ein einzelner blockierter Nebenausgang hält weitere Chargen an und lässt s
   run(w, 800)
   expect(heavy.fluid?.heavy_oil).toBeGreaterThan(20_000)
   expect(light.fluid?.light_oil).toBeGreaterThan(40_000)
+})
+
+it('Ursache suchen folgt Fluiden: fehlende Zuleitung und voller Fluidausgang (D-80 A)', () => {
+  const dry = new Field()
+  put(dry, 'generator', 25, 25)
+  const r = refinery(dry, 30, 30)
+  run(dry, 2)
+  expect(dry.status(r)).toBe('Wartet auf Fluid')
+  const t = traceCause(dry, r)
+  expect(t.end).toBe('cause')
+  expect(t.steps.map((s) => s.note)).toEqual(['Wartet auf Rohöl → keine Zuleitung für Rohöl angeschlossen'])
+  // A pump on the crude port is followed; it delivers, so the refinery is short of a faster supply, not of a pipe.
+  const fed = new Field()
+  put(fed, 'generator', 31, 25)
+  const pump = put(fed, 'oil_pump', 31, 27)
+  const busy = put(fed, 'refinery', 30, 28)
+  busy.recipe = 'refine_crude'
+  run(fed, 2)
+  expect(fed.status(busy)).toBe('Wartet auf Fluid')
+  expect(traceCause(fed, busy).steps.map((s) => s.building.id)).toEqual([busy.id, pump.id])
+  // Blocked by-product with nothing behind its port: the refinery itself is the cause.
+  run(fed, 1700)
+  put(fed, 'tank', 30, 31)
+  run(fed, 1700)
+  expect(fed.status(busy)).toBe('Fluidausgang blockiert')
+  const blocked = traceCause(fed, busy)
+  expect(blocked.steps.at(-1)!.note).toBe('Fluidausgang voll → Rohr zu einem Abnehmer oder Tank anschließen')
 })
 
 describe('Pumpen', () => {

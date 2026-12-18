@@ -213,6 +213,16 @@ describe('Baugruppen: keine stille Außenverbindung', () => {
     const links = outsideLinks(w, groupPlacements(b, { x: 30, z: 30 }))
     expect(links.map((x) => x.x + ',' + x.z)).toEqual(['30,29'])
   })
+  it('E13b ein Rohr, dessen Anschluss in die Gruppe zeigt, wird erkannt, ein seitliches nicht (D-80 A)', () => {
+    const w = newWorld()
+    const pipe = (x: number, z: number, rotation: number): Placement => ({ kind: 'pipe', x, z, rotation, left: false })
+    expect(w.place(pipe(30, 29, 0), aimAt(pipe(30, 29, 0)))).toBe('ok')
+    expect(w.place(pipe(31, 30, 1), aimAt(pipe(31, 30, 1)))).toBe('ok')
+    const b: Blueprint = { ...sample({ size: { w: 1, d: 1 } }), buildings: [{ kind: 'pipe', dx: 0, dz: 0, rotation: 0, left: false }] }
+    expect(outsideLinks(w, groupPlacements(b, { x: 30, z: 30 })).map((x) => x.x + ',' + x.z)).toEqual(['30,29'])
+    // Turned a quarter, the group pipe faces the side pipe and no longer the one behind it.
+    expect(outsideLinks(w, groupPlacements(rotateTimes(b, 1), { x: 30, z: 30 })).map((x) => x.x + ',' + x.z)).toEqual(['31,30'])
+  })
   it('E14 ohne Nachbarn gibt es keine Verbindung', () => {
     const w = newWorld()
     const b = sample()

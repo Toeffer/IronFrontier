@@ -233,6 +233,10 @@ aside b {
   font-size: 14px;
   font-weight: 600;
 }
+/* D-80 A: the warning line in the HUD. */
+#warnings {
+  color: var(--amber);
+}
 footer {
   bottom: 16px;
   left: 50%;
