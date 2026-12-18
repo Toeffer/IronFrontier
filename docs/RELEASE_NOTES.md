@@ -1,5 +1,20 @@
 # Release Notes
 
+## V0.9.13 · Restarbeiten · 18.12.2026
+
+Bestanden haben Typecheck, Lint, 856 Vitest-Tests (20 übersprungen), 107 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Balance und Spielstandformat bleiben wie in 0.9.12. Die Entscheidung D-80 ist vorgeschlagen.
+
+- **Warnzeile:** Unter Mission und Wegpunkt steht bei Warnungen „⚠ N Warnungen · größte Gruppe · M Karte“.
+- **Ursache suchen** folgt jetzt auch Fluiden über Rohre und Tanks bis zur liefernden Anlage oder nennt die fehlende Zuleitung.
+- **Handbohrer** erscheint in der Hand als eigener Bohrer mit drehender Spitze.
+- **Geschosse:** Bühnenstützen und Wohnhäuser halten die Spielfigur auf, die Treppe ist nur über die Trittfläche begehbar. Freie Deckkanten tragen ein Geländer, der Förderlift zeigt seine Waren im Schacht, der Inspektor sieht über Lifte hinweg.
+- **Blocksignale** leuchten rot, solange ein fahrender Zug ihren oder den angrenzenden Abschnitt belegt, sonst grün.
+- **Optik:** Generator im Konzeptstil mit Sockel, Gehäuse und Tür, helleres Glas. Der Fluss aus dem Designpass folgt mit V0.10.
+
+[Vorschau mit separatem Profil](../Vorschau-V0913.cmd) · [Browser-ZIP 0.9.13](../iron-frontier-web-0.9.13.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.13/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `20900003ae66b429bb9aed6f1c0d3a3a789fbd3b15953b704075dc1bfece5f05`. Der Offline-Cache `17f5eb1a09d3c2ecb791` enthält 109 Einträge.
+
 ## V0.9.12 · Industrial Immersion · 18.12.2026
 
 Bestanden haben Typecheck, Lint, 850 Vitest-Tests (20 übersprungen), 106 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.11. Die Entscheidung D-79 ist vorgeschlagen.

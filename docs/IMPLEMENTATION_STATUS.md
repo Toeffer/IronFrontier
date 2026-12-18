@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## V0.9.13 Restarbeiten (Entwicklung)
+## V0.9.13 Restarbeiten (Release 0.9.13)
 
-Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9.12 in den Paketen A bis E. Regeln, Balance und Spielstandformat ändern sich nicht. Letzter veröffentlichter Stand ist 0.9.12.
+Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9.12 in den Paketen A bis E. Regeln, Balance und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 856 (20 übersprungen), E2E 107 von 107, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -12,7 +12,7 @@ Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9
 | B · Geschosse und Kollision | Bühnenstützen und Wohnhäuser halten die Spielfigur auf (`World.obstacle`, `SettlementDecor.blocks`, dritte Prüfung im Controller). Die Treppe ist nur über die Trittfläche begehbar, die Wangen sperren den seitlichen Einstieg. Freie Deckkanten tragen ein Geländer von 1,1 m mit Knieleiste (`deck-rails.ts`), offen zu Nachbardecks, ankommenden Treppen und Liften; es ist nur Darstellung, damit niemand auf einem Deck ohne Treppe festsitzt, und verschwindet mit H in der Draufsicht. Der Förderlift ist an den Flanken offen und zeigt seine Waren im Schacht. Der Inspektor sieht über einen Abwärtslift hinweg (`storeys.test.ts`). Neuer Browser-Test für die Steigleitung (`storeys.spec.ts`). |
 | C · Logistik-Anzeige | Blocksignale zeigen rot, solange ein fahrender Zug ihren eigenen oder einen angrenzenden Abschnitt belegt, sonst grün (`redSignals` in `freight.ts`, Lampen in `animated.ts`; der Signalkopf im Modell ist dunkel). Ein am Bahnsteig stehender Zug belegt nach D-74 keinen Abschnitt, seine Signale bleiben grün (`rail-signals.test.ts`). Die Review-Szene `08_overload` zielt erneut, bis der Hinweis „Überlast“ erscheint, statt nur 1 s zu warten; Review 17 von 17. |
 | D · Optik | Generator im Konzeptstil mit Graphitsockel, Petrol-Gehäuse und Stahltür statt einem graphitfarbenen Block; die Bio-Variante bekommt einen Stahlbunker (höchstens fünf Materialien nach D-72). Glas heller (#6FA7B8) und mit 65 % statt 55 % Deckkraft. Der Fluss aus dem Designpass entfällt in 0.9.13: Die nicht bebaubaren Streifen sind Bergkämme und Randgebirge, ein Flusstal würde Geländehöhen und damit Bebaubarkeit und Goldtests ändern; er gehört zu V0.10 (Gelände und Gewässer). |
-| E | Offen. |
+| E · Freigabe | Bildvergleich gegen 0.9.12 (`npm run test:baseline`, Standard sowie High/Medium, beide Modellstile, je 24 Szenen, alle bestanden): Chemie- und Zugszene je 1,6 % der Pixel (helleres Glas, Signallampen), Logistikkarte bis 2,4 %, alle übrigen Szenen unverändert bis auf den Hammerschwung der Handabbau-Szene. Leistung abwechselnd gemessen (WebGPU, High, 1920 × 1080): Logistik Median 9,6 ms gegen 9,5–9,6 ms je Bild (≈ 104 FPS), Energie 5,5 ms gegen 5,5 ms (≈ 180 FPS), gleiche Draw Calls. Release 0.9.13 mit [Vorschau-V0913.cmd](../Vorschau-V0913.cmd). |
 
 ## V0.9.12 Industrial Immersion (Release 0.9.12)
 

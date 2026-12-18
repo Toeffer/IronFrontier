@@ -2,7 +2,14 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.12 Industrial Immersion (Release 0.9.12, 18.12.2026)
+## 0. V0.9.13 Restarbeiten (Release 0.9.13, 18.12.2026)
+
+Pakete A bis E sind umgesetzt (D-80, vorgeschlagen). Erledigt sind die offenen Punkte Warnliste im HUD (0.9.6-F), Test für Fluidanschlüsse in Baugruppen (0.9.6-E), Generator im Schatten und Glas (0.9.7-B), Review-Szene `08_overload` (0.9.7), Stützenkollision, seitlich begehbare Treppe, Waren im Lift, Steigleitung im Browser, Inspektor über den Abwärtslift (0.9.8), Signalstellung und Kollision der Wohnhäuser (0.9.9), Handbohrer in der Hand (0.9.10), „Ursache suchen“ mit Fluiden (0.9.11) und Deckgeländer (0.9.12). Offen:
+- **Spielerabnahme:** Warnzeile, Handbohrer, Treppen- und Stützenkollision, Deckgeländer, offener Lift und Signallampen im Spiel beurteilen.
+- **Vereinfachungen:** Das Deckgeländer ist nur Darstellung, man kann vom Deck steigen. Signale zeigen den Blockzustand, nicht die Fahrtrichtung. „Ursache suchen“ folgt je Schritt weiter nur einem Zulieferer.
+- **Verschoben:** Der Fluss aus dem Designpass braucht ein Flusstal und gehört zu V0.10. Weiter offen und späteren Versionen zugeordnet bleiben Miner II/III, Bauwagen, Baustellenlager und Lieferdrohnen (V0.14), Signale für LKW-Strecken und Ladeplatz-Anbauten (V0.13), Geschoss 2 und die Trennung von Inventar und Baumaterial.
+
+## 0g. V0.9.12 Industrial Immersion (Release 0.9.12, 18.12.2026)
 
 Pakete A bis E sind umgesetzt (D-79, vorgeschlagen). Offen:
 - **Spielerabnahme:** Tagesverlauf über einen ganzen Tag (24 Minuten) mit Arbeitslicht in der Nacht, Stau- und Stromausfallanzeige an echten Maschinen, Kiesflächen und Wegränder, Klang von Stau, Stromausfall, Lkw, Zug und Warnruf beurteilen. Die Lautstärken sind nur nach Gehör am Entwicklungsrechner gesetzt.

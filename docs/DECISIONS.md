@@ -1716,7 +1716,9 @@ Grundlage sind die offenen Punkte der Backlog-Abschnitte zu V0.9.6 bis V0.9.12. 
 
 **C · Logistik-Anzeige.** Blocksignale zeigen ihre Stellung rot oder grün aus dem Blockzustand. Die Review-Szene `08_overload` wartet, bis die Ansicht nach dem Pointer-Lock ruht.
 
-**D · Optik.** Der Generator im Schatten wird heller, Glas deutlicher. Ein Fluss aus dem Designpass, rein darstellend und nur auf nicht bebaubaren Zellen.
+**D · Optik.** Der Generator im Schatten wird heller, Glas deutlicher. Der Fluss aus dem Designpass entfällt: Die nicht bebaubaren Streifen sind Bergkämme, ein Flusstal würde Geländehöhen, Bebaubarkeit und Goldtests ändern. Er gehört zu V0.10.
+
+**Umsetzung B:** Das Deckgeländer ist nur Darstellung ohne Kollision, damit niemand auf einem Deck ohne Treppe festsitzt.
 
 **E · Freigabe.** Bildvergleich gegen 0.9.12, abwechselnde Leistungsmessung alt/neu, vollständige Release-Prüfung.
 
