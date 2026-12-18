@@ -17,6 +17,7 @@ import '@babylonjs/core/Rendering/outlineRenderer'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { skyDome } from './sky'
+import type { Daylight } from './daylight'
 import { environment } from './light'
 import { materialQuality, type MaterialQuality } from './pbr'
 import type { Profile } from '../app/settings'
@@ -114,7 +115,8 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     colors: number[] = [],
     normals: number[] = [],
     uv: number[] = []
-  skyDome(s)
+  const dome = skyDome(s),
+    ambientBase = ambient.intensity
   for (let z = 0; z <= DEPTH; z++)
     for (let x = 0; x <= WIDTH; x++) {
       pos.push(x * 4, vertexHeight(x * 4, z * 4), z * 4)
@@ -459,6 +461,21 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     batch(reedMesh, material(s, 'Schilf', '#6f7a3c'), reeds)
     batch(CreateIcoSphere('Kiesel', { radius: 1, subdivisions: 1, flat: true }, s), material(s, 'Kiesel', '#8d8a80'), pebbles)
   }
-  return { camera, shadow, decor, terrain, quality, vegetation }
+  return { camera, shadow, decor, terrain, quality, vegetation, sun, ambient, ambientBase, dome }
 }
 export type Landscape = ReturnType<typeof landscape>
+// D-79 B: sets the light of a moment of the day; at noon (daylight(0.5)) the scene is exactly as built above.
+export function applyDaylight(s: Scene, land: Landscape, d: Daylight) {
+  land.sun.direction.set(...d.sun.direction)
+  land.sun.diffuse.set(...d.sun.colour)
+  land.sun.intensity = d.sun.intensity
+  land.ambient.intensity = land.ambientBase * d.ambient.scale
+  land.ambient.diffuse.set(...d.ambient.colour)
+  land.ambient.groundColor.set(...d.ambient.ground)
+  s.fogColor.set(...d.fog)
+  s.clearColor.set(...d.fog, 1)
+  if (s.environmentTexture) s.environmentIntensity = d.environment
+  const sky = land.dome.material as StandardMaterial
+  if (sky.emissiveTexture) sky.emissiveTexture.level = d.sky.level
+  sky.emissiveColor.set(...d.sky.tint)
+}

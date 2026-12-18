@@ -76,3 +76,16 @@ test('Start, gespeichertes Spiel und Draufsicht zeigen die 3D-Welt', async ({ pa
   await canvas.dispatchEvent('mousemove', { movementX: 45, movementY: 38 })
   await expect.poll(() => cursor.boundingBox()).not.toEqual(original)
 })
+// D-79 B: automated browsers start at a fixed noon; "Verlauf" in the settings lets the day run with the game tick.
+test('Tageszeit: Tests starten fest am Mittag, Verlauf über die Einstellungen', async ({ page }) => {
+  await page.goto('./?renderer=webgl2')
+  await page.getByRole('button', { name: 'Einstellungen' }).click()
+  await expect(page.getByLabel('Tageszeit')).toHaveValue('noon')
+  await page.getByLabel('Tageszeit').selectOption('cycle')
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+  await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await expect(page.locator('#hud')).toBeVisible()
+  // A new game starts in the morning: full daylight, no work lights yet.
+  await expect(page.locator('body')).toHaveAttribute('data-night', '0.00')
+  await expectWorld(page)
+})

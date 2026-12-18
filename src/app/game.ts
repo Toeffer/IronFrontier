@@ -1,6 +1,7 @@
 import { openScene, type Renderer } from '../rendering/engine'
 import { version } from '../../package.json'
-import { landscape, Vector3 } from '../rendering/landscape'
+import { applyDaylight, landscape, Vector3 } from '../rendering/landscape'
+import { dayPhase, daylight } from '../rendering/daylight'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
@@ -231,7 +232,9 @@ export async function game() {
   let tutorialHandoff = '',
     tutorialHandoffUntil = 0
   let lastMenuFrame = -Infinity,
-    statsLiveAt = 0
+    statsLiveAt = 0,
+    // D-79 B: the phase of the day last applied to the scene (0.5 = noon, the light the scene is built with).
+    shownPhase = 0.5
   let settingsFromStart = true,
     inSession = false,
     offlineLabel = ''
@@ -3775,6 +3778,15 @@ export async function game() {
       settlementDecor.update(inSession ? world : null)
       if (inSession) {
         const camera = overhead ? overview.camera : content.camera
+        // D-79 B: the light follows the game tick, so a paused game keeps its moment of the day.
+        const phase = settings.daytime === 'cycle' ? dayPhase(world.tick + clock.remainder / 100) : 0.5
+        if (phase !== shownPhase) {
+          shownPhase = phase
+          const light = daylight(phase)
+          applyDaylight(scene, content, light)
+          anim.night = light.night
+          document.body.dataset.night = light.night.toFixed(2)
+        }
         factory.sync(world, camera)
         anim.draw(world, camera, clock.remainder / 100, factory)
         // 0.9.7-B: read-only count for the e2e checks.

@@ -1,4 +1,9 @@
 import type { Scene } from '@babylonjs/core/scene'
+import { Constants } from '@babylonjs/core/Engines/constants'
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material } from './landscape'
 import { items, catalog, type Item, type Kind } from '../data/catalog'
@@ -471,12 +476,27 @@ export class AnimatedFactory {
   private spentStores: Building[] = []
   private hubs: Building[] = []
   visible = 0
+  // D-79 B: 0 by day, 1 at midnight; working machines cast a warm work light on the ground at night.
+  night = 0
+  private readonly workLights = new Map<number, Pool>()
+  private readonly workLight: StandardMaterial
   // 0.9.7-B: status symbols drawn in the last frame, for the e2e checks.
   symbolCount = 0
   constructor(
-    s: Scene,
+    private readonly s: Scene,
     private readonly style: ModelStyle = 'concept',
   ) {
+    // The light texture is drawn with the first night light (lightPool), so a scene without a canvas never needs one.
+    this.workLight = material(s, 'Arbeitslicht', '#000000')
+    this.workLight.disableLighting = true
+    // The emissive colour adds to the texture, so it stays black.
+    this.workLight.emissiveColor = Color3.Black()
+    this.workLight.alphaMode = Constants.ALPHA_ADD
+    // Fog would add its own colour on top of the light.
+    this.workLight.fogEnabled = false
+    this.workLight.backFaceCulling = false
+    this.workLight.disableDepthWrite = true
+    this.workLight.zOffset = -2
     for (const k of items) {
       const m = shape(k, s)
       m.material = material(s, k, palette[k])
@@ -546,6 +566,31 @@ export class AnimatedFactory {
       ...[-0.14, 0.14].map((x) => { const f = CreateBox('Greiferfinger', { width: 0.08, height: 0.3, depth: 0.2 }, s); f.position.set(x, -0.38, 0); return f }),
     ], true, true, undefined, false, true)!, '#D88A2D')
     this.gantry = piece('Portalbrücke', CreateBox('Portalbrücke', { width: 6.0, height: 0.3, depth: 0.35 }, s), '#849398')
+  }
+  // One flat disc per footprint size, reaching 4 m past the footprint (the bright core lies under the base plate).
+  private lightPool(size: number) {
+    let pool = this.workLights.get(size)
+    if (!pool) {
+      if (!this.workLight.emissiveTexture) {
+        // Added light that fades from a warm centre to nothing at the rim (black adds nothing).
+        const glow = new DynamicTexture('Arbeitslicht', { width: 128, height: 128 }, this.s, false),
+          ctx = glow.getContext() as CanvasRenderingContext2D,
+          fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+        fade.addColorStop(0, '#FFC46E')
+        fade.addColorStop(0.62, '#D89A52')
+        fade.addColorStop(1, '#000000')
+        ctx.fillStyle = fade
+        ctx.fillRect(0, 0, 128, 128)
+        glow.update(false)
+        this.workLight.emissiveTexture = glow
+      }
+      const disc = CreateDisc('Arbeitslicht', { radius: size * 2 + 4, tessellation: 32 }, this.s)
+      disc.rotation.x = Math.PI / 2
+      disc.bakeCurrentTransformIntoVertices()
+      disc.material = this.workLight
+      this.workLights.set(size, (pool = new Pool(disc)))
+    }
+    return pool
   }
   private shown?: readonly Building[]
   private updatePaths(w: Factory, interval: number, view?: FactoryView) {
@@ -672,6 +717,7 @@ export class AnimatedFactory {
         }
       // V0.2 machines keep their fixed world corner.
       else if (lit) this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
+      if (sig === 'work' && this.night > 0.05) this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
       if (sig === 'work' && b.job)
         this.arm.put(
           cx,
@@ -724,6 +770,8 @@ export class AnimatedFactory {
         for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? cycleAngle(cycle, time, 0.6) : 0)
       }
     }
+    this.workLight.alpha = 0.7 * this.night
+    for (const p of this.workLights.values()) p.flush()
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge, this.gripper, this.gantry]) p.flush()
     for (const b of this.vessels) {

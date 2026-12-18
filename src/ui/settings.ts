@@ -55,6 +55,9 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     '<option value="classic"' +
     (s.modelStyle === 'classic' ? ' selected' : '') +
     '>Klassisch</option></select></label>' +
+    '<label>Tageszeit<select data-setting="daytime">' +
+    '<option value="cycle"' + (s.daytime === 'cycle' ? ' selected' : '') + '>Verlauf</option>' +
+    '<option value="noon"' + (s.daytime === 'noon' ? ' selected' : '') + '>fest: Mittag</option></select></label>' +
     '</div><button data-act="settings-back">Zurück</button><button data-act="restart">Speichern und neu starten</button>' +
     (fromStart
       ? '<details><summary>Leistungsmessung</summary><p>Separate Testfabrik · 10 s Aufwärmen + 60 s Messung</p><a href="?benchmark=300">300 Gebäude</a>　<a href="?benchmark=1000">1.000 Gebäude</a></details>'
@@ -70,6 +73,7 @@ export function changeSetting(s: Settings, input: HTMLInputElement | HTMLSelectE
   if (k === 'mute' || k === 'diagnostics') s[k] = (input as HTMLInputElement).checked
   if (k === 'renderer') s[k] = input.value as Settings['renderer']
   if (k === 'modelStyle') s[k] = input.value === 'classic' ? 'classic' : 'concept'
+  if (k === 'daytime') s[k] = input.value === 'noon' ? 'noon' : 'cycle'
   if (k === 'scale' || k === 'distance' || k === 'volume' || k === 'machineVolume' || k === 'uiVolume' || k === 'sensitivity' || k === 'shadows')
     s[k] = Number(input.value)
 }

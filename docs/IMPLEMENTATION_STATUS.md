@@ -8,8 +8,9 @@ Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplan
 
 | Paket | Stand |
 |---|---|
-| A · Betriebszustände | Antriebsbalken, Bohrgestänge, Pressstempel und Rührwerke drehen in ganzen Umdrehungen je Auftrag und stehen am Zyklusende in Ruhelage (`jobCycle`, `cycleAngle`). Ohne Auftrag (Kraftwerke) laufen sie wie bisher nach der Uhr. Stau pulsiert die gelbe Lampe langsam (1,2 s an, 0,4 s aus), Stromausfall blinkt die rote schnell (0,25 s); das Formsymbol bleibt stehen. Montageanlage mit Portalbrücke und Greifer, Elektronikfertigung mit Greifer über dem Tisch, Kohlegenerator mit Dachlüfter. Nur Konzeptstil; die Lampen blinken in beiden Stilen (`motion.test.ts`). Fenster, die bei Stromausfall dunkel werden, kommen mit dem Arbeitslicht in B. |
-| B bis E | Offen. |
+| A · Betriebszustände | Antriebsbalken, Bohrgestänge, Pressstempel und Rührwerke drehen in ganzen Umdrehungen je Auftrag und stehen am Zyklusende in Ruhelage (`jobCycle`, `cycleAngle`). Ohne Auftrag (Kraftwerke) laufen sie wie bisher nach der Uhr. Stau pulsiert die gelbe Lampe langsam (1,2 s an, 0,4 s aus), Stromausfall blinkt die rote schnell (0,25 s); das Formsymbol bleibt stehen. Montageanlage mit Portalbrücke und Greifer, Elektronikfertigung mit Greifer über dem Tisch, Kohlegenerator mit Dachlüfter. Nur Konzeptstil; die Lampen blinken in beiden Stilen (`motion.test.ts`). |
+| B · Tagesverlauf | Ein Tag dauert 24 Minuten und folgt dem Spieltick (`daylight.ts`, Start am Morgen). Sonnenstand, Licht-, Nebel- und Himmelsfarbe ändern sich, die Nacht bleibt eine helle blaue Stunde, das Licht fällt immer von mindestens 22° ein. Mittags gelten genau die bisherigen Werte (`daylight.test.ts`). Arbeitende Maschinen werfen nachts einen warmen Lichtschein auf den Boden; bei Stau und Stromausfall bleibt er aus. Einstellung „Tageszeit: Verlauf | fest: Mittag“; automatisierte Browser (Tests, Review, Bildvergleich) starten fest am Mittag, Messungen bauen ihre Szene ohne Tagesverlauf. |
+| C bis E | Offen. |
 
 ## V0.9.11 Engineering Interface (Release 0.9.11)
 

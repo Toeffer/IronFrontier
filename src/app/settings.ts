@@ -20,6 +20,8 @@ export type Settings = {
   diagnostics: boolean
   renderer: Renderer
   modelStyle: ModelStyle
+  // D-79 B: the day runs with the game, or the light stays at noon.
+  daytime: 'cycle' | 'noon'
   // Ten quick slots for the keys 1–0 (null = empty). Stored here, not in the save (V0.9.6-B).
   quickSlots: (Kind | null)[]
   favorites: Kind[]
@@ -43,6 +45,8 @@ export function readSettings(): Settings {
     diagnostics: false,
     renderer: 'auto',
     modelStyle: 'concept',
+    // Automated browsers (tests, reviews, image comparisons) start at a fixed noon, so their pictures stay comparable.
+    daytime: typeof navigator !== 'undefined' && navigator.webdriver ? 'noon' : 'cycle',
     quickSlots: defaultQuickSlots(),
     favorites: [],
   }
@@ -64,6 +68,7 @@ export function readSettings(): Settings {
       diagnostics: o.diagnostics === true,
       renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',
       modelStyle: o.modelStyle === 'classic' ? 'classic' : 'concept',
+      daytime: o.daytime === 'noon' || o.daytime === 'cycle' ? o.daytime : defaults.daytime,
       quickSlots: parseQuickSlots(o.quickSlots),
       favorites: Array.isArray(o.favorites) ? [...new Set<Kind>(o.favorites.filter(isKind))] : [],
     }
