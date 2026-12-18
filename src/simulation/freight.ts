@@ -4,7 +4,7 @@ import { cargoLoad, type Payload } from '../data/materials'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
 import { WIDTH } from '../core/terrain'
 import { railBlocks, roadPath, signalled, steps } from './roads'
-import { errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
+import { directions, errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
 
 // D-48: goods free for a new order: stock minus reservations minus the minimum buffer.
 export function freeAt(w: World, d: { id: number; input: Bag; reserve?: number }, k: Item) {
@@ -427,6 +427,22 @@ function moving(w: World): Hold[] {
     if (p) out.push(...holds(w, [...p].reverse(), v.departureTick!, v.arrivalTick, v.arrivalTick - v.departureTick!, v.wagons, v.id))
   }
   return out.filter((h) => h.to > w.tick)
+}
+
+// D-80 C: the block signals that show red: a moving train holds the signal's own block or a block next to it now.
+// A train standing at a platform holds no block (D-74), so its signals stay green.
+export function redSignals(w: World): Set<number> {
+  const red = new Set<number>(),
+    signals = [...w.buildings.values()].filter((b) => b.kind === 'rail_signal')
+  if (!signals.length) return red
+  const held = new Set(moving(w).filter((h) => h.from <= w.tick && w.tick < h.to).map((h) => h.block))
+  if (!held.size) return red
+  const { block } = railBlocks(w)
+  for (const s of signals) {
+    const cells = [[0, 0], ...directions].map(([dx, dz]) => (s.z + dz) * WIDTH + s.x + dx)
+    if (cells.some((c) => held.has(block.get(c) ?? -1))) red.add(s.id)
+  }
+  return red
 }
 
 // 0.9.9-B (D-74): in a rail network with signals, the train that holds a block this run would need, else null.

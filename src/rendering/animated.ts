@@ -9,6 +9,7 @@ import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material
 import { items, catalog, type Item, type Kind } from '../data/catalog'
 import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
+import { redSignals } from '../simulation/freight'
 import { directions, fastBelt, liftStoreys, outPorts, type Building } from '../simulation/world'
 import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
@@ -474,6 +475,10 @@ export class AnimatedFactory {
   private banks: Building[] = []
   private bankCapacity = bankSpec.capacity
   private spentStores: Building[] = []
+  private railSignals: Building[] = []
+  private red = new Set<number>()
+  private readonly signalRed: Pool
+  private readonly signalGreen: Pool
   private hubs: Building[] = []
   visible = 0
   // D-79 B: 0 by day, 1 at midnight; working machines cast a warm work light on the ground at night.
@@ -525,6 +530,8 @@ export class AnimatedFactory {
     this.valveOpen = indicator('Ventil offen', 0.2, 0.13, 1.05, '#4bd9bd')
     this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
     this.bankCharge = indicator('Ladeanzeige', 0.14, 0.09, 0.02, '#53CFD0')
+    this.signalRed = indicator('Signal Halt', 0.24, 0.24, 0.04, '#ff5a4a')
+    this.signalGreen = indicator('Signal Fahrt', 0.24, 0.24, 0.04, '#5ee08a')
     // Symbols and parts are concept-only; their colours follow the lamp they belong to.
     const piece = (name: string, mesh: Mesh, colour: string, glow = false) => {
       mesh.name = name
@@ -703,6 +710,8 @@ export class AnimatedFactory {
       this.banks = buildings.filter((b) => b.kind === 'storage_bank')
       this.bankCapacity = w.energySpec.bank.capacity
       this.spentStores = buildings.filter((b) => b.kind === 'spent_fuel_store')
+      this.railSignals = buildings.filter((b) => b.kind === 'rail_signal')
+      this.red = this.railSignals.length ? redSignals(w) : new Set()
       this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
     for (const { b, sig } of this.signals) {
@@ -800,6 +809,13 @@ export class AnimatedFactory {
         angle = (b.rotation * Math.PI) / 2
       for (const o of segmentSpots(b.charge ?? 0, b.rotation, this.bankCapacity)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
     }
+    // D-80 C: one lit lamp per block signal, in front of its dark head (rail pieces are not turned).
+    lift = 0
+    for (const b of this.railSignals) {
+      const red = this.red.has(b.id),
+        lamp = red ? this.signalRed : this.signalGreen
+      lamp.put(b.x * 4 + 3.6, red ? 3.65 : 3.2, b.z * 4 + 3.39, 0)
+    }
     for (const b of this.spentStores) {
       lift = (b.storey ?? 0) * 4
       const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
@@ -827,6 +843,8 @@ export class AnimatedFactory {
     this.valveClosed.flush()
     this.tankLevel.flush()
     this.bankCharge.flush()
+    this.signalRed.flush()
+    this.signalGreen.flush()
     this.arm.flush()
     lift = 0
     for (const p of this.goods.values()) p.flush()

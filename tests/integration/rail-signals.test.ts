@@ -4,7 +4,7 @@ import { spawn } from '../../src/core/terrain'
 import type { Bag, Kind, Tech } from '../../src/data/catalog'
 import { techs } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
-import { abortOrder, addRoute, addVehicle, heldBlocks, orderState, stepFreight, vehicleCost } from '../../src/simulation/freight'
+import { abortOrder, addRoute, addVehicle, heldBlocks, orderState, redSignals, stepFreight, vehicleCost } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { anchor } from '../../src/simulation/roads'
 import type { Building } from '../../src/simulation/world'
@@ -77,6 +77,19 @@ it('mit Signalen fahren FolgezÃ¼ge im Abschnittsabstand hintereinander', () =>
   })
   expect(most).toBe(2)
   expect(stations[1].input.iron_plate).toBeGreaterThanOrEqual(800)
+})
+
+it('Signale zeigen Halt, solange ein fahrender Zug ihren oder den Nachbarabschnitt belegt (D-80 C)', () => {
+  const { w } = line([30, 35, 40, 45], [[0, 1]])
+  expect(redSignals(w).size).toBe(0)
+  let red = 0
+  run(w, 2500, () => {
+    const r = redSignals(w)
+    if (r.size) red++
+    // One train never holds the whole line: some signal stays green while it runs.
+    expect(r.size).toBeLessThan(4)
+  })
+  expect(red).toBeGreaterThan(0)
 })
 
 it('Gegenverkehr auf einem Gleis mit Signalen: kein ZusammenstoÃŸ, beide liefern', () => {

@@ -470,8 +470,9 @@ export class FactoryView {
             box(0.5, 0.2, 0.5, 1.6, 0.1, 1.6, concrete)
             box(0.14, 3, 0.14, 1.6, 1.6, 1.6, steel)
             box(0.5, 1, 0.3, 1.6, 3.4, 1.6, rubber)
-            box(0.26, 0.26, 0.06, 1.6, 3.65, 1.44, warning)
-            box(0.26, 0.26, 0.06, 1.6, 3.2, 1.44, teal)
+            // D-80 C: the lamps are dark here; animated.ts lights the red or the green one from the block state.
+            box(0.26, 0.26, 0.06, 1.6, 3.65, 1.44, rubber)
+            box(0.26, 0.26, 0.06, 1.6, 3.2, 1.44, rubber)
           }
           // D-50: an asphalt slab like the road with flush rails of its axis and red-and-white marks at two corners.
           if (kind === 'rail_crossing') {

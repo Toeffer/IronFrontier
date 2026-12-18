@@ -201,11 +201,13 @@ test('08_overload', async ({ page }) => {
   const info = await probe(page, true)
   await load(page, saved('overload.json'))
   await lockPointer(page)
-  // The view turns for a moment after the pointer lock; aim once it has settled.
+  // The view can still turn for a moment after the pointer lock (two of four runs missed on 16.12.); D-80 C aims
+  // again until the hint shows the generator. It is a low block: aim at its middle, not at eye level above it.
   await page.waitForTimeout(1000)
-  // The generator is a low block: aim at its middle, not at eye level above it.
-  await playerControls(page).look(10 * 4 + 2, 10 * 4 + 2, 0.5)
-  await expect(page.locator('#hint')).toContainText('Überlast')
+  await expect(async () => {
+    await playerControls(page).look(10 * 4 + 2, 10 * 4 + 2, 0.5)
+    await expect(page.locator('#hint')).toContainText('Überlast', { timeout: 1500 })
+  }).toPass({ timeout: 20000 })
   await hideDiagnostics(page)
   await shot(page, '08_overload', 'Generator mit über 40 MW Verbrauch, Hinweis Überlast', info)
 })
