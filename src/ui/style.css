@@ -744,9 +744,34 @@ pre {
   background: #152729e8;
   font-variant-numeric: tabular-nums;
 }
-#panel[data-screen='logistics'] section,
 #panel[data-screen='statistics'] section {
   width: min(960px, 94vw);
+}
+/* D-78 E: the map is its own view: side columns around a map that stays in sight while the columns scroll. */
+#panel[data-screen='logistics'] section {
+  width: min(1320px, 90vw);
+}
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.map-side h2 { margin-top: 10px; }
+.map-side h2:first-child { margin-top: 0; }
+.map-side .plan-list { padding-left: 18px; }
+.map-centre {
+  position: sticky;
+  top: 0;
+}
+/* The map stays square (the waypoint click maps pixels to cells), so its height limit is a width limit. */
+.map-centre svg {
+  max-width: min(100%, 640px, calc(91vh - 120px)) !important;
+  margin-inline: auto;
+}
+@media (max-width: 900px) {
+  .map-layout { grid-template-columns: 1fr; }
+  .map-centre { position: static; order: -1; }
 }
 #coordination,
 #grid-menu,

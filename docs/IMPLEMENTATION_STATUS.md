@@ -12,7 +12,8 @@ Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplan
 | B · Maschinenansicht | Rezeptmaschinen zeigen Eingang → Prozess → Ausgang mit Pufferbalken, Fortschritt, Ist/Soll-Auslastung und Leistung. Zuführung und Abnahme stehen nebeneinander. Die Schmelzerprobe passt bei 1280 × 720 ohne Scrollen. |
 | C · Engpassverfolgung | „Ursache suchen“ im Inspektor folgt Eingang, Ausgang, Strom und Brennstoff bis zur Ursache, höchstens 16 Schritte, mit Kreislauferkennung und „Zeigen“ je Schritt (`traceCause`, `trace-cause.test.ts`). Die Kreislauferkennung hat keinen eigenen Test, weil sich eine Lagerschleife mit einem Ausgang je Lager nicht bauen lässt. |
 | D · Bauwerkzeuge | Umschalt beim Ziehen eines Bandes ergibt eine L-Strecke. Baugruppen erfassen Geschoss 1 (Version 2) und setzen sich auch gedreht, eine Gruppe ohne Geschoss 1 bleibt Version 1. Die Fehlmenge in Vorschau, Linie und Baugruppe zählt im Industrieprofil die Lager am Bauort mit. |
-| E, F | Offen. |
+| E · Karte | M öffnet die Karte als eigene Ansicht: links Regionen, Layer und Wegpunkte, in der Mitte die quadratische Karte (bleibt beim Scrollen stehen, passt bei 1280 × 720 in die Höhe), rechts gruppierte Warnungen mit „Zeigen“, Verkehr und Überlandleitungen. Der Regionalplaner folgt in voller Breite. Der aktive Wegpunkt steht als ungeleuchtete, nicht anklickbare Lichtsäule in der Welt (`waypoint-beam.ts`). Unter 900 px Breite stapeln sich die Spalten mit der Karte oben. |
+| F | Offen. |
 
 ## V0.9.10 Industrial Rebalance (Release 0.9.10)
 

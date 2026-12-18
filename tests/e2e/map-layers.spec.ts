@@ -23,6 +23,12 @@ test('Karte: Layer abschalten, Wegpunkt setzen, HUD-Ziel und Spielstand', async 
   await page.keyboard.press('m')
   const map = page.locator('[aria-label="Planetenkarte"]')
   await expect(map).toBeVisible()
+  // D-78 E: the map sits between the two side columns, with the warnings on the right.
+  const [left, right] = await page.locator('.map-layout > .map-side').evaluateAll((s) => s.map((e) => e.getBoundingClientRect().toJSON()))
+  const centre = (await map.boundingBox())!
+  expect(left.right).toBeLessThanOrEqual(centre.x)
+  expect(right.left).toBeGreaterThanOrEqual(centre.x + centre.width)
+  await expect(page.locator('#map-warnings')).toBeVisible()
   await expect(map.locator('[data-layer="deposits"]')).toHaveCount(1)
   await expect(map.locator('[data-layer="rail"] circle')).toHaveCount(4)
   await page.getByRole('group', { name: 'Kartenlayer' }).getByLabel('Vorkommen').uncheck()

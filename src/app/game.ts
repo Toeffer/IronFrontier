@@ -13,6 +13,7 @@ import { blows, blowTicks, harvest, operations, possible, standAt, startWork, to
 import { FirstPersonView } from '../rendering/first-person'
 import { FactoryView } from '../rendering/factory'
 import { GuideView } from '../rendering/guide-view'
+import { WaypointBeam } from '../rendering/waypoint-beam'
 import { SettlementDecor } from '../rendering/settlement-decor'
 import { Overview } from '../rendering/overview'
 import { Ray } from '@babylonjs/core/Culling/ray'
@@ -180,6 +181,7 @@ export async function game() {
   const plants = coppice(scene)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
+  const waypointBeam = new WaypointBeam(scene)
   const settlementDecor = new SettlementDecor(scene)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet)),
     clock = new TickClock(),
@@ -248,7 +250,8 @@ export async function game() {
   let statRegion: Region | undefined,
     pendingTravel: Region | null = null,
     shownRegions = '',
-    shownWaypoints = ''
+    shownWaypoints = '',
+    shownWarnings = ''
   // 0.9.9-C (D-74): the map layers stay as the player left them; the hidden ones are stored.
   const layerKey = 'iron-frontier-map-layers'
   const shownLayers = new Set<MapLayer>(mapLayers.map(([k]) => k).filter((k) => !(localStorage.getItem(layerKey) ?? '').split(',').includes(k)))
@@ -903,18 +906,22 @@ export async function game() {
     menu(
       'logistics',
       'Planetenkarte',
-      // 0.9.9-C (D-74): the map follows the region overview, before the regional and grid menus, with layers and waypoints.
-      '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
-        '<div id="map-layers" class="stats-filter" role="group" aria-label="Kartenlayer">' +
+      // D-78 E: the map in the middle; regions, layers and waypoints on the left; warnings, traffic and grids on the right.
+      // The regional planner needs the full width and follows below.
+      '<div class="map-layout"><div class="map-side">' +
+        '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
+        '<h2>Layer</h2><div id="map-layers" class="stats-filter" role="group" aria-label="Kartenlayer">' +
         mapLayers.map(([k, label]) => '<label><input type="checkbox" data-layer="' + k + '"' + (shownLayers.has(k) ? ' checked' : '') + '> ' + label + '</label>').join('') +
-        '</div><div id="logistics-map"></div><div id="waypoints"></div>' +
+        '</div><h2>Wegpunkte</h2><div id="waypoints"></div></div>' +
+        '<div class="map-centre"><div id="logistics-map"></div></div>' +
+        '<div class="map-side"><h2>Warnungen</h2><div id="map-warnings"></div><h2>Verkehr</h2><div id="logistics-list"></div>' +
+        gridMenu(world) + '</div></div>' +
         regionalMenu(world, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4))) +
-        gridMenu(world) +
-        '<div id="logistics-list"></div>' +
         button('play', 'Zurück ins Spiel'),
     )
     shownRegions = ''
     shownWaypoints = ''
+    shownWarnings = ''
     el('map-layers').onchange = (e) => {
       const input = e.target as HTMLInputElement,
         layer = input.dataset.layer as MapLayer
@@ -954,6 +961,15 @@ export async function game() {
     el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked, shownLayers)
     const waypoints = waypointList(world.waypoints)
     if (waypoints !== shownWaypoints) el('waypoints').innerHTML = (shownWaypoints = waypoints)
+    // D-78 E: the same grouped warnings as in the statistics; rebuilt only on change, so a click on Zeigen is not lost.
+    warningGroups = groupWarnings([...world.buildings.values()]
+      .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
+      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
+    const warnings = warningGroups.length
+      ? '<ul class="plan-list">' + warningGroups.map((g, i) => '<li><b>' + g.reason + '</b> · ' + g.ids.length + ' ' +
+          button('warn/' + i, 'Zeigen') + '<br><small>' + g.hint + '</small></li>').join('') + '</ul>'
+      : '<p class="machine-note">Keine Warnungen.</p>'
+    if (warnings !== shownWarnings) el('map-warnings').innerHTML = (shownWarnings = warnings)
     el('logistics-list').innerHTML = logisticsList(world)
     updateRegionalMenu(panel, world)
     refreshGridMenu(panel, world)
@@ -2712,6 +2728,7 @@ export async function game() {
     const waypoint = world.waypoints[0]
     el('waypoint').hidden = !waypoint
     if (waypoint) setText(el('waypoint'), waypointHint(player.pose, waypoint, overhead))
+    waypointBeam.show(waypoint)
     const scanner = el('scanner')
     scanner.hidden = !world.researched.includes('surveying')
     if (!scanner.hidden)
