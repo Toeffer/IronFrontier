@@ -2,6 +2,7 @@ import { openScene, type Renderer } from '../rendering/engine'
 import { version } from '../../package.json'
 import { applyDaylight, landscape, Vector3 } from '../rendering/landscape'
 import { dayPhase, daylight } from '../rendering/daylight'
+import { updateWorkedGround, workedAreas } from '../rendering/groundmap'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
@@ -234,7 +235,11 @@ export async function game() {
   let lastMenuFrame = -Infinity,
     statsLiveAt = 0,
     // D-79 B: the phase of the day last applied to the scene (0.5 = noon, the light the scene is built with).
-    shownPhase = 0.5
+    shownPhase = 0.5,
+    // D-79 C: the world and revision the worked ground was last painted for, and when (at most once a second).
+    groundOf: object | null = null,
+    groundRevision = -1,
+    groundAt = -Infinity
   let settingsFromStart = true,
     inSession = false,
     offlineLabel = ''
@@ -3786,6 +3791,12 @@ export async function game() {
           applyDaylight(scene, content, light)
           anim.night = light.night
           document.body.dataset.night = light.night.toFixed(2)
+        }
+        if ((groundOf !== world || groundRevision !== world.revision) && now - groundAt >= 1000) {
+          groundOf = world
+          groundRevision = world.revision
+          groundAt = now
+          if (updateWorkedGround(scene, workedAreas(world.buildings.values()))) document.body.dataset.worked = String(world.revision)
         }
         factory.sync(world, camera)
         anim.draw(world, camera, clock.remainder / 100, factory)

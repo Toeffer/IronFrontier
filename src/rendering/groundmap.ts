@@ -3,7 +3,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { CELL, DEPTH, deposits, fluidDeposits, random, SEED, vertexHeight, WIDTH } from '../core/terrain'
-import type { Item } from '../data/catalog'
+import { catalog, kindMeta, type Item, type Kind } from '../data/catalog'
 
 // 0.9.7-C1 (D-72): concept ground colour. One map covers the whole world (WIDTH*CELL by DEPTH*CELL metres) and blends
 // grass, dry earth and rock by height and slope, with organic noise. The solid deposits are painted in as patches.
@@ -244,17 +244,76 @@ export function bakeGroundMap(): Uint8Array {
   return bytes
 }
 
-const mapCache = new WeakMap<Scene, RawTexture>()
+const mapCache = new WeakMap<Scene, { texture: RawTexture; base: Uint8Array; out: Uint8Array<ArrayBuffer> }>()
 // One map per scene, clamped at the world edge.
 export function groundColourMap(s: Scene) {
-  let t = mapCache.get(s)
-  if (!t) {
-    t = RawTexture.CreateRGBATexture(bakeGroundMap(), MAP_SIZE, MAP_SIZE, s, true, false, Texture.TRILINEAR_SAMPLINGMODE)
-    t.wrapU = Texture.CLAMP_ADDRESSMODE
-    t.wrapV = Texture.CLAMP_ADDRESSMODE
-    mapCache.set(s, t)
+  let map = mapCache.get(s)
+  if (!map) {
+    const base = bakeGroundMap(),
+      texture = RawTexture.CreateRGBATexture(base, MAP_SIZE, MAP_SIZE, s, true, false, Texture.TRILINEAR_SAMPLINGMODE)
+    texture.wrapU = Texture.CLAMP_ADDRESSMODE
+    texture.wrapV = Texture.CLAMP_ADDRESSMODE
+    mapCache.set(s, (map = { texture, base, out: new Uint8Array(base.length) }))
   }
-  return t
+  return map.texture
+}
+
+// D-79 C: worked ground. Machines, stores and plants stand on a gravel apron; roads and tracks wear a dirt verge.
+// Pipes, poles, signals, the hand cart, the farm (its own field) and belts keep the ground as it is.
+export type Worked = { x: number; z: number; size: number; verge: boolean }
+const noApron = new Set<Kind>(['pipe', 'pipe_curve', 'pipe_riser', 'pipe_tee', 'valve', 'power_pole', 'signal_sensor', 'signal_controller', 'hand_cart', 'farm'])
+const verges = new Set<Kind>(['road', 'rail_track', 'rail_signal', 'rail_crossing'])
+const GRAVEL = [0.6, 0.58, 0.53],
+  WORN = [0.52, 0.45, 0.33]
+export function workedAreas(buildings: Iterable<{ kind: Kind; x: number; z: number; storey?: number }>): Worked[] {
+  const out: Worked[] = []
+  for (const b of buildings) {
+    if (b.storey) continue
+    const verge = verges.has(b.kind),
+      category = kindMeta[b.kind].category
+    if (verge || (!noApron.has(b.kind) && category !== 'Logistik' && category !== 'Bauwerk' && category !== 'Verkehr') || b.kind === 'rail_station')
+      out.push({ x: b.x, z: b.z, size: catalog[b.kind].size, verge })
+  }
+  return out
+}
+// Paints the areas over a copy of the base map. The apron covers the footprint and fades over 1.8 m around it; a verge
+// fades over 1.4 m outside its cell only. The edge is broken up by the fine noise.
+export function paintWorked(base: Uint8Array, areas: readonly Worked[], out: Uint8Array<ArrayBuffer> = new Uint8Array(base.length)) {
+  out.set(base)
+  const n = MAP_SIZE,
+    px = (WIDTH * CELL) / n,
+    pz = (DEPTH * CELL) / n
+  for (const a of areas) {
+    const reach = a.verge ? 1.4 : 1.8,
+      x0 = a.x * CELL,
+      x1 = (a.x + a.size) * CELL,
+      z0 = a.z * CELL,
+      z1 = (a.z + a.size) * CELL,
+      colour = a.verge ? WORN : GRAVEL,
+      i0 = Math.max(0, Math.floor((x0 - reach - 0.5) / px)),
+      i1 = Math.min(n - 1, Math.ceil((x1 + reach + 0.5) / px)),
+      j0 = Math.max(0, Math.floor((z0 - reach - 0.5) / pz)),
+      j1 = Math.min(n - 1, Math.ceil((z1 + reach + 0.5) / pz))
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const x = (i + 0.5) * px,
+          z = (j + 0.5) * pz,
+          outside = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))
+        if (a.verge && outside === 0) continue
+        const w = (a.verge ? 0.55 : 0.85) * (outside === 0 ? 1 : clamp01(1 - (outside + fineNoise(x, z) * 0.45) / reach))
+        if (w <= 0) continue
+        const k = (j * n + i) * 4
+        for (let c = 0; c < 3; c++) out[k + c] = Math.round(out[k + c]! * (1 - w) + colour[c]! * 255 * w)
+      }
+  }
+  return out
+}
+// Repaints the scene's map; without a concept map (classic style) nothing happens.
+export function updateWorkedGround(s: Scene, areas: readonly Worked[]) {
+  const map = mapCache.get(s)
+  if (!map) return false
+  map.texture.update(paintWorked(map.base, areas, map.out))
+  return true
 }
 
 // Fine grain in Babylon's detail layout: R diffuse offset around 0.5, G and A normal, B roughness. One repeat is 2 m.
