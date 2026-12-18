@@ -800,7 +800,8 @@ export class AnimatedFactory {
       const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
       for (let i = 0; i < count; i++) {
         const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
-        this.bankCharge.put(b.x * 4 + 4 + o.x, 2.3, b.z * 4 + 4 + o.z, b.rotation * Math.PI / 2)
+        // Above the lintel of the middle door (0.9.12-E raised the doors to 2.0 m).
+        this.bankCharge.put(b.x * 4 + 4 + o.x, 2.64, b.z * 4 + 4 + o.z, b.rotation * Math.PI / 2)
       }
     }
     for (const b of this.hubs) {

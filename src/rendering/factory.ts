@@ -230,14 +230,19 @@ export class FactoryView {
         const classic = !(kit && conceptModel(kind, kit, left, variant))
         if (!classic) this.conceptTemplates.push(kind + (variant ? '/' + variant : ''))
         // 0.9.8-B (D-73): storey structure, the same in both styles. Deck floor top at 4 m on four posts; the stairs
-        // rise 4 m toward local +z in eight steps; the wall is a 4 m panel across the cell.
+        // rise 4 m toward local +z in sixteen 25 cm steps (0.9.12-E scale check, was eight 50 cm steps) with 1 m handrails;
+        // the wall is a 4 m panel across the cell.
         if (kind === 'deck') {
           box(4, 0.2, 4, 0, 3.9, 0, steel)
           for (const x of [-1.8, 1.8]) for (const z of [-1.8, 1.8]) box(0.24, 3.8, 0.24, x, 1.9, z, ochre)
         }
         if (kind === 'stairs') {
-          for (let i = 0; i < 8; i++) box(1.6, 0.12, 0.5, 0, 0.44 + i * 0.5, -1.75 + i * 0.5, steel)
-          for (const x of [-0.86, 0.86]) box(0.1, 0.3, 5.66, x, 2, 0, ochre).rotation.x = -Math.PI / 4
+          for (let i = 0; i < 16; i++) box(1.6, 0.1, 0.28, 0, 0.2 + i * 0.25, -1.86 + i * 0.25, steel)
+          for (const x of [-0.86, 0.86]) {
+            box(0.1, 0.3, 5.66, x, 2, 0, ochre).rotation.x = -Math.PI / 4
+            box(0.06, 0.06, 5.66, x, 3, 0, ochre).rotation.x = -Math.PI / 4
+            for (const z of [-1.4, 0, 1.4]) box(0.05, 1, 0.05, x, z + 2.5, z, ochre)
+          }
         }
         if (kind === 'wall') box(4, 4, 0.3, 0, 2, 0, concrete)
         // 0.9.8-C: the lift is a closed shaft over both storeys with a belt stub at its entry and exit (C turns it

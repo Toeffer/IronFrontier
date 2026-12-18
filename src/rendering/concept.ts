@@ -494,7 +494,8 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(6.6, 1.3, 3.6, 0, 0.95, -2, m.graphite)
       box(6.6, 1.3, 3.6, 0, 2.25, -2, m.orange)
       slab(k, 6.6, 3.6, 0, 2.9, -2)
-      for (const x of [-2, 1.2]) box(1.6, 1.8, 0.06, x, 1.2, -0.17, m.steel)
+      // 0.9.12-E scale check: 2.1 m doors from the plate (were 1.8 m).
+      for (const x of [-2, 1.2]) box(1.6, 2.1, 0.06, x, 1.35, -0.17, m.steel)
       // Crane gantry over the truck bay with its hook block.
       // The beam tops out at 3.8 m: at 3.6 m the depot had the same bounding box as the wafer station.
       for (const x of [-3.4, -0.6]) box(0.22, 3.4, 0.22, x, 1.9, 3.4, m.steel)
@@ -598,8 +599,9 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       box(6.2, 2.6, 5.8, 0, 1.55, 0, m.concrete)
       slab(k, 6.2, 5.8, 0, 2.85, 0)
       for (const x of [-2, 0, 2]) {
-        box(1.5, 1.7, 0.12, x, 1.35, 2.96, m.graphite)
-        box(1.2, 0.15, 0.16, x, 2.0, 3.05, m.orange)
+        // 0.9.12-E scale check: doors stand on the plate, 2.0 m high, lintel above them (were 1.7 m from 0.5 m).
+        box(1.5, 2.0, 0.12, x, 1.3, 2.96, m.graphite)
+        box(1.5, 0.15, 0.16, x, 2.45, 3.05, m.orange)
       }
       return true
     case 'assembler':
@@ -759,10 +761,13 @@ export function conceptModel(kind: Kind, k: ConceptKit, left = false, variant = 
       slab(k, 6.0, 2.4, 0, 2.55, -3.9)
       louvres(k, 5, 4.2, 0, 0.8, -5.15)
       // Orange safety rails on the right and front-right edges, clear of the port stubs.
-      box(0.07, 0.07, 6.0, 5.3, 0.95, -0.5, m.orange)
-      box(4.0, 0.07, 0.07, 3.0, 0.95, 5.3, m.orange)
-      for (const z of [-3.5, -0.5, 2.5]) box(0.07, 0.4, 0.07, 5.3, 0.75, z, m.orange)
-      for (const x of [1.0, 5.0]) box(0.07, 0.4, 0.07, x, 0.75, 5.3, m.orange)
+      // 0.9.12-E scale check: top rail 1.1 m and knee rail 0.55 m above the plate (was 0.69 m, no knee rail).
+      for (const y of [1.4, 0.85]) {
+        box(0.07, 0.07, 6.0, 5.3, y, -0.5, m.orange)
+        box(4.0, 0.07, 0.07, 3.0, y, 5.3, m.orange)
+      }
+      for (const z of [-3.5, -0.5, 2.5]) box(0.07, 1.1, 0.07, 5.3, 0.85, z, m.orange)
+      for (const x of [1.0, 5.0]) box(0.07, 1.1, 0.07, x, 0.85, 5.3, m.orange)
       return true
     case 'polymer_depot':
       base(k, 3.7)
