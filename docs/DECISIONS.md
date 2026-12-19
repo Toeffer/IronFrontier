@@ -1735,3 +1735,5 @@ Grundlage ist die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) vom 19.12.202
 **B · Leistungsanzeige.** Überlandleitungen zeigen Bezug, Abgabe und Auslastung in der Einheit der Welt, also „Bezug 300 kW“ und „300 kW von 1 MW · 30 %“. Jeder Wert trägt seine eigene Einheit.
 
 **C · Industrie-Netztest.** Die Überlandleitung wird in einer verkabelten Industriewelt 25/24 dauerhaft getestet: 300 kW Übertragung, Grenze 1.000 kW, lokale Priorität, Brennstoff wie bei lokaler Last, Trennen, Wiedereinschalten, Richtungswechsel, eine Anzeige ohne Brennstoffverbrauch sowie Speichern und Laden während der Übertragung.
+
+**D · Zwei Siedlungen.** Der geprüfte Paketaufbau läuft als Industrieaufbau 25/24 mit lokalen Kabeln dauerhaft über 20 Spielminuten, mit einem Vergleichslauf nach Speichern und Laden und einem getrennten Netzausfall. Er belegt volle Versorgung und Wachstum aus begrenzten Vorräten, aber keine autonome Paketproduktion.

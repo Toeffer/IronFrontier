@@ -8,7 +8,7 @@ import { implemented } from '../../src/data/tech'
 import { truck } from '../../src/data/vehicles'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
-import { installGridLink } from '../../src/simulation/grid-links'
+import { changeGridLink, installGridLink } from '../../src/simulation/grid-links'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { regionOverview } from '../../src/simulation/planet'
 import { regionalPlan, setRegionalOrder } from '../../src/simulation/regional'
@@ -20,8 +20,8 @@ import { accepts, directions, outPorts, type Building, type Result } from '../..
 const aim = (x: number, z: number) => ({ x, z, range: 5, px: x * 4 - 2, pz: z * 4 - 2 })
 
 // Every implemented tech, so both regions, their hubs and the consumer goods are open (D-64).
-function world() {
-  const w = new SessionWorld()
+function world(industrial = false) {
+  const w = industrial ? new SessionWorld(true, 'industrial') : new SessionWorld()
   w.researched = [...implemented]
   w.guide.enabled = false
   w.inventory = {
@@ -180,8 +180,9 @@ function depot(w: SessionWorld, hub: Building, item: Item) {
 
 // The home region sends food over both passes. Water and consumer goods are initially buffered at each hub.
 // Once the run starts there is no refilling, no resource injection and no clock outside step().
-function regionalNetwork(packed = false) {
-  const w = world()
+// D-81 D: industrial (25/24) builds the same layout and ties generator, hub and housing to the pole by cable.
+function regionalNetwork(packed = false, industrial = false) {
+  const w = world(industrial)
   if (!packed) w.researched = w.researched.filter((t) => t !== 'planetary_grid' && t !== 'planetary_coordination')
   const item = packed ? 'regional_supply_kit' : 'food'
   add(w.inventory, { concrete: 600, infrastructure_module: packed ? 2 : 1 })
@@ -198,7 +199,12 @@ function regionalNetwork(packed = false) {
     hub.input = packed ? { food: 5, consumer_goods: 2 } : { food: 6, consumer_goods: 40 }
     hub.fluid = { potable_water: 200000 }
     const dst = depot(w, hub, item)
-    inArea(w, pole, 'housing_module')
+    const housing = inArea(w, pole, 'housing_module')
+    if (industrial)
+      for (const b of pz < 64 ? [gen, hub, housing] : [hub, housing]) {
+        add(w.inventory, { copper_wire: w.wireCost(pole.id, b.id) })
+        expect(w.connect(pole.id, b.id, 1)).toBe('ok')
+      }
     const src = place(w, 'freight_depot', sx, sz)
     for (const cell of freeRoad(w, anchor(src), anchor(dst))) place(w, 'road', cell.x, cell.z)
     src.input = { [item]: packed ? 20 : 200, battery_cell: 30 }
@@ -415,4 +421,62 @@ it('liest den Zweisiedlungsstand (Schema 20) und läuft 600 Ticks gleich', { tim
     return encode(world, pose)
   }
   expect(run()).toBe(run())
+})
+// D-81 D: the kits layout in an industrial world 25/24 with local cables 1–2, 1–4, 1–8, 45–48 and 45–52. Each
+// settlement starts with 20 people, both routes carry kits, the hubs hold a limited stock, the north takes 30 kW from
+// the east over the line. A stocked run: it shows supply and growth, not autonomous kit production.
+function industrialKits() {
+  const w = regionalNetwork(true, true)
+  expect(w.lines).toEqual([[1, 2], [1, 4], [1, 8], [45, 48], [45, 52]])
+  expect([1, 2, 4, 8, 45, 48, 52].map((id) => w.buildings.get(id)!.kind)).toEqual(
+    ['power_pole', 'coal_generator', 'supply_hub', 'housing_module', 'power_pole', 'supply_hub', 'housing_module'])
+  expect(w.energySpec.unit).toBe('kW')
+  expect(w.settlements.map((s) => s.population)).toEqual([20, 20])
+  return w
+}
+const full = { power: 100, food: 100, potable_water: 100, consumer_goods: 100 }
+
+it('Industrie 25/24: zwei Siedlungen 20 Minuten voll versorgt, 30 kW Überlandstrom, Laden nach 6000 Ticks ändert nichts', { timeout: 180000 }, () => {
+  const w = industrialKits()
+  let copy: SessionWorld | null = null
+  const population: Record<number, number[]> = {}
+  while (w.tick < 12000) {
+    w.step()
+    copy?.step()
+    if (w.tick === 6000) copy = decode(encode(w, spawn)).world
+    if ([6000, 6690, 12000].includes(w.tick)) population[w.tick] = w.settlements.map((s) => s.population)
+    if (w.tick % 600 === 0) {
+      expect(w.linkFlow.get(1)).toBe(30)
+      for (const s of w.settlements) expect(s.last).toEqual(full)
+      // Stocks, freight, reservations, water, power, fuel: the whole state of the loaded copy matches each minute.
+      if (copy) expect(JSON.parse(encode(copy, spawn))).toEqual(JSON.parse(encode(w, spawn)))
+    }
+  }
+  // 55 after ten minutes counts from tick 690 like the V22 kits fixture; from tick 0 it is 50.
+  expect(population).toEqual({ 6000: [50, 50], 6690: [55, 55], 12000: [70, 70] })
+  expect(w.settlements.map((s) => s.full)).toEqual([20, 20])
+  expect(copy!.linkFlow.get(1)).toBe(30)
+})
+
+it('Industrie 25/24: Netzausfall der Überlandleitung trifft nur den Norden, danach Erholung', { timeout: 180000 }, () => {
+  const w = industrialKits()
+  const north = () => w.settlements.find((s) => s.region === 'north')!,
+    east = () => w.settlements.find((s) => s.region === 'east')!
+  while (w.tick < 3000) w.step()
+  expect(changeGridLink(w, 1, 'disable')).toBe('ok')
+  while (w.tick < 4200) {
+    w.step()
+    if (w.tick % 600 === 0) {
+      expect(w.linkFlow.size).toBe(0)
+      expect(north().last.power).toBeLessThan(100)
+      expect(east().last).toEqual(full)
+    }
+  }
+  expect(changeGridLink(w, 1, 'enable')).toBe('ok')
+  while (w.tick < 5400) w.step()
+  expect(w.linkFlow.get(1)).toBe(30)
+  for (const s of w.settlements) expect(s.last).toEqual(full)
+  while (w.tick < 12000) w.step()
+  for (const s of w.settlements) expect(s.last).toEqual(full)
+  expect(north().population).toBeLessThanOrEqual(east().population)
 })
