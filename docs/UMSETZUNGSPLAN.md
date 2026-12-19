@@ -2,6 +2,8 @@
 
 Stand 17.12.2026 · Ausgangsversion 0.9.9 · Referenzcommit `031465a20cd583a788ef386eeea1cd97738009d4`
 
+**Ergänzung vom 19.12.2026 nach V0.9.13.** Nächster Auftrag ist [V0.9.14 – Stabilität und Vorbereitung der Spielwelt](ANWEISUNG_V0.9.14.md). Anschließend beginnt [V0.10 – Living World](ANWEISUNG_V0.10.md) mit einem Vergleich zweier entfernter Betriebe auf einer Karte mit 512 × 512 Feldern.
+
 ## Ziel und Geltung
 
 Vom ersten Handwerkzeug bis zur autonomen Industriezivilisation soll jede Entwicklungsstufe eine sichtbare Verbesserung bringen. Spieler sollen abwägen können, ob sie beispielsweise Erz vor Ort anreichern, eine Bahnstrecke bauen oder mit Abwärme eine Siedlung versorgen. Vereinfachungen sind sinnvoll, wenn sie den Zusammenhang zwischen Ursache und Wirkung erhalten und Routinearbeit begrenzen.
@@ -21,6 +23,8 @@ Die Umsetzung beginnt mit **V0.9.10**. Spätere Nummern und Zahlenwerte sind Pla
 | Fundament | 0.9.10 Industrial Rebalance | Material-, Energie- und Produktionsbalance | Mittel |
 | | 0.9.11 Engineering Interface | Bedienung und Produktionsanalyse | Mittel |
 | | 0.9.12 Industrial Immersion | Grafik, Animationen und Atmosphäre | Groß |
+| | 0.9.13 Restarbeiten | Bedienung, Kollision, Logistikanzeige und Optik | Mittel |
+| | 0.9.14 Stabilität | Speichergrenzen, Stromanzeige, Versorgung und Leistungsmessung | Klein |
 | Industrialisierung | 0.10 Living World | Spielwelt, Gelände und Lagerstätten | Sehr groß |
 | | 0.11 Heavy Industry | Industrielle Produktionsketten | Groß |
 | | 0.12 Power Engineering | Kraftwerke, Energie und Wärme | Groß |

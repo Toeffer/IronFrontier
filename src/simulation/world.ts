@@ -5,6 +5,7 @@ import {
   items,
   limits,
   portTable,
+  recipes,
   starter,
   total,
   type Bag,
@@ -106,6 +107,23 @@ export function fastBelt(kind: Kind) {
 export function slotCount(kind: Kind) {
   if (kind === 'belt' || kind === 'curve' || fastBelt(kind) || kind === 'lift') return 2
   return kind === 'splitter' || kind === 'merger' ? 1 : 0
+}
+// D-81 A: the most bytes one building can take in a save, whatever its buffers, queue and job hold later, so that a
+// world the build check accepts always saves and loads again. Buildings may use limits.saveBytes minus saveReserve; the
+// reserve covers spills, lines, networks, freight and the rest (estimate in docs/IMPLEMENTATION_STATUS.md, D-81).
+const pairBytes = Math.max(...items.map((k) => k.length)) + 10 // "item":1234,
+const fluidPair = Math.max(...fluids.map((f) => f.length)) + 14 // "fluid":12345678,
+// Items one recipe of this machine moves at most (input or output); a recipe's job reserves its input once more.
+const recipeItems = new Map<string, number>()
+for (const table of [recipes, recipesFor('industrial')])
+  for (const r of Object.values(table))
+    recipeItems.set(r.machine, Math.max(recipeItems.get(r.machine) ?? 0, Object.keys(r.input).length, Object.keys(r.output).length))
+export const saveReserve = 1024 * 1024
+export function entryBytes(kind: Kind) {
+  // 400: id, kind, place, recipe and every optional field (rule, outlet, charge, ...); 2 pairs: fuel, ore or spent fuel.
+  const bags = kind === 'storage' || kind === 'hand_cart' || isDepot(kind) ? items.length : 3 * (recipeItems.get(kind) ?? 0) + 2
+  return 400 + (slotCount(kind) + bags) * pairBytes + (holdsFluid(kind) ? 6 * fluidPair : 0) +
+    (kind === 'buffer' ? limits.transit * pairBytes : 0)
 }
 // 0.9.8-B (D-73): storey 0 under a deck holds only these flat kinds; these kinds never leave the ground.
 // Deck, stairs and wall carry no goods: no item ports (D-73).
@@ -229,6 +247,9 @@ export function connectsOutput(from: Placement, to: Placement, direction: number
 }
 export const errors = {
   ok: 'Bereit',
+  full: 'Höchstens 4096 Bauwerke je Spielstand. Abriss schafft Platz',
+  saveSize: 'Kein Platz mehr im Spielstand (5 MiB, mit vollen Lagern und Puffern gerechnet). Abriss schafft Platz',
+  lineLimit: 'Höchstens 4096 Stromleitungen je Spielstand. Eine Leitung trennen schafft Platz',
   range: 'Ziel außer Reichweite',
   ground: 'Baugrund ungeeignet',
   occupied: 'Zelle belegt',
@@ -401,6 +422,8 @@ export class World {
       return 'range'
     const cell = this.cellResult(p, a.px, a.pz)
     if (cell !== 'ok') return cell
+    const room = this.room([p.kind])
+    if (room !== 'ok') return room
     return affords(this.supply([p]), this.buildCost(p.kind)) ? 'ok' : 'cost'
   }
   storeCapacity(b: Building) {
@@ -505,6 +528,22 @@ export class World {
       }
     return false
   }
+  // D-81 A: save bytes the buildings may grow to (entryBytes); summed on demand, at most limits.buildings entries.
+  saveBytes() {
+    let n = 0
+    for (const b of this.buildings.values()) n += entryBytes(b.kind)
+    return n
+  }
+  // D-81 A: whether these new buildings still fit the building count and the save size.
+  room(kinds: Kind[], used = this.saveBytes()): Result {
+    if (this.buildings.size + kinds.length > limits.buildings) return 'full'
+    return used + kinds.reduce((n, k) => n + entryBytes(k), 0) > limits.saveBytes - saveReserve ? 'saveSize' : 'ok'
+  }
+  // D-81 A: how many more buildings of this kind fit; shown with 'full' and 'saveSize'.
+  free(kind: Kind) {
+    const bytes = Math.floor((limits.saveBytes - saveReserve - this.saveBytes()) / entryBytes(kind))
+    return Math.max(0, Math.min(limits.buildings - this.buildings.size, bytes))
+  }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
       cx = (p.x + size / 2) * 4,
@@ -535,6 +574,8 @@ export class World {
   private checkCells(ps: Placement[], player: { px: number; pz: number }, reach: (i: number) => boolean): Result[] {
     const total: Bag = {}
     const pool = this.supply(ps)
+    const added: Kind[] = [],
+      used = this.saveBytes()
     let short = false
     // D-78 D: a deck earlier in the list carries storey-1 placements after it; its cells count as floor only during the check.
     try {
@@ -542,6 +583,9 @@ export class World {
         if (reach(i)) return 'range'
         const cell = this.cellResult(p, player.px, player.pz)
         if (cell !== 'ok') return cell
+        added.push(p.kind)
+        const room = this.room(added, used)
+        if (room !== 'ok') return room
         if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(c.z * WIDTH + c.x)
         add(total, this.buildCost(p.kind))
         if (!short && !affords(pool, total)) {
@@ -757,6 +801,7 @@ export class World {
     if (!usable(x) || !usable(y)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]
     if (this.lines.some(([p, q]) => p === lo && q === hi)) return 'linked'
+    if (this.lines.length >= limits.lines) return 'lineLimit'
     const wired = [x, y].some((e) => {
       if (e.kind === 'power_pole' && !this.foundations) return false
       const max = e.kind === 'power_pole' ? wireSpec.poleConnections : 1

@@ -684,6 +684,11 @@ export const limits = {
   travel: 36000,
   routes: 32,
   vehicles: 64,
+  // D-81 A: one set of save limits for the build check, the build itself and the load check.
+  buildings: 4096,
+  lines: 4096,
+  networks: 4096,
+  saveBytes: 5 * 1024 * 1024,
 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal

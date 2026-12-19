@@ -321,6 +321,12 @@ export async function game() {
     activeMs = 0,
     saving = false
   let saveQueue = Promise.resolve(true)
+  // D-81 A: limit messages also name the free room.
+  function why(r: Result) {
+    if (r === 'full') return errors.full + ` · ${world.buildings.size} von ${limits.buildings} belegt`
+    if (r === 'saveSize') return errors.saveSize + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von 4 MiB für Bauwerke belegt`
+    return errors[r]
+  }
   function save(showConfirmation = true) {
     saveQueue = saveQueue.then(async () => {
       try {
@@ -329,8 +335,16 @@ export async function game() {
         saved = raw
         if (showConfirmation) feedback('Spielstand lokal gespeichert.')
         return true
-      } catch {
-        feedback('Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.')
+      } catch (error) {
+        // D-81 A: a state that would not load again is named apart from a locked or full browser store; both keep the last valid save.
+        const text = String(error)
+        feedback(
+          text.includes('Ungültiger Spielstand')
+            ? 'Speichern abgelehnt, der Stand ließe sich nicht wieder laden (' + text.replace(/^Error: /, '') + '). Der letzte gültige Spielstand bleibt erhalten.'
+            : (error as Error)?.name === 'QuotaExceededError' || /quota/i.test(text)
+              ? 'Speichern fehlgeschlagen. Browserspeicher voll. Der letzte gültige Spielstand bleibt erhalten, JSON-Export ist verfügbar.'
+              : 'Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.',
+        )
         return false
       }
     })
@@ -769,7 +783,7 @@ export async function game() {
           const duration = grid.discharged ? Math.floor(grid.stored / (grid.discharged * 1000)) : 0
           return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + watt(grid.capacity) + ' · Last ' + watt(grid.load) +
             ' · versorgt ' + watt(grid.served) + ' · abgeworfen ' + watt(grid.shed) + '</p>' +
-            transferText(grid.transfer) +
+            transferText(grid.transfer, world.energySpec) +
             '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0), world.energySpec.bank.rate)) + ' · Speicher ' +
             storedPair(grid.stored, grid.storedMax, world.energySpec) +
             (grid.discharged ? ' · entlädt ' + watt(grid.discharged) + ' · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + watt(grid.charged) : '') + '</p>' +
@@ -1280,7 +1294,7 @@ export async function game() {
   }
   function groupHintText(name: string, ps: Placement[], res: Result[], cost: Bag) {
     const bad = res.findIndex((r) => r !== 'ok')
-    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost, ps) : errors[res[bad]]) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
+    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost, ps) : why(res[bad])) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
     const links = outsideLinks(world, ps).length
     if (links) return connectWarning(links) + ' · R drehen · Rechtsklick beendet'
     return name + ' · ' + describe(cost) + ' · R drehen · Klick baut · Rechtsklick beendet'
@@ -1293,7 +1307,7 @@ export async function game() {
       bad = res.findIndex((r) => r !== 'ok')
     if (bad >= 0) {
       groupWarn = null
-      feedback(res[bad] === 'cost' ? costHint(groupCost(group), ps) : errors[res[bad]] + ' · ' + buildingName(ps[bad].kind))
+      feedback(res[bad] === 'cost' ? costHint(groupCost(group), ps) : why(res[bad]) + ' · ' + buildingName(ps[bad].kind))
       return
     }
     const links = outsideLinks(world, ps),
@@ -1306,7 +1320,7 @@ export async function game() {
     groupWarn = null
     const r = placeBlueprint(world, group, h, h)
     if (r.result !== 'ok') {
-      feedback(errors[r.result])
+      feedback(why(r.result))
       return
     }
     sound.tone('build')
@@ -2162,7 +2176,7 @@ export async function game() {
           ? '<p>Leitungen · ' + world.lines.filter((ends) => ends.includes(b.id)).length + ' / ' + wireSpec.poleConnections + '</p>'
           : '<p>Versorgt ' + supplied + ' Gebäude in der Fläche</p>') +
           (world.researched.includes('planetary_grid') ? '<p>Mast #' + b.id + ' · Überlandleitung auf der Planetenkarte (M) verwalten</p>' : '') : '') +
-        (grid ? transferText(grid.transfer) : '') +
+        (grid ? transferText(grid.transfer, world.energySpec) : '') +
         (grid && (wireable || local)
           ? '<p>' + grid.generators.length + (grid.generators.length === 1 ? ' Generator' : ' Generatoren') + ' (' + grid.fuelled +
             ' mit Brennstoff) · ' +
@@ -2330,7 +2344,7 @@ export async function game() {
         ? 'Gebaut · ' + catalog[selected!].label + pasted
         : r === 'cost'
           ? costHint(world.buildCost(selected!), [placement(h)])
-          : errors[r],
+          : why(r),
     )
   }
   // 0.9.6-C: left button released. A line of one cell is the plain single placement; otherwise the whole line or nothing.
@@ -2358,7 +2372,7 @@ export async function game() {
           ? 'Linie gebaut · ' + kindCounts(cells) + ' · ' + describe(total)
           : r.result === 'cost'
             ? costHint(total, cells)
-            : 'Feld ' + (r.index + 1) + ': ' + errors[r.result],
+            : 'Feld ' + (r.index + 1) + ': ' + why(r.result),
       )
     }
     factory.sync(world, overhead ? overview.camera : content.camera)
@@ -2428,7 +2442,7 @@ export async function game() {
       r === 'ok' && quote.result === 'ok'
         ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
           (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '')
-        : errors[r],
+        : why(r),
     )
   }
   function demolishArea(ids: number[], range: number) {
@@ -2607,7 +2621,7 @@ export async function game() {
               ? 'Linksklick trennt'
               : rule === 'cost'
                 ? costHint({ copper_wire: world.wireCost(first.id, aimed.id) })
-                : rule === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : errors[rule]) +
+                : rule === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : why(rule)) +
           ' · Rechtsklick beendet'
       }
     }
@@ -2617,7 +2631,7 @@ export async function game() {
         first = invalid[0]
       lineHint = cells.length
         ? 'Linie ' + cells.length + ' Felder · ' + describe(total) + ' · ' +
-          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total, cells) : errors[results[first]])) +
+          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total, cells) : why(results[first]))) +
           (selected === 'belt' || selected === 'belt_mk2' ? ' · Umschalt hält: um die Ecke' : '') +
           ' · Rechtsklick oder Esc bricht ab'
         : 'Linie · Boden anvisieren · Rechtsklick oder Esc bricht ab'
@@ -2648,7 +2662,7 @@ export async function game() {
               : valid === 'cost'
                 ? costHint(world.buildCost(selected), p ? [p] : undefined)
                 : valid
-                  ? errors[valid]
+                  ? why(valid)
                   : 'Boden in 12 m anvisieren') +
             (connection ? ' · ' + connection : '') +
             (selected === 'curve' || selected === 'curve_mk2' || selected === 'pipe_curve' ? ' · C Richtung' : '') +
@@ -2927,17 +2941,17 @@ export async function game() {
               ? 'Noch ' + litres(s.ml) + ' ' + fluidNames[s.main] + ' · ' + (Math.ceil(s.ml / 20000) - (world.inventory.limestone ?? 0)) + ' Kalkstein fehlen'
               : r === 'ok'
                 ? 'Lache gereinigt'
-                : errors[r],
+                : why(r),
           )
         } else {
           if (plant >= 0) {
             const result = harvest(world, current.x, current.z, current.range)
-            feedback(result === 'ok' ? '+8 Biomasse' : errors[result])
+            feedback(result === 'ok' ? '+8 Biomasse' : why(result))
             hold = 0
             return
           }
           const r = world.gather(current.x, current.z, current.range)
-          feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : errors[r])
+          feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : why(r))
         }
         hold = 0
       }
@@ -2961,7 +2975,7 @@ export async function game() {
     if (quote.result !== 'ok') {
       feedback(quote.result === 'space'
         ? 'Rezeptwechsel braucht ' + quote.shortage + ' weitere freie Plätze im Inventar.'
-        : errors[quote.result])
+        : why(quote.result))
       return false
     }
     const returning = total(quote.refund) > 0
@@ -2976,7 +2990,7 @@ export async function game() {
     feedback(result === 'ok'
       ? 'Rezept übernommen' + (returning ? ' · Zurück im Inventar: ' + describe(quote.refund) : '') +
         (tanks ? ' · In Tanks: ' + tanks : '')
-      : errors[result])
+      : why(result))
     return result === 'ok'
   }
   panel.addEventListener('input', (e) => {
@@ -3025,7 +3039,7 @@ export async function game() {
       if (amount !== null && !input.reportValidity()) return
       const result = setRegionalOrder(world, Number(id), amount)
       const message = result === 'ok' ? (amount === null ? 'Infrastrukturmodul zurück im Inventar' : 'Zielbestand gespeichert')
-        : result === 'cost' ? costHint(terminalCost) : errors[result]
+        : result === 'cost' ? costHint(terminalCost) : why(result)
       el('terminal-message-' + id).textContent = message
       updateRegionalMenu(panel, world)
       return
@@ -3104,8 +3118,16 @@ export async function game() {
     if (verb === 'import') importFile()
     if (verb === 'save') void save()
     if (verb === 'export') {
-      download(encode(world, player.pose))
-      feedback('JSON-Export erstellt.')
+      const raw = encode(world, player.pose)
+      try {
+        decode(raw)
+        download(raw)
+        feedback('JSON-Export erstellt.')
+      } catch (error) {
+        // D-81 A: a file the import would reject is marked as a rescue copy, never as a normal save.
+        download(raw, 'iron-frontier-RETTUNG-nicht-importierbar.json')
+        feedback('Rettungsexport erstellt. Diese Datei lässt sich nicht importieren · ' + String(error).replace(/^Error: /, ''))
+      }
     }
     if (verb === 'spawn') {
       player.restore()
@@ -3293,7 +3315,7 @@ export async function game() {
               ? world.setFilter(b, id === 'none' ? null : (id as Fluid))
               : world.setDrain(b, id === 'on')
         inspect(b)
-        feedback(r === 'ok' ? 'Eingestellt' : errors[r])
+        feedback(r === 'ok' ? 'Eingestellt' : why(r))
       }
     }
     if (verb === 'power-toggle') {
@@ -3301,7 +3323,7 @@ export async function game() {
       if (b) {
         const r = world.setOff(b, id === 'off')
         inspect(b)
-        feedback(r === 'ok' ? (id === 'off' ? 'Vom Netz genommen' : 'Wieder am Netz') : errors[r])
+        feedback(r === 'ok' ? (id === 'off' ? 'Vom Netz genommen' : 'Wieder am Netz') : why(r))
       }
     }
     if (verb === 'grid-priority') {
@@ -3309,7 +3331,7 @@ export async function game() {
       if (b) {
         const r = world.setGridPriority(b, Number((el('grid-priority') as HTMLSelectElement).value))
         inspect(b)
-        feedback(r === 'ok' ? 'Priorität übernommen' : errors[r])
+        feedback(r === 'ok' ? 'Priorität übernommen' : why(r))
       }
     }
     if (verb === 'sensor-item' || verb === 'rule-sensor' || verb === 'route' || verb === 'rule') {
@@ -3331,7 +3353,7 @@ export async function game() {
         else r = world.setRule(b, { mode: id as Rule['mode'] })
         // A rejected entry stays in the fields so the player can correct it.
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Regel übernommen' : errors[r])
+        feedback(r === 'ok' ? 'Regel übernommen' : why(r))
       }
     }
     if (verb === 'outlet') {
@@ -3339,7 +3361,7 @@ export async function game() {
       if (b) {
         const r = world.setOutlet(b, id === 'closed' ? null : (id as Outlet))
         inspect(b)
-        feedback(r === 'ok' ? 'Lagerausgang geändert' : errors[r])
+        feedback(r === 'ok' ? 'Lagerausgang geändert' : why(r))
       }
     }
     if (verb === 'depot') {
@@ -3352,7 +3374,7 @@ export async function game() {
         })
         // A rejected entry stays in the field so the player can correct it.
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Einstellungen übernommen' : errors[r])
+        feedback(r === 'ok' ? 'Einstellungen übernommen' : why(r))
       }
     }
     if (verb === 'abort-order') {
@@ -3360,7 +3382,7 @@ export async function game() {
       if (b) {
         const r = abortOrder(world, Number(id))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Auftrag abgebrochen · Fracht kehrt zurück' : errors[r])
+        feedback(r === 'ok' ? 'Auftrag abgebrochen · Fracht kehrt zurück' : why(r))
       }
     }
     if (verb === 'route-add') {
@@ -3380,7 +3402,7 @@ export async function game() {
           rule === 'every' ? every * 10 : null,
         )
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Strecke angelegt' : errors[r])
+        feedback(r === 'ok' ? 'Strecke angelegt' : why(r))
       }
     }
     if (verb === 'route-vehicle') {
@@ -3391,7 +3413,7 @@ export async function game() {
           wagons = rail ? Number((el('wagons-' + route.id) as HTMLSelectElement).value) : 0,
           r = addVehicle(world, route.id, wagons)
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons)) : errors[r])
+        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons)) : why(r))
       }
     }
     if (verb === 'route-lock') {
@@ -3401,7 +3423,7 @@ export async function game() {
         const locked = !route.locked,
           r = setRoute(world, route.id, { locked }, world.researched.includes('regional_dispatch'))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? (locked ? 'Strecke gesperrt' : 'Strecke freigegeben') : errors[r])
+        feedback(r === 'ok' ? (locked ? 'Strecke gesperrt' : 'Strecke freigegeben') : why(r))
       }
     }
     if (verb === 'route-dispatch') {
@@ -3413,7 +3435,7 @@ export async function game() {
           priority = Number((el('route-priority-' + route.id) as HTMLSelectElement).value),
           r = setRoute(world, route.id, { target: Number.isNaN(target) ? null : target, priority }, world.researched.includes('regional_dispatch'))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Soll und Priorität übernommen' : errors[r])
+        feedback(r === 'ok' ? 'Soll und Priorität übernommen' : why(r))
       }
     }
     if (verb === 'route-remove') {
@@ -3421,7 +3443,7 @@ export async function game() {
       if (b) {
         const r = removeRoute(world, Number(id))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? 'Strecke gelöscht' : errors[r])
+        feedback(r === 'ok' ? 'Strecke gelöscht' : why(r))
       }
     }
     if (verb === 'vehicle-remove') {
@@ -3430,7 +3452,7 @@ export async function game() {
       if (b) {
         const r = removeVehicle(world, Number(id))
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? (wagons ? 'Zug' : 'LKW') + ' abgezogen · Kosten im Inventar' : errors[r])
+        feedback(r === 'ok' ? (wagons ? 'Zug' : 'LKW') + ' abgezogen · Kosten im Inventar' : why(r))
       }
     }
     if (verb === 'deliver-follow-up' && world.followUp && products.includes(id as Product)) {
@@ -3467,7 +3489,7 @@ export async function game() {
       if (b) {
         const r = world.startResearch(id as Tech)
         researchMenu(b)
-        feedback(r === 'ok' ? 'Forschung gestartet · ' + techs[id as Tech].label : errors[r])
+        feedback(r === 'ok' ? 'Forschung gestartet · ' + techs[id as Tech].label : why(r))
       }
     }
     if (verb === 'recipe' || verb === 'withdraw') {
@@ -3476,7 +3498,7 @@ export async function game() {
       if (b && verb === 'withdraw') {
         const r = world.withdraw(b)
         inspect(b)
-        feedback(r === 'ok' ? 'Übernommen' : errors[r])
+        feedback(r === 'ok' ? 'Übernommen' : why(r))
       }
     }
     if (verb === 'stow') {
@@ -3484,7 +3506,7 @@ export async function game() {
       if (b) {
         const r = world.stow(b)
         inspect(b)
-        feedback(r === 'ok' ? 'Eingelagert' : errors[r])
+        feedback(r === 'ok' ? 'Eingelagert' : why(r))
       }
     }
     if (verb === 'refuel') {
@@ -3492,7 +3514,7 @@ export async function game() {
       if (b) {
         const r = world.refuel(b)
         inspect(b)
-        feedback(r === 'ok' ? (b.kind === 'coal_generator' ? 'Kohle nachgefüllt' : 'Biomasse nachgefüllt') : errors[r])
+        feedback(r === 'ok' ? (b.kind === 'coal_generator' ? 'Kohle nachgefüllt' : 'Biomasse nachgefüllt') : why(r))
       }
     }
     if (verb === 'reactor-restart') {
@@ -3500,14 +3522,14 @@ export async function game() {
       if (b) {
         const r = world.restartReactor(b)
         inspect(b)
-        feedback(r === 'ok' ? 'Wiederanlauf eingeleitet' : errors[r])
+        feedback(r === 'ok' ? 'Wiederanlauf eingeleitet' : why(r))
       }
     }
     if (world.foundations && screen === 'inventory') {
       if (verb === 'work' || verb === 'batch') {
         const r = startWork(world, id, verb === 'work' ? 1 : 10)
         inventory()
-        if (r !== 'ok') feedback(errors[r])
+        if (r !== 'ok') feedback(why(r))
       }
       if (verb === 'cancel-work') {
         world.work.job = null
@@ -3526,7 +3548,7 @@ export async function game() {
           const r = world.craft(id as Recipe)
           inventory()
           feedback(
-            r === 'ok' ? 'Hergestellt · ' + describe(world.recipes[id as Recipe].output) : errors[r],
+            r === 'ok' ? 'Hergestellt · ' + describe(world.recipes[id as Recipe].output) : why(r),
           )
         }
       }, 1000)
@@ -3704,7 +3726,7 @@ export async function game() {
         if (h.id === start) feedback('Leitung abgebrochen')
         else if (world.linkable(start, h.id) === 'linked') {
           const r = world.disconnect(start, h.id, h.range)
-          feedback(r === 'ok' ? 'Leitung getrennt · ' + world.wireCost(start, h.id) + ' × Kupferdraht zurück' : errors[r])
+          feedback(r === 'ok' ? 'Leitung getrennt · ' + world.wireCost(start, h.id) + ' × Kupferdraht zurück' : why(r))
         } else {
           const end = [start, h.id].find((id) => world.buildings.get(id)!.kind !== 'power_pole')
           world.power()
@@ -3717,7 +3739,7 @@ export async function game() {
                 (wireless ? ' · ' + catalog[world.buildings.get(end!)!.kind].label + ' wechselt von Funk ins Netz' : '')
               : r === 'cost'
                 ? costHint({ copper_wire: world.wireCost(start, h.id) })
-                : r === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : errors[r],
+                : r === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : why(r),
           )
         }
       }

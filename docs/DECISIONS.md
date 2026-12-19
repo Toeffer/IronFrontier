@@ -1723,3 +1723,15 @@ Grundlage sind die offenen Punkte der Backlog-Abschnitte zu V0.9.6 bis V0.9.12. 
 **E · Freigabe.** Bildvergleich gegen 0.9.12, abwechselnde Leistungsmessung alt/neu, vollständige Release-Prüfung.
 
 **Nicht in 0.9.13:** Miner II und III mit Industriewerten und die Balance von Kohlegenerator und Reaktor warten auf einen Spieltest. Bauwagen, Baustellenlager und Lieferdrohnen gehören zu V0.14, Signale für LKW-Strecken und Ladeplatz-Anbauten zu V0.13. Geschoss 2 und die Trennung von Inventar und Baumaterial brauchen eine eigene Entscheidung.
+
+## D-81 V0.9.14 Stabilität und Vorbereitung der Spielwelt · vorgeschlagen
+
+Grundlage ist die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) vom 19.12.2026. Regelprofile, Rezepte, Energieparameter, Weltgröße und die gültigen Spielstandformate bleiben unverändert. V0.10 heißt künftig **Living World** ([Anweisung](ANWEISUNG_V0.10.md)).
+
+**A · Speichergrenzen.** Bauprüfung, Bau und Ladeprüfung teilen sich eine Grenzentabelle (`limits` in `catalog.ts`): 4.096 Gebäude, 4.096 Stromleitungen, 4.096 Netzeinträge, 5 MiB UTF-8. Die Bauprüfung lehnt das 4.097. Gebäude ab, auch in Linien und Baugruppen und vor jeder Änderung (`full`). Die 4.097. Leitung wird abgelehnt (`lineLimit`). Netzeinträge gibt es höchstens einen je Netz, also nie mehr als Gebäude; dafür braucht es keine eigene Prüfung. Die 5-MiB-Grenze bleibt. Jede Gebäudeart bekommt eine Obergrenze dafür, wie viele Bytes ihr Eintrag mit vollen Puffern, Lagern, Aufträgen und Fluiden höchstens belegt (`entryBytes`). Die Bauprüfung zählt diese Obergrenzen zusammen, ohne zu serialisieren, und lehnt ab, wenn die Summe 4 MiB übersteigt (`saveSize`). Das letzte MiB deckt Lachen, Leitungen, Netze, Fracht und den Rest. Ein angenommener Stand bleibt damit auch nach späterem Füllen ladbar. Die 4.096 Gebäude bleiben, weil 4.096 Bänder nur 0,6 MB belegen und die Messszene mit 1.000 Gebäuden die Leistungsziele hält.
+
+**Umsetzung A:** Speichern unterscheidet einen ungültigen Stand („Speichern abgelehnt …“) von gesperrtem oder vollem Browserspeicher. In beiden Fällen bleiben Hauptstand und Sicherung erhalten. Ein Export, den der Import ablehnen würde, heißt `iron-frontier-RETTUNG-nicht-importierbar.json`. Übergroße Dateien aus V0.9.13 lehnt der Import mit der Zahl der Gebäude ab, statt zu kürzen. Einen sicheren Weg, sie zu laden, gibt es ohne gelockerte Prüfung nicht. Die Datei bleibt unverändert, bis eine spätere Version sie lesen kann.
+
+**B · Leistungsanzeige.** Überlandleitungen zeigen Bezug, Abgabe und Auslastung in der Einheit der Welt, also „Bezug 300 kW“ und „300 kW von 1 MW · 30 %“. Jeder Wert trägt seine eigene Einheit.
+
+**C · Industrie-Netztest.** Die Überlandleitung wird in einer verkabelten Industriewelt 25/24 dauerhaft getestet: 300 kW Übertragung, Grenze 1.000 kW, lokale Priorität, Brennstoff wie bei lokaler Last, Trennen, Wiedereinschalten, Richtungswechsel, eine Anzeige ohne Brennstoffverbrauch sowie Speichern und Laden während der Übertragung.

@@ -1,15 +1,20 @@
 import { describe } from '../data/catalog'
 import { regionOf, regions } from '../data/regions'
 import { changeGridLink, gridLinkQuote, installGridLink, type GridLink } from '../simulation/grid-links'
-import { powerText } from '../simulation/energy'
+import { powerText, type EnergySpec } from '../simulation/energy'
 import type { SessionWorld } from '../simulation/objectives'
 import { errors, type Building } from '../simulation/world'
 
 const region = (pole: Building) => regions[regionOf(pole.x, pole.z)].label
 const label = (pole: Building) => region(pole) + ' · Mast #' + pole.id
 
-export function transferText(mw: number) {
-  return mw ? '<p>Überlandleitung · ' + (mw > 0 ? 'Bezug ' : 'Abgabe ') + Math.abs(mw) + ' MW</p>' : ''
+// D-81 B: the transfer in the world's power unit (industrial kW, legacy MW); positive is drawn, negative is given.
+export function transferText(n: number, spec: EnergySpec) {
+  return n ? '<p>Überlandleitung · ' + (n > 0 ? 'Bezug ' : 'Abgabe ') + powerText(Math.abs(n), spec) + '</p>' : ''
+}
+// "300 kW von 1 MW · 30 %": each value carries its own unit, so nothing is read in the wrong one.
+export function linkLoad(n: number, spec: EnergySpec) {
+  return powerText(Math.abs(n), spec) + ' von ' + powerText(spec.link, spec) + ' · ' + Math.round((Math.abs(n) / spec.link) * 100) + ' %'
 }
 
 function controls(w: SessionWorld) {
@@ -47,7 +52,7 @@ function lineStatus(w: SessionWorld, link: GridLink) {
     first === second ? 'Beide Masten gehören zum selben Netz' :
     mw ? region(w.buildings.get(mw > 0 ? a : b)!) + ' → ' + region(w.buildings.get(mw > 0 ? b : a)!) :
     'Bereit · kein nutzbarer Überschuss oder kein Bedarf'
-  return gridLinkQuote(w, a, b)!.distance + ' m · ' + Math.abs(mw) + ' / ' + powerText(w.energySpec.link, w.energySpec) + ' · ' + state
+  return gridLinkQuote(w, a, b)!.distance + ' m · ' + linkLoad(mw, w.energySpec) + ' · ' + state
 }
 
 function selected(menu: HTMLElement) {

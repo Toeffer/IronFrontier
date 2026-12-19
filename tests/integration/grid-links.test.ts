@@ -168,3 +168,110 @@ it('parallele Leitungen teilen sich einen Überschuss auch bei mehreren Abnehmer
   expect([...flow.values()]).toEqual([20, 10, 5])
   expect(net).toEqual(new Map([[1, -35], [2, 30], [3, 5]]))
 })
+
+// D-81 C: the same line in a wired industrial world 25/24 (kW). Poles at (50, 30) and (76, 30), coal generator at
+// (49, 30) and battery factory (300 kW) at (77, 30), each tied to its pole by a local cable.
+function industrial() {
+  const w = new SessionWorld(true, 'industrial')
+  w.guide.enabled = false
+  w.researched = [...implemented]
+  const put = (kind: Kind, x: number, z: number) => {
+    add(w.inventory, w.buildCost(kind))
+    expect(w.place({ x, z, kind, rotation: 0, left: false }, { x, z, px: 0, pz: 0, range: 1 })).toBe('ok')
+    return w.at(x, z)!
+  }
+  const wire = (p: { id: number }, q: { id: number }) => {
+    add(w.inventory, { copper_wire: w.wireCost(p.id, q.id) })
+    expect(w.connect(p.id, q.id, 1)).toBe('ok')
+  }
+  const a = put('power_pole', 50, 30), b = put('power_pole', 76, 30)
+  const gen = put('coal_generator', 49, 30), consumer = put('battery_factory', 77, 30)
+  wire(a, gen)
+  wire(b, consumer)
+  gen.input.coal = 5
+  w.inventory = { grid_module: 2, cable: 3 }
+  expect(installGridLink(w, a.id, b.id)).toBe('ok')
+  w.inventory = {}
+  return { w, a, b, gen, consumer, put, wire }
+}
+const fuel = (g: { input: { coal?: number }; burn?: number }, spec: { coalFuel: number }) => (g.input.coal ?? 0) * spec.coalFuel + (g.burn ?? 0)
+
+it('Industrie 25/24: 300 kW über die Leitung, Brennstoff wie bei lokaler Last, Anzeige ohne Verbrauch', () => {
+  const { w, a, b, gen, consumer } = industrial()
+  expect(w.energySpec.unit).toBe('kW')
+  w.power()
+  expect(w.linkFlow.get(a.id)).toBe(300)
+  expect(w.grid(b)).toMatchObject({ transfer: 300, served: 300 })
+  expect(w.grid(a)?.transfer).toBe(-300)
+  // Refreshing the view (power(), grid()) burns nothing.
+  const before = fuel(gen, w.energySpec)
+  for (let i = 0; i < 5; i++) {
+    w.power()
+    w.grid(a)
+    w.grid(b)
+  }
+  expect(fuel(gen, w.energySpec)).toBe(before)
+  w.step()
+  expect(w.powered(consumer)).toBe(true)
+  const perTick = before - fuel(gen, w.energySpec)
+  expect(perTick).toBeGreaterThan(0)
+  // The same factory at the generator's own pole takes the same fuel per tick.
+  const local = industrial()
+  local.w.demolish(local.consumer.id, 1)
+  local.wire(local.a, local.put('battery_factory', 51, 31))
+  local.w.step()
+  expect(local.w.linkFlow.size).toBe(0)
+  expect(fuel(local.gen, local.w.energySpec)).toBe(before - perTick)
+})
+
+it('Industrie 25/24: Grenze 1000 kW, Trennen, Wiedereinschalten, lokale Priorität und Richtungswechsel', () => {
+  const { w, a, b, gen, consumer, put, wire } = industrial()
+  // Four factories in the east ask for 1200 kW; the line carries at most 1000 kW and serves a prefix of 900 kW.
+  for (const [x, z] of [[79, 30], [77, 32], [79, 32]]) wire(b, put('battery_factory', x, z))
+  w.step()
+  expect(w.linkFlow.get(a.id)).toBe(900)
+  expect(w.grid(b)).toMatchObject({ served: 900, transfer: 900 })
+  // Off: nothing flows, the east is dark and the generator burns nothing more; on again restores the flow.
+  expect(changeGridLink(w, a.id, 'disable')).toBe('ok')
+  w.step()
+  const idle = fuel(gen, w.energySpec)
+  w.step()
+  expect(fuel(gen, w.energySpec)).toBe(idle)
+  expect(w.linkFlow.size).toBe(0)
+  expect(w.powered(consumer)).toBe(false)
+  expect(changeGridLink(w, a.id, 'enable')).toBe('ok')
+  w.step()
+  expect(w.linkFlow.get(a.id)).toBe(900)
+  // A local load at the generator comes first; the line takes only what is left (1000 - 800 kW, no factory fits).
+  const foundry = put('alloy_foundry', 51, 32)
+  wire(a, foundry)
+  w.step()
+  expect(w.powered(foundry)).toBe(true)
+  expect(w.linkFlow.get(a.id) ?? 0).toBe(0)
+  // Direction: the west generator runs dry, an east one feeds the west foundry over the line.
+  gen.input.coal = 0
+  gen.burn = 0
+  // A pole takes four cables: the three extra factories come off it, the first one is taken off the grid.
+  for (const x of [...w.buildings.values()]) if (x.kind === 'battery_factory' && x !== consumer) expect(w.disconnect(b.id, x.id, 1)).toBe('ok')
+  w.setOff(consumer, true)
+  const east = put('coal_generator', 73, 30)
+  wire(b, east)
+  east.input.coal = 5
+  w.step()
+  expect(w.linkFlow.get(a.id)).toBe(-800)
+  expect(w.grid(a)?.transfer).toBe(800)
+  expect(w.powered(foundry)).toBe(true)
+})
+
+it('Industrie 25/24: Speichern und Laden während der Übertragung ergibt denselben Lauf', () => {
+  const { w } = industrial()
+  for (let t = 0; t < 300; t++) w.step()
+  const copy = decode(encode(w, spawn)).world
+  expect(copy.linkFlow).toEqual(w.linkFlow)
+  for (let t = 0; t < 600; t++) {
+    w.step()
+    copy.step()
+  }
+  expect(JSON.parse(encode(copy, spawn))).toEqual(JSON.parse(encode(w, spawn)))
+  expect(copy.linkFlow).toEqual(w.linkFlow)
+})

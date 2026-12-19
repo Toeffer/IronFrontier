@@ -52,7 +52,7 @@ import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/
 import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
-export const MAX_BYTES = 5 * 1024 * 1024
+export const MAX_BYTES = limits.saveBytes
 const legacyFoundationsContent = 23
 const industrialContent = 24
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
@@ -1012,7 +1012,10 @@ export function decode(text: string) {
       : testing || (w.motorTest.start === null && w.motorTest.streak === 0),
     'Motortest',
   )
-  check(Array.isArray(o.buildings) && o.buildings.length <= 4096, 'Gebäudeliste')
+  check(
+    Array.isArray(o.buildings) && o.buildings.length <= limits.buildings,
+    Array.isArray(o.buildings) ? `Gebäudeliste · ${o.buildings.length} von höchstens ${limits.buildings} Gebäuden` : 'Gebäudeliste',
+  )
   for (const entry of o.buildings) {
     const b = building(entry, w)
     check(
@@ -1050,7 +1053,7 @@ export function decode(text: string) {
     )
     w.spills.set(z * WIDTH + x, fluid)
   }
-  check(Array.isArray(o.lines) && o.lines.length <= 4096, 'Leitung')
+  check(Array.isArray(o.lines) && o.lines.length <= limits.lines, 'Leitung')
   for (const line of o.lines) {
     check(
       Array.isArray(line) &&
@@ -1108,7 +1111,7 @@ export function decode(text: string) {
     }
   // Networks and the last consumer each served (D-52, D-57); absent in older saves.
   const grid = o.grid ?? []
-  check(Array.isArray(grid) && grid.length <= 4096, 'Netz')
+  check(Array.isArray(grid) && grid.length <= limits.networks, 'Netz')
   for (const entry of grid) {
     check(Array.isArray(entry) && entry.length === 3, 'Netz')
     const id = integer(entry[0], 'Netz'),
