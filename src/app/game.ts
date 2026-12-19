@@ -29,7 +29,7 @@ import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
 import { workshopTile } from '../rendering/nature'
-import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { errors, saveReserve, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { wireSpec, gridReserve, powerText, storedPair, storedText } from '../simulation/energy'
 import { industrialPower } from '../data/industrial'
@@ -325,8 +325,10 @@ export async function game() {
   let saveQueue = Promise.resolve(true)
   // D-81 A: limit messages also name the free room.
   function why(r: Result) {
-    if (r === 'full') return errors.full + ` · ${world.buildings.size} von ${limits.buildings} belegt`
-    if (r === 'saveSize') return errors.saveSize + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von 4 MiB für Bauwerke belegt`
+    const room = selected ? ` · noch ${world.free(selected)} frei` : ''
+    if (r === 'full') return errors.full + ` · ${world.buildings.size} von ${limits.buildings} belegt` + room
+    if (r === 'saveSize')
+      return errors.saveSize + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von ${(limits.saveBytes - saveReserve) / 1048576} MiB für Bauwerke belegt` + room
     return errors[r]
   }
   function save(showConfirmation = true) {

@@ -25,7 +25,7 @@ test('Grenze von 4096 Bauwerken: Ablehnung mit Grund, Speichern, Export und Impo
   // Cell 31,33 is free; the fixture fills the cells farthest from the start first.
   await look(126, 134, 0)
   await expect(page.locator('#hint')).toContainText('Höchstens 4096 Bauwerke')
-  await expect(page.locator('#hint')).toContainText('4096 von 4096 belegt')
+  await expect(page.locator('#hint')).toContainText('4096 von 4096 belegt · noch 0 frei')
   await click()
   await expect(page.locator('#notice')).toContainText('Höchstens 4096 Bauwerke')
   await page.keyboard.press('Escape')

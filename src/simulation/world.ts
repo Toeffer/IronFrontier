@@ -247,9 +247,9 @@ export function connectsOutput(from: Placement, to: Placement, direction: number
 }
 export const errors = {
   ok: 'Bereit',
-  full: 'Höchstens 4096 Bauwerke je Spielstand. Abriss schafft Platz',
-  saveSize: 'Kein Platz mehr im Spielstand (5 MiB, mit vollen Lagern und Puffern gerechnet). Abriss schafft Platz',
-  lineLimit: 'Höchstens 4096 Stromleitungen je Spielstand. Eine Leitung trennen schafft Platz',
+  full: `Höchstens ${limits.buildings} Bauwerke je Spielstand. Abriss schafft Platz`,
+  saveSize: `Kein Platz mehr im Spielstand (${limits.saveBytes / 1048576} MiB, mit vollen Lagern und Puffern gerechnet). Abriss schafft Platz`,
+  lineLimit: `Höchstens ${limits.lines} Stromleitungen je Spielstand. Eine Leitung trennen schafft Platz`,
   range: 'Ziel außer Reichweite',
   ground: 'Baugrund ungeeignet',
   occupied: 'Zelle belegt',
@@ -422,7 +422,7 @@ export class World {
       return 'range'
     const cell = this.cellResult(p, a.px, a.pz)
     if (cell !== 'ok') return cell
-    const room = this.room([p.kind])
+    const room = this.room(1, this.saveBytes() + entryBytes(p.kind))
     if (room !== 'ok') return room
     return affords(this.supply([p]), this.buildCost(p.kind)) ? 'ok' : 'cost'
   }
@@ -534,10 +534,10 @@ export class World {
     for (const b of this.buildings.values()) n += entryBytes(b.kind)
     return n
   }
-  // D-81 A: whether these new buildings still fit the building count and the save size.
-  room(kinds: Kind[], used = this.saveBytes()): Result {
-    if (this.buildings.size + kinds.length > limits.buildings) return 'full'
-    return used + kinds.reduce((n, k) => n + entryBytes(k), 0) > limits.saveBytes - saveReserve ? 'saveSize' : 'ok'
+  // D-81 A: whether count new buildings still fit, with bytes the save bound of all buildings after the build.
+  room(count: number, bytes: number): Result {
+    if (this.buildings.size + count > limits.buildings) return 'full'
+    return bytes > limits.saveBytes - saveReserve ? 'saveSize' : 'ok'
   }
   // D-81 A: how many more buildings of this kind fit; shown with 'full' and 'saveSize'.
   free(kind: Kind) {
@@ -574,8 +574,8 @@ export class World {
   private checkCells(ps: Placement[], player: { px: number; pz: number }, reach: (i: number) => boolean): Result[] {
     const total: Bag = {}
     const pool = this.supply(ps)
-    const added: Kind[] = [],
-      used = this.saveBytes()
+    let added = 0,
+      bytes = this.saveBytes()
     let short = false
     // D-78 D: a deck earlier in the list carries storey-1 placements after it; its cells count as floor only during the check.
     try {
@@ -583,8 +583,8 @@ export class World {
         if (reach(i)) return 'range'
         const cell = this.cellResult(p, player.px, player.pz)
         if (cell !== 'ok') return cell
-        added.push(p.kind)
-        const room = this.room(added, used)
+        bytes += entryBytes(p.kind)
+        const room = this.room(++added, bytes)
         if (room !== 'ok') return room
         if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(c.z * WIDTH + c.x)
         add(total, this.buildCost(p.kind))

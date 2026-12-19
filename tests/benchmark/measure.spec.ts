@@ -51,7 +51,7 @@ for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : ene
     if (daytime) expect(data.daytime).toBe(daytime)
     writeFileSync(
       daytime
-        ? 'docs/benchmark-v0914-' + size + '-' + daytime + '.json'
+        ? 'docs/benchmark-v0914-' + (overhead ? 'overview-' : '') + size + '-' + (fabric ? renderer + '-' : '') + daytime + '.json'
         : 'docs/benchmark-' + (overhead ? 'overview-' : '') + size + (fabric ? '-' + renderer : '') + '.json',
       JSON.stringify({ ...data, browserVersion: browser.version() }, null, 2) + '\n',
     )
