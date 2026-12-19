@@ -1,5 +1,23 @@
 # Leistungsprüfung
 
+## V0.9.14 E · Tag und Nacht (D-81)
+
+Gemessen am 19.12.2026 im selben laufenden Aufbau mit fester Mittagsphase (0,5) und fester Mitternacht (0), dazu im normalen 24-Minuten-Verlauf über die Dämmerung. Messwerkzeug: `IRON_FRONTIER_BENCHMARK_DAYTIME=noon|midnight|dusk npm run benchmark`, Ergebnisse in `docs/benchmark-v0914-<Szene>-<Tageszeit>.json` (zweiter Durchgang). Hardware: WebGPU-Adapter „blackwell“ (NVIDIA, genaue Karte meldet der Browser nicht), Edge 159.0.4402.55, Fenster 1920 × 1080, Konzeptstil, 10 s Aufwärmen, 60 s Messung.
+
+| Szene | Tagesphase | Durchgang 1 FPS / Median ms | Durchgang 2 FPS / Median ms | p95-Bild ms | p95-Tick ms | verworfene Ticks | Draw Calls | Arbeitslichter |
+|---|---|---|---|---|---|---|---|---|
+| Referenz 300, High, 1920 × 1080 | Mittag | 220 / 4,2 | 181 / 5,5 | 6,0–6,1 | 0,3 | 0 | 303 | 0 |
+| Referenz 300, High, 1920 × 1080 | Mitternacht | 240 / 4,2 | 180 / 5,5 | 4,3–6,1 | 0,2–0,3 | 0 | 304–305 | 10,2 |
+| Referenz 300, High, 1920 × 1080 | Dämmerung 0,734–0,776 | 216 / 4,2 | – | 7,8 | 0,3 | 0 | 304 | 10,0 |
+| Referenz 1000, Medium, Render 1632 × 918 | Mittag | 238 / 4,2 | 179 / 5,5 | 4,8–6,3 | 0,4–0,6 | 0 | 294 | 0 |
+| Referenz 1000, Medium, Render 1632 × 918 | Mitternacht | 238 / 4,2 | 197 / 5,1 | 4,9–6,1 | 0,4–0,5 | 0 | 295–296 | 10,1 |
+| Referenz 1000, Medium, Render 1632 × 918 | Dämmerung 0,734–0,776 | 222 / 4,4 | – | 5,8 | 0,4 | 0 | 295 | 10,2 |
+
+- **Tagesphase geprüft:** Die Messdateien halten Phase, Nachtwert und Sonnenstärke fest. Mittags sind Nachtwert 0 und Sonnenstärke 1,27, um Mitternacht Nachtwert 1 und Sonnenstärke 0,32. In der Dämmerung steigt der Nachtwert von 0,41 auf 1, die Sonnenstärke fällt von 0,88 auf 0,32. Nachts brennen rund zehn Arbeitslichter an den sechs arbeitenden Maschinen, mittags keines.
+- **Vergleich:** Im selben Durchgang sind Mittag und Mitternacht gleich schnell. Die Arbeitslichter kosten ein bis zwei Draw Calls. Zwischen den Durchgängen liegt eine Drift von etwa 20 %, die beide Tagesphasen gleich trifft (abwechselnd gemessen).
+- **Projektziele:** 60 FPS in der 1080p-Referenzszene (gemessen mindestens 180), mindestens 30 FPS bei 1.000 Gebäuden (mindestens 179), p95-Tick unter 10 ms (höchstens 0,6) und null verworfene Ticks sind in allen Läufen erfüllt.
+- **Abweichung von der Anweisung:** Es gibt keine Industrie-Messszene mit vielen arbeitenden Maschinen. Gemessen wurde deshalb in der klassischen Referenzfabrik. Tageslicht und Arbeitslicht hängen nicht vom Regelprofil ab. Nur auf dieser einen Hardware gemessen. Schwächere Grafikkarten und WebGL 2 sind nicht gemessen.
+
 ## V0.9 D · Zehn belegte Regionen
 
 Messung vom 14.12.2026 auf einem AMD Ryzen 9 8940HX unter Windows mit Node 24.18.0. [Rohdaten](performance-v09-10-regions.json) und [Prüfstand](../tests/integration/ten-regions-load.test.ts). Der Test taktet drei unabhängige Kopien von v22-230 und ein zusätzliches Werk mit 300 Gebäuden. Zusammen sind das zehn belegte Regionen mit 555 Gebäuden, sechs Siedlungen, sechs LKW und drei Überlandleitungen. Es gibt keinen Verkehr zwischen den vier Welten. Die Messung belegt die Last mehrerer gleichzeitig laufender Regionen. Sie erfasst weder eine vollständig verbundene Zehn-Regionen-Welt noch die Grafik.

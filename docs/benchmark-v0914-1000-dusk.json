@@ -1,0 +1,55 @@
+{
+  "count": 1000,
+  "view": "reference",
+  "profile": "Medium",
+  "backend": "webgpu",
+  "modelStyle": "concept",
+  "ruleMode": "classic",
+  "gpu": "blackwell",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "renderSize": [
+    1632,
+    918
+  ],
+  "frames": 13335,
+  "meanFPS": 222.23296213956377,
+  "medianFrameMs": 4.399999998509884,
+  "p95FrameMs": 5.799999997019768,
+  "p95TickMs": 0.4000000059604645,
+  "daytime": "dusk",
+  "phase": [
+    0.7338888888888888,
+    0.7755555555555556
+  ],
+  "night": [
+    0.4135339431202518,
+    1
+  ],
+  "sunIntensity": [
+    0.32,
+    0.8771427540357608
+  ],
+  "meanWorkLights": 10.177952755905512,
+  "working": 6,
+  "dropped": 0,
+  "meanVisibleItems": 614.949831271091,
+  "drawCalls": 295,
+  "belts": 800,
+  "produced": {
+    "iron_ore": 44,
+    "copper_ore": 44,
+    "coke": 10,
+    "iron_ingot": 43,
+    "copper_ingot": 43,
+    "steel_ingot": 40,
+    "slag": 20,
+    "copper_coil": 20,
+    "copper_wire": 82,
+    "iron_plate": 20
+  },
+  "browserVersion": "159.0.4402.55"
+}

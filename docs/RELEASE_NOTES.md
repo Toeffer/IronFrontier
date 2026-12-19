@@ -1,5 +1,20 @@
 # Release Notes
 
+## V0.9.14 · Stabilität · 19.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 872 Vitest-Tests (21 übersprungen), 108 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Rezepte, Energieparameter und Spielstandformat bleiben wie in 0.9.13. Die Entscheidung D-81 ist vorgeschlagen.
+
+- **Speichergrenzen:** Ein Spielstand fasst höchstens 4.096 Bauwerke und 4.096 Stromleitungen. Der nächste Bau wird vor jeder Änderung abgelehnt, auch als Linie oder Baugruppe, mit Grund, Belegung und freiem Platz. Die Bauprüfung rechnet Lager und Puffer voll gefüllt, damit jeder gespeicherte Stand unter 5 MiB bleibt und wieder ladbar ist. In 0.9.13 ließ sich das 4.097. Band bauen, der Stand war danach nicht mehr ladbar.
+- **Speichern:** Ein ungültiger Stand und ein gesperrter oder voller Browserspeicher werden getrennt gemeldet. Der letzte gültige Stand bleibt in beiden Fällen erhalten. Ein Export, den der Import ablehnen würde, heißt „RETTUNG-nicht-importierbar“.
+- **Überlandleitungen:** Bezug, Abgabe und Auslastung erscheinen in der Einheit der Welt, im Industrieprofil also „Bezug 300 kW“ und „300 kW von 1 MW · 30 %“.
+- **Dauertests:** Netzübertragung im Industrieprofil, zwei Siedlungen über 20 Spielminuten mit Laden zwischendurch und Netzausfall, Grenzfälle der Speichergrenzen.
+- **Tag und Nacht:** Mittag und Mitternacht sind gleich schnell. Alle Leistungsziele sind erfüllt ([Messung](PERFORMANCE.md)).
+- **Planung:** V0.10 heißt Living World. Der frühere Raumfahrtentwurf bleibt als Entwurf für 1.x erhalten.
+
+[Vorschau mit separatem Profil](../Vorschau-V0914.cmd) · [Browser-ZIP 0.9.14](../iron-frontier-web-0.9.14.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.14/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `2bb36cb2d01721c0ad6652e755f21a445d99d70f436ca85830fa47650b12df56`. Der Offline-Cache `31401466e08e574460db` enthält 109 Einträge.
+
 ## V0.9.13 · Restarbeiten · 18.12.2026
 
 Bestanden haben Typecheck, Lint, 856 Vitest-Tests (20 übersprungen), 107 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Balance und Spielstandformat bleiben wie in 0.9.12. Die Entscheidung D-80 ist vorgeschlagen.
