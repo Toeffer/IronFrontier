@@ -33,7 +33,7 @@ P1 bis 30–40 Knoten nur bei sinnvollen neuen Entscheidungen (z.B. alternative 
 | V0.7 | advanced_alloys → nuclear_fuel → fission → grid_storage → fusion_research (P1) | industrial_chemistry, computing |
 | V0.8 | settlement_services → water_and_food → housing → civic_industry → urban_planning | regional_dispatch, reliable_power |
 | V0.9 | regional_mapping → interregional_exchange → planetary_grid → planetary_coordination | urban_planning, rail_transport |
-| V0.10 | rocketry → launchpad → orbital_docking → orbital_manufacturing | advanced_alloys, computing, planetary_coordination |
+| 1.x (früher V0.10) | rocketry → launchpad → orbital_docking → orbital_manufacturing | advanced_alloys, computing, planetary_coordination |
 | V1.0 | planetary_resilience → planetary_megaproject → civilization_1 | orbital_manufacturing, stable_settlements |
 | V2.0 | deep_space_transport → asteroid_mining → offworld_settlement → solar_collectors → dyson_swarm → civilization_2 | civilization_1 |
 | V3.0 | interstellar_drive → autonomous_colonies → galactic_dispatch → megastructure_network → civilization_3 | civilization_2 |

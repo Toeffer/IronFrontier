@@ -22,4 +22,4 @@ Nach jedem Paket den Browserbuild prüfen. Neue Logik gezielt testen, anschließ
 
 ## Später
 
-Wetter, flächendeckende Abwärme, Wartung und detaillierte elektrische Netzberechnung bleiben spätere Erweiterungen. V0.10 behält eigene Energie- und Transportgrenzen für den Orbit.
+Wetter, flächendeckende Abwärme, Wartung und detaillierte elektrische Netzberechnung bleiben spätere Erweiterungen. Der Orbit (1.x Space Age, früher V0.10) behält eigene Energie- und Transportgrenzen.

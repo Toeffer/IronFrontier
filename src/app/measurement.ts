@@ -1,6 +1,7 @@
 import type { GameEngine, Renderer } from '../rendering/engine'
 import type { Scene } from '@babylonjs/core/scene'
-import { Vector3, type Landscape } from '../rendering/landscape'
+import { applyDaylight, Vector3, type Landscape } from '../rendering/landscape'
+import { dayPhase, daylight } from '../rendering/daylight'
 import { FactoryView } from '../rendering/factory'
 import { AnimatedFactory } from '../rendering/animated'
 import { Overview } from '../rendering/overview'
@@ -45,6 +46,7 @@ export async function measure(
   anim: AnimatedFactory,
   overhead = false,
   modelStyle: ModelStyle = 'concept',
+  daytime: 'noon' | 'midnight' | 'dusk' | null = null,
 ) {
   const chemistry = scenario === 'chemistry'
   const electronics = scenario === 'electronics'
@@ -60,6 +62,10 @@ export async function measure(
       }[scenario])).text()).world
     : benchmarkWorld(scenario)
   const count = w.buildings.size
+  // D-81 E: a fixed noon or midnight, or the normal 24-minute day placed so that the measured minute runs through dusk
+  // (phase 0.72 to about 0.76 between tick 100 and 700). Without daytime the scene keeps the fixed noon light of 0.9.7.
+  const phaseAt = daytime === 'noon' ? () => 0.5 : daytime === 'midnight' ? () => 0 : daytime === 'dusk' ? () => dayPhase(w.tick + 5948) : null
+  const day = { shown: -1, phases: [] as number[], nights: [] as number[], intensities: [] as number[], lights: 0 }
   const east = w.settlements.find((s) => s.region === 'east')
   const clock = new TickClock()
   const profile = scenario === 1000 ? 'Medium' : 'High'
@@ -129,6 +135,13 @@ export async function measure(
       }
     })
     const renderStart = performance.now()
+    const phase = phaseAt?.()
+    if (phase !== undefined && phase !== day.shown) {
+      day.shown = phase
+      const light = daylight(phase)
+      applyDaylight(scene, land, light)
+      anim.night = light.night
+    }
     anim.draw(w, camera, clock.remainder / 100, factory)
     factory.moveTrucks(w, clock.remainder / 100)
     scene.render()
@@ -143,6 +156,13 @@ export async function measure(
         if (gpu.current > 0) gpuFrames.push(gpu.current / 1e6)
       }
       visible += anim.visible
+      if (phase !== undefined) {
+        const light = daylight(phase)
+        day.phases.push(phase)
+        day.nights.push(light.night)
+        day.intensities.push(light.sun.intensity)
+        day.lights += anim.workLightCount
+      }
       out.textContent = 'Messung · ' + Math.max(0, Math.ceil((70000 - elapsed) / 1000)) + ' s'
     }
     if (!done && elapsed >= 70000) {
@@ -175,6 +195,14 @@ export async function measure(
         ...(electronics ? { controllers: w.sorted().filter((b) => b.kind === 'signal_controller').length } : {}),
         ...(energy ? { reactors: w.sorted().filter((b) => b.kind === 'reactor').length, networks: w.gridLoad.size } : {}),
         ...(settlement ? { population: east?.population, quota: east?.last, activeFluidTicks, fluidNetworks: w.fluidNetworks().length } : {}),
+        ...(phaseAt ? {
+          daytime,
+          phase: [day.phases[0], day.phases.at(-1)],
+          night: [Math.min(...day.nights), Math.max(...day.nights)],
+          sunIntensity: [Math.min(...day.intensities), Math.max(...day.intensities)],
+          meanWorkLights: day.lights / frames.length,
+          working: w.sorted().filter((b) => b.job).length,
+        } : {}),
         dropped: clock.dropped - baseDropped,
         meanVisibleItems: visible / frames.length,
         drawCalls: engine._drawCalls.current,

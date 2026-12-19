@@ -487,6 +487,12 @@ export class AnimatedFactory {
   private readonly workLight: StandardMaterial
   // 0.9.7-B: status symbols drawn in the last frame, for the e2e checks.
   symbolCount = 0
+  // D-81 E: work lights drawn in the last frame, for the day and night measurement.
+  get workLightCount() {
+    let n = 0
+    for (const p of this.workLights.values()) if (p.mesh.isVisible) n += p.mesh.thinInstanceCount
+    return n
+  }
   constructor(
     private readonly s: Scene,
     private readonly style: ModelStyle = 'concept',

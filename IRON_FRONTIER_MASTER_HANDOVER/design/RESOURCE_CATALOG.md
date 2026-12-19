@@ -12,7 +12,7 @@ Stabile englische IDs, deutsche Lokalisierung, Icon-ID, Stack-/Lagerklasse, Quel
 | V0.7 | `uranium_ore`, `bauxite`, `lithium_ore`, ggf. `deuterium` | `aluminum_ingot`, `advanced_alloy`, `nuclear_fuel`, `spent_fuel`, `shielding`, `battery`, `turbine_component` |
 | V0.8 | fruchtbare Böden, Wasser, erneuerbare Biomasse | `food`, `potable_water`, `construction_kit`, `consumer_goods`, `medical_supplies`, `service_module` |
 | V0.9 | regionale Ressourcenvarianten | `grid_module`, `infrastructure_module`, `regional_supply_kit` |
-| V0.10 | atmosphärische/orbitale Quellen optional | `rocket_fuel`, `rocket_stage`, `payload_module`, `orbital_frame`, `solar_panel`, `life_support` |
+| 1.x (früher V0.10) | atmosphärische/orbitale Quellen optional | `rocket_fuel`, `rocket_stage`, `payload_module`, `orbital_frame`, `solar_panel`, `life_support` |
 | V1.0 | etablierte planetare Quellen | `planetary_core_module`, `resilience_kit` |
 | V2.0 | `asteroid_ore`, `ice`, `regolith`, `helium3` (fiktionalisierte Nutzung) | `space_alloy`, `spacecraft`, `habitat_module`, `solar_collector`, `swarm_controller` |
 | V3.0 | verteilte Quellen auf unterschiedlichen Welten, optional exotische Materialien | `interstellar_drive`, `colony_seed`, `autonomous_factory_kit`, `relay_core`, `megastructure_segment` |

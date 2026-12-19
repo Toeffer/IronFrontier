@@ -31,7 +31,7 @@ Du beginnst als Pionier an einer Versorgungsstation und baust eine selbstständi
 | T3 Chemie | Pumpen, Raffinerien, Flüssigkeiten | Stofffluss und Nebenprodukte (V0.4) |
 | T4 Digitalisierung | Schaltkreise, Computer, Steuerungen | kontrollierbare Automatisierung (V0.5) |
 | T5 Regionale/planetare Industrie | Transport, Energie, Siedlungen | Fernlogistik, echte Nachfrage (V0.6–V0.9) |
-| T6 Raumfahrt | Orbit, Startfenster, Orbitalfabriken | andere Produktionsorte (V0.10/V1.0) |
+| T6 Raumfahrt | Orbit, Startfenster, Orbitalfabriken | andere Produktionsorte (1.x Space Age, früher V0.10/V1.0) |
 | T7 Stellare Industrie | Asteroiden, weitere Planeten, Energieernte | Systemnetz (V2.0) |
 | T8 Galaktische Industrie | autonome Kolonien, interstellare Routen | dezentrale Zivilisation (V3.0) |
 

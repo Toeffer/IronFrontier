@@ -468,7 +468,7 @@ it('Industrie 25/24: Netzausfall der Überlandleitung trifft nur den Norden, dan
     w.step()
     if (w.tick % 600 === 0) {
       expect(w.linkFlow.size).toBe(0)
-      expect(north().last.power).toBeLessThan(100)
+      expect(north().last!.power).toBeLessThan(100)
       expect(east().last).toEqual(full)
     }
   }

@@ -41,7 +41,7 @@ Motor-Assembler 5/min benötigt 5 Rotoren, 5 Statoren, 5 Kabel/min. Das ergibt 1
 - V0.7: Erz → abstrakter Kernbrennstoff → Reaktor → Strom + verbrauchter Brennstoff; Abwärme/Kühlwasser optional als Spielsystem, Entsorgung/Recycling begrenzt. Bauxit → Aluminium → Legierung; Energiespeicher mit Verlusten.
 - V0.8: Wasseraufbereitung + Anbau → Trinkwasser/Nahrung; Rahmen + Beton + Kabel → Baukit; Kunststoff + Elektronik → Konsumgüter. Nachfrage aus realen Bewohnerzahlen und Servicelevels.
 - V0.9: regionale Spezialisierung → Infrastrukturmodule → Netzausbau; interregionale Nachfrage/Angebot über Transport.
-- V0.10/V1.0: Treibstoff + Legierungen + Rechner → Raketenstufen; orbitaler Rahmen + Solarpanel → Station; planetare Module als Abschlussprojekt.
+- 1.x Space Age (früher V0.10/V1.0): Treibstoff + Legierungen + Rechner → Raketenstufen; orbitaler Rahmen + Solarpanel → Station; planetare Module als Abschlussprojekt.
 - V2.0: Asteroidenerz/Eis → Weltraumwerkstoffe und Treibstoff → Raumfahrzeuge → Solarkollektor/Schwarmcontroller → Energie und Expansion.
 - V3.0: mehrere spezialisierte Systeme → Relais, Koloniekeim, Antrieb → autonome Fabrik → Megastrukturmodule. Reisezeit und Kapazität bleiben echte Einschränkungen.
 

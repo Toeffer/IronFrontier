@@ -6,6 +6,8 @@ const logistics = process.env.IRON_FRONTIER_BENCHMARK_LOGISTICS === '1'
 const energy = process.env.IRON_FRONTIER_BENCHMARK_ENERGY === '1'
 const settlement = process.env.IRON_FRONTIER_BENCHMARK_SETTLEMENT === '1'
 const planetary = process.env.IRON_FRONTIER_BENCHMARK_PLANETARY === '1'
+// D-81 E: noon, midnight or dusk; the result goes to its own versioned file and leaves the reference files alone.
+const daytime = process.env.IRON_FRONTIER_BENCHMARK_DAYTIME ?? ''
 for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : energy ? ['energy'] : logistics ? ['logistics'] : electronics ? ['electronics'] : chemistry ? ['chemistry'] : [300, 1000])
   test('Referenz ' + size, async ({ page, browser }) => {
     test.setTimeout(300000)
@@ -16,7 +18,7 @@ for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : ene
     const fabric = typeof size === 'string'
     const overhead = !fabric && process.env.IRON_FRONTIER_BENCHMARK_VIEW === 'overview'
     const renderer = process.env.IRON_FRONTIER_BENCHMARK_RENDERER === 'webgl2' ? 'webgl2' : 'webgpu'
-    await page.goto('./?benchmark=' + size + (overhead ? '&view=overview' : '') + (fabric ? '&renderer=' + renderer : ''))
+    await page.goto('./?benchmark=' + size + (overhead ? '&view=overview' : '') + (fabric ? '&renderer=' + renderer : '') + (daytime ? '&daytime=' + daytime : ''))
     const result = page.locator('#result')
     await expect(result).toBeVisible({ timeout: 260000 })
     const data = JSON.parse(await result.innerText())
@@ -46,8 +48,11 @@ for (const size of planetary ? ['planetary'] : settlement ? ['settlement'] : ene
     expect(data.view).toBe(fabric ? size : overhead ? 'overview' : 'reference')
     expect(data.modelStyle).toBe(style)
     expect(['classic', 'foundations']).toContain(data.ruleMode)
+    if (daytime) expect(data.daytime).toBe(daytime)
     writeFileSync(
-      'docs/benchmark-' + (overhead ? 'overview-' : '') + size + (fabric ? '-' + renderer : '') + '.json',
+      daytime
+        ? 'docs/benchmark-v0914-' + size + '-' + daytime + '.json'
+        : 'docs/benchmark-' + (overhead ? 'overview-' : '') + size + (fabric ? '-' + renderer : '') + '.json',
       JSON.stringify({ ...data, browserVersion: browser.version() }, null, 2) + '\n',
     )
   })

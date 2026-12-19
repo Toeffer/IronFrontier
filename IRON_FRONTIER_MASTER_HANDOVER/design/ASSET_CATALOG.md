@@ -18,7 +18,7 @@ Verbindliche Farbpalette, PBR-Materialien, UI-Stil und Originalkonzept siehe `..
 | Logistik V0.6 | Fahrzeug- und Schienenmodule | definierte Spurweite und Depotanschlüsse |
 | Energie V0.7 | Multi-Zellen-Gebäude | Kühlturm, Turbine, Speicherstatus; keine echten Bauanleitungen |
 | Siedlungen V0.8–0.9 | modulare Gebäudekits, LOD-Gruppen | Wohn-/Service-/Versorgungsgebäude, regionale Silhouette |
-| Orbit V0.10–1.0 | Raumhafen-/Stationsmodule | Andockpunkte, Hitzeschutz, Solarflächen |
+| Orbit 1.x (früher V0.10–1.0) | Raumhafen-/Stationsmodule | Andockpunkte, Hitzeschutz, Solarflächen |
 | Stellar/galaktisch V2–3 | prozedurale Modulsets und Kartenicons | Größenmaßstab durch Vergleich, nicht jedes Objekt gleichzeitig rendern |
 
 ## Asset-Metadaten und QA

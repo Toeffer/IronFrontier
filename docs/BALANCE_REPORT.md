@@ -1,5 +1,21 @@
 # Balancebericht
 
+## V0.9.14 · Netzübertragung und zwei Siedlungen im Industrieprofil (D-81)
+
+Keine Wertänderung. Die Dauertests messen den Ist-Zustand im Industrieprofil 25/24.
+
+| Messung | Ergebnis |
+|---|---|
+| Überlandleitung, Kohlegenerator West an Batteriefertiger Ost | 300 kW, im Osten als Bezug, im Westen als Abgabe angezeigt |
+| Vier Batteriefertiger im Osten (1.200 kW Bedarf) | 900 kW, nur die ersten drei werden versorgt, Grenze 1.000 kW |
+| Legierungswerk (800 kW) am Generator | Lokale Last zuerst, die Leitung bleibt leer |
+| Brennstoff | Je Tick gleich viel wie bei derselben Last am eigenen Mast; reines Anzeigen verbraucht nichts |
+| Richtungswechsel | Generator Ost an Legierungswerk West: −800 kW |
+| Zwei Siedlungen mit Versorgungspaketen, 12.000 Ticks | Alle Quoten jede Minute 100 %, 30 kW Übertragung, Einwohner je 50 nach Tick 6.000, 55 nach Tick 6.690, 70 ab Tick 8.400 |
+| Netzausfall der Leitung über zwei Minuten | Nur die Nordsiedlung verliert Strom, zwei Minuten nach dem Wiedereinschalten ist sie wieder voll versorgt |
+
+Die Siedlungsläufe starten mit Paketen im Depot und belegen keine autonome Paketproduktion. Die Werte von Kohlegenerator und Reaktor im Industrieprofil (V0.9.10 D) bleiben offen bis zum Spieltest.
+
 ## V0.9.10 F · Gesamtabnahme
 
 **Erreichbarkeit:** Jedes Produkt im Rezeptbuch des Industrieprofils ist planbar. Der Planer liefert für alle einen endlichen Leistungsbedarf und mindestens einen Generator (`tests/integration/industrial-reach.test.ts`).

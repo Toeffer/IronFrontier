@@ -2,7 +2,7 @@
 
 Stand: 15.12.2026, `main` bei `5902e9b` (0.9.5 Industrial Foundations). Grundlage ist der externe Review „IRON_FRONTIER_V095_DESIGN_FEATURE_REVIEW“ (Basis derselbe Commit). Er wurde mit dem Quelltext auf diesem Rechner abgeglichen.
 
-Release-Nummern, Reihenfolge und Zielwerte sind **Vorschläge**. Sie gelten erst nach Freigabe durch den Auftraggeber. V0.10 (Raumfahrt) ruht, bis diese Reihe abgeschlossen ist.
+Release-Nummern, Reihenfolge und Zielwerte sind **Vorschläge**. Sie gelten erst nach Freigabe durch den Auftraggeber. Nach dieser Reihe folgen V0.9.13 Restarbeiten, V0.9.14 Stabilität ([Anweisung](ANWEISUNG_V0.9.14.md)) und V0.10 Living World ([Anweisung](ANWEISUNG_V0.10.md)). Die frühere Raumfahrtplanung für V0.10 ist ein Entwurf für 1.x (D-81).
 
 ## 1. Korrekturen zum Review
 
@@ -173,7 +173,7 @@ Dieser Release hat ein hohes Risiko. Er darf in 0.9.8a/b aufgeteilt werden.
 - **Einstieg:** nach menschlicher Messung abstimmen.
 - *Abnahme:* persönlicher Spieltest und je ein Fixture-Test für Chemie, Elektronik, Zug, Energie, Siedlung und den Planetaren Auftrag.
 
-Danach folgt **V0.10** nach dem bestehenden Plan, mit neuen Nummern für die Entscheidung und das Schema.
+Danach folgen **V0.9.13** und **V0.9.14**, anschließend **V0.10 Living World** nach der [Anweisung](ANWEISUNG_V0.10.md), mit neuen Nummern für Entscheidung und Schema.
 
 ## 4. Gates für jedes Paket
 

@@ -13,7 +13,8 @@ Die bisherige V0.2 ist bereits belegt. Gegenüber dem früheren Roadmap-Entwurf 
 | [V0.7](versions/V0.7_ADVANCED_ENERGY.md) | Kernenergie und Materialien | Sicher beherrschbares Energiesystem und Materialkreisläufe |
 | [V0.8](versions/V0.8_SETTLEMENTS.md) | Siedlungen und Zivilisation | Dauerhafte Nachfrage und stabile Versorgung |
 | [V0.9](versions/V0.9_PLANETARY_INFRASTRUCTURE.md) | Planetare Infrastruktur | Regionskarte und konsistente aggregierte Warenströme |
-| [V0.10](versions/V0.10_SPACEFLIGHT.md) | Raumfahrt und orbitale Produktion | Zuverlässige planetar-orbitale Lieferroute |
+| [V0.10](../docs/ANWEISUNG_V0.10.md) | Living World (seit D-81, 19.12.2026) | Zwei entfernte Betriebe auf einer 512 × 512-Karte mit realer Fracht und Überlandleitung |
+| [1.x Space Age](versions/V0.10_SPACEFLIGHT.md) | Raumfahrt und orbitale Produktion (historischer Entwurf, früher V0.10) | Zuverlässige planetar-orbitale Lieferroute |
 | [V1.0](versions/V1.0_PLANETARY_CIVILIZATION.md) | Abschluss planetare Zivilisation | Planetare Megaprojekte und vollständiges stabiles Spiel |
 | [V2.0](versions/V2.0_STELLAR_CIVILIZATION.md) | Stellare Industrie | Mehrere Himmelskörper, Dyson-Schwarm, stellare Logistik |
 | [V3.0](versions/V3.0_GALACTIC_CIVILIZATION.md) | Galaktische Industrie | Autonome Kolonien, Sternsysteme und galaktische Versorgung |

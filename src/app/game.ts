@@ -176,7 +176,9 @@ export async function game() {
   })
   if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
-    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, settings.modelStyle)
+    const daytime = query.get('daytime')
+    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, settings.modelStyle,
+      daytime === 'noon' || daytime === 'midnight' || daytime === 'dusk' ? daytime : null)
     return
   }
   let world = new SessionWorld()
