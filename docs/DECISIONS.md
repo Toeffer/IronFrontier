@@ -1737,3 +1737,48 @@ Grundlage ist die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) vom 19.12.202
 **C · Industrie-Netztest.** Die Überlandleitung wird in einer verkabelten Industriewelt 25/24 dauerhaft getestet: 300 kW Übertragung, Grenze 1.000 kW, lokale Priorität, Brennstoff wie bei lokaler Last, Trennen, Wiedereinschalten, Richtungswechsel, eine Anzeige ohne Brennstoffverbrauch sowie Speichern und Laden während der Übertragung.
 
 **D · Zwei Siedlungen.** Der geprüfte Paketaufbau läuft als Industrieaufbau 25/24 mit lokalen Kabeln dauerhaft über 20 Spielminuten, mit einem Vergleichslauf nach Speichern und Laden und einem getrennten Netzausfall. Er belegt volle Versorgung und Wachstum aus begrenzten Vorräten, aber keine autonome Paketproduktion.
+
+## D-82 V0.10 A Weltbeschreibung und Spielstandvertrag · vorgeschlagen
+
+Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt A13. Diese Entscheidung hält den Spielstandvertrag fest, bevor A14/A15 das Format ändern. Bis dahin gelten die Regeln aus D-81 und dem Code von `src/persistence/schema.ts` unverändert.
+
+**Ist (V0.10 vor A13).** `encode` schreibt drei Paare aus Schemaversion und Inhaltsversion: Klassik `23/22`, Foundations mit klassischen Regeln `25/23`, Foundations mit Industrieprofil `25/24`. Dazu schreibt es `terrainVersion: 6` (`TERRAIN_VERSION`) und `seed: 9146`; die Welt ist immer die Bestandskarte 96 × 96 (Generator `terrain`, Layout `legacy`). Eine Weltbeschreibung gibt es im Spielstand nicht. `decode` baut den `SessionWorld` allein aus `foundations` und dem Profil.
+
+**Matrix (gelesen, geschrieben, abgelehnt, migriert).** „Inhalt“ ist `contentVersion`, „Gelände“ `terrainVersion`.
+
+| Schema | Inhalt | Profil | Welt und Gelände | gelesen | geschrieben | Migration oder Ablehnung |
+|---|---|---|---|---|---|---|
+| 1, 2 | fehlt = 1 (nur 1) | Klassik | `terrain`, Seed 9146, Gelände 1–6 | ja | nie | `from1`, `from2` → Schema 3 (Inhalt 1); Rückschreiben als 23/22 |
+| 3–21 | 1–22 | Klassik | `terrain`, Seed 9146, Gelände 1–6 | ja | nie | `from3` … `from19` schrittweise bis Schema 20; Rückschreiben als 23/22 |
+| 22 | 1–22 | Klassik | `terrain`, Seed 9146, Gelände 1–6 | ja | nie | keine Migrationsfunktion nötig; Rückschreiben als 23/22 |
+| 23 | **nur 22** | Klassik | `terrain`, Seed 9146, Gelände 1–6 | ja | 23/22 | keine; `work` muss fehlen |
+| 24 | **nur 23** | Foundations, klassische Regeln | `terrain`, Seed 9146, Gelände **muss 6 sein** | ja | nie | wird als 25/23 zurückgeschrieben |
+| 25 | **nur 23** | Foundations, klassische Regeln | wie 24 | ja | 25/23 | keine |
+| 25 | **nur 24** | Foundations, Industrieprofil | wie 24 | ja | 25/24 | keine |
+| 0, 26+ (bis A14), gebrochen | beliebig | – | – | nein | – | „Schemaversion X“, unverändert abgelehnt |
+| 1–25 | außerhalb der Zeile | – | – | nein | – | „Inhaltsversion“ |
+| 23–25 | Zeile passt | – | `terrainVersion` 0 oder über 6 | nein | – | „Geländeversion“ |
+| 1–25 | Zeile passt | – | `seed` ≠ 9146 | nein | – | „Geländeversion“ |
+| beliebig | beliebig | – | Datei über 5 MiB (Zeichen oder UTF-8-Bytes) | nein | – | „Dateigröße“ |
+
+`foundations` folgt heute allein der Schemaversion (24 oder 25); das Profil folgt aus Inhaltsversion 24 = `industrial`, sonst `legacy`. Dass Industrie Foundations voraussetzt, erzwingt der Konstruktor von `World`. Geschrieben werden nur 23/22, 25/23 und 25/24.
+
+**Abnahme des Bestands.** Die Paare 23/22 (`v23-240-planetary-goal.json`, `v23-0914-limit-4096.json`), 24/23 (`v24-097-foundations-iron.json`), 25/23 (`v25-098-iron-hall.json`, `v25-099-rail-signals.json`) und 25/24 (in `industrial-energy.test.ts`, `grid-links.test.ts`, `two-settlements.test.ts` und `save-limits.test.ts` erzeugt) laden mit `schema.test.ts`, `schema-dispatch.test.ts`, `schema-energy.test.ts`, `schema-fluids.test.ts`, `schema-regions.test.ts`, `schema-settlement.test.ts`, `save-fixtures.test.ts` und `save-limits.test.ts` (73 bestanden, 2 übersprungen). Die älteren Lesepfade 1–22 decken dieselben Dateien ab, dazu `schema-regions.test.ts` (Schema 18 → 19) und die Fixtures `v1` bis `v22`.
+
+
+**Nächste freie Schemafassung: 26.** Neue Spielstände schreiben ab A15 `schemaVersion: 26` mit einem Weltkopf `world: { width, depth, seed, generator, generatorVersion, layout }`. `contentVersion` bleibt 22, 23 oder 24 und bezeichnet weiter Profil und Regelsatz; `seed` und `terrainVersion` wandern in den Kopf und werden oben nicht mehr geschrieben. Regeln für 26:
+
+- 26 mit fehlendem, unvollständigem oder ungültigem `world` wird als „Weltbeschreibung“ abgelehnt und niemals als altes Format gelesen.
+- Der Kopf wird mit `createWorldSpec` geprüft: `width`/`depth` 1–512, `seed` 0–2³²−1, `generator` aus `GENERATOR_IDS`, `layout` aus `LAYOUT_IDS`, `generatorVersion` ganzzahlig; für `terrain` zusätzlich 1–`TERRAIN_VERSION`. Widersprüchliche Paare (etwa `testflat` mit `legacy`-Layout oder `terrain` mit Maßen ≠ 96 × 96) werden abgelehnt, nicht zurechtgebogen.
+- Erst wird die Welt gebaut, dann werden Gebäude, Geschosse, Spielerposition, Wege, Regionen und Leitungen gegen genau diese Welt geprüft (A15).
+- Alte Stände (≤ 25) behalten ihre Paare und werden als `LEGACY_WORLD` gelesen (96 × 96, Seed 9146, Generator `terrain`, Version 6, Layout `legacy`); erneutes Speichern eines alten Stands schreibt weiter sein altes Paar. Es gibt keine automatische Migration von Spielständen.
+- Neue Welten sind bis Paket H nur im Test erreichbar; `testflat` wird vom Codec angenommen, damit Tests ihn speichern und laden können.
+
+**Testdateien und Speicherplätze.** Nutzbare Spielstände liegen ausschließlich in IndexedDB `iron-frontier`, Speicher `slots`, mit den beiden Schlüsseln `main` und `backup` (`repository.ts`). Testdateien liegen unter `tests/fixtures/saves/` (nur Eingabe für Tests; Generatoren schreiben dorthin nur mit ausdrücklicher Umgebungsvariable) und unter `.local/` für Läufe; sie sind keine Spielstände und werden nie aus dem Browserspeicher gelesen oder dorthin geschrieben. Import und Export berühren die Speicherplätze erst beim Speichern.
+
+**Original und Sicherung bei ungültigen Daten.** `writeSlot` entschlüsselt den neuen Stand vor jeder Schreiboperation; ein ungültiger Stand wirft und öffnet keine Transaktion. In einer einzigen `readwrite`-Transaktion wird ein gültiger alter `main` zu `backup`, danach der neue Stand als `main` geschrieben; bricht die Transaktion ab, bleibt beides wie vorher. `readSlot` schreibt nie und liefert bei ungültigem `main` die Sicherung als „beschädigt“ oder meldet beide als beschädigt. Ein abgelehnter Import oder eine abgelehnte Migration lässt den Speicherplatz unberührt; kein beschädigter Stand wird durch eine neue Welt ersetzt. Unbekannte Versionen werden abgelehnt, ohne die Datei zu ändern.
+
+**Plan für F und G.** Jede neue Zustandsart erhält eine eigene Schemaversion, nicht nur eine neue Inhaltsversion, weil ältere Leser unbekannte Schemaversionen klar ablehnen und nichts still verlieren dürfen. Lagerstätten (F: Vorrat, Konzentration, Tiefe, Fördergrenze, Erschöpfung) kommen als optionales Objekt `deposits` mit Schemaversion 27; fehlt es, gilt der volle Vorrat des Generators (D-03: keine rückwirkende Erschöpfung). Erkundung (G: Aufdeckung, Proben, Scanner, Wegpunkte) kommt als eigenes optionales Objekt `exploration` mit Schemaversion 28; Wegpunkte werden bereits seit 0.9.9 geschrieben (D-74). Beide Objekte werden nur geschrieben, wenn sie vom Standard abweichen.
+
+**Status:** vorgeschlagen; A14 und A15 setzen den Vertrag um. Die Bestätigung des Auftraggebers steht aus.
+

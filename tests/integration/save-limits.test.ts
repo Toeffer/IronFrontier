@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildable, spawn, WIDTH } from '../../src/core/terrain'
 import { goal, items, limits, type Kind } from '../../src/data/catalog'
 import { fluidLimits, fluids } from '../../src/data/fluids'
 import { followUps } from '../../src/data/follow-up'
 import { implemented } from '../../src/data/tech'
+import { readSlot, writeSlot } from '../../src/persistence/repository'
 import { decode, encode, MAX_BYTES } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { entryBytes, saveReserve, type Placement } from '../../src/simulation/world'
@@ -222,5 +223,196 @@ describe('Speichergrenzen (D-81 A)', () => {
     const o = JSON.parse(encode(w, spawn))
     o.buildings = Array(limits.buildings + 1).fill(o.buildings[0] ?? {})
     expect(() => decode(JSON.stringify(o))).toThrow('Gebäudeliste · 4097 von höchstens 4096 Gebäuden')
+  })
+})
+
+// V0.10 A16: Budget und Grenzfälle mit Fracht, vollen Lagern, UTF-8-Bytes und Testablage.
+describe('Speicherbudget und Testablage (V0.10 A16)', () => {
+  const enc = new TextEncoder()
+  const bytesOf = (text: string) => enc.encode(text).length
+
+  it('A11 Fracht: 59 Fahrzeuge, 53 Aufträge, 14 Strecken und volle Lager bleiben unter 5 MiB und laden gleich', { timeout: 60000 }, () => {
+    const { world: w, pose } = decode(readFileSync(new URL('../fixtures/saves/v12-110-regional-supply.json', import.meta.url), 'utf8'))
+    expect(w.orders.length).toBe(53)
+    expect(w.vehicles.length).toBe(59)
+    expect(w.routes.length).toBe(14)
+    // Jedes Lager bis zur Kappe (300 Stück), jedes Durchgangslager bis zur Kappe (100 Stück) füllen.
+    for (const b of w.buildings.values()) {
+      if (b.kind === 'storage' || b.kind === 'hand_cart')
+        b.input = Object.fromEntries(items.map((k) => [k, Math.floor(limits.storage / items.length)]))
+      if (b.kind === 'buffer') b.queue = Array(limits.transit).fill([...items].sort((a, c) => c.length - a.length)[0])
+    }
+    const raw = encode(w, pose)
+    expect(w.saveBytes()).toBeLessThanOrEqual(MAX_BYTES - saveReserve)
+    expect(bytesOf(raw)).toBeLessThanOrEqual(MAX_BYTES)
+    const again = decode(raw).world
+    expect(again.orders).toEqual(w.orders)
+    expect(again.vehicles).toEqual(w.vehicles)
+    expect(again.routes).toEqual(w.routes)
+    expect(again.lines).toEqual(w.lines)
+  })
+
+  it('A12 Grenzfall: genau 5 MiB UTF-8 werden angenommen, ein Byte mehr mit „Dateigröße“ abgelehnt', () => {
+    const saved = { ...JSON.parse(encode(world(), spawn)), note: '' }
+    const sized = (n: number) => {
+      const text = { ...saved }
+      const rest = n - bytesOf(JSON.stringify(text))
+      // Zweibyte-Zeichen: die Zeichenzahl bleibt klar unter der Grenze, die UTF-8-Bytes treffen sie genau.
+      text.note = 'ä'.repeat(Math.floor(rest / 2)) + (rest % 2 ? 'x' : '')
+      const json = JSON.stringify(text)
+      expect(bytesOf(json)).toBe(n)
+      expect(json.length).toBeLessThan(n)
+      return json
+    }
+    expect(decode(sized(MAX_BYTES)).world.buildings.size).toBe(0)
+    expect(() => decode(sized(MAX_BYTES + 1))).toThrow('Dateigröße')
+  })
+
+  it('A13 Baubudget-Grenzfall: 4 MiB Bauwerke werden angenommen, die nächste Anlage überschreitet sie um ihren Eintrag', { timeout: 120000 }, () => {
+    const w = world()
+    expect(fill(w, limits.buildings, 'buffer')).toBe('saveSize')
+    const budget = limits.saveBytes - saveReserve
+    expect(w.saveBytes()).toBeLessThanOrEqual(budget)
+    // Der Grenzfall: das Budget ist ausgeschöpft, der nächste Eintrag liegt genau darüber.
+    expect(w.saveBytes() + entryBytes('buffer')).toBeGreaterThan(budget)
+    expect(w.saveBytes() + entryBytes('belt')).toBeLessThanOrEqual(budget)
+    const { x, z } = cells(w).next().value!
+    w.inventory = { iron_plate: 100, iron_rod: 100, frame: 100, steel_plate: 100, concrete: 100 }
+    const before = encode(w, spawn),
+      p: Placement = { kind: 'buffer', x, z, rotation: 0, left: false }
+    expect(w.check(p, aim(p))).toBe('saveSize')
+    expect(w.place(p, aim(p))).toBe('saveSize')
+    expect(encode(w, spawn)).toBe(before)
+    expect(w.free('buffer')).toBe(0)
+    // Der angenommene Stand bleibt speicherbar und ladbar; ein Band passt noch hinein (Reserve je Eintrag).
+    expect(bytesOf(before)).toBeLessThanOrEqual(MAX_BYTES)
+    expect(decode(before).world.buildings.size).toBe(w.buildings.size)
+  })
+})
+
+// V0.10 A16: Testablage — ein minimaler In-Memory-Ersatz für IndexedDB, gerade genug für repository.ts.
+type SlotRequest = { result?: unknown; onsuccess?: () => void }
+type SlotTx = { oncomplete?: () => void; onabort?: (error?: unknown) => void; error?: unknown; objectStore: () => SlotStore }
+type SlotStore = { get: (key: string) => SlotRequest; put: (value: string, key: string) => void }
+function memoryIndexedDB() {
+  const data = new Map<string, string>()
+  let failure: ((value: string, key: string) => Error | null) | null = null
+  const database = {
+    onversionchange: null as null | (() => void),
+    createObjectStore() {},
+    close() {},
+    transaction(_name: string, mode: string): SlotTx {
+      const staged = new Map<string, string>()
+      let aborted = false
+      const tx: SlotTx = { objectStore: () => store }
+      const abort = (error: unknown) => {
+        if (aborted) return
+        aborted = true
+        tx.error = error
+        queueMicrotask(() => tx.onabort?.(error))
+      }
+      const finish = () => {
+        if (aborted) return
+        if (mode === 'readwrite') for (const [key, value] of staged) data.set(key, value)
+        queueMicrotask(() => tx.oncomplete?.())
+      }
+      const store: SlotStore = {
+        get(key) {
+          const request: SlotRequest = {}
+          queueMicrotask(() => {
+            request.result = staged.has(key) ? staged.get(key) : data.get(key)
+            try {
+              request.onsuccess?.()
+            } catch (error) {
+              abort(error)
+            }
+            finish()
+          })
+          return request
+        },
+        put(value, key) {
+          const error = failure?.(value, key) ?? null
+          if (error) abort(error)
+          else staged.set(key, value)
+        },
+      }
+      return tx
+    },
+  }
+  const indexedDB = {
+    open() {
+      const request = { result: database, onupgradeneeded: undefined as undefined | (() => void), onsuccess: undefined as undefined | (() => void) }
+      queueMicrotask(() => {
+        request.onupgradeneeded?.()
+        request.onsuccess?.()
+      })
+      return request
+    },
+  }
+  return { data, fail: (next: typeof failure) => { failure = next }, indexedDB }
+}
+
+describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
+  let fake: ReturnType<typeof memoryIndexedDB>
+  const saveText = (tick: number) => {
+    const w = new SessionWorld()
+    w.tick = tick
+    return encode(w, spawn)
+  }
+  beforeEach(() => {
+    fake = memoryIndexedDB()
+    vi.stubGlobal('indexedDB', fake.indexedDB)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('gültige Übernahme schreibt main; die nächste macht den alten main zur Sicherung, die bei Schaden trägt', async () => {
+    const first = saveText(1), second = saveText(2)
+    await writeSlot(first)
+    expect(await readSlot()).toEqual({ raw: first, backup: false, damaged: false })
+    await writeSlot(second)
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
+    expect(fake.data.get('backup')).toBe(first)
+    // Beschädigter Hauptstand: die gültige Sicherung bleibt lesbar und wird als solche gemeldet.
+    fake.data.set('main', '{"kaputt"')
+    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true })
+  })
+
+  it('eine abgelehnte Übernahme eines ungültigen Stands lässt main und Sicherung unberührt', async () => {
+    const first = saveText(1), second = saveText(2)
+    await writeSlot(first)
+    await writeSlot(second)
+    await expect(writeSlot('{"schemaVersion":99}')).rejects.toThrow('Schemaversion')
+    await expect(writeSlot('kein JSON')).rejects.toThrow()
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
+    expect(fake.data.get('backup')).toBe(first)
+  })
+
+  it('eine fehlgeschlagene Transaktion (Quota) lässt main und Sicherung lesbar', async () => {
+    const first = saveText(1), second = saveText(2)
+    await writeSlot(first)
+    await writeSlot(second)
+    fake.fail((_value, key) => (key === 'main' ? Object.assign(Error('Quota überschritten'), { name: 'QuotaExceededError' }) : null))
+    await expect(writeSlot(saveText(3))).rejects.toThrow('Quota')
+    expect(fake.data.get('main')).toBe(second)
+    expect(fake.data.get('backup')).toBe(first)
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
+    fake.fail(null)
+    fake.data.set('main', '{"kaputt"')
+    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true })
+  })
+
+  it('ein beschädigter Import lässt die Ablage unberührt; sind beide Stände beschädigt, meldet sie Schaden ohne Stand', async () => {
+    const first = saveText(1), second = saveText(2)
+    await writeSlot(first)
+    await writeSlot(second)
+    // Der Importweg prüft mit decode, bevor irgendetwas geschrieben wird.
+    expect(() => decode('{"kaputt"')).toThrow()
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
+    // Ein beschädigter Stand wird auch beim direkten Übernahmeversuch nicht angenommen.
+    await expect(writeSlot('{"buildings":"kaputt"}')).rejects.toThrow()
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
+    fake.data.set('main', '{"kaputt"')
+    fake.data.set('backup', '{"auch kaputt"')
+    expect(await readSlot()).toEqual({ raw: null, backup: false, damaged: true })
   })
 })

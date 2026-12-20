@@ -2,6 +2,34 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket A Weltbeschreibung (Paketprüfung 20.12.2026)
+
+Die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md) und die Entscheidung D-82 (vorgeschlagen) trennen Weltbeschreibung und Spielregeln. Paket A (A01–A17) ist umgesetzt und lokal geprüft; die Pakete B bis H folgen. Die Bestandskarte bleibt 96 × 96 mit Startwert 9146 und den Paaren 23/22, 25/23 und 25/24. Neue Welten sind bis Paket H nur im Test erreichbar. Unabhängige Prüfung und persönliche Spielerabnahme stehen aus.
+
+**Testgenerator und Aufruf der Testwelt.** Generator-ID `testflat` (versionslos, `generatorVersion: 0`), Layouts `legacy` (feste Regionstabelle, nur 96 × 96) und `testgrid` (Werk/Ostregion bis `floor(width/2)`, Norden ab `floor(depth/2)`). Bebaubarer Rand 8 Zellen; Eisen 2 × 2 ab (10, 10), Kupfer 2 × 2 ab (width − 12, depth − 12), Wasser 2 × 2 ab (10, depth − 12); Start in der Kartenmitte.
+
+```ts
+const spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'testflat', generatorVersion: 0, layout: 'testgrid' })
+const world = new SessionWorld(false, 'legacy', spec) // ebenso Factory und World mit drittem Argument
+```
+
+**Schema.** Bestand 23/22 (Klassik), 25/23 (Foundations klassisch), 25/24 (Foundations Industrie), unverändert. Welten, die sich von der Bestandskarte unterscheiden, schreiben Schema 26 mit einem Weltkopf `world: { width, depth, seed, generator, generatorVersion, layout }` und `contentVersion` 22, 23 oder 24; Kopf und Versionspaar werden vor dem Weltaufbau geprüft (A14/A15, D-82). Ein beschädigter Kopf wird abgelehnt und nie als Altformat gelesen. Lachen, Wegpunkte, Gebäuderaster und Spielerposition werden gegen die geladene Welt geprüft.
+
+**Messwerte (20.12.2026).**
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm.cmd run typecheck`, `npm.cmd run lint` | grün (Exit 0) |
+| `npm.cmd test -- --maxWorkers=2` | 130 Dateien, 945 bestanden, 21 übersprungen, 0 fehlgeschlagen |
+| Bestandswelt (`terrain`, `terrain-east`, `world-spec`, `save-fixtures` inkl. 10.000-Tick-Goldstand) | 4 Dateien, 65 bestanden, 1 übersprungen |
+| Rechteck 128 × 96 (Weltinstanzen, Zellschlüssel, Straßen, Regionen, Bauplan-Grenze, Regionalstatistik, Spielerbewegung, Leitungen, Karte, Regionssicht) | 11 Dateien, 72 bestanden, 1 übersprungen |
+| 512 × 512 (`schema`, `world-codec`, `save-limits`) | 3 Dateien, 29 bestanden, 1 übersprungen |
+| Spielstandgrößen | Bestand leer 826 Bytes (23/22, ohne Kopf); 128 × 96 `testflat`/`testgrid` leer 902, mit einem Lager 1004 Bytes (26/22, Kopf 128 × 96, Seed 7); 512 × 512 `testflat`/`testgrid` leer 903, mit einem Lager 1006 Bytes (26/22) |
+| Budget | 4.096 Gebäude und 4.096 Leitungen, Baubudget 4 MiB aus `entryBytes` (Summe), 1 MiB Reserve, Dateigrenze 5 MiB (UTF-8-Bytes); `save-limits.test.ts` 17 bestanden, 1 übersprungen (Grenzfälle 5 MiB ± 1 Byte, Baubudget, volle Lager und Puffer, Frachtstand v12 mit 59 Fahrzeugen und 53 Aufträgen) |
+| Browser nach `npm.cmd run build` | `save.spec.ts` und `save-limits.spec.ts`: 3 von 3 bestanden (Speichern, Export, Import, Sicherung, gesperrte Datenbank, 4.096-Grenze) |
+
+**Offene Punkte.** Unabhängige Prüfung und persönliche Spielerabnahme; der vollständige E2E-Lauf wurde nicht geführt (nur die für A17 verlangten Speichertests). Die 3D-Darstellung (Geländenetz, Vegetation, Geländekarte, Deckgeländer, Fabrik-Lachen) rechnet noch mit dem Bestandsraster und übernimmt die Weltmaße in Paket B; Gehölzstände und Feldwerkstatt sind feste Bestandskoordinaten. Foundations-Inhalt 23 auf einer Nicht-Bestandskarte ist nicht getestet. Ein 128 × 96-Testgelände mit `legacy`-Layout lässt sich weder speichern noch laden (Widerspruch, wird verweigert).
+
 ## V0.9.14 Stabilität und Vorbereitung der Spielwelt (Release 0.9.14)
 
 Die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) und die Entscheidung D-81 (vorgeschlagen) teilen die Arbeit in die Pakete A bis G. Regeln, Rezepte, Energieparameter, Weltgröße und Spielstandformat bleiben unverändert. Release-Prüfung am 19.12.2026: Typecheck, Lint und Materialbilanz grün, Vitest 872 (21 übersprungen, überwiegend Fixture-Generatoren; der 10.000-Tick-Goldstand besteht unverändert), E2E 108 von 108 (mit Offline-Neustart, Sicherung und Import/Export), Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.

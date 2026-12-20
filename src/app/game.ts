@@ -28,7 +28,7 @@ import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { ore } from '../core/terrain-access'
-import { flatIndex, inBounds } from '../core/world-spec'
+import { flatIndex } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
 import { errors, saveReserve, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
@@ -48,9 +48,9 @@ import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, 
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
 import {
-  dispatchLine, logisticsList, logisticsMap, mapLayers, regionFigures, regionRows, regionSettlement, waypointHint, waypointList, type MapLayer,
+  dispatchLine, logisticsList, logisticsMap, mapCell, mapLayers, regionFigures, regionRows, regionSettlement, waypointHint, waypointList, type MapLayer,
 } from '../ui/logistics'
-import { canTravel, regionIds, regionOf, regions, worldLabels, type Region } from '../data/regions'
+import { canTravel, regionIds, regionOf, regionsFor, worldLabels, type Region } from '../data/regions'
 import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { setRegionalOrder, terminalCost } from '../simulation/regional'
 import { regionalMenu, updateRegionalMenu } from '../ui/regional'
@@ -884,7 +884,7 @@ export async function game() {
         kindOptions.map((k) => option(k, catalog[k].label, statKind)).join('') +
         '</select></label><label>Region <select id="stats-region">' +
         option('', 'Alle Regionen', statRegion) +
-        world.regionsUnlocked.map((r) => option(r, regions[r].label, statRegion)).join('') +
+        world.regionsUnlocked.map((r) => option(r, regionTable()[r].label, statRegion)).join('') +
         '</select></label><label>Material <select id="stats-item">' +
         option('', 'Alle Waren und Fluide', statMaterial) +
         items
@@ -978,20 +978,20 @@ export async function game() {
     logisticsTimer = window.setInterval(refreshLogistics, 500)
   }
   // 0.9.9-C (D-74): a click on the map sets a waypoint on that cell; the newest one is the HUD target.
+  // V0.10 A11: derselbe Kartenpunkt wie in der Darstellung (viewBox in Feldern) → Zelle, nie gespiegelt oder beschnitten.
   function setWaypoint(e: MouseEvent) {
     const m = el('logistics-map').querySelector('svg')?.getScreenCTM()
     if (!m) return
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()),
-      x = Math.floor(p.x),
-      z = Math.floor(p.y)
-    if (!inBounds(world.spec, x, z)) return
+      cell = mapCell(world.spec, p.x, p.y)
+    if (!cell) return
     if (world.waypoints.length >= 8) {
       feedback('Höchstens acht Wegpunkte · zuerst einen löschen')
       return
     }
     let n = 1
     while (world.waypoints.some((q) => q.label === 'Wegpunkt ' + n)) n++
-    world.waypoints.unshift({ x, z, label: 'Wegpunkt ' + n })
+    world.waypoints.unshift({ x: cell.x, z: cell.z, label: 'Wegpunkt ' + n })
     feedback('Wegpunkt ' + n + ' gesetzt')
     refreshLogistics()
   }
@@ -1001,8 +1001,8 @@ export async function game() {
       return
     }
     const c = content.camera.position
-    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / 4, z: c.z / 4, yaw: content.camera.rotation.y }, world.regionsUnlocked, shownLayers)
-    const waypoints = waypointList(world.waypoints)
+    el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / world.spec.cellMeters, z: c.z / world.spec.cellMeters, yaw: content.camera.rotation.y }, world.regionsUnlocked, shownLayers)
+    const waypoints = waypointList(world.waypoints, world.spec)
     if (waypoints !== shownWaypoints) el('waypoints').innerHTML = (shownWaypoints = waypoints)
     // D-78 E: the same grouped warnings as in the statistics; rebuilt only on change, so a click on Zeigen is not lost.
     warningGroups = currentWarnings()
@@ -1016,16 +1016,18 @@ export async function game() {
     refreshGridMenu(panel, world)
     const overviews = Object.fromEntries(regionIds.map((r) => [r, regionOverview(world, r)])) as Record<Region, RegionOverview>
     // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
-    const regionHtml = regionRows(overviews, world.regionsUnlocked, playerRegion())
+    const regionHtml = regionRows(overviews, world.regionsUnlocked, playerRegion(), world.spec)
     if (regionHtml !== shownRegions) el('logistics-regions').innerHTML = (shownRegions = regionHtml)
     for (const r of world.regionsUnlocked) {
       el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="summary"]')!.textContent = regionFigures(overviews[r])
       const settlementBlock = el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="settlement"]')
-      if (settlementBlock) settlementBlock.innerHTML = regionSettlement(r, overviews[r])
+      if (settlementBlock) settlementBlock.innerHTML = regionSettlement(r, overviews[r], world.spec)
     }
   }
   // V0.10 A10: Regionszelle des Spielers aus dem Zellmaß und der Regionstabelle der Welt (Meter → Feld).
   const playerRegion = () => regionOf(Math.floor(player.pose.x / world.spec.cellMeters), Math.floor(player.pose.z / world.spec.cellMeters), world.spec)
+  // V0.10 A11: Regionstabelle der aktuellen Welt für Namen, Freischaltungen und Anzeigen.
+  const regionTable = () => regionsFor(world.spec)
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {
     if (!canTravel(world.regionsUnlocked, playerRegion(), region)) return
@@ -1550,11 +1552,11 @@ export async function game() {
       ...(food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
       ...(water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
       ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
-      ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regions[s.region].label),
+      ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regionTable()[s.region].label),
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
     ]
     return (world.energyComplete && s.region === 'east' ? '<p>' + settlementProgress() + '</p>' : '') +
-      '<p>Siedlung ' + regions[s.region].label + ' · ' + people + ' Einwohner · ' + settlementStages[settlementStage(people)].label + ' · Wohnraum ' + housing +
+      '<p>Siedlung ' + regionTable()[s.region].label + ' · ' + people + ' Einwohner · ' + settlementStages[settlementStage(people)].label + ' · Wohnraum ' + housing +
       ' · Attraktivität ' + s.attractiveness + ' %</p>' +
       '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
         s.full >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
@@ -1613,7 +1615,7 @@ export async function game() {
       'machine',
       catalog[b.kind].label,
       '<p>Wohnmodul · ' + settlementSpec.moduleHousing + ' Plätze · ' +
-        (s ? 'zählt zur Siedlung ' + regions[s.region].label : 'steht außerhalb der Siedlungen und zählt nicht') + '</p>' +
+        (s ? 'zählt zur Siedlung ' + regionTable()[s.region].label : 'steht außerhalb der Siedlungen und zählt nicht') + '</p>' +
         powerToggle(b) +
         button('play', 'Zurück ins Spiel'),
     )
@@ -1863,7 +1865,7 @@ export async function game() {
             path = roadPath(world, b, dst),
             ticks = rail ? train.ticksPerStep : truck.ticksPerStep
           return (
-            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x, dst.z, world.spec)].label + ' (Depot #' + dst.id + ') · ' +
+            '<p>Strecke #' + r.id + ' → ' + regionTable()[regionOf(dst.x, dst.z, world.spec)].label + ' (Depot #' + dst.id + ') · ' +
             (r.item ? names[r.item] : 'alle Waren') + ' · ' +
             (r.every !== null ? 'Takt ' + r.every / 10 + ' s' : r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
             ' · ' + vehicleCount(rail, vehicles.length) + ' · ' +
@@ -1901,14 +1903,14 @@ export async function game() {
         const load = cargoLoad(goods, undefined, world.profile)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
-          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x, src.z, world.spec)].label + ' → ' + regions[regionOf(dst.x, dst.z, world.spec)].label + ' · ' +
+          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regionTable()[regionOf(src.x, src.z, world.spec)].label + ' → ' + regionTable()[regionOf(dst.x, dst.z, world.spec)].label + ' · ' +
           listing(goods) + (world.foundations ? ' · ' + load.kg + ' kg · ' + load.litres + ' L' : '') + ' · ' + orderState(world, o) + '</p>' +
           button('abort-order/' + o.id, 'Abbrechen', closing)
         )
       })
       .join('')
     return (
-      '<p>' + regions[regionOf(b.x, b.z, world.spec)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
+      '<p>' + regionTable()[regionOf(b.x, b.z, world.spec)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
         '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p>Ladeplätze · ' + depotSpec[b.kind as DepotKind].ports + '</p><p data-live="goods">' + describe(b.input) + '</p>' +
         '<p data-live="reserved">Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
         '<p data-live="incoming">Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
@@ -1930,7 +1932,7 @@ export async function game() {
         (inbound.length
           ? '<h2>Ankommende Strecken</h2>' +
             inbound
-              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x, world.buildings.get(r.source)!.z, world.spec)].label + ' · ' +
+              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regionTable()[regionOf(world.buildings.get(r.source)!.x, world.buildings.get(r.source)!.z, world.spec)].label + ' · ' +
                 world.vehicles.filter((v) => v.route === r.id).length + ' LKW</p>')
               .join('')
           : '') +
@@ -1938,7 +1940,7 @@ export async function game() {
         (others.length
           ? '<div class="stats-filter"><label>Ziel <select id="route-destination">' +
             others
-              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x, d.z, world.spec)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
+              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regionTable()[regionOf(d.x, d.z, world.spec)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
               .join('') +
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
             items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
@@ -2795,7 +2797,7 @@ export async function game() {
     // 0.9.9-C (D-74): direction and distance to the active waypoint.
     const waypoint = world.waypoints[0]
     el('waypoint').hidden = !waypoint
-    if (waypoint) setText(el('waypoint'), waypointHint(player.pose, waypoint, overhead))
+    if (waypoint) setText(el('waypoint'), waypointHint(player.pose, waypoint, overhead, world.spec))
     waypointBeam.show(waypoint)
     const scanner = el('scanner')
     scanner.hidden = !world.researched.includes('surveying')

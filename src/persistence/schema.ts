@@ -6,16 +6,18 @@ import { implemented, techs } from '../data/tech'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
+import { SEED, TERRAIN_VERSION, type Pose } from '../core/terrain'
+import { buildable, fluid as fluidAt, ore } from '../core/terrain-access'
+import { cellOf, flatIndex, LEGACY_WORLD } from '../core/world-spec'
 import {
-  buildable,
-  DEPTH,
-  fluidAt,
-  SEED,
-  TERRAIN_VERSION,
-  ore,
-  WIDTH,
-  type Pose,
-} from '../core/terrain'
+  decodeWorld,
+  decodeWorldSave,
+  encodeWorld,
+  INDUSTRIAL_CONTENT,
+  LEGACY_FOUNDATIONS_CONTENT,
+  needsWorldHeader,
+  WORLD_SCHEMA_VERSION,
+} from './world-codec'
 import { fluidLimits, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import {
   catalog,
@@ -53,17 +55,22 @@ import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, typ
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = limits.saveBytes
-const legacyFoundationsContent = 23
-const industrialContent = 24
+const legacyFoundationsContent = LEGACY_FOUNDATIONS_CONTENT
+const industrialContent = INDUSTRIAL_CONTENT
 const freightStatuses: FreightStatus[] = ['loading', 'transit', 'unloading', 'returning', 'restoring']
 export function encode(w: SessionWorld, pose: Pose) {
+  const spec = w.spec,
+    worldSave = needsWorldHeader(spec),
+    // V0.10 A17: kein Stand, den der Import ablehnen würde — der Weltkopf wird wie beim Laden geprüft.
+    world = worldSave ? encodeWorld(spec) : null
+  if (world) decodeWorld(world)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
-    schemaVersion: w.foundations ? 25 : 23,
+    // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf.
+    schemaVersion: worldSave ? WORLD_SCHEMA_VERSION : w.foundations ? 25 : 23,
     contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
-    terrainVersion: TERRAIN_VERSION,
-    seed: SEED,
+    ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
     tick: w.tick,
     nextBuildingId: w.nextId,
     // Priority 5 is the default and is not written (D-52).
@@ -97,7 +104,10 @@ export function encode(w: SessionWorld, pose: Pose) {
     guide: w.guide,
     produced: w.produced,
     stored: w.stored,
-    spills: [...w.spills].sort(([a], [b]) => a - b).map(([key, fluid]) => ({ x: key % WIDTH, z: Math.floor(key / WIDTH), fluid })),
+    spills: [...w.spills].sort(([a], [b]) => a - b).map(([key, held]) => {
+      const cell = cellOf(spec, key)!
+      return { x: cell.x, z: cell.z, fluid: held }
+    }),
     // Networks and the last consumer each served, [networkId, priority, id] (D-52, D-57); absent when none did.
     grid: w.lastServed.size ? [...w.lastServed].sort(([a], [b]) => a - b).map(([id, [priority, last]]) => [id, priority, last]) : undefined,
     player: pose,
@@ -147,17 +157,18 @@ function sameFluid(a: FluidBag, b: FluidBag) {
 function building(v: unknown, world: SessionWorld): Building {
   const o = record(v, 'Gebäude'),
     kind = o.kind as Kind,
-    recipes = world.recipes
+    recipes = world.recipes,
+    spec = world.spec
   check(kinds.includes(kind) && world.canBuild(kind), 'Gebäudetyp oder Freischaltung')
-  const x = integer(o.x, 'Raster', WIDTH - 1),
-    z = integer(o.z, 'Raster', DEPTH - 1)
+  const x = integer(o.x, 'Raster', spec.width - 1),
+    z = integer(o.z, 'Raster', spec.depth - 1)
   const cells = footprint({ kind, x, z })
   const deposit = pumpFluid[kind] ?? null
   check(
-    cells.every((c) => buildable(c.x, c.z) && fluidAt(c.x, c.z) === deposit) &&
+    cells.every((c) => buildable(spec, c.x, c.z) && fluidAt(spec, c.x, c.z) === deposit) &&
       (kind === 'miner' || kind === 'fuel_miner'
-        ? Boolean(ore(x, z))
-        : cells.every((c) => !ore(c.x, c.z, 1))),
+        ? Boolean(ore(spec, x, z))
+        : cells.every((c) => !ore(spec, c.x, c.z, 1))),
     'Baugrund',
   )
   check(typeof o.left === 'boolean', 'Kurve')
@@ -715,7 +726,7 @@ function restoreRegions(w: SessionWorld, value: unknown) {
 // Settlements are one per region, east before north. Absent means none (schema 16, 19 and encode).
 function restoreSettlements(w: SessionWorld, value: unknown) {
   const hubs = [...w.buildings.values()].filter((b) => b.kind === 'supply_hub')
-  const hubRegions = hubs.map((b) => regionOf(b.x, b.z))
+  const hubRegions = hubs.map((b) => regionOf(b.x, b.z, w.spec))
   check(
     new Set(hubRegions).size === hubs.length &&
       hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange'))),
@@ -741,7 +752,7 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
     'Siedlung',
   )
   const hub = s.hub === null ? null : integer(s.hub, 'Siedlung')
-  check(hub === (hubs.find((b) => regionOf(b.x, b.z) === region)?.id ?? null), 'Siedlung')
+  check(hub === (hubs.find((b) => regionOf(b.x, b.z, w.spec) === region)?.id ?? null), 'Siedlung')
   const acc = record(s.acc, 'Siedlung')
   let last: Quota | null = null
   if (s.last !== null) {
@@ -797,7 +808,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check((w.foundations || (schemaVersion === 23 && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -870,48 +881,59 @@ export function decode(text: string) {
       o.schemaVersion === 20 ||
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
-      o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25,
+      o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION,
     'Schemaversion ' + String(o.schemaVersion),
   )
   const schemaVersion = o.schemaVersion
-  const foundations = schemaVersion === 24 || schemaVersion === 25
+  // V0.10 A15 (D-82): Schema 26 trägt einen Weltkopf. Erst werden Versionspaar, Profil und Welt geprüft und die
+  // Welt gebaut, dann wird der Zustand gegen genau diese Welt geprüft. Ein beschädigter Kopf fällt nie aufs Altformat zurück.
+  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION
+  const legacyFoundations = schemaVersion === 24 || schemaVersion === 25
   const implicitContent = schemaVersion === 1 || schemaVersion === 2
   let minimum = 1, maximum = CONTENT_VERSION
-  if (foundations) {
+  if (legacyFoundations) {
     minimum = legacyFoundationsContent
     maximum = schemaVersion === 25 ? industrialContent : legacyFoundationsContent
   } else if (schemaVersion === 23) {
     minimum = CONTENT_VERSION
   } else if (implicitContent) {
     maximum = 1
+  } else if (worldSave) {
+    minimum = CONTENT_VERSION
+    maximum = industrialContent
   }
   const contentVersion = integer(
     implicitContent && o.contentVersion === undefined ? 1 : o.contentVersion,
     'Inhaltsversion', maximum, minimum,
   )
-  if (o.schemaVersion === 1) o = from1(o)
-  if (o.schemaVersion === 2) o = from2(o)
-  if (o.schemaVersion === 3) o = from3(o)
-  if (o.schemaVersion === 4) o = from4(o)
-  if (o.schemaVersion === 5) o = from5(o)
-  if (o.schemaVersion === 6) o = from6(o)
-  if (o.schemaVersion === 7) o = from7(o)
-  if (o.schemaVersion === 8) o = from8(o)
-  if (o.schemaVersion === 9) o = from9(o)
-  if (o.schemaVersion === 10) o = from10(o)
-  if (o.schemaVersion === 11) o = from11(o)
-  if (o.schemaVersion === 12) o = from12(o)
-  if (o.schemaVersion === 13) o = from13(o)
-  if (o.schemaVersion === 14) o = from14(o)
-  if (o.schemaVersion === 15) o = from15(o)
-  if (o.schemaVersion === 16) o = from16(o)
-  if (o.schemaVersion === 17) o = from17(o)
-  if (o.schemaVersion === 18) o = from18(o)
-  if (o.schemaVersion === 19) o = from19(o)
-  check(foundations ? o.terrainVersion === TERRAIN_VERSION : o.work === undefined, 'Feldwerkstatt')
-  check(o.seed === SEED, 'Geländeversion')
-  integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
-  const w = new SessionWorld(foundations, contentVersion === industrialContent ? 'industrial' : 'legacy')
+  const save = worldSave ? decodeWorldSave(o.world, contentVersion) : null
+  check(!save || (o.seed === undefined && o.terrainVersion === undefined), 'Weltbeschreibung')
+  const foundations = save ? save.foundations : legacyFoundations
+  if (!worldSave) {
+    if (o.schemaVersion === 1) o = from1(o)
+    if (o.schemaVersion === 2) o = from2(o)
+    if (o.schemaVersion === 3) o = from3(o)
+    if (o.schemaVersion === 4) o = from4(o)
+    if (o.schemaVersion === 5) o = from5(o)
+    if (o.schemaVersion === 6) o = from6(o)
+    if (o.schemaVersion === 7) o = from7(o)
+    if (o.schemaVersion === 8) o = from8(o)
+    if (o.schemaVersion === 9) o = from9(o)
+    if (o.schemaVersion === 10) o = from10(o)
+    if (o.schemaVersion === 11) o = from11(o)
+    if (o.schemaVersion === 12) o = from12(o)
+    if (o.schemaVersion === 13) o = from13(o)
+    if (o.schemaVersion === 14) o = from14(o)
+    if (o.schemaVersion === 15) o = from15(o)
+    if (o.schemaVersion === 16) o = from16(o)
+    if (o.schemaVersion === 17) o = from17(o)
+    if (o.schemaVersion === 18) o = from18(o)
+    if (o.schemaVersion === 19) o = from19(o)
+    check(foundations ? o.terrainVersion === TERRAIN_VERSION : o.work === undefined, 'Feldwerkstatt')
+    check(o.seed === SEED, 'Geländeversion')
+    integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
+  }
+  const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD)
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
   w.inventory = bag(o.inventory, 500, 'Inventar')
@@ -1036,22 +1058,25 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
+  // V0.10 A15: Rastergrenzen, Bauregel und Schlüssel folgen der Welt des Spielstands.
+  const spec = w.spec
   const spills = o.spills ?? []
-  check(Array.isArray(spills) && spills.length <= WIDTH * DEPTH, 'Lache')
+  check(Array.isArray(spills) && spills.length <= spec.width * spec.depth, 'Lache')
   for (const entry of spills) {
     const s = record(entry, 'Lache'),
-      x = integer(s.x, 'Lache', WIDTH - 1),
-      z = integer(s.z, 'Lache', DEPTH - 1),
-      fluid = fluidBag(s.fluid, 'Lache', () => fluidLimits.tank)
+      x = integer(s.x, 'Lache', spec.width - 1),
+      z = integer(s.z, 'Lache', spec.depth - 1),
+      held = fluidBag(s.fluid, 'Lache', () => fluidLimits.tank),
+      key = flatIndex(spec, 0, x, z)!
     check(
-      buildable(x, z) && !w.at(x, z) && !w.spills.has(z * WIDTH + x) && !fluid.water && Object.keys(fluid).length > 0,
+      buildable(spec, x, z) && !w.at(x, z) && !w.spills.has(key) && !held.water && Object.keys(held).length > 0,
       'Lache',
     )
-    w.spills.set(z * WIDTH + x, fluid)
+    w.spills.set(key, held)
   }
   check(Array.isArray(o.lines) && o.lines.length <= limits.lines, 'Leitung')
   for (const line of o.lines) {
@@ -1069,7 +1094,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {
@@ -1085,7 +1110,7 @@ export function decode(text: string) {
     for (const entry of o.waypoints) {
       const p = record(entry, 'Wegpunkt')
       check(Object.keys(p).length === 3 && typeof p.label === 'string' && p.label.length >= 1 && p.label.length <= 24, 'Wegpunkt')
-      w.waypoints.push({ x: integer(p.x, 'Wegpunkt', WIDTH - 1), z: integer(p.z, 'Wegpunkt', DEPTH - 1), label: p.label })
+      w.waypoints.push({ x: integer(p.x, 'Wegpunkt', spec.width - 1), z: integer(p.z, 'Wegpunkt', spec.depth - 1), label: p.label })
     }
   }
   restoreFollowUp(w, o.followUp)
@@ -1103,9 +1128,9 @@ export function decode(text: string) {
   w.guide = { enabled: guide.enabled, zoomed: guide.zoomed, practice, practiceBand }
   const p = record(o.player, 'Spieler'),
     pose = {
-      x: number(p.x, 'Position', 0.3, WIDTH * 4 - 0.3),
+      x: number(p.x, 'Position', 0.3, spec.width * spec.cellMeters - 0.3),
       y: number(p.y, 'Höhe', 0, 50),
-      z: number(p.z, 'Position', 0.3, DEPTH * 4 - 0.3),
+      z: number(p.z, 'Position', 0.3, spec.depth * spec.cellMeters - 0.3),
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),
     }

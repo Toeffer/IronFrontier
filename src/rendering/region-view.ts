@@ -2,26 +2,32 @@ import type { Camera } from '@babylonjs/core/Cameras/camera'
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Frustum } from '@babylonjs/core/Maths/math.frustum'
-import { CELL } from '../core/terrain'
-import { regionIds, regionOf, regions, type Region } from '../data/regions'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
 
 // Keep neighbouring machines, shadows and wagons across a pass. A second,
 // wider margin prevents rebuilding a whole region on tiny camera movements.
-function bounds(id: Region, margin: number) {
-  const { x0, x1, z0, z1 } = regions[id]
-  return new BoundingBox(
-    new Vector3(x0 * CELL - margin, -2, z0 * CELL - margin),
-    new Vector3((x1 + 1) * CELL + margin, 24, (z1 + 1) * CELL + margin),
-  )
-}
-
+// V0.10 A12: Regionsgrenzen und Zellmaß kommen aus der Weltbeschreibung.
 export class RegionView {
   readonly planes = Frustum.GetPlanes(Matrix.Identity())
   private readonly last = Matrix.Zero()
   private readonly inverse = Matrix.Identity()
   private readonly point = Vector3.Zero()
-  private readonly boxes = regionIds.map((id) => ({ id, enter: bounds(id, 20), retain: bounds(id, 32) }))
+  private readonly boxes: { id: Region; enter: BoundingBox; retain: BoundingBox }[]
   private readonly active = new Set<Region>()
+
+  constructor(private readonly spec: WorldSpec = LEGACY_WORLD) {
+    const table = regionsFor(spec),
+      cm = spec.cellMeters,
+      bounds = (id: Region, margin: number) => {
+        const { x0, x1, z0, z1 } = table[id]
+        return new BoundingBox(
+          new Vector3(x0 * cm - margin, -2, z0 * cm - margin),
+          new Vector3((x1 + 1) * cm + margin, 24, (z1 + 1) * cm + margin),
+        )
+      }
+    this.boxes = regionIds.map((id) => ({ id, enter: bounds(id, 20), retain: bounds(id, 32) }))
+  }
 
   update(camera: Camera, reset = false) {
     if (reset) this.active.clear()
@@ -59,6 +65,6 @@ export class RegionView {
   }
 
   includes(x: number, z: number) {
-    return this.active.has(regionOf(Math.floor(x), Math.floor(z)))
+    return this.active.has(regionOf(Math.floor(x), Math.floor(z), this.spec))
   }
 }

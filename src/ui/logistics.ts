@@ -1,6 +1,8 @@
-import { DEPTH, TERRAIN_VERSION, WIDTH, buildable, deposits, fluidDeposits } from '../core/terrain'
+import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
+import { buildable } from '../core/terrain-access'
+import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog } from '../data/catalog'
-import { regionIds, regionOf, regions, type Region } from '../data/regions'
+import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
 import { techs } from '../data/tech'
 import { isDepot } from '../data/vehicles'
 import { anchor, roadPath } from '../simulation/roads'
@@ -12,24 +14,25 @@ import { truckPose } from '../simulation/truck-pose'
 import { settlementStage, settlementStages } from '../simulation/settlement'
 
 // Buildable land as one rect per run of cells; rows with the same run merge into one rect, so no seams show.
-// It never changes, so it is built once.
-let land = ''
-function landRects() {
-  if (land) return land
+// V0.10 A11: Breite, Tiefe und Bauregel kommen aus der Weltbeschreibung; je Welt einmal gebaut (WeakMap).
+const landCache = new WeakMap<WorldSpec, string>()
+function landRects(spec: WorldSpec) {
+  const hit = landCache.get(spec)
+  if (hit !== undefined) return hit
   const runs = (z: number) => {
     const keys: string[] = []
-    for (let x = 0; x < WIDTH; x++) {
-      if (!buildable(x, z)) continue
+    for (let x = 0; x < spec.width; x++) {
+      if (!buildable(spec, x, z)) continue
       const start = x
-      while (x + 1 < WIDTH && buildable(x + 1, z)) x++
+      while (x + 1 < spec.width && buildable(spec, x + 1, z)) x++
       keys.push(start + ':' + (x - start + 1))
     }
     return keys
   }
   const open = new Map<string, number>(),
     rects: string[] = []
-  for (let z = 0; z <= DEPTH; z++) {
-    const now = z < DEPTH ? runs(z) : []
+  for (let z = 0; z <= spec.depth; z++) {
+    const now = z < spec.depth ? runs(z) : []
     for (const [key, top] of open)
       if (!now.includes(key)) {
         const [x, w] = key.split(':')
@@ -38,7 +41,18 @@ function landRects() {
       }
     for (const key of now) if (!open.has(key)) open.set(key, z)
   }
-  return (land = rects.join(''))
+  const land = rects.join('')
+  landCache.set(spec, land)
+  return land
+}
+
+// V0.10 A11: gemeinsame Umrechnung für Darstellung und Klick. Die Karte zeichnet in Feldern (viewBox 0 0 width depth);
+// ein Kartenpunkt (viewBox-Einheiten = Felder) wird mit derselben Grenze zur Zelle — nie gespiegelt, nie beschnitten.
+export function mapCell(spec: WorldSpec, x: number, z: number): { x: number; z: number } | null {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null
+  const cx = Math.floor(x),
+    cz = Math.floor(z)
+  return inBounds(spec, cx, cz) ? { x: cx, z: cz } : null
 }
 
 // 0.9.9-C (D-74): switchable map layers; roads, depots, vehicles, regions, waypoints and the player always show.
@@ -66,27 +80,29 @@ function escapeText(s: string) {
 }
 
 // 0.9.9-C (D-74): the waypoint list under the map; the first one is the HUD target.
-export function waypointList(list: readonly Waypoint[]) {
+export function waypointList(list: readonly Waypoint[], spec: WorldSpec = LEGACY_WORLD) {
   if (!list.length) return '<p class="machine-note">Klick auf die Karte setzt einen Wegpunkt (höchstens acht).</p>'
   return '<ul class="plan-list">' + list.map((p, i) =>
-    '<li><b>' + escapeText(p.label) + '</b> · ' + (p.x * 4) + ' m, ' + (p.z * 4) + ' m' + (i ? '' : ' · Ziel im HUD') + ' ' +
+    '<li><b>' + escapeText(p.label) + '</b> · ' + (p.x * spec.cellMeters) + ' m, ' + (p.z * spec.cellMeters) + ' m' + (i ? '' : ' · Ziel im HUD') + ' ' +
     (i ? '<button data-act="waypoint-go/' + i + '">Ansteuern</button>' : '') +
     '<button data-act="waypoint-remove/' + i + '">Löschen</button></li>').join('') + '</ul>'
 }
 
 // 0.9.9-C (D-74): HUD line to the active waypoint: arrow relative to the view (north up in the overhead view) and metres.
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
-export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Waypoint, overhead: boolean) {
-  const dx = (p.x + 0.5) * 4 - pose.x,
-    dz = (p.z + 0.5) * 4 - pose.z,
+export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Waypoint, overhead: boolean, spec: WorldSpec = LEGACY_WORLD) {
+  const dx = (p.x + 0.5) * spec.cellMeters - pose.x,
+    dz = (p.z + 0.5) * spec.cellMeters - pose.z,
     distance = Math.hypot(dx, dz)
   if (distance < 4) return '● ' + p.label + ' · erreicht'
   const sector = Math.round((Math.atan2(dx, dz) - (overhead ? 0 : pose.yaw)) / (Math.PI / 4))
   return arrows[((sector % 8) + 8) % 8] + ' ' + p.label + ' · ' + Math.round(distance) + ' m'
 }
 
-// D-49 logistics map in cell units (viewBox 0 0 96 64): regions, buildings, roads, depots, rails, trucks, trains and the player.
+// D-49 logistics map in cell units (viewBox 0 0 width depth of the world, V0.10 A11):
+// regions, buildings, roads, depots, rails, trucks, trains and the player.
 export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[], layers = allLayers) {
+  const spec = w.spec
   let faint = '',
     roads = '',
     rails = '',
@@ -162,14 +178,22 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     })
     .join('')
   // V0.9 (D-63): deposits from the terrain data of this version; a locked region is veiled, its deposits stay visible under the veil.
+  // V0.10 A11: die Bestandslisten gehören zum Generator 'terrain'; auf einer anderen Welt und außerhalb der Karte bleiben sie leer.
   let ores = '',
     liquids = ''
-  for (const d of deposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) ores += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
-  for (const d of fluidDeposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) liquids += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
+  if (spec.generator === 'terrain')
+    for (const d of deposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) {
+      if (inBounds(spec, x, z)) ores += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
+    }
+  if (spec.generator === 'terrain')
+    for (const d of fluidDeposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) {
+      if (inBounds(spec, x, z)) liquids += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
+    }
   let veil = '',
     borders = ''
+  const table = regionsFor(spec)
   for (const r of regionIds) {
-    const g = regions[r],
+    const g = table[r],
       box = 'x="' + g.x0 + '" y="' + g.z0 + '" width="' + (g.x1 - g.x0 + 1) + '" height="' + (g.z1 - g.z0 + 1) + '"'
     if (!unlocked.includes(r)) veil += '<rect fill="#2b3134" fill-opacity="0.6" ' + box + '/>'
     borders +=
@@ -190,9 +214,9 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     left = [player.x - fx * 0.6 - fz * 0.5, player.z - fz * 0.6 + fx * 0.5],
     right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
   return (
-    '<svg role="img" aria-label="Planetenkarte" viewBox="0 0 96 96" style="width:100%;max-width:640px;height:auto;display:block">' +
-    '<rect width="96" height="96" fill="#2b3134"/>' +
-    '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects() + '</g>' +
+    '<svg role="img" aria-label="Planetenkarte" viewBox="0 0 ' + spec.width + ' ' + spec.depth + '" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<rect width="' + spec.width + '" height="' + spec.depth + '" fill="#2b3134"/>' +
+    '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects(spec) + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
     '<g fill="#273239">' + roads + '</g>' +
     on('rail', '<g fill="#a9b2b8">' + rails + '</g>') +
@@ -224,7 +248,8 @@ export function dispatchLine(w: World, r: Route) {
 
 // V0.9 (D-63): one block per region: name and state, the resources, and for an open region the figures line. Only the structure is
 // rendered here; regionFigures sets the figures line as text, so a click on a travel button survives the 500 ms refresh.
-export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: readonly Region[], current: Region) {
+export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: readonly Region[], current: Region, spec: WorldSpec = LEGACY_WORLD) {
+  const table = regionsFor(spec)
   return (
     '<ul class="plan-list">' +
     regionIds
@@ -233,10 +258,10 @@ export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: 
           here = r === current,
           // V0.9 (D-62): a locked region is listed with the tech that opens it, without a travel button.
           state = !open
-            ? 'gesperrt · ' + techs[regions[r].unlock!].label
+            ? 'gesperrt · ' + techs[table[r].unlock!].label
             : '<button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button>'
         return (
-          '<li data-region="' + r + '"><div><strong>' + regions[r].label + '</strong> · ' + state + '</div>' +
+          '<li data-region="' + r + '"><div><strong>' + table[r].label + '</strong> · ' + state + '</div>' +
           '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || 'keine') + '</div>' +
           (open ? '<div data-figure="summary"></div>' : '') +
           (overviews[r].settlement ? '<div data-figure="settlement"></div>' : '') +
@@ -265,9 +290,9 @@ export function regionFigures(o: RegionOverview) {
 
 // V0.9 (D-64): the settlement line of a region with a settlement, then one line per good without a supply route.
 // Set as HTML by game.ts; the texts are fixed German strings, no user input.
-export function regionSettlement(r: Region, o: RegionOverview) {
+export function regionSettlement(r: Region, o: RegionOverview, spec: WorldSpec = LEGACY_WORLD) {
   if (!o.settlement) return ''
-  const lines = ['Siedlung: ' + o.settlement.population + ' Einwohner · ' + settlementStages[settlementStage(o.settlement.population)].label, ...o.settlement.missing.map((g) => 'Keine Strecke liefert ' + g + ' zur Siedlung ' + regions[r].label)]
+  const lines = ['Siedlung: ' + o.settlement.population + ' Einwohner · ' + settlementStages[settlementStage(o.settlement.population)].label, ...o.settlement.missing.map((g) => 'Keine Strecke liefert ' + g + ' zur Siedlung ' + regionsFor(spec)[r].label)]
   return lines.map((line) => '<div>' + line + '</div>').join('')
 }
 
@@ -279,6 +304,7 @@ export function logisticsList(w: World) {
       const q = routeQuota(w, r).quota
       return q !== null && q < 0.9
     }).length
+  const table = regionsFor(w.spec)
   return (
     (dispatch.length ? '<p>Regionale Versorgung: ' + dispatch.length + ' Strecken mit Soll, davon ' + late + ' unter 90 %</p>' : '') +
     '<ul class="plan-list">' +
@@ -287,7 +313,7 @@ export function logisticsList(w: World) {
         const src = w.buildings.get(r.source)!,
           dst = w.buildings.get(r.destination)!
         return (
-          '<li>Strecke #' + r.id + ' · ' + regions[regionOf(src.x, src.z)].label + ' → ' + regions[regionOf(dst.x, dst.z)].label +
+          '<li>Strecke #' + r.id + ' · ' + table[regionOf(src.x, src.z, w.spec)].label + ' → ' + table[regionOf(dst.x, dst.z, w.spec)].label +
           (r.every !== null ? ' · Takt ' + r.every / 10 + ' s' : '') + ' · ' +
           vehicleCount(src.kind === 'rail_station', w.vehicles.filter((v) => v.route === r.id).length) +
           ' · ' + dispatchLine(w, r) + '</li>'

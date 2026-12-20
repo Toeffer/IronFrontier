@@ -1,10 +1,10 @@
 # Übergabe für den nächsten lokalen Chat
 
-Aktiv = A11
+Aktiv = B00
 
-- Status = offen
+- Status = offen (Paket A abgenommen und belegt; als Nächstes Paket B: Abschnitte laden, entfernte Industrie weiterbetreiben — erst das Testgelände aus A17 verwenden)
 - Teil = gesamter Schritt
-- Letzter belegter Schritt = A10 (20.12.2026, geändert `src/core/terrain-access.ts`, `src/player/controller.ts`, `src/app/game.ts`, `tests/unit/controller.test.ts`)
+- Letzter belegter Schritt = A17 (20.12.2026, Paketprüfung; geändert `src/persistence/schema.ts` [Weltkopf-Prüfung in `encode`], `tests/unit/schema.test.ts`, `docs/IMPLEMENTATION_STATUS.md`)
 - Offene Fehler = keine erfasst
 - Unabhängige Prüfung = offen
 - Persönliche Spielerabnahme = offen
@@ -15,6 +15,153 @@ Aktiv = A11
 - Hier nur vereinbarte Typen, Einheiten, Invarianten, Versionspaare und Pfade zu Tests ergänzen. Technische Entscheidungen mit längerer Begründung in [DECISIONS.md](../DECISIONS.md) verlinken.
 
 ## Letzte Übergabe
+
+A17 erledigt am 20.12.2026 (Paketprüfung; Befund behoben: `encode` prüft den Weltkopf jetzt wie `decode`; Beleg in `docs/IMPLEMENTATION_STATUS.md`, Abschnitt „V0.10 Living World · Paket A“).
+
+Abnahme (A17): Abschnitt A der [Anweisung](../ANWEISUNG_V0.10.md) mit den Änderungen verglichen. Bestandskarte, Rechteck 128 × 96 und 512 × 512 erneut geprüft; Testgenerator `testflat` (versionslos), Layouts `legacy` (nur 96 × 96) und `testgrid`, Aufruf `createWorldSpec(...)` + `new SessionWorld(foundations, profile, spec)`.
+
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+- `npm.cmd test -- --maxWorkers=2` → 130 Dateien, 945 bestanden, 21 übersprungen, 0 fehlgeschlagen.
+- Bestandswelt (`terrain`, `terrain-east`, `world-spec`, `save-fixtures` inkl. 10.000-Tick-Goldstand) → 4 Dateien, 65 bestanden, 1 übersprungen.
+- Rechteck 128 × 96 → 11 Dateien, 72 bestanden, 1 übersprungen. 512 × 512 (`schema`, `world-codec`, `save-limits`) → 3 Dateien, 29 bestanden, 1 übersprungen.
+- Messwerte: Bestand leer 826 Bytes (23/22); 128 × 96 `testflat`/`testgrid` leer 902, mit Lager 1004 Bytes (26/22); 512 × 512 leer 903, mit Lager 1006 Bytes (26/22).
+- `npm.cmd run build` → grün (Offline-Paket, 109 Dateien); danach `npm.cmd run test:e2e -- tests/e2e/save.spec.ts tests/e2e/save-limits.spec.ts --output=.local/v010-A17` → 3 von 3 bestanden.
+- Befund und Behebung: `encode` konnte für ein 128 × 96-Testgelände mit `legacy`-Layout einen Stand schreiben, den `decode` ablehnt. `encode` prüft den Weltkopf jetzt über `decodeWorld` und verweigert den Widerspruch schon beim Speichern (Test in `schema.test.ts`). Keine neuen Überspringungen; übersprungene Tests sind die bekannten Fixture-Generatoren (21).
+- Offen: unabhängige Prüfung, persönliche Spielerabnahme, vollständiger E2E-Lauf; 3D-Darstellung mit Bestandsraster (Paket B); Foundations-Inhalt 23 auf Nicht-Bestandskarte ungetestet.
+
+Nächstes Lesen: Das Paket B in `docs/v010/B.md` (Abschnitte laden, entfernte Industrie weiterbetreiben; `src/rendering/landscape.ts`, `src/simulation/production.ts`, `src/simulation/freight.ts`, `src/simulation/grid-links.ts`).
+
+---
+
+A16 erledigt am 20.12.2026 (keine Produktionsdatei geändert; Tests `tests/integration/save-limits.test.ts` erweitert).
+
+Geprüfter Vertrag (A16):
+
+- `limits` (`src/data/catalog.ts`): 4.096 Gebäude, 4.096 Leitungen, 4.096 Netzeinträge, `saveBytes` 5 MiB. `src/simulation/world.ts`: `entryBytes(kind)` als Obergrenze je Gebäudeeintrag, `saveReserve` 1 MiB, `saveBytes()` als Summe, `room()` lehnt ab, wenn `bytes > limits.saveBytes − saveReserve` (`saveSize`), `free(kind)` als verbleibende Einträge. `encode` schreibt kompakt; `decode` misst Zeichen **und** UTF-8-Bytes gegen `MAX_BYTES`.
+- `src/persistence/repository.ts`: `writeSlot` prüft `decode(raw)` vor jeder Transaktion; in einer `readwrite`-Transaktion wird ein gültiger alter `main` zu `backup` und der neue Stand zu `main`; ein Abbruch lässt beides unverändert. `readSlot` schreibt nie, fällt bei ungültigem `main` auf `backup` zurück (`backup: true, damaged: true`) oder meldet `raw: null, damaged: true`.
+
+Prüfung (A16):
+
+- `tests/integration/save-limits.test.ts` 17 bestanden, 1 übersprungen (vorher 10 + 1). Neu: **A11 Fracht** (v12-110: 59 Fahrzeuge, 53 Aufträge, 14 Strecken, 27 Lager voll bis 300 Stück, Puffer bis 100 → `saveBytes ≤ 4 MiB`, Datei ≤ 5 MiB, Laden liefert Aufträge, Fahrzeuge, Strecken und Leitungen identisch); **A12 UTF-8-Grenzfall** (genau 5 MiB mit Zweibyte-Zeichen angenommen, ein Byte mehr „Dateigröße“; Zeichenzahl bleibt unter der Grenze); **A13 Baubudget-Grenzfall** (Füllung bis `saveSize`, `saveBytes + entryBytes('buffer') > Budget`, `saveBytes + entryBytes('belt') ≤ Budget`, Welt unverändert und ladbar, `free('buffer') = 0`); **Testablage** mit In-Memory-IndexedDB: gültige Übernahme + Sicherung, ungültige Übernahme unberührt, Quota-Abbruch unberührt, beschädigter Import unberührt, beide Stände beschädigt → `raw: null, damaged: true`.
+- `npm.cmd run lint` → grün; komplette Suite und E2E siehe A17.
+
+Nächstes Lesen: Der Abschnitt A17 in `docs/v010/A.md` (Paket A abnehmen).
+
+---
+
+A15 erledigt am 20.12.2026 (geändert `src/persistence/schema.ts`; Test `tests/unit/schema.test.ts`).
+
+Vertrag in `src/persistence/schema.ts` (A15):
+
+- `encode`: Welten außerhalb der Bestandskarte (`needsWorldHeader(w.spec)`: Maße, Generator, Layout oder Startwert weichen von `LEGACY_WORLD` ab) schreiben `schemaVersion: 26` und einen Weltkopf `world: encodeWorld(w.spec)`; `terrainVersion` und `seed` stehen dann nicht mehr oben. Die Bestandskarte schreibt unverändert 23/22, 25/23, 25/24 mit `terrainVersion` und `seed`. Lachen werden über `cellOf(w.spec, key)` in x/z zerlegt (nicht mehr `key % WIDTH`).
+- `decode`: erlaubt zusätzlich Schema 26. `contentVersion` bleibt der Träger von Profil und Regelsatz (22 Klassik, 23 Foundations klassisch, 24 Foundations Industrie). Reihenfolge: Inhaltsversion prüfen → `decodeWorldSave(o.world, contentVersion)` (Kopf, Paar, Profil) → `new SessionWorld(foundations, profile, spec)` → danach Zustand gegen genau diese Welt. Ein 26er-Stand mit `seed`/`terrainVersion` oben oder beschädigtem Kopf wirft „Weltbeschreibung“ und fällt nie auf 96 × 96 zurück.
+- Alle Zustandsprüfungen laufen gegen `w.spec`: `building()` (Rastergrenzen, `buildable(spec…)`, `fluidAt(spec…)`, `ore(spec…)`), Lachen (`buildable(spec…)`, `flatIndex(spec…)`), Wegpunkte (`spec.width/depth − 1`), Spielerposition (`0,3 … spec.width * cellMeters − 0,3`), Regionen in Siedlungen (`regionOf(…, w.spec)`); `canInstall`, `freeGridLink`, `linkable`, `signalled` waren bereits spec-fähig.
+- Alte Dateien (≤ 25) laufen unverändert durch ihre Migrationskette und werden als `LEGACY_WORLD` geladen; 24/23 wird weiter als 25/23 zurückgeschrieben. `restorePlanetaryGoal`, Regionalterminal und Überlandleitung akzeptieren Schema 26.
+
+Prüfung (A15):
+
+- `tests/unit/schema.test.ts` 6/6 (3 neue A15-Fälle): 512 × 512 `testflat`/`testgrid` schreibt 26/22 mit Kopf; Laden ergibt dieselbe Welt, Anlage (400, 100) und Position (1602 m, 402 m) außerhalb des alten Rasters; Hin- und Rückspeichern identisch. Randpositionen 2047,8 m und 0,2 m, Gebäude bei x = 512 und doppelte Zelle werden abgelehnt. Kaputte Köpfe (fehlend, leer, Generator `moon`, `width: 1e6`, Layout `legacy`) und alte Kopfschlüssel im 26er-Stand werfen „Weltbeschreibung“; Inhaltsversion 21/25/`'22'` wirft „Inhaltsversion“; ein Industrie-26er-Stand lädt mit Industrieprofil und derselben Welt. Bestand schreibt weiter 23/22 bzw. 25/24 ohne Kopf und klemmt bei 384 m.
+- `schema.test.ts`, `schema-dispatch.test.ts`, `schema-energy.test.ts`, `schema-fluids.test.ts`, `schema-regions.test.ts`, `schema-settlement.test.ts`, `save-fixtures.test.ts`, `save-limits.test.ts` → 8 Dateien, 73 bestanden, 2 übersprungen.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A16 in `docs/v010/A.md` (Speicherbudget und Sicherung prüfen; `src/data/catalog.ts`, `src/simulation/world.ts`, `src/persistence/repository.ts`).
+
+---
+
+A14 erledigt am 20.12.2026 (neu `src/persistence/world-codec.ts`, `tests/unit/world-codec.test.ts`).
+
+Vertrag in `src/persistence/world-codec.ts` (A14, D-82):
+
+- `WORLD_SCHEMA_VERSION = 26`; `WORLD_CONTENTS = [22, 23, 24]`; `profileFor(contentVersion)`: 22 → legacy/Klassik, 23 → legacy/Foundations, 24 → industrial/Foundations, sonst `null`.
+- `encodeWorld(spec)` schreibt genau die sechs Kopffelder `{ width, depth, seed, generator, generatorVersion, layout }`.
+- `decodeWorld(value)` prüft: Objekt mit genau diesen sechs Feldern (fehlende und fremde Felder werfen), `createWorldSpec` (Ganzzahlen, Listen, 1–512, Seed 0–2³²−1), dann den Zusammenhang: `layout: 'legacy'` nur 96 × 96; `generator: 'terrain'` nur 96 × 96, Seed 9146, Layout `legacy`, Version 1–`TERRAIN_VERSION`; `testflat` versionslos (0) und Maße ≥ 24. Ergebnis ist eingefroren; die Bestandskarte kommt als `LEGACY_WORLD` selbst zurück.
+- `decodeWorldSave(world, contentVersion)` prüft Paar und Kopf gemeinsam vor jedem Weltaufbau; `needsWorldHeader(spec)` vergleicht die Weltmaße mit `LEGACY_WORLD`.
+- Kein Import aus `schema.ts` (Zyklus frei); `schema.ts` bindet den Codec in A15 ein.
+
+Prüfung (A14):
+
+- `tests/unit/world-codec.test.ts` 6/6: verlustfreier Rundlauf für Bestand, 128 × 96 und 512 × 512 (eingefroren, Bestand identisch zurück); fehlende und fremde Felder; unbekannte Generatoren, Layouts, Versionen und Seeds; riesige Maße (1e6, 513, `MAX_SAFE_INTEGER`, `MAX_VALUE`, Infinity, 0, negativ, gebrochen); widersprüchliche Paare (terrain ≠ 96 × 96, falscher Seed, falsches Layout, Testgelände unter 24, fremde Testversion); Profil und Inhaltsversion inklusive `decodeWorldSave`.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A15 in `docs/v010/A.md` (Speichern und Laden verbinden; `src/persistence/schema.ts`).
+
+---
+
+A13 erledigt am 20.12.2026 (nur Dokumentation: `docs/DECISIONS.md` um D-82 ergänzt; keine Produktionsdatei geändert).
+
+Vertrag (D-82 „V0.10 A Weltbeschreibung und Spielstandvertrag“):
+
+- Matrix Schema/Inhalt/Profil/Welt: geschrieben werden 23/22 (Klassik), 25/23 (Foundations klassisch), 25/24 (Foundations Industrie); 24/23 wird als 25/23 zurückgeschrieben; 1–22 lesen über `from1` … `from19` und schreiben als 23/22; unbekannte Schemaversionen, Inhalte außerhalb der Zeile, `terrainVersion` außerhalb 1–6, `seed` ≠ 9146 und Dateien über 5 MiB werden unverändert abgelehnt.
+- Nächste freie Schemafassung: 26 mit Weltkopf `world`; `contentVersion` bleibt 22/23/24; alte Stände lesen als `LEGACY_WORLD`; kein automatisches Upgrade, kein Zurückfallen von 26 auf Altformat. (A15 schärft: Schema 26 schreiben nur Welten, die sich von der Bestandskarte unterscheiden; die Bestandskarte behält 23/22, 25/23, 25/24.)
+- Testdateien (`tests/fixtures/saves/`, `.local/`) getrennt von den Speicherplätzen (IndexedDB `slots`: `main`, `backup`); Original und Sicherung bleiben bei Ablehnung unberührt (`writeSlot` dekodiert zuerst, eine Transaktion `main` → `backup`, neuer Stand → `main`).
+- Plan F/G: `deposits` mit Schema 27, `exploration` mit Schema 28, jeweils optional und nur geschrieben, wenn vom Standard abweichend.
+
+Prüfung (A13):
+
+- Bestandspaare in den Fixtures geprüft (Kopfzeilen): 23/22 (`v23-240`, `v23-0914-limit-4096`), 24/23 (`v24-097`), 25/23 (`v25-098`, `v25-099`), 25/24 in Tests erzeugt; ältere Pfade 1–22 in `v1` … `v22`.
+- `schema.test.ts`, `schema-dispatch.test.ts`, `schema-energy.test.ts`, `schema-fluids.test.ts`, `schema-regions.test.ts`, `schema-settlement.test.ts`, `save-fixtures.test.ts`, `save-limits.test.ts` → 8 Dateien, 73 bestanden, 2 übersprungen.
+- Kein offenes Datenverlust-Risiko: keine Migration echter Speicherplätze, Versionspaare vor jeder Übernahme, Original und Sicherung bleiben erhalten.
+
+Nächstes Lesen: Der Abschnitt A14 in `docs/v010/A.md` (Weltbeschreibung kodieren und prüfen; `src/persistence`).
+
+---
+
+A12 erledigt am 20.12.2026 (geändert `src/rendering/overview.ts`, `src/rendering/region-view.ts`, `src/rendering/waypoint-beam.ts`; Test `tests/unit/region-view.test.ts`).
+
+Vertrag (A12):
+
+- `zoomSpans(spec = LEGACY_WORLD)` (`overview.ts`): Zoomstufen 32, 64, 128, 256 unterhalb der längeren Weltkante plus die längere Kante selbst. Bestand 96 × 96 mit 4 m → [32, 64, 128, 256, 384] unverändert; 128 × 96 → [32, 64, 128, 256, 512].
+- `Overview(scene, spec = LEGACY_WORLD)`: Kamerastart in der Kartenmitte (`width × cellMeters / 2`), `pan`-Grenzen und `ground(spec, …)` folgen dem `spec`; die Pfeilskalierung `max(1, span / 96)` bleibt reine Skalenkonstante.
+- `RegionView(spec = LEGACY_WORLD)`: Regionskästen aus `regionsFor(spec)` × `spec.cellMeters` (Eintritt 20 m, Behalten 32 m Rand), `includes(x, z)` prüft `regionOf(…, spec)`.
+- `WaypointBeam(scene, spec = LEGACY_WORLD)`: `show({x, z})` setzt die Säule auf die Zellmitte in Metern und `ground(spec, …) + 30`.
+- Alle drei Konstruktoren haben `LEGACY_WORLD` als Default; `game.ts` und `FactoryView` bleiben ohne Änderung gültig (Bestandswelt).
+
+Resttreffer `WIDTH|DEPTH|384` in `src` nach A12 (jeweils zugeordnet):
+
+- `src/persistence/schema.ts` (13): Speichern/Laden von Lachen, Position, Wegpunkten, Rastergrenzen → A15.
+- `src/rendering/factory.ts` (3): Lachentexte/Position aus flachen Schlüsseln (`key % WIDTH`) → Paket B (räumliche Darstellung; bis H läuft nur die Bestandswelt).
+- `src/rendering/deck-rails.ts` (4): Geländer aus `floors`-Schlüsseln → B.
+- `src/rendering/groundmap.ts` (15): Geländekarte über `WIDTH * CELL` → B.
+- `src/rendering/landscape.ts` (13): Geländenetz und Randmauern → B.
+- `src/rendering/nature.ts` (6): Vegetationsstreuung über `WIDTH * CELL` → B.
+- `src/core/world-spec.ts` (LEGACY_WORLD) und `src/core/terrain.ts` sind der begründete Bestandspfad.
+
+Prüfung (A12):
+
+- `tests/unit/region-view.test.ts` 3/3 (neu: `zoomSpans` Bestand [32 … 384] und Testkarte [32 … 512]; Zoom bis 512 m und zurück auf 32 m; `centre(510, 194)` bleibt über 384 m, die Bestandsübersicht klemmt bei ≤ 384 m; `RegionView(grid)` hält (127, 48) und (30, 50) [testgrid Norden] sichtbar, (0, 0) nicht; Lichtsäule bei (127, 48) steht auf (510, 30, 194)).
+- Komplette Suite `npm.cmd test -- --maxWorkers=2` → 129 Dateien, 929 bestanden, 21 übersprungen, 0 fehlgeschlagen.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A13 in `docs/v010/A.md` (Spielstandvertrag vor der Änderung festlegen; `src/persistence/schema.ts`, `src/persistence/repository.ts`).
+
+---
+
+A11 erledigt am 20.12.2026 (geändert `src/ui/logistics.ts`, `src/ui/grid-links.ts`, `src/app/game.ts`; Tests `tests/unit/grid-link-text.test.ts`, `tests/integration/map-layers.test.ts`).
+
+Vertrag in `src/ui/logistics.ts` (A11):
+
+- `logisticsMap(w, …)` zeichnet in Feldern mit `viewBox="0 0 width depth"` der Welt (`w.spec`); Hintergrundreck und Bauland (`landRects(spec)`, je Spec einmal in einer WeakMap) folgen Breite/Tiefe und `buildable(spec, …)`.
+- Regionsrahmen, Schleier und Beschriftungen kommen aus `regionsFor(w.spec)`; die Bestands-Vorkommenslisten (`deposits`/`fluidDeposits`) gehören zum Generator 'terrain' und werden nur dort und nur innerhalb der Karte gezeichnet.
+- `mapCell(spec, x, z)`: gemeinsame Umrechnung für Darstellung und Klick — Kartenpunkt (viewBox-Einheiten = Felder) → Zelle über `Math.floor`, außerhalb `null`; `game.ts#setWaypoint` nutzt sie.
+- `waypointList`, `waypointHint`, `regionRows`, `regionSettlement` tragen optional `spec: WorldSpec = LEGACY_WORLD` als letzten Parameter; `logisticsList` nutzt `regionsFor(w.spec)` und `regionOf(…, w.spec)`. Alle Bestandsaufrufe bleiben gültig.
+
+Vertrag in `src/ui/grid-links.ts` (A11):
+
+- Mastbeschriftungen und Richtungsanzeigen nutzen `regionsFor(w.spec)`/`regionOf(…, w.spec)` (`region(w, pole)`, `label(w, pole)`).
+
+Vertrag in `src/app/game.ts` (A11):
+
+- Kartenposition des Spielers in Feldern (`c.x / world.spec.cellMeters`), `regionTable()` = `regionsFor(world.spec)` für alle Regionsnamen der Oberfläche, `waypointList`/`waypointHint`/`regionRows`/`regionSettlement` erhalten `world.spec`, `setWaypoint` rechnet mit `mapCell`.
+
+Prüfung (A11):
+
+- `tests/unit/grid-link-text.test.ts` 2/2 (neu: Mastliste auf 128 × 96 `testflat`/`testgrid` an vier Ecken (0, 0), (127, 0), (0, 95), (127, 95), Kartenmitte (64, 48) und im Nordband (30, 50): Regionen Werk/Ostregion/Nordregion und Zellen `(x, z)` vollständig, nicht gespiegelt).
+- `tests/integration/map-layers.test.ts` 5/5 (neu: `logisticsMap`-viewBox „0 0 128 96“, Wegpunktmarken (0, 0)/(64, 48)/(127, 95) bei cx/cy = +0,5, Regionsrahmen 64 × 48 bzw. 128 × 48, `mapCell` an Ecken/Mitte/außerhalb, `waypointList`/`waypointHint` mit den 4-m-Zellen der Testwelt — 508 m nach Osten statt gespiegelt).
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A12 in `docs/v010/A.md` (Übersicht und Wegpunkte skalieren; `src/rendering/overview.ts`, `src/rendering/region-view.ts`, `src/rendering/waypoint-beam.ts`).
+
+---
 
 A10 erledigt am 20.12.2026 (geändert `src/core/terrain-access.ts`, `src/player/controller.ts`, `src/app/game.ts`; Tests `tests/unit/controller.test.ts`).
 
@@ -284,3 +431,11 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - A08 (20.12.2026): typecheck, lint, grid-links.test.ts (10 bestanden, 1 übersprungen; neuer A08-Fall „echter Stromfluss über die frühere Kartengrenze“ 192 × 96 `testflat`/`testgrid`), fluids.test.ts (32/32), industrial-energy.test.ts (5/5) — Risiko: `pumpRate`/`flowNetwork` tragen `spec = LEGACY_WORLD` als Default; ein künftiger Aufrufer ohne spec auf einer Testwelt bekäme still Bestandshub. Ein Flusstest über die alte Kartengrenze (Wasser) fehlt bewusst: `testflat` hat Wasser nur bei (8, 8)–(9, 9); der A08-Nachweis läuft über den Stromfluss der Überlandleitung und die 32-m-Kabelgrenze.
 - A09 (20.12.2026): typecheck, lint, regional-statistics.test.ts (6/6, 3 neue A09-Fälle auf 128 × 96 `testflat`/`testgrid`), Zielbatch Siedlung/Region/Planet/Guide 75 bestanden, 10 übersprungen — Risiko: `planet.ts` und `regional.ts` lesen Lagerstätten weiterhin aus den Bestandslisten `deposits`/`fluidDeposits` (`terrain.ts`); Testgelände hat keine Vorkommen, die Herkunftsanzeige bleibt dort leer (Thema Paket F). `game.ts` ruft `regionOf` noch ohne spec (A10).
 - A10 (20.12.2026): typecheck, lint, build, controller.test.ts (9/9, 5 neue A10-Fälle), terrain-access.test.ts (7/7), komplette Suite (129 Dateien, 925 bestanden, 21 übersprungen) — Risiko: `travelPose` prüft nur die Ankunftszelle gegen die Karte, nicht Belegung durch Gebäude (dort greift weiter `restore` mit Rückfallsuche nahe dem Start); `src/persistence/schema.ts` (Spills, Position, Wegpunkte), `src/ui/logistics.ts` (viewBox 96 × 96) und `src/rendering/landscape.ts`/`guide-view.ts` rechnen noch fest mit 4 m bzw. 96 Feldern (A11/A12/A15); E2E-Läufe nicht ausgeführt.
+- A11 (20.12.2026): typecheck, lint, grid-link-text.test.ts (2/2, neuer A11-Fall), map-layers.test.ts (5/5, 2 neue A11-Fälle) — Risiko: E2E `map-layers.spec.ts` erwartet weiterhin einen Klick bei ¼ der Kartenbreite auf Zelle ~24 (Bestandskarte unverändert, da viewBox dort weiter 96 × 96); die Marken an den Kartenrändern ragen mit ihrem Radius (1,2 Felder) leicht über die viewBox hinaus, die Zielfelder selbst liegen vollständig darin. `src/rendering/*` (Übersicht, Regionssicht, Lichtsäule) und `src/persistence/schema.ts` rechnen noch fest mit 4 m/96 Feldern (A12/A15).
+- A12 (20.12.2026): typecheck, lint, region-view.test.ts (3/3, neuer A12-Fall), komplette Suite (129 Dateien, 929 bestanden, 21 übersprungen) — Risiko: `FactoryView` erzeugt seine `RegionView()` weiterhin mit dem Legacy-Default; zusammen mit den Treffern in `factory.ts`/`deck-rails.ts`/`groundmap.ts`/`landscape.ts`/`nature.ts` (WIDTH/DEPTH) läuft die 3D-Darstellung bis H nur mit der Bestandswelt (Paket B). `overview.spec.ts` (E2E) wurde nicht ausgeführt; die Zoomstufen der Bestandskarte sind unverändert [32 … 384].
+- A13 (20.12.2026): nur Dokumentation (`docs/DECISIONS.md` D-82); Persistenz-Zielbatch 8 Dateien, 73 bestanden, 2 übersprungen — Risiko: D-82 ist „vorgeschlagen“; A15 schärft die Regel für Schema 26 auf Welten außerhalb der Bestandskarte (dokumentiert in D-82 nicht nachgetragen, sondern hier und in A15). F/G-Schemaversionen 27/28 sind Plan, nicht Code.
+- A14 (20.12.2026): typecheck, lint, world-codec.test.ts (6/6 neu) — Risiko: Der Codec lehnt `terrain`-Welten mit Maßen ≠ 96 × 96 ab; synthetische Konstruktor-Tests (`world-instances.test.ts`) nutzen solche Specs weiter, sie sind aber nicht speicherbar. `testflat` bleibt bis H nur im Test erreichbar.
+- A15 (20.12.2026): typecheck, lint, schema.test.ts (6/6, 3 neue A15-Fälle), Persistenz-Zielbatch 8 Dateien 73 bestanden/2 übersprungen — Risiko: Foundations-Regeln auf einer Nicht-Bestandswelt (Inhaltsversion 23 mit 512 × 512) sind noch nicht getestet; `w.work`/Gehölzstände (`stands`) sind feste Bestandskoordinaten (Paket B/F). `spills`/Wegpunkte/Position nutzen jetzt `spec`; die 3D-Darstellung liest flache Schlüssel weiter mit `WIDTH` (Paket B). `industrial-profile.test.ts` prüft jetzt Schema 27 als unbekannt und Schema 26 ohne Kopf als „Weltbeschreibung“ (Vertrag aus A15, keine gelockerte Prüfung).
+- A16 (20.12.2026): lint grün, save-limits.test.ts 17 bestanden/1 übersprungen (7 neue A16-Fälle), komplette Suite siehe A17 — Risiko: Die Testablage bildet nur die von `repository.ts` genutzten IndexedDB-Wege nach (get/put, Transaktion, Abbruch); ein echtes Quota-Verhalten prüft weiterhin nur der Browser. `free(kind)` und `saveBytes()` bleiben konservativ (Obergrenzen je Eintrag), die Datei kann deutlich kleiner sein als das Budget.
+- A17 (20.12.2026): Paket A abgenommen — typecheck, lint, komplette Suite (130 Dateien, 945 bestanden, 21 übersprungen), Zielbatches Bestand 65/1, Rechteck 72/1, 512 29/1, Build, E2E `save.spec.ts` + `save-limits.spec.ts` 3/3 — Risiko: E2E nur für die zwei Speicherdateien gelaufen; 3D-Darstellung, Gehölzstände und Feldwerkstatt noch im Bestandsraster (B); Foundations-Inhalt 23 auf Nicht-Bestandskarte ungetestet; D-82 und die lokale Abnahme warten auf Bestätigung.
+- **Paket A (20.12.2026): bestanden (lokale Prüfung).** A01–A17 belegt; Nachweise je Schritt oben und in `docs/IMPLEMENTATION_STATUS.md` („V0.10 Living World · Paket A“). Offen: unabhängige Prüfung, persönliche Spielerabnahme, vollständiger E2E-Lauf. Paket B darf mit dem geprüften Testgelände (`testflat`, `testgrid`, Schema 26) beginnen.

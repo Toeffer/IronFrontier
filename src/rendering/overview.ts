@@ -2,25 +2,37 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import type { Scene } from '@babylonjs/core/scene'
-import { CELL, DEPTH, WIDTH, ground, type Pose } from '../core/terrain'
+import { ground } from '../core/terrain-access'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import type { Pose } from '../core/terrain'
 import { limits } from '../data/catalog'
 import { Color3, Vector3 } from './landscape'
 
-const spans = [32, 64, 128, 256, 384]
-const mapWidth = WIDTH * CELL,
-  mapDepth = DEPTH * CELL
 const clamp = (n: number, lower: number, upper: number) => Math.min(upper, Math.max(lower, n))
+
+// V0.10 A12: Zoomstufen bis zur längeren Weltkante. Bestand 96 × 96 mit 4 m → 32, 64, 128, 256, 384 m;
+// eine 128 × 96-Welt endet bei 512 m.
+export function zoomSpans(spec: WorldSpec = LEGACY_WORLD) {
+  const longest = Math.max(spec.width, spec.depth) * spec.cellMeters
+  return [...[32, 64, 128, 256].filter((s) => s < longest), longest]
+}
 
 export class Overview {
   readonly camera: FreeCamera
   private readonly radius
   private readonly playerArrow
   private readonly fog: boolean
+  private readonly spans: number[]
+  private readonly mapWidth: number
+  private readonly mapDepth: number
   private level = 0
 
-  constructor(private readonly scene: Scene) {
+  constructor(private readonly scene: Scene, private readonly spec: WorldSpec = LEGACY_WORLD) {
     this.fog = scene.fogEnabled
-    this.camera = new FreeCamera('Draufsicht', new Vector3(mapWidth / 2, 60, mapDepth / 2), scene)
+    this.spans = zoomSpans(spec)
+    this.mapWidth = spec.width * spec.cellMeters
+    this.mapDepth = spec.depth * spec.cellMeters
+    this.camera = new FreeCamera('Draufsicht', new Vector3(this.mapWidth / 2, 60, this.mapDepth / 2), scene)
     this.camera.mode = Camera.ORTHOGRAPHIC_CAMERA
     this.camera.rotation.x = Math.PI / 2
     this.camera.minZ = 0.1
@@ -56,7 +68,7 @@ export class Overview {
   }
 
   get span() {
-    return spans[this.level]
+    return this.spans[this.level]
   }
 
   enter(pose: Pose, fromWheel = false) {
@@ -66,7 +78,7 @@ export class Overview {
     this.resize()
     this.scene.activeCamera = this.camera
     this.scene.fogEnabled = false
-    const height = ground(pose.x, pose.z)
+    const height = ground(this.spec, pose.x, pose.z)
     this.radius.position.set(pose.x, height + 0.16, pose.z)
     this.playerArrow.position.set(pose.x, Math.max(pose.y, height + 0.2), pose.z)
     this.playerArrow.scaling.setAll(Math.max(1, this.span / 96))
@@ -115,14 +127,14 @@ export class Overview {
 
   private pan(dx: number, dz: number) {
     const c = this.camera,
-      x = Math.min(mapWidth / 2, c.orthoRight ?? 0),
-      z = Math.min(mapDepth / 2, c.orthoTop ?? 0)
-    c.position.x = clamp(c.position.x + dx, x, mapWidth - x)
-    c.position.z = clamp(c.position.z + dz, z, mapDepth - z)
+      x = Math.min(this.mapWidth / 2, c.orthoRight ?? 0),
+      z = Math.min(this.mapDepth / 2, c.orthoTop ?? 0)
+    c.position.x = clamp(c.position.x + dx, x, this.mapWidth - x)
+    c.position.z = clamp(c.position.z + dz, z, this.mapDepth - z)
   }
 
   zoom(direction: number) {
-    const next = clamp(this.level + Math.sign(direction), 0, spans.length - 1)
+    const next = clamp(this.level + Math.sign(direction), 0, this.spans.length - 1)
     if (next === this.level) return false
     this.level = next
     this.resize()

@@ -1,0 +1,114 @@
+// V0.10 A14 (D-82): isolierter Codec für die Weltbeschreibung neuer Spielstände (Schema 26).
+// Er prüft Maße, Layout, Startwert, Generator, zulässige Versionskombination und Profil, bevor eine Welt
+// aufgebaut wird. Die Weltgröße wird nie aus vorhandenen Gebäuden abgeleitet; ein unvollständiger oder
+// beschädigter Kopf wird abgelehnt und nie stillschweigend als Bestandskarte (Altformat) gelesen.
+import { DEPTH, SEED, TERRAIN_VERSION, WIDTH } from '../core/terrain'
+import {
+  LEGACY_WORLD,
+  createWorldSpec,
+  type GeneratorId,
+  type LayoutId,
+  type WorldSpec,
+} from '../core/world-spec'
+import { CONTENT_VERSION } from '../data/catalog'
+
+/** Schemaversion der Spielstände mit Weltkopf (A13, D-82). */
+export const WORLD_SCHEMA_VERSION = 26
+/** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
+export const LEGACY_FOUNDATIONS_CONTENT = 23
+export const INDUSTRIAL_CONTENT = 24
+export const WORLD_CONTENTS: readonly number[] = [CONTENT_VERSION, LEGACY_FOUNDATIONS_CONTENT, INDUSTRIAL_CONTENT]
+/** Kleinste Kante des Testgeländes: Layout-Annahme aus `src/core/test-terrain.ts` (width, depth ≥ 24). */
+const TEST_MIN_SIDE = 24
+export type WorldProfile = 'legacy' | 'industrial'
+export type SaveProfile = { profile: WorldProfile; foundations: boolean }
+/** Der Weltkopf, wie er im Spielstand steht. */
+export type WorldHeader = {
+  width: number
+  depth: number
+  seed: number
+  generator: GeneratorId
+  generatorVersion: number
+  layout: LayoutId
+}
+const FIELDS = ['width', 'depth', 'seed', 'generator', 'generatorVersion', 'layout'] as const
+
+function fail(detail: string): never {
+  throw Error('Ungültige Weltbeschreibung · ' + detail)
+}
+
+/** Profil und Foundations folgen der Inhaltsversion; unbekannte Inhalte werden abgelehnt. */
+export function profileFor(contentVersion: unknown): SaveProfile | null {
+  if (contentVersion === CONTENT_VERSION) return { profile: 'legacy', foundations: false }
+  if (contentVersion === LEGACY_FOUNDATIONS_CONTENT) return { profile: 'legacy', foundations: true }
+  if (contentVersion === INDUSTRIAL_CONTENT) return { profile: 'industrial', foundations: true }
+  return null
+}
+
+/** Weltbeschreibung → Weltkopf des Spielstands; verlustfrei, nur die sechs Kopffelder. */
+export function encodeWorld(spec: WorldSpec): WorldHeader {
+  return {
+    width: spec.width,
+    depth: spec.depth,
+    seed: spec.seed,
+    generator: spec.generator,
+    generatorVersion: spec.generatorVersion,
+    layout: spec.layout,
+  }
+}
+
+/**
+ * Weltkopf → geprüfte, eingefrorene Weltbeschreibung. Wirft bei fehlenden, unbekannten oder
+ * widersprüchlichen Feldern; die Bestandskarte wird als `LEGACY_WORLD` selbst zurückgegeben.
+ */
+export function decodeWorld(value: unknown): WorldSpec {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) fail('Kopf fehlt')
+  const o = value as Record<string, unknown>
+  for (const key of Object.keys(o)) if (!(FIELDS as readonly string[]).includes(key)) fail('unbekanntes Feld ' + key)
+  for (const key of FIELDS) if (o[key] === undefined) fail(key + ' fehlt')
+  // createWorldSpec prüft Ganzzahlen und Listen; riesige Maße scheitern dort, bevor gerechnet wird.
+  const spec = createWorldSpec({
+    width: o.width as number,
+    depth: o.depth as number,
+    seed: o.seed as number,
+    generator: o.generator as string,
+    generatorVersion: o.generatorVersion as number,
+    layout: o.layout as string,
+  })
+  // Zusammenhänge, die keine gültige Welt ergeben: der Bestandsgenerator ist auf 96 × 96 mit Startwert 9146
+  // festgelegt, das Bestandslayout kennt nur 96 × 96, das Testgelände setzt seinen bebaubaren Rand voraus.
+  if (spec.layout === 'legacy' && (spec.width !== WIDTH || spec.depth !== DEPTH)) fail('Layout legacy nur für 96 × 96')
+  if (spec.generator === 'terrain') {
+    if (spec.width !== WIDTH || spec.depth !== DEPTH) fail('Generator terrain nur für 96 × 96')
+    if (spec.seed !== SEED) fail('Generator terrain nur mit Startwert ' + SEED)
+    if (spec.layout !== 'legacy') fail('Generator terrain nur mit Layout legacy')
+    if (spec.generatorVersion < 1 || spec.generatorVersion > TERRAIN_VERSION)
+      fail('Generatorversion 1..' + TERRAIN_VERSION)
+  } else if (spec.generator === 'testflat') {
+    if (spec.generatorVersion !== 0) fail('Testgelände ist versionslos')
+    if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Testgelände braucht Maße ab ' + TEST_MIN_SIDE)
+  }
+  return needsWorldHeader(spec) ? spec : LEGACY_WORLD
+}
+
+/** Prüft Weltkopf und Inhaltsversion gemeinsam, bevor eine Welt aufgebaut wird (Reihenfolge nach D-82). */
+export function decodeWorldSave(world: unknown, contentVersion: unknown): SaveProfile & { spec: WorldSpec } {
+  const pack = profileFor(contentVersion)
+  if (!pack) fail('Inhaltsversion ' + String(contentVersion))
+  return { ...pack, spec: decodeWorld(world) }
+}
+
+/**
+ * Ob eine Welt als Schema 26 mit Kopf geschrieben wird: die Bestandskarte behält ihre bisherigen Paare
+ * 23/22, 25/23 und 25/24. Vergleicht die Weltmaße, nicht die Objektidentität.
+ */
+export function needsWorldHeader(spec: WorldSpec): boolean {
+  return !(
+    spec.width === LEGACY_WORLD.width &&
+    spec.depth === LEGACY_WORLD.depth &&
+    spec.seed === LEGACY_WORLD.seed &&
+    spec.generator === LEGACY_WORLD.generator &&
+    spec.generatorVersion === LEGACY_WORLD.generatorVersion &&
+    spec.layout === LEGACY_WORLD.layout
+  )
+}
