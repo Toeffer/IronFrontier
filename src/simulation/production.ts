@@ -27,7 +27,8 @@ import {
   type Recipe,
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
-import { fluidAt, ore, WIDTH } from '../core/terrain'
+import { fluid, ore } from '../core/terrain-access'
+import { flatIndex } from '../core/world-spec'
 import { regionOf, type Region } from '../data/regions'
 import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
@@ -255,13 +256,14 @@ export class Factory extends World {
     for (const b of this.sorted()) {
       const load = this.powerOf(b.kind)
       if (!load || this.network.has(b.id)) continue
-      // Half-cell centres: 2x + size. Times 4 keeps 1x1 distances identical to the V0.2 metric.
-      const cx = 2 * b.x + catalog[b.kind].size,
-        cz = 2 * b.z + catalog[b.kind].size
+      // Half-cell centres in metres: (x + size/2) * cellMeters; the squared distance is then already in metres².
+      const cm = this.spec.cellMeters,
+        cx = (b.x + catalog[b.kind].size / 2) * cm,
+        cz = (b.z + catalog[b.kind].size / 2) * cm
       for (const g of generators) {
-        const gx = 2 * g.x + catalog[g.kind].size,
-          gz = 2 * g.z + catalog[g.kind].size,
-          d = ((cx - gx) ** 2 + (cz - gz) ** 2) * 4
+        const gx = (g.x + catalog[g.kind].size / 2) * cm,
+          gz = (g.z + catalog[g.kind].size / 2) * cm,
+          d = (cx - gx) ** 2 + (cz - gz) ** 2
         if (d > limits.radius ** 2) continue
         near.get(g.id)!.push(b)
         near.set(b.id, [...(near.get(b.id) ?? []), g])
@@ -388,10 +390,10 @@ export class Factory extends World {
   process(b: Building) {
     // D-75: Miner I mines 60 ore/min in the industrial profile, 30 elsewhere.
     if (b.kind === 'miner')
-      return { input: {}, output: { [ore(b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? 10 : 20, fluidIn: {}, fluidOut: {} }
+      return { input: {}, output: { [ore(this.spec, b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? 10 : 20, fluidIn: {}, fluidOut: {} }
     // D-75: the Kleinminer burns one biomass for five ore in 10 s (30/min).
     if (b.kind === 'fuel_miner')
-      return { input: { biomass: 1 } as Bag, output: { [ore(b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
+      return { input: { biomass: 1 } as Bag, output: { [ore(this.spec, b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
     return b.recipe ? this.recipes[b.recipe] : null
   }
   status(b: Building) {
@@ -475,7 +477,7 @@ export class Factory extends World {
   // The fluid under a pump if it matches the pump (D-38, D-39).
   protected pumpFluid(b: Building): Fluid | null {
     const f = pumpFluid[b.kind]
-    return f && fluidAt(b.x, b.z) === f ? f : null
+    return f && fluid(this.spec, b.x, b.z) === f ? f : null
   }
   // An out port that may emit k leads into a building that accepts from it.
   private connected(b: Building, k: Item) {
@@ -516,7 +518,7 @@ export class Factory extends World {
         id: b.id,
         kind: b.kind,
         recipe: b.recipe,
-        region: regionOf(b.x, b.z),
+        region: regionOf(b.x, b.z, this.spec),
         output: r.output,
         consumed: b.job.consumed,
         fluidIn: b.job.fluid,
@@ -664,17 +666,17 @@ export class Factory extends World {
         if (!r.burn) {
           add(r.input, { nuclear_fuel: 1 }, -1)
           r.burn = fuelBurnTicks
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z), consumed: { nuclear_fuel: 1 }, output: {} })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z, this.spec), consumed: { nuclear_fuel: 1 }, output: {} })
         }
         addFluid(bagOf(cover.get(r)!), { water: coolingPerTick }, -1)
         const station = cover.get(r)!
-        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x, station.z), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
+        this.ledger.push({ tick: this.tick, id: station.id, kind: station.kind, recipe: null, region: regionOf(station.x, station.z, this.spec), consumed: {}, output: {}, fluidIn: { water: coolingPerTick } })
       }
       for (const r of reactors)
         if (--r.burn! === 0) {
           delete r.burn
           add(r.output, { spent_fuel: 1 })
-          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z), consumed: {}, output: { spent_fuel: 1 } })
+          this.ledger.push({ tick: this.tick, id: r.id, kind: r.kind, recipe: null, region: regionOf(r.x, r.z, this.spec), consumed: {}, output: { spent_fuel: 1 } })
         }
     }
     if (burn) this.lastServed = nextServed
@@ -727,7 +729,7 @@ export class Factory extends World {
       if (ml) addFluid(bag, { [fluid]: ml })
       let history = this.pumpHistory.get(b.id)
       if (!history && ml) {
-        history = { kind: b.kind, fluid, region: regionOf(b.x, b.z), first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
+        history = { kind: b.kind, fluid, region: regionOf(b.x, b.z, this.spec), first: this.tick, last: this.tick, samples: new Uint16Array(historyTicks) }
         this.pumpHistory.set(b.id, history)
       }
       if (history) {
@@ -735,7 +737,7 @@ export class Factory extends World {
         history.last = this.tick
       }
     }
-    applyChanges(networks.flatMap((net) => flowNetwork(net, this.foundations, this.recipes)))
+    applyChanges(networks.flatMap((net) => flowNetwork(net, this.foundations, this.recipes, this.spec)))
   }
   // Fluid of a building goes to tanks of its networks first, same fluid before empty tanks (D-40).
   // The rest is the spill. Plans on the cached networks; nothing is booked here.
@@ -808,8 +810,9 @@ export class Factory extends World {
       cells.forEach((c, i) => {
         const part = Math.floor(ml / cells.length) + (i < ml % cells.length ? 1 : 0)
         if (!part) return
-        const key = c.z * WIDTH + c.x,
-          bag = this.spills.get(key) ?? {}
+        const key = flatIndex(this.spec, 0, c.x, c.z)
+        if (key === null) return
+        const bag = this.spills.get(key) ?? {}
         addFluid(bag, { [f]: part })
         this.spills.set(key, bag)
       })
@@ -996,7 +999,7 @@ export class Factory extends World {
           } else if (dest.kind === 'supply_hub' && item === 'regional_supply_kit') {
             add(dest.input, kitContents)
             this.ledger.push({ tick: this.tick, id: dest.id, kind: dest.kind, recipe: null,
-              region: regionOf(dest.x, dest.z), consumed: { regional_supply_kit: 1 }, output: kitContents })
+              region: regionOf(dest.x, dest.z, this.spec), consumed: { regional_supply_kit: 1 }, output: kitContents })
           } else {
             add(dest.input, { [item]: 1 })
             if (dest.kind === 'storage' || dest.kind === 'polymer_depot') add(this.stored, { [item]: 1 })

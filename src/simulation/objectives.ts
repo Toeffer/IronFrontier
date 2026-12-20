@@ -13,7 +13,7 @@ import {
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { phaseStep } from './phase-guide'
-import { DEPTH, ore } from '../core/terrain'
+import { ore } from '../core/terrain'
 import {
   add,
   catalog,
@@ -36,7 +36,7 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
-import { regionIds, regionOf, regions, type Region } from '../data/regions'
+import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
@@ -112,7 +112,7 @@ export class SessionWorld extends Factory {
   // V0.9 (D-61, D-62): home and east are open from the start, the Nordregion opens with regional_mapping. Derived from research, so never saved.
   get regionsUnlocked(): Region[] {
     return regionIds.filter((r) => {
-      const tech = regions[r].unlock
+      const tech = regionsFor(this.spec)[r].unlock
       return !tech || this.researched.includes(tech)
     })
   }
@@ -208,14 +208,14 @@ export class SessionWorld extends Factory {
   check(p: Placement, a: Aim): Result {
     if (!this.canBuild(p.kind)) return 'locked'
     // V0.9 (D-62): placing in a locked region is refused; walking there is allowed.
-    // Cells past the map edge keep their own error.
-    if (footprint(p).some((c) => c.z < DEPTH && !this.regionsUnlocked.includes(regionOf(c.x, c.z)))) return 'regionLocked'
+    // Cells past the map edge keep their own error. (A05: the bound comes from the instance spec.)
+    if (footprint(p).some((c) => c.z < this.spec.depth && !this.regionsUnlocked.includes(regionOf(c.x, c.z, this.spec)))) return 'regionLocked'
     const result = super.check(p, a)
     // V0.8 (D-58): the supply hub stands in the Ostregion; D-64: in the Nordregion too with interregional_exchange, one per region.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result
-    const region = regionOf(p.x, p.z)
+    const region = regionOf(p.x, p.z, this.spec)
     if (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange'))) return 'region'
-    return [...this.buildings.values()].some((b) => b.kind === 'supply_hub' && regionOf(b.x, b.z) === region) ? 'hub' : 'ok'
+    return [...this.buildings.values()].some((b) => b.kind === 'supply_hub' && regionOf(b.x, b.z, this.spec) === region) ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {
     const id = this.nextId
@@ -224,7 +224,7 @@ export class SessionWorld extends Factory {
     if (result === 'ok' && isPractice) this.guide.practiceBand = id
     // A new hub re-attaches to the settlement of its region; only the first one in a region founds it.
     if (result === 'ok' && p.kind === 'supply_hub') {
-      const region = regionOf(p.x, p.z) as SettlementRegion
+      const region = regionOf(p.x, p.z, this.spec) as SettlementRegion
       const existing = this.settlements.find((s) => s.region === region)
       if (existing) existing.hub = id
       else this.settlements = [...this.settlements, newSettlement(id, region)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))

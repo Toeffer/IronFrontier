@@ -27,6 +27,7 @@ export function scan(
   x: number,
   z: number,
   free: (x: number, z: number) => boolean = () => true,
+  cellMeters = CELL,
   version = TERRAIN_VERSION,
 ): Scan[] {
   return scanned.map((item) => {
@@ -37,8 +38,8 @@ export function scan(
     ].flatMap((d) => d.cells)
     for (const [cx, cz] of cells) {
       if (!free(cx, cz)) continue
-      const dx = (cx + 0.5) * CELL - x,
-        dz = (cz + 0.5) * CELL - z,
+      const dx = (cx + 0.5) * cellMeters - x,
+        dz = (cz + 0.5) * cellMeters - z,
         distance = Math.hypot(dx, dz)
       if (distance < best.distance) best = { dx, dz, distance }
     }

@@ -13,7 +13,8 @@ import {
   type Item,
   type Recipe,
 } from '../data/catalog'
-import { buildable, DEPTH, fluidAt, ore, WIDTH } from '../core/terrain'
+import { buildable, fluid, ore } from '../core/terrain-access'
+import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
@@ -47,7 +48,7 @@ export type Placement = { kind: Kind; x: number; z: number; rotation: number; le
 // D-77: in the industrial profile, building and demolition use stores (Lager, Handwagen) within 16 m of the site.
 export const supplyRange = 16
 export const handCartCapacity = 100
-const centre = (p: { kind: Kind; x: number; z: number }) => ({ x: p.x * 4 + catalog[p.kind].size * 2, z: p.z * 4 + catalog[p.kind].size * 2 })
+const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
@@ -352,7 +353,7 @@ export class World {
   private orderedRevision = -1
   private ordered: Building[] = []
   readonly #profile: RulesProfile
-  constructor(readonly foundations = false, profile: RulesProfile = 'legacy') {
+  constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
     this.#profile = profile
     this.inventory = foundations ? {} : { ...starter }
@@ -382,7 +383,9 @@ export class World {
     return this.ordered
   }
   at(x: number, z: number, storey = 0) {
-    return x >= 0 && x < WIDTH && z >= 0 && z < DEPTH ? this.cells.get((storey * DEPTH + z) * WIDTH + x) : undefined
+    // A05: der flache Schlüssel folgt dem Weltmaß, nicht globalen Konstanten.
+    const i = flatIndex(this.spec, storey, x, z)
+    return i === null ? undefined : this.cells.get(i)
   }
   // D-73: the building that takes goods handed into (x, z) on storey s; a lift takes them only on its input storey.
   receiver(x: number, z: number, s = 0) {
@@ -398,9 +401,13 @@ export class World {
   index(b: Building) {
     this.buildings.set(b.id, b)
     for (const c of footprint(b)) {
-      if (b.kind === 'deck') this.floors.set(c.z * WIDTH + c.x, b)
-      else this.cells.set(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x, b)
-      if (spans.has(b.kind)) this.cells.set((DEPTH + c.z) * WIDTH + c.x, b)
+      const floor = flatIndex(this.spec, 0, c.x, c.z),
+        cell = flatIndex(this.spec, b.storey ?? 0, c.x, c.z),
+        upper = flatIndex(this.spec, 1, c.x, c.z)
+      if (b.kind === 'deck') {
+        if (floor !== null) this.floors.set(floor, b)
+      } else if (cell !== null) this.cells.set(cell, b)
+      if (spans.has(b.kind) && upper !== null) this.cells.set(upper, b)
     }
     this.revision++
   }
@@ -434,7 +441,7 @@ export class World {
     if (this.#profile !== 'industrial') return []
     return this.sorted().filter((b) => (b.kind === 'storage' || b.kind === 'hand_cart') && b.id !== except &&
       sites.some((p) => {
-        const a = centre(p), c = centre(b)
+        const a = centre(p, this.spec.cellMeters), c = centre(b, this.spec.cellMeters)
         return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
       }))
   }
@@ -462,17 +469,18 @@ export class World {
   private cellResult(p: Placement, px: number, pz: number): Result {
     const cells = footprint(p),
       size = catalog[p.kind].size
-    if (!cells.every((c) => buildable(c.x, c.z))) return 'ground'
+    if (!cells.every((c) => buildable(this.spec, c.x, c.z))) return 'ground'
     const structure = this.structure(p)
     if (structure !== 'ok') return structure
-    if (cells.some((c) => this.spills.has(c.z * WIDTH + c.x))) return 'spill'
-    const near = (cell: number, player: number) =>
-      player > cell * 4 - 0.33 && player < (cell + size) * 4 + 0.33
+    if (cells.some((c) => this.spills.has(flatIndex(this.spec, 0, c.x, c.z)!))) return 'spill'
+    const cm = this.spec.cellMeters,
+      near = (cell: number, player: number) =>
+        player > cell * cm - 0.33 && player < (cell + size) * cm + 0.33
     if (near(p.x, px) && near(p.z, pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
-    if (cells.some((c) => ore(c.x, c.z)) !== (p.kind === 'miner' || p.kind === 'fuel_miner')) return 'ore'
-    const fluid = pumpFluid[p.kind] ?? null
-    if (cells.some((c) => fluidAt(c.x, c.z) !== fluid)) return 'ore'
+    if (cells.some((c) => ore(this.spec, c.x, c.z)) !== (p.kind === 'miner' || p.kind === 'fuel_miner')) return 'ore'
+    const want = pumpFluid[p.kind] ?? null
+    if (cells.some((c) => fluid(this.spec, c.x, c.z) !== want)) return 'ore'
     if (
       p.kind === 'signal_controller' &&
       [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
@@ -484,7 +492,10 @@ export class World {
   structure(p: Placement): Result {
     const s = p.storey ?? 0,
       cells = footprint(p),
-      floor = (c: { x: number; z: number }) => this.floors.has(c.z * WIDTH + c.x) || this.#lentFloors.has(c.z * WIDTH + c.x)
+      floor = (c: { x: number; z: number }) => {
+        const i = flatIndex(this.spec, 0, c.x, c.z)
+        return i !== null && (this.floors.has(i) || this.#lentFloors.has(i))
+      }
     if (s !== 0 && (s !== 1 || !this.foundations || groundOnly.has(p.kind) || !cells.every(floor))) return 'storey'
     if (p.kind === 'deck') {
       if (cells.some((c) => floor(c) || this.at(c.x, c.z, 1))) return 'occupied'
@@ -496,35 +507,39 @@ export class World {
   // 0.9.8-B (D-73): height of the walkable structure at world point (x, z) for feet at height feet, or null. Stairs rise
   // 4 m across their cell toward their rotation; a deck carries feet that are at most 0.5 m below its top.
   surface(x: number, z: number, feet: number): number | null {
-    const cx = Math.floor(x / 4),
-      cz = Math.floor(z / 4),
+    const cm = this.spec.cellMeters,
+      cx = Math.floor(x / cm),
+      cz = Math.floor(z / cm),
       stairs = this.at(cx, cz)
     if (stairs?.kind === 'stairs') {
       const [dx, dz] = directions[stairs.rotation],
-        t = 0.5 + (x / 4 - cx - 0.5) * dx + (z / 4 - cz - 0.5) * dz,
+        t = 0.5 + (x / cm - cx - 0.5) * dx + (z / cm - cz - 0.5) * dz,
         h = 4 * Math.max(0, Math.min(1, t))
       return feet >= h - 0.6 ? h : null
     }
-    return this.floors.has(cz * WIDTH + cx) && feet >= 3.5 ? 4 : null
+    const floor = flatIndex(this.spec, 0, cx, cz)
+    return floor !== null && this.floors.has(floor) && feet >= 3.5 ? 4 : null
   }
   // D-80 B: thin solid parts inside cells that are otherwise walkable. The stairs are walkable only along their
   // treads (1.6 m wide minus the body radius), so they cannot be entered from the side; the four posts of a deck stop
   // the body on storey 0. (x, z) is the body centre in metres.
   obstacle(x: number, z: number, storey: number) {
-    const cx = Math.floor(x / 4),
-      cz = Math.floor(z / 4),
+    const cm = this.spec.cellMeters,
+      cx = Math.floor(x / cm),
+      cz = Math.floor(z / cm),
       stairs = this.at(cx, cz, storey)
     if (stairs?.kind === 'stairs') {
       const [dx, dz] = directions[stairs.rotation]
-      if (Math.abs((x - cx * 4 - 2) * dz - (z - cz * 4 - 2) * dx) > 0.5) return true
+      if (Math.abs((x - cx * cm - cm / 2) * dz - (z - cz * cm - cm / 2) * dx) > 0.5) return true
     }
     if (storey) return false
     for (const ox of [-0.44, 0.44])
       for (const oz of [-0.44, 0.44]) {
-        const px = Math.floor((x + ox) / 4),
-          pz = Math.floor((z + oz) / 4)
-        if (!this.floors.has(pz * WIDTH + px)) continue
-        if (Math.abs(Math.abs(x - px * 4 - 2) - 1.8) < 0.44 && Math.abs(Math.abs(z - pz * 4 - 2) - 1.8) < 0.44) return true
+        const px = Math.floor((x + ox) / cm),
+          pz = Math.floor((z + oz) / cm)
+        const floor = flatIndex(this.spec, 0, px, pz)
+        if (floor === null || !this.floors.has(floor)) continue
+        if (Math.abs(Math.abs(x - px * cm - cm / 2) - 1.8) < 0.44 && Math.abs(Math.abs(z - pz * cm - cm / 2) - 1.8) < 0.44) return true
       }
     return false
   }
@@ -546,8 +561,9 @@ export class World {
   }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
-      cx = (p.x + size / 2) * 4,
-      cz = (p.z + size / 2) * 4
+      cm = this.spec.cellMeters,
+      cx = (p.x + size / 2) * cm,
+      cz = (p.z + size / 2) * cm
     return Math.hypot(cx - player.px, cz - player.pz) > limits.build
   }
   // 0.9.6-C: every cell of a line, checked as check() checks one; nothing is changed. Only the start cell must be
@@ -558,7 +574,7 @@ export class World {
   }
   // 0.9.6-E: a group is checked like a line, but only its aimed anchor cell must be in build range.
   checkGroup(ps: Placement[], anchor: { x: number; z: number }, player: { px: number; pz: number }): Result[] {
-    if (Math.hypot((anchor.x + 0.5) * 4 - player.px, (anchor.z + 0.5) * 4 - player.pz) > limits.build)
+    if (Math.hypot((anchor.x + 0.5) * this.spec.cellMeters - player.px, (anchor.z + 0.5) * this.spec.cellMeters - player.pz) > limits.build)
       return ps.map(() => 'range')
     return this.checkCells(ps, player, () => false)
   }
@@ -586,7 +602,7 @@ export class World {
         bytes += entryBytes(p.kind)
         const room = this.room(++added, bytes)
         if (room !== 'ok') return room
-        if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(c.z * WIDTH + c.x)
+        if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(flatIndex(this.spec, 0, c.x, c.z)!)
         add(total, this.buildCost(p.kind))
         if (!short && !affords(pool, total)) {
           short = true
@@ -705,16 +721,20 @@ export class World {
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
     for (const c of footprint(b)) {
-      if (b.kind === 'deck') this.floors.delete(c.z * WIDTH + c.x)
-      else this.cells.delete(((b.storey ?? 0) * DEPTH + c.z) * WIDTH + c.x)
-      if (spans.has(b.kind)) this.cells.delete((DEPTH + c.z) * WIDTH + c.x)
+      const floor = flatIndex(this.spec, 0, c.x, c.z),
+        cell = flatIndex(this.spec, b.storey ?? 0, c.x, c.z),
+        upper = flatIndex(this.spec, 1, c.x, c.z)
+      if (b.kind === 'deck') {
+        if (floor !== null) this.floors.delete(floor)
+      } else if (cell !== null) this.cells.delete(cell)
+      if (spans.has(b.kind) && upper !== null) this.cells.delete(upper)
     }
     this.revision++
     return 'ok'
   }
   gather(x: number, z: number, range: number): Result {
     if (!Number.isFinite(range) || range > limits.interact || range < 0) return 'range'
-    const item = ore(x, z)
+    const item = ore(this.spec, x, z)
     if (!item || this.at(x, z)) return 'ore'
     if (total(this.inventory) >= limits.player) return 'space'
     add(this.inventory, { [item]: 1 })
@@ -723,8 +743,9 @@ export class World {
   // Binder: 1 limestone per 20 L (D-40). Cleans as much as the limestone allows.
   clean(x: number, z: number, range: number): Result {
     if (!Number.isFinite(range) || range > limits.interact || range < 0) return 'range'
-    const key = z * WIDTH + x,
-      bag = this.spills.get(key)
+    const key = flatIndex(this.spec, 0, x, z)
+    if (key === null) return 'missing'
+    const bag = this.spills.get(key)
     if (!bag) return 'missing'
     const ml = Object.values(bag).reduce((n, v) => n + v!, 0),
       use = Math.min(Math.ceil(ml / 20000), this.inventory.limestone ?? 0)
@@ -812,8 +833,9 @@ export class World {
     return 'ok'
   }
   private wireLength(a: Building, b: Building) {
-    const offset = (catalog[a.kind].size - catalog[b.kind].size) * 2
-    return Math.hypot((a.x - b.x) * 4 + offset, (a.z - b.z) * 4 + offset)
+    const cm = this.spec.cellMeters,
+      offset = ((catalog[a.kind].size - catalog[b.kind].size) * cm) / 2
+    return Math.hypot((a.x - b.x) * cm + offset, (a.z - b.z) * cm + offset)
   }
   wireCost(a: number, b: number): number {
     const x = this.buildings.get(a), y = this.buildings.get(b)

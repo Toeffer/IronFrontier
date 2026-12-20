@@ -1,3 +1,4 @@
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog, names, type Item, type Kind } from '../data/catalog'
 import { fluidNames, fluidPortsOf, type Fluid } from '../data/fluids'
 import { statistics, windows } from './statistics'
@@ -22,10 +23,11 @@ export function actualRate(w: Factory, b: Building) {
   return statistics(w, actualWindow, { kind: b.kind }).machines.find((m) => m.id === b.id)?.actual ?? 0
 }
 
-// Centre of a building in world units (four units per cell), the same point the factory places its mesh on.
-export function centreOf(b: { kind: Kind; x: number; z: number }) {
-  const size = catalog[b.kind].size
-  return { x: b.x * 4 + size * 2, z: b.z * 4 + size * 2 }
+// Centre of a building in world units (spec.cellMeters per cell), the same point the factory places its mesh on.
+export function centreOf(b: { kind: Kind; x: number; z: number }, spec: WorldSpec = LEGACY_WORLD) {
+  const size = catalog[b.kind].size,
+    cm = spec.cellMeters
+  return { x: b.x * cm + (size * cm) / 2, z: b.z * cm + (size * cm) / 2 }
 }
 
 const compass = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW']

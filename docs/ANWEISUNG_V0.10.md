@@ -2,13 +2,48 @@
 
 Stand 19.12.2026 · Folgeauftrag nach [V0.9.14](ANWEISUNG_V0.9.14.md) · Ergänzung zum [Umsetzungsplan](UMSETZUNGSPLAN.md#v010--living-world)
 
-## Was sich durch das Review ändert
+## Lokal mit Qwen4-35b beginnen
 
-Der Funktionsumfang von Living World bleibt bestehen. Die Ergebnisse von V0.9.14 werden zur Grundlage für die erste größere Welt. Prüfe deshalb zuerst die Speichergrenzen, die Darstellung entfernter Betriebe und die korrekte regionale Versorgung. Der [frühere Raumfahrtentwurf](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.10_SPACEFLIGHT.md) bleibt für 1.x erhalten.
+[V0.9.14 ist als Release dokumentiert](IMPLEMENTATION_STATUS.md). V0.10 behält den Umfang von **Living World**. Der [Raumfahrtentwurf](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.10_SPACEFLIGHT.md) bleibt für 1.x erhalten. Die Abschnitte ab „Spielziel“ beschreiben die Gesamtanforderungen. Für die lokale Umsetzung bekommt Qwen pro Chat **genau einen Schritt**. A00 prüft die Ausgangslage. A01 ist die erste Codeänderung.
 
-## Direktauftrag
+Öffne `C:\Users\cbluemling\Python\IronFrontier` im lokalen Editor. Wenn Qwen Dateien lesen, bearbeiten und Befehle ausführen kann, kopiere bei jedem Start denselben Auftrag.
 
-Arbeite im Projekt `C:\Users\cbluemling\Python\IronFrontier`. Prüfe den tatsächlichen Abschlussstand von V0.9.14, [Entscheidungen](DECISIONS.md), [Entwicklungsstand](IMPLEMENTATION_STATUS.md) und [Leistungsprotokolle](PERFORMANCE.md). Bewahre bestehende Nutzeränderungen, Spielstände, Fixtures, Goldtests und frühere Releases. Verwende den adaptiven Projektworkflow. Kläre offene Architekturfragen zu Weltdaten, Speicherformat und Migration vor der Implementierung. Setze zuerst A und B mit der folgenden Abnahme um. Arbeite bei Erfolg anschließend C bis H in dieser Reihenfolge ab. Keine ungefragten Commits oder Veröffentlichungen.
+```text
+Arbeite lokal in IronFrontier. Lies docs/v010/START.md und docs/v010/STAND.md.
+Öffne in docs/v010/<erster Buchstabe der aktiven ID>.md nur den Abschnitt
+der aktiven ID bis zur nächsten Überschrift ## oder zum Dateiende.
+Bearbeite genau diesen Schritt. Prüfe ihn, aktualisiere STAND.md und stoppe.
+Bei einem Fehler bleibt die ID aktiv. Beginne keinen Folgeschritt.
+```
+
+**Ohne Dateizugriff** erzeugt dieser PowerShell-Block im Projektordner den aktuellen Auftrag zum Kopieren. Er liest ausschließlich Markdown. Ergänze die angeforderten Quellausschnitte. Spiele den vorgeschlagenen Patch lokal ein und gib die tatsächlichen Testergebnisse zurück, bevor du den [Arbeitsstand](v010/STAND.md) fortschreibst.
+
+```powershell
+$stand = Get-Content -Raw -Encoding UTF8 docs/v010/STAND.md
+if ($stand -notmatch '(?m)^Aktiv = ([A-H][0-9]{2})\s*$') { throw 'Keine aktive ID' }
+$id = $Matches[1]
+$paket = Get-Content -Raw -Encoding UTF8 "docs/v010/$($id[0]).md"
+$auftrag = [regex]::Match($paket, "(?ms)^## $id .*?(?=^## |\z)")
+if (-not $auftrag.Success) { throw "Schritt $id fehlt" }
+Get-Content -Raw -Encoding UTF8 docs/v010/START.md
+$stand
+$auftrag.Value
+'Du hast keinen Dateizugriff. Fordere zuerst nur die für diesen Schritt fehlenden Ausschnitte an.'
+```
+
+### Reihenfolge und Abnahme
+
+| Paket | Ergebnis |
+|---|---|
+| [A](v010/A.md) | Alte Karten bleiben spielbar. Eine kontrollierte Testwelt lässt sich speichern und laden. |
+| [B](v010/B.md) | Der 18.000-Tick-Vergleich belegt den Betrieb entfernter Fabriken. Erst danach beginnt C. |
+| [C](v010/C.md) · [D](v010/D.md) · [E](v010/E.md) | Höhen, Gewässer und Biome entstehen reproduzierbar. |
+| [F](v010/F.md) · [G](v010/G.md) | Lagerstätten und Erkundung bleiben nach dem Laden erhalten. |
+| [H](v010/H.md) | Spielablauf, Leistung, Kompatibilität und lokale Pakete sind geprüft. |
+
+Die [Kurzregeln](v010/START.md) gelten für alle Schritte. Ein einzelnes lokales Modell kann die Schritte nacheinander bearbeiten. Eine separate Prüfung durch eine andere Person oder ein anderes Modell bleibt als unabhängige Abnahme ausgewiesen. Für die technische Abnahme gelten die folgenden Kriterien.
+
+## Spielziel
 
 **Spielziel** ist die Wahl zwischen einem nahe gelegenen, ertragsärmeren Vorkommen und einer entfernten Lagerstätte, deren Erschließung eine neue Transportstrecke rechtfertigt. Der Spieler soll beide Betriebe besuchen, die Lieferungen beobachten und die Partie überall fortsetzen können.
 
@@ -18,7 +53,7 @@ Arbeite im Projekt `C:\Users\cbluemling\Python\IronFrontier`. Prüfe den tatsäc
 - Bestehende Karten behalten 96 × 96 Felder, Startwert 9146, bisherige Vorkommen, Höhen, Bauflächen, Regionen, Wege und Regelprofile. Keine neuen Flüsse durch alte Fabriken und keine rückwirkende Erschöpfung alter Lagerstätten. Alte Welten anhand ihrer bisherigen Daten reproduzieren.
 - Neue Welten erhalten eine eindeutig versionierte Beschreibung. Verwende die nächste freie Schemaversion bei Strukturänderungen. Prüfe Versionspaare vor dem Weltaufbau. Schütze Original und Sicherung vor jeder Migration. Weise unbekannte Versionen und fehlerhafte Koordinaten verständlich zurück.
 - Leite Zellschlüssel, Regionsgrenzen, Bau- und Bewegungslimits, Kartenmaßstab, Wegpunkte, Zoom und Reichweiten aus der jeweiligen Welt ab. Prüfe Randzellen, Übergänge, Geschosse und Überschneidungen. Teste auch eine nicht quadratische Testkarte, um vertauschte Breite und Tiefe zu erkennen.
-- Übernimm die gemeinsam geprüften Bau- und Speichergrenzen aus V0.9.14. Miss Speicherbedarf und Dateigröße bei gefüllten Lagern, Leitungen, Fahrzeugen und veränderten Vorkommen. Plane ausreichend Platz für spätere Zustandsänderungen. Erhöhe Grenzen nur mit Last-, Speicher- und Wiederherstellungstests. Bekannte Referenzwerte aus V0.9.13 sind 4.096 Gebäude und 5 MiB je Datei.
+- Übernimm die gemeinsam geprüften Bau- und Speichergrenzen aus V0.9.14. Miss Speicherbedarf und Dateigröße bei gefüllten Lagern, Leitungen, Fahrzeugen und veränderten Vorkommen. Plane ausreichend Platz für spätere Zustandsänderungen. Erhöhe Grenzen nur mit Last-, Speicher- und Wiederherstellungstests. V0.9.14 begrenzt Gebäude auf 4.096 und die Datei auf 5 MiB.
 - Erzeuge für die erste Prüfung eine kontrollierte 512 × 512-Testwelt. Dafür genügen einfaches Gelände, sichere Startflächen und definierte Rohstoffe.
 
 ## B – Abschnitte laden, entfernte Industrie weiterbetreiben

@@ -1,0 +1,138 @@
+// V0.10 A01: Weltbeschreibung als reiner, unveränderlicher Datentyp.
+// Bewusst getrennt vom Regelprofil (RulesProfile in src/data/industrial.ts):
+// das Profil beschreibt Spielregeln, nicht die Welt. Einzige Abhängigkeit ist
+// src/core/terrain.ts (one-way; terrain.ts kennt world-spec nicht), dadurch kein
+// Importzyklus. Alle Felder werden vor der Rückgabe zur Laufzeit geprüft —
+// diese Validierung ist das Gate vor jeder Speicherbelegung.
+import { CELL, DEPTH, SEED, TERRAIN_VERSION, WIDTH } from './terrain'
+
+/** Zellmaß in Metern, per Vertrag fest (A01). */
+export const CELL_METERS = CELL
+
+/** Obergrenze pro Achse in Zellen (Vertrag A01): 512×512 ist die größte Stützwelt. */
+export const MAX_SIDE = 512
+
+/** Seed-Bereich: unsigniert 32-Bit, passend zur Nutzung in terrain.ts (Math.imul). */
+export const SEED_MAX = 0xFFFFFFFF
+
+/**
+ * IDs der Testgeneratoren (A04); bewusst eigene Liste, niemals mit den
+ * freigegebenen Generatoren vermischt — Testgelände bleibt von Spielständen
+ * abgekoppelt. Aktuell eine ID: 'testflat'.
+ */
+export const TEST_GENERATOR_IDS = ['testflat'] as const
+/** Bekannte Welt-Generatoren; unbekannte IDs wirft createWorldSpec ab. */
+export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain'] as const
+export type GeneratorId = (typeof GENERATOR_IDS)[number]
+
+/** Bekannte regionale Layout-IDs; unbekannte IDs wirft createWorldSpec ab. */
+export const LAYOUT_IDS = ['legacy', 'testgrid'] as const
+export type LayoutId = (typeof LAYOUT_IDS)[number]
+
+/** Weltbeschreibung ohne Regelprofil — Profil und Welt bleiben getrennt (A01). */
+export interface WorldSpec {
+  readonly width: number
+  readonly depth: number
+  readonly seed: number
+  readonly generator: GeneratorId
+  readonly generatorVersion: number
+  readonly layout: LayoutId
+  readonly cellMeters: number
+}
+
+/** Rohe Felder, z. B. aus einem Spielstand; alle Werte werden zur Laufzeit geprüft. */
+export interface WorldSpecFields {
+  readonly width: number
+  readonly depth: number
+  readonly seed: number
+  readonly generator: string
+  readonly generatorVersion: number
+  readonly layout: string
+}
+
+function integer(v: unknown, field: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min || v > max)
+    throw Error(`Ungültige Weltbeschreibung · ${field}: erwartet Ganzzahl ${min}..${max}, erhalten ${String(v)}`)
+  return v
+}
+
+function known<T extends string>(v: unknown, ids: readonly T[], field: string): T {
+  if (typeof v !== 'string' || !(ids as readonly string[]).includes(v))
+    throw Error(`Ungültige Weltbeschreibung · ${field}: unbekannte ID ${String(v)}`)
+  return v as T
+}
+
+/** Erzeugt einen eingefrorenen WorldSpec; jede Verletzung wirft einen Error. */
+export function createWorldSpec(fields: WorldSpecFields): WorldSpec {
+  return Object.freeze({
+    width: integer(fields.width, 'width', 1, MAX_SIDE),
+    depth: integer(fields.depth, 'depth', 1, MAX_SIDE),
+    seed: integer(fields.seed, 'seed', 0, SEED_MAX),
+    generator: known(fields.generator, GENERATOR_IDS, 'generator'),
+    generatorVersion: integer(fields.generatorVersion, 'generatorVersion', 0, Number.MAX_SAFE_INTEGER),
+    layout: known(fields.layout, LAYOUT_IDS, 'layout'),
+    cellMeters: CELL_METERS,
+  })
+}
+
+/** Die existierende klassische Welt mit den Werten aus src/core/terrain.ts. */
+export const LEGACY_WORLD: WorldSpec = createWorldSpec({
+  width: WIDTH,
+  depth: DEPTH,
+  seed: SEED,
+  generator: 'terrain',
+  generatorVersion: TERRAIN_VERSION,
+  layout: 'legacy',
+})
+
+// ---------------------------------------------------------------------------
+// A02: eindeutige Koordinaten — Zelle, Meter und flacher Index.
+// Der flache Schlüssel ist (storey * depth + z) * width + x, wie SessionWorld.at
+// ihn bereits nutzt; hier wird er formalisiert, nicht ersetzt. Abfragen außerhalb
+// der Karte liefern wie im Bestand null/undefined und werfen nie.
+// ---------------------------------------------------------------------------
+
+/** true, wenn (x, z) ganzzahlig und innerhalb width × depth liegt. */
+export function inBounds(spec: WorldSpec, x: number, z: number): boolean {
+  return (
+    Number.isSafeInteger(x) &&
+    Number.isSafeInteger(z) &&
+    x >= 0 &&
+    x < spec.width &&
+    z >= 0 &&
+    z < spec.depth
+  )
+}
+
+/**
+ * Flacher Zellschlüssel (A02): (storey * depth + z) * width + x.
+ * null für nicht ganzzahlige oder außerhalb der Karte liegende Abfragen —
+ * bewusst kein Wurf, damit Abfragen außerhalb der Karte wie im Bestand
+ * unauffällig bleiben (x = width zeigt nicht in die nächste Zeile).
+ */
+export function flatIndex(spec: WorldSpec, storey: number, x: number, z: number): number | null {
+  if (!inBounds(spec, x, z) || !Number.isSafeInteger(storey) || storey < 0) return null
+  return (storey * spec.depth + z) * spec.width + x
+}
+
+/** Zerlegt einen flachen Schlüssel zurück in Geschoss, x und z; null für ungültige Indizes. */
+export function cellOf(spec: WorldSpec, index: number): { storey: number; x: number; z: number } | null {
+  if (!Number.isSafeInteger(index) || index < 0) return null
+  const perStorey = spec.width * spec.depth
+  const storey = Math.floor(index / perStorey)
+  const rest = index - storey * perStorey
+  const z = Math.floor(rest / spec.width)
+  const x = rest - z * spec.width
+  if (x < 0 || x >= spec.width || z < 0 || z >= spec.depth) return null
+  return { storey, x, z }
+}
+
+/** Zellkoordinate → Meterkante (x * CELL_METERS); null für nicht ganzzahlige Zellkoordinaten. */
+export function cellToMeters(cell: number): number | null {
+  return Number.isSafeInteger(cell) ? cell * CELL_METERS : null
+}
+
+/** Meterkante → Zellkoordinate (floor(m / CELL_METERS)); null für nicht endliche Meter. */
+export function metersToCell(meters: number): number | null {
+  return Number.isFinite(meters) ? Math.floor(meters / CELL_METERS) : null
+}

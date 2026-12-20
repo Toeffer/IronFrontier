@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { buildable, DEPTH, deposits, fluidDeposits, WIDTH } from '../../src/core/terrain'
-import { addressOf, canTravel, regionIds, regionOf, regions, world, type Region } from '../../src/data/regions'
+import { testBuildable } from '../../src/core/test-terrain'
+import { createWorldSpec } from '../../src/core/world-spec'
+import { addressOf, canTravel, regionIds, regionOf, regions, regionsFor, world, type Region } from '../../src/data/regions'
 import { SessionWorld } from '../../src/simulation/objectives'
 
 it('die Grenze liegt am Grat bei x 64: links das Werk, rechts die Ostregion', () => {
@@ -75,4 +77,65 @@ it('die Registry nennt den Freischaltungs-Tech je Region: der Norden braucht Reg
   expect(w.regionsUnlocked).toEqual(['home', 'east'])
   w.researched.push('regional_mapping')
   expect(w.regionsUnlocked).toEqual(['home', 'east', 'north'])
+})
+
+// A06: das Layout 'testgrid' leitet seine regionale Tabelle aus dem WorldSpec ab;
+// die Legacy-Tabelle bleibt unverändert.
+const grid = createWorldSpec({ width: 128, depth: 96, seed: 1, generator: 'testflat', generatorVersion: 0, layout: 'testgrid' })
+
+it('regionsFor liefert für legacy die unveränderte Tabelle und merkt sich testgrid pro spec (A06)', () => {
+  expect(regionsFor()).toBe(regions)
+  expect(regionsFor(grid)).toBe(regionsFor(grid))
+  expect(regionsFor(grid)).not.toBe(regions)
+})
+
+it('regionOf am Testgitter: splitX/splitZ trennen die drei Regionen (A06)', () => {
+  const splitX = Math.floor(grid.width / 2)
+  const splitZ = Math.floor(grid.depth / 2)
+  expect(regionOf(0, 0, grid)).toBe('home')
+  expect(regionOf(splitX - 1, splitZ - 1, grid)).toBe('home')
+  expect(regionOf(splitX, splitZ - 1, grid)).toBe('east')
+  expect(regionOf(grid.width - 1, 0, grid)).toBe('east')
+  expect(regionOf(0, splitZ, grid)).toBe('north')
+  expect(regionOf(grid.width - 1, grid.depth - 1, grid)).toBe('north')
+})
+
+it('die Testgitter-Regionen decken jede Zelle genau einmal ab (A06)', () => {
+  const table = regionsFor(grid)
+  const owner = new Map<string, Region>()
+  for (const r of regionIds) {
+    const { x0, x1, z0, z1 } = table[r]
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++) {
+        expect(owner.has(x + ',' + z), x + ',' + z).toBe(false)
+        owner.set(x + ',' + z, r)
+      }
+  }
+  expect(owner.size).toBe(grid.width * grid.depth)
+})
+
+it('Ankunftszellen des Testgitters liegen in ihrer Region und sind bebaubar (A06)', () => {
+  const table = regionsFor(grid)
+  for (const r of regionIds) {
+    const { arrival, x0, x1, z0, z1 } = table[r]
+    expect(arrival.x >= x0 && arrival.x <= x1 && arrival.z >= z0 && arrival.z <= z1, r).toBe(true)
+    expect(testBuildable(grid, arrival.x, arrival.z), r).toBe(true)
+  }
+})
+
+it('Nordregion des Testgitters bleibt hinter Regionale Kartierung gesperrt (A06)', () => {
+  expect(regionsFor(grid).north.unlock).toBe('regional_mapping')
+  expect(regionsFor(grid).home.unlock).toBeUndefined()
+  expect(regionsFor(grid).east.unlock).toBeUndefined()
+  const w = new SessionWorld(true, 'legacy', grid)
+  expect(w.regionsUnlocked).toEqual(['home', 'east'])
+  w.researched.push('regional_mapping')
+  expect(w.regionsUnlocked).toEqual(['home', 'east', 'north'])
+})
+
+it('addressOf nutzt ohne spec die Legacy-Tabelle, mit spec die Testgitter-Tabelle (A06)', () => {
+  expect(addressOf(80, 10).region).toBe('east')
+  expect(addressOf(0, 0, grid).region).toBe('home')
+  expect(addressOf(grid.width - 1, 0, grid).region).toBe('east')
+  expect(addressOf(0, grid.depth - 1, grid).region).toBe('north')
 })

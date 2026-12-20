@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Kind } from '../../src/data/catalog'
-import { anchor, roadPath, steps } from '../../src/simulation/roads'
+import { createWorldSpec, flatIndex } from '../../src/core/world-spec'
+import { anchor, railBlocks, roadPath, signalled, steps } from '../../src/simulation/roads'
 import { World, type Building } from '../../src/simulation/world'
 
 // Places a building without the build rules: these tests cover the road network only.
@@ -97,4 +98,36 @@ it('ein Bahnübergang gehört zum Fahrwegnetz einer Straße', () => {
   put(w, 'rail_crossing', 20, 12)
   row(w, 12, 21, 30)
   expect(steps(roadPath(w, a, b)!)).toBe(20)
+})
+
+// A07: the keys follow the world spec, not the legacy 96-wide terrain.
+const rect = createWorldSpec({ width: 128, depth: 96, seed: 4242, generator: 'testflat', generatorVersion: 0, layout: 'legacy' })
+const wide = () => new World(false, 'legacy', rect)
+
+it('A07: ein Fahrweg reicht jenseits x = 95, ohne in die nächste Zeile zu aliasieren', () => {
+  const w = wide()
+  const a = put(w, 'freight_depot', 90, 10),
+    b = put(w, 'freight_depot', 110, 10)
+  for (let x = 90; x <= 110; x++) put(w, x === 100 ? 'rail_crossing' : 'road', x, 12)
+  const path = roadPath(w, a, b)!
+  expect(path[0]).toEqual({ x: 90, z: 12 })
+  expect(path.at(-1)).toEqual({ x: 110, z: 12 })
+  expect(steps(path)).toBe(20)
+})
+
+it('A07: zwei unverbundene Zeilen bleiben auf einer Karte breiter als 96 zwei Netze', () => {
+  const w = wide()
+  for (let x = 90; x <= 110; x++) put(w, 'rail_track', x, 12)
+  for (let x = 0; x <= 10; x++) put(w, 'rail_track', x, 13)
+  put(w, 'rail_signal', 5, 13)
+  const { net } = railBlocks(w)
+  const east = net.get(flatIndex(rect, 0, 96, 12)!),
+    west = net.get(flatIndex(rect, 0, 0, 13)!)
+  expect(east).toBeDefined()
+  expect(west).toBeDefined()
+  expect(east).not.toBe(west)
+  // Die Signallinie bleibt unsignaliert, obwohl die andere Zeile ein Signal trägt.
+  const a = put(w, 'rail_station', 90, 9),
+    b = put(w, 'rail_station', 110, 9)
+  expect(signalled(w, roadPath(w, a, b)!)).toBe(false)
 })

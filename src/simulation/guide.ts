@@ -327,7 +327,7 @@ export function guideStep(
     .some(
       (b) =>
         b.kind === 'generator' &&
-        Math.hypot((b.x - base.x) * 4, (b.z - base.z) * 4) <= limits.radius,
+        Math.hypot((b.x - base.x) * w.spec.cellMeters, (b.z - base.z) * w.spec.cellMeters) <= limits.radius,
     )
   if (!nearbyGenerator) {
     const cell = nearbyFree(w, base, [

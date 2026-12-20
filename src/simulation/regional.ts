@@ -109,7 +109,7 @@ export function regionalPlan(w: SessionWorld) {
     return [{
       id: r.id, from, to, item: r.item, capacity, stock, goal: r.stockGoal, shortage, settlement: settlement?.region,
       source: r.item ? freeAt(w, src, r.item) : null, quota, issue,
-      distance: path ? steps(path) * 4 : null,
+      distance: path ? steps(path) * w.spec.cellMeters : null,
       travel: path && fleet.length ? steps(path) * stepTicks(fleet[0]) / 10 : null,
       payload: fleet.reduce((n, v) => n + capacityOf(v), 0),
       state: fleet.map((v) => vehicleState(w, v)),

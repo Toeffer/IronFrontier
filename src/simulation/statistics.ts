@@ -1,5 +1,6 @@
-import { ore } from '../core/terrain'
+import { ore } from '../core/terrain-access'
 import { regionOf, type Region } from '../data/regions'
+import type { WorldSpec } from '../core/world-spec'
 import { add, catalog, items, total, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { addFluid, fluids, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import type { Factory } from './production'
@@ -12,6 +13,7 @@ export type StatFilter = { kind?: Kind; item?: Item; fluid?: Fluid; region?: Reg
 // Ledger counts become rates per minute (600 ticks). span is the observed part of the window.
 export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}) {
   const recipes = w.recipes
+  const spec: WorldSpec = w.spec
   const observed = w.ledgerStart === null ? 0 : w.tick - w.ledgerStart
   const span = Math.min(window, observed)
   const rate = (count: number) => (span ? (count * 600) / span : 0)
@@ -33,7 +35,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
   const itemRows = items
     .filter((k) => !filter.fluid && (!filter.item || k === filter.item) && (made[k] || used[k]))
     .map((k) => ({ item: k, produced: rate(made[k] ?? 0), consumed: rate(used[k] ?? 0) }))
-  const building = w.sorted().filter((b) => !filter.region || regionOf(b.x, b.z) === filter.region)
+  const building = w.sorted().filter((b) => !filter.region || regionOf(b.x, b.z, spec) === filter.region)
   const fluidStock: FluidBag = {}
   for (const b of building) {
     if (filter.kind && b.kind !== filter.kind) continue
@@ -108,7 +110,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
     .filter((b) => {
       if (filter.kind && b.kind !== filter.kind) return false
       if (!filter.item && !filter.fluid) return true
-      if (b.kind === 'miner' || b.kind === 'fuel_miner') return Boolean(filter.item && ore(b.x, b.z) === filter.item)
+      if (b.kind === 'miner' || b.kind === 'fuel_miner') return Boolean(filter.item && ore(spec, b.x, b.z) === filter.item)
       if (b.kind === 'reactor' && filter.item) return filter.item === 'nuclear_fuel' || filter.item === 'spent_fuel'
       if (filter.fluid && pumpFluid[b.kind] === filter.fluid) return true
       return Boolean(b.recipe && involves(recipes[b.recipe]))

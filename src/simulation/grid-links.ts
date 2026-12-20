@@ -11,8 +11,8 @@ export function gridLinkQuote(w: World, a: number, b: number) {
   const first = w.buildings.get(a)
   const second = w.buildings.get(b)
   if (first?.kind !== 'power_pole' || second?.kind !== 'power_pole' ||
-      regionOf(first.x, first.z) === regionOf(second.x, second.z)) return null
-  const distance = Math.ceil(4 * Math.hypot(first.x - second.x, first.z - second.z))
+      regionOf(first.x, first.z, w.spec) === regionOf(second.x, second.z, w.spec)) return null
+  const distance = Math.ceil(w.spec.cellMeters * Math.hypot(first.x - second.x, first.z - second.z))
   const cost = { grid_module: gridLinkSpec.modules, cable: Math.ceil(distance / gridLinkSpec.metresPerCable) }
   return { distance, cost }
 }

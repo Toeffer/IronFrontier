@@ -1,4 +1,5 @@
-import { ground } from '../core/terrain'
+import { ground } from '../core/terrain-access'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { recipes } from '../data/catalog'
 import { settlementSpec } from './settlement'
 import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
@@ -107,19 +108,20 @@ function accepts(e: Endpoint, m: Fluid, rate: number, recipeBook: typeof recipes
   return 0
 }
 
-export function pumpRate(pump: Building, net: FluidNetwork) {
+export function pumpRate(pump: Building, net: FluidNetwork, spec: WorldSpec = LEGACY_WORLD) {
   // Linear pump curve. A shared header is sized for its highest outlet.
-  const source = ground(pump.x * 4 + 2, pump.z * 4 + 2)
+  const cellMeters = spec.cellMeters
+  const source = ground(spec, pump.x * cellMeters + cellMeters / 2, pump.z * cellMeters + cellMeters / 2)
   let rise = 0
   // D-73: an endpoint on storey 1 lies 4 m higher.
   for (const { b, x, z, storey } of net.endpoints) {
     const level = b.kind === 'tank' ? 4 * Object.values(b.fluid ?? {}).reduce((a, n) => a + n, 0) / fluidLimits.tank : 0
-    rise = Math.max(rise, ground(x * 4 + 2, z * 4 + 2) + 4 * (storey ?? 0) + level - source)
+    rise = Math.max(rise, ground(spec, x * cellMeters + cellMeters / 2, z * cellMeters + cellMeters / 2) + 4 * (storey ?? 0) + level - source)
   }
   return Math.max(0, Math.floor(fluidLimits.pump * (1 - rise / 12)))
 }
 // Plans one network against the tick's snapshot and returns the changes; sets medium, mixed and moved.
-export function flowNetwork(net: FluidNetwork, foundations = false, recipeBook = recipes): Change[] {
+export function flowNetwork(net: FluidNetwork, foundations = false, recipeBook = recipes, spec: WorldSpec = LEGACY_WORLD): Change[] {
   net.medium = null
   net.mixed = false
   net.moved = 0
@@ -136,7 +138,7 @@ export function flowNetwork(net: FluidNetwork, foundations = false, recipeBook =
   net.medium = medium
 
   const flowLimit = (b: Building) => foundations && (b.kind === 'water_pump' || b.kind === 'oil_pump')
-    ? pumpRate(b, net) : rate
+    ? pumpRate(b, net, spec) : rate
   const sources = ends.flatMap((e, i) =>
       sourceFluid[i] === medium ? [{ b: e.b, offer: Math.min(bagOf(e.b)[medium] ?? 0, flowLimit(e.b)) }] : [],
     ),

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { spawn, WIDTH } from '../../src/core/terrain'
+import { spawn } from '../../src/core/terrain'
+import { flatIndex } from '../../src/core/world-spec'
 import { decode, encode } from '../../src/persistence/schema'
 import type { Kind } from '../../src/data/catalog'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -36,7 +37,7 @@ it('hält Geschoss 1 getrennt von Geschoss 0 und lehnt falsche Geschosse ab', ()
   const w = load(deck, upper)
   expect(w.at(belt.x, belt.z)!.id).toBe(belt.id)
   expect(w.at(belt.x, belt.z, 1)!.id).toBe(upper.id)
-  expect(w.floors.get(belt.z * WIDTH + belt.x)!.id).toBe(deck.id)
+  expect(w.floors.get(flatIndex(w.spec, 0, belt.x, belt.z)!)!.id).toBe(deck.id)
   expect(JSON.parse(encode(w, spawn)).buildings.find((b: { id: number }) => b.id === upper.id).storey).toBe(1)
   expect(() => load(upper)).toThrow()
   for (const storey of [0, 2, '1']) expect(() => load(deck, { ...upper, storey })).toThrow()
@@ -68,7 +69,7 @@ it('setzt Stahlbühne, Treppe und Wand nach den Regeln von D-73', () => {
   expect(put('stairs', 31, 40, 1)).toBe('storey')
   expect(put('wall', 31, 40, 1)).toBe('ok')
   expect(put('wall', 34, 40)).toBe('ok')
-  const deck = w.floors.get(40 * WIDTH + 30)!
+  const deck = w.floors.get(flatIndex(w.spec, 0, 30, 40)!)!
   expect(w.demolish(deck.id, 3)).toBe('loaded')
   expect(w.demolish(w.at(30, 40, 1)!.id, 3)).toBe('ok')
   expect(w.demolish(deck.id, 3)).toBe('ok')

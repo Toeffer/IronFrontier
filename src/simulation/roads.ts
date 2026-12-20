@@ -1,4 +1,4 @@
-import { WIDTH } from '../core/terrain'
+import { cellOf, flatIndex } from '../core/world-spec'
 import { catalog } from '../data/catalog'
 import { directions, toWorld, type Building, type Placement, type World } from './world'
 
@@ -38,7 +38,7 @@ export function roadPath(w: World, from: Building, to: Building): Cell[] | null 
 }
 
 // 0.9.9-B (D-74): signals cut a rail network into blocks; a signal cell is a block of its own. Per rail cell
-// (index z * WIDTH + x): its network and its block; signalled holds the networks with at least one signal.
+// (flat key of the world spec): its network and its block; signalled holds the networks with at least one signal.
 type Blocks = { revision: number; net: Map<number, number>; block: Map<number, number>; signalled: Set<number> }
 const blockCache = new WeakMap<World, Blocks>()
 
@@ -46,21 +46,21 @@ export function railBlocks(w: World): Blocks {
   const cached = blockCache.get(w)
   if (cached && cached.revision === w.revision) return cached
   const e: Blocks = { revision: w.revision, net: new Map(), block: new Map(), signalled: new Set() }
-  const kind = (i: number) => w.at(i % WIDTH, Math.floor(i / WIDTH))?.kind ?? ''
+  const kind = (i: number) => { const c = cellOf(w.spec, i); return c ? w.at(c.x, c.z)?.kind ?? '' : '' }
   const fill = (map: Map<number, number>, start: number, id: number, joins: (i: number) => boolean) => {
     const queue = [start]
     map.set(start, id)
     for (let q = 0; q < queue.length; q++) {
-      const c = queue[q], x = c % WIDTH, z = Math.floor(c / WIDTH)
+      const c = queue[q], { x, z } = cellOf(w.spec, c)!
       for (const [dx, dz] of directions) {
-        const n = (z + dz) * WIDTH + x + dx
-        if (x + dx < 0 || x + dx >= WIDTH || map.has(n) || !joins(n)) continue
+        const n = flatIndex(w.spec, 0, x + dx, z + dz)
+        if (n === null || map.has(n) || !joins(n)) continue
         map.set(n, id)
         queue.push(n)
       }
     }
   }
-  const cells = [...w.buildings.values()].filter((b) => networks.rail.has(b.kind)).map((b) => b.z * WIDTH + b.x).sort((a, b) => a - b)
+  const cells = [...w.buildings.values()].filter((b) => networks.rail.has(b.kind)).map((b) => flatIndex(w.spec, 0, b.x, b.z)!).sort((a, b) => a - b)
   for (const c of cells) {
     if (!e.net.has(c)) fill(e.net, c, c, (i) => networks.rail.has(kind(i)))
     if (kind(c) === 'rail_signal') e.signalled.add(e.net.get(c)!)
@@ -76,14 +76,14 @@ export function railBlocks(w: World): Blocks {
 // 0.9.9-B (D-74): whether a rail path lies in a network with a signal.
 export function signalled(w: World, path: Cell[]) {
   const e = railBlocks(w)
-  return e.signalled.has(e.net.get(path[0].z * WIDTH + path[0].x) ?? -1)
+  return e.signalled.has(e.net.get(flatIndex(w.spec, 0, path[0].x, path[0].z)!) ?? -1)
 }
 
 // Breadth-first search over the cells of one network; neighbours in direction order.
 function search(w: World, start: Cell, end: Cell, net: Set<string>): Cell[] | null {
   const road = (c: Cell) => net.has(w.at(c.x, c.z)?.kind ?? '')
   if (!road(start) || !road(end)) return null
-  const index = (c: Cell) => c.z * WIDTH + c.x,
+  const index = (c: Cell) => flatIndex(w.spec, 0, c.x, c.z)!,
     parent = new Map<number, number>([[index(start), -1]]),
     queue = [start]
   for (let i = 0; i < queue.length && !parent.has(index(end)); i++) {
@@ -97,6 +97,6 @@ function search(w: World, start: Cell, end: Cell, net: Set<string>): Cell[] | nu
   }
   if (!parent.has(index(end))) return null
   const path: Cell[] = []
-  for (let i = index(end); i >= 0; i = parent.get(i)!) path.unshift({ x: i % WIDTH, z: Math.floor(i / WIDTH) })
+  for (let i = index(end); i >= 0; i = parent.get(i)!) { const c = cellOf(w.spec, i)!; path.unshift({ x: c.x, z: c.z }) }
   return path.length > 1 ? path : null
 }

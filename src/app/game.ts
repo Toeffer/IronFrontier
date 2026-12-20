@@ -1998,7 +1998,7 @@ export async function game() {
       pointedId = null
       factory.markRemovals([])
     }, 5000)
-    const c = centreOf(b)
+    const c = centreOf(b, world.spec)
     if (overhead) {
       overview.centre(c.x, c.z)
       feedback(buildingName(b.kind) + ' · zentriert')
@@ -2802,7 +2802,7 @@ export async function game() {
       setText(
         scanner,
         'Scanner · ganze Karte · ' +
-          scan(position.x, position.z, (x, z) => !world.at(x, z))
+          scan(position.x, position.z, (x, z) => !world.at(x, z), world.spec.cellMeters)
             .filter((s) => {
               if (['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item)) return true
               if (s.item === 'quartz' || s.item === 'rare_earth_ore') return world.researched.includes('silicon_processing')

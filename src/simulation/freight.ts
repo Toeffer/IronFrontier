@@ -2,7 +2,7 @@ import { add, affords, items, limits, total, type Bag, type Item } from '../data
 import { payloadsFor, type RulesProfile } from '../data/industrial'
 import { cargoLoad, type Payload } from '../data/materials'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
-import { WIDTH } from '../core/terrain'
+import { flatIndex } from '../core/world-spec'
 import { railBlocks, roadPath, signalled, steps } from './roads'
 import { directions, errors, type Building, type Order, type Result, type Route, type Vehicle, type World } from './world'
 
@@ -389,7 +389,7 @@ function holds(w: World, path: { x: number; z: number }[], start: number, arriva
     length = 1 + 0.9 * wagons,
     span = new Map<number, [number, number]>()
   path.forEach((c, i) => {
-    const b = block.get(c.z * WIDTH + c.x)
+    const b = block.get(flatIndex(w.spec, 0, c.x, c.z)!)
     if (b === undefined) return
     const s = span.get(b)
     span.set(b, s ? [s[0], i] : [i, i])
@@ -439,7 +439,7 @@ export function redSignals(w: World): Set<number> {
   if (!held.size) return red
   const { block } = railBlocks(w)
   for (const s of signals) {
-    const cells = [[0, 0], ...directions].map(([dx, dz]) => (s.z + dz) * WIDTH + s.x + dx)
+    const cells = [[0, 0], ...directions].map(([dx, dz]) => flatIndex(w.spec, 0, s.x + dx, s.z + dz)).filter((c): c is number => c !== null)
     if (cells.some((c) => held.has(block.get(c) ?? -1))) red.add(s.id)
   }
   return red

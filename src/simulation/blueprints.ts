@@ -1,7 +1,6 @@
 import { catalog, items, kinds, recipes, type Item, type Kind, type Recipe } from '../data/catalog'
 import { fluidPortsOf, fluids } from '../data/fluids'
 import { depotSpec, isDepot, type DepotKind } from '../data/vehicles'
-import { DEPTH } from '../core/terrain'
 import { regionOf } from '../data/regions'
 import { copySettings, pasteOnNew, type Settings } from './buildTools'
 import type { SessionWorld } from './objectives'
@@ -158,7 +157,7 @@ export function groupResults(w: SessionWorld, ps: Placement[], anchor: { x: numb
   const cells = w.checkGroup(ps, anchor, player)
   return ps.map((p, i) => {
     if (!w.canBuild(p.kind)) return 'locked'
-    if (footprint(p).some((c) => c.z < DEPTH && !w.regionsUnlocked.includes(regionOf(c.x, c.z)))) return 'regionLocked'
+    if (footprint(p).some((c) => c.z < w.spec.depth && !w.regionsUnlocked.includes(regionOf(c.x, c.z, w.spec)))) return 'regionLocked'
     return cells[i]
   })
 }

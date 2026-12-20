@@ -1,29 +1,63 @@
 import type { Tech } from './catalog'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { MARGIN } from '../core/test-terrain'
 
 // Cell bounds are inclusive. The ridge at x 64 (256 m) separates home and east; the ridge at z 64 (256 m) separates the north (D-62).
 // The arrival cell is where a fast travel puts the player (D-61); it lies on open buildable ground.
 // V0.9 (D-63): unlock is the tech that opens a region; a region without one is open from the start.
-type RegionSpec = { label: string; x0: number; x1: number; z0: number; z1: number; arrival: { x: number; z: number }; unlock?: Tech }
-export const regions: Record<'home' | 'east' | 'north', RegionSpec> = {
+export type RegionSpec = { label: string; x0: number; x1: number; z0: number; z1: number; arrival: { x: number; z: number }; unlock?: Tech }
+export type Region = 'home' | 'east' | 'north'
+export type RegionTable = Record<Region, RegionSpec>
+// A06: the legacy table below stays byte-identical; every other layout derives its table from the world spec.
+export const regions: RegionTable = {
   home: { label: 'Werk', x0: 0, x1: 63, z0: 0, z1: 63, arrival: { x: 31, z: 31 } },
   east: { label: 'Ostregion', x0: 64, x1: 95, z0: 0, z1: 63, arrival: { x: 72, z: 31 } },
   north: { label: 'Nordregion', x0: 0, x1: 95, z0: 64, z1: 95, arrival: { x: 31, z: 74 }, unlock: 'regional_mapping' },
 }
-export type Region = keyof typeof regions
 export const regionIds = Object.keys(regions) as Region[]
 // System and body are fixed until V2.0 (D-48, D-61).
 export const world = { system: 'heimat', body: 'grenzwelt' } as const
 export const worldLabels = { system: 'Heimatsystem', body: 'Grenzwelt' } as const
-// Pass halves belong to their side: z 64 and above is the north, then the ridge at x 64 splits home and east.
-export function regionOf(x: number, z: number): Region {
-  if (z >= regions.north.z0) return 'north'
-  return x <= regions.home.x1 ? 'home' : 'east'
+
+// A06: 'testgrid' teilt die Karte in Hälften — splitX/splitZ. Heimatkarte bleibt
+// unverändert; nur das Testlayout leitet seine Tabelle aus dem spec ab.
+const testTables = new WeakMap<WorldSpec, RegionTable>()
+export function regionsFor(spec: WorldSpec = LEGACY_WORLD): RegionTable {
+  if (spec.layout === 'legacy') return regions
+  const hit = testTables.get(spec)
+  if (hit) return hit
+  const w = spec.width
+  const d = spec.depth
+  const splitX = Math.floor(w / 2)
+  const splitZ = Math.floor(d / 2)
+  // Arrival clamp band: the buildable margin of the test terrain, never outside the map.
+  const loX = Math.min(MARGIN, w - 1)
+  const hiX = Math.max(loX, w - 1 - MARGIN)
+  const loZ = Math.min(MARGIN, d - 1)
+  const hiZ = Math.max(loZ, d - 1 - MARGIN)
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+  const mid = (a: number, b: number) => Math.floor((a + b) / 2)
+  const table: RegionTable = {
+    home: { label: 'Werk', x0: 0, x1: splitX - 1, z0: 0, z1: splitZ - 1, arrival: { x: clamp(mid(0, splitX - 1), loX, hiX), z: clamp(mid(0, splitZ - 1), loZ, hiZ) } },
+    east: { label: 'Ostregion', x0: splitX, x1: w - 1, z0: 0, z1: splitZ - 1, arrival: { x: clamp(mid(splitX, w - 1), loX, hiX), z: clamp(mid(0, splitZ - 1), loZ, hiZ) } },
+    north: { label: 'Nordregion', x0: 0, x1: w - 1, z0: splitZ, z1: d - 1, arrival: { x: clamp(mid(0, splitX - 1), loX, hiX), z: clamp(mid(splitZ, d - 1), loZ, hiZ) }, unlock: 'regional_mapping' },
+  }
+  testTables.set(spec, table)
+  return table
+}
+// Pass halves belong to their side: z >= north.z0 is the north, then the split column separates home and east.
+// The spec defaults to the legacy world, so every existing call site keeps its behaviour (A06).
+export function regionOf(x: number, z: number, spec: WorldSpec = LEGACY_WORLD): Region {
+  const table = regionsFor(spec)
+  if (z >= table.north.z0) return 'north'
+  return x <= table.home.x1 ? 'home' : 'east'
 }
 // A fast travel needs an unlocked target that is not the current region (D-61, D-62).
 export function canTravel(unlocked: readonly Region[], current: Region, target: Region) {
   return unlocked.includes(target) && target !== current
 }
-export function addressOf(x: number, z: number) {
-  const region = regionIds.find((r) => x >= regions[r].x0 && x <= regions[r].x1 && z >= regions[r].z0 && z <= regions[r].z1)
-  return { system: world.system, body: world.body, region: region ?? regionOf(x, z) }
+export function addressOf(x: number, z: number, spec: WorldSpec = LEGACY_WORLD) {
+  const table = regionsFor(spec)
+  const region = regionIds.find((r) => x >= table[r].x0 && x <= table[r].x1 && z >= table[r].z0 && z <= table[r].z1)
+  return { system: world.system, body: world.body, region: region ?? regionOf(x, z, spec) }
 }
