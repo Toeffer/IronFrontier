@@ -1,10 +1,10 @@
 # Übergabe für den nächsten lokalen Chat
 
-Aktiv = A06
+Aktiv = A11
 
-- Status = erledigt (lokale Prüfung grün; Freigabe durch Nutzer steht aus)
+- Status = offen
 - Teil = gesamter Schritt
-- Letzter belegter Schritt = A06 (19.12.2026, geändert `src/data/regions.ts`, `src/simulation/objectives.ts`, `src/simulation/blueprints.ts`, `tests/unit/regions.test.ts`; neu `tests/integration/blueprint-region-border.test.ts`)
+- Letzter belegter Schritt = A10 (20.12.2026, geändert `src/core/terrain-access.ts`, `src/player/controller.ts`, `src/app/game.ts`, `tests/unit/controller.test.ts`)
 - Offene Fehler = keine erfasst
 - Unabhängige Prüfung = offen
 - Persönliche Spielerabnahme = offen
@@ -15,6 +15,107 @@ Aktiv = A06
 - Hier nur vereinbarte Typen, Einheiten, Invarianten, Versionspaare und Pfade zu Tests ergänzen. Technische Entscheidungen mit längerer Begründung in [DECISIONS.md](../DECISIONS.md) verlinken.
 
 ## Letzte Übergabe
+
+A10 erledigt am 20.12.2026 (geändert `src/core/terrain-access.ts`, `src/player/controller.ts`, `src/app/game.ts`; Tests `tests/unit/controller.test.ts`).
+
+Vertrag in `src/core/terrain-access.ts` (A10):
+
+- `spawnPose(spec)`: 'terrain' → `terrain.spawn` unverändert (126 m, Blick -1,6/0,06); 'testflat' → Zellmitte der Startzelle (Kartenmitte), 1,75 m über Grund, gleiche Blickrichtung.
+- `stationCell(spec)`: 'terrain' → `terrain.station` (29, 31); 'testflat' → null (Testgelände hat keine Versorgungsstation).
+
+Vertrag in `src/player/controller.ts` (A10):
+
+- Konstruktor um optionales letztes Argument `spec: WorldSpec = LEGACY_WORLD` erweitert; Bestandsaufrufe mit 3–5 Argumenten bleiben gültig und bit-identisch (dort ist `cellMeters` 4).
+- `ground(this.spec, …)`, Grenzen (`0,4 … spec.width * cellMeters − 0,4`), Zellbildung (`Math.floor((m ± 0,32) / cellMeters)`), Stationszelle, Start (`restore()`-Default) und Rückfallsuche nahe dem Start folgen dem `spec`; Körperradius 0,32 m, Randabstand 0,4 m, Augenhöhe 1,75 m, Geschossgrenze 3,5 m und Sprung bleiben Meter.
+- `travelPose(spec, region)`: Ankunftspose aus `regionsFor(spec)` (Zellmitte in Metern, Blick zur Regionsmitte); `null` bei unbekannter Region oder Ankunftsfeld außerhalb der Welt — der Aufrufer überschreibt dann keine Position.
+
+Vertrag in `src/app/game.ts` (A10):
+
+- Controller erhält `world.spec`; `playerRegion()` rechnet Meter → Feld mit `world.spec.cellMeters` und `regionOf(…, world.spec)`; `requestTravel`/`applyTravel` nutzen `playerRegion()` und `travelPose` (ungültiges Ziel: keine Positionsänderung, `pendingTravel` wird verbraucht).
+- Interaktionspfade: `ore(world.spec, …)` (aus `terrain-access` statt `terrain`), Lache-Schlüssel über `flatIndex(world.spec, 0, …) ?? -1`, Wegpunkt-Grenzen über `inBounds(world.spec, …)`, Zielzelle unter dem Cursor, Bauvorrat, Kabel-Hinweis, Maschinenabstand und Fahrzeuggeräusche rechnen mit `world.spec.cellMeters`.
+- Interaktionsreichweite bleibt 4 m (`current.range <= 4`, `limits.interact` unverändert 4).
+- Offen für A11/A12: `logisticsMap(world, { x: c.x / 4, …})` (Kartenansicht, `src/ui/logistics.ts` hat viewBox 96 × 96), `regions[...]`-Labels (reine Anzeige), Kamera-/Stationsgeometrie in `src/rendering/landscape.ts` und `guide-view.ts`; `src/persistence/schema.ts` nutzt weiter `WIDTH`/`DEPTH` (A15).
+
+Prüfung (A10):
+
+- `tests/unit/controller.test.ts` um 5 Fälle erweitert (128 × 96 `testflat`/`testgrid`): Start/Bodenkontakt (Kartenmitte 258/194 m, 1,75 m, Stationszelle frei, Bestandswelt unverändert), Bewegung an allen vier Rändern (Ostgrenze 512 m, Südgrenze 384 m, Lauf bis an den Rand mit Bodenkontakt), Reise Norden → Werk → Lauf über die alte Kartengrenze bei 384 m, ungültiges Reiseziel (64 × 64 „legacy“ und unbekannte Region) liefert `null`, Interaktionsreichweite unverändert 4 m (`gather` bei 4 m `ok`, bei 4,01 m `range`).
+- `tests/unit/controller.test.ts` 9/9; `tests/unit/terrain-access.test.ts` 7/7; komplette Suite `npm.cmd test -- --maxWorkers=2` → 129 Dateien, 925 bestanden, 21 übersprungen, 0 fehlgeschlagen.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün; `npm.cmd run build` → grün (Offline-Paket gebaut).
+- E2E-Läufe (Playwright) wurden nicht ausgeführt.
+
+Nächstes Lesen: Der Abschnitt A11 in `docs/v010/A.md` (Karten und Leitungspläne skalieren; `src/ui/logistics.ts`, `src/ui/grid-links.ts`).
+
+---
+
+A09 erledigt am 20.12.2026 (geändert `src/simulation/settlement.ts`, `src/simulation/regional.ts`, `src/simulation/planetary-goal.ts`, `src/simulation/planet.ts`; Tests `tests/integration/regional-statistics.test.ts`).
+
+Vertrag (A09): jede Regionsprüfung in `src/simulation` nimmt die Regionstabelle der Instanz (`regionOf(…, w.spec)`); kein Aufruf ohne spec mehr in `src/simulation`.
+
+- `settlement.ts`: Wohnraum (`settlementHousing`), Siedlungsgebäude (`settlementBuildings`), Versorgungsprüfung (`poweredNow`) und der Minuten-Ledgereintrag des Hubs (`settleMinute`) rechnen mit `w.spec`.
+- `regional.ts`: `regionalEndpoints` (from/to der Strecke) und die Herkunftsregionen im Produktionsplan (`regionalProduction`) rechnen mit `w.spec`; `regionalPlan` nutzt bereits `cellMeters` für die Distanz.
+- `planetary-goal.ts`: `recordPlanetaryExchange` ordnet das Regionspaar über `w.spec` zu.
+- `planet.ts`: `regionOverview` zählt Gebäude und Rohstoffe über `regionOf(…, w.spec)`; Lagerstättenlisten bleiben Bestand (`deposits`/`fluidDeposits` aus `terrain.ts`, Testgelände hat keine).
+- Offene Treffer nur noch in `src/app/game.ts` (dort Aufgabe A10); `regions`-Labels in `src/ui/*` sind reine Anzeige.
+
+Prüfung (A09):
+
+- Neu in `tests/integration/regional-statistics.test.ts` (128 × 96 `testflat`/`testgrid`; Bestandstabelle kennt den Norden erst ab z 64): (1) ein Schmelzer bei (30, 50) bucht nur in der Zielregion `north`, `home` und `east` bleiben leer; (2) eine Strecke (30, 30) → (30, 50) erscheint in `regionalPlan` mit `from: 'home', to: 'north'` (vor der Umstellung wäre sie als „gleiche Region“ verschwunden); (3) ein Wohnmodul bei (35, 50) hebt den Wohnraum der Nordsiedlung auf 70 (20 + 50).
+- `tests/integration/regional-statistics.test.ts` 6/6; `two-settlements.test.ts`, `planetary-goal.test.ts`, `regional.test.ts`, `regional-supply.test.ts`, `settlement.test.ts`, `settlement-chain.test.ts`, `settlement-stages.test.ts`, `tests/unit/guide.test.ts` zusammen 75 bestanden, 10 übersprungen.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A10 in `docs/v010/A.md` (Bewegung und Ankunft absichern; `src/player/controller.ts`, `src/app/game.ts`).
+
+---
+
+A08 erledigt am 20.12.2026 (Code für `production.ts`, `fluids.ts`, `grid-links.ts` lag aus Commit 3207726 vor und wurde gegen die Kriterien geprüft; neu: A08-Fall in `tests/integration/grid-links.test.ts`).
+
+Vertrag in `src/simulation/fluids.ts` (A08):
+
+- `pumpRate(pump, net, spec = LEGACY_WORLD)` und `flowNetwork(net, foundations, recipeBook, spec = LEGACY_WORLD)` beziehen den Pumpenhub über `ground(spec, …)` aus `terrain-access` und rechnen die Zellmitten mit `spec.cellMeters`; die lineare Pumpenkennlinie (`fluidLimits.pump`, 12-m-Hub) bleibt unverändert.
+- `Factory.moveFluid` reicht `this.spec` an `flowNetwork` weiter; bestehende Aufrufer ohne `spec` behalten den Bestand.
+
+Vertrag in `src/simulation/grid-links.ts` (A08):
+
+- `gridLinkQuote` prüft die Regionsgrenze mit `regionOf(…, w.spec)` und misst die Entfernung mit `w.spec.cellMeters`; Kosten bleiben `grid_module: 2` plus ein Kabel je angefangene 40 m.
+- `planTransfers` bleibt rein datengetrieben (unabhängig von der Weltgröße).
+
+Vertrag in `src/simulation/production.ts` (A08):
+
+- Erz- und Fluidquellen laufen über `ore(spec, …)`/`fluid(spec, …)` aus `terrain-access`; alle Ledger-`region`-Felder nutzen `regionOf(…, this.spec)`; Verschüttung (`spills`) nutzt `flatIndex(this.spec, …)`.
+- Physische Reichweiten bleiben: Bauradius 12 m (`checkGroup`), Kabel `limits.line = 32 m` (`linkable`), Versorgungsradius 16 m (`supplyStores`), Generatorradius 64 m (`localNetworks`).
+
+Prüfung (A08):
+
+- Neu in `tests/integration/grid-links.test.ts`: 192 × 96 `testflat`/`testgrid` legt die Regionsgrenze auf die frühere Kartengrenze x = 95 | 96; Mast (90, 20) im Werk und Mast (100, 20) in der Ostregion liefern 20 MW echten Stromfluss (`linkFlow`, `grid().transfer`, `powered`, Kohleabbrand 99). Das direkte Kabel über 40 m bleibt `'reach'`; `gridLinkQuote` liefert `{ distance: 40, cost: { grid_module: 2, cable: 1 } }`.
+- `tests/integration/grid-links.test.ts` 10 bestanden, 1 übersprungen; `tests/unit/fluids.test.ts` 32/32; `tests/integration/industrial-energy.test.ts` 5/5; `tests/unit/roads.test.ts` 10/10; `tests/integration/trains.test.ts` 18 bestanden, 1 übersprungen.
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün.
+
+Nächstes Lesen: Der Abschnitt A09 in `docs/v010/A.md` (Regionale Bilanz und Fortschritt prüfen; `regionOf`, `regions`, feste Ankunftsfelder in `src/simulation`).
+
+---
+
+A07 erledigt am 20.12.2026 (Code lag aus Commit 3207726 vor; in diesem Durchgang nur gegen die Kriterien geprüft und belegt, nichts neu geschrieben — `src/simulation/roads.ts`, `src/simulation/freight.ts`, `tests/unit/roads.test.ts`).
+
+Vertrag in `src/simulation/roads.ts` (A07):
+
+- Alle Zellschlüssel der Verkehrswege stammen aus `w.spec`: `railBlocks` bildet Netz- und Blockkennungen mit `flatIndex(w.spec, 0, x, z)`, zerlegt sie mit `cellOf(w.spec, i)` und prüft Nachbarzellen gegen die Karte (`null` = kein Nachbar, kein Zeilenwechsel).
+- `search` (Fahrweg- und Gleissuche) indexiert Start, Ziel und Nachbarn über `flatIndex` und baut den Weg über `cellOf` zurück — `x = width` zeigt nicht in die nächste Zeile.
+- `signalled` liest das Netz der Pfadzelle über `flatIndex(w.spec, …)`.
+
+Vertrag in `src/simulation/freight.ts` (A07):
+
+- `holds` (Blockreservierung je Fahrt) und `redSignals` (Signalhalt) nutzen dieselben spec-Schlüssel; Nachbarzellen einer Signalzelle außerhalb der Karte werden verworfen (`filter(c => c !== null)`), nicht in die nächste Zeile gebogen.
+- Warenreservierungen (`w.reserved`, `order.reservation`, `order.cargo`) bleiben unverändert Bestand; die Blockreservierung der Fahrt läuft vollständig über die spec-Schlüssel.
+
+Prüfung (A07):
+
+- `tests/unit/roads.test.ts` um zwei Fälle erweitert: eine Route jenseits x = 95 auf 128 × 96 (`testflat`) mit `steps = 20`, und zwei unverbundene Gleiszeilen (x 90–110 auf z 12, x 0–10 auf z 13), die zwei Netze bilden und trotz Signal in Zeile 13 unsignalisiert bleiben.
+- `tests/integration/freight.test.ts` 10 bestanden, 1 übersprungen; `tests/integration/trains.test.ts` 18 bestanden, 1 übersprungen (Blockwartezeit und erneute Fahrt in „Zwei Züge auf einer Strecke wechseln sich ab“ und „zwei Züge auf Gegenstrecken …“); `tests/integration/rail-signals.test.ts` 8/8 (Signalhalt, Gegenverkehr mit Signalen, Speichern/Laden).
+- `npm.cmd run typecheck` → grün; `npm.cmd run lint` → grün; komplette Suite `npm.cmd test -- --maxWorkers=2` → 129 Dateien, 916 bestanden, 21 übersprungen, 0 fehlgeschlagen.
+
+Nächstes Lesen: Der Abschnitt A08 in `docs/v010/A.md` (Produktion und Leitungen anbinden; `src/simulation/production.ts`, `src/simulation/fluids.ts`, `src/simulation/grid-links.ts`).
+
+---
 
 A06 erledigt am 19.12.2026 (`src/data/regions.ts` memoisiert `regionsFor(spec = LEGACY_WORLD)` über einen `WeakMap`-Cache; `src/simulation/objectives.ts` und `src/simulation/blueprints.ts` leiten Regionsgrenzen aus `this.spec` ab; `src/core/world-spec.ts` um `LAYOUT_IDS` ergänzt; neu: `tests/integration/blueprint-region-border.test.ts`, 3 Tests; `tests/unit/regions.test.ts` um 6 A06-Fälle erweitert).
 
@@ -179,3 +280,7 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - A04 (19.12.2026): typecheck, lint, terrain-access.test.ts (7/7), terrain/terrain-east/world-spec/world-instances grün, komplette Vitest-Suite (127 Dateien, 901 bestanden, 21 übersprungen) — Risiko: `testflat` setzt width/depth ≥ 24 voraus (nicht erzwungen); `terrain-access` wird von der Simulation noch nicht consumerseitig genutzt (Anbindung folgt in A05 ff.).
 - A05 (19.12.2026): typecheck, lint, Zielbatch 53/53 (world-flat-keys 4/4 neu; world-spec 17/17, terrain-access 7/7, world-instances 5/5, storeys 6/6, multi-cell 14/14), komplette Vitest-Suite (128 Dateien, 905 bestanden, 21 übersprungen) — Risiko: `src/data/regions.ts` bleibt absolut (A06); `src/app/game.ts`, `src/persistence/schema.ts`, `src/rendering/deck-rails.ts` nutzen weiterhin globale `WIDTH`/`DEPTH` (Backlog A09/Backlog).
 - A06 (19.12.2026): typecheck, lint, Zielbatch 106 bestanden/2 übersprungen (regions.test.ts +6, blueprint-region-border.test.ts 3/3 neu), komplette Vitest-Suite (912 bestanden, 21 übersprungen, 2 vorbestehende Parallel-Timeouts in chemistry/trains; HEAD-Baseline ohne A06: 11 Timeout-Fehler) — Risiko: `regionsFor`-Memoisierung hält jede `WorldSpec`-Instanz lebend (WeakMap, aber kein Eviction); Build-Radius-Geometrie in Fixtures ist kommentarlos fragil (Doku steht jetzt hier).
+- A07 (20.12.2026): typecheck, lint, roads.test.ts (10/10, 2 neue A07-Fälle), freight.test.ts (10 bestanden, 1 übersprungen), trains.test.ts (18 bestanden, 1 übersprungen), rail-signals.test.ts (8/8), komplette Suite (129 Dateien, 916 bestanden, 21 übersprungen) — Risiko: `roads.ts` nutzt `flatIndex(w.spec, …)!` an Stellen, die nur durch vorherige `w.at`-Prüfung sicher sind (außerhalb der Karte liefert `at` undefined, `road(c)` ist dann false); `redSignals` prüft Signal-Nachbarn nur noch innerhalb der Karte. Kein Code in diesem Durchgang geschrieben (nur geprüft).
+- A08 (20.12.2026): typecheck, lint, grid-links.test.ts (10 bestanden, 1 übersprungen; neuer A08-Fall „echter Stromfluss über die frühere Kartengrenze“ 192 × 96 `testflat`/`testgrid`), fluids.test.ts (32/32), industrial-energy.test.ts (5/5) — Risiko: `pumpRate`/`flowNetwork` tragen `spec = LEGACY_WORLD` als Default; ein künftiger Aufrufer ohne spec auf einer Testwelt bekäme still Bestandshub. Ein Flusstest über die alte Kartengrenze (Wasser) fehlt bewusst: `testflat` hat Wasser nur bei (8, 8)–(9, 9); der A08-Nachweis läuft über den Stromfluss der Überlandleitung und die 32-m-Kabelgrenze.
+- A09 (20.12.2026): typecheck, lint, regional-statistics.test.ts (6/6, 3 neue A09-Fälle auf 128 × 96 `testflat`/`testgrid`), Zielbatch Siedlung/Region/Planet/Guide 75 bestanden, 10 übersprungen — Risiko: `planet.ts` und `regional.ts` lesen Lagerstätten weiterhin aus den Bestandslisten `deposits`/`fluidDeposits` (`terrain.ts`); Testgelände hat keine Vorkommen, die Herkunftsanzeige bleibt dort leer (Thema Paket F). `game.ts` ruft `regionOf` noch ohne spec (A10).
+- A10 (20.12.2026): typecheck, lint, build, controller.test.ts (9/9, 5 neue A10-Fälle), terrain-access.test.ts (7/7), komplette Suite (129 Dateien, 925 bestanden, 21 übersprungen) — Risiko: `travelPose` prüft nur die Ankunftszelle gegen die Karte, nicht Belegung durch Gebäude (dort greift weiter `restore` mit Rückfallsuche nahe dem Start); `src/persistence/schema.ts` (Spills, Position, Wegpunkte), `src/ui/logistics.ts` (viewBox 96 × 96) und `src/rendering/landscape.ts`/`guide-view.ts` rechnen noch fest mit 4 m bzw. 96 Feldern (A11/A12/A15); E2E-Läufe nicht ausgeführt.

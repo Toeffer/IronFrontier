@@ -12,8 +12,11 @@ import {
   fluidAt as legacyFluidAt,
   ground as legacyGround,
   ore as legacyOre,
+  spawn,
+  station,
+  type Pose,
 } from './terrain'
-import { testBuildable, testFluid, testGround, testOre } from './test-terrain'
+import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
 import type { WorldSpec } from './world-spec'
 
 /** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt. */
@@ -45,4 +48,22 @@ export function ground(spec: WorldSpec, xMeters: number, zMeters: number): numbe
   if (spec.generator === 'terrain') return legacyGround(xMeters, zMeters)
   if (spec.generator === 'testflat') return testGround(spec, xMeters, zMeters)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
+}
+
+/**
+ * Startpose in Metern (A10): 'terrain' → terrain.spawn unverändert (Zellmitte 126 m bei 4 m Raster);
+ * 'testflat' → Zellmitte der Startzelle (Kartenmitte), 1,75 m über Grund, gleiche Blickrichtung.
+ */
+export function spawnPose(spec: WorldSpec): Pose {
+  if (spec.generator === 'terrain') return spawn
+  const cell = testSpawnCell(spec),
+    cm = spec.cellMeters,
+    x = (cell.x + 0.5) * cm,
+    z = (cell.z + 0.5) * cm
+  return { ...spawn, x, y: ground(spec, x, z) + 1.75, z }
+}
+
+/** Zelle der Versorgungsstation (A10): 'terrain' → terrain.station; 'testflat' → null (Testgelände hat keine). */
+export function stationCell(spec: WorldSpec): { x: number; z: number } | null {
+  return spec.generator === 'terrain' ? station : null
 }

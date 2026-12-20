@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { spawn } from '../../src/core/terrain'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { add, catalog, limits, type Kind } from '../../src/data/catalog'
 import { implemented } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
@@ -274,4 +275,30 @@ it('Industrie 25/24: Speichern und Laden während der Übertragung ergibt densel
   }
   expect(JSON.parse(encode(copy, spawn))).toEqual(JSON.parse(encode(w, spawn)))
   expect(copy.linkFlow).toEqual(w.linkFlow)
+})
+
+// A08: Die Weltmaße gelten auch für die Überlandleitung. 192 × 96 'testgrid' legt die Regionsgrenze
+// auf die frühere Kartengrenze x = 95 | 96: Mast (90, 20) steht im Werk, Mast (100, 20) in der Ostregion.
+const border = createWorldSpec({ width: 192, depth: 96, seed: 4242, generator: 'testflat', generatorVersion: 0, layout: 'testgrid' })
+
+it('A08: echter Stromfluss über die frühere Kartengrenze; ein 40-m-Kabel bleibt zu lang', () => {
+  const w = new SessionWorld(false, 'legacy', border)
+  w.guide.enabled = false
+  w.researched = [...implemented]
+  const a = install(w, 'power_pole', 90, 20)
+  const b = install(w, 'power_pole', 100, 20)
+  const gen = install(w, 'coal_generator', 89, 20)
+  gen.input.coal = 1
+  const consumer = install(w, 'battery_factory', 101, 20)
+  // Das direkte Kabel über 40 m bleibt über der 32-m-Grenze ungültig; erst die Überlandleitung überbrückt sie.
+  expect(w.connect(a.id, b.id, 1)).toBe('reach')
+  expect(gridLinkQuote(w, a.id, b.id)).toEqual({ distance: 40, cost: { grid_module: 2, cable: 1 } })
+  w.inventory = { grid_module: 2, cable: 1 }
+  expect(installGridLink(w, a.id, b.id)).toBe('ok')
+  w.power()
+  expect(w.linkFlow.get(a.id)).toBe(20)
+  expect(w.grid(b)?.transfer).toBe(20)
+  w.step()
+  expect(w.powered(consumer)).toBe(true)
+  expect(gen.burn).toBe(99)
 })

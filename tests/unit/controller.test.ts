@@ -1,10 +1,15 @@
 import { expect, it } from 'vitest'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import type { Kind } from '../../src/data/catalog'
-import { Controller } from '../../src/player/controller'
+import { limits } from '../../src/data/catalog'
+import type { Region } from '../../src/data/regions'
+import { Controller, travelPose } from '../../src/player/controller'
 import { blocksWalk } from '../../src/simulation/roads'
+import { SessionWorld } from '../../src/simulation/objectives'
 import { World, type Building } from '../../src/simulation/world'
-import { ground } from '../../src/core/terrain'
+import { spawn, ground } from '../../src/core/terrain'
+import { spawnPose, stationCell } from '../../src/core/terrain-access'
+import { createWorldSpec, LEGACY_WORLD } from '../../src/core/world-spec'
 
 // Places a building without the build rules: these tests cover walking only.
 function put(w: World, kind: Kind, x: number, z: number, storey?: number): Building {
@@ -84,4 +89,96 @@ it('Bühnenstützen und Treppenwangen halten die Spielfigur auf, die Treppe ist 
   side.keys.add('KeyW')
   for (let i = 0; i < 20; i++) side.move(100)
   expect(cam.position.x).toBeLessThan(81.6)
+})
+
+// V0.10 A10: Zellmaß, Grenzen, Start, Station und Reiseziele kommen aus der Weltbeschreibung.
+// 128 × 96 'testflat'/'testgrid': halbe Breite 64, halbe Tiefe 48 — der Norden beginnt bei z 48.
+const rect = createWorldSpec({ width: 128, depth: 96, seed: 4242, generator: 'testflat', generatorVersion: 0, layout: 'testgrid' })
+const walker = (w: World, cam: ReturnType<typeof camera>) =>
+  new Controller(cam as unknown as FreeCamera, [], (x, z) => blocksWalk(w.at(x, z)), (x, z, feet) => w.surface(x, z, feet), () => false, rect)
+
+it('Start und Bodenkontakt folgen der Weltbeschreibung (A10)', () => {
+  // Bestand bleibt unverändert: Start 126 m, Station (29, 31) in Zellen.
+  expect(spawnPose(LEGACY_WORLD)).toEqual(spawn)
+  expect(stationCell(LEGACY_WORLD)).toEqual({ x: 29, z: 31 })
+  // Testwelt: Kartenmitte (64, 48) in Zellmitten, 1,75 m über Grund; keine Versorgungsstation.
+  const p = spawnPose(rect)
+  expect(p).toMatchObject({ x: 258, y: 1.75, z: 194, yaw: spawn.yaw, pitch: spawn.pitch })
+  expect(stationCell(rect)).toBeNull()
+  const cam = camera()
+  const player = walker(new World(false, 'legacy', rect), cam)
+  player.restore()
+  expect(cam.position).toMatchObject({ x: 258, y: 1.75, z: 194 })
+  // Die alte Stationszelle sperrt auf der Testwelt nicht; die Bestandswelt sperrt sie weiterhin.
+  expect(player.blocked(29 * 4 + 2, 31 * 4 + 2)).toBe(false)
+  expect(new Controller(camera() as unknown as FreeCamera, [], () => false).blocked(29 * 4 + 2, 31 * 4 + 2)).toBe(true)
+})
+
+it('Bewegung an allen Rändern folgt den Weltgrenzen (A10)', () => {
+  const w = new World(false, 'legacy', rect)
+  const cam = camera()
+  const player = walker(w, cam)
+  // West- und Südrand: innerhalb 0,4 m frei, dahinter gesperrt.
+  expect(player.blocked(0.5, 0.5)).toBe(false)
+  expect(player.blocked(0.3, 5)).toBe(true)
+  expect(player.blocked(5, 0.3)).toBe(true)
+  // Ostgrenze bei 128 × 4 = 512 m: die alte Kartengrenze bei 384 m ist frei, 512 m sperrt.
+  expect(player.blocked(384, 40)).toBe(false)
+  expect(player.blocked(511.5, 40)).toBe(false)
+  expect(player.blocked(511.7, 40)).toBe(true)
+  // Südgrenze bei 96 × 4 = 384 m.
+  expect(player.blocked(40, 383.5)).toBe(false)
+  expect(player.blocked(40, 383.7)).toBe(true)
+  // Die Bestandswelt sperrt bereits bei 96 × 4 = 384 m.
+  expect(new Controller(camera() as unknown as FreeCamera, [], () => false).blocked(384, 40)).toBe(true)
+  // Laufen bis an die Ostgrenze: der Körper bleibt innerhalb 512 m stehen und am Boden.
+  player.restore({ ...spawnPose(rect), x: 505, z: 100, y: 1.75, yaw: 0, pitch: 0 })
+  player.keys.add('KeyD')
+  for (let i = 0; i < 40; i++) player.move(100)
+  expect(cam.position.x).toBeLessThanOrEqual(512 - 0.4)
+  expect(cam.position.x).toBeGreaterThan(511)
+  expect(cam.position.y).toBeCloseTo(1.75, 5)
+})
+
+it('Rückkehr aus einer entfernten Region: Reise und Rückweg über die alte Kartengrenze (A10)', () => {
+  const w = new World(false, 'legacy', rect)
+  const cam = camera()
+  const player = walker(w, cam)
+  // Reiseziel Norden: Ankunftsfeld (31, 71) in Zellmitten → (126, 286).
+  const north = travelPose(rect, 'north')!
+  expect(north).toMatchObject({ x: 126, z: 286 })
+  player.restore(north)
+  expect([cam.position.x, cam.position.z]).toEqual([126, 286])
+  // Rückreise ins Werk: Ankunftsfeld (31, 23) → (126, 94).
+  const home = travelPose(rect, 'home')!
+  expect(home).toMatchObject({ x: 126, z: 94 })
+  player.restore(home)
+  expect([cam.position.x, cam.position.z]).toEqual([126, 94])
+  // Zu Fuß über die frühere Kartengrenze x = 95 | 96 (= 384 m): sie hält nicht mehr auf.
+  player.restore({ ...home, x: 380, y: 1.75, z: 100, yaw: 0, pitch: 0 })
+  player.keys.add('KeyD')
+  for (let i = 0; i < 40; i++) player.move(100)
+  expect(cam.position.x).toBeGreaterThan(384)
+  expect(cam.position.y).toBeCloseTo(1.75, 5)
+})
+
+it('ein ungültiges Reiseziel überschreibt keine Position (A10)', () => {
+  // Die Bestandstabelle kennt nur 96 × 96; auf einer 64 × 64-Welt liegt jedes Ankunftsfeld außerhalb.
+  const small = createWorldSpec({ width: 64, depth: 64, seed: 1, generator: 'testflat', generatorVersion: 0, layout: 'legacy' })
+  expect(travelPose(small, 'east')).toBeNull()
+  expect(travelPose(small, 'north')).toBeNull()
+  // Unbekannte Region und Bestandstreue: gültige Ziele bleiben gültig, der Bestand unverändert.
+  expect(travelPose(rect, 'west' as Region)).toBeNull()
+  expect(travelPose(LEGACY_WORLD, 'east')).toMatchObject({ x: 72 * 4 + 2, z: 31 * 4 + 2, y: ground(72 * 4 + 2, 31 * 4 + 2) + 1.75 })
+  expect(travelPose(rect, 'east')).not.toBeNull()
+})
+
+it('Interaktionsreichweite bleibt vier Meter (A10)', () => {
+  const w = new SessionWorld(false, 'legacy', rect)
+  w.guide.enabled = false
+  expect(limits.interact).toBe(4)
+  // Testgelände: Eisenfeld bei (10, 10)–(11, 11). Handabbau nur innerhalb von vier Metern.
+  expect(w.gather(10, 10, 4)).toBe('ok')
+  expect(w.gather(10, 11, 4.01)).toBe('range')
+  expect(w.gather(10, 11, -1)).toBe('range')
 })

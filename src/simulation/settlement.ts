@@ -78,7 +78,7 @@ export function newSettlement(hub: number, region: SettlementRegion): Settlement
 // Housing places: 20 while the hub exists, plus 50 per housing module in the settlement's region. Derived, not saved.
 export function settlementHousing(w: SessionWorld, s: Settlement) {
   let modules = 0
-  for (const b of w.housingModules()) if (regionOf(b.x, b.z) === s.region) modules++
+  for (const b of w.housingModules()) if (regionOf(b.x, b.z, w.spec) === s.region) modules++
   return (s.hub === null ? 0 : settlementSpec.hubHousing) + settlementSpec.moduleHousing * modules
 }
 
@@ -226,7 +226,7 @@ export function emergencySupply(w: SessionWorld, s: Settlement, good: Settlement
 
 export function settlementBuildings(w: SessionWorld, s: Settlement) {
   const hub = w.buildings.get(s.hub ?? 0)
-  return [...(hub ? [hub] : []), ...w.housingModules().filter((b) => regionOf(b.x, b.z) === s.region)]
+  return [...(hub ? [hub] : []), ...w.housingModules().filter((b) => regionOf(b.x, b.z, w.spec) === s.region)]
 }
 
 // The hub has power and so does every housing module in the settlement's region (D-56: off or blocked means unpowered).
@@ -236,7 +236,7 @@ function poweredNow(w: SessionWorld, s: Settlement) {
   // Off (D-56) or blocked counts as unpowered: powered() only answers whether the network serves the building.
   if (!building || !w.powered(building) || w.blocked(building)) return false
   for (const b of w.housingModules())
-    if (regionOf(b.x, b.z) === s.region && (!w.powered(b) || w.blocked(b))) return false
+    if (regionOf(b.x, b.z, w.spec) === s.region && (!w.powered(b) || w.blocked(b))) return false
   return true
 }
 
@@ -277,7 +277,7 @@ function settleMinute(w: SessionWorld, s: Settlement) {
     quota[c] = need ? Math.floor((booked * 100) / need) : 100
   }
   if (hub && (total(consumed) || fluidIn.potable_water))
-    w.ledger.push({ tick: w.tick, id: hub.id, kind: 'supply_hub', recipe: null, region: regionOf(hub.x, hub.z), consumed, output: {}, fluidIn })
+    w.ledger.push({ tick: w.tick, id: hub.id, kind: 'supply_hub', recipe: null, region: regionOf(hub.x, hub.z, w.spec), consumed, output: {}, fluidIn })
   quota.power = Math.floor((s.powered * 100) / settlementSpec.minute)
   s.powered = 0
   s.last = quota

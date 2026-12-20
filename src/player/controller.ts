@@ -1,9 +1,24 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
-import { DEPTH, ground, spawn, station, WIDTH, type Pose } from '../core/terrain'
+import { ground, spawnPose, stationCell } from '../core/terrain-access'
+import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import type { Pose } from '../core/terrain'
+import { regionsFor, type Region, type RegionTable } from '../data/regions'
 import type { Landscape } from '../rendering/landscape'
 const fieldsOfView = [35, 49, 64.17, 74, 85]
 const dragLimit = 96
 const dragSpeed = 14
+// V0.10 A10: Ankunftspose einer Regionsreise aus der Weltbeschreibung — Zellmitte in Metern, Blick zur Regionsmitte.
+// null, wenn die Region unbekannt ist oder ihr Ankunftsfeld nicht zur Welt gehört; die Position bleibt dann unberührt.
+export function travelPose(spec: WorldSpec, region: Region): Pose | null {
+  const r: RegionTable[Region] | undefined = regionsFor(spec)[region]
+  if (!r || !inBounds(spec, r.arrival.x, r.arrival.z)) return null
+  const cm = spec.cellMeters,
+    x = r.arrival.x * cm + cm / 2,
+    z = r.arrival.z * cm + cm / 2,
+    cx = ((r.x0 + r.x1 + 1) / 2) * cm,
+    cz = ((r.z0 + r.z1 + 1) / 2) * cm
+  return { ...spawnPose(spec), x, y: ground(spec, x, z) + 1.75, z, yaw: Math.atan2(cx - x, cz - z) }
+}
 export class Controller {
   private zoomLevel = 2
   private dragX = 0
@@ -20,13 +35,17 @@ export class Controller {
     readonly surface: (x: number, z: number, feet: number) => number | null = () => null,
     // D-80 B: solid parts smaller than a cell (deck posts, stair sides, houses) at the body centre.
     readonly solid: (x: number, z: number, storey: number) => boolean = () => false,
+    // V0.10 A10: Zellmaß, Grenzen, Start und Stationszelle kommen aus der Weltbeschreibung; Bestand bleibt die Legacy-Welt.
+    readonly spec: WorldSpec = LEGACY_WORLD,
   ) {}
   get pose(): Pose {
     const p = this.camera.position,
       r = this.camera.rotation
     return { x: p.x, y: p.y, z: p.z, pitch: r.x, yaw: r.y }
   }
-  restore(p: Pose = spawn) {
+  restore(p: Pose = spawnPose(this.spec)) {
+    const cm = this.spec.cellMeters,
+      origin = spawnPose(this.spec)
     if (this.blocked(p.x, p.z, this.storey(p.x, p.y, p.z))) {
       // A factory can occupy the original spawn after the player leaves it.
       let candidate: Pose | undefined
@@ -34,13 +53,13 @@ export class Controller {
         for (let dx = -radius; dx <= radius && !candidate; dx++)
           for (let dz = -radius; dz <= radius && !candidate; dz++) {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue
-            const x = spawn.x + dx * 4,
-              z = spawn.z + dz * 4
-            if (!this.blocked(x, z, 0)) candidate = { ...spawn, x, z, y: ground(x, z) + 1.75 }
+            const x = origin.x + dx * cm,
+              z = origin.z + dz * cm
+            if (!this.blocked(x, z, 0)) candidate = { ...origin, x, z, y: ground(this.spec, x, z) + 1.75 }
           }
       if (candidate) p = candidate
     }
-    this.camera.position.set(p.x, Math.max(p.y, ground(p.x, p.z) + 1.75), p.z)
+    this.camera.position.set(p.x, Math.max(p.y, ground(this.spec, p.x, p.z) + 1.75), p.z)
     this.camera.rotation.set(p.pitch, p.yaw, 0)
     this.reset()
   }
@@ -86,16 +105,18 @@ export class Controller {
   }
   // D-73: the storey of the feet; storey 1 starts 3.5 m above the ground.
   storey(x: number, y: number, z: number) {
-    return y - 1.75 - ground(x, z) >= 3.5 ? 1 : 0
+    return y - 1.75 - ground(this.spec, x, z) >= 3.5 ? 1 : 0
   }
   blocked(x: number, z: number, storey = 0) {
-    if (x < 0.4 || z < 0.4 || x > WIDTH * 4 - 0.4 || z > DEPTH * 4 - 0.4) return true
+    const cm = this.spec.cellMeters,
+      site = stationCell(this.spec)
+    if (x < 0.4 || z < 0.4 || x > this.spec.width * cm - 0.4 || z > this.spec.depth * cm - 0.4) return true
     if (this.solid(x, z, storey)) return true
     for (const a of [-0.32, 0.32])
       for (const b of [-0.32, 0.32]) {
-        const cx = Math.floor((x + a) / 4),
-          cz = Math.floor((z + b) / 4)
-        if ((cx === station.x && cz === station.z && !storey) || this.occupied(cx, cz, storey)) return true
+        const cx = Math.floor((x + a) / cm),
+          cz = Math.floor((z + b) / cm)
+        if ((site !== null && cx === site.x && cz === site.z && !storey) || this.occupied(cx, cz, storey)) return true
       }
     return !storey && this.decor.some(
       (p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.size * (p.tree ? 0.38 : 1.55) + 0.32) ** 2,
@@ -123,7 +144,7 @@ export class Controller {
       if (!this.blocked(p.x, p.z + dz * dt, s)) p.z += dz * dt
       this.velocity -= 18 * dt
       p.y += this.velocity * dt
-      const base = ground(p.x, p.z),
+      const base = ground(this.spec, p.x, p.z),
         floor = base + Math.max(0, this.surface(p.x, p.z, p.y - 1.75 - base) ?? 0) + 1.75
       this.grounded = p.y <= floor
       if (this.grounded) {

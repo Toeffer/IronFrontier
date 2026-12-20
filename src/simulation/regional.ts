@@ -26,8 +26,8 @@ export function expectedStock(w: World, destination: number, item: Item) {
 export function regionalEndpoints(w: World, r: Route) {
   const src = w.buildings.get(r.source)!
   const dst = w.buildings.get(r.destination)!
-  const from = regionOf(src.x, src.z)
-  const to = regionOf(dst.x, dst.z)
+  const from = regionOf(src.x, src.z, w.spec)
+  const to = regionOf(dst.x, dst.z, w.spec)
   if (from === to || !isDepot(dst.kind)) return null
   return { src, dst, from, to, capacity: depotSpec[dst.kind].capacity }
 }
@@ -80,7 +80,7 @@ export function regionalProduction(w: SessionWorld, region: Region, item: Item, 
     ...recipePlan.rawFluids.map(({ fluid, perMin }) => ({ name: fluid, perMin, sources: fluidDeposits.filter((d) => d.fluid === fluid) })),
   ].map(({ name, perMin, sources }) => ({
     name, perMin, regions: w.regionsUnlocked.filter((r) =>
-      sources.some((d) => d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => regionOf(x, z) === r))),
+      sources.some((d) => d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => regionOf(x, z, w.spec) === r))),
   }))
   return { machines, inputs, produced: made?.produced ?? 0, consumed: made?.consumed ?? 0,
     warming: observed.warming, power: recipePlan.power.mw, external: recipePlan.external, externalFluids: recipePlan.externalFluids }

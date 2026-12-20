@@ -22,12 +22,13 @@ import { WaypointBeam } from '../rendering/waypoint-beam'
 import { SettlementDecor } from '../rendering/settlement-decor'
 import { Overview } from '../rendering/overview'
 import { Ray } from '@babylonjs/core/Culling/ray'
-import { Controller } from '../player/controller'
+import { Controller, travelPose } from '../player/controller'
 import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
-import { DEPTH, ground, ore, spawn, WIDTH } from '../core/terrain'
+import { ore } from '../core/terrain-access'
+import { flatIndex, inBounds } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
 import { errors, saveReserve, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
@@ -192,7 +193,7 @@ export async function game() {
   const settlementDecor = new SettlementDecor(scene)
   const deckRails = new DeckRails(scene)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
-    (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z))),
+    (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
@@ -521,7 +522,7 @@ export async function game() {
   }
   // V0.9 (D-64): the settlement of a building's region; a supply hub always has one.
   function settlementAt(b: Building) {
-    return world.settlements.find((s) => s.region === regionOf(b.x, b.z))
+    return world.settlements.find((s) => s.region === regionOf(b.x, b.z, world.spec))
   }
   function settlementComplete() {
     return eastSettlement()?.goal?.minutes === settlementGoal.minutes
@@ -822,7 +823,7 @@ export async function game() {
           ? s.machines
               .map((m) => {
                 const b = world.buildings.get(m.id)!,
-                  deposit = m.kind === 'miner' || m.kind === 'fuel_miner' ? ore(b.x, b.z) : null
+                  deposit = m.kind === 'miner' || m.kind === 'fuel_miner' ? ore(world.spec, b.x, b.z) : null
                 return (
                   '<tr>' + cell(String(m.id), true) + cell(catalog[m.kind].label) +
                   cell(m.recipe ? world.recipes[m.recipe].label : deposit ? names[deposit] : '–') +
@@ -958,7 +959,7 @@ export async function game() {
         '<div class="map-centre"><div id="logistics-map"></div></div>' +
         '<div class="map-side"><h2>Warnungen</h2><div id="map-warnings"></div><h2>Verkehr</h2><div id="logistics-list"></div>' +
         gridMenu(world) + '</div></div>' +
-        regionalMenu(world, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4))) +
+        regionalMenu(world, playerRegion()) +
         button('play', 'Zurück ins Spiel'),
     )
     shownRegions = ''
@@ -983,7 +984,7 @@ export async function game() {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()),
       x = Math.floor(p.x),
       z = Math.floor(p.y)
-    if (x < 0 || z < 0 || x >= WIDTH || z >= DEPTH) return
+    if (!inBounds(world.spec, x, z)) return
     if (world.waypoints.length >= 8) {
       feedback('Höchstens acht Wegpunkte · zuerst einen löschen')
       return
@@ -1015,7 +1016,7 @@ export async function game() {
     refreshGridMenu(panel, world)
     const overviews = Object.fromEntries(regionIds.map((r) => [r, regionOverview(world, r)])) as Record<Region, RegionOverview>
     // Rebuilt only on change, so a click on a travel button is not lost to the 500 ms refresh (V0.9 D-63: the figures are text).
-    const regionHtml = regionRows(overviews, world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)))
+    const regionHtml = regionRows(overviews, world.regionsUnlocked, playerRegion())
     if (regionHtml !== shownRegions) el('logistics-regions').innerHTML = (shownRegions = regionHtml)
     for (const r of world.regionsUnlocked) {
       el('logistics-regions').querySelector<HTMLElement>('li[data-region="' + r + '"] [data-figure="summary"]')!.textContent = regionFigures(overviews[r])
@@ -1023,20 +1024,20 @@ export async function game() {
       if (settlementBlock) settlementBlock.innerHTML = regionSettlement(r, overviews[r])
     }
   }
+  // V0.10 A10: Regionszelle des Spielers aus dem Zellmaß und der Regionstabelle der Welt (Meter → Feld).
+  const playerRegion = () => regionOf(Math.floor(player.pose.x / world.spec.cellMeters), Math.floor(player.pose.z / world.spec.cellMeters), world.spec)
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {
-    if (!canTravel(world.regionsUnlocked, regionOf(Math.floor(player.pose.x / 4), Math.floor(player.pose.z / 4)), region)) return
+    if (!canTravel(world.regionsUnlocked, playerRegion(), region)) return
     pendingTravel = region
   }
   function applyTravel() {
     if (!pendingTravel) return
-    const r = regions[pendingTravel]
+    // V0.10 A10: Ankunftspose aus der Weltbeschreibung; ein ungültiges Reiseziel überschreibt keine Position.
+    const pose = travelPose(world.spec, pendingTravel)
     pendingTravel = null
-    const x = r.arrival.x * 4 + 2,
-      z = r.arrival.z * 4 + 2,
-      cx = ((r.x0 + r.x1 + 1) / 2) * 4,
-      cz = ((r.z0 + r.z1 + 1) / 2) * 4
-    player.restore({ ...spawn, x, y: ground(x, z) + 1.75, z, yaw: Math.atan2(cx - x, cz - z) })
+    if (!pose) return
+    player.restore(pose)
     if (overhead) overview.enter(player.pose)
   }
   function buildingName(k: Kind) {
@@ -1100,7 +1101,7 @@ export async function game() {
     )
   }
   // D-78 A: what a build near the player can draw on. Inventory, plus stores within 16 m in the industrial profile.
-  const buildPool = (k: Kind) => world.supply([{ kind: k, x: Math.floor(player.pose.x / 4), z: Math.floor(player.pose.z / 4) }])
+  const buildPool = (k: Kind) => world.supply([{ kind: k, x: Math.floor(player.pose.x / world.spec.cellMeters), z: Math.floor(player.pose.z / world.spec.cellMeters) }])
   const facing = ['Norden', 'Osten', 'Süden', 'Westen']
   let detailKind: Kind | null = null
   function catalogDetail(k: Kind | null) {
@@ -1116,7 +1117,7 @@ export async function game() {
       (fluidPortsOf(k, left).length ? '<span class="key-fluid">Fluid</span>' : '') + '<span class="key-front">Vorderseite</span>' +
       button('detail-turn', 'Drehen · nach ' + facing[rotation]) + '</div></div>' +
       '<dl>' +
-      row('Größe', n + ' × ' + n + (n === 1 ? ' Feld' : ' Felder') + ' · ' + n * 4 + ' × ' + n * 4 + ' m') +
+      row('Größe', n + ' × ' + n + (n === 1 ? ' Feld' : ' Felder') + ' · ' + n * world.spec.cellMeters + ' × ' + n * world.spec.cellMeters + ' m') +
       row('Strom', world.powerOf(k) ? 'braucht ' + watt(world.powerOf(k)) : supplies ? 'liefert bis ' + watt(supplies) : 'ohne Strom') +
       row('Anschlüsse', portWords(sketchPorts(k, rotation, left, world.foundations))) +
       row('Freischaltung', world.canBuild(k) ? 'verfügbar' : lockText(k)) +
@@ -1862,7 +1863,7 @@ export async function game() {
             path = roadPath(world, b, dst),
             ticks = rail ? train.ticksPerStep : truck.ticksPerStep
           return (
-            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x, dst.z)].label + ' (Depot #' + dst.id + ') · ' +
+            '<p>Strecke #' + r.id + ' → ' + regions[regionOf(dst.x, dst.z, world.spec)].label + ' (Depot #' + dst.id + ') · ' +
             (r.item ? names[r.item] : 'alle Waren') + ' · ' +
             (r.every !== null ? 'Takt ' + r.every / 10 + ' s' : r.wait === null ? 'voll laden' : 'nach ' + r.wait / 10 + ' s') +
             ' · ' + vehicleCount(rail, vehicles.length) + ' · ' +
@@ -1900,14 +1901,14 @@ export async function game() {
         const load = cargoLoad(goods, undefined, world.profile)
         const closing = o.status === 'returning' || o.status === 'restoring'
         return (
-          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x, src.z)].label + ' → ' + regions[regionOf(dst.x, dst.z)].label + ' · ' +
+          '<p data-live="order-' + o.id + '">#' + o.id + ' · ' + regions[regionOf(src.x, src.z, world.spec)].label + ' → ' + regions[regionOf(dst.x, dst.z, world.spec)].label + ' · ' +
           listing(goods) + (world.foundations ? ' · ' + load.kg + ' kg · ' + load.litres + ' L' : '') + ' · ' + orderState(world, o) + '</p>' +
           button('abort-order/' + o.id, 'Abbrechen', closing)
         )
       })
       .join('')
     return (
-      '<p>' + regions[regionOf(b.x, b.z)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
+      '<p>' + regions[regionOf(b.x, b.z, world.spec)].label + ' · Zelle ' + b.x + '/' + b.z + ' · ' + world.status(b) + '</p>' +
         '<p data-live="fill">Füllstand · ' + total(b.input) + ' / ' + capacity + ' Stück</p><p>Ladeplätze · ' + depotSpec[b.kind as DepotKind].ports + '</p><p data-live="goods">' + describe(b.input) + '</p>' +
         '<p data-live="reserved">Reserviert · ' + (total(reserved) ? describe(reserved) : 'nichts') + '</p>' +
         '<p data-live="incoming">Unterwegs hierher · ' + (total(incoming) ? describe(incoming) : 'nichts') +
@@ -1929,7 +1930,7 @@ export async function game() {
         (inbound.length
           ? '<h2>Ankommende Strecken</h2>' +
             inbound
-              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x, world.buildings.get(r.source)!.z)].label + ' · ' +
+              .map((r) => '<p>Strecke #' + r.id + ' ← ' + regions[regionOf(world.buildings.get(r.source)!.x, world.buildings.get(r.source)!.z, world.spec)].label + ' · ' +
                 world.vehicles.filter((v) => v.route === r.id).length + ' LKW</p>')
               .join('')
           : '') +
@@ -1937,7 +1938,7 @@ export async function game() {
         (others.length
           ? '<div class="stats-filter"><label>Ziel <select id="route-destination">' +
             others
-              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x, d.z)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
+              .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regions[regionOf(d.x, d.z, world.spec)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
               .join('') +
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
             items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
@@ -2316,8 +2317,8 @@ export async function game() {
       }
     }
     return {
-      x: b?.x ?? Math.floor(p.x / 4),
-      z: b?.z ?? Math.floor(p.z / 4),
+      x: b?.x ?? Math.floor(p.x / world.spec.cellMeters),
+      z: b?.z ?? Math.floor(p.z / world.spec.cellMeters),
       range: blocked ? Infinity : range,
       blocked,
       px: pose.x,
@@ -2602,10 +2603,10 @@ export async function game() {
     } else if (quote?.result === 'range') {
       removalHint = blockedHint + ' · Rechtsklick beendet'
     }
-    const deposit = current?.floor && ore(current.x, current.z)
+    const deposit = current?.floor && ore(world.spec, current.x, current.z)
     const stand = current?.floor && world.foundations ? standAt(current.x, current.z) : -1
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
-    const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
+    const spill = current?.floor ? world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1) : undefined
     const spillInfo = spill ? spillOf(spill) : null
     const first = wireStart === null ? null : world.buildings.get(wireStart)!
     let wiringHint = world.foundations ? 'Stromleitung · Mast und Generator oder Verbraucher anklicken · Rechtsklick beendet' : 'Stromleitung · erstes Ende anklicken: Strommast, Verbraucher oder Kohlegenerator · Rechtsklick beendet'
@@ -2613,8 +2614,8 @@ export async function game() {
       wiringHint = 'Leitung ab ' + catalog[first.kind].label + ' · zweites Ende anvisieren · Rechtsklick beendet'
       if (aimed && aimed.id !== first.id) {
         const rule = world.linkable(first.id, aimed.id),
-          dx = first.x * 4 + catalog[first.kind].size * 2 - aimed.x * 4 - catalog[aimed.kind].size * 2,
-          dz = first.z * 4 + catalog[first.kind].size * 2 - aimed.z * 4 - catalog[aimed.kind].size * 2
+          dx = first.x * world.spec.cellMeters + (catalog[first.kind].size * world.spec.cellMeters) / 2 - aimed.x * world.spec.cellMeters - (catalog[aimed.kind].size * world.spec.cellMeters) / 2,
+          dz = first.z * world.spec.cellMeters + (catalog[first.kind].size * world.spec.cellMeters) / 2 - aimed.z * world.spec.cellMeters - (catalog[aimed.kind].size * world.spec.cellMeters) / 2
         wiringHint =
           'Leitung ab ' + catalog[first.kind].label + ' · ' + catalog[aimed.kind].label + ' · ' +
           Math.round(Math.hypot(dx, dz)) + ' m / ' + limits.line + ' m · ' +
@@ -2757,9 +2758,9 @@ export async function game() {
     let ambientLevel = 0
     for (let dx = -2; dx <= 2; dx++)
       for (let dz = -2; dz <= 2; dz++) {
-        const machine = world.at(Math.floor(position.x / 4) + dx, Math.floor(position.z / 4) + dz)
+        const machine = world.at(Math.floor(position.x / world.spec.cellMeters) + dx, Math.floor(position.z / world.spec.cellMeters) + dz)
         if (!machine?.job || !world.powered(machine)) continue
-        const distance = Math.hypot(machine.x * 4 + 2 - position.x, machine.z * 4 + 2 - position.z)
+        const distance = Math.hypot(machine.x * world.spec.cellMeters + world.spec.cellMeters / 2 - position.x, machine.z * world.spec.cellMeters + world.spec.cellMeters / 2 - position.z)
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
@@ -2768,8 +2769,8 @@ export async function game() {
     const moving: Spot[] = []
     if (sound.machines) for (const v of world.vehicles) {
       const a = truckPose(world, v, world.tick),
-        x = a.x * 4,
-        z = a.z * 4
+        x = a.x * world.spec.cellMeters,
+        z = a.z * world.spec.cellMeters
       if (Math.hypot(x - position.x, z - position.z) > 30) continue
       const b = truckPose(world, v, world.tick + 1)
       if (a.x === b.x && a.z === b.z) continue
@@ -2919,9 +2920,9 @@ export async function game() {
     }
     samples.tick(performance.now() - t)
     if (player.keys.has('KeyE')) current = target()
-    const spill = current?.floor ? world.spills.get(current.z * WIDTH + current.x) : undefined
+    const spill = current?.floor ? world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1) : undefined
     const plant = world.foundations && current?.floor ? standAt(current.x, current.z) : -1
-    const mineral = current?.floor ? ore(current.x, current.z) : null
+    const mineral = current?.floor ? ore(world.spec, current.x, current.z) : null
     if (
       (!world.foundations || (!selected && !demolition && !wiring)) &&
       player.keys.has('KeyE') &&
@@ -2938,7 +2939,7 @@ export async function game() {
       if (++hold >= duration) {
         if (spill) {
           const r = world.clean(current.x, current.z, current.range),
-            rest = world.spills.get(current.z * WIDTH + current.x)
+            rest = world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1)
           const s = rest ? spillOf(rest) : null
           feedback(
             s && (r === 'ok' || r === 'binder')
@@ -2955,7 +2956,7 @@ export async function game() {
             return
           }
           const r = world.gather(current.x, current.z, current.range)
-          feedback(r === 'ok' ? '+1 ' + names[ore(current.x, current.z)!] : why(r))
+          feedback(r === 'ok' ? '+1 ' + names[ore(world.spec, current.x, current.z)!] : why(r))
         }
         hold = 0
       }
@@ -3878,7 +3879,7 @@ export async function game() {
         tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z) >= 0) ? 'hands' : 'mining',
         drill: tool(world) === 'Handbohrer',
         walkSpeed: player.grounded && dt > 0 ? Math.hypot(player.pose.x - before.x, player.pose.z - before.z) * 1000 / dt : 0,
-        target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(current.x, current.z)
+        target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(world.spec, current.x, current.z)
           ? current.x + ',' + current.z : null,
       })
       // 0.9.7-C2 (D-72): the vegetation chunks follow the camera that is drawn.

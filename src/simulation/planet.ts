@@ -10,7 +10,7 @@ import { statistics } from './statistics'
 // V0.9 (D-63): the planetary overview of one region as plain data. The sums are per region; the grids stay global (D-61).
 // V0.9 (D-64): a region with a settlement also gets its population and the goods without a supply route.
 export function regionOverview(w: SessionWorld, region: Region) {
-  const inRegion = (x: number, z: number) => regionOf(x, z) === region
+  const inRegion = (x: number, z: number) => regionOf(x, z, w.spec) === region
   const ores = new Set<Item>(),
     liquids = new Set<Fluid>()
   for (const d of deposits) if (d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => inRegion(x, z))) ores.add(d.item)

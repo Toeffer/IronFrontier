@@ -25,7 +25,7 @@ export function recordPlanetaryExchange(w: SessionWorld, source: number, destina
   if (!goal || goal.minutes === planetaryGoalMinutes) return
   const a = w.buildings.get(source), b = w.buildings.get(destination)
   if (!a || !b) return
-  const regions = pair(regionOf(a.x, a.z), regionOf(b.x, b.z))
+  const regions = pair(regionOf(a.x, a.z, w.spec), regionOf(b.x, b.z, w.spec))
   if (regions) (goal.last ??= {})[regions] = Math.ceil(w.tick / settlementSpec.minute)
 }
 

@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { add, catalog, type Kind } from '../../src/data/catalog'
 import { regionIds } from '../../src/data/regions'
+import { addRoute } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
+import { regionalPlan } from '../../src/simulation/regional'
+import { settlementHousing } from '../../src/simulation/settlement'
 import { statistics } from '../../src/simulation/statistics'
 import type { Building } from '../../src/simulation/world'
 
@@ -78,4 +82,45 @@ it('ein abgerissenes Gebäude behält seine vergangenen Einträge in seiner Regi
   expect(w.demolish(w.at(76, 44)!.id, 0)).toBe('ok')
   expect(sulfur()).toBe(before)
   expect(statistics(w, 3000, { region: 'home' }).items.find((r) => r.item === 'iron_ingot')!.produced).toBe(homeBefore)
+})
+
+// A09: Die Regionstabelle folgt der Welt. 128 × 96 'testgrid' legt die Nordgrenze auf z 48; die Bestandstabelle
+// kennt den Norden erst ab z 64. Die Zelle (30, 50) ist hier Norden, nicht Werk.
+const gridSpec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'testflat', generatorVersion: 0, layout: 'testgrid' })
+
+it('eine Lieferung auf der Testkarte wird nur der korrekten Zielregion zugerechnet (A09)', () => {
+  const w = new SessionWorld(false, 'legacy', gridSpec)
+  w.guide.enabled = false
+  w.researched = ['regional_mapping']
+  place(w, 'generator', 29, 50)
+  const smelter = place(w, 'smelter', 30, 50)
+  expect(w.setRecipe(smelter, 'smelt_iron')).toBe('ok')
+  smelter.input.iron_ore = 10
+  run(w, 200)
+  const north = statistics(w, 3000, { region: 'north' })
+  expect(north.items.find((r) => r.item === 'iron_ingot')!.produced).toBeGreaterThan(0)
+  expect(statistics(w, 3000, { region: 'home' }).items).toEqual([])
+  expect(statistics(w, 3000, { region: 'east' }).items).toEqual([])
+})
+
+it('eine Strecke über die Testgrenze nennt die Zielregion der Welt (A09)', () => {
+  const w = new SessionWorld(false, 'legacy', gridSpec)
+  w.guide.enabled = false
+  w.researched = ['regional_mapping', 'depots']
+  const src = place(w, 'freight_depot', 30, 30)
+  const dst = place(w, 'freight_depot', 30, 50)
+  expect(addRoute(w, src.id, dst.id, 'iron_plate', null)).toBe('ok')
+  const rows = regionalPlan(w)
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ from: 'home', to: 'north' })
+})
+
+it('ein Wohnmodul im Test-Norden zählt zur Nordsiedlung, nicht zum Werk (A09)', () => {
+  const w = new SessionWorld(false, 'legacy', gridSpec)
+  w.guide.enabled = false
+  w.researched = ['regional_mapping', 'interregional_exchange', 'settlement_services', 'housing']
+  place(w, 'supply_hub', 30, 50)
+  place(w, 'housing_module', 35, 50)
+  expect(w.settlements.map((s) => s.region)).toEqual(['north'])
+  expect(settlementHousing(w, w.settlements[0])).toBe(70)
 })
