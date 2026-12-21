@@ -218,7 +218,7 @@ Im normalen Browser entscheiden Browser und Windows über die GPU. Auf Laptops m
 
 ## V0.10 B09 · Erste technische Abnahme (Paket B, 20.12.2026)
 
-**Stand: B09 bleibt aktiv.** Belegt sind die Node-seitigen Messgrößen und die Ressourcenstabilität der Abschnittsverwaltung; die GPU-/FPS-Messung im Browser (`npm run benchmark`, 1080p-Referenz und 1.000-Gebäude-Szene mit fester GPU) und der Vergleich gegen die V0.9.14-Szene wurden in diesem Lauf nicht ausgeführt. Die vorhandenen Benchmark-Dateien (`docs/benchmark-300.json`, `docs/benchmark-1000.json`) sind unberührt.
+**Stand 21.12.2026: B09 belegt.** Node-seitige Messgrößen und Abschnittsstabilität (20.12., Qwen) sowie Browsermessung, Vergleich mit V0.9.14 und Rundreisen (21.12., Claude, Abschnitt „Browsermessung“). Die vorhandenen Benchmark-Dateien (`docs/benchmark-300.json`, `docs/benchmark-1000.json`) sind unberührt.
 
 ### Messwerte (Node, vitest, Windows, ohne GPU)
 
@@ -234,13 +234,61 @@ Im normalen Browser entscheiden Browser und Windows über die GPU. Auf Laptops m
 
 ### Abschnittsgrößen im Vergleich
 
-Bei gleicher Route (Werk ↔ Norden, 512er-Testwelt, Sichtweite 160 m) hält die 32er-Einteilung vier bis 16 Boden-Meshes je Standort (am Spawn 9, an der Fabrik 16), die 16er-Einteilung ergäbe 1.024 statt 256 Abschnitte für die ganze Karte und damit viermal so viele Meshes und Randkanten bei gleicher Fläche. Die aktive Zahl wächst bei wiederholten Wechseln nicht (siehe Tabelle): Entsorgung und Neuaufbau halten sich die Waage. Tag/Nacht ändert die Lichtführung (`applyDaylight`), nicht die Abschnittsmenge; die Messung dazu gehört zum Browserlauf und steht aus.
+Bei gleicher Route (Werk ↔ Norden, 512er-Testwelt, Sichtweite 160 m) hält die 32er-Einteilung vier bis 16 Boden-Meshes je Standort (am Spawn 9, an der Fabrik 16), die 16er-Einteilung ergäbe 1.024 statt 256 Abschnitte für die ganze Karte und damit viermal so viele Meshes und Randkanten bei gleicher Fläche. Die aktive Zahl wächst bei wiederholten Wechseln nicht (siehe Tabelle): Entsorgung und Neuaufbau halten sich die Waage. Tag/Nacht ändert die Lichtführung (`applyDaylight`), nicht die Abschnittsmenge; im Browserlauf (unten) sind es mittags wie um Mitternacht 4 Abschnitte am Werk und 16 im Norden. Die 16er-Einteilung wurde nicht im Browser gemessen.
 
-### Offene Punkte für B09 (bleibt aktiv)
+### Browsermessung (21.12.2026, Claude)
 
-- 60 FPS in der 1080p-Referenz und mindestens 30 FPS bei 1.000 Gebäuden mit fester GPU messen (`npm run benchmark`, Werte nach `docs/PERFORMANCE.md` übertragen). In dieser Umgebung nicht ausgeführt.
-- Getrennte Führung von vergleichbarer V0.9.14-Szene und industrieller Testwelt im Benchmarkprotokoll (Rohdaten je Szenario).
-- RAM- und GPU-Ressourcenzähler (Draw Calls, Texturen, Meshes) im Browserlauf mit `src/app/measurement.ts`; im Node-Lauf sind nur die Abschnittszähler (`sectionsCreated`, `sectionsDisposed`, `sectionsActive`, `vegetationBuilt`, `vegetationDisposed`, `coppiceBuilt`, `coppiceDisposed`) belegt.
+Edge 159, WebGPU, „blackwell“-GPU, 1920 × 1080, Modellstil Konzept. Rohdaten in [v010/b09-messung](v010/b09-messung/). Die Bildrate war an diesem Morgen auf etwa 180 Hz begrenzt (Median 5,5 ms in beiden Versionen); ein früherer Lauf derselben Testwelt lag bei 240 FPS. Die Werte sind deshalb nur innerhalb dieses Abschnitts vergleichbar.
+
+**Vergleichbare V0.9.14-Szene** (`npm run benchmark` mit `IRON_FRONTIER_BENCHMARK_DAYTIME`, V0.9.14 = `f68c7fc` in einer getrennten Arbeitskopie, abwechselnd gemessen):
+
+| Szene | Tageszeit | Version | FPS | Median / p95 Frame | p95 Tick | verworfene Ticks | Draw Calls | Arbeitslichter |
+|---|---|---|---|---|---|---|---|---|
+| 300 Gebäude | Mittag | V0.10 B | 179,8 | 5,5 / 6,1 ms | 0,3 ms | 0 | 312 | 0 |
+| 300 Gebäude | Mittag | V0.9.14 | 179,6 | 5,6 / 6,1 ms | 0,3 ms | 0 | 303 | 0 |
+| 1.000 Gebäude | Mittag | V0.10 B | 180,5 | 5,5 / 6,6 ms | 0,5 ms | 0 | 299 | 0 |
+| 1.000 Gebäude | Mittag | V0.9.14 | 179,4 | 5,5 / 6,8 ms | 0,5 ms | 0 | 294 | 0 |
+| 300 Gebäude | Mitternacht | V0.10 B | 180,2 | 5,5 / 6,1 ms | 0,3 ms | 0 | 313 | 10,2 |
+| 300 Gebäude | Mitternacht | V0.9.14 | 179,0 | 5,5 / 6,2 ms | 0,3 ms | 0 | 305 | 10,2 |
+| 1.000 Gebäude | Mitternacht | V0.10 B | 183,6 | 5,3 / 6,2 ms | 0,6 ms | 0 | 300 | 10,2 |
+| 1.000 Gebäude | Mitternacht | V0.9.14 | 181,2 | 5,4 / 6,2 ms | 0,6 ms | 0 | 296 | 10,2 |
+
+V0.10 B hält die V0.9.14-Werte. Die 5 bis 9 zusätzlichen Draw Calls sind die Bodenabschnitte statt eines einzigen Boden-Meshes.
+
+**Industrielle Testwelt** (512 × 512, Referenzbetrieb aus B00 mit 982 Gebäuden, als Schema-26-Spielstand importiert; Messlauf `world.spec.ts` in den Rohdaten, je 30 s nach 10 s bzw. 5 s Vorlauf):
+
+| Standort | Tageszeit | FPS | Median / p95 Frame | p95 Tick | verworfene Ticks | Draw Calls | im Bild | Bodenabschnitte |
+|---|---|---|---|---|---|---|---|---|
+| Werk | Mittag | 177,8 | 5,6 / 6,2 ms | 0,4 ms | 0 | 178 | 251 | 4 |
+| Norden | Mittag | 177,7 | 5,6 / 6,2 ms | 0,3 ms | 0 | 88 | 731 | 16 |
+| Werk | Mitternacht | 178,2 | 5,6 / 6,1 ms | 0,3 ms | 0 | 169 | 251 | 4 |
+| Norden | Mitternacht | 178,7 | 5,6 / 6,1 ms | 0,3 ms | 0 | 100 | 731 | 16 |
+
+Ladezeit vom Import bis zum ersten Abschnitt: 1,8 s (5,1 s im ersten Lauf mit kalten Shadern). Spielstandgröße 136 kB.
+
+### Befund: Speicheranstieg bei Rundreisen (behoben)
+
+Die erste Messung zeigte in der Testwelt einen gleichmäßigen Anstieg des JS-Heaps um etwa 19 MB je Rundreise Werk ↔ Norden (137 → 186 MB in fünf Rundreisen, nach erzwungener Speicherbereinigung), bei konstanten 16 Abschnitten und stabilen Draw Calls. Heap-Snapshots zeigten etwa 490 freigegebene Gebäude-Instanzen („Maschine N“) je Reise samt GPU-Puffern, gehalten von `_instanceDataStorage.renderPasses[2].visibleInstances` ihrer Vorlage. Babylon 8.26 führt unter WebGPU je Render-Durchgang und Render-ID eine Liste sichtbarer Instanzen, setzt aber nur die des Hauptdurchgangs zurück; jeder weitere Durchgang (Schattenkarte) legt je Bild eine neue Liste an. Das galt bereits in V0.9.14 (Bestandswelt mit drei Regionen: +0,85 MB je Rundreise in beiden Versionen), wurde aber erst mit vielen Gebäuden im Bild groß.
+
+Abhilfe in `src/rendering/engine.ts`: Nach jedem Bild leert die Szene diese Listen für alle Meshes mit Instanzen; jeder Durchgang füllt sie beim nächsten Zeichnen neu. Die 17 Review-Aufnahmen (WebGPU) sind mit und ohne Abhilfe bis auf Kantenpixel durch minimale Kameraversätze gleich (höchstens 2,2 % der Pixel, keine fehlenden Flächen, Instanzen oder Schatten).
+
+| Rundreisen (JS-Heap nach Speicherbereinigung) | vorher | nachher |
+|---|---|---|
+| Testwelt, 5 Rundreisen | 137 → 186 MB (+19 MB je Rundreise) | 84,7 → 86,0 MB |
+| Testwelt, 10 Rundreisen | – | 83,1 → 86,1 MB |
+| Testwelt, 30 Rundreisen | – | 83,1 → 90,3 MB (+0,25 MB je Rundreise) |
+| Bestandswelt (drei Regionen), 10 Rundreisen | 60,5 → 67,1 MB (V0.9.14: 61,2 → 67,3 MB) | 59,1 → 60,4 MB |
+
+Der verbleibende Anstieg von etwa 0,25 MB je Rundreise in der Testwelt besteht laut Snapshot-Vergleich aus Babylons WebGPU-Caches (neu übersetzte Shader-Varianten, Uniform- und Bind-Group-Einträge) und dem Simulationsprotokoll, nicht aus Szeneobjekten. Etwa zwei Drittel davon entstehen schon beim bloßen Öffnen und Schließen der Logistikkarte. Er bleibt als Restrisiko für Paket H vermerkt.
+
+### Bewertung
+
+- 60 FPS in der 1080p-Referenz: erfüllt (≈ 180 FPS, Bildrate begrenzt).
+- Mindestens 30 FPS bei 1.000 Gebäuden: erfüllt (≈ 180 FPS; Testwelt mit 982 Gebäuden ebenso).
+- p95-Tick unter 10 ms: erfüllt (höchstens 0,6 ms).
+- Null verlorene Ticks: erfüllt in allen Messfenstern.
+- Kein fortlaufender Ressourcenanstieg bei wiederholter Rundfahrt: Abschnitte, Draw Calls und Szeneobjekte bleiben konstant. Der Heap-Anstieg ist behoben, ein kleiner Rest von 0,25 MB je Rundreise in Babylons Caches bleibt (siehe oben).
+- Grenzen der Messung: eine GPU (blackwell), ein Browser, Bildrate begrenzt. Texturen- und Mesh-Zähler sind nicht gesondert erfasst, Draw Calls und Abschnittszähler stellvertretend.
 
 ### Nachweise B00–B08 (Befehle)
 

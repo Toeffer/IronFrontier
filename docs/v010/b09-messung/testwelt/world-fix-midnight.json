@@ -1,0 +1,195 @@
+{
+  "daytime": "midnight",
+  "version": "fix",
+  "browserVersion": "159.0.4402.72",
+  "loadMs": 1849,
+  "home": {
+    "frames": 5346,
+    "meanFPS": 178.2,
+    "medianFrameMs": 5.6,
+    "p95FrameMs": 6.1,
+    "tickP95": 0.3,
+    "drawCalls": 169,
+    "dropped": 0,
+    "buildings": 982,
+    "inView": 251,
+    "backend": "webgpu · blackwell",
+    "droppedInWindow": 0,
+    "heapMB": 79.5,
+    "sectionsActive": 4,
+    "night": "1.00"
+  },
+  "north": {
+    "frames": 5362,
+    "meanFPS": 178.7,
+    "medianFrameMs": 5.6,
+    "p95FrameMs": 6.1,
+    "tickP95": 0.3,
+    "drawCalls": 100,
+    "dropped": 0,
+    "buildings": 982,
+    "inView": 731,
+    "backend": "webgpu · blackwell",
+    "droppedInWindow": 0,
+    "heapMB": 88.3,
+    "sectionsActive": 16,
+    "night": "1.00"
+  },
+  "trips": [
+    {
+      "trip": 1,
+      "werk": {
+        "heapMB": 84.9,
+        "sectionsActive": 16,
+        "sectionsCreated": 45,
+        "sectionsDisposed": 29,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 114,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 251,
+        "backend": "webgpu · blackwell"
+      },
+      "nord": {
+        "heapMB": 88.7,
+        "sectionsActive": 16,
+        "sectionsCreated": 61,
+        "sectionsDisposed": 45,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 98,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 731,
+        "backend": "webgpu · blackwell"
+      }
+    },
+    {
+      "trip": 2,
+      "werk": {
+        "heapMB": 85.5,
+        "sectionsActive": 16,
+        "sectionsCreated": 77,
+        "sectionsDisposed": 61,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 113,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 251,
+        "backend": "webgpu · blackwell"
+      },
+      "nord": {
+        "heapMB": 89.3,
+        "sectionsActive": 16,
+        "sectionsCreated": 93,
+        "sectionsDisposed": 77,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 100,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 731,
+        "backend": "webgpu · blackwell"
+      }
+    },
+    {
+      "trip": 3,
+      "werk": {
+        "heapMB": 85.8,
+        "sectionsActive": 16,
+        "sectionsCreated": 109,
+        "sectionsDisposed": 93,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 113,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 251,
+        "backend": "webgpu · blackwell"
+      },
+      "nord": {
+        "heapMB": 89.5,
+        "sectionsActive": 16,
+        "sectionsCreated": 125,
+        "sectionsDisposed": 109,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 98,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 731,
+        "backend": "webgpu · blackwell"
+      }
+    },
+    {
+      "trip": 4,
+      "werk": {
+        "heapMB": 86,
+        "sectionsActive": 16,
+        "sectionsCreated": 141,
+        "sectionsDisposed": 125,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 113,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 251,
+        "backend": "webgpu · blackwell"
+      },
+      "nord": {
+        "heapMB": 89.8,
+        "sectionsActive": 16,
+        "sectionsCreated": 157,
+        "sectionsDisposed": 141,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 100,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 731,
+        "backend": "webgpu · blackwell"
+      }
+    },
+    {
+      "trip": 5,
+      "werk": {
+        "heapMB": 86.3,
+        "sectionsActive": 16,
+        "sectionsCreated": 173,
+        "sectionsDisposed": 157,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 112,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 251,
+        "backend": "webgpu · blackwell"
+      },
+      "nord": {
+        "heapMB": 90.1,
+        "sectionsActive": 16,
+        "sectionsCreated": 189,
+        "sectionsDisposed": 173,
+        "coppiceActive": 0,
+        "night": "1.00",
+        "tickP95": 0.3,
+        "drawCalls": 100,
+        "dropped": 0,
+        "buildings": 982,
+        "inView": 731,
+        "backend": "webgpu · blackwell"
+      }
+    }
+  ]
+}

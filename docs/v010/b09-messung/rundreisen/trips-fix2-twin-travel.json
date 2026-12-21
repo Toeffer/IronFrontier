@@ -1,0 +1,79 @@
+[
+ {
+  "step": 0,
+  "gc": true,
+  "heapMB": 78.1,
+  "dc": 178,
+  "sections": "4"
+ },
+ {
+  "step": 1,
+  "gc": true,
+  "heapMB": 83.1,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 2,
+  "gc": true,
+  "heapMB": 83.9,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 3,
+  "gc": true,
+  "heapMB": 84.2,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 4,
+  "gc": true,
+  "heapMB": 84.5,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 5,
+  "gc": true,
+  "heapMB": 84.7,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 6,
+  "gc": true,
+  "heapMB": 85,
+  "dc": 124,
+  "sections": "16"
+ },
+ {
+  "step": 7,
+  "gc": true,
+  "heapMB": 85.2,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 8,
+  "gc": true,
+  "heapMB": 85.6,
+  "dc": 122,
+  "sections": "16"
+ },
+ {
+  "step": 9,
+  "gc": true,
+  "heapMB": 85.7,
+  "dc": 124,
+  "sections": "16"
+ },
+ {
+  "step": 10,
+  "gc": true,
+  "heapMB": 86.1,
+  "dc": 122,
+  "sections": "16"
+ }
+]

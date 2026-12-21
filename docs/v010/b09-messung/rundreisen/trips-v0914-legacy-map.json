@@ -1,0 +1,79 @@
+[
+ {
+  "step": 0,
+  "gc": true,
+  "heapMB": 58.9,
+  "dc": 198,
+  "sections": null
+ },
+ {
+  "step": 1,
+  "gc": true,
+  "heapMB": 59.6,
+  "dc": 178,
+  "sections": null
+ },
+ {
+  "step": 2,
+  "gc": true,
+  "heapMB": 60.1,
+  "dc": 178,
+  "sections": null
+ },
+ {
+  "step": 3,
+  "gc": true,
+  "heapMB": 60.7,
+  "dc": 178,
+  "sections": null
+ },
+ {
+  "step": 4,
+  "gc": true,
+  "heapMB": 61.2,
+  "dc": 178,
+  "sections": null
+ },
+ {
+  "step": 5,
+  "gc": true,
+  "heapMB": 61.9,
+  "dc": 169,
+  "sections": null
+ },
+ {
+  "step": 6,
+  "gc": true,
+  "heapMB": 62.4,
+  "dc": 169,
+  "sections": null
+ },
+ {
+  "step": 7,
+  "gc": true,
+  "heapMB": 63,
+  "dc": 169,
+  "sections": null
+ },
+ {
+  "step": 8,
+  "gc": true,
+  "heapMB": 63.4,
+  "dc": 169,
+  "sections": null
+ },
+ {
+  "step": 9,
+  "gc": true,
+  "heapMB": 63.8,
+  "dc": 180,
+  "sections": null
+ },
+ {
+  "step": 10,
+  "gc": true,
+  "heapMB": 64.3,
+  "dc": 180,
+  "sections": null
+ }
+]

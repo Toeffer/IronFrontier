@@ -90,6 +90,18 @@ export async function openScene<T>(
         activeEngine.setHardwareScalingLevel(1 / scale)
         const scene = new Scene(activeEngine)
         scene.onBeforeRenderObservable.add(() => activeEngine._drawCalls.fetchNewFrame())
+        // V0.10 B09: Babylon 8.26 on WebGPU keeps a visible-instance list per render pass and render id, but resets only
+        // the main pass; every other pass (shadow map) added one list per frame and kept disposed instances reachable
+        // (heap +19 MB per round trip in the 512 test world). Each pass refills its list when it next draws.
+        // shortcut: touches Babylon internals, drop after a Babylon update that clears these lists itself.
+        if (backend === 'webgpu')
+          scene.onAfterRenderObservable.add(() => {
+            for (const m of scene.meshes) {
+              const source = m as unknown as { instances?: unknown[]; _instanceDataStorage?: { renderPasses: Record<number, { visibleInstances: unknown }> } }
+              if (source.instances?.length && source._instanceDataStorage)
+                for (const pass of Object.values(source._instanceDataStorage.renderPasses)) pass.visibleInstances = null
+            }
+          })
         const content = build(scene, canvas)
         await duringStartup(scene.whenReadyAsync(), 'Szenenaufbau')
         // A WebGPU swap texture is usable only within the frame in which it was acquired.

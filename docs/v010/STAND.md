@@ -2,11 +2,11 @@
 
 Aktiv = B09
 
-- Status = offen (B00–B08 belegt; B09 teilweise belegt: Node-Messwerte und Abschnittsstabilität stehen in `docs/PERFORMANCE.md`, offen sind die GPU-/FPS-Messung im Browser (`npm run benchmark`) und die getrennte Führung von V0.9.14-Referenz und Testwelt.)
-- Teil = gesamter Schritt
-- Letzter belegter Schritt = B08 (20.12.2026; davor B03–B07 und B09-Teilbeleg). Übersicht: `docs/PERFORMANCE.md` Abschnitt „V0.10 B09“.
-- Offene Fehler = keine erfasst
-- Unabhängige Prüfung = offen
+- Status = offen (B00–B09 belegt; als Nächstes nur die Paketprüfung B gegen die Kriterien in `docs/v010/B.md`, dann C00)
+- Teil = Paketprüfung
+- Letzter belegter Schritt = B09 (21.12.2026, Browsermessung durch Claude; geändert `src/rendering/engine.ts`, `docs/PERFORMANCE.md`; neu `docs/v010/b09-messung/`). Übersicht: `docs/PERFORMANCE.md` Abschnitt „V0.10 B09“.
+- Offene Fehler = keine erfasst; Restrisiko: JS-Heap +0,25 MB je Rundreise in der Testwelt (Babylon-WebGPU-Caches, Logistikkarte), Vermerk für H
+- Unabhängige Prüfung = B00–B08 durch Claude am 21.12.2026 (vitest 136 Dateien/961 bestanden, E2E 110/110, Browsermessung); B09 selbst noch offen
 - Persönliche Spielerabnahme = offen
 
 ## Dauerhafte Verträge
@@ -516,3 +516,4 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - B07 (20.12.2026): typecheck, lint, twin-continue.test.ts (1/1, 6,8 s) — Risiko: Der Standortwechsel im Vergleichslauf nutzt `GroundSections` mit NullEngine, nicht den Browser; der Browserbeleg der Rückkehr steckt in B06 (Regionenreise), nicht in einem eigenen Speichern-und-Laden-E2E.
 - B08 (20.12.2026): typecheck, lint, twin-outage.test.ts (3/3, 6,5 s) — Risiko: Die Siedlungen versorgen sich über Hub-Auffüllung im Testlauf (wie `two-settlements.test.ts`); eine Versorgung allein über Frachtstrecken über Abschnittsgrenzen ist nicht Teil dieses Falls.
 - B09 (20.12.2026): teilweise belegt — Node-Messwerte und Rundfahrtstabilität in `docs/PERFORMANCE.md`; offen: GPU-/FPS-Messung im Browser (`npm run benchmark`, 1080p und 1.000 Gebäude), getrennte V0.9.14-Referenz, RAM-/Draw-Call-Zähler. **B09 bleibt aktiv.**
+- B09 (21.12.2026, Claude): Browsermessung Edge 159/WebGPU/1080p — Referenz 300/1.000 Gebäude mittags und um Mitternacht gleichauf mit V0.9.14 (≈ 180 FPS, Bildrate begrenzt; p95-Tick ≤ 0,6 ms; 0 verworfene Ticks; +5 bis 9 Draw Calls durch Bodenabschnitte); Testwelt 512 × 512 mit 982 Gebäuden ≈ 178 FPS an Werk und Norden, Tag und Nacht, p95-Tick ≤ 0,4 ms, 0 verworfene Ticks, Abschnitte konstant 4/16. Befund JS-Heap +19 MB je Rundreise (Babylon 8.26 WebGPU hält Instanzlisten je Render-Durchgang; schon in V0.9.14, dort +0,85 MB) — behoben in `src/rendering/engine.ts`, danach +0,25 MB je Rundreise (Babylon-Caches). Review-Aufnahmen mit/ohne Abhilfe gleich. typecheck, lint, vitest 136/961, `npm run build`, E2E 110/110. Rohdaten `docs/v010/b09-messung/` — Risiko: eine GPU, ein Browser; Restanstieg 0,25 MB je Rundreise; 16er-Abschnitte nicht im Browser gemessen.
