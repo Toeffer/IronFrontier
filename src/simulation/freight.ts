@@ -171,7 +171,7 @@ export function stepTicks(v: Vehicle) {
 }
 
 // Battery cells for a trip of `path` steps: trucks take one per 100 steps, each wagon one per 200 (D-49, D-50).
-export function batteryNeed(v: Vehicle, path: number) {
+export function batteryNeed(v: Pick<Vehicle, 'wagons'>, path: number) {
   return v.wagons ? v.wagons * Math.ceil(path / train.stepsPerBattery) : Math.ceil(path / truck.stepsPerBattery)
 }
 

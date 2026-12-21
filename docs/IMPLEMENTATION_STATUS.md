@@ -2,6 +2,23 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket G Erkundung (Paketprüfung 22.12.2026)
+
+Paket G (G00–G06) ist umgesetzt und geprüft; als Nächstes folgt Paket H (Einstieg und Abschluss). Auf neuem Gelände kennt der Spieler am Anfang nur die Startfläche: Was er gesehen hat, ist entdeckt, und erst eine Probe (Taste G) nennt Konzentration und Tiefe einer Lagerstätte ([exploration.ts](../src/simulation/exploration.ts), Regeln in [D-84](DECISIONS.md)). Karte und Draufsicht legen Nebel über unbekannte Flächen, der Scanner ortet Lagerstätten im Umkreis von 160 m, Wegpunkte führen zurück, und ein Erkundungswagen fährt zu einem Wegpunkt und deckt unterwegs auf ([exploration-trip.ts](../src/simulation/exploration-trip.ts)). Spielstände speichern Aufdeckung und Proben (Schema 28) und eine laufende Fahrt (Schema 29). Alte Karten und das Testgitter sind vollständig entdeckt und bleiben wie bisher.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Wissen (`tests/unit/exploration.test.ts`, `exploration-map.test.ts`) | Start, Überlappung, Rand, Rückkehr; Kamerafahrt, Zoom, Abschnitte und Kartenebenen decken nichts auf |
+| Scanner und Probe (`tests/unit/scanner.test.ts`, `tests/integration/world-mining.test.ts`) | Reichweite, Richtung, gleiche Entfernung, erschöpftes Ziel; Probe ohne Abbuchung, abgelehnte Probe |
+| Erkundungsfahrt (`tests/integration/exploration-trip.test.ts`) | Fahrt, Sichtgewinn, Rückkehr, Batterie, Hindernis, Speichern unterwegs; Fracht und Reservierungen unverändert |
+| Spielstand (`tests/integration/exploration-save.test.ts`) | Rundlauf mit Wegpunkt, maximale Welt, fehlerhafte IDs, alte Stände; Speichergrenze mit Beständen aus F |
+| Browser (`tests/e2e/exploration.spec.ts`, `map-layers`, `waypoint`) | Lager orten, per Fahrt aufdecken, hingehen, Probe, speichern, Neustart an derselben Stelle, erneut hinfinden |
+| Gesamt | typecheck, lint, vitest 149 Dateien/1021 bestanden/22 übersprungen, `npm run build`, E2E 117/117 |
+
+**Bei der Paketprüfung geändert.** In der Draufsicht nannte der Zielhinweis den Rohstoff unter dem Nebel. Der Scanner nannte nur schon gesehene Lager und konnte damit nichts finden; jetzt ortet er unentdeckte in Reichweite, ohne sie aufzudecken. Der Erkundungswagen ließ sich auf vollständig entdeckten Karten starten und verbrauchte dort Batterien. Der Browserfall läuft jetzt zu Fuß zum Lager und nach dem Neustart erneut hin.
+
+**Offene Punkte.** Persönliche Spielerabnahme. Der Erkundungswagen braucht Batteriezellen und ist damit erst im mittleren Spiel nutzbar; er hat kein 3D-Modell und wartet vor einem neuen Hindernis, statt auszuweichen. Erkundung gibt es nur auf neuen Welten; der Generator ist noch nicht im Startmenü.
+
 ## V0.10 Living World · Paket F Lagerstätten und Förderung (Paketprüfung 21.12.2026)
 
 Paket F (F00–F06) ist umgesetzt und geprüft; als Nächstes folgt Paket G (Erkundung). Auf neuem Gelände sind Erzlager endlich: Jede Lagerstätte hat eine feste ID, einen Vorrat, eine Konzentration, eine Tiefe und eine Fördergrenze; nahe Felder derselben Ware teilen sich den Vorrat ([world-deposits.ts](../src/core/world-deposits.ts), Regeln in [D-83](DECISIONS.md)). Handabbau, Miner und Kleinminer buchen über eine gemeinsame Bestandsverwaltung ([deposits.ts](../src/simulation/deposits.ts)): erst vormerken, dann beim Abschluss buchen, bei Abbruch freigeben. Spielstände speichern nur Abweichungen und laufende Aufträge (Schema 27). Alte Karten und das Testgitter bleiben unbegrenzt und rechnen wie bisher.

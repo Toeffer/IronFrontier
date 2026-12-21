@@ -48,7 +48,7 @@ import { abortOrder, addRoute, addVehicle, incomingAt, orderState, removeRoute, 
 import { anchor, blocksWalk, roadPath, steps } from '../simulation/roads'
 import { depotSpec, isDepot, train, truck, type DepotKind } from '../data/vehicles'
 import {
-  dispatchLine, logisticsList, logisticsMap, mapCell, mapLayers, regionFigures, regionRows, regionSettlement, waypointHint, waypointList, type MapLayer,
+  dispatchLine, logisticsList, logisticsMap, mapCell, mapLayers, regionFigures, regionRows, regionSettlement, tripPanel, waypointHint, waypointList, type MapLayer,
 } from '../ui/logistics'
 import { canTravel, regionIds, regionOf, regionsFor, worldLabels, type Region } from '../data/regions'
 import { regionOverview, type RegionOverview } from '../simulation/planet'
@@ -71,6 +71,7 @@ import {
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
+import { returnTrip, startTrip } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
 import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
 import { loadBlueprints, persistBlueprints } from './blueprints'
@@ -274,7 +275,8 @@ export async function game() {
     pendingTravel: Region | null = null,
     shownRegions = '',
     shownWaypoints = '',
-    shownWarnings = ''
+    shownWarnings = '',
+    shownTrip = ''
   // 0.9.9-C (D-74): the map layers stay as the player left them; the hidden ones are stored.
   const layerKey = 'iron-frontier-map-layers'
   const shownLayers = new Set<MapLayer>(mapLayers.map(([k]) => k).filter((k) => !(localStorage.getItem(layerKey) ?? '').split(',').includes(k)))
@@ -964,7 +966,8 @@ export async function game() {
         '<h2>Regionen</h2><p>' + worldLabels.system + ' · ' + worldLabels.body + '</p><div id="logistics-regions"></div>' +
         '<h2>Layer</h2><div id="map-layers" class="stats-filter" role="group" aria-label="Kartenlayer">' +
         mapLayers.map(([k, label]) => '<label><input type="checkbox" data-layer="' + k + '"' + (shownLayers.has(k) ? ' checked' : '') + '> ' + label + '</label>').join('') +
-        '</div><h2>Wegpunkte</h2><div id="waypoints"></div></div>' +
+        '</div><h2>Wegpunkte</h2><div id="waypoints"></div>' +
+        '<h2>Erkundung</h2><div id="trip"></div></div>' +
         '<div class="map-centre"><div id="logistics-map"></div></div>' +
         '<div class="map-side"><h2>Warnungen</h2><div id="map-warnings"></div><h2>Verkehr</h2><div id="logistics-list"></div>' +
         gridMenu(world) + '</div></div>' +
@@ -974,6 +977,7 @@ export async function game() {
     shownRegions = ''
     shownWaypoints = ''
     shownWarnings = ''
+    shownTrip = ''
     el('map-layers').onchange = (e) => {
       const input = e.target as HTMLInputElement,
         layer = input.dataset.layer as MapLayer
@@ -1013,6 +1017,9 @@ export async function game() {
     el('logistics-map').innerHTML = logisticsMap(world, { x: c.x / world.spec.cellMeters, z: c.z / world.spec.cellMeters, yaw: content.camera.rotation.y }, world.regionsUnlocked, shownLayers)
     const waypoints = waypointList(world.waypoints, world.spec)
     if (waypoints !== shownWaypoints) el('waypoints').innerHTML = (shownWaypoints = waypoints)
+    // V0.10 G05: Erkundungsfahrt — Status und Schaltflächen; neu gebaut nur bei geändertem Text.
+    const trip = tripPanel(world)
+    if (trip !== shownTrip) el('trip').innerHTML = (shownTrip = trip)
     // D-78 E: the same grouped warnings as in the statistics; rebuilt only on change, so a click on Zeigen is not lost.
     warningGroups = currentWarnings()
     const warnings = warningGroups.length
@@ -3085,6 +3092,19 @@ export async function game() {
       refreshLogistics()
       return
     }
+    // V0.10 G05: Erkundungsfahrt starten (zum aktiven Wegpunkt) oder Rückkehr anordnen; der Wagen startet auf der
+    // Spielerzelle und deckt unterwegs die Karte auf (G00). Fracht, Strecken und Fahrzeuge bleiben unberührt.
+    if (screen === 'logistics' && verb === 'trip') {
+      const cm = world.spec.cellMeters,
+        from = { x: Math.floor(player.pose.x / cm), z: Math.floor(player.pose.z / cm) }
+      if (id === 'go') {
+        const wp = world.waypoints[0],
+          r = wp ? startTrip(world, wp.x, wp.z, from) : 'missing'
+        feedback(r === 'ok' ? 'Erkundungsfahrt gestartet · ' + wp!.label : why(r))
+      } else if (id === 'back') feedback(returnTrip(world) === 'ok' ? 'Rückkehr angeordnet' : why('missing'))
+      refreshLogistics()
+      return
+    }
     if (screen === 'logistics' && (verb === 'terminal-set' || verb === 'terminal-remove')) {
       const input = el('terminal-' + id) as HTMLInputElement
       const amount = verb === 'terminal-remove' ? null : input.valueAsNumber
@@ -3953,6 +3973,9 @@ export async function game() {
       // V0.10 G03: Kameramittelpunkt der Draufsicht (Meter, gerundet) für den Nachweis „Ansteuern“.
       const viewAt = overhead ? Math.round(overview.camera.position.x) + ',' + Math.round(overview.camera.position.z) : ''
       if (document.body.dataset.overviewAt !== viewAt) document.body.dataset.overviewAt = viewAt
+      // V0.10 G05: laufende Erkundungsfahrt (Phase:Stand/Gesamt) für Anzeige und Browserbeleg.
+      const tripInfo = world.trip ? world.trip.phase + ':' + world.trip.at + '/' + (world.trip.path.length - 1) : ''
+      if (document.body.dataset.trip !== tripInfo) document.body.dataset.trip = tripInfo
       // V0.10 B04: der Niederwald hängt an der Abschnittslebensdauer; Ernte und Nachwachsen liest er nur aus der Simulation.
       plants.update(inSession ? world : null, { includes: (x, z) => inSession && content.sections.includes(world.spec, x, z) })
       if (document.body.dataset.coppiceBuilt !== String(plants.built)) document.body.dataset.coppiceBuilt = String(plants.built)

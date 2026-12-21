@@ -27,6 +27,11 @@ export const DEPOSIT_SCHEMA_VERSION = 27
  * Kenntnisstand von der Startfläche abweicht; ältere Fassungen lehnen 28 ab, statt Erkundung still zu verlieren.
  */
 export const EXPLORATION_SCHEMA_VERSION = 28
+/**
+ * V0.10 G05 (D-82): Schema 29 = Schema 28 plus optionales Objekt `trip` (laufende Erkundungsfahrt: Ziel, Fahrtweg,
+ * Phase, Stand, Tick). Es wird nur geschrieben, solange eine Fahrt läuft; ältere Fassungen lehnen 29 ab.
+ */
+export const TRIP_SCHEMA_VERSION = 29
 /** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
 export const LEGACY_FOUNDATIONS_CONTENT = 23
 export const INDUSTRIAL_CONTENT = 24

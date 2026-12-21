@@ -35,6 +35,7 @@ import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight } from './freight'
+import { stepTrip } from './exploration-trip'
 import { settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
@@ -728,6 +729,8 @@ export class Factory extends World {
     else if (this.tick % 5 === 2) this.transfer(true)
     // D-48: freight phase after the belts, before the controllers.
     stepFreight(this)
+    // V0.10 G05: Erkundungsfahrt (eigener Zustand, unabhängig von der Fracht).
+    stepTrip(this)
     this.signals()
   }
   pumpProduction(window: 600 | 3000, kind?: Kind) {

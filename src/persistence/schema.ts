@@ -14,6 +14,7 @@ import {
   decodeWorldSave,
   DEPOSIT_SCHEMA_VERSION,
   EXPLORATION_SCHEMA_VERSION,
+  TRIP_SCHEMA_VERSION,
   encodeWorld,
   INDUSTRIAL_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
@@ -75,18 +76,24 @@ export function encode(w: SessionWorld, pose: Pose) {
     exploration =
       learned && (learned.probed.length || JSON.stringify(learned.seen) !== JSON.stringify(new Exploration(spec).snapshot().seen))
         ? learned
+        : null,
+    // V0.10 G05: laufende Erkundungsfahrt (Ziel, Fahrtweg, Phase, Stand, Tick) — nur solange sie läuft.
+    trip =
+      worldSave && w.trip
+        ? { x: w.trip.x, z: w.trip.z, path: w.trip.path.map((c) => [c.x, c.z]), phase: w.trip.phase, at: w.trip.at, since: w.trip.since }
         : null
   if (world) decodeWorld(world)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
     // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
     // V0.10 F03: mit Lagerstätten-Abweichungen Schema 27 (D-82: `deposits`).
-    schemaVersion: worldSave ? (exploration ? EXPLORATION_SCHEMA_VERSION : stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
+    schemaVersion: worldSave ? (trip ? TRIP_SCHEMA_VERSION : exploration ? EXPLORATION_SCHEMA_VERSION : stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
     contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
     ...(stock.length ? { deposits: stock } : {}),
     ...(exploration ? { exploration } : {}),
+    ...(trip ? { trip } : {}),
     tick: w.tick,
     nextBuildingId: w.nextId,
     // Priority 5 is the default and is not written (D-52).
@@ -851,7 +858,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION)) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || (schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION))) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -925,14 +932,14 @@ export function decode(text: string) {
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
       o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION ||
-      (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION),
+      (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || (o.schemaVersion === EXPLORATION_SCHEMA_VERSION || o.schemaVersion === TRIP_SCHEMA_VERSION)),
     'Schemaversion ' + String(o.schemaVersion),
   )
   const schemaVersion = o.schemaVersion
   // V0.10 A15 (D-82): Schema 26 trägt einen Weltkopf. Erst werden Versionspaar, Profil und Welt geprüft und die
   // Welt gebaut, dann wird der Zustand gegen genau diese Welt geprüft. Ein beschädigter Kopf fällt nie aufs Altformat zurück.
   // V0.10 F03 (D-82): Schema 27 ist Schema 26 plus optionales Objekt `deposits`.
-  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION)
+  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || (schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION))
   const legacyFoundations = schemaVersion === 24 || schemaVersion === 25
   const implicitContent = schemaVersion === 1 || schemaVersion === 2
   let minimum = 1, maximum = CONTENT_VERSION
@@ -982,7 +989,7 @@ export function decode(text: string) {
   // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
   // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
   if (o.deposits !== undefined) {
-    check((schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION) && Array.isArray(o.deposits) && o.deposits.length <= 4096, 'Lagerstätten')
+    check((schemaVersion === DEPOSIT_SCHEMA_VERSION || (schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION)) && Array.isArray(o.deposits) && o.deposits.length <= 4096, 'Lagerstätten')
     const seen = new Set<number>(),
       entries: [number, number][] = []
     for (const entry of o.deposits as unknown[]) {
@@ -1003,7 +1010,7 @@ export function decode(text: string) {
   // Überlappung, beprobte Lagerstätten-IDs aufsteigend und bekannt; jede Probe muss in der Aufdeckung liegen.
   if (o.exploration !== undefined) {
     const label = 'Erkundung'
-    check(schemaVersion === EXPLORATION_SCHEMA_VERSION && save !== null && w.spec.generator === 'world', label)
+    check((schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION) && save !== null && w.spec.generator === 'world', label)
     const x = record(o.exploration, label)
     check(
       Object.keys(x).length === 2 &&
@@ -1043,6 +1050,28 @@ export function decode(text: string) {
     check(restored, label)
   }
   w.tick = integer(o.tick, 'Zeit')
+  // V0.10 G05: laufende Erkundungsfahrt (nur Schema 29, mit Weltkopf): Ziel, Fahrtweg in Schritten benachbarter
+  // Zellen, Phase, Stand im Weg und Tick; der Stand darf nicht in der Zukunft liegen (Neustart setzt fort).
+  if (o.trip !== undefined) {
+    const label = 'Erkundungsfahrt'
+    check(schemaVersion === TRIP_SCHEMA_VERSION && save !== null, label)
+    const t = record(o.trip, label)
+    check(Object.keys(t).length === 6, label)
+    const x = integer(t.x, label, w.spec.width - 1),
+      z = integer(t.z, label, w.spec.depth - 1)
+    check(Array.isArray(t.path) && t.path.length >= 2 && t.path.length <= w.spec.width * w.spec.depth, label)
+    const path: { x: number; z: number }[] = []
+    for (const entry of t.path as unknown[]) {
+      check(Array.isArray(entry) && entry.length === 2, label)
+      const c = { x: integer(entry[0], label, w.spec.width - 1), z: integer(entry[1], label, w.spec.depth - 1) },
+        prev = path[path.length - 1]
+      check(!prev || Math.abs(prev.x - c.x) + Math.abs(prev.z - c.z) === 1, label)
+      path.push(c)
+    }
+    check(path[path.length - 1].x === x && path[path.length - 1].z === z, label)
+    check(t.phase === 'out' || t.phase === 'back', label)
+    w.trip = { x, z, path, phase: t.phase, at: integer(t.at, label, path.length - 1), since: integer(t.since, label, w.tick) }
+  }
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
   w.inventory = bag(o.inventory, 500, 'Inventar')
   w.delivered = bag(o.delivered, 150, 'Lieferungen')
@@ -1177,7 +1206,7 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION)) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || (o.schemaVersion === EXPLORATION_SCHEMA_VERSION || o.schemaVersion === TRIP_SCHEMA_VERSION))) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
@@ -1213,7 +1242,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION)) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || (o.schemaVersion === EXPLORATION_SCHEMA_VERSION || o.schemaVersion === TRIP_SCHEMA_VERSION))) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {

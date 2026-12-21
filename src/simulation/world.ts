@@ -22,6 +22,7 @@ import { isDepot, depotSpec } from '../data/vehicles'
 import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
 import { StockBook, type Reservation } from './deposits'
 import { Exploration } from './exploration'
+import type { Trip } from './exploration-trip'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -327,6 +328,12 @@ export const errors = {
   // V0.10 G02: lokale Probe (G00) — nur eine entdeckte Lagerstätte lässt sich beproben, nichts wird abgebucht.
   probe: 'Hier ist keine Lagerstätte zum Beproben',
   probed: 'Lagerstätte ist bereits beprobt',
+  // V0.10 G05: Erkundungsfahrt mit dem Wagen (Wegpunkt auf der Karte).
+  trip: 'Es läuft bereits eine Erkundungsfahrt',
+  blocked: 'Kein Fahrweg zum Ziel – Hindernis im Weg oder Ziel nicht erreichbar',
+  battery: 'Keine Batteriezelle im Inventar für die Erkundungsfahrt',
+  // Paketprüfung G: Bestandskarten und Testgitter sind vollständig entdeckt (G00); die Fahrt würde nur Batterien kosten.
+  explored: 'Diese Karte ist vollständig erkundet – keine Erkundungsfahrt nötig',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -368,6 +375,8 @@ export class World {
   readonly stock: StockBook
   // V0.10 G00: Erkundungszustand je Welt (unentdeckt/entdeckt/beprobt); nur die Spielerposition deckt auf.
   readonly exploration: Exploration
+  // V0.10 G05: laufende Erkundungsfahrt des Wagens (eigener Zustand, unabhängig von Fracht und Fahrzeugen).
+  trip: Trip | null = null
   constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
     this.#profile = profile

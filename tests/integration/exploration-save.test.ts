@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { deposits } from '../../src/core/terrain-access'
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
-import { decode, encode } from '../../src/persistence/schema'
+import { decode, encode, MAX_BYTES } from '../../src/persistence/schema'
+import { startTrip } from '../../src/simulation/exploration-trip'
 import { Exploration } from '../../src/simulation/exploration'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { spawnPose } from '../../src/core/terrain-access'
@@ -142,5 +143,34 @@ it('G04: alte Spielstände ohne Erkundung starten mit der Startfläche und der g
   expect(back.world.exploration.probed()).toEqual([])
   expect(back.world.exploration.seen(Math.floor(pose.x / cm), Math.floor(pose.z / cm))).toBe(true)
   expect(back.world.exploration.revealedCount).toBeGreaterThan(new Exploration(spec).revealedCount)
+})
+
+it('G06: Speichergrenze mit Beständen aus F und Erkundungsdaten aus G zusammen', () => {
+  const spec = worldSpec(256, 256, 7),
+    w = session(spec),
+    pose = spawnPose(spec)
+  // F: alle Lagerstätten bis an die Fördergrenze abgebaut (größte Abweichung). G: ganze Welt aufgedeckt, Proben,
+  // Wegpunkt und laufende Erkundungsfahrt — zusammen muss der Stand klein bleiben und unverändert zurückladen.
+  const all = deposits(spec)
+  expect(all.length).toBeGreaterThan(2)
+  w.stock.restore(all.map((d) => [d.id, d.stock - d.limit]))
+  w.exploration.restore({ seen: Array.from({ length: spec.depth }, (_, z) => [z, 0, spec.width - 1]), probed: [] })
+  const first = all[0],
+    last = all[all.length - 1]
+  expect(w.exploration.sample(first.id)).toBe(true)
+  expect(w.exploration.sample(last.id)).toBe(true)
+  w.waypoints.push({ x: last.x, z: last.z, label: 'Fernes Feld' })
+  w.inventory.battery_cell = 3
+  expect(startTrip(w, last.x, last.z, { x: Math.floor(pose.x / cm), z: Math.floor(pose.z / cm) })).toBe('ok')
+  const raw = encode(w, pose)
+  expect(raw.length).toBeLessThanOrEqual(MAX_BYTES)
+  const back = decode(raw).world
+  expect(back.trip).toEqual(w.trip)
+  expect(back.exploration.probed()).toEqual(w.exploration.probed())
+  expect(back.exploration.revealedCount).toBe(spec.width * spec.depth)
+  expect(back.stock.snapshot()).toEqual(w.stock.snapshot())
+  expect(back.waypoints).toEqual(w.waypoints)
+  // Keine Auffüllung: erneutes Speichern desselben Stands ist gleich lang.
+  expect(encode(back, pose).length).toBe(raw.length)
 })
 

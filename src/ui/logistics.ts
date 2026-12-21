@@ -10,6 +10,7 @@ import type { RegionOverview } from '../simulation/planet'
 import { powerText } from '../simulation/energy'
 import { routeQuota, vehicleCount, vehicleLabel, vehicleState } from '../simulation/freight'
 import { footprint, type Route, type Waypoint, type World } from '../simulation/world'
+import { tripState, tripText } from '../simulation/exploration-trip'
 import { truckPose } from '../simulation/truck-pose'
 import { settlementStage, settlementStages } from '../simulation/settlement'
 
@@ -77,6 +78,32 @@ function waypointMarks(list: readonly Waypoint[]) {
 
 function escapeText(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+// V0.10 G05: Erkundungsfahrt im Kartenfenster — Status, „Erkundungsfahrt starten“ (zum aktiven Wegpunkt) und
+// „Rückkehr anordnen“ (vorzeitig umkehren). Der Wagen startet auf der Spielerzelle; eine Batteriezelle je 100 Schritte.
+export function tripPanel(w: World) {
+  const t = w.trip
+  if (w.spec.generator !== 'world') return '<p class="machine-note">Diese Karte ist vollständig erkundet.</p>'
+  if (!t)
+    return (
+      '<p class="machine-note">' +
+      (w.waypoints.length
+        ? 'Erkundungswagen fährt zum aktiven Wegpunkt und zurück; unterwegs deckt er die Karte auf (eine Batteriezelle je 100 Wegschritte).'
+        : 'Zuerst einen Wegpunkt auf der Karte setzen; der Erkundungswagen fährt dann hin und zurück.') +
+      '</p>' +
+      (w.waypoints.length ? '<button data-act="trip/go">Erkundungsfahrt starten</button>' : '')
+    )
+  return (
+    '<p class="machine-note" id="trip-state">' +
+    tripText(w) +
+    ' · Zelle ' +
+    tripState(t).cell.x +
+    ', ' +
+    tripState(t).cell.z +
+    '</p>' +
+    (t.phase === 'out' ? '<button data-act="trip/back">Rückkehr anordnen</button>' : '')
+  )
 }
 
 // 0.9.9-C (D-74): the waypoint list under the map; the first one is the HUD target.
@@ -255,6 +282,13 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     on('power', cables + '<g fill="#5ff3e3">' + power + '</g>') +
     trucks +
     waypointMarks(w.waypoints) +
+    (w.trip
+      ? '<g data-trip="1"><circle cx="' +
+        (tripState(w.trip).cell.x + 0.5) +
+        '" cy="' +
+        (tripState(w.trip).cell.z + 0.5) +
+        '" r="0.85" fill="#ffbd69" stroke="#0b1012" stroke-width="0.15"/></g>'
+      : '') +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
     '</svg>'
   )
