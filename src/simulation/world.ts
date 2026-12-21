@@ -13,7 +13,7 @@ import {
   type Item,
   type Recipe,
 } from '../data/catalog'
-import { buildable, fluid, footprintRise, foundationCells, ore } from '../core/terrain-access'
+import { buildable, depositAt, fluid, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
@@ -21,6 +21,7 @@ import { industrialPower, recipesFor, type RulesProfile } from '../data/industri
 import { isDepot, depotSpec } from '../data/vehicles'
 import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
 import { StockBook, type Reservation } from './deposits'
+import { Exploration } from './exploration'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -323,6 +324,9 @@ export const errors = {
   // V0.10 F04: endliche Lagerstätten (Generator 'world'); der Bestand kennt diese Antworten nicht.
   empty: 'Lagerstätte erschöpft – hier ist nichts mehr förderbar',
   quota: 'Fördergrenze der Lagerstätte erreicht – der Rest bleibt im Boden',
+  // V0.10 G02: lokale Probe (G00) — nur eine entdeckte Lagerstätte lässt sich beproben, nichts wird abgebucht.
+  probe: 'Hier ist keine Lagerstätte zum Beproben',
+  probed: 'Lagerstätte ist bereits beprobt',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -362,10 +366,13 @@ export class World {
   readonly #profile: RulesProfile
   // V0.10 F02: die eine Bestandsverwaltung der Welt für Lagerstätten (Handabbau und Maschinen buchen hier).
   readonly stock: StockBook
+  // V0.10 G00: Erkundungszustand je Welt (unentdeckt/entdeckt/beprobt); nur die Spielerposition deckt auf.
+  readonly exploration: Exploration
   constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
     this.#profile = profile
     this.stock = new StockBook(this.spec)
+    this.exploration = new Exploration(this.spec)
     this.inventory = foundations ? {} : { ...starter }
   }
   get profile(): RulesProfile {
@@ -766,6 +773,16 @@ export class World {
     if (!booked.ok) return 'missing'
     if (booked.yield) add(this.inventory, { [item]: booked.yield })
     return 'ok'
+  }
+  // V0.10 G02: lokale Probe — beprobt die entdeckte Lagerstätte der Zelle in Reichweite (G00). Nichts wird gebucht:
+  // kein Vorrat, keine Reservierung, kein Material; unbekannt oder ohne Lagerstätte ergibt 'probe', bereits beprobt
+  // 'probed'. Erst danach gelten Konzentration und Tiefe als bekannt (Inspektor, Planer, Scanner).
+  sample(x: number, z: number, range: number): Result {
+    if (!Number.isFinite(range) || range > limits.interact || range < 0) return 'range'
+    const d = depositAt(this.spec, x, z)
+    if (!d) return 'probe'
+    if (this.exploration.depositState(d.id) === 'sampled') return 'probed'
+    return this.exploration.sample(d.id) ? 'ok' : 'probe'
   }
   // Binder: 1 limestone per 20 L (D-40). Cleans as much as the limestone allows.
   clean(x: number, z: number, range: number): Result {

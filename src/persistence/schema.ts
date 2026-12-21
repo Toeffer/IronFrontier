@@ -13,6 +13,7 @@ import {
   decodeWorld,
   decodeWorldSave,
   DEPOSIT_SCHEMA_VERSION,
+  EXPLORATION_SCHEMA_VERSION,
   encodeWorld,
   INDUSTRIAL_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
@@ -54,6 +55,7 @@ import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
 import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
+import { Exploration } from '../simulation/exploration'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = limits.saveBytes
@@ -66,17 +68,25 @@ export function encode(w: SessionWorld, pose: Pose) {
     // V0.10 A17: kein Stand, den der Import ablehnen würde — der Weltkopf wird wie beim Laden geprüft.
     world = worldSave ? encodeWorld(spec) : null,
     // V0.10 F03: nur Abweichungen der Lagerstätten ([ID, Rest]); ohne Abweichung bleibt Schema 26 ohne Objekt.
-    stock = worldSave ? w.stock.snapshot() : []
+    stock = worldSave ? w.stock.snapshot() : [],
+    // V0.10 G04: Kenntnisstand neuer Welten (Aufdeckung als Zellenläufe, beprobte IDs); die Startfläche allein ist der
+    // Standard und wird nicht geschrieben — sie entsteht beim Laden aus der Weltbeschreibung (G00).
+    learned = worldSave && spec.generator === 'world' ? w.exploration.snapshot() : null,
+    exploration =
+      learned && (learned.probed.length || JSON.stringify(learned.seen) !== JSON.stringify(new Exploration(spec).snapshot().seen))
+        ? learned
+        : null
   if (world) decodeWorld(world)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
     // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
     // V0.10 F03: mit Lagerstätten-Abweichungen Schema 27 (D-82: `deposits`).
-    schemaVersion: worldSave ? (stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
+    schemaVersion: worldSave ? (exploration ? EXPLORATION_SCHEMA_VERSION : stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
     contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
     ...(stock.length ? { deposits: stock } : {}),
+    ...(exploration ? { exploration } : {}),
     tick: w.tick,
     nextBuildingId: w.nextId,
     // Priority 5 is the default and is not written (D-52).
@@ -841,7 +851,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION || schemaVersion === DEPOSIT_SCHEMA_VERSION) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION)) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -915,14 +925,14 @@ export function decode(text: string) {
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
       o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION ||
-      o.schemaVersion === DEPOSIT_SCHEMA_VERSION,
+      (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION),
     'Schemaversion ' + String(o.schemaVersion),
   )
   const schemaVersion = o.schemaVersion
   // V0.10 A15 (D-82): Schema 26 trägt einen Weltkopf. Erst werden Versionspaar, Profil und Welt geprüft und die
   // Welt gebaut, dann wird der Zustand gegen genau diese Welt geprüft. Ein beschädigter Kopf fällt nie aufs Altformat zurück.
   // V0.10 F03 (D-82): Schema 27 ist Schema 26 plus optionales Objekt `deposits`.
-  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION || schemaVersion === DEPOSIT_SCHEMA_VERSION
+  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION || (schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION)
   const legacyFoundations = schemaVersion === 24 || schemaVersion === 25
   const implicitContent = schemaVersion === 1 || schemaVersion === 2
   let minimum = 1, maximum = CONTENT_VERSION
@@ -972,7 +982,7 @@ export function decode(text: string) {
   // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
   // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
   if (o.deposits !== undefined) {
-    check(schemaVersion === DEPOSIT_SCHEMA_VERSION && Array.isArray(o.deposits) && o.deposits.length <= 4096, 'Lagerstätten')
+    check((schemaVersion === DEPOSIT_SCHEMA_VERSION || schemaVersion === EXPLORATION_SCHEMA_VERSION) && Array.isArray(o.deposits) && o.deposits.length <= 4096, 'Lagerstätten')
     const seen = new Set<number>(),
       entries: [number, number][] = []
     for (const entry of o.deposits as unknown[]) {
@@ -988,6 +998,49 @@ export function decode(text: string) {
       entries.push([id, left])
     }
     w.stock.restore(entries)
+  }
+  // V0.10 G04: Erkundung (nur Generator 'world', nur Schema 28): Zellenläufe [z, x0, x1] aufsteigend und ohne
+  // Überlappung, beprobte Lagerstätten-IDs aufsteigend und bekannt; jede Probe muss in der Aufdeckung liegen.
+  if (o.exploration !== undefined) {
+    const label = 'Erkundung'
+    check(schemaVersion === EXPLORATION_SCHEMA_VERSION && save !== null && w.spec.generator === 'world', label)
+    const x = record(o.exploration, label)
+    check(
+      Object.keys(x).length === 2 &&
+        Array.isArray(x.seen) &&
+        Array.isArray(x.probed) &&
+        x.seen.length <= w.spec.width * w.spec.depth &&
+        x.probed.length <= 4096,
+      label,
+    )
+    const seen: [number, number, number][] = []
+    let lastZ = -1,
+      lastX = -1
+    for (const entry of x.seen as unknown[]) {
+      check(Array.isArray(entry) && entry.length === 3 && entry.every((n) => Number.isSafeInteger(n)), label)
+      const [z, x0, x1] = entry as [number, number, number]
+      check(z >= 0 && z < w.spec.depth && x0 >= 0 && x0 <= x1 && x1 < w.spec.width, label)
+      check(z > lastZ || (z === lastZ && x0 > lastX), label)
+      lastZ = z
+      lastX = x1
+      seen.push([z, x0, x1])
+    }
+    const probed: number[] = []
+    let previous = -1
+    for (const value of x.probed as unknown[]) {
+      check(Number.isSafeInteger(value), label)
+      const id = value as number
+      check(depositOf(w.spec, id) !== null && id > previous, label)
+      previous = id
+      probed.push(id)
+    }
+    let restored = true
+    try {
+      w.exploration.restore({ seen, probed })
+    } catch {
+      restored = false
+    }
+    check(restored, label)
   }
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
@@ -1124,7 +1177,7 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || o.schemaVersion === DEPOSIT_SCHEMA_VERSION) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION)) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
@@ -1160,7 +1213,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || o.schemaVersion === DEPOSIT_SCHEMA_VERSION) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || o.schemaVersion === EXPLORATION_SCHEMA_VERSION)) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {
@@ -1213,5 +1266,8 @@ export function decode(text: string) {
     w.lastServed.set(id, [priority, last])
   }
   w.power()
+  // V0.10 G04: alte Spielstände ohne Erkundung (Schema 27 und früher) starten mit der Startfläche; steht der Spieler
+  // woanders, deckt seine gespeicherte Position die Umgebung auf (wie im laufenden Spiel, G00).
+  if (save !== null && w.spec.generator === 'world' && o.exploration === undefined) w.exploration.reveal(pose.x, pose.z)
   return { world: w, pose }
 }

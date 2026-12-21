@@ -4,6 +4,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { CELL, DEPTH, deposits, fluidDeposits, random, SEED, vertexHeight, WIDTH } from '../core/terrain'
 import { catalog, kindMeta, type Item, type Kind } from '../data/catalog'
+import type { WorldSpec } from '../core/world-spec'
 
 // 0.9.7-C1 (D-72): concept ground colour. One map covers the whole world (WIDTH*CELL by DEPTH*CELL metres) and blends
 // grass, dry earth and rock by height and slope, with organic noise. The solid deposits are painted in as patches.
@@ -256,6 +257,25 @@ export function groundColourMap(s: Scene) {
     mapCache.set(s, (map = { texture, base, out: new Uint8Array(base.length) }))
   }
   return map.texture
+}
+
+// V0.10 G01: Kartennebel der Draufsicht neuer Welten (Generator 'world') als RGBA-Bild, ein Texel je Zelle: entdeckte
+// und beprobte Zellen sind durchsichtig, unbekannte liegen unter einem dunklen Schleier (G00). Bestandskarten sind
+// vollständig entdeckt und zeichnen keinen Nebel; ihre Bodenkarte (bakeGroundMap oben) bleibt unverändert.
+export const FOG_RGB = [20, 26, 29] as const
+export const FOG_ALPHA = 235
+export function fogBytes(spec: WorldSpec, exploration: { seen(x: number, z: number): boolean }): Uint8Array {
+  const bytes = new Uint8Array(spec.width * spec.depth * 4)
+  for (let z = 0; z < spec.depth; z++)
+    for (let x = 0; x < spec.width; x++) {
+      if (exploration.seen(x, z)) continue
+      const k = (z * spec.width + x) * 4
+      bytes[k] = FOG_RGB[0]
+      bytes[k + 1] = FOG_RGB[1]
+      bytes[k + 2] = FOG_RGB[2]
+      bytes[k + 3] = FOG_ALPHA
+    }
+  return bytes
 }
 
 // V0.10 B03: gemeinsame Bodenressourcen (Farbkarte und Korn) leben bis zum letzten Nutzer. Jeder Abschnitt hält

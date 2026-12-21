@@ -99,6 +99,25 @@ export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Way
   return arrows[((sector % 8) + 8) % 8] + ' ' + p.label + ' · ' + Math.round(distance) + ' m'
 }
 
+// V0.10 G01: Kartennebel für neue Welten — Zellenläufe unbekannter Flächen je Zeile, damit die Karte auch bei
+// 512 × 512 Feldern klein bleibt. Bestandskarten sind vollständig entdeckt (G00) und behalten die alte Übersicht.
+function fogRects(spec: WorldSpec, exploration: { seen(x: number, z: number): boolean }) {
+  let out = ''
+  for (let z = 0; z < spec.depth; z++) {
+    let start = -1
+    for (let x = 0; x <= spec.width; x++) {
+      const hidden = x < spec.width && !exploration.seen(x, z)
+      if (hidden) {
+        if (start < 0) start = x
+      } else if (start >= 0) {
+        out += '<rect x="' + start + '" y="' + z + '" width="' + (x - start) + '" height="1"/>'
+        start = -1
+      }
+    }
+  }
+  return out
+}
+
 // D-49 logistics map in cell units (viewBox 0 0 width depth of the world, V0.10 A11):
 // regions, buildings, roads, depots, rails, trucks, trains and the player.
 export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[], layers = allLayers) {
@@ -189,6 +208,11 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     for (const d of fluidDeposits) if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) {
       if (inBounds(spec, x, z)) liquids += '<rect x="' + x + '" y="' + z + '" width="1" height="1"/>'
     }
+  // V0.10 G01: auf neuen Welten zeigt die Vorkommen-Ebene nur bekannte Lagerstätten (G00). Ein unbekanntes Vorkommen
+  // bleibt auch beim Umschalten der Ebenen verborgen; Bestandskarten behalten ihre festen Vorkommen (oben).
+  if (spec.generator === 'world')
+    for (const c of w.exploration.knownCells()) if (inBounds(spec, c.x, c.z)) ores += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
+  const fog = spec.generator === 'world' ? fogRects(spec, w.exploration) : ''
   let veil = '',
     borders = ''
   const table = regionsFor(spec)
@@ -225,6 +249,7 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     on('goods', flows) +
     on('warnings', late) +
     on('deposits', '<g fill="#8a5a2b">' + ores + '</g><g fill="#2f7fb8">' + liquids + '</g>') +
+    (fog ? '<g data-fog="1" fill="#141a1d" fill-opacity="0.78" shape-rendering="crispEdges">' + fog + '</g>' : '') +
     veil +
     borders +
     on('power', cables + '<g fill="#5ff3e3">' + power + '</g>') +

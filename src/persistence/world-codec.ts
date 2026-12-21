@@ -21,6 +21,12 @@ export const WORLD_SCHEMA_VERSION = 26
  * lehnen 27 ab, statt die Abweichung still zu verlieren.
  */
 export const DEPOSIT_SCHEMA_VERSION = 27
+/**
+ * V0.10 G04 (D-82): Schema 28 = Schema 27 plus optionales Objekt `exploration` (Aufdeckung als Zellenläufe
+ * [[z, x0, x1], …] und beprobte Lagerstätten-IDs, nur Generator 'world'). Es wird nur geschrieben, wenn der
+ * Kenntnisstand von der Startfläche abweicht; ältere Fassungen lehnen 28 ab, statt Erkundung still zu verlieren.
+ */
+export const EXPLORATION_SCHEMA_VERSION = 28
 /** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
 export const LEGACY_FOUNDATIONS_CONTENT = 23
 export const INDUSTRIAL_CONTENT = 24

@@ -242,9 +242,26 @@ it('F03: der Spielstand trägt nur Abweichungen und Reservierungen (Schema 27) u
 
 it('F06: Planer und Inspektor erklären erreichbaren Ertrag, Fördergrenze und Erschöpfung', () => {
   const { iron, w, miner } = rig()
-  const open = rawForecast(w, 'iron_ore', 60),
-    irons = deposits(w.spec).filter((d) => d.item === 'iron_ore'),
+  const irons = deposits(w.spec).filter((d) => d.item === 'iron_ore'),
     sum = irons.reduce((n, d) => n + Math.floor((d.limit * d.conc) / 100), 0)
+  // V0.10 G01: Vor der Erkundung nennt der Planer keine Zahlen; nur das Startfeld kann schon entdeckt sein,
+  // das ferne Feld ist unbekannt.
+  const atStart = irons.filter((d) => w.exploration.depositState(d.id) === 'discovered').length
+  expect(atStart).toBeLessThan(irons.length)
+  const blind = rawForecast(w, 'iron_ore', 60)
+  expect([blind.deposits, blind.unsampled, blind.yieldable, blind.limiting]).toEqual([0, atStart, 0, 'unknown'])
+  expect(blind.text).toContain(atStart ? 'nicht beprobt' : 'Keine bekannte Lagerstätte')
+  expect(depositNote(w, miner)!.conc).toBeNull()
+  // Entdeckt, aber nicht beprobt: der Planer zählt sie, nennt aber keine Werte; der Inspektor auch nicht.
+  for (const d of irons) w.exploration.reveal((d.x + 1) * 4, (d.z + 1) * 4)
+  const seen = rawForecast(w, 'iron_ore', 60)
+  expect([seen.deposits, seen.unsampled, seen.yieldable, seen.limiting]).toEqual([0, irons.length, 0, 'unknown'])
+  expect(seen.text).toContain('nicht beprobt')
+  expect(depositNote(w, miner)!.text).toContain('nicht beprobt')
+  expect(depositNote(w, miner)!.depth).toBeNull()
+  // Beprobt (G00): genaue Qualität und Tiefe, Zahlen wie in der Bestandsverwaltung (D-83).
+  for (const d of irons) w.exploration.sample(d.id)
+  const open = rawForecast(w, 'iron_ore', 60)
   expect(open.deposits).toBe(irons.length)
   expect(irons.length, 'Startfeld und fernes Feld').toBeGreaterThanOrEqual(2)
   expect(open.yieldable).toBe(sum)
@@ -283,5 +300,42 @@ it('F06: Planer und Inspektor erklären erreichbaren Ertrag, Fördergrenze und E
   expect(note.text).toContain('Fördergrenze ' + iron.limit + '/' + iron.limit)
   expect(note.depth).toBe(iron.depth)
   expect(depositAt(w.spec, miner.x, miner.z)?.id).toBe(iron.id)
+})
+
+
+it('G02: lokale Probe beprobt eine Lagerstätte ohne Abbuchung — Erfolg, Reichweite, kein Vorkommen, schon beprobt', () => {
+  const spec = worldSpec(7),
+    w = session(7),
+    iron = startDeposit(spec, 'iron_ore'),
+    centre = { x: (iron.x + 1) * 4, z: (iron.z + 1) * 4 }
+  w.exploration.reveal(centre.x, centre.z)
+  expect(w.exploration.depositState(iron.id)).toBe('discovered')
+  const before = { ...w.inventory },
+    left = w.stock.remaining(iron.id)
+  // Reichweite: über 4 m abgelehnt, nichts beprobt.
+  expect(w.sample(iron.x, iron.z, 5)).toBe('range')
+  expect(w.exploration.depositState(iron.id)).toBe('discovered')
+  // Zelle ohne Lagerstätte: abgelehnt.
+  const empty = { x: 0, z: 0 }
+  while (depositAt(spec, empty.x, empty.z)) empty.x++
+  expect(w.sample(empty.x, empty.z, 1)).toBe('probe')
+  // Erfolgreiche Probe in Reichweite: beprobt, nichts abgebucht (kein Material, kein Vorrat, keine Reservierung).
+  expect(w.sample(iron.x, iron.z, 3)).toBe('ok')
+  expect(w.exploration.depositState(iron.id)).toBe('sampled')
+  expect(w.exploration.probed()).toEqual([iron.id])
+  expect(w.inventory).toEqual(before)
+  expect(w.stock.remaining(iron.id)).toBe(left)
+  expect(w.stock.taken(iron.id)).toBe(0)
+  // Zweite Probe: abgelehnt, nichts ändert sich.
+  expect(w.sample(iron.x, iron.z, 3)).toBe('probed')
+  expect(w.exploration.probed()).toEqual([iron.id])
+  // Eine unbekannte Lagerstätte lässt sich nicht beproben.
+  const far = deposits(spec).filter((d) => d.item === 'iron_ore').find((d) => d.id !== iron.id)!
+  expect(w.exploration.depositState(far.id)).toBe('unknown')
+  expect(w.sample(far.x, far.z, 1)).toBe('probe')
+  expect(w.exploration.depositState(far.id)).toBe('unknown')
+  // Abgelehnte Probe außer Reichweite bucht ebenfalls nichts ab und ändert den Bestand nicht.
+  expect(w.inventory).toEqual(before)
+  expect(w.stock.remaining(far.id)).toBe(far.stock)
 })
 

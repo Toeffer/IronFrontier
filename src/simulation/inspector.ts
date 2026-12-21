@@ -138,16 +138,37 @@ export function neighbours(w: Factory, b: Building): Neighbours {
 
 // V0.10 F06: Stand der Lagerstätte unter einem Miner (nur Generator 'world'): Restbestand und Fördergrenze in
 // Stück Gestein, wie sie in der Bestandsverwaltung (F02) stehen. Ohne Lagerstätte (Bestand) null.
+// V0.10 G01: Genaue Qualität (Konzentration) und Tiefe nennt der Inspektor erst für eine beprobte Lagerstätte (G00);
+// eine nur entdeckte Lagerstätte zeigt Name und Kenntnisstand, aber keine Zahlen (D-84).
 export function depositNote(w: Factory, b: Building) {
   if (b.kind !== 'miner' && b.kind !== 'fuel_miner') return null
   const d = depositAt(w.spec, b.x, b.z)
   if (!d) return null
+  const state = w.exploration.depositState(d.id)
+  if (state !== 'sampled')
+    return {
+      id: d.id,
+      item: d.item,
+      state: state === 'discovered' ? ('discovered' as const) : ('unknown' as const),
+      conc: null,
+      depth: null,
+      left: null,
+      stock: null,
+      limit: null,
+      taken: null,
+      yieldable: null,
+      text:
+        state === 'discovered'
+          ? `${names[d.item]} · Lagerstätte entdeckt, noch nicht beprobt · eine Probe (G) gibt Konzentration und Tiefe frei`
+          : `${names[d.item]} · Lagerstätte unbekannt · erst erkunden und beproben`,
+    }
   const left = w.stock.remaining(d.id),
     taken = w.stock.taken(d.id),
     yieldable = w.stock.yieldable(d.id) ?? 0
   return {
     id: d.id,
     item: d.item,
+    state: 'sampled' as const,
     conc: d.conc,
     depth: d.depth,
     left,

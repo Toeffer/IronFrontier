@@ -23,6 +23,7 @@ import { materialQuality, type MaterialQuality } from './pbr'
 import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
 import { biomeTrees, conceptTree, extraTrees, undergrowth } from './nature'
+import type { Exploration } from '../simulation/exploration'
 import { VegetationLod } from './vegetation-lod'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
 import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
@@ -196,6 +197,97 @@ export class ShoreView {
       this.water.dispose()
       this.water = null
     }
+  }
+}
+
+// V0.10 G01: sichtbare Erzfelder der neuen Welt (Generator 'world'). Nur bekannte Lagerstätten (G00) stehen im Bild:
+// je Feldzelle liegt eine flache Erzplatte in der Farbe ihrer Ware (Konzeptfarben depositPatch). Unbekannte
+// Lagerstätten bleiben unsichtbar; Bestand und Testgitter zeichnen ihre festen Erzadern weiter in landscape().
+export class WorldOreView {
+  private readonly meshes = new Map<Item, Mesh>()
+  private readonly materials = new Map<Item, StandardMaterial>()
+  private spec: WorldSpec | null = null
+  private signature = ''
+  private source: Exploration | null = null
+  private revealed = -1
+  private count = 0
+  constructor(private readonly scene: Scene) {}
+  /** Zeigt die bekannten Erzfelder; die Zahl der sichtbaren Zellen wird zurückgegeben. */
+  update(exploration: Exploration | null): number {
+    const spec = exploration?.spec ?? null
+    if (!exploration || !spec || spec.generator !== 'world') {
+      this.clear()
+      return 0
+    }
+    // Paketprüfung G: Lagerstätten werden nur mit neu aufgedeckten Zellen bekannt — ohne Änderung von revealedCount
+    // bleibt alles, statt in jedem Bild alle bekannten Zellen zu sammeln und zu vergleichen.
+    if (exploration === this.source && exploration.revealedCount === this.revealed) return this.count
+    this.source = exploration
+    this.revealed = exploration.revealedCount
+    const cells = exploration.knownCells(),
+      signature = exploration.knownDeposits().map((d) => d.id).join(',')
+    this.count = cells.length
+    if (spec === this.spec && signature === this.signature) return cells.length
+    this.spec = spec
+    this.signature = signature
+    const byItem = new Map<Item, number[][]>()
+    for (const c of cells) {
+      const list = byItem.get(c.item) ?? []
+      byItem.set(c.item, list)
+      const x = (c.x + 0.5) * spec.cellMeters,
+        z = (c.z + 0.5) * spec.cellMeters,
+        // fester Hash je Zelle (kein Zufallsstrom): kleine Verschiebung und Drehung, deterministisch
+        h = (n: number) => {
+          const v = Math.sin(c.x * 12.9898 + c.z * 78.233 + n * 37.719) * 43758.5453
+          return v - Math.floor(v)
+        }
+      list.push([x + (h(1) - 0.5) * 0.5, worldGround(spec, x, z) + 0.05, z + (h(2) - 0.5) * 0.5, 1.7, 0.28, 1.7, h(3) * Math.PI])
+    }
+    for (const [item, mesh] of this.meshes)
+      if (!byItem.has(item)) {
+        mesh.dispose()
+        this.meshes.delete(item)
+      }
+    for (const [item, entries] of byItem) {
+      let mesh = this.meshes.get(item)
+      if (!mesh) {
+        mesh = CreateIcoSphere('Erzfeld ' + item, { radius: 1, subdivisions: 1, flat: true }, this.scene)
+        mesh.material = this.materialOf(item)
+        mesh.receiveShadows = true
+        mesh.isPickable = false
+        mesh.metadata = { ore: true, world: true }
+        this.meshes.set(item, mesh)
+      }
+      const buf = new Float32Array(entries.length * 16)
+      entries.forEach(([x, y, z, w, h, d, r], i) =>
+        Matrix.Compose(new Vector3(w, h, d), Quaternion.FromEulerAngles(0, r, 0), new Vector3(x, y, z)).copyToArray(buf, i * 16),
+      )
+      mesh.thinInstanceSetBuffer('matrix', buf)
+    }
+    return cells.length
+  }
+  private materialOf(item: Item) {
+    let m = this.materials.get(item)
+    if (!m) {
+      m = material(this.scene, 'Erzfeld ' + item, depositPatch[item] ?? '#857e79')
+      m.diffuseColor = m.diffuseColor.scale(0.85)
+      this.materials.set(item, m)
+    }
+    return m
+  }
+  private clear() {
+    for (const mesh of this.meshes.values()) mesh.dispose()
+    this.meshes.clear()
+    this.spec = null
+    this.signature = ''
+    this.source = null
+    this.revealed = -1
+    this.count = 0
+  }
+  dispose() {
+    this.clear()
+    for (const m of this.materials.values()) m.dispose()
+    this.materials.clear()
   }
 }
 
@@ -413,7 +505,9 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     // V0.10 D02: Wasserflächen des neuen Geländes, abschnittsweise nach derselben Sicht wie der Boden.
     shore = new ShoreView(s),
     // V0.10 E01: Vegetation des neuen Geländes aus dem Biom (E00), ebenfalls abschnittsweise.
-    nature = new NatureView(s, shadow)
+    nature = new NatureView(s, shadow),
+    // V0.10 G01: sichtbare Erzfelder der bekannten Lagerstätten neuer Welten.
+    ore = new WorldOreView(s)
   // Paketprüfung E: im Konzeptstil trägt das neue Gelände nur das Korn, die Farbe kommt aus den Biomen (Scheitelpunkte).
   if (shared) {
     const wild = (sections.worldMaterial = material(s, 'Wiese Biom', '#ffffff'))
@@ -738,6 +832,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     sections,
     water: shore,
     nature,
+    ore,
     quality,
     vegetation,
     sun,
@@ -750,6 +845,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       sections.dispose()
       shore.dispose()
       nature.dispose()
+      ore.dispose()
       if (shared) releaseGroundResources(s)
     },
   }

@@ -1,14 +1,23 @@
 import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { ground } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { Pose } from '../core/terrain'
+import type { Exploration } from '../simulation/exploration'
 import { limits } from '../data/catalog'
+import { fogBytes } from './groundmap'
 import { Color3, Vector3 } from './landscape'
 
 const clamp = (n: number, lower: number, upper: number) => Math.min(upper, Math.max(lower, n))
+// V0.10 G01: Höhe des Kartennebels in Metern — über dem Gelände der neuen Welten, unter der Draufsichtkamera (60 m).
+const FOG_HEIGHT = 52
 
 // V0.10 A12: Zoomstufen bis zur längeren Weltkante. Bestand 96 × 96 mit 4 m → 32, 64, 128, 256, 384 m;
 // eine 128 × 96-Welt endet bei 512 m.
@@ -22,12 +31,18 @@ export class Overview {
   private readonly radius
   private readonly playerArrow
   private readonly fog: boolean
-  private readonly spans: number[]
-  private readonly mapWidth: number
-  private readonly mapDepth: number
+  private spans: number[]
+  private mapWidth: number
+  private mapDepth: number
   private level = 0
+  // V0.10 G01: Kartennebel — ein Viereck über der ganzen Karte mit einem Texel je Zelle (fogBytes, G00).
+  private readonly fogMesh: Mesh
+  private readonly fogMaterial: StandardMaterial
+  private fogTexture: RawTexture | null = null
+  private fogSpec: WorldSpec | null = null
+  private fogRevealed = -1
 
-  constructor(private readonly scene: Scene, private readonly spec: WorldSpec = LEGACY_WORLD) {
+  constructor(private readonly scene: Scene, private spec: WorldSpec = LEGACY_WORLD) {
     this.fog = scene.fogEnabled
     this.spans = zoomSpans(spec)
     this.mapWidth = spec.width * spec.cellMeters
@@ -65,6 +80,76 @@ export class Overview {
     this.radius.isPickable = this.playerArrow.isPickable = false
     this.radius.setEnabled(false)
     this.playerArrow.setEnabled(false)
+    // V0.10 G01: Kartennebel der Draufsicht (Fläche 0..1, auf Kartenmaß skaliert); Textur und Sichtbarkeit setzt fog().
+    this.fogMesh = new Mesh('Kartennebel', scene)
+    const data = new VertexData()
+    data.positions = [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]
+    data.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]
+    data.uvs = [0, 0, 1, 0, 1, 1, 0, 1]
+    data.indices = [0, 1, 2, 0, 2, 3]
+    data.applyToMesh(this.fogMesh)
+    this.fogMesh.position.y = FOG_HEIGHT
+    this.fogMesh.isPickable = false
+    this.fogMesh.setEnabled(false)
+    this.fogMesh.metadata = { fog: true }
+    this.fogMaterial = new StandardMaterial('Kartennebel-Stoff', scene)
+    this.fogMaterial.diffuseColor = Color3.White()
+    this.fogMaterial.specularColor = Color3.Black()
+    this.fogMaterial.emissiveColor = Color3.Black()
+    // Ohne Licht: die Farbe kommt allein aus der Nebeltextur, die Deckkraft aus ihrem Alpha-Kanal (opacityTexture).
+    this.fogMaterial.disableLighting = true
+    this.fogMaterial.backFaceCulling = false
+    this.fogMesh.material = this.fogMaterial
+  }
+
+  /**
+   * V0.10 G03: eine andere Welt — Draufsicht, Zoomstufen und Kartenmaß folgen der Weltbeschreibung (rechteckige
+   * Karten wie 128 × 96 halten ihre Ecken; das Ansteuern eines Wegpunkts wird am richtigen Kartenrand begrenzt).
+   */
+  useSpec(spec: WorldSpec) {
+    if (spec.width === this.spec.width && spec.depth === this.spec.depth) return
+    this.spec = spec
+    this.spans = zoomSpans(spec)
+    this.mapWidth = spec.width * spec.cellMeters
+    this.mapDepth = spec.depth * spec.cellMeters
+    this.level = Math.min(this.level, this.spans.length - 1)
+    this.resize()
+    this.playerArrow.scaling.setAll(Math.max(1, this.span / 96))
+  }
+
+  /**
+   * V0.10 G01: Kartennebel der Draufsicht. Nur die Draufsicht zeigt ihn, und nur für neue Welten (Generator 'world');
+   * Bestandskarten und Testgitter sind vollständig entdeckt (G00) und behalten ihre alte Übersicht. Der Nebel folgt
+   * allein dem Kenntnisstand der Welt — Kamera, Zoom und Renderabschnitte ändern nichts.
+   */
+  updateFog(world: { spec: WorldSpec; exploration: Exploration } | null, visible: boolean): boolean {
+    if (!visible || !world || world.spec.generator !== 'world') {
+      this.fogMesh.setEnabled(false)
+      return false
+    }
+    const spec = world.spec,
+      exploration = world.exploration
+    if (spec !== this.fogSpec) {
+      this.fogSpec = spec
+      this.fogRevealed = -1
+      this.fogMesh.scaling.set(spec.width * spec.cellMeters, 1, spec.depth * spec.cellMeters)
+    }
+    if (this.fogRevealed !== exploration.revealedCount) {
+      const bytes = fogBytes(spec, exploration),
+        size = this.fogTexture?.getSize()
+      if (!this.fogTexture || size?.width !== spec.width || size?.height !== spec.depth) {
+        this.fogTexture?.dispose()
+        const tex = RawTexture.CreateRGBATexture(bytes, spec.width, spec.depth, this.scene, false, false, Texture.NEAREST_SAMPLINGMODE)
+        tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE
+        tex.hasAlpha = true
+        this.fogTexture = tex
+        this.fogMaterial.diffuseTexture = tex
+        this.fogMaterial.opacityTexture = tex
+      } else this.fogTexture.update(bytes)
+      this.fogRevealed = exploration.revealedCount
+    }
+    this.fogMesh.setEnabled(true)
+    return true
   }
 
   get span() {

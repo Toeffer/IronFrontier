@@ -1,6 +1,7 @@
 import { deposits as legacyDeposits } from '../core/terrain'
 import { deposits } from '../core/terrain-access'
 import type { StockBook } from './deposits'
+import type { Exploration } from './exploration'
 import type { WorldSpec } from '../core/world-spec'
 import { catalog, limits, recipes, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { implemented } from '../data/tech'
@@ -125,8 +126,10 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
 // ---------------------------------------------------------------------------
 export type RawForecast = {
   item: Item
-  /** Anzahl der Lagerstätten dieser Ware (0 = unbegrenztes Bestandsvorkommen). */
+  /** Anzahl der beprobten Lagerstätten dieser Ware (0 = keine beprobt; genaue Zahlen nur für beprobte, G01). */
   deposits: number
+  /** Anzahl entdeckter, aber noch nicht beprobter Lagerstätten dieser Ware (ohne Zahlen). */
+  unsampled: number
   stock: number
   left: number
   yieldable: number
@@ -134,23 +137,25 @@ export type RawForecast = {
   perMin: number
   /** Wie lange der förderbare Rest bei `perMin` reicht (Minuten); null ohne Rate oder unbegrenzt. */
   minutes: number | null
-  limiting: 'unlimited' | 'open' | 'quota' | 'empty'
+  limiting: 'unlimited' | 'open' | 'quota' | 'empty' | 'unknown'
   text: string
 }
-export function rawForecast(w: { spec: WorldSpec; stock: StockBook }, item: Item, perMin: number): RawForecast {
-  const list = deposits(w.spec).filter((d) => d.item === item)
+export function rawForecast(w: { spec: WorldSpec; stock: StockBook; exploration: Exploration }, item: Item, perMin: number): RawForecast {
+  const all = deposits(w.spec).filter((d) => d.item === item)
+  const zero = { item, deposits: 0, unsampled: 0, stock: 0, left: 0, yieldable: 0, limitLeft: 0, perMin, minutes: null }
+  if (!all.length) return { ...zero, limiting: 'unlimited', text: 'Unbegrenztes Vorkommen (Bestand)' }
+  // V0.10 G01: Zahlen (Vorrat, Rest, förderbar, Reichweite) nur für beprobte Lagerstätten (G00); entdeckte, aber
+  // nicht beprobte werden gezählt, ohne Werte zu nennen. Unbekannte Lagerstätten erscheinen nicht.
+  const list = all.filter((d) => w.exploration.depositState(d.id) === 'sampled'),
+    unsampled = all.filter((d) => w.exploration.depositState(d.id) === 'discovered').length
   if (!list.length)
     return {
-      item,
-      deposits: 0,
-      stock: 0,
-      left: 0,
-      yieldable: 0,
-      limitLeft: 0,
-      perMin,
-      minutes: null,
-      limiting: 'unlimited',
-      text: 'Unbegrenztes Vorkommen (Bestand)',
+      ...zero,
+      unsampled,
+      limiting: 'unknown',
+      text: unsampled
+        ? `${unsampled} Lagerstätte${unsampled === 1 ? '' : 'n'} entdeckt, aber nicht beprobt · Konzentration und Tiefe unbekannt`
+        : 'Keine bekannte Lagerstätte · mit dem Scanner suchen',
     }
   let stock = 0,
     left = 0,
@@ -171,6 +176,7 @@ export function rawForecast(w: { spec: WorldSpec; stock: StockBook }, item: Item
       ? ' · Fördergrenze erreicht – anderes Vorkommen derselben Ware nötig'
       : limiting === 'empty'
         ? ' · erschöpft – anderes Vorkommen derselben Ware nötig'
-        : '')
-  return { item, deposits: list.length, stock, left, yieldable, limitLeft, perMin, minutes, limiting, text }
+        : '') +
+    (unsampled ? ` · ${unsampled} entdeckt, nicht beprobt` : '')
+  return { item, deposits: list.length, unsampled, stock, left, yieldable, limitLeft, perMin, minutes, limiting, text }
 }

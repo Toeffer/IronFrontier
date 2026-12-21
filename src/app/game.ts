@@ -70,7 +70,7 @@ import {
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
-import { scan } from '../simulation/scanner'
+import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
 import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
 import { loadBlueprints, persistBlueprints } from './blueprints'
@@ -2295,6 +2295,8 @@ export async function game() {
   function pickable(m: { isEnabled(): boolean; isVisible: boolean; isPickable: boolean }) {
     return m.isEnabled() && m.isVisible && m.isPickable
   }
+  // Paketprüfung G: Stand, für den data-known-deposits zuletzt berechnet wurde (Erkundungsobjekt und Zahl der Zellen).
+  let knownFor: { source: object; revealed: number } | null = null
   function target(): Hit | null {
     const ray = overhead
       ? scene.createPickingRay(
@@ -2617,7 +2619,10 @@ export async function game() {
     } else if (quote?.result === 'range') {
       removalHint = blockedHint + ' · Rechtsklick beendet'
     }
-    const deposit = current?.floor && ore(world.spec, current.x, current.z),
+    // V0.10 G02: Lagerstätte unter dem Ziel (nur Generator 'world'); die Probe (G) schaltet Konzentration und Tiefe frei.
+    const depositCell = current?.floor ? depositAt(world.spec, current.x, current.z) : null,
+      // G01: in der Draufsicht reicht der Mauszeiger unter den Nebel — der Hinweis nennt nur bekannte Vorkommen.
+      deposit = current?.floor && world.exploration.oreKnown(current.x, current.z) && ore(world.spec, current.x, current.z),
       // V0.10 F04: Stand der Lagerstätte unter dem Ziel (nur Generator 'world'); null bei unbegrenztem Vorkommen.
       mine = current?.floor && deposit ? world.stock.probe(current.x, current.z, 1) : null
     const stand = current?.floor && world.foundations ? standAt(current.x, current.z, world.spec) : -1
@@ -2707,7 +2712,8 @@ export async function game() {
               : deposit && mine && !mine.ok
                 ? names[deposit] + ' · ' + (mine.reason === 'limit' ? 'Fördergrenze erreicht – Rest bleibt im Boden' : 'Lagerstätte erschöpft')
                 : deposit
-                ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? tool(world) + ' · E halten · Schlag ' + (Math.floor(hold / blowTicks(world)) + 1) + '/' + blows(world, deposit) : 'E zum Sammeln halten') : interact)
+                ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? tool(world) + ' · E halten · Schlag ' + (Math.floor(hold / blowTicks(world)) + 1) + '/' + blows(world, deposit) : 'E zum Sammeln halten') : interact) +
+                  (depositCell && current!.range <= 4 && world.exploration.depositState(depositCell.id) !== 'sampled' ? ' · G Probe' : '')
                 : overhead
                   ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
                   : 'WASD / Radtaste ziehen Bewegung　 Tab Inventar　 B Bauen　 M Karte　 V Draufsicht　 Esc Pause',
@@ -2814,26 +2820,36 @@ export async function game() {
     const waypoint = world.waypoints[0]
     el('waypoint').hidden = !waypoint
     if (waypoint) setText(el('waypoint'), waypointHint(player.pose, waypoint, overhead, world.spec))
-    waypointBeam.show(waypoint)
+    waypointBeam.show(waypoint, overhead)
+    const beamMode = waypoint ? (overhead ? 'mark' : 'beam') : ''
+    if (document.body.dataset.waypointBeam !== beamMode) document.body.dataset.waypointBeam = beamMode
     const scanner = el('scanner')
     scanner.hidden = !world.researched.includes('surveying')
-    if (!scanner.hidden)
+    if (!scanner.hidden) {
+      const allowed = (item: Item | Fluid) => {
+        if (['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(item)) return true
+        if (item === 'quartz' || item === 'rare_earth_ore') return world.researched.includes('silicon_processing')
+        if (item === 'bauxite' || item === 'lithium_ore') return world.researched.includes('advanced_alloys')
+        if (item === 'uranium_ore') return world.researched.includes('nuclear_fuel')
+        return world.researched.includes('fluid_handling')
+      }
+      // V0.10 G02: auf neuen Welten ist der Scanner an die Weltabfrage und den Kenntnisstand gebunden (G00): Reichweite,
+      // Richtung und Entfernung zu bekannten Lagerstätten, genaue Werte nur für beprobte; Bestand wie bisher (ganze Karte).
       setText(
         scanner,
-        'Scanner · ganze Karte · ' +
-          scan(position.x, position.z, (x, z) => !world.at(x, z), world.spec.cellMeters)
-            .filter((s) => {
-              if (['iron_ore', 'copper_ore', 'coal', 'limestone'].includes(s.item)) return true
-              if (s.item === 'quartz' || s.item === 'rare_earth_ore') return world.researched.includes('silicon_processing')
-              if (s.item === 'bauxite' || s.item === 'lithium_ore') return world.researched.includes('advanced_alloys')
-              if (s.item === 'uranium_ore') return world.researched.includes('nuclear_fuel')
-              return world.researched.includes('fluid_handling')
-            })
-            .map((s) =>
-              s.name + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction),
-            )
-            .join(' · '),
+        world.spec.generator === 'world'
+          ? 'Scanner · Reichweite ' + SCAN_RANGE + ' m · ' +
+              worldScan(position.x, position.z, world)
+                .filter((s) => allowed(s.item))
+                .map((s) => s.text)
+                .join(' · ')
+          : 'Scanner · ganze Karte · ' +
+              scan(position.x, position.z, (x, z) => !world.at(x, z), world.spec.cellMeters)
+                .filter((s) => allowed(s.item))
+                .map((s) => s.name + (s.metres === Infinity ? ' belegt' : ' ' + s.metres + ' m ' + s.direction))
+                .join(' · '),
       )
+    }
     hud.querySelectorAll<HTMLElement>('.slot').forEach((v, index) => {
       const k = settings.quickSlots[index]
       if (world.foundations && k === 'generator' && v.lastChild?.nodeValue === 'Generator') v.lastChild.nodeValue = 'Biomasse'
@@ -3059,7 +3075,13 @@ export async function game() {
     }
     if (screen === 'logistics' && (verb === 'waypoint-go' || verb === 'waypoint-remove')) {
       const [p] = world.waypoints.splice(Number(id), 1)
-      if (p && verb === 'waypoint-go') world.waypoints.unshift(p)
+      if (p && verb === 'waypoint-go') {
+        world.waypoints.unshift(p)
+        // V0.10 G03: Ansteuern in der Draufsicht — die Kamera springt zum gewählten Wegpunkt (Zellmitte in Metern);
+        // in der Ich-Ansicht führt der HUD-Hinweis mit Richtung und Entfernung hin.
+        if (overhead) overview.centre((p.x + 0.5) * world.spec.cellMeters, (p.z + 0.5) * world.spec.cellMeters)
+      }
+      if (p && verb === 'waypoint-remove') feedback(p.label + ' gelöscht')
       refreshLogistics()
       return
     }
@@ -3653,6 +3675,17 @@ export async function game() {
         else if (h.station) station()
       }
     }
+    // V0.10 G02: lokale Probe — G auf einer Lagerstättenzelle in Reichweite (4 m). Nichts wird abgebucht;
+    // erst danach gelten Konzentration und Tiefe als bekannt (G00: beprobt).
+    if (e.code === 'KeyG' && !overhead) {
+      const h = target()
+      if (h?.floor) {
+        const r = world.sample(h.x, h.z, h.range),
+          d = r === 'ok' ? depositAt(world.spec, h.x, h.z) : null
+        feedback(d ? 'Probe genommen · ' + names[d.item] + ' · Konzentration ' + d.conc + ' % · Tiefe ' + d.depth + ' m' : why(r))
+        refresh()
+      }
+    }
     // The search field takes focus in this keydown; preventDefault keeps the B from being typed into it.
     if (e.code === 'KeyB') {
       e.preventDefault()
@@ -3843,6 +3876,8 @@ export async function game() {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)
       else player.move(dt)
+      // V0.10 G00: die Spielerposition deckt auf — nie die Übersichtskamera (overview.move bewegt nur die Kamera).
+      world.exploration.reveal(player.pose.x, player.pose.z)
       hudTime += dt
       if (hudTime >= 125 || lineStart !== null || areaStart !== null) {
         hudTime = 0
@@ -3901,6 +3936,23 @@ export async function game() {
         if (document.body.dataset.symbols !== String(anim.symbolCount)) document.body.dataset.symbols = String(anim.symbolCount)
         factory.moveTrucks(world, clock.remainder / 100)
       }
+      // V0.10 G01: Kartennebel nur in der Draufsicht und nur für neue Welten (Bestand: alte Übersicht); sichtbare
+      // Erzfelder nur für bekannte Lagerstätten (G00). Beides hängt allein am Kenntnisstand der Welt.
+      // V0.10 G03: die Draufsicht übernimmt Maße und Zoomstufen der geladenen Welt (auch rechteckige Karten).
+      if (inSession) overview.useSpec(world.spec)
+      const fogShown = overview.updateFog(inSession ? world : null, inSession && overhead)
+      if (document.body.dataset.fog !== String(fogShown)) document.body.dataset.fog = String(fogShown)
+      const oreCells = content.ore.update(inSession ? world.exploration : null)
+      if (document.body.dataset.oreCells !== String(oreCells)) document.body.dataset.oreCells = String(oreCells)
+      // Paketprüfung G: bekannte Lagerstätten ändern sich nur mit neu aufgedeckten Zellen — nicht jedes Bild neu suchen.
+      if (knownFor?.source !== world.exploration || knownFor.revealed !== world.exploration.revealedCount) {
+        knownFor = { source: world.exploration, revealed: world.exploration.revealedCount }
+        document.body.dataset.revealed = String(world.exploration.revealedCount)
+        document.body.dataset.knownDeposits = world.exploration.knownDeposits().map((d) => d.id).join(',')
+      }
+      // V0.10 G03: Kameramittelpunkt der Draufsicht (Meter, gerundet) für den Nachweis „Ansteuern“.
+      const viewAt = overhead ? Math.round(overview.camera.position.x) + ',' + Math.round(overview.camera.position.z) : ''
+      if (document.body.dataset.overviewAt !== viewAt) document.body.dataset.overviewAt = viewAt
       // V0.10 B04: der Niederwald hängt an der Abschnittslebensdauer; Ernte und Nachwachsen liest er nur aus der Simulation.
       plants.update(inSession ? world : null, { includes: (x, z) => inSession && content.sections.includes(world.spec, x, z) })
       if (document.body.dataset.coppiceBuilt !== String(plants.built)) document.body.dataset.coppiceBuilt = String(plants.built)
