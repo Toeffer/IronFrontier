@@ -17,37 +17,70 @@ import {
   type Pose,
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
+import {
+  edgeProfile as edgeProfileOf,
+  foundationCells as foundationCellsOf,
+  footprintRise as footprintRiseOf,
+  heightAt as worldHeightAt,
+  SLOPE_LIMIT,
+  worldBuildable,
+  worldSpawnCell,
+  type TerrainCells,
+} from './world-terrain'
 import type { WorldSpec } from './world-spec'
 
-/** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt. */
+/** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt; 'world' → Randregel neuer Welten. */
 export function buildable(spec: WorldSpec, x: number, z: number): boolean {
   if (spec.generator === 'terrain') return legacyBuildable(x, z)
   if (spec.generator === 'testflat') return testBuildable(spec, x, z)
+  if (spec.generator === 'world') return worldBuildable(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
 /**
  * Erzlager: 'terrain' → terrain.ore mit optionalem Versionsargument (ältere
- * Terrainversionen liefern weniger Felder, D-03); 'testflat' → feste Testfelder.
+ * Terrainversionen liefern weniger Felder, D-03); 'testflat' → feste Testfelder;
+ * 'world' → vorläufig dieselben Felder wie das Testgelände (eigene Lager folgen in D/E).
  */
 export function ore(spec: WorldSpec, x: number, z: number, version?: number): Item | null {
   if (spec.generator === 'terrain') return legacyOre(x, z, version)
-  if (spec.generator === 'testflat') return testOre(spec, x, z)
+  if (spec.generator === 'testflat' || spec.generator === 'world') return testOre(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
-/** Flüssigkeitslager: 'terrain' → terrain.fluidAt (Versionsargument); 'testflat' → Wasserfeld der Testwelt. */
+/** Flüssigkeitslager: 'terrain' → terrain.fluidAt (Versionsargument); 'testflat'/'world' → Wasserfeld der Testwelt. */
 export function fluid(spec: WorldSpec, x: number, z: number, version?: number): Fluid | null {
   if (spec.generator === 'terrain') return legacyFluidAt(x, z, version)
-  if (spec.generator === 'testflat') return testFluid(spec, x, z)
+  if (spec.generator === 'testflat' || spec.generator === 'world') return testFluid(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
-/** Bodenhöhe in Metern: 'terrain' → terrain.ground (bilinear über vertexHeight); 'testflat' → 0 (ebene Welt). */
+/**
+ * Bodenhöhe in Metern: 'terrain' → terrain.ground (bilinear über vertexHeight); 'testflat' → 0 (ebene Welt);
+ * 'world' → bilineare Fläche des neuen Generators (C01).
+ */
 export function ground(spec: WorldSpec, xMeters: number, zMeters: number): number {
   if (spec.generator === 'terrain') return legacyGround(xMeters, zMeters)
   if (spec.generator === 'testflat') return testGround(spec, xMeters, zMeters)
+  if (spec.generator === 'world') return worldHeightAt(spec, xMeters, zMeters)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
+}
+
+// V0.10 C02: Neigung und Fundamentbedarf aus der gesamten Grundfläche sowie Höhenübergänge für spätere Brücken und
+// Tunnel — gebunden an die Weltbeschreibung. Grenzwerte und Begründung am 4-m-Raster: src/core/world-terrain.ts.
+export function footprintRise(spec: WorldSpec, cells: TerrainCells): number {
+  return footprintRiseOf(cells, spec.cellMeters, (x, z) => ground(spec, x, z))
+}
+export function foundationCells(spec: WorldSpec, cells: TerrainCells): number {
+  return foundationCellsOf(cells, spec.cellMeters, (x, z) => ground(spec, x, z))
+}
+/** Bebaubar nach Neigung: der Höhenunterschied der Grundfläche bleibt bis SLOPE_LIMIT (1,2 m auf 4 m). */
+export function footprintBuildable(spec: WorldSpec, cells: TerrainCells): boolean {
+  return footprintRise(spec, cells) <= SLOPE_LIMIT
+}
+/** Höhenübergang zur Nachbarzelle (dx, dz) mit Hinweisen auf Überführung und Tunnel. */
+export function edgeProfile(spec: WorldSpec, x: number, z: number, dx: number, dz: number) {
+  return edgeProfileOf(x, z, dx, dz, spec.cellMeters, (px, pz) => ground(spec, px, pz))
 }
 
 /**
@@ -56,7 +89,7 @@ export function ground(spec: WorldSpec, xMeters: number, zMeters: number): numbe
  */
 export function spawnPose(spec: WorldSpec): Pose {
   if (spec.generator === 'terrain') return spawn
-  const cell = testSpawnCell(spec),
+  const cell = spec.generator === 'world' ? worldSpawnCell(spec) : testSpawnCell(spec),
     cm = spec.cellMeters,
     x = (cell.x + 0.5) * cm,
     z = (cell.z + 0.5) * cm

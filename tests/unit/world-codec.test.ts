@@ -73,6 +73,15 @@ it('A14: widersprüchliche Paare aus Generator, Layout, Maßen und Startwert wer
   expect(() => decodeWorld({ ...header, generatorVersion: 1 })).toThrow('versionslos')
 })
 
+it('C00: der Generator world lädt nur bekannte Versionen und ausreichende Maße', () => {
+  const spec = createWorldSpec({ width: 512, depth: 512, seed: 7, generator: 'world', generatorVersion: 1, layout: 'testgrid' }),
+    world = encodeWorld(spec)
+  expect(decodeWorld(world)).toEqual(spec)
+  expect(() => decodeWorld({ ...world, generatorVersion: 0 })).toThrow('Generatorversion 1..1')
+  expect(() => decodeWorld({ ...world, generatorVersion: 2 })).toThrow('Generatorversion 1..1')
+  expect(() => decodeWorld({ ...world, width: 23 })).toThrow('Generator world braucht Maße ab 24')
+})
+
 it('A14: die Inhaltsversion bestimmt Profil und Foundations vor dem Weltaufbau', () => {
   expect(profileFor(CONTENT_VERSION)).toEqual({ profile: 'legacy', foundations: false })
   expect(profileFor(LEGACY_FOUNDATIONS_CONTENT)).toEqual({ profile: 'legacy', foundations: true })

@@ -13,7 +13,8 @@ import {
   type Item,
   type Recipe,
 } from '../data/catalog'
-import { buildable, fluid, ore } from '../core/terrain-access'
+import { buildable, fluid, footprintRise, foundationCells, ore } from '../core/terrain-access'
+import { SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
@@ -411,12 +412,17 @@ export class World {
     }
     this.revision++
   }
-  buildCost(kind: Kind): Bag {
-    const { size, cost } = catalog[kind]
-    if (!this.foundations || size < 3) return cost
-    const withFoundation = { ...cost }
-    add(withFoundation, { concrete: size ** 2 })
-    return withFoundation
+  // V0.10 C02: ohne Standort gilt der bisherige Grundpreis (Bestand: Betonfundament ab Größe 3 im Foundations-Profil).
+  // Mit Standort kommt der Fundamentbedarf aus der gesamten Grundfläche hinzu: Zellen, deren Höhenunterschied über
+  // FOUNDATION_RISE liegt, brauchen ein Betonfundament (je Zelle ein Beton); Bestand und Testwelt sind eben → 0.
+  buildCost(kind: Kind, at?: { x: number; z: number }): Bag {
+    const { size, cost } = catalog[kind],
+      out = { ...cost },
+      flat = this.foundations && size >= 3 ? size ** 2 : 0,
+      terrain = at ? foundationCells(this.spec, footprint({ kind, x: at.x, z: at.z })) : 0,
+      concrete = Math.max(flat, terrain)
+    if (concrete > 0) add(out, { concrete })
+    return out
   }
   check(p: Placement, a: Aim): Result {
     if (
@@ -431,7 +437,7 @@ export class World {
     if (cell !== 'ok') return cell
     const room = this.room(1, this.saveBytes() + entryBytes(p.kind))
     if (room !== 'ok') return room
-    return affords(this.supply([p]), this.buildCost(p.kind)) ? 'ok' : 'cost'
+    return affords(this.supply([p]), this.buildCost(p.kind, p)) ? 'ok' : 'cost'
   }
   storeCapacity(b: Building) {
     return b.kind === 'hand_cart' ? handCartCapacity : limits.storage
@@ -470,6 +476,9 @@ export class World {
     const cells = footprint(p),
       size = catalog[p.kind].size
     if (!cells.every((c) => buildable(this.spec, c.x, c.z))) return 'ground'
+    // V0.10 C02: die Neigung über der ganzen Grundfläche entscheidet mit; über SLOPE_LIMIT (1,2 m auf 4 m) 'ground'.
+    // Vorschau (check) und Ausführung (place) laufen durch dieselbe Prüfung.
+    if (footprintRise(this.spec, cells) > SLOPE_LIMIT) return 'ground'
     const structure = this.structure(p)
     if (structure !== 'ok') return structure
     if (cells.some((c) => this.spills.has(flatIndex(this.spec, 0, c.x, c.z)!))) return 'spill'
@@ -603,7 +612,7 @@ export class World {
         const room = this.room(++added, bytes)
         if (room !== 'ok') return room
         if (p.kind === 'deck') for (const c of footprint(p)) this.#lentFloors.add(flatIndex(this.spec, 0, c.x, c.z)!)
-        add(total, this.buildCost(p.kind))
+        add(total, this.buildCost(p.kind, p))
         if (!short && !affords(pool, total)) {
           short = true
           return 'cost'
@@ -631,7 +640,7 @@ export class World {
   }
   // The cost comes from the inventory first, then from the stores in order (D-77).
   private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
-    const cost = this.buildCost(p.kind)
+    const cost = this.buildCost(p.kind, p)
     for (const k of Object.keys(cost) as Item[]) {
       let need = cost[k]!
       for (const bag of [this.inventory, ...stores.map((s) => s.input)]) {
@@ -687,7 +696,7 @@ export class World {
     if (b.kind === 'deck' && this.at(b.x, b.z, 1)) return { result: 'loaded' } as const
     const refund = this.machineGoods(b)
     if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
-    add(refund, this.buildCost(b.kind))
+    add(refund, this.buildCost(b.kind, b))
     for (const slot of b.slots) if (slot) add(refund, { [slot]: 1 })
     for (const item of b.queue ?? []) add(refund, { [item]: 1 })
     const wire = this.lines.reduce((sum, [a, b]) => sum + (a === id || b === id ? this.wireCost(a, b) : 0), 0)

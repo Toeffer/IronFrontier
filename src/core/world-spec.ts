@@ -22,7 +22,8 @@ export const SEED_MAX = 0xFFFFFFFF
  */
 export const TEST_GENERATOR_IDS = ['testflat'] as const
 /** Bekannte Welt-Generatoren; unbekannte IDs wirft createWorldSpec ab. */
-export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain'] as const
+// V0.10 C00: 'world' ist der eigene, versionierte Generator für neue Welten (src/core/world-terrain.ts).
+export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain', 'world'] as const
 export type GeneratorId = (typeof GENERATOR_IDS)[number]
 
 /** Bekannte regionale Layout-IDs; unbekannte IDs wirft createWorldSpec ab. */

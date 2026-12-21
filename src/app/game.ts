@@ -2352,7 +2352,8 @@ export async function game() {
       r === 'ok'
         ? 'Gebaut · ' + catalog[selected!].label + pasted
         : r === 'cost'
-          ? costHint(world.buildCost(selected!), [placement(h)])
+          // V0.10 C02: der Kostenhinweis rechnet den Fundamentbedarf am Standort mit (Bestand und Testwelt: 0).
+          ? costHint(world.buildCost(selected!, placement(h)), [placement(h)])
           : why(r),
     )
   }
@@ -2669,7 +2670,7 @@ export async function game() {
             (valid === 'range' && overhead
               ? blockedHint
               : valid === 'cost'
-                ? costHint(world.buildCost(selected), p ? [p] : undefined)
+                ? costHint(world.buildCost(selected, p ?? undefined), p ? [p] : undefined)
                 : valid
                   ? why(valid)
                   : 'Boden in 12 m anvisieren') +

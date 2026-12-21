@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene'
 import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { CreateBox, Mesh, material } from './landscape'
+import { ground } from '../core/terrain-access'
 import {
   accepts,
   directions,
@@ -96,7 +97,8 @@ export class Connections {
             const key = Math.min(x, x + dx) + '/' + Math.min(z, z + dz) + '/' + (direction % 2) + '/' + s
             const a = w.at(x, z, s), b = w.at(x + dx, z + dz, s)
             const found = a && b && visible.has(a.id) && visible.has(b.id) && link(a, b, x, z, direction, w.foundations, s)
-            if (found) this.links.set(key, { ...found, y: s * 4 })
+            // V0.10 C03: Förderstege liegen auf der Bodenhöhe der Welt (Bestand 0, unverändert).
+            if (found) this.links.set(key, { ...found, y: s * 4 + ground(w.spec, found.x, found.z) })
             else this.links.delete(key)
           }
         })
@@ -134,7 +136,7 @@ export class Connections {
         const found = link(p, neighbor, x, z, direction, w.foundations, p.storey ?? 0)
         if (found) {
           const m = this.previews[count++]
-          m.position.set(found.x, (p.storey ?? 0) * 4, found.z)
+          m.position.set(found.x, (p.storey ?? 0) * 4 + ground(w.spec, found.x, found.z), found.z)
           m.rotation.y = (found.direction * Math.PI) / 2
           m.isVisible = true
           return

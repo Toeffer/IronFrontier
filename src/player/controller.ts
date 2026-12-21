@@ -122,7 +122,10 @@ export class Controller {
           cz = Math.floor((z + b) / cm)
         if ((site !== null && cx === site.x && cz === site.z && !storey) || this.occupied(cx, cz, storey)) return true
       }
-    return !storey && this.decor.some(
+    // V0.10 C03: Baum- und Felskörper gehören zur Bestandswelt; auf neuem Gelände (C01) stehen keine Bestandsprops,
+    // also blockieren sie dort auch nicht.
+    if (storey || this.spec.generator !== 'terrain') return false
+    return this.decor.some(
       (p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.size * (p.tree ? 0.38 : 1.55) + 0.32) ** 2,
     )
   }

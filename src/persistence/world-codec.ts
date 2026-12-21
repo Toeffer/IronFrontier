@@ -10,6 +10,7 @@ import {
   type LayoutId,
   type WorldSpec,
 } from '../core/world-spec'
+import { WORLD_GENERATOR_VERSION } from '../core/world-terrain'
 import { CONTENT_VERSION } from '../data/catalog'
 
 /** Schemaversion der Spielstände mit Weltkopf (A13, D-82). */
@@ -87,6 +88,12 @@ export function decodeWorld(value: unknown): WorldSpec {
   } else if (spec.generator === 'testflat') {
     if (spec.generatorVersion !== 0) fail('Testgelände ist versionslos')
     if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Testgelände braucht Maße ab ' + TEST_MIN_SIDE)
+  } else if (spec.generator === 'world') {
+    // V0.10 C00: die Höhen hängen an der Generatorversion; eine unbekannte Version würde still anderes Gelände laden.
+    if (spec.generatorVersion < 1 || spec.generatorVersion > WORLD_GENERATOR_VERSION)
+      fail('Generatorversion 1..' + WORLD_GENERATOR_VERSION)
+    // Startzelle und Bauregel teilen die Randannahme des Testgeländes (world-terrain.ts).
+    if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Generator world braucht Maße ab ' + TEST_MIN_SIDE)
   }
   return needsWorldHeader(spec) ? spec : LEGACY_WORLD
 }

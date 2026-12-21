@@ -24,6 +24,8 @@ import {
   type World,
 } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
+// V0.10 C03: Bauhöhe und Fahrzeughöhe kommen aus der Bodenkollision der geladenen Welt.
+import { ground } from '../core/terrain-access'
 import { Connections } from './connections'
 import { WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
@@ -1114,9 +1116,15 @@ export class FactoryView {
     const size = catalog[p.kind].size
     return { x: p.x * 4 + size * 2, z: p.z * 4 + size * 2 }
   }
+  // V0.10 C03: Bauhöhe aus dem Gelände der geladenen Welt. Bestand und Testwelt sind eben (0, unverändert); auf
+  // neuem Gelände setzt jede Anlage auf der Bodenhöhe ihrer Grundfläche auf (Darstellung = Bodenkollision = Bauhöhe).
+  private base(x: number, z: number): number {
+    const spec = this.owner?.spec
+    return spec ? ground(spec, x, z) : 0
+  }
   private position(mesh: AbstractMesh, p: Placement) {
     const c = this.centre(p)
-    mesh.position.set(c.x, (p.storey ?? 0) * 4, c.z)
+    mesh.position.set(c.x, this.base(c.x, c.z) + (p.storey ?? 0) * 4, c.z)
     // Rail templates already carry their axis, so they are not turned again.
     mesh.rotation.y = railKinds.includes(p.kind) ? 0 : (p.rotation * Math.PI) / 2
   }
@@ -1152,7 +1160,7 @@ export class FactoryView {
   }
   private attach(b: Building) {
     const c = this.centre(b)
-    return { x: c.x, y: (b.kind === 'power_pole' ? 6.3 : 3) + (b.storey ?? 0) * 4, z: c.z }
+    return { x: c.x, y: this.base(c.x, c.z) + (b.kind === 'power_pole' ? 6.3 : 3) + (b.storey ?? 0) * 4, z: c.z }
   }
   // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
   get vehicleMeshes() {
@@ -1171,6 +1179,8 @@ export class FactoryView {
     }
     const visible = w.vehicles.map((v) => ({ v, p: truckPose(w, v, w.tick + fraction) }))
       .filter(({ p }) => this.regions.includes(p.x, p.z))
+    // V0.10 C03: Fahrzeuge fahren auf der Bodenhöhe der Welt (Bestand 0, unverändert).
+    const base = (x: number, z: number) => ground(w.spec, x, z)
     const ids = new Set(visible.map(({ v }) => v.id))
     for (const { v, p } of visible)
       if (this.drawnLoaded.get(v.id) !== p.loaded) {
@@ -1208,7 +1218,7 @@ export class FactoryView {
       }
       cars.forEach((m, k) => {
         const p = k ? truckPose(w, v, w.tick + fraction, k * wagonSpacing) : engine
-        m.position.set(p.x * 4, 0, p.z * 4)
+        m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
         m.rotation.y = Math.atan2(p.dx, p.dz)
       })
     }
@@ -1222,7 +1232,7 @@ export class FactoryView {
         this.land.shadow.addShadowCaster(m)
         this.trucks.set(v.id, m)
       }
-      m.position.set(p.x * 4, 0, p.z * 4)
+      m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
       m.rotation.y = Math.atan2(p.dx, p.dz)
     }
   }
@@ -1295,8 +1305,10 @@ export class FactoryView {
       const main = (Object.keys(bag) as Fluid[]).reduce((a, f) => ((bag[f] ?? 0) > (bag[a] ?? 0) ? f : a))
       if (!this.puddleMaterials.has(main))
         this.puddleMaterials.set(main, material(this.scene, 'Lache ' + main, puddleColour[main] ?? '#4a3b2a'))
-      const m = CreateBox('Lache', { width: 3.4, height: 0.1, depth: 3.4 }, this.scene)
-      m.position.set((key % width) * 4 + 2, 0.05, Math.floor(key / width) * 4 + 2)
+      const m = CreateBox('Lache', { width: 3.4, height: 0.1, depth: 3.4 }, this.scene),
+        px = (key % width) * 4 + 2,
+        pz = Math.floor(key / width) * 4 + 2
+      m.position.set(px, ground(w.spec, px, pz) + 0.05, pz)
       m.material = this.puddleMaterials.get(main)!
       m.isPickable = false
       return m
@@ -1308,7 +1320,7 @@ export class FactoryView {
     this.ring.scaling.setAll(p?.kind === 'power_pole' ? 0.5 : 1)
     if (p) {
       const c = this.centre(p)
-      this.ring.position.set(c.x, (p.storey ?? 0) * 4, c.z)
+      this.ring.position.set(c.x, this.base(c.x, c.z) + (p.storey ?? 0) * 4, c.z)
     }
     this.showArea(p?.kind === 'power_pole' ? p : null)
     return this.connections.preview(this.owner, p, ok)
@@ -1377,7 +1389,7 @@ export class FactoryView {
     this.area.setEnabled(Boolean(p) && !this.owner?.foundations)
     if (p) {
       const c = this.centre(p)
-      this.area.position.set(c.x, 0.12, c.z)
+      this.area.position.set(c.x, this.base(c.x, c.z) + 0.12, c.z)
     }
   }
   // 0.9.6-D: one outline per building (the area demolition preview); extra outlines are cloned on demand and hidden when unused.
