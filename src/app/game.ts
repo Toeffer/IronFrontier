@@ -2609,7 +2609,7 @@ export async function game() {
       removalHint = blockedHint + ' · Rechtsklick beendet'
     }
     const deposit = current?.floor && ore(world.spec, current.x, current.z)
-    const stand = current?.floor && world.foundations ? standAt(current.x, current.z) : -1
+    const stand = current?.floor && world.foundations ? standAt(current.x, current.z, world.spec) : -1
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
     const spill = current?.floor ? world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1) : undefined
     const spillInfo = spill ? spillOf(spill) : null
@@ -2926,7 +2926,7 @@ export async function game() {
     samples.tick(performance.now() - t)
     if (player.keys.has('KeyE')) current = target()
     const spill = current?.floor ? world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1) : undefined
-    const plant = world.foundations && current?.floor ? standAt(current.x, current.z) : -1
+    const plant = world.foundations && current?.floor ? standAt(current.x, current.z, world.spec) : -1
     const mineral = current?.floor ? ore(world.spec, current.x, current.z) : null
     if (
       (!world.foundations || (!selected && !demolition && !wiring)) &&
@@ -3888,7 +3888,7 @@ export async function game() {
       if (document.body.dataset.coppiceActive !== String(plants.active())) document.body.dataset.coppiceActive = String(plants.active())
       hands.update(dt, {
         active: playing && !overhead && !document.hidden,
-        tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z) >= 0) ? 'hands' : 'mining',
+        tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z, world.spec) >= 0) ? 'hands' : 'mining',
         drill: tool(world) === 'Handbohrer',
         walkSpeed: player.grounded && dt > 0 ? Math.hypot(player.pose.x - before.x, player.pose.z - before.z) * 1000 / dt : 0,
         target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(world.spec, current.x, current.z)
@@ -3902,6 +3902,10 @@ export async function game() {
       else content.sections.update(world.spec, view)
       // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
       content.water.update(world.spec, view)
+      // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
+      content.nature.update(world.spec, view, undefined, { revision: world.revision, at: (x, z) => Boolean(world.at(x, z)) })
+      // Protokoll der Biomvegetation (erzeugte Meshes) für Tests.
+      if (document.body.dataset.natureTrees !== String(content.nature.created)) document.body.dataset.natureTrees = String(content.nature.created)
       const groundActive = content.sections.activeKeys.join(','),
         ground = content.sections.stats()
       if (document.body.dataset.sections !== groundActive) document.body.dataset.sections = groundActive

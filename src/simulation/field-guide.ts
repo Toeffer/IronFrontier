@@ -1,6 +1,6 @@
 import type { SessionWorld } from './objectives'
 import type { GuideStep } from './guide'
-import { equipment, operations, stands } from './fieldwork'
+import { equipment, operations, standsOf } from './fieldwork'
 import { catalog, describe, shortfall, total, type Bag } from '../data/catalog'
 
 export function fieldGuide(w: SessionWorld): GuideStep | null {
@@ -27,9 +27,11 @@ function fieldStep(w: SessionWorld): GuideStep | null {
       target: { x, z, label } }
   }
   function plants(): GuideStep {
-    const i = stands.findIndex(([x, z], n) => !w.at(x, z) && w.work.cuts[n] <= w.tick)
+    // V0.10 E01: die Standorte gehören zur geladenen Welt (Bestand feste Liste, 'world' aus dem Biom).
+    const list = standsOf(w.spec),
+      i = list.findIndex(([x, z], n) => !w.at(x, z) && w.work.cuts[n] <= w.tick)
     return i < 0 ? { stage: 'gather', title: 'Biomasse nachwachsen lassen', instruction: 'Sträucher treiben nach 90 s wieder aus. Halte mindestens einen Standort frei.' }
-      : gather('Biomasse ernten', stands[i][0], stands[i][1], 'Niederwald')
+      : gather('Biomasse ernten', list[i][0], list[i][1], 'Niederwald')
   }
   function craft(instruction: string): GuideStep {
     return { stage: 'craft', title: 'Feldwerkstatt öffnen · Tab', instruction }

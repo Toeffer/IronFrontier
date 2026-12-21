@@ -22,7 +22,7 @@ import { environment } from './light'
 import { materialQuality, type MaterialQuality } from './pbr'
 import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
-import { conceptTree, extraTrees, undergrowth } from './nature'
+import { biomeTrees, conceptTree, extraTrees, undergrowth } from './nature'
 import { VegetationLod } from './vegetation-lod'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
 import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
@@ -199,6 +199,163 @@ export class ShoreView {
   }
 }
 
+export type TreeCells = { revision: number; at(x: number, z: number): boolean }
+
+// V0.10 E01: Vegetation des neuen Geländes (Generator 'world') aus dem Biom (E00), abschnittsweise wie der Boden
+// (B03). Je aktivem Abschnitt entstehen dünn instanzierte Stämme und Kronen (Nadelbäume als Kegel, Laubbäume als
+// Kugeln), verlassene Abschnitte werden entsorgt. Bestand und Testgitter behalten ihre feste Konzeptvegetation.
+export class NatureView {
+  private readonly view = new SectionView()
+  private readonly meshes = new Map<number, Mesh[]>()
+  // Paketprüfung E: Einträge je Mesh mit Zelle, damit Bäume auf bebauten Zellen ausgeblendet werden (Maßstab 0).
+  private readonly parts = new Map<number, { mesh: Mesh; entries: number[][]; buf: Float32Array }[]>()
+  private occupied: TreeCells | null = null
+  private revision = -1
+  private spec: WorldSpec | null = null
+  private bark: StandardMaterial | null = null
+  private pine: StandardMaterial | null = null
+  private leaf: StandardMaterial | null = null
+  // Echte Erzeugungen und Freigaben (Protokoll für Tests).
+  created = 0
+  disposed = 0
+  constructor(
+    private readonly scene: Scene,
+    private readonly shadow: ShadowGenerator,
+  ) {}
+  private materials() {
+    if (!this.bark) {
+      this.bark = material(this.scene, 'Rinde neu', '#5d493b')
+      this.pine = material(this.scene, 'Tanne neu', '#315549')
+      this.leaf = material(this.scene, 'Laub neu', '#4d7038')
+    }
+    return { bark: this.bark, pine: this.pine!, leaf: this.leaf! }
+  }
+  get activeKeys(): number[] {
+    return [...this.meshes.keys()].sort((a, b) => a - b)
+  }
+  meshesOf(key: number): Mesh[] {
+    return this.meshes.get(key) ?? []
+  }
+  // occupied: bebaute Zellen der Simulation; ändert sich revision, werden die Bäume aktiver Abschnitte neu gesetzt.
+  update(spec: WorldSpec, camera: GroundView, reach?: number, occupied?: TreeCells): boolean {
+    if (spec !== this.spec) {
+      this.clear()
+      this.spec = spec
+    }
+    if (spec.generator !== 'world') return false
+    this.occupied = occupied ?? null
+    const revision = occupied?.revision ?? -1
+    if (revision !== this.revision) {
+      this.revision = revision
+      for (const list of this.parts.values()) for (const part of list) this.fill(part)
+    }
+    const distance = reach ?? camera.maxZ
+    const changes = this.view.apply(
+      sectionsInView(spec, {
+        x: camera.position.x,
+        z: camera.position.z,
+        reach: Number.isFinite(distance) && distance > 0 ? distance : 0,
+      }),
+    )
+    if (!changes) return false
+    for (const key of changes.leave) this.drop(key)
+    for (const key of changes.enter) {
+      const rect = sectionRect(spec, sectionOfKey(key))
+      if (rect) this.build(spec, rect, key)
+    }
+    return true
+  }
+  private build(spec: WorldSpec, rect: SectionRect, key: number) {
+    const trees = biomeTrees(spec, rect)
+    if (!trees.length) return
+    const m = this.materials(),
+      trunks: number[][] = [],
+      cones: number[][] = [],
+      balls: number[][] = []
+    for (const t of trees) {
+      const y = worldGround(spec, t.x, t.z)
+      trunks.push([t.x, y + t.k, t.z, 0.32 * t.k, 2.2 * t.k, 0.32 * t.k, t.r, t.cx, t.cz])
+      if (t.fir) cones.push([t.x, y + 3.3 * t.k, t.z, 2.1 * t.k, 3.2 * t.k, 2.1 * t.k, t.r, t.cx, t.cz])
+      else balls.push([t.x, y + 3.2 * t.k, t.z, 2.1 * t.k, 2 * t.k, 2.1 * t.k, t.r, t.cx, t.cz])
+    }
+    const id = sectionOfKey(key),
+      built: Mesh[] = [],
+      parts: { mesh: Mesh; entries: number[][]; buf: Float32Array }[] = []
+    const make = (name: string, mesh: Mesh, mat: StandardMaterial, entries: number[][]) => {
+      if (!entries.length) {
+        mesh.dispose()
+        return
+      }
+      mesh.material = mat
+      mesh.isPickable = false
+      const part = { mesh, entries, buf: new Float32Array(entries.length * 16) }
+      this.fill(part, false)
+      mesh.thinInstanceSetBuffer('matrix', part.buf)
+      parts.push(part)
+      mesh.receiveShadows = true
+      this.shadow.addShadowCaster(mesh)
+      mesh.metadata = { nature: true, section: key }
+      built.push(mesh)
+      this.created++
+    }
+    make('Stämme', CreateBox(`Neue Stämme ${id.sx},${id.sz}`, {}, this.scene), m.bark, trunks)
+    make(
+      'Nadelwald',
+      CreateCylinder(`Neue Nadelbäume ${id.sx},${id.sz}`, { height: 1, diameterTop: 0, diameterBottom: 1, tessellation: 6 }, this.scene),
+      m.pine,
+      cones,
+    )
+    make(
+      'Laubbäume',
+      CreateIcoSphere(`Neue Laubbäume ${id.sx},${id.sz}`, { radius: 1, subdivisions: 1, flat: true }, this.scene),
+      m.leaf,
+      balls,
+    )
+    if (built.length) {
+      this.meshes.set(key, built)
+      this.parts.set(key, parts)
+    }
+  }
+  // Baum auf einer bebauten Zelle: Maßstab 0 (die Maschine steht dort, kein Baum ragt hindurch).
+  private fill(part: { mesh: Mesh; entries: number[][]; buf: Float32Array }, upload = true) {
+    part.entries.forEach(([x, y, z, w, h, d, r, cx, cz], i) => {
+      const s = this.occupied?.at(cx, cz) ? 0 : 1
+      Matrix.Compose(new Vector3(w * s, h * s, d * s), Quaternion.FromEulerAngles(0, r, 0), new Vector3(x, y, z)).copyToArray(
+        part.buf,
+        i * 16,
+      )
+    })
+    if (upload) part.mesh.thinInstanceBufferUpdated('matrix')
+  }
+  /** Anzahl der ausgeblendeten Bäume aktiver Abschnitte (Stämme; für Tests). */
+  get hidden(): number {
+    let n = 0
+    for (const list of this.parts.values())
+      for (const e of list[0]?.entries ?? []) if (this.occupied?.at(e[7], e[8])) n++
+    return n
+  }
+  private drop(key: number) {
+    const list = this.meshes.get(key)
+    if (!list) return
+    for (const mesh of list) {
+      mesh.dispose()
+      this.disposed++
+    }
+    this.meshes.delete(key)
+    this.parts.delete(key)
+  }
+  clear() {
+    for (const key of [...this.meshes.keys()]) this.drop(key)
+    this.view.clear()
+  }
+  dispose() {
+    this.clear()
+    this.spec = null
+    for (const mat of [this.bark, this.pine, this.leaf]) mat?.dispose()
+    this.bark = this.pine = this.leaf = null
+  }
+}
+
 export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low') {
   const concept = style === 'concept'
   const camera = new FreeCamera('Ego', new Vector3(spawn.x, spawn.y, spawn.z), s)
@@ -254,7 +411,17 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   } else grass.diffuseTexture = groundDetail(s)
   const sections = new GroundSections(s, grass, concept),
     // V0.10 D02: Wasserflächen des neuen Geländes, abschnittsweise nach derselben Sicht wie der Boden.
-    shore = new ShoreView(s)
+    shore = new ShoreView(s),
+    // V0.10 E01: Vegetation des neuen Geländes aus dem Biom (E00), ebenfalls abschnittsweise.
+    nature = new NatureView(s, shadow)
+  // Paketprüfung E: im Konzeptstil trägt das neue Gelände nur das Korn, die Farbe kommt aus den Biomen (Scheitelpunkte).
+  if (shared) {
+    const wild = (sections.worldMaterial = material(s, 'Wiese Biom', '#ffffff'))
+    wild.detailMap.texture = shared.grain
+    wild.detailMap.isEnabled = true
+    wild.detailMap.diffuseBlendLevel = 0.2
+    wild.detailMap.bumpLevel = 0.15
+  }
   function box(
     name: string,
     w: number,
@@ -570,6 +737,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     decor,
     sections,
     water: shore,
+    nature,
     quality,
     vegetation,
     sun,
@@ -581,6 +749,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     dispose: () => {
       sections.dispose()
       shore.dispose()
+      nature.dispose()
       if (shared) releaseGroundResources(s)
     },
   }

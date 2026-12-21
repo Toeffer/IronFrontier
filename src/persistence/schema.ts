@@ -1,5 +1,5 @@
 import { cargoFits, heldBlocks } from '../simulation/freight'
-import { lastStage, operations, regrowth, stands } from '../simulation/fieldwork'
+import { lastStage, operations, regrowth, standsOf } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
 import { implemented, techs } from '../data/tech'
@@ -989,7 +989,9 @@ export function decode(text: string) {
     w.work.stage = integer(work.stage, label, lastStage(w))
     w.work.charcoal = integer(work.charcoal, label, 100)
     check(w.work.stage >= 2 || (!w.work.charcoal && !w.flags.crafted), label)
-    check(Array.isArray(work.cuts) && work.cuts.length === stands.length, label)
+    // V0.10 E01: die Schnittliste gehört zu den Niederwald-Standorten der geladenen Welt (Bestand: feste Liste,
+    // 'world': aus dem Biom, stabile Reihenfolge nach Zelle).
+    check(Array.isArray(work.cuts) && work.cuts.length === standsOf(w.spec).length, label)
     w.work.cuts = work.cuts.map((t) => integer(t, label, w.tick + regrowth))
     if (work.job !== null) {
       const job = record(work.job, label)

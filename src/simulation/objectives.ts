@@ -13,7 +13,8 @@ import {
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { phaseStep } from './phase-guide'
-import { ore } from '../core/terrain'
+import { ore } from '../core/terrain-access'
+import { ore as legacyOre } from '../core/terrain'
 import {
   add,
   catalog,
@@ -90,7 +91,8 @@ export function advanceMotorTest(t: MotorTest, tick: number, motors: number) {
   }
 }
 export class SessionWorld extends Factory {
-  readonly work = fieldWork()
+  // V0.10 E01: die Schnittliste gehört zu den Niederwald-Standorten der geladenen Welt (Bestand: feste Liste).
+  readonly work = fieldWork(this.spec)
   toggleHints() {
     this.flags.skip = !this.flags.skip
   }
@@ -368,9 +370,14 @@ export class SessionWorld extends Factory {
     this.completedFollowUps.push(order.id)
     this.followUp = null
   }
+  // V0.10 E02: der Generator 'world' prüft die Auftragsmerkmale am eigenen Erzlager (Start- und Biome-Felder);
+  // Bestand und Testgitter behalten die Bestandsregel, damit der B07-Referenzstand unverändert bleibt.
+  private oreAt(x: number, z: number) {
+    return this.spec.generator === 'world' ? ore(this.spec, x, z) : legacyOre(x, z)
+  }
   gather(x: number, z: number, range: number) {
     const result = super.gather(x, z, range)
-    if (result === 'ok' && ore(x, z) === 'iron_ore') this.flags.gathered = true
+    if (result === 'ok' && this.oreAt(x, z) === 'iron_ore') this.flags.gathered = true
     return result
   }
   craft(id: Recipe) {
@@ -382,7 +389,7 @@ export class SessionWorld extends Factory {
   }
   protected completed(b: Building) {
     if (b.recipe === 'make_motor') this.motors++
-    if ((b.kind === 'miner' || b.kind === 'fuel_miner') && ore(b.x, b.z) === 'iron_ore') this.flags.miner = true
+    if ((b.kind === 'miner' || b.kind === 'fuel_miner') && this.oreAt(b.x, b.z) === 'iron_ore') this.flags.miner = true
     if (b.recipe === 'smelt_iron' && !this.flags.beltIngot) {
       const [dx, dz] = directions[b.rotation],
         prev = this.at(b.x - dx, b.z - dz)

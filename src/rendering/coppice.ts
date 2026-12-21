@@ -2,8 +2,8 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import '@babylonjs/core/Meshes/instancedMesh'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { ground } from '../core/terrain'
-import { stands } from '../simulation/fieldwork'
+import { ground } from '../core/terrain-access'
+import { standsOf } from '../simulation/fieldwork'
 import type { SessionWorld } from '../simulation/objectives'
 import { Color3, CreateIcoSphere, Mesh } from './landscape'
 
@@ -15,7 +15,10 @@ export type StandView = { includes(x: number, z: number): boolean }
 
 export class Coppice {
   private readonly template: Mesh
-  private readonly plants: (AbstractMesh | null)[]
+  // V0.10 E01: die Standorte gehören zur geladenen Welt (Bestand: feste Liste, 'world': aus dem Biom). Wechselt die
+  // Welt, werden alte Instanzen entsorgt und die Liste neu aufgebaut.
+  private plants: (AbstractMesh | null)[] = []
+  private list: readonly (readonly [number, number])[] | null = null
   // Echte Erzeugungen und Freigaben (Protokoll für Tests und B09).
   built = 0
   disposed = 0
@@ -42,12 +45,13 @@ export class Coppice {
     this.template.metadata = { ground: true }
     this.template.setEnabled(false)
     this.template.isPickable = false
-    this.plants = stands.map(() => null)
   }
 
-  private plant(x: number, z: number): AbstractMesh {
-    const m = this.template.createInstance('Niederwald')
-    m.position.set(x * 4 + 2, ground(x * 4 + 2, z * 4 + 2), z * 4 + 2)
+  private plant(x: number, z: number, spec: SessionWorld['spec']): AbstractMesh {
+    const m = this.template.createInstance('Niederwald'),
+      px = x * 4 + 2,
+      pz = z * 4 + 2
+    m.position.set(px, ground(spec, px, pz), pz)
     m.metadata = { ground: true }
     this.built++
     return m
@@ -66,7 +70,17 @@ export class Coppice {
 
   // view: Zellen, deren Abschnitt gerade in Sicht ist (ohne Ansicht gilt jeder Standort als sichtbar).
   update(w: SessionWorld | null, view?: StandView) {
-    stands.forEach(([x, z], i) => {
+    const list = w ? standsOf(w.spec) : (this.list ?? [])
+    if (list !== this.list) {
+      for (const m of this.plants) {
+        if (!m) continue
+        m.dispose()
+        this.disposed++
+      }
+      this.plants = list.map(() => null)
+      this.list = list
+    }
+    list.forEach(([x, z], i) => {
       const wanted = Boolean(w && (!view || view.includes(x, z))),
         current = this.plants[i]
       if (!wanted) {
@@ -77,7 +91,7 @@ export class Coppice {
         }
         return
       }
-      const m = current ?? (this.plants[i] = this.plant(x, z))
+      const m = current ?? (this.plants[i] = this.plant(x, z, w!.spec))
       m.setEnabled(Boolean(w!.foundations && w!.work.cuts[i] <= w!.tick && !w!.at(x, z)))
     })
   }

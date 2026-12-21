@@ -20,6 +20,7 @@ import {
   WORLD_GENERATOR_VERSION,
   worldSpawnCell,
 } from '../../src/core/world-terrain'
+import { oreFields } from '../../src/core/world-deposits'
 import { createWorldSpec, LEGACY_WORLD } from '../../src/core/world-spec'
 import { add, type Kind } from '../../src/data/catalog'
 import { implemented } from '../../src/data/tech'
@@ -297,8 +298,10 @@ it('D02: Wege vom Start zu Wasser, Rohstoff und Übergang sind für mehrere Seed
       }
     }
     expect(shore, `Weg zum Wasser ${seed}`).toBe(true)
-    // Weg zum Rohstoff: das Eisenfeld im Nordwesten (Testfelder des Generators) ist erreichbar.
-    expect(reached.has(10 * spec.width + 10), `Eisenfeld ${seed}`).toBe(true)
+    // Weg zum Rohstoff: ein Eisenfeld des Generators (Startversorgung E02) ist zu Fuß erreichbar.
+    const iron = oreFields(spec).find((f) => f.item === 'iron_ore')
+    expect(iron, `Eisenfeld ${seed}`).toBeDefined()
+    expect(reached.has(iron!.z * spec.width + iron!.x), `Eisenfeld erreichbar ${seed}`).toBe(true)
     // Übergang: beide Flussufer sind zu Fuß erreichbar — die Furt trägt über den Fluss.
     let south = false,
       north = false

@@ -1,4 +1,16 @@
 import { add, affords, handCraftable, limits, total, type Bag, type Item, type Recipe } from '../data/catalog'
+import { ore } from '../core/terrain-access'
+import {
+  BIOME_PURPOSE,
+  biomeAtCell,
+  HOME_STAND_OFFSETS,
+  HOME_STANDS,
+  STAND_CHANCE,
+  STAND_STEP,
+  standCellKey,
+} from '../core/world-biome'
+import { isWaterCell, sample, worldBuildable, worldSpawnCell } from '../core/world-terrain'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { SessionWorld } from './objectives'
 import type { Result } from './world'
 
@@ -6,12 +18,55 @@ import type { Result } from './world'
 export const stands = [[27, 29], [28, 33], [32, 29], [23, 33], [37, 32], [40, 22],
   [19, 41], [47, 42], [72, 32], [32, 73]] as const
 export const regrowth = 900
-export function standAt(x: number, z: number) {
-  return stands.findIndex(([a, b]) => a === x && b === z)
+
+// V0.10 E01: Niederwald des Generators 'world' aus derselben Biomquelle wie die Vegetation (E00). Die Liste ist eine
+// reine Funktion der Weltbeschreibung, aufsteigend nach (z, x) sortiert: Start-Hain um die Startzelle, danach
+// Rasterzellen nach Biom (Wald dicht, Grasland und Küste verstreut). standCellKey ist die stabile ID eines Standorts;
+// work.cuts steht in derselben Reihenfolge, also bleibt der Schnitt eines Standorts über Laden und Neustart erhalten.
+type StandBook = { list: [number, number][]; index: Map<number, number> }
+const standBooks = new WeakMap<WorldSpec, StandBook>()
+function worldBook(spec: WorldSpec): StandBook {
+  let book = standBooks.get(spec)
+  if (book) return book
+  const list: [number, number][] = [],
+    seen = new Set<number>()
+  const keep = (x: number, z: number) => {
+    const key = standCellKey(x, z)
+    if (seen.has(key) || !worldBuildable(spec, x, z) || isWaterCell(spec, x, z) || ore(spec, x, z)) return false
+    seen.add(key)
+    list.push([x, z])
+    return true
+  }
+  // Start-Hain: feste Offsets um die Startzelle, bis HOME_STANDS gültige Zellen gefunden sind.
+  const spawn = worldSpawnCell(spec)
+  let home = 0
+  for (const [dx, dz] of HOME_STAND_OFFSETS) if (home < HOME_STANDS && keep(spawn.x + dx, spawn.z + dz)) home++
+  // Raster der übrigen Standorte nach Biom.
+  const half = STAND_STEP / 2
+  for (let z = half; z < spec.depth; z += STAND_STEP)
+    for (let x = half; x < spec.width; x += STAND_STEP) {
+      const chance = STAND_CHANCE[biomeAtCell(spec, x, z)]
+      if (chance <= 0 || sample(spec.seed, BIOME_PURPOSE.tree, x, z, 1) >= chance) continue
+      keep(x, z)
+    }
+  list.sort((a, b) => a[1] - b[1] || a[0] - b[0])
+  const index = new Map<number, number>()
+  list.forEach(([x, z], i) => index.set(standCellKey(x, z), i))
+  book = { list, index }
+  standBooks.set(spec, book)
+  return book
+}
+/** Niederwald-Standorte einer Welt: Bestand ('terrain', 'testflat') → feste Liste; 'world' → aus dem Biom (E00). */
+export function standsOf(spec: WorldSpec = LEGACY_WORLD): readonly (readonly [number, number])[] {
+  return spec.generator === 'world' ? worldBook(spec).list : stands
+}
+export function standAt(x: number, z: number, spec: WorldSpec = LEGACY_WORLD) {
+  if (spec.generator !== 'world') return stands.findIndex(([a, b]) => a === x && b === z)
+  return worldBook(spec).index.get(standCellKey(x, z)) ?? -1
 }
 export function harvest(w: SessionWorld, x: number, z: number, range: number): Result {
   if (!Number.isFinite(range) || range < 0 || range > limits.interact) return 'range'
-  const index = standAt(x, z)
+  const index = standAt(x, z, w.spec)
   if (!w.foundations || index < 0 || w.at(x, z) || w.work.cuts[index] > w.tick) return 'missing'
   if (total(w.inventory) + 8 > limits.player) return 'space'
   add(w.inventory, { biomass: 8 })
@@ -52,8 +107,8 @@ export type FieldWork = {
   cuts: number[]
   job: { id: Task; ticks: number; count: number } | null
 }
-export function fieldWork(): FieldWork {
-  return { stage: 0, charcoal: 0, cuts: stands.map(() => 0), job: null }
+export function fieldWork(spec: WorldSpec = LEGACY_WORLD): FieldWork {
+  return { stage: 0, charcoal: 0, cuts: standsOf(spec).map(() => 0), job: null }
 }
 export type Operation = { id: Task; label: string; input: Bag; output: Bag; ticks: number; heat: number; upgrade?: boolean }
 export function operations(w: SessionWorld): Operation[] {

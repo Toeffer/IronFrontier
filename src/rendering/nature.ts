@@ -1,4 +1,9 @@
 import { buildable, CELL, DEPTH, fluidAt, ground, onPass, ore, random, SEED, station, vertexHeight, WIDTH } from '../core/terrain'
+import { BIOME_PURPOSE, biomeAtCell, type Biome } from '../core/world-biome'
+import { isWaterCell, reservedAreas, RESERVED_FLAT, sample } from '../core/world-terrain'
+import type { WorldSpec } from '../core/world-spec'
+import { ore as cellOre } from '../core/terrain-access'
+import { standAt } from '../simulation/fieldwork'
 
 // K5 (D-69): concept-style nature. Every draw comes from a stream of its own (SEED + 30), so the classic streams of
 // landscape.ts and props() keep their draws. Entries use the batch layout [x, y, z, w, h, d, rotation].
@@ -136,4 +141,49 @@ export function extraTrees() {
     if (edge < 24 && free(x, z, rand, MARGIN + 1.5 * k)) trees.push({ x, z, k, r })
   }
   return trees
+}
+
+// ---------------------------------------------------------------------------
+// V0.10 E01: Vegetation des neuen Geländes (Generator 'world') aus dem Biom (E00) — dieselbe Quelle wie Niederwald
+// (fieldwork) und Startversorgung (world-deposits). Wald trägt dicht, Grasland und Küste verstreut, Gebirge vor allem
+// Nadelbäume, Wüste fast nichts. Jeder Baum kommt aus sample(seed, BIOME_PURPOSE.tree, Zelle, Kanal): reine Funktion,
+// keine Zufallsfolge, dieselbe Zelle liefert immer denselben Baum. Wasser und reservierte Start-/Ankunftsflächen
+// bleiben frei.
+// ---------------------------------------------------------------------------
+export const BIOME_TREES: Record<Biome, { density: number; fir: number }> = {
+  grassland: { density: 0.06, fir: 0.2 },
+  forest: { density: 0.2, fir: 0.45 },
+  mountains: { density: 0.05, fir: 0.85 },
+  desert: { density: 0.015, fir: 0.1 },
+  coast: { density: 0.07, fir: 0.15 },
+}
+export type WorldTree = { x: number; z: number; cx: number; cz: number; k: number; r: number; fir: boolean }
+function reservedSpot(spec: WorldSpec, x: number, z: number): boolean {
+  return reservedAreas(spec).some((r) => Math.hypot(x - r.x, z - r.z) < RESERVED_FLAT + 4)
+}
+/**
+ * Bäume eines Zellrechtecks (z. B. eines Abschnitts) nach Biom. Wasser, reservierte Flächen, Erzfelder und
+ * Niederwald-Standorte bleiben frei (Paketprüfung E: kein Baum verdeckt einen nutzbaren Standort).
+ */
+export function biomeTrees(spec: WorldSpec, rect: { x0: number; z0: number; x1: number; z1: number }): WorldTree[] {
+  const cm = spec.cellMeters,
+    out: WorldTree[] = []
+  for (let cz = rect.z0; cz <= rect.z1; cz++)
+    for (let cx = rect.x0; cx <= rect.x1; cx++) {
+      const rule = BIOME_TREES[biomeAtCell(spec, cx, cz)]
+      if (sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 2) >= rule.density) continue
+      const x = (cx + 0.15 + sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 3) * 0.7) * cm,
+        z = (cz + 0.15 + sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 4) * 0.7) * cm
+      if (isWaterCell(spec, cx, cz) || reservedSpot(spec, x, z) || cellOre(spec, cx, cz) || standAt(cx, cz, spec) >= 0) continue
+      out.push({
+        x,
+        z,
+        cx,
+        cz,
+        k: 0.6 + sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 5) * 1.1,
+        r: sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 6) * 6.28,
+        fir: sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 7) < rule.fir,
+      })
+    }
+  return out
 }

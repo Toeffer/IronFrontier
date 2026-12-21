@@ -10,6 +10,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { random } from '../core/terrain'
 import { ground } from '../core/terrain-access'
+import { biomeGround } from '../core/world-biome'
 import type { WorldSpec } from '../core/world-spec'
 import { cellOwner, sectionGrid, sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
 
@@ -69,14 +70,19 @@ function buildGrid(spec: WorldSpec, concept: boolean): Grid {
       const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
       const v = 0.07 * (z > zSplit ? northRand() : x <= xSplit ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
       // 0.9.7-C1 (D-72): Konzeptfarben kommen aus der Bodenkarte, die Scheitelpunkte tragen keine.
-      if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
+      // V0.10 E01: das neue Gelände trägt Biomenfarben (E00) an den Scheitelpunkten — auch im Konzeptstil, wo sie
+      // die Bodenkarte einfärben. Der Bestand behält seine Formel und seine Zufallsfolgen unverändert.
+      if (spec.generator === 'world') {
+        const c = biomeGround(spec, px, pz)
+        colors.push(c[0], c[1], c[2], 1)
+      } else if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
       if (x < width && z < depth) {
         const i = z * nx + x
         idx.push(i, i + 1, i + nx, i + 1, i + nx + 1, i + nx)
       }
     }
   VertexData.ComputeNormals(positions, idx, normals)
-  return { spec, width, depth, nx, nz, positions, normals, uvs, colors: concept ? null : colors }
+  return { spec, width, depth, nx, nz, positions, normals, uvs, colors: concept && spec.generator !== 'world' ? null : colors }
 }
 
 function buildSectionMesh(grid: Grid, rect: SectionRect, scene: Scene, name: string, material: StandardMaterial): Mesh {
@@ -126,6 +132,9 @@ export class GroundSections {
   private spec: WorldSpec | null = null
   created = 0
   disposed = 0
+  // Paketprüfung E: Material für das neue Gelände ('world') ohne die Bodenkarte des Bestands, damit die Biomfarben
+  // der Scheitelpunkte sichtbar bleiben (die Karte deckt nur das 96 × 96-Bestandsgelände ab). Ohne Angabe: material.
+  worldMaterial: StandardMaterial | null = null
   constructor(
     private readonly scene: Scene,
     private readonly material: StandardMaterial,
@@ -194,7 +203,7 @@ export class GroundSections {
       const id = sectionOfKey(key),
         rect = sectionRect(spec, id, this.size)
       if (!rect) continue
-      this.meshes.set(key, buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, this.material))
+      this.meshes.set(key, buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, (spec.generator === 'world' && this.worldMaterial) || this.material))
       this.created++
     }
     return true

@@ -2,6 +2,22 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket E Biome und Einstieg (Paketprüfung 21.12.2026)
+
+Paket E (E00–E02) ist umgesetzt und geprüft; als Nächstes folgt Paket F (Vorkommen). Der Generator `'world'` teilt das Land in Grasland, Wald, Gebirge, Wüste und Küste ([world-biome.ts](../src/core/world-biome.ts)). Jedes Biom hat einen Vorteil: Wald und Grasland tragen Niederwald, das Gebirge Eisen- und Kupferfelder, die Wüste Kalkstein- und Kohlefelder, die Küste Wasserzugang. Niederwald, Bäume und Erzfelder kommen aus derselben Quelle. Um die Startzelle liegen immer ein Start-Hain und je ein Feld Eisen, Kupfer, Kalkstein und Kohle ([world-deposits.ts](../src/core/world-deposits.ts)). Alte Karten und das Testgitter behalten ihre festen Standorte, ihre Vegetation und ihre Bodenfarben.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Biome (`tests/unit/world-biome.test.ts`) | alle fünf Biome für vier dokumentierte Seeds, Küste nur am Wasser, gleiche Werte in umgekehrter Reihenfolge, anderer Seed andere Verteilung, zusammenhängende Landstriche |
+| Nutzung (`tests/unit/world-biome-bind.test.ts`) | Niederwald nach Biom, stabile Standort-IDs über Speichern und Laden, Bäume meiden Wasser, Erzfelder und Niederwald, bebaute Zellen blenden ihren Baum aus |
+| Start (`tests/integration/world-start.test.ts`) | ebene Baufläche, Wasser und alle vier Materialien zu Fuß erreichbar für acht Seeds in drei Größen, darunter zwei Gebirgsstarts; beide Startlinien laufen mit regulären Aktionen |
+| Browser (`tests/e2e/biome.spec.ts`, `biomass.spec.ts`) | Waldstandort ernten, verlassen, laden und nachwachsen; Übergänge zwischen Wald, Grasland, Küste und Wüste im Bild sichtbar |
+| Gesamt | typecheck, lint, vitest 143 Dateien/990 bestanden/22 übersprungen, `npm run build`, E2E 114/114 |
+
+**Bei der Paketprüfung behoben.** Bäume standen auch auf Erzfeldern, auf Niederwald-Standorten und in später gebauten Maschinen. Im Konzeptstil verdeckte die gestreckte Bodenkarte des Bestands die Biomfarben, sodass Wüste und Küste nicht zu erkennen waren.
+
+**Offene Punkte.** Persönliche Spielerabnahme. Die Erzfelder des neuen Geländes sind im Bild nicht markiert, das folgt mit der Kartenaufdeckung (G01). Spielstände des Generators `'world'` von vor Paket E laden nicht mehr; der Generator ist noch nicht im Startmenü. Alte Dekoration (Bäume am Rand, Gräser, Erzadern, Messpfähle, Siedlungshäuser) steht auf neuem Gelände weiter an Bestandspositionen. Die Startprüfung wird nach Paket F mit endlichen Vorräten wiederholt.
+
 ## V0.10 Living World · Paket D Gewässer (Paketprüfung 21.12.2026)
 
 Paket D (D00–D02) ist umgesetzt und geprüft; als Nächstes folgt Paket E (Biome). Der Generator `'world'` legt einen Fluss von West nach Ost mit fallendem Spiegel, einen See mit festem Spiegel und eine Furt an ([world-terrain.ts](../src/core/world-terrain.ts)). Wasser steht dort, wo der Boden unter dem Spiegel seines Beckens liegt: dort arbeiten Pumpen, alles andere wird abgewiesen, und zu Fuß geht es nur über die Furt. Die Wasserfläche wird abschnittsweise gezeichnet (`ShoreView` in [landscape.ts](../src/rendering/landscape.ts)). Alte Karten und das Testgitter behalten ihre Wasser- und Ölstellen.

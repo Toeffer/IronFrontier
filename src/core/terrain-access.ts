@@ -17,6 +17,7 @@ import {
   type Pose,
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
+import { worldOre } from './world-deposits'
 import {
   basinLevel,
   edgeProfile as edgeProfileOf,
@@ -45,11 +46,12 @@ export function buildable(spec: WorldSpec, x: number, z: number): boolean {
 /**
  * Erzlager: 'terrain' → terrain.ore mit optionalem Versionsargument (ältere
  * Terrainversionen liefern weniger Felder, D-03); 'testflat' → feste Testfelder;
- * 'world' → vorläufig dieselben Felder wie das Testgelände (eigene Lager folgen in D/E).
+ * 'world' → Start- und Biome-Felder des Generators (E02: Eisen, Kupfer, Kalkstein, Kohle; world-deposits.ts).
  */
 export function ore(spec: WorldSpec, x: number, z: number, version?: number): Item | null {
   if (spec.generator === 'terrain') return legacyOre(x, z, version)
-  if (spec.generator === 'testflat' || spec.generator === 'world') return testOre(spec, x, z)
+  if (spec.generator === 'testflat') return testOre(spec, x, z)
+  if (spec.generator === 'world') return worldOre(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
