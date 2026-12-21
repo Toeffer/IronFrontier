@@ -215,3 +215,43 @@ Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktivier
 Die Messung auf der Zielhardware ist am 11.12.2026 erfolgt (siehe oben). Ein Lauf desselben Tages ohne den Schalter meldete `rdna-2` (300 Gebäude: 90 FPS, 1.000 Gebäude: 126 FPS) und wurde nicht übernommen.
 
 Im normalen Browser entscheiden Browser und Windows über die GPU. Auf Laptops mit zwei Grafikchips kann das Spiel deshalb auf der integrierten Grafik laufen. Abhilfe schaffen die Windows-Grafikeinstellungen oder eine spätere Desktop-Hülle, die den Schalter selbst setzt (P1 laut Spezifikation).
+
+## V0.10 B09 · Erste technische Abnahme (Paket B, 20.12.2026)
+
+**Stand: B09 bleibt aktiv.** Belegt sind die Node-seitigen Messgrößen und die Ressourcenstabilität der Abschnittsverwaltung; die GPU-/FPS-Messung im Browser (`npm run benchmark`, 1080p-Referenz und 1.000-Gebäude-Szene mit fester GPU) und der Vergleich gegen die V0.9.14-Szene wurden in diesem Lauf nicht ausgeführt. Die vorhandenen Benchmark-Dateien (`docs/benchmark-300.json`, `docs/benchmark-1000.json`) sind unberührt.
+
+### Messwerte (Node, vitest, Windows, ohne GPU)
+
+| Größe | Wert | Befehl / Herkunft |
+| --- | --- | --- |
+| Referenzwelt (B00): Gebäude | 982 (970 Fahrweg + 12 Anlagen) | `twin()` in `tests/integration/twin.ts` |
+| Simulationsschritt p95 (18.000 Ticks) | 0,292 ms; Maximum 4,69 ms | Temp-Messlauf `w.step()` über `LONG_RUN` |
+| Simulationsschritt p95 bei 1.000 Gebäuden | 0,508 ms | `benchmarkWorld(1000)` aus `src/app/benchmark.ts` |
+| Spielstandgröße Referenzwelt (Schema 26, Tick 18.000) | 136.416 Bytes (133 KiB) | `encode(w, CAMERA).length` |
+| Abschnittskandidaten 512 × 512 | 16 Felder: 32 × 32 = 1.024 Abschnitte (64 m); 32 Felder: 16 × 16 = 256 Abschnitte (128 m); gewählt 32 | `candidateSurvey(TWIN)` in `src/rendering/sections.ts` |
+| Rundfahrt Bodenabschnitte (20 Wechsel Werk ↔ Norden, Reichweite 160 m) | aktiv 4 konstant; 160 erzeugt, 156 entsorgt (160 − 4) | `GroundSections` mit NullEngine |
+| Vergleichszustand (B01) | 29 Zustandsgruppen | `Object.keys(stateOf(w)).length` |
+
+### Abschnittsgrößen im Vergleich
+
+Bei gleicher Route (Werk ↔ Norden, 512er-Testwelt, Sichtweite 160 m) hält die 32er-Einteilung vier bis 16 Boden-Meshes je Standort (am Spawn 9, an der Fabrik 16), die 16er-Einteilung ergäbe 1.024 statt 256 Abschnitte für die ganze Karte und damit viermal so viele Meshes und Randkanten bei gleicher Fläche. Die aktive Zahl wächst bei wiederholten Wechseln nicht (siehe Tabelle): Entsorgung und Neuaufbau halten sich die Waage. Tag/Nacht ändert die Lichtführung (`applyDaylight`), nicht die Abschnittsmenge; die Messung dazu gehört zum Browserlauf und steht aus.
+
+### Offene Punkte für B09 (bleibt aktiv)
+
+- 60 FPS in der 1080p-Referenz und mindestens 30 FPS bei 1.000 Gebäuden mit fester GPU messen (`npm run benchmark`, Werte nach `docs/PERFORMANCE.md` übertragen). In dieser Umgebung nicht ausgeführt.
+- Getrennte Führung von vergleichbarer V0.9.14-Szene und industrieller Testwelt im Benchmarkprotokoll (Rohdaten je Szenario).
+- RAM- und GPU-Ressourcenzähler (Draw Calls, Texturen, Meshes) im Browserlauf mit `src/app/measurement.ts`; im Node-Lauf sind nur die Abschnittszähler (`sectionsCreated`, `sectionsDisposed`, `sectionsActive`, `vegetationBuilt`, `vegetationDisposed`, `coppiceBuilt`, `coppiceDisposed`) belegt.
+
+### Nachweise B00–B08 (Befehle)
+
+| Schritt | Befehl | Ergebnis |
+| --- | --- | --- |
+| B00 | `npm test -- tests/integration/twin.test.ts` | 2/2 (B00 3,3 s; 18.000 Ticks, 982 Gebäude) |
+| B01 | derselbe Lauf (Fall B01) | Kontrollpunkte bis 18.000 ohne Abweichung; Negativtests nennen Tick und Feld |
+| B02 | `npm test -- tests/unit/sections.test.ts` | 5/5 |
+| B03 | `npm test -- tests/unit/ground-sections.test.ts tests/unit/groundmap.test.ts` | 2/2 und 7/7 |
+| B04 | `npm test -- tests/unit/vegetation-lod.test.ts` | 6/6 (inkl. abgeernteter Bestand) |
+| B05 | `npm test -- tests/integration/factory-sections.test.ts` | 1/1 |
+| B06 | `npm run build` · `npx playwright test tests/e2e/sections.spec.ts` | 2/2 (6,7 s; Hin- und Rückreise, Referenz ohne Ausladen) |
+| B07 | `npm test -- tests/integration/twin-continue.test.ts` | 1/1 (6,8 s; Neuladen mit 100 Platten Fracht, Standortwechsel, 18.000 Ticks) |
+| B08 | `npm test -- tests/integration/twin-outage.test.ts` | 3/3 (Leitung getrennt/wieder an, blockierter Ausgang, zwei Siedlungen in verschiedenen Abschnitten) |

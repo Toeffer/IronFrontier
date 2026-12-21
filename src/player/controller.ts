@@ -27,6 +27,9 @@ export class Controller {
   sensitivity = 1
   velocity = 0
   grounded = true
+  // V0.10 A10/B06: Zellmaß, Grenzen, Start und Stationszelle kommen aus der Weltbeschreibung; beim Laden eines
+  // Stands mit anderer Weltbeschreibung (Testwelt 512 × 512) folgt der Spieler ihr (game.ts setzt spec mit).
+  spec: WorldSpec
   constructor(
     readonly camera: FreeCamera,
     readonly decor: Landscape['decor'],
@@ -35,9 +38,10 @@ export class Controller {
     readonly surface: (x: number, z: number, feet: number) => number | null = () => null,
     // D-80 B: solid parts smaller than a cell (deck posts, stair sides, houses) at the body centre.
     readonly solid: (x: number, z: number, storey: number) => boolean = () => false,
-    // V0.10 A10: Zellmaß, Grenzen, Start und Stationszelle kommen aus der Weltbeschreibung; Bestand bleibt die Legacy-Welt.
-    readonly spec: WorldSpec = LEGACY_WORLD,
-  ) {}
+    spec: WorldSpec = LEGACY_WORLD,
+  ) {
+    this.spec = spec
+  }
   get pose(): Pose {
     const p = this.camera.position,
       r = this.camera.rotation

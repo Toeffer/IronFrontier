@@ -1,6 +1,17 @@
 import { createHash } from 'node:crypto'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
+import { Scene } from '@babylonjs/core/scene'
 import { expect, it } from 'vitest'
-import { bakeGroundMap, depositPatch, groundColourAt } from '../../src/rendering/groundmap'
+import {
+  acquireGroundResources,
+  bakeGroundMap,
+  depositPatch,
+  groundColourAt,
+  groundResourceLeases,
+  groundResourceLog,
+  releaseGroundResources,
+  updateWorkedGround,
+} from '../../src/rendering/groundmap'
 import { CELL, deposits, fluidDeposits } from '../../src/core/terrain'
 
 // 0.9.7-C1 (D-72): the concept ground colour map. Colours are linear 0..1, as conceptGround was.
@@ -56,4 +67,39 @@ it('ein Wasserfeld ist innen nass, 1 m außen Ufer und 4 m außen keins von beid
   const isWet = far.every((v, i) => Math.abs(v - wet[i]) <= 0.08),
     isShore = far.every((v, i) => Math.abs(v - shore[i]) <= 0.08)
   expect(isWet || isShore).toBe(false)
+})
+
+// V0.10 B03: gemeinsame Bodenressourcen (Farbkarte, Korn) leben bis zum letzten Nutzer; nach der letzten Freigabe
+// werden sie entsorgt und beim naechsten Laden mit identischen Werten neu gebacken.
+it('B03: gemeinsame Bodenressourcen leben bis zum letzten Nutzer und laden mit identischen Werten neu', () => {
+  const scene = new Scene(new NullEngine())
+  const created = groundResourceLog.created,
+    disposed = groundResourceLog.disposed,
+    first = createHash('sha256').update(bakeGroundMap()).digest('hex')
+  const a = acquireGroundResources(scene),
+    b = acquireGroundResources(scene)
+  expect(a.map).toBe(b.map)
+  expect(a.grain).toBe(b.grain)
+  expect(groundResourceLeases(scene)).toBe(2)
+  expect(groundResourceLog.created).toBe(created + 1)
+  expect(updateWorkedGround(scene, [])).toBe(true)
+  // Erste Freigabe: der zweite Nutzer haelt die Ressourcen noch am Leben.
+  expect(releaseGroundResources(scene)).toBe(false)
+  expect(groundResourceLeases(scene)).toBe(1)
+  expect(groundResourceLog.disposed).toBe(disposed)
+  expect(updateWorkedGround(scene, [])).toBe(true)
+  // Letzte Freigabe: entsorgt, die bemalte Karte ist weg.
+  expect(releaseGroundResources(scene)).toBe(true)
+  expect(groundResourceLeases(scene)).toBe(0)
+  expect(groundResourceLog.disposed).toBe(disposed + 1)
+  expect(updateWorkedGround(scene, [])).toBe(false)
+  expect(releaseGroundResources(scene)).toBe(false)
+  // Neu laden: neuer Bake mit identischen Werten (gleicher Hash wie vorher).
+  const again = acquireGroundResources(scene)
+  expect(again.map).not.toBe(a.map)
+  expect(groundResourceLog.created).toBe(created + 2)
+  expect(createHash('sha256').update(bakeGroundMap()).digest('hex')).toBe(first)
+  expect(updateWorkedGround(scene, [])).toBe(true)
+  expect(releaseGroundResources(scene)).toBe(true)
+  scene.dispose()
 })

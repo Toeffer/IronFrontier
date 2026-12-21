@@ -13,10 +13,19 @@ export class RegionView {
   private readonly last = Matrix.Zero()
   private readonly inverse = Matrix.Identity()
   private readonly point = Vector3.Zero()
-  private readonly boxes: { id: Region; enter: BoundingBox; retain: BoundingBox }[]
+  private boxes: { id: Region; enter: BoundingBox; retain: BoundingBox }[] = []
   private readonly active = new Set<Region>()
+  private spec: WorldSpec | null = null
 
-  constructor(private readonly spec: WorldSpec = LEGACY_WORLD) {
+  constructor(spec: WorldSpec = LEGACY_WORLD) {
+    this.use(spec)
+  }
+
+  // V0.10 B05: die sichtbaren Regionen folgen der Weltbeschreibung des geladenen Stands; ein Wechsel setzt die
+  // aktive Menge und die letzte Kameramatrix zurück, damit der nächste update die Regionen neu bestimmt.
+  use(spec: WorldSpec) {
+    if (spec === this.spec) return
+    this.spec = spec
     const table = regionsFor(spec),
       cm = spec.cellMeters,
       bounds = (id: Region, margin: number) => {
@@ -27,6 +36,8 @@ export class RegionView {
         )
       }
     this.boxes = regionIds.map((id) => ({ id, enter: bounds(id, 20), retain: bounds(id, 32) }))
+    this.active.clear()
+    this.last.copyFrom(Matrix.Zero())
   }
 
   update(camera: Camera, reset = false) {
@@ -65,6 +76,6 @@ export class RegionView {
   }
 
   includes(x: number, z: number) {
-    return this.active.has(regionOf(Math.floor(x), Math.floor(z), this.spec))
+    return this.active.has(regionOf(Math.floor(x), Math.floor(z), this.spec ?? LEGACY_WORLD))
   }
 }

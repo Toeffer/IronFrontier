@@ -244,7 +244,7 @@ export function bakeGroundMap(): Uint8Array {
   return bytes
 }
 
-const mapCache = new WeakMap<Scene, { texture: RawTexture; base: Uint8Array; out: Uint8Array<ArrayBuffer> }>()
+const mapCache = new Map<Scene, { texture: RawTexture; base: Uint8Array; out: Uint8Array<ArrayBuffer> }>()
 // One map per scene, clamped at the world edge.
 export function groundColourMap(s: Scene) {
   let map = mapCache.get(s)
@@ -256,6 +256,43 @@ export function groundColourMap(s: Scene) {
     mapCache.set(s, (map = { texture, base, out: new Uint8Array(base.length) }))
   }
   return map.texture
+}
+
+// V0.10 B03: gemeinsame Bodenressourcen (Farbkarte und Korn) leben bis zum letzten Nutzer. Jeder Abschnitt hält
+// eine Lease; erst wenn die letzte freigegeben ist, werden die Texturen entsorgt und die nächste Lease backt neu
+// (deterministisch, gleiche Bytes und damit gleiche Kantenwerte). Die Zähler stehen im Protokoll für Tests und B09.
+export const groundResourceLog = { created: 0, disposed: 0 }
+const leases = new Map<Scene, number>()
+export type GroundResources = { map: RawTexture; grain: RawTexture }
+export function acquireGroundResources(s: Scene): GroundResources {
+  const n = leases.get(s) ?? 0
+  if (n === 0) groundResourceLog.created++
+  leases.set(s, n + 1)
+  return { map: groundColourMap(s), grain: groundGrain(s) }
+}
+export function releaseGroundResources(s: Scene): boolean {
+  const n = leases.get(s) ?? 0
+  if (n <= 0) return false
+  if (n > 1) {
+    leases.set(s, n - 1)
+    return false
+  }
+  leases.delete(s)
+  const map = mapCache.get(s),
+    grain = grainCache.get(s)
+  if (map) {
+    map.texture.dispose()
+    mapCache.delete(s)
+  }
+  if (grain) {
+    grain.dispose()
+    grainCache.delete(s)
+  }
+  groundResourceLog.disposed++
+  return true
+}
+export function groundResourceLeases(s: Scene): number {
+  return leases.get(s) ?? 0
 }
 
 // D-79 C: worked ground. Machines, stores and plants stand on a gravel apron; roads and tracks wear a dirt verge.
@@ -350,7 +387,7 @@ function grainBytes() {
     }
   return bytes
 }
-const grainCache = new WeakMap<Scene, RawTexture>()
+const grainCache = new Map<Scene, RawTexture>()
 export function groundGrain(s: Scene) {
   let t = grainCache.get(s)
   if (!t) {

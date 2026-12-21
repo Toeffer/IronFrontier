@@ -1,10 +1,10 @@
 # Übergabe für den nächsten lokalen Chat
 
-Aktiv = B00
+Aktiv = B09
 
-- Status = offen (Paket A abgenommen und belegt; als Nächstes Paket B: Abschnitte laden, entfernte Industrie weiterbetreiben — erst das Testgelände aus A17 verwenden)
+- Status = offen (B00–B08 belegt; B09 teilweise belegt: Node-Messwerte und Abschnittsstabilität stehen in `docs/PERFORMANCE.md`, offen sind die GPU-/FPS-Messung im Browser (`npm run benchmark`) und die getrennte Führung von V0.9.14-Referenz und Testwelt.)
 - Teil = gesamter Schritt
-- Letzter belegter Schritt = A17 (20.12.2026, Paketprüfung; geändert `src/persistence/schema.ts` [Weltkopf-Prüfung in `encode`], `tests/unit/schema.test.ts`, `docs/IMPLEMENTATION_STATUS.md`)
+- Letzter belegter Schritt = B08 (20.12.2026; davor B03–B07 und B09-Teilbeleg). Übersicht: `docs/PERFORMANCE.md` Abschnitt „V0.10 B09“.
 - Offene Fehler = keine erfasst
 - Unabhängige Prüfung = offen
 - Persönliche Spielerabnahme = offen
@@ -15,6 +15,73 @@ Aktiv = B00
 - Hier nur vereinbarte Typen, Einheiten, Invarianten, Versionspaare und Pfade zu Tests ergänzen. Technische Entscheidungen mit längerer Begründung in [DECISIONS.md](../DECISIONS.md) verlinken.
 
 ## Letzte Übergabe
+
+B09 (teilweise belegt) am 20.12.2026 · `docs/PERFORMANCE.md` Abschnitt „V0.10 B09 · Erste technische Abnahme“: Node-Messwerte (Twin 982 Gebäude, Schritt-p95 0,292 ms, Maximum 4,69 ms; 1.000er-Welt p95 0,508 ms; Spielstand 136.416 Bytes; Kandidaten 16 → 1.024, 32 → 256 Abschnitte; 20 Rundfahrten: aktiv 4 konstant, 160 erzeugt / 156 entsorgt), Nachweistabelle B00–B08 mit Befehlen. **B09 bleibt aktiv**, weil die GPU-/FPS-Messung im Browser (60 FPS 1080p, ≥ 30 FPS bei 1.000 Gebäuden) und die getrennte V0.9.14-Referenz in diesem Lauf nicht ausgeführt wurden.
+
+B08 erledigt am 20.12.2026 (neu `tests/integration/twin-outage.test.ts`). Leitung über `changeGridLink(…, 'disable'|'enable')` trennen und wieder anschließen — im Ausfall kein Phantomstrom (Summe `linkFlow` = 0, Norden unversorgt, Barrenzahl unverändert), die Referenz läuft weiter, Wiederanschluss bringt 140 kW und Produktion zurück; Ausfallstand als Schema-26-Spielstand gespeichert und geladen (`decode(encode())`) ist deckungsgleich und bleibt es nach dem Wiederanschluss (gleicher Befehl in beiden Welten) — keine doppelte Lieferung (genau 100 Eisenplatten im Nord-Depot). Blockierter Ausgang: Band (14, 10) abgerissen → Konstruktor füllt seinen Puffer und steht, Reservierung + Fracht bleiben zusammen 100; Band neu gebaut → Linie läuft wieder. Zwei Siedlungen (Mast, Kohlegenerator, Versorgungshub, Wohnmodul, verkabelt) in Ost- und Nordregion, Hubs in verschiedenen Abschnitten (`cellOwner`), nach 12.000 Ticks beide `last = { food: 100, potable_water: 100, consumer_goods: 100, power: 100 }`. 3/3 grün (6,5 s).
+
+B07 erledigt am 20.12.2026 (neu `tests/integration/twin-continue.test.ts`). Referenz und Vergleichslauf über 18.000 Ticks nur über `w.step()` gesteuert; der Vergleichsstand wechselt alle 300 Ticks den Standort (Bodenabschnitte am Werk 44 m/44 m und im Norden 2004 m/2000 m, `GroundSections`), wird bei voll beladenem LKW (100 Eisenplatten) aus einem echten Spielstand geladen (`decode(encode(w, CAMERA))`) und nach jedem Übergang, vor/nach dem Laden, bei der Entladung und nach 18.000 Ticks mit `firstDifference` verglichen (jeweils `null`). Positivnachweise aus B00 erneut in beiden Läufen (448/899 produziert, 140 kW, Lieferung 100). 1/1 grün (6,8 s). Browser-Teil: siehe B06 (Rückkehr an den Standort belegt; die Fabrik läuft in der Logistikkarte weiter).
+
+B06 erledigt am 20.12.2026 (geändert `src/app/game.ts`, `src/player/controller.ts`; neu `tests/e2e/sections.spec.ts`). `game.ts` ruft je Bild `content.sections.update(world.spec, kamera)` und schreibt echte Zähler nach `document.body.dataset`: `sections` (aktive Schlüssel), `sectionsActive`, `sectionsCreated`, `sectionsDisposed`, dazu `vegetationBuilt/Disposed/Active` und `coppiceBuilt/Disposed/Active`. Testumgebung: `?sections=reference` hält alle Abschnitte geladen (`GroundSections.updateAll`, kein Startmenü-Eintrag); die kontrollierte 512er-Testwelt kommt als Spielstand (Schema 26) aus dem Test, ebenfalls kein Menüeintrag. `Controller.spec` ist jetzt veränderlich und wird beim Neustart/Fortsetzen auf `world.spec` gesetzt (vorher blieb der Spieler in den Maßen der Legacy-Welt gefangen und die Reise auf 510 m wurde verworfen). E2E `sections.spec.ts` 2/2 (6,7 s): Import, Hin- und Rückreise über die Logistikkarte (Werk ↔ Nordregion) zweimal; Abschnitt (3,3) Schlüssel 195 am Werk, (3,11) Schlüssel 707 im Norden; `sectionsDisposed`/`sectionsCreated` steigen bei jeder Reise, aktive Liste wechselt entsprechend; Referenzlauf: 256 Abschnitte aktiv, `sectionsDisposed` bleibt nach dem Laden unverändert. Voraussetzung: `npm run build` vor `npx playwright test`.
+
+B05 erledigt am 20.12.2026 (geändert `src/rendering/factory.ts`, `src/rendering/region-view.ts`; neu `tests/integration/factory-sections.test.ts`). `FactoryView.inView` prüft alle vier Grundrissecken (`regions.includes`), damit eine Anlage über der Regionsgrenze sichtbar bleibt; Lachen nutzen `w.spec.width` statt der Legacy-Breite; `RegionView.use(spec)` setzt Regionen und aktive Menge beim Weltwechsel zurück und wird von `FactoryView.sync` mit `w.spec` aufgerufen. Test (NullEngine, klassischer Stil): 2×2-Depot auf Zelle (255, 100) über der Grenze Heimat/Ost erscheint einmal in der Ostsicht; eine Straße im Norden erscheint mit der Nordregion und ist nach Verlassen aus der Szene entsorgt (`getMeshByName` → null, kein Mesh mit dieser Kennung); LKW wechselt von Heimat in den Norden → in der Heimat entsorgt, in der Nordansicht einmal neu; reiner Kamerawechsel lässt `stateOf(w)` unverändert (Tick, Aufträge, Bestände, Kennungen). 1/1 grün.
+
+B04 erledigt am 20.12.2026 (geändert `src/rendering/vegetation-lod.ts`, `src/rendering/coppice.ts`, `src/app/game.ts`; `tests/unit/vegetation-lod.test.ts` erweitert). `VegetationLod` speichert je Abschnitt die Einträge und baut das Mesh erst mit der Sicht (`built`), entsorgt es beim Verlassen (`disposed`) und baut beim Zurückkehren neu; Hysterese 8 m, Bewegungsgrenze 4 m, Schattencaster werden mit ab- und angemeldet. `coppice` ist jetzt die Klasse `Coppice` mit Vorlage + Instanzen je Standort; `update(w, view)` entsorgt Instanzen außerhalb der aktiven Abschnitte und setzt die Sichtbarkeit allein aus `w.work.cuts`/`w.at` (Simulation). Prüfung: angepasste Fälle (Meshes entstehen erst mit der Sicht, ferne Abschnitte entsorgt, Rückkehr genau einmal) und neuer Fall mit abgeerntetem Bestand: verlassen → Instanz weg, zurück → weiter abgeerntet (kein sofortiges Nachwachsen), ein Standort eine Instanz, `built = Stände + 1`, `disposed = 1`; nach Ablauf von `cuts[0]` steht der Bestand wieder. 6/6 grün.
+
+B03 erledigt am 20.12.2026 (neu `src/rendering/ground-sections.ts`, `tests/unit/ground-sections.test.ts`; geändert `src/rendering/landscape.ts`, `src/rendering/groundmap.ts`, `src/app/game.ts`, `src/app/measurement.ts`, `tests/unit/groundmap.test.ts`). `GroundSections` schneidet je Abschnitt (B02, 32 Felder) ein Boden-Mesh aus einem einmal je Welt gebauten Gitter (gleiche Formeln und Zufallsfolgen wie der frühere eine Mesh; `advanceTerrainStreams` hält die Folgen in `landscape.ts` für Gräser/Kämme/Erzadern in Schritt), zählt `created`/`disposed` und kennt `update(spec, kamera)`, `updateAll(spec)` (Referenz) und `includes(spec, x, z)`; `dispose()` gibt Material-/Texturressourcen über die Lease in `groundmap.ts` frei (`acquireGroundResources`/`releaseGroundResources`, `groundResourceLog`, `groundResourceLeases`). `landscape()` liefert `sections`, `resources` und `dispose()`; die Bodenkarte lebt bis zum letzten Nutzer und backt nach völliger Freigabe mit identischen Bytes neu. Prüfung: `ground-sections.test.ts` 2/2 (Kanten- und Normalenwerte zweier Nachbarabschnitte gleich `vertexHeight`; gleiche Sicht kein Neuaufbau; Teleport entsorgt 4/5; Rückkehr bitgleich; 512er-Testwelt flach in 16 × 16, klassische Scheitelpunktfarben; Weltwechsel); `groundmap.test.ts` 7/7 inkl. Lease-Fall (zwei Nutzer, Freigabe bis zum letzten, Neuladen mit gleichem Hash).
+
+B02 erledigt am 20.12.2026 (neu `src/rendering/sections.ts`, `tests/unit/sections.test.ts`).
+
+Vertrag in `src/rendering/sections.ts` (B02):
+
+- `SECTION_CANDIDATES = [16, 32]`, gewählt `SECTION_SIZE = 32` Felder (128 m). `candidateSurvey(spec)` vergleicht beide: 512 × 512 → 16: 32 × 32 = 1.024 Abschnitte, 32: 16 × 16 = 256; 128 × 96 → 48 gegen 12.
+- `sectionKey({sx, sz})` / `sectionOfKey(key)` sind eindeutige Gegenpaare (Schritt 64, Spalten bis 32); `sectionGrid(spec, size)` liefert Spalten und Zeilen (aufgerundet).
+- `cellOwner(spec, x, z, size)`: Besitzer einer gültigen Zelle; außerhalb der Karte, nicht ganzzahlig oder ungültige Größe → `null`. `sectionRect(spec, id, size)` beschneidet am Kartenrand (Restspalten/-zeilen schmaler), außerhalb des Rasters `null`; `sectionRects(spec)` listet alle.
+- `viewRect(spec, {x, z, reach})` rechnet eine Sicht in Metern auf Zellgrenzen um und beschneidet an der Karte; `sectionsCovering`/`sectionsInView` liefern nur Abschnittsschlüssel (`Set<number>`), keine Zellobjekte — leere Bereiche kosten nur ihren Schlüssel.
+- `sectionChanges(active, wanted)` → `{enter, leave}` sortiert oder `null` bei gleicher Menge; `SectionView.update(spec, view)` hält die aktive Menge und meldet `null`, wenn sich nichts ändert (kein Neuaufbau bei gleicher Sicht).
+- Das Modul importiert nur `core/world-spec` — keine Spielregionen, keine Gebäude (Renderabschnitte ≠ Spielregionen).
+
+Prüfung (B02):
+
+- `tests/unit/sections.test.ts` 5/5: Ecken (0,0)/(31,31)/(32,31)/(511,511), Außerhalb/nicht ganzzahlig → `null`, Restmaße 100 × 50 (Spalte 96..99, Zeile 32..49), Schlüssel-Gegenpaare; Besitzerzählung über die ganze Karte für 512 × 512, 128 × 96, 100 × 50 (Größe 32 und 16) und Bestand — jede Zelle genau ein Besitzer, Stichprobe Zellbesitzer = Rechteckbesitzer; Sichtweite (Mitte 256 m ± 70 m → Zellen 46..81 → vier Abschnitte), Randbeschnitt (1 m ± 5 m → nur (0,0)), außerhalb/negativ/Infinity → leer, Restkante (392 m ± 4 m → (3,0)); gleiche Kamera zweimal und kleine Bewegung → `null`, Teleport (0,0) → (15,15), überlappender Wechsel meldet nur die Differenz, `clear()`; Kandidatenvergleich 16/32.
+
+Nächstes Lesen: Der Abschnitt B03 in `docs/v010/B.md` (Boden abschnittsweise darstellen; `src/rendering/landscape.ts`, `src/rendering/groundmap.ts`).
+
+---
+
+B01 erledigt am 20.12.2026 (Testhilfe `tests/integration/twin.ts` um Vergleiche erweitert; Test in `tests/integration/twin.test.ts`).
+
+Vertrag (B01):
+
+- `stateOf(w)` liefert den Vergleichszustand in fester Reihenfolge, nach stabilen IDs geordnet: alles aus `encode(w, CAMERA)` (Tick, Inventar, produzierte/eingelagerte Mengen, Gebäude mit Puffern, Aufträgen/Restzeiten, Bandplätzen, Fluiden, Brennstoffen, Speicherladung, Aufträge mit Reservierungen und Fracht, Strecken, Fahrzeuge, Siedlungen, Auftragsstand) plus abgeleitete Netzaustände: `linkFlow`, `powered` je Verbraucher/Erzeuger/Speicher, Fahrzeugpositionen (`truckPose`). Kamera/Spielerpose wird entfernt — nur Darstellung.
+- `firstDifference(tick, a, b)` vergleicht rekursiv und nennt den ersten abweichenden Feldpfad, z. B. `freight.orders.3.reservation.iron_plate` oder `buildings.12.job.remaining`; gleiche Zustände → `null`.
+
+Prüfung (B01):
+
+- `tests/integration/twin.test.ts` „B01“: zwei identische Abläufe stimmen bei Tick 0 und an den Kontrollpunkten 600, 1.800, 3.600, 6.000, 9.000, 12.000, 18.000 überein (`firstDifference` jeweils `null`). Negativtest Reservierung: sobald der LKW im Werk lädt, wird `reservation.iron_plate` um 1 erhöht → `{ tick, field: 'freight.orders.<id>.reservation.iron_plate' }`; Negativtest Restzeit: `job.remaining` um 1 verringert → `{ tick: 300, field: 'buildings.<id>.job.remaining' }`.
+
+Nächstes Lesen: Der Abschnitt B02 in `docs/v010/B.md` (Abschnittsgrenzen berechnen; `src/rendering`).
+
+---
+
+B00 erledigt am 20.12.2026 (neu `tests/integration/twin.ts`, `tests/integration/twin.test.ts`).
+
+Vertrag der Testhilfe `tests/integration/twin.ts` (B00):
+
+- Welt `TWIN`: 512 × 512, Seed 7, Generator `testflat` (versionslos), Layout `testgrid` (Werk/Ostregion bis x 256, Norden ab z 256); 4 m Raster; Tickrate 10/s (1 Tick = 0,1 s), `LONG_RUN` = 18.000 Ticks = 30 Spielminuten.
+- Werk am Eisenfeld (10..11 × 10..11): Miner (11, 10) → Schmelzer (12, 10, `smelt_iron`) → Konstruktor (13, 10, `make_plate`, 40 Ticks je Platte) → Band (14, 10) → Kurve (15, 10, links) → Werk-Depot (15, 11, Drehung 0); Mast (12, 11) über `connect` an Miner, Schmelzer, Konstruktor und Kohlegenerator (12, 12); 15 Platten/min (gemessen 448 in 18.000 Ticks).
+- Norden am Kupferfeld (500..501 × 500..501): Miner (501, 500) → Schmelzer (501, 499, `smelt_copper`, 20 Ticks je Barren) → Nord-Depot (500, 497, Drehung 2); Mast (499, 499) verkabelt beide; 30 Barren/min (gemessen 899); keine eigene Erzeugung.
+- Tatsächliche Überlandleitung (`installGridLink`, 2758 m, 2 Netzmodule, 69 Kabel): Werk-Last 170 kW, Nord-Last 140 kW → 140 kW Übertragung in jedem der 18.000 Ticks.
+- Frachtstrecke: Werk-Depot → Nord-Depot über einen BFS-Fahrweg (970 Zellen), ein LKW (`addVehicle`), Ware `iron_plate`, Abfahrt bei voller Ladung; erste Entladung bei Tick 9.600 (100 Platten).
+- Startbestände (vorbereitet, keine Waren): 100 Batteriezellen im Werk-Depot, 30 Kohle im Kohlegenerator (78.750 Ticks Brenndauer); Bauvorräte nur in Höhe der Baukosten. `run(w, ticks, check)` schaltet nur `step()`; alle Bauten, Kabel, Wege, Strecke und Leitung entstehen über die regulären Funktionen.
+
+Prüfung (B00):
+
+- `tests/integration/twin.test.ts` „B00“ (3,3 s ohne Ausladen): beide Betriebe haben produziert (`produced.iron_plate = 448`, `produced.copper_ingot = 899`), Strom floss in allen 18.000 Ticks (am Ende 140 kW, `grid(Nord-Mast).transfer = 140`), Fracht nachweislich entladen (`delivered = 100`, Eisenplatten im Nord-Depot), Norden in jedem Tick versorgt.
+
+Nächstes Lesen: Der Abschnitt B01 in `docs/v010/B.md` (Vergleichszustand definieren).
+
+---
 
 A17 erledigt am 20.12.2026 (Paketprüfung; Befund behoben: `encode` prüft den Weltkopf jetzt wie `decode`; Beleg in `docs/IMPLEMENTATION_STATUS.md`, Abschnitt „V0.10 Living World · Paket A“).
 
@@ -439,3 +506,13 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - A16 (20.12.2026): lint grün, save-limits.test.ts 17 bestanden/1 übersprungen (7 neue A16-Fälle), komplette Suite siehe A17 — Risiko: Die Testablage bildet nur die von `repository.ts` genutzten IndexedDB-Wege nach (get/put, Transaktion, Abbruch); ein echtes Quota-Verhalten prüft weiterhin nur der Browser. `free(kind)` und `saveBytes()` bleiben konservativ (Obergrenzen je Eintrag), die Datei kann deutlich kleiner sein als das Budget.
 - A17 (20.12.2026): Paket A abgenommen — typecheck, lint, komplette Suite (130 Dateien, 945 bestanden, 21 übersprungen), Zielbatches Bestand 65/1, Rechteck 72/1, 512 29/1, Build, E2E `save.spec.ts` + `save-limits.spec.ts` 3/3 — Risiko: E2E nur für die zwei Speicherdateien gelaufen; 3D-Darstellung, Gehölzstände und Feldwerkstatt noch im Bestandsraster (B); Foundations-Inhalt 23 auf Nicht-Bestandskarte ungetestet; D-82 und die lokale Abnahme warten auf Bestätigung.
 - **Paket A (20.12.2026): bestanden (lokale Prüfung).** A01–A17 belegt; Nachweise je Schritt oben und in `docs/IMPLEMENTATION_STATUS.md` („V0.10 Living World · Paket A“). Offen: unabhängige Prüfung, persönliche Spielerabnahme, vollständiger E2E-Lauf. Paket B darf mit dem geprüften Testgelände (`testflat`, `testgrid`, Schema 26) beginnen.
+- B00 (20.12.2026): typecheck, lint, twin.test.ts (B00-Fall 3,3 s; B01-Fall 11,6 s), komplette Suite (132 Dateien, 952 bestanden, 21 übersprungen) — Risiko: Der Frachtweg hat 970 Zellen; bei 969 × 5 Ticks Fahrzeit je Richtung gibt es in 18.000 Ticks genau eine Entladung (Tick 9.600). Die Nord-Linie endet im Nord-Depot (1.200 Stück); 899 Barren + 100 Platten füllen es nicht, längere Läufe als 18.000 Ticks füllen es und halten die Linie an. Der LKW ist auf volle Ladung (100 Stück) gestellt.
+- B01 (20.12.2026): typecheck, lint, twin.test.ts (B01-Fall) — Risiko: `stateOf` vergleicht über `encode` und damit auch Felder, die nur mittelbar Zustand sind (z. B. `produced`, `stored`); abgeleitete Werte (`linkFlow`, `powered`, `truckPose`) werden zusätzlich geprüft. Der Vergleich liest nur, er verändert keine Welt.
+- B02 (20.12.2026): typecheck, lint, sections.test.ts (5/5), komplette Suite (132 Dateien, 952 bestanden, 21 übersprungen) — Risiko: Das Modul ist noch von keinem Renderer benutzt (B03); gewählt ist 32 Felder, 16 nur als Kandidat geprüft; die Messung der Abschnittsgröße folgt in B09.
+- B03 (20.12.2026): typecheck, lint, ground-sections.test.ts (2/2), groundmap.test.ts (7/7), komplette Suite (136 Dateien, 961 bestanden, 21 übersprungen) — Risiko: `landscape()` baut weiterhin Bäume, Felsen, Gräser, Station und Flächen als eine gemeinsame Dekoration (nicht abschnittsweise); die Bodenkarte ist weiterhin eine gemeinsame 1024er-Textur aus dem Bestandsraster (für die 512er-Testwelt nur grob stimmig); `measurement.ts` lädt den Boden nur einmal nach der Messkamera.
+- B04 (20.12.2026): typecheck, lint, vegetation-lod.test.ts (6/6) — Risiko: Gras-Büschel-Abschnitte sind 64-m-Raster (Bestand), nicht das 32er-Bodenraster; Blütenstand/Bestand außerhalb des Bestandsrasters (`nature.ts` Gräserverteilung) bleibt unverändert legacy.
+- B05 (20.12.2026): typecheck, lint, factory-sections.test.ts (1/1) — Risiko: Die Regionssicht (`RegionView`) ist gröber als das Abschnittsraster; Leitungen entstehen nur, wenn beide Enden sichtbar sind; die Siedlungshäuser (`settlement-decor.ts`) hängen weiter am Zellset, nicht an Abschnitten.
+- B06 (20.12.2026): typecheck, lint, build, E2E sections.spec.ts (2/2, 6,7 s) — Risiko: `?sections=reference` und der Spielstand-Import sind Testwege ohne Menüeintrag; der E2E braucht einen frischen `npm run build`; im Referenzlauf werden alle 256 Abschnitte dauerhaft gehalten (Speicherbedarf).
+- B07 (20.12.2026): typecheck, lint, twin-continue.test.ts (1/1, 6,8 s) — Risiko: Der Standortwechsel im Vergleichslauf nutzt `GroundSections` mit NullEngine, nicht den Browser; der Browserbeleg der Rückkehr steckt in B06 (Regionenreise), nicht in einem eigenen Speichern-und-Laden-E2E.
+- B08 (20.12.2026): typecheck, lint, twin-outage.test.ts (3/3, 6,5 s) — Risiko: Die Siedlungen versorgen sich über Hub-Auffüllung im Testlauf (wie `two-settlements.test.ts`); eine Versorgung allein über Frachtstrecken über Abschnittsgrenzen ist nicht Teil dieses Falls.
+- B09 (20.12.2026): teilweise belegt — Node-Messwerte und Rundfahrtstabilität in `docs/PERFORMANCE.md`; offen: GPU-/FPS-Messung im Browser (`npm run benchmark`, 1080p und 1.000 Gebäude), getrennte V0.9.14-Referenz, RAM-/Draw-Call-Zähler. **B09 bleibt aktiv.**

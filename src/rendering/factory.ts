@@ -13,7 +13,6 @@ import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './la
 import type { Landscape } from './landscape'
 import { catalog, kinds, type Kind } from '../data/catalog'
 import { fluidPortsOf, type Fluid } from '../data/fluids'
-import { WIDTH } from '../core/terrain'
 import {
   acceptsSide,
   directions,
@@ -1231,7 +1230,20 @@ export class FactoryView {
   setWorkshopStage(stage: number) {
     this.decor.update(stage)
   }
+  // V0.10 B05: eine Anlage über Regionsgrenzen ist sichtbar, sobald irgendeine Ecke ihres Grundrisses im sichtbaren
+  // Bereich liegt (vorher zählte nur die Ankerzelle, wodurch eine hereinschauende Hälfte fehlte).
+  private inView(b: Building) {
+    const last = catalog[b.kind].size - 1
+    return (
+      this.regions.includes(b.x, b.z) ||
+      this.regions.includes(b.x + last, b.z) ||
+      this.regions.includes(b.x, b.z + last) ||
+      this.regions.includes(b.x + last, b.z + last)
+    )
+  }
   sync(w: World, camera: Camera) {
+    // V0.10 B05: die sichtbaren Regionen folgen der Weltbeschreibung des geladenen Stands.
+    this.regions.use(w.spec)
     const viewChanged = this.regions.update(camera, this.owner !== w) || this.upperShownAs !== this.upperHidden
     this.upperShownAs = this.upperHidden
     if (this.owner !== w) {
@@ -1249,7 +1261,7 @@ export class FactoryView {
     }
     if (!viewChanged && w.revision === this.revision) return
     this.revision = w.revision
-    this.shown = w.sorted().filter((b) => this.regions.includes(b.x, b.z) && !(this.upperHidden && (b.storey || b.kind === 'deck')))
+    this.shown = w.sorted().filter((b) => this.inView(b) && !(this.upperHidden && (b.storey || b.kind === 'deck')))
     const changed: Building[] = []
     // D-50: a rail tile whose neighbours changed takes another rail axis, so it is rebuilt.
     const shown = new Set(this.shown)
@@ -1278,12 +1290,13 @@ export class FactoryView {
   // One flat puddle per spill cell, coloured by its largest fluid. Not pickable, so E still aims at the floor.
   private syncSpills(w: World) {
     for (const m of this.puddles) m.dispose()
-    this.puddles = [...w.spills].filter(([key]) => this.regions.includes(key % WIDTH, Math.floor(key / WIDTH))).map(([key, bag]) => {
+    const width = w.spec.width
+    this.puddles = [...w.spills].filter(([key]) => this.regions.includes(key % width, Math.floor(key / width))).map(([key, bag]) => {
       const main = (Object.keys(bag) as Fluid[]).reduce((a, f) => ((bag[f] ?? 0) > (bag[a] ?? 0) ? f : a))
       if (!this.puddleMaterials.has(main))
         this.puddleMaterials.set(main, material(this.scene, 'Lache ' + main, puddleColour[main] ?? '#4a3b2a'))
       const m = CreateBox('Lache', { width: 3.4, height: 0.1, depth: 3.4 }, this.scene)
-      m.position.set((key % WIDTH) * 4 + 2, 0.05, Math.floor(key / WIDTH) * 4 + 2)
+      m.position.set((key % width) * 4 + 2, 0.05, Math.floor(key / width) * 4 + 2)
       m.material = this.puddleMaterials.get(main)!
       m.isPickable = false
       return m

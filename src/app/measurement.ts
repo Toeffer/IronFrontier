@@ -102,6 +102,8 @@ export async function measure(
     camera = overview.camera
   }
   factory.sync(w, camera)
+  // V0.10 B03: der Boden wird auch in der Messszene abschnittsweise nach der Messkamera geladen.
+  land.sections.update(w.spec, camera)
   if (fabric && backend === 'webgl2') await import('@babylonjs/core/Engines/Extensions/engine.query')
   const gpu = fabric && engine.getCaps().timerQuery ? engine.getGPUFrameTimeCounter() : null
   if (gpu) engine.captureGPUFrameTime(true)

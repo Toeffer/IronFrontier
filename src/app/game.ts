@@ -13,7 +13,7 @@ import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
-import { coppice } from '../rendering/coppice'
+import { Coppice } from '../rendering/coppice'
 import { blows, blowTicks, harvest, operations, possible, standAt, startWork, tool } from '../simulation/fieldwork'
 import { FirstPersonView } from '../rendering/first-person'
 import { FactoryView } from '../rendering/factory'
@@ -138,7 +138,9 @@ export async function game() {
     hud = document.querySelector<HTMLElement>('#hud')!
   const query = new URLSearchParams(location.search)
   const param = query.get('renderer'),
-    bench = query.get('benchmark')
+    bench = query.get('benchmark'),
+    // V0.10 B06: Testumgebung — Referenz ohne Ausladen der Bodenabschnitte; nur über die Adresse, nicht im Startmenü.
+    referenceSections = query.get('sections') === 'reference'
   const settings = readSettings(),
     sound = new Sound(),
     samples = new Samples()
@@ -186,7 +188,7 @@ export async function game() {
   // D-76: power and stored energy in the grid unit of the rules profile (MW legacy, kW industrial).
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
-  const plants = coppice(scene)
+  const plants = new Coppice(scene)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
@@ -3079,6 +3081,7 @@ export async function game() {
     ) {
       inSession = true
       world = verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld()
+    player.spec = world.spec
       planResult = null
       undo = null
       player.restore()
@@ -3099,6 +3102,8 @@ export async function game() {
       const state = decode(saved)
       inSession = true
       world = state.world
+      // V0.10 A10/B06: der Spieler übernimmt die Maße der geladenen Welt (z. B. Testwelt 512 × 512).
+      player.spec = world.spec
       planResult = null
       undo = null
       demolition = world.guide.enabled && world.guide.practice === 'exit'
@@ -3875,7 +3880,11 @@ export async function game() {
         if (document.body.dataset.symbols !== String(anim.symbolCount)) document.body.dataset.symbols = String(anim.symbolCount)
         factory.moveTrucks(world, clock.remainder / 100)
       }
-      plants(inSession ? world : null)
+      // V0.10 B04: der Niederwald hängt an der Abschnittslebensdauer; Ernte und Nachwachsen liest er nur aus der Simulation.
+      plants.update(inSession ? world : null, { includes: (x, z) => inSession && content.sections.includes(world.spec, x, z) })
+      if (document.body.dataset.coppiceBuilt !== String(plants.built)) document.body.dataset.coppiceBuilt = String(plants.built)
+      if (document.body.dataset.coppiceDisposed !== String(plants.disposed)) document.body.dataset.coppiceDisposed = String(plants.disposed)
+      if (document.body.dataset.coppiceActive !== String(plants.active())) document.body.dataset.coppiceActive = String(plants.active())
       hands.update(dt, {
         active: playing && !overhead && !document.hidden,
         tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z) >= 0) ? 'hands' : 'mining',
@@ -3884,8 +3893,24 @@ export async function game() {
         target: current?.floor && current.range <= 4 && player.keys.has('KeyE') && ore(world.spec, current.x, current.z)
           ? current.x + ',' + current.z : null,
       })
+      // V0.10 B03/B04: Boden und Vegetation folgen der Kamera, die gezeichnet wird. Die Zähler stammen aus echten
+      // Mesh-Erzeugungen und -Freigaben (GroundSections/VegetationLod), nicht aus Sichtbarkeitsflags.
+      const view = overhead ? overview.camera : content.camera
+      // V0.10 B06: Testumgebung — mit ?sections=reference bleibt jeder Abschnitt geladen (Vergleich ohne Ausladen).
+      if (referenceSections) content.sections.updateAll(world.spec)
+      else content.sections.update(world.spec, view)
+      const groundActive = content.sections.activeKeys.join(','),
+        ground = content.sections.stats()
+      if (document.body.dataset.sections !== groundActive) document.body.dataset.sections = groundActive
+      if (document.body.dataset.sectionsActive !== String(ground.active.length)) document.body.dataset.sectionsActive = String(ground.active.length)
+      if (document.body.dataset.sectionsCreated !== String(ground.created)) document.body.dataset.sectionsCreated = String(ground.created)
+      if (document.body.dataset.sectionsDisposed !== String(ground.disposed)) document.body.dataset.sectionsDisposed = String(ground.disposed)
       // 0.9.7-C2 (D-72): the vegetation chunks follow the camera that is drawn.
-      content.vegetation.update(overhead ? overview.camera : content.camera)
+      content.vegetation.update(view)
+      // V0.10 B04: Protokoll der Vegetation (gebaute und entsorgte Abschnitte, sichtbare Instanzen) für Tests und B09.
+      if (document.body.dataset.vegetationBuilt !== String(content.vegetation.built)) document.body.dataset.vegetationBuilt = String(content.vegetation.built)
+      if (document.body.dataset.vegetationDisposed !== String(content.vegetation.disposed)) document.body.dataset.vegetationDisposed = String(content.vegetation.disposed)
+      if (document.body.dataset.vegetationActive !== String(content.vegetation.activeInstances('grass'))) document.body.dataset.vegetationActive = String(content.vegetation.activeInstances('grass'))
       scene.render()
       lastMenuFrame = now
     }
@@ -3903,6 +3928,8 @@ export async function game() {
     (e) => {
       if (!e.persisted) {
         hands.dispose()
+        // V0.10 B03: Abschnitts-Meshes und gemeinsame Bodenressourcen (Lease) freigeben.
+        content.dispose()
         sound.dispose()
         engine.dispose()
       }

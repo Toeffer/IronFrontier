@@ -3,7 +3,6 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder'
@@ -24,11 +23,11 @@ import type { Profile } from '../app/settings'
 import type { ModelStyle } from './concept'
 import { conceptTree, extraTrees, undergrowth } from './nature'
 import { VegetationLod } from './vegetation-lod'
-import { groundColourMap, groundGrain, depositPatch } from './groundmap'
+import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
+import { GroundSections, advanceTerrainStreams } from './ground-sections'
 import { groundDetail, sign } from './surfaces'
 import {
   random,
-  vertexHeight,
   ground,
   props,
   SEED,
@@ -107,51 +106,28 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     if (profile === 'High') shadow.filteringQuality = ShadowGenerator.QUALITY_MEDIUM
   }
   // East and north draw from their own streams, so the draws of the old area match V0.3 (D-39, D-62).
+  // V0.10 B03: das Gitter der Bodenfläche entsteht in ground-sections.ts; hier werden nur die Zufallsfolgen der
+  // früheren Gitterfarbe in derselben Reihenfolge gezogen, damit die späteren Verbraucher (Gräser, Kämme, Erzadern)
+  // ihre Werte behalten.
   const rand = random(SEED),
     eastRand = random(SEED + 1),
-    northRand = random(SEED + 3),
-    pos: number[] = [],
-    idx: number[] = [],
-    colors: number[] = [],
-    normals: number[] = [],
-    uv: number[] = []
+    northRand = random(SEED + 3)
+  advanceTerrainStreams(rand, eastRand, northRand, WIDTH, DEPTH)
   const dome = skyDome(s),
     ambientBase = ambient.intensity
-  for (let z = 0; z <= DEPTH; z++)
-    for (let x = 0; x <= WIDTH; x++) {
-      pos.push(x * 4, vertexHeight(x * 4, z * 4), z * 4)
-      uv.push(concept ? x / WIDTH : x * 0.75, concept ? z / DEPTH : z * 0.75)
-      const lane = Math.exp(-((z - 31 + Math.sin(x * 0.28) * 0.7) ** 2) * 0.6)
-      const v = 0.07 * (z > 64 ? northRand() : x <= 64 ? rand() : eastRand()) + 0.04 * Math.sin(x * 0.4 + z * 0.2)
-      // 0.9.7-C1 (D-72): concept colours come from the ground map, so the vertices carry none.
-      if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
-      if (x < WIDTH && z < DEPTH) {
-        const i = z * (WIDTH + 1) + x
-        idx.push(i, i + 1, i + WIDTH + 1, i + 1, i + WIDTH + 2, i + WIDTH + 1)
-      }
-    }
-  VertexData.ComputeNormals(pos, idx, normals)
-  const terrain = new Mesh('Baugrund', s),
-    data = new VertexData()
-  data.positions = pos
-  data.indices = idx
-  data.normals = normals
-  if (!concept) data.colors = colors
-  data.uvs = uv
-  data.applyToMesh(terrain)
+  // Gemeinsame Bodenressourcen (Farbkarte, Korn): Lease bis zum letzten Nutzer, Freigabe in dispose().
+  const shared = concept ? acquireGroundResources(s) : null
   const grass = material(s, 'Wiese', '#ffffff')
-  if (concept) {
-    grass.diffuseTexture = groundColourMap(s)
+  if (shared) {
+    grass.diffuseTexture = shared.map
     // Fine grain on top of the colour map; the detail blend and bump stay weak so the colours still read.
-    grass.detailMap.texture = groundGrain(s)
+    grass.detailMap.texture = shared.grain
     grass.detailMap.isEnabled = true
     // Stronger values read as white glints in the foreground (review 16.12.).
     grass.detailMap.diffuseBlendLevel = 0.2
     grass.detailMap.bumpLevel = 0.15
   } else grass.diffuseTexture = groundDetail(s)
-  terrain.material = grass
-  terrain.receiveShadows = true
-  terrain.metadata = { ground: true }
+  const sections = new GroundSections(s, grass, concept)
   function box(
     name: string,
     w: number,
@@ -461,7 +437,24 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     batch(reedMesh, material(s, 'Schilf', '#6f7a3c'), reeds)
     batch(CreateIcoSphere('Kiesel', { radius: 1, subdivisions: 1, flat: true }, s), material(s, 'Kiesel', '#8d8a80'), pebbles)
   }
-  return { camera, shadow, decor, terrain, quality, vegetation, sun, ambient, ambientBase, dome }
+  return {
+    camera,
+    shadow,
+    decor,
+    sections,
+    quality,
+    vegetation,
+    sun,
+    ambient,
+    ambientBase,
+    dome,
+    // V0.10 B03: gemeinsame Bodenressourcen und Abschnitts-Meshes werden zusammen freigegeben.
+    resources: shared,
+    dispose: () => {
+      sections.dispose()
+      if (shared) releaseGroundResources(s)
+    },
+  }
 }
 export type Landscape = ReturnType<typeof landscape>
 // D-79 B: sets the light of a moment of the day; at noon (daylight(0.5)) the scene is exactly as built above.
