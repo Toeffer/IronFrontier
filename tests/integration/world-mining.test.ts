@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { buildable, depositAt, deposits, fluid, footprintRise, ore, spawnPose } from '../../src/core/terrain-access'
-import { depositsOf } from '../../src/core/world-deposits'
+import { oreFields } from '../../src/core/world-deposits'
 import { depositNote, groupWarnings, statusHint } from '../../src/simulation/inspector'
 import { FOUNDATION_RISE, WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
@@ -48,10 +48,15 @@ function build(w: SessionWorld, kind: Kind, at: { x: number; z: number }) {
   expect(result, kind).toBe('ok')
   return w.at(at.x, at.z)!
 }
+// Lagerstätte des Startfelds einer Ware (Startfelder stehen in oreFields vorn; ferne Felder können früher sortiert sein).
+const startDeposit = (spec: Parameters<typeof oreFields>[0], item: string) => {
+  const f = oreFields(spec).find((o) => o.item === item)!
+  return depositAt(spec, f.x, f.z)!
+}
 
 it('F04: Handabbau bucht über die Bestandsverwaltung — volle Tasche, letzter Fund, Laden füllt nichts auf', () => {
   const spec = worldSpec(7),
-    iron = depositsOf(spec).find((d) => d.item === 'iron_ore')!,
+    iron = startDeposit(spec, 'iron_ore'),
     w = session(7)
   expect(w.gather(iron.x, iron.z, 9), 'zu weit').toBe('range')
   expect(w.gather(iron.x, iron.z, 2)).toBe('ok')
@@ -62,7 +67,9 @@ it('F04: Handabbau bucht über die Bestandsverwaltung — volle Tasche, letzter 
   w.inventory = { limestone: limits.player }
   expect(w.gather(iron.x, iron.z, 2)).toBe('space')
   expect(w.stock.remaining(iron.id)).toBe(iron.stock - 2)
-  // Letzter Fund und erneuter Versuch: bei 50 % Konzentration sind 48 Stück förderbar (96 von 120 Einheiten).
+  // Letzter Fund und erneuter Versuch: kurz vor der Fördergrenze (10 Einheiten = 5 Stück bei 50 % Konzentration).
+  const rest = 5
+  w.stock.restore([[iron.id, iron.stock - iron.limit + 2 * rest]])
   let ok = 1
   for (; ok < 60; ok++) {
     w.inventory = {}
@@ -72,7 +79,7 @@ it('F04: Handabbau bucht über die Bestandsverwaltung — volle Tasche, letzter 
       break
     }
   }
-  expect(ok, 'förderbare Stück').toBe(48)
+  expect(ok, 'förderbare Stück').toBe(1 + rest)
   expect(w.stock.remaining(iron.id), 'Rest bleibt im Boden').toBe(iron.stock - iron.limit)
   expect(w.stock.taken(iron.id)).toBe(iron.limit)
   w.inventory = {}
@@ -91,7 +98,7 @@ it('F04: Handabbau bucht über die Bestandsverwaltung — volle Tasche, letzter 
 // Ein Abbau-Gespann auf dem Eisen-Startfeld: Miner (Strom), Kleinminer (Biomasse, erst aus), Generator und Mast.
 function rig(seed = 7) {
   const spec = worldSpec(seed),
-    iron = depositsOf(spec).find((d) => d.item === 'iron_ore')!,
+    iron = startDeposit(spec, 'iron_ore'),
     w = session(seed)
   w.work.stage = 3
   w.flags.gathered = w.flags.crafted = true
@@ -109,7 +116,7 @@ function rig(seed = 7) {
 it('F05: Miner, Kleinminer und Hand teilen sich denselben Vorrat; Reservierung, Strommangel, voller Ausgang, Abriss, Teilladung, Neustart', () => {
   const { iron, w, miner, mast } = rig()
   const y0 = w.stock.yieldable(iron.id)!
-  expect(y0, 'förderbare Stück zu Beginn').toBe(48)
+  expect(y0, 'förderbare Stück zu Beginn').toBe(Math.floor((iron.limit * iron.conc) / 100))
   // Reservierung beim Auftragsbeginn: vorgemerkt, noch nicht gebucht (F02).
   run(w, 1)
   expect(miner.job?.deposit, 'Miner reserviert').toBeTruthy()
@@ -174,7 +181,7 @@ it('F05: Miner, Kleinminer und Hand teilen sich denselben Vorrat; Reservierung, 
 
 it('F03: der Spielstand trägt nur Abweichungen und Reservierungen (Schema 27) und lehnt unmögliche Werte ab', () => {
   const spec = worldSpec(7),
-    iron = depositsOf(spec).find((d) => d.item === 'iron_ore')!,
+    iron = startDeposit(spec, 'iron_ore'),
     pose = spawnPose(spec),
     w = session(7)
   // Ohne Abbau: Schema 26 ohne Lagerstätten-Objekt; mit Abbau: Schema 27 und nur die geänderte Lagerstätte.
@@ -235,25 +242,28 @@ it('F03: der Spielstand trägt nur Abweichungen und Reservierungen (Schema 27) u
 
 it('F06: Planer und Inspektor erklären erreichbaren Ertrag, Fördergrenze und Erschöpfung', () => {
   const { iron, w, miner } = rig()
-  const open = rawForecast(w, 'iron_ore', 60)
-  expect(open.deposits).toBe(deposits(w.spec).filter((d) => d.item === 'iron_ore').length)
-  expect(open.yieldable).toBe(48)
-  expect(open.minutes).toBeCloseTo(48 / 60, 6)
+  const open = rawForecast(w, 'iron_ore', 60),
+    irons = deposits(w.spec).filter((d) => d.item === 'iron_ore'),
+    sum = irons.reduce((n, d) => n + Math.floor((d.limit * d.conc) / 100), 0)
+  expect(open.deposits).toBe(irons.length)
+  expect(irons.length, 'Startfeld und fernes Feld').toBeGreaterThanOrEqual(2)
+  expect(open.yieldable).toBe(sum)
+  expect(open.minutes).toBeCloseTo(sum / 60, 6)
   expect(open.limiting).toBe('open')
-  expect(open.text).toContain('förderbar 48 Stück')
+  expect(open.text).toContain('förderbar ' + sum + ' Stück')
   // Bestand: unbegrenztes Vorkommen, nichts begrenzt.
   const legacy = new SessionWorld(false, 'legacy')
   expect(rawForecast(legacy, 'iron_ore', 30).limiting).toBe('unlimited')
   expect(depositNote(legacy, miner)).toBeNull()
   // Erschöpfung: Restmenge unter einem förderbaren Stück → Status „Lagerstätte erschöpft“ mit Abhilfe.
-  w.stock.restore([[iron.id, iron.stock - iron.limit + 1]])
+  w.stock.restore(irons.map((d) => [d.id, d.stock - d.limit + 1]))
   expect(w.status(miner)).toBe('Lagerstätte erschöpft')
   expect(statusHint('Lagerstätte erschöpft')).toContain('anderes Vorkommen')
   const empty = rawForecast(w, 'iron_ore', 60)
   expect([empty.yieldable, empty.limiting]).toEqual([0, 'empty'])
   expect(empty.text).toContain('erschöpft')
   // Fördergrenze erreicht: Status, Hinweis, Planertext und Warnungsgruppe nennen die Abhilfe.
-  w.stock.restore([[iron.id, iron.stock - iron.limit]])
+  w.stock.restore(irons.map((d) => [d.id, d.stock - d.limit]))
   expect(w.status(miner)).toBe('Fördergrenze erreicht')
   expect(statusHint('Fördergrenze erreicht')).toContain('anderes Vorkommen')
   const full = rawForecast(w, 'iron_ore', 60)

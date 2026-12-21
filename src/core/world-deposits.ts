@@ -38,7 +38,21 @@ export const FIELD_CHANCE = 0.45
 /** Hashebene der Biome-Felder. */
 const DEPOSIT_PURPOSE = 11
 
-export type OreField = { item: Item; x: number; z: number }
+/** far: garantiertes fernes Feld (Paketprüfung F), trägt den Standortvorteil seiner Ware unabhängig vom Biom. */
+export type OreField = { item: Item; x: number; z: number; far?: true }
+/** Ein fernes Feld liegt mindestens so weit (Zellen, Chebyshev) von der Startzelle und weiter als DEPOSIT_SPAN von jedem
+ * Feld derselben Ware (sonst gehörte es zur selben Lagerstätte). */
+export const FAR_MIN = 20
+/** Wunschabstand des fernen Felds als Anteil der längeren Kartenseite (höchstens FAR_TARGET_MAX Zellen). */
+export const FAR_TARGET = 0.4
+export const FAR_TARGET_MAX = 80
+/** Biom, dessen Standortvorteil eine Ware trägt (E00): Erze im Gebirge, Kalkstein und Kohle in der Wüste. */
+export const ITEM_BIOME: Partial<Record<Item, 'mountains' | 'desert'>> = {
+  iron_ore: 'mountains',
+  copper_ore: 'mountains',
+  limestone: 'desert',
+  coal: 'desert',
+}
 
 // Feste Ringfolge um die Startzelle: oben von West nach Ost, rechts nach Süden, unten nach Westen, links nach Norden.
 function ring(r: number): [number, number][] {
@@ -77,8 +91,8 @@ function build(spec: WorldSpec): Book {
       for (let dx = 0; dx < FIELD_SIZE; dx++) if (!cellOk(x + dx, z + dz, home)) return false
     return true
   }
-  const place = (item: Item, x: number, z: number) => {
-    fields.push({ item, x, z })
+  const place = (item: Item, x: number, z: number, far = false) => {
+    fields.push(far ? { item, x, z, far: true } : { item, x, z })
     for (let dz = 0; dz < FIELD_SIZE; dz++)
       for (let dx = 0; dx < FIELD_SIZE; dx++) used.add(standCellKey(x + dx, z + dz))
   }
@@ -106,6 +120,36 @@ function build(spec: WorldSpec): Book {
         item: Item = biome === 'mountains' ? (pick ? 'iron_ore' : 'copper_ore') : pick ? 'limestone' : 'coal'
       if (free(x, z)) place(item, x, z)
     }
+  // Paketprüfung F: jede Ware der frühen Linie hat außer dem Startfeld mindestens ein fernes, reiches Feld (Spielziel:
+  // nahe arme oder ferne reiche Lagerstätte). Fehlt es nach dem Biom-Raster (kleine Karten), wird es deterministisch
+  // gesetzt: bevorzugt außerhalb der gesperrten Nordregion, dann im passenden Biom, dann nahe am Wunschabstand.
+  const target = Math.min(FAR_TARGET_MAX, FAR_TARGET * Math.max(spec.width, spec.depth))
+  for (const item of START_ITEMS) {
+    // Ein Feld weiter als DEPOSIT_SPAN vom Startfeld ist schon eine eigene Lagerstätte; nähere gehören zum Startfeld.
+    // Felder in der anfangs gesperrten Nordregion zählen nicht: das ferne Feld soll von Beginn an erschließbar sein.
+    const start = fields.find((f) => f.item === item)
+    if (
+      start &&
+      fields.some(
+        (f) =>
+          f.item === item &&
+          Math.max(Math.abs(f.x - start.x), Math.abs(f.z - start.z)) > DEPOSIT_SPAN &&
+          regionOf(f.x, f.z, spec) !== 'north',
+      )
+    )
+      continue
+    let best: { x: number; z: number; score: number } | null = null
+    for (let z = 0; z < spec.depth; z += 3)
+      for (let x = 0; x < spec.width; x += 3) {
+        const d = Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z))
+        if (d < FAR_MIN || !free(x, z)) continue
+        if (fields.some((f) => f.item === item && Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= DEPOSIT_SPAN)) continue
+        const score =
+          (regionOf(x, z, spec) === 'north' ? 2000 : 0) + (biomeAtCell(spec, x, z) === ITEM_BIOME[item] ? 0 : 1000) + Math.abs(d - target)
+        if (!best || score < best.score) best = { x, z, score }
+      }
+    if (best) place(item, best.x, best.z, true)
+  }
   const map = new Map<number, Item>()
   for (const f of fields)
     for (let dz = 0; dz < FIELD_SIZE; dz++)
@@ -143,7 +187,9 @@ export function worldOre(spec: WorldSpec, cx: number, cz: number): Item | null {
 /** Gleichartige Felder innerhalb dieses Abstands (Zellen, Chebyshev) teilen sich eine Lagerstätte. */
 export const DEPOSIT_SPAN = 16
 /** Vorrat je Feld (Stück Gestein) vor Tiefe und Standortvorteil. */
-export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 120, copper_ore: 90, limestone: 140, coal: 140 }
+// Paketprüfung F (Entscheidung des Auftraggebers 21.12.2026): 20-fach gegenüber dem ersten Entwurf, damit ein Startfeld
+// rund 15 min und eine reiche Lagerstätte rund 50 min Miner-I-Betrieb trägt.
+export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 2400, copper_ore: 1800, limestone: 2800, coal: 2800 }
 /** Fördergrenze: Anteil des Vorrats, der höchstens förderbar ist (Rest bleibt im Boden). */
 export const RECOVERY = 0.8
 /** Vorratszuwachs je Meter Tiefe über 1. */
@@ -198,7 +244,9 @@ function depositBook(spec: WorldSpec): DepositBook {
   for (const group of [...groups.values()].sort((a, b) => a[0].z - b[0].z || a[0].x - b[0].x)) {
     const anchor = group[0],
       biome = biomeAtCell(spec, anchor.x, anchor.z),
-      site = biome === 'mountains' ? BIOME_SITE.mountains : biome === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
+      // Ein garantiertes fernes Feld trägt den Standortvorteil seiner Ware (Gebirge bzw. Wüste), auch außerhalb des Bioms.
+      home = group.some((f) => f.far) ? ITEM_BIOME[anchor.item] : biome,
+      site = home === 'mountains' ? BIOME_SITE.mountains : home === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
       depth = 1 + Math.min(DEPTH_MAX - 1, Math.floor(DEPTH_MAX * sample(spec.seed, DEPOSIT_PURPOSE, anchor.x, anchor.z, 3))),
       stock = Math.round((BASE_STOCK[anchor.item] ?? 120) * group.length * (1 + DEPTH_STOCK * (depth - 1)) * site.richness),
       id = standCellKey(anchor.x, anchor.z),

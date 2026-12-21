@@ -2,6 +2,22 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket F Lagerstätten und Förderung (Paketprüfung 21.12.2026)
+
+Paket F (F00–F06) ist umgesetzt und geprüft; als Nächstes folgt Paket G (Erkundung). Auf neuem Gelände sind Erzlager endlich: Jede Lagerstätte hat eine feste ID, einen Vorrat, eine Konzentration, eine Tiefe und eine Fördergrenze; nahe Felder derselben Ware teilen sich den Vorrat ([world-deposits.ts](../src/core/world-deposits.ts), Regeln in [D-83](DECISIONS.md)). Handabbau, Miner und Kleinminer buchen über eine gemeinsame Bestandsverwaltung ([deposits.ts](../src/simulation/deposits.ts)): erst vormerken, dann beim Abschluss buchen, bei Abbruch freigeben. Spielstände speichern nur Abweichungen und laufende Aufträge (Schema 27). Alte Karten und das Testgitter bleiben unbegrenzt und rechnen wie bisher.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Lagerstätten (`tests/unit/deposit-book.test.ts`) | feste IDs, gemeinsamer Vorrat über eine Abschnittsgrenze, gleiche Werte nach erneutem Generieren; letzter Vorrat mit zwei Konkurrenten, doppelte Bestätigung, Abbruch, Fördergrenze, Speicherbudget; je Ware eine ferne, reiche Lagerstätte |
+| Förderung (`tests/integration/world-mining.test.ts`) | Handabbau mit voller Tasche, Reichweite und letztem Fund; Hand und zwei Maschinen auf einem Vorrat bei Strommangel, vollem Ausgang, Abriss, Teilladung und Neustart mitten im Auftrag |
+| Spielstand | Schema 27 nur bei Abweichung; teilabgebaute, erschöpfte und reservierte Bestände laden; unmögliche Werte werden abgelehnt |
+| Anzeige | Planer nennt Rest, förderbaren Vorrat und Reichweite; Inspektor nennt Konzentration, Tiefe, Rest und Fördergrenze; Abhilfe bei Erschöpfung |
+| Gesamt | typecheck, lint, vitest 145 Dateien/997 bestanden/22 übersprungen, `npm run balance -- --check`, `npm run build`, E2E 114/114 |
+
+**Bei der Paketprüfung geändert.** Die Vorräte waren für eine Partie viel zu klein (Eisen-Startfeld 48 Stück, ganze 512 × 512-Welt 1000–1500 Stück Eisen); auf Entscheidung des Auftraggebers sind sie 20-fach größer, und jede Ware der frühen Linie hat jetzt auch auf kleinen Karten eine ferne, reiche Lagerstätte. Der Handabbau löste bei jedem Schlag unnötig das Neusetzen der Gebäudedarstellung aus.
+
+**Offene Punkte.** Persönliche Spielerabnahme. Lagerstätten sind im Bild nicht markiert, das folgt mit der Kartenaufdeckung (G01). Der Kenntnisstand aus der Erkundung (G) ist dem Planer noch nicht vorgeschaltet. Spielstände des Generators `'world'` aus früheren Zwischenständen passen nicht mehr; der Generator ist noch nicht im Startmenü.
+
 ## V0.10 Living World · Paket E Biome und Einstieg (Paketprüfung 21.12.2026)
 
 Paket E (E00–E02) ist umgesetzt und geprüft; als Nächstes folgt Paket F (Vorkommen). Der Generator `'world'` teilt das Land in Grasland, Wald, Gebirge, Wüste und Küste ([world-biome.ts](../src/core/world-biome.ts)). Jedes Biom hat einen Vorteil: Wald und Grasland tragen Niederwald, das Gebirge Eisen- und Kupferfelder, die Wüste Kalkstein- und Kohlefelder, die Küste Wasserzugang. Niederwald, Bäume und Erzfelder kommen aus derselben Quelle. Um die Startzelle liegen immer ein Start-Hain und je ein Feld Eisen, Kupfer, Kalkstein und Kohle ([world-deposits.ts](../src/core/world-deposits.ts)). Alte Karten und das Testgitter behalten ihre festen Standorte, ihre Vegetation und ihre Bodenfarben.

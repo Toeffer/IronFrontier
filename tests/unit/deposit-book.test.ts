@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { depositAt, deposits, ore } from '../../src/core/terrain-access'
-import { BASE_STOCK, DEPTH_STOCK, depositsOf, RECOVERY } from '../../src/core/world-deposits'
-import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
+import { BASE_STOCK, DEPTH_STOCK, depositsOf, oreFields, RECOVERY, START_ITEMS } from '../../src/core/world-deposits'
+import { WORLD_GENERATOR_VERSION, worldSpawnCell } from '../../src/core/world-terrain'
+import { regionOf } from '../../src/data/regions'
 import { createWorldSpec, LEGACY_WORLD } from '../../src/core/world-spec'
 import { StockBook } from '../../src/simulation/deposits'
 
@@ -10,6 +11,12 @@ import { StockBook } from '../../src/simulation/deposits'
 // Regeln und Rechenbeispiele: docs/DECISIONS.md D-83.
 const worldSpec = (seed: number, width = 128, depth = 96) =>
   createWorldSpec({ width, depth, seed, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))
+// Lagerstätte des Startfelds einer Ware (Startfelder stehen in oreFields vorn; ferne Felder können früher sortiert sein).
+const startDeposit = (spec: Parameters<typeof oreFields>[0], item: string) => {
+  const f = oreFields(spec).find((o) => o.item === item)!
+  return depositAt(spec, f.x, f.z)!
+}
 
 it('F01: Lagerstätten haben dauerhafte IDs, teilen ihren Vorrat über Felder und tragen den Standortvorteil', () => {
   // Seed 13 (128 × 96): eine Kohlelagerstätte mit zwei Feldern beiderseits der Abschnittsgrenze x = 64 (Zellen 64/65).
@@ -59,27 +66,27 @@ it('F01: Lagerstätten haben dauerhafte IDs, teilen ihren Vorrat über Felder un
 
 it('F02: die Bestandsverwaltung reserviert, bucht und gibt frei — nie negativer Bestand, nie Ertrag aus Abbruch', () => {
   const spec = worldSpec(7)
-  const iron = depositsOf(spec).find((d) => d.item === 'iron_ore')!,
+  const iron = startDeposit(spec, 'iron_ore'),
     book = new StockBook(spec),
     at = (want: number, owner: string, budget = want) => book.reserve(iron.x, iron.z, 'iron_ore', want, owner, budget)
-  expect([iron.conc, iron.stock, iron.limit]).toEqual([50, 120, 96])
-  // Ausgangslage: von 120 Vorratseinheiten sind höchstens 96 förderbar; bei 50 % Konzentration sind das 48 Stück.
-  expect(book.yieldable(iron.id)).toBe(48)
+  expect([iron.conc, iron.stock, iron.limit]).toEqual([50, 2400, 1920])
+  // Ausgangslage: von 2400 Vorratseinheiten sind höchstens 1920 förderbar; bei 50 % Konzentration sind das 960 Stück.
+  expect(book.yieldable(iron.id)).toBe(960)
   // Handabbau: 1 Stück kostet ceil(100 / c) = 2 Vorratseinheiten.
   const hand = at(1, 'hand', 1),
     first = hand.ok ? hand.res : (null as never)
   expect(hand.ok && [hand.res.units, hand.res.planned]).toEqual([2, 1])
-  expect(book.commit(first)).toEqual({ ok: true, yield: 1, duplicate: false, left: 118 })
-  expect(book.remaining(iron.id)).toBe(118)
+  expect(book.commit(first)).toEqual({ ok: true, yield: 1, duplicate: false, left: 2398 })
+  expect(book.remaining(iron.id)).toBe(2398)
   // Doppelte Bestätigung bucht nichts.
-  expect(book.commit(first)).toEqual({ ok: true, yield: 0, duplicate: true, left: 118 })
-  expect(book.remaining(iron.id)).toBe(118)
+  expect(book.commit(first)).toEqual({ ok: true, yield: 0, duplicate: true, left: 2398 })
+  expect(book.remaining(iron.id)).toBe(2398)
   // Abbruch: Freigeben ohne Ertrag; zweimal freigeben und nach der Buchung freigeben werden abgelehnt.
   const cancel = at(3, 'hand', 3),
     held = cancel.ok ? cancel.res : (null as never)
   expect(cancel.ok).toBe(true)
   expect(book.release(held)).toEqual({ ok: true })
-  expect(book.remaining(iron.id)).toBe(118)
+  expect(book.remaining(iron.id)).toBe(2398)
   expect(book.release(held)).toEqual({ ok: false, reason: 'duplicate' })
   expect(book.commit(held)).toEqual({ ok: false, reason: 'released' })
   expect(book.release(first)).toEqual({ ok: false, reason: 'booked' })
@@ -89,6 +96,7 @@ it('F02: die Bestandsverwaltung reserviert, bucht und gibt frei — nie negative
   expect(partial.ok && [partial.res.planned, partial.res.units]).toEqual([2, 4])
   if (partial.ok) book.release(partial.res)
   // Letzter Vorrat mit zwei Konkurrenten: zusammen genau bis zur Fördergrenze (94 Einheiten übrig), der dritte nicht mehr.
+  book.restore([[iron.id, iron.stock - iron.limit + 94]])
   const c1 = at(24, 'b:2', 24),
     c2 = at(24, 'b:3', 24)
   expect(c1.ok && [c1.res.units, c1.res.planned]).toEqual([48, 24])
@@ -121,4 +129,23 @@ it('F02: die Bestandsverwaltung reserviert, bucht und gibt frei — nie negative
   round.restore(book.snapshot())
   expect(round.snapshot()).toEqual(book.snapshot())
   expect(round.remaining(iron.id)).toBe(iron.stock - iron.limit)
+})
+
+it('Paketprüfung F: jede Ware der frühen Linie hat neben dem Startfeld eine ferne, reiche Lagerstätte', () => {
+  for (const [width, depth, seed] of [[128, 96, 7], [128, 96, 3], [128, 96, 9146], [128, 96, 45], [128, 96, 13], [256, 256, 7]] as const) {
+    const spec = worldSpec(seed, width, depth),
+      spawn = worldSpawnCell(spec),
+      list = depositsOf(spec),
+      tag = `${width}x${depth} Seed ${seed}`
+    for (const item of START_ITEMS) {
+      const own = list.filter((d) => d.item === item),
+        near = own.reduce((a, b) => (dist(a, spawn) <= dist(b, spawn) ? a : b))
+      const far = own.filter((d) => d !== near && d.conc >= 70 && regionOf(d.x, d.z, spec) !== 'north')
+      expect(far.length, `${item} fern ${tag}`).toBeGreaterThan(0)
+      // Ferne reiche Lagerstätte trägt einen Miner I (60/min) mindestens 25 min, das Eisen-Startfeld mindestens 15 min.
+      const yieldOf = (d: (typeof own)[number]) => Math.floor((d.limit * d.conc) / 100)
+      expect(Math.max(...far.map(yieldOf)) / 60, `${item} reich ${tag}`).toBeGreaterThanOrEqual(25)
+      if (item === 'iron_ore') expect(yieldOf(near) / 60, `Eisen-Startfeld Minuten ${tag}`).toBeGreaterThanOrEqual(15)
+    }
+  }
 })
