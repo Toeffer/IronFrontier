@@ -3900,6 +3900,8 @@ export async function game() {
       // V0.10 B06: Testumgebung — mit ?sections=reference bleibt jeder Abschnitt geladen (Vergleich ohne Ausladen).
       if (referenceSections) content.sections.updateAll(world.spec)
       else content.sections.update(world.spec, view)
+      // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
+      content.water.update(world.spec, view)
       const groundActive = content.sections.activeKeys.join(','),
         ground = content.sections.stats()
       if (document.body.dataset.sections !== groundActive) document.body.dataset.sections = groundActive

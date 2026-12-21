@@ -1,5 +1,5 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
-import { ground, spawnPose, stationCell } from '../core/terrain-access'
+import { fordCell, ground, spawnPose, stationCell, waterCell } from '../core/terrain-access'
 import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { Pose } from '../core/terrain'
 import { regionsFor, type Region, type RegionTable } from '../data/regions'
@@ -121,6 +121,9 @@ export class Controller {
         const cx = Math.floor((x + a) / cm),
           cz = Math.floor((z + b) / cm)
         if ((site !== null && cx === site.x && cz === site.z && !storey) || this.occupied(cx, cz, storey)) return true
+        // V0.10 D02: Wasser ist zu Fuß gesperrt; die Furt des Generators ist flach und darum durchwatbar. Bestand
+        // (Generator 'terrain') und Testgitter behalten ihre bisherigen Bewegungsregeln.
+        if (!storey && waterCell(this.spec, cx, cz) && !fordCell(this.spec, cx, cz)) return true
       }
     // V0.10 C03: Baum- und Felskörper gehören zur Bestandswelt; auf neuem Gelände (C01) stehen keine Bestandsprops,
     // also blockieren sie dort auch nicht.

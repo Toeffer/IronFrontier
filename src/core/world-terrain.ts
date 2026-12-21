@@ -29,11 +29,27 @@ export const TUNNEL_RISE = 4
 /** Bebaubarer Rand neuer Welten in Zellen (wie im Testgelände). */
 export const MARGIN = TEST_MARGIN
 /** Zwecke der Teilwerte; jeder Zweck hat seine eigene Hashebene. */
-export const PURPOSE = { roll: 1, mountains: 2, valleys: 3, detail: 4 } as const
+export const PURPOSE = { roll: 1, mountains: 2, valleys: 3, detail: 4, river: 5, bed: 6 } as const
 /** Innenradius der reservierten Flächen (m), darin ist der Boden genau eben. */
 export const RESERVED_FLAT = 8
 /** Außenradius (m), bis dahin geht die Fläche weich in die Umgebung über. */
 export const RESERVED_BLEND = 20
+// V0.10 D00: Gewässer des Generators 'world' — ein Fluss von West nach Ost mit Talprofil und Uferböschung, ein
+// runder See mit festem Spiegel und eine trockene Furt (D02). Alle Werte hängen nur von Seed und globaler Koordinate
+// ab, und jede Abfrage kostet eine feste Zahl Rechenschritte (kein Durchsuchen der Karte).
+export const RIVER_SOURCE = 2.0 // m Wasserspiegel am Westrand
+export const RIVER_MOUTH = 0.2 // m am Ostrand (linear fallend → Wasser fließt nie bergauf)
+export const RIVER_HALF = 7 // m halbe Flussbreite: Zellmitte näher an der Mittellinie ist Wasser
+export const RIVER_DEPTH = 1.4 // m Flussbett unter dem Spiegel
+export const SHORE_WIDTH = 18 // m Uferböschung vom Bett bis zur Uferkante (≈ 13 % Gefälle: Uferzellen bleiben bebaubar)
+export const VALLEY_WIDTH = 26 // m Talbreite bis zum unveränderten Gelände
+export const BANK_RISE = 0.8 // m Uferkante über dem Wasserspiegel
+export const LAKE_RADIUS = 36 // m Wasserfläche des Sees
+export const LAKE_RIM = 16 // m Uferböschung des Sees (ebenfalls ≈ 13 %, Uferzellen bebaubar)
+export const LAKE_DEPTH = 1.2 // m Seebett unter dem Spiegel
+export const FORD_HALF = 8 // m halbe Breite der Furt (seichte Querung quer zum Fluss)
+export const FORD_BLEND = 8 // m Übergang neben der Furt
+export const FORD_DEPTH = 0.25 // m Wassertiefe auf der Furt (der Fluss bleibt dort Wasser, ist aber durchwatbar)
 
 function mix(h: number, v: number): number {
   h = (h ^ Math.imul(v | 0, 0x27d4eb2d)) >>> 0
@@ -141,7 +157,8 @@ export function heightVertex(spec: WorldSpec, ix: number, iz: number): number {
   const cm = spec.cellMeters,
     x = ix * cm,
     z = iz * cm
-  let h = rawHeight(spec, x, z)
+  // V0.10 D00/D01: Gewässerbett, Ufer und Talform gehen in die Bodenhöhe ein; reservierte Flächen bleiben eben.
+  let h = shapedHeight(spec, x, z)
   for (const r of reservedAreas(spec)) {
     const d = Math.hypot(x - r.x, z - r.z)
     if (d >= RESERVED_BLEND) continue
@@ -236,5 +253,161 @@ export function edgeProfile(
     rise = b - a,
     grade = rise / cm
   return { rise, run: cm, grade, span: Math.abs(grade) > SPAN_GRADE, tunnel: Math.abs(rise) > TUNNEL_RISE }
+}
+
+
+// ---------------------------------------------------------------------------
+// V0.10 D00: Gewässerverlauf, Talprofil, See und Furt — reine Funktionen über Seed und globaler Koordinate.
+// ---------------------------------------------------------------------------
+
+const riverPhase = new WeakMap<WorldSpec, { a: number; b: number }>()
+function phases(spec: WorldSpec) {
+  let p = riverPhase.get(spec)
+  if (!p) {
+    p = { a: sample(spec.seed, PURPOSE.river, 1, 0) * Math.PI * 2, b: sample(spec.seed, PURPOSE.river, 2, 0) * Math.PI * 2 }
+    riverPhase.set(spec, p)
+  }
+  return p
+}
+
+/** Mittellinie des Flusses: z in Metern an der Stelle x (Meter), weich und eindeutig je Seed. */
+export function riverCenter(spec: WorldSpec, xMeters: number): number {
+  const wM = spec.width * spec.cellMeters,
+    dM = spec.depth * spec.cellMeters,
+    p = phases(spec)
+  return (
+    dM * 0.36 +
+    dM * 0.045 * Math.sin((2 * Math.PI * xMeters) / (0.8 * wM) + p.a) +
+    dM * 0.015 * Math.sin((2 * Math.PI * xMeters) / (0.27 * wM) + p.b)
+  )
+}
+
+/** Wasserspiegel des Flusses an x (Meter): linear fallend von West nach Ost — nie bergauf. */
+export function riverLevel(spec: WorldSpec, xMeters: number): number {
+  const t = Math.min(1, Math.max(0, xMeters / (spec.width * spec.cellMeters)))
+  return RIVER_SOURCE + (RIVER_MOUTH - RIVER_SOURCE) * t
+}
+
+/** Seemitte in Metern. */
+export function lakeCentre(spec: WorldSpec) {
+  const wM = spec.width * spec.cellMeters,
+    dM = spec.depth * spec.cellMeters
+  return { x: wM * 0.72, z: dM * 0.66 }
+}
+
+/** Ein fester Seespiegel für alle Seezellen. */
+export function lakeLevel(spec: WorldSpec): number {
+  return riverLevel(spec, lakeCentre(spec).x)
+}
+
+/** Furt (D02): trockene Schwelle quer zum Fluss, damit beide Ufer zu Fuß erreichbar bleiben. */
+export function fordLine(spec: WorldSpec) {
+  const x = spec.width * spec.cellMeters * 0.62
+  return { x, z: riverCenter(spec, x) }
+}
+
+function nearReserved(spec: WorldSpec, x: number, z: number): boolean {
+  return reservedAreas(spec).some((r) => Math.hypot(x - r.x, z - r.z) < RESERVED_FLAT + 4)
+}
+
+/**
+ * Spiegel des Gewässerbeckens, in dem der Punkt (Meter) liegt: See bis zum Rand seiner Böschung (fester Spiegel),
+ * Flusstal bis zur Uferkante (Spiegel an x); sonst null. Außerhalb dieser Becken steht kein Wasser, auch wenn das
+ * Gelände dort tiefer liegt.
+ */
+export function basinLevel(spec: WorldSpec, x: number, z: number): number | null {
+  const lake = lakeCentre(spec)
+  if (Math.hypot(x - lake.x, z - lake.z) <= LAKE_RADIUS + LAKE_RIM) return lakeLevel(spec)
+  if (Math.abs(z - riverCenter(spec, x)) <= RIVER_HALF + SHORE_WIDTH) return riverLevel(spec, x)
+  return null
+}
+
+/**
+ * Wasserzelle: der Boden in der Zellmitte liegt unter dem Spiegel ihres Beckens (Paketprüfung D: vorher ein fester
+ * Streifen von RIVER_HALF, neben dem das Gelände noch bis zu 1,2 m unter dem Spiegel trocken lag). Damit gelten Pumpe,
+ * Bausperre und Fußwegsperre genau dort, wo Wasser steht. Reservierte Flächen bleiben trocken; die Furt gehört zum Fluss.
+ */
+export function isWaterCell(spec: WorldSpec, cx: number, cz: number): boolean {
+  if (!inBounds(spec, cx, cz)) return false
+  const cm = spec.cellMeters,
+    x = (cx + 0.5) * cm,
+    z = (cz + 0.5) * cm
+  if (nearReserved(spec, x, z)) return false
+  const level = basinLevel(spec, x, z)
+  return level !== null && heightAt(spec, x, z) < level
+}
+
+/**
+ * Furtzelle (D02): Zellmitte im Furtstreifen quer zum Flusstal. Das Wasser bleibt dort Wasser (der Verlauf bleibt
+ * zusammenhängend), ist aber nur FORD_DEPTH tief und damit zu Fuß durchwatbar. Nur im Flusstal: ein See, der in den
+ * Streifen ragt, bleibt gesperrt.
+ */
+export function isFordCell(spec: WorldSpec, cx: number, cz: number): boolean {
+  if (!inBounds(spec, cx, cz)) return false
+  const cm = spec.cellMeters,
+    x = (cx + 0.5) * cm,
+    lake = lakeCentre(spec)
+  if (Math.abs(x - fordLine(spec).x) > FORD_HALF) return false
+  if (Math.hypot(x - lake.x, (cz + 0.5) * cm - lake.z) <= LAKE_RADIUS + LAKE_RIM) return false
+  return Math.abs((cz + 0.5) * cm - riverCenter(spec, x)) <= RIVER_HALF + SHORE_WIDTH + VALLEY_WIDTH
+}
+
+/** Flüssigkeit der Zelle: Wasser auf Fluss- und Seezellen des Generators 'world', sonst nichts. */
+export function worldFluid(spec: WorldSpec, cx: number, cz: number): 'water' | null {
+  return isWaterCell(spec, cx, cz) ? 'water' : null
+}
+
+/**
+ * Wasserfläche in Metern an einem Punkt, der auf einer Wasserzelle liegt: im Fluss der Spiegel an x, im See der
+ * feste Seespiegel; sonst null.
+ */
+export function waterAt(spec: WorldSpec, xMeters: number, zMeters: number): number | null {
+  if (!Number.isFinite(xMeters) || !Number.isFinite(zMeters)) return null
+  const cm = spec.cellMeters
+  const cx = Math.floor(xMeters / cm),
+    cz = Math.floor(zMeters / cm)
+  if (!isWaterCell(spec, cx, cz)) return null
+  return basinLevel(spec, xMeters, zMeters) ?? basinLevel(spec, (cx + 0.5) * cm, (cz + 0.5) * cm)
+}
+
+// Flussbett (unter dem Spiegel), Uferböschung bis zur Uferkante und Talboden, der weich ins Gelände übergeht.
+function riverShape(spec: WorldSpec, x: number, z: number, raw: number): number {
+  const level = riverLevel(spec, x),
+    bed = level - RIVER_DEPTH,
+    d = Math.abs(z - riverCenter(spec, x)),
+    floor = level + BANK_RISE + 0.2
+  let h: number
+  if (d <= RIVER_HALF) h = bed + 0.12 * valueNoise(spec, PURPOSE.bed, x, z, 8)
+  else if (d <= RIVER_HALF + SHORE_WIDTH) h = bed + (floor - bed) * smooth(RIVER_HALF, RIVER_HALF + SHORE_WIDTH, d)
+  else h = floor + (raw - floor) * smooth(RIVER_HALF + SHORE_WIDTH, RIVER_HALF + SHORE_WIDTH + VALLEY_WIDTH, d)
+  // Furt (D02): seichte Schwelle quer durch den Fluss (nur FORD_DEPTH unter dem Spiegel), seitlich weich auslaufend.
+  // Sie hebt nur das Bett an; Ufer und Tal darüber bleiben, sonst läge der Furtweg außerhalb des Flusses unter dem
+  // Spiegel (Paketprüfung D). Das Wasser bleibt dort Wasser, der Flussverlauf also zusammenhängend.
+  const fx = Math.abs(x - fordLine(spec).x)
+  // Nur im Flussbecken; an dessen Rand liegt das Ufer schon über der Schwelle, der Übergang bleibt stetig.
+  if (d <= RIVER_HALF + SHORE_WIDTH && fx <= FORD_HALF + FORD_BLEND) {
+    const w = fx <= FORD_HALF ? 0 : smooth(FORD_HALF, FORD_HALF + FORD_BLEND, fx),
+      bar = level - FORD_DEPTH
+    h = Math.max(h, bar) * (1 - w) + h * w
+  }
+  return h
+}
+
+// Seebett, Uferböschung und Uferrand; der See liegt auf einem festen Spiegel.
+function lakeShape(spec: WorldSpec, x: number, z: number, base: number): number {
+  const c = lakeCentre(spec),
+    level = lakeLevel(spec),
+    bed = level - LAKE_DEPTH,
+    floor = level + BANK_RISE + 0.2,
+    d = Math.hypot(x - c.x, z - c.z)
+  if (d <= LAKE_RADIUS) return bed + 0.12 * valueNoise(spec, PURPOSE.bed, x, z, 8)
+  if (d <= LAKE_RADIUS + LAKE_RIM) return bed + (floor - bed) * smooth(LAKE_RADIUS, LAKE_RADIUS + LAKE_RIM, d)
+  return floor + (base - floor) * smooth(LAKE_RADIUS + LAKE_RIM, LAKE_RADIUS + LAKE_RIM + VALLEY_WIDTH, d)
+}
+
+// Geländehöhe mit Gewässern: erst Fluss und Tal, darauf der See (beide Formen sind stetig, also auch die Verkettung).
+function shapedHeight(spec: WorldSpec, x: number, z: number): number {
+  const raw = rawHeight(spec, x, z)
+  return lakeShape(spec, x, z, riverShape(spec, x, z, raw))
 }
 

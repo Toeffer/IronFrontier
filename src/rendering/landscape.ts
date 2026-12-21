@@ -3,6 +3,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder'
@@ -24,7 +25,10 @@ import type { ModelStyle } from './concept'
 import { conceptTree, extraTrees, undergrowth } from './nature'
 import { VegetationLod } from './vegetation-lod'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
-import { GroundSections, advanceTerrainStreams } from './ground-sections'
+import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
+import { sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
+import { basinSurface, ground as worldGround, waterSurface } from '../core/terrain-access'
+import type { WorldSpec } from '../core/world-spec'
 import { groundDetail, sign } from './surfaces'
 import {
   random,
@@ -74,6 +78,127 @@ export function rockSlabs(x: number, y: number, z: number, k: number, r: number)
   })
 }
 // K5 (D-69): the concept style adds its own colours and vegetation; classic keeps the V0.3 to V0.9 landscape.
+// V0.10 D02: Wasserflächen und Uferkanten des neuen Geländes (Generator 'world'), abschnittsweise wie der Boden
+// (B03). Je aktivem Abschnitt entsteht ein Mesh aus einem flachen Viereck pro Wasserzelle auf ihrem Spiegel
+// (Fluss: fallender Spiegel an x; See: fester Spiegel); verlassene Abschnitte werden entsorgt. Bestand und
+// Testgitter zeichnen ihre Teiche weiterhin fest in landscape() (Wasserteich/Wasser) — hier bleibt es leer.
+export class ShoreView {
+  private readonly view = new SectionView()
+  private readonly meshes = new Map<number, Mesh>()
+  private spec: WorldSpec | null = null
+  private water: StandardMaterial | null = null
+  // Echte Erzeugungen und Freigaben (Protokoll für Tests).
+  created = 0
+  disposed = 0
+  constructor(private readonly scene: Scene) {}
+  private waterMaterial() {
+    if (!this.water) {
+      const m = material(this.scene, 'Wasserfläche', '#3f7f9e')
+      m.alpha = 0.82
+      m.specularColor.set(0.4, 0.5, 0.6)
+      this.water = m
+    }
+    return this.water
+  }
+  get activeKeys(): number[] {
+    return [...this.meshes.keys()].sort((a, b) => a - b)
+  }
+  mesh(key: number): Mesh | undefined {
+    return this.meshes.get(key)
+  }
+  // Kamera wie bei den Bodenabschnitten: fremde Abschnitte werden entsorgt, neue gebaut. Ohne Gewässer (Bestand,
+  // Testgitter) bleibt die Sicht leer und es entsteht nichts.
+  update(spec: WorldSpec, camera: GroundView, reach?: number): boolean {
+    if (spec !== this.spec) {
+      this.clear()
+      this.spec = spec
+    }
+    if (spec.generator !== 'world') return false
+    const distance = reach ?? camera.maxZ
+    return this.apply(
+      spec,
+      sectionsInView(spec, {
+        x: camera.position.x,
+        z: camera.position.z,
+        reach: Number.isFinite(distance) && distance > 0 ? distance : 0,
+      }),
+    )
+  }
+  private apply(spec: WorldSpec, wanted: ReadonlySet<number>): boolean {
+    const changes = this.view.apply(wanted)
+    if (!changes) return false
+    for (const key of changes.leave) {
+      const mesh = this.meshes.get(key)
+      if (!mesh) continue
+      this.meshes.delete(key)
+      mesh.dispose()
+      this.disposed++
+    }
+    for (const key of changes.enter) {
+      const rect = sectionRect(spec, sectionOfKey(key))
+      if (!rect) continue
+      const mesh = this.surface(spec, rect, key)
+      if (!mesh) continue
+      this.meshes.set(key, mesh)
+      this.created++
+    }
+    return true
+  }
+  // Ein Viereck je Zelle, unter der Wasser steht: Wasserzellen und Uferzellen, deren Boden an einer Ecke unter dem
+  // Spiegel liegt. Das Gelände über dem Spiegel verdeckt den Rest, so entsteht die Uferlinie ohne trockene Gräben.
+  // Die Vierecke schließen lückenlos an; jede Ecke liegt auf dem Spiegel ihres Beckens (Fluss: fallend an x).
+  private surface(spec: WorldSpec, rect: SectionRect, key: number): Mesh | null {
+    const cm = spec.cellMeters,
+      positions: number[] = [],
+      indices: number[] = []
+    for (let cz = rect.z0; cz <= rect.z1; cz++)
+      for (let cx = rect.x0; cx <= rect.x1; cx++) {
+        const x0 = cx * cm,
+          z0 = cz * cm,
+          wet = waterSurface(spec, x0 + cm / 2, z0 + cm / 2),
+          level = wet ?? basinSurface(spec, x0 + cm / 2, z0 + cm / 2)
+        if (level === null) continue
+        const corners = [[x0, z0], [x0 + cm, z0], [x0 + cm, z0 + cm], [x0, z0 + cm]] as const
+        if (wet === null && corners.every(([x, z]) => worldGround(spec, x, z) >= level)) continue
+        const a = positions.length / 3
+        for (const [x, z] of corners) positions.push(x, basinSurface(spec, x, z) ?? level, z)
+        // Nach oben gerichtete Fläche (Normalen +y).
+        indices.push(a, a + 1, a + 2, a, a + 2, a + 3)
+      }
+    if (!indices.length) return null
+    const id = sectionOfKey(key),
+      mesh = new Mesh(`Wasserfläche ${id.sx},${id.sz}`, this.scene),
+      data = new VertexData(),
+      normals: number[] = []
+    VertexData.ComputeNormals(positions, indices, normals)
+    data.positions = positions
+    data.indices = indices
+    data.normals = normals
+    data.applyToMesh(mesh)
+    mesh.material = this.waterMaterial()
+    mesh.isPickable = false
+    mesh.receiveShadows = true
+    mesh.metadata = { water: true, section: sectionKey(rect) }
+    return mesh
+  }
+  clear() {
+    for (const mesh of this.meshes.values()) {
+      mesh.dispose()
+      this.disposed++
+    }
+    this.meshes.clear()
+    this.view.clear()
+  }
+  dispose() {
+    this.clear()
+    this.spec = null
+    if (this.water) {
+      this.water.dispose()
+      this.water = null
+    }
+  }
+}
+
 export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low') {
   const concept = style === 'concept'
   const camera = new FreeCamera('Ego', new Vector3(spawn.x, spawn.y, spawn.z), s)
@@ -127,7 +252,9 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     grass.detailMap.diffuseBlendLevel = 0.2
     grass.detailMap.bumpLevel = 0.15
   } else grass.diffuseTexture = groundDetail(s)
-  const sections = new GroundSections(s, grass, concept)
+  const sections = new GroundSections(s, grass, concept),
+    // V0.10 D02: Wasserflächen des neuen Geländes, abschnittsweise nach derselben Sicht wie der Boden.
+    shore = new ShoreView(s)
   function box(
     name: string,
     w: number,
@@ -442,6 +569,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     shadow,
     decor,
     sections,
+    water: shore,
     quality,
     vegetation,
     sun,
@@ -452,6 +580,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     resources: shared,
     dispose: () => {
       sections.dispose()
+      shore.dispose()
       if (shared) releaseGroundResources(s)
     },
   }

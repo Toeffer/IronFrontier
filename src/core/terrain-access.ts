@@ -18,12 +18,17 @@ import {
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
 import {
+  basinLevel,
   edgeProfile as edgeProfileOf,
   foundationCells as foundationCellsOf,
   footprintRise as footprintRiseOf,
   heightAt as worldHeightAt,
+  isFordCell,
+  isWaterCell,
   SLOPE_LIMIT,
+  waterAt,
   worldBuildable,
+  worldFluid,
   worldSpawnCell,
   type TerrainCells,
 } from './world-terrain'
@@ -48,11 +53,39 @@ export function ore(spec: WorldSpec, x: number, z: number, version?: number): It
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
-/** Flüssigkeitslager: 'terrain' → terrain.fluidAt (Versionsargument); 'testflat'/'world' → Wasserfeld der Testwelt. */
+/**
+ * Flüssigkeitslager: 'terrain' → terrain.fluidAt (Versionsargument, Bestand unverändert); 'testflat' → Wasserfeld
+ * der Testwelt; 'world' → Fluss- und Seezellen des Gewässerverlaufs (D00). Bestehende Öl- und Wasserstellen alter
+ * Karten bleiben damit erhalten; nur der Generator 'world' nutzt den neuen Verlauf.
+ */
 export function fluid(spec: WorldSpec, x: number, z: number, version?: number): Fluid | null {
   if (spec.generator === 'terrain') return legacyFluidAt(x, z, version)
-  if (spec.generator === 'testflat' || spec.generator === 'world') return testFluid(spec, x, z)
+  if (spec.generator === 'testflat') return testFluid(spec, x, z)
+  if (spec.generator === 'world') return worldFluid(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
+}
+
+/**
+ * V0.10 D01: Wasserzelle (nur Generator 'world'). Dort arbeiten Wasserpumpen; alle anderen Gebäude weist die Bauprüfung
+ * über die Fluidregel ab. Uferzellen sind Land: sie bleiben bebaubar, brauchen durch die Böschung aber ein Fundament.
+ */
+export function waterCell(spec: WorldSpec, x: number, z: number): boolean {
+  return spec.generator === 'world' && isWaterCell(spec, x, z)
+}
+
+/** V0.10 D02: Furtzelle (nur Generator 'world'): Wasser, aber nur flach und darum zu Fuß durchwatbar. */
+export function fordCell(spec: WorldSpec, x: number, z: number): boolean {
+  return spec.generator === 'world' && isFordCell(spec, x, z)
+}
+
+/** V0.10 D02: Wasserfläche in Metern für einen Punkt auf einer Wasserzelle (Fluss: Spiegel an x; See: fester Spiegel), sonst null. */
+export function waterSurface(spec: WorldSpec, xMeters: number, zMeters: number): number | null {
+  return spec.generator === 'world' ? waterAt(spec, xMeters, zMeters) : null
+}
+
+/** Spiegel des Gewässerbeckens an einem Punkt (auch auf Uferzellen), sonst null — für die Darstellung der Wasserfläche. */
+export function basinSurface(spec: WorldSpec, xMeters: number, zMeters: number): number | null {
+  return spec.generator === 'world' ? basinLevel(spec, xMeters, zMeters) : null
 }
 
 /**
