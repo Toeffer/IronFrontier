@@ -1,6 +1,7 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Scene } from '@babylonjs/core/scene'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { decode, encode } from '../../src/persistence/schema'
 import { GroundSections } from '../../src/rendering/ground-sections'
@@ -75,4 +76,22 @@ it('B07: Dauerlauf mit Standortwechseln und Neuladen während beladener Fracht b
     expect(world.buildings.get(reference.north.depot.id)?.input.iron_plate ?? 0).toBe(100)
   }
   scene.dispose()
+})
+
+// V0.10 B07 (Browserbeleg): die Referenzwelt nach 600 Ticks als Spielstand für tests/e2e/sections.spec.ts.
+// Erzeugt nur mit IRON_FRONTIER_TWIN_FIXTURE=1 und nur, wenn die Datei fehlt.
+const fixture = 'tests/fixtures/saves/v26-b07-twin.json'
+const fixtureWorld = () => {
+  const t = twin()
+  run(t.w, 600)
+  return encode(t.w, CAMERA)
+}
+it.skipIf(!process.env.IRON_FRONTIER_TWIN_FIXTURE)('erzeugt den Spielstand der Referenzwelt', { timeout: 60000 }, () => {
+  writeFileSync(fixture, fixtureWorld() + '\n', { flag: 'wx' })
+})
+
+it('B07: der Spielstand der Referenzwelt entspricht twin() nach 600 Ticks', { timeout: 60000 }, () => {
+  const raw = readFileSync(fixture, 'utf8')
+  expect(JSON.parse(raw)).toEqual(JSON.parse(fixtureWorld()))
+  expect(decode(raw).world.spec.width).toBe(512)
 })

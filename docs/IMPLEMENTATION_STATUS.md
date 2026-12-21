@@ -2,6 +2,20 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket B Entfernte Betriebe und Darstellung (Paketprüfung 21.12.2026)
+
+Paket B (B00–B09) ist umgesetzt und geprüft; als Nächstes folgt Paket C (Höhen). Der Boden der Welt wird in Abschnitten zu 32 × 32 Feldern geladen und entsorgt ([sections.ts](../src/rendering/sections.ts), [ground-sections.ts](../src/rendering/ground-sections.ts)); Vegetation, Niederwald und Fabrikgrafik hängen an der Sicht, die Simulation läuft unabhängig davon überall weiter. Neue Welten bleiben bis Paket H nur im Test erreichbar (Spielstand-Import, `?sections=reference` für die Referenz ohne Ausladen).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Referenzbetrieb 512 × 512 (`tests/integration/twin*.ts`) | B00 18.000 Ticks mit Produktion in beiden Betrieben, Stromfluss und Entladung; B01 Vergleich nach stabilen IDs mit Negativtests; B07 Standortwechsel und Neuladen bei beladener Fracht deckungsgleich; B08 Leitungsausfall, blockierter Ausgang, Neustart und zwei Siedlungen |
+| Abschnitte (`sections`, `ground-sections`, `groundmap`, `vegetation-lod`, `factory-sections`) | Ecken, Besitzer, Sicht, Teleport, Kantenwerte, abgeernteter Bestand, Anlage über der Grenze, querender LKW |
+| Browser (`tests/e2e/sections.spec.ts`) | Hin- und Rückreise mit echten Mesh-Freigaben, Referenz mit allen 256 Abschnitten, Rückkehr zur weitergelaufenen Fabrik (Fixture `v26-b07-twin.json`) |
+| Leistung (B09, [PERFORMANCE](PERFORMANCE.md)) | Referenzszene gleichauf mit V0.9.14 (≈ 180 FPS, p95-Tick ≤ 0,6 ms, 0 verworfene Ticks); Testwelt ≈ 178 FPS; WebGPU-Instanzleck (+19 MB je Rundreise, schon in V0.9.14 angelegt) in `src/rendering/engine.ts` behoben |
+| Gesamt | typecheck, lint, vitest 136 Dateien/962 bestanden/22 übersprungen, `npm run build`, E2E 110/110 und `sections.spec.ts` 3/3 |
+
+**Offene Punkte.** Persönliche Spielerabnahme; eine unabhängige Prüfung von B09 und der Paketprüfung (beide von Claude). Restanstieg des JS-Heaps um 0,25 MB je Rundreise in Babylons WebGPU-Caches, vermerkt für H. Messung nur mit einer GPU und einem Browser.
+
 ## V0.10 Living World · Paket A Weltbeschreibung (Paketprüfung 20.12.2026)
 
 Die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md) und die Entscheidung D-82 (vorgeschlagen) trennen Weltbeschreibung und Spielregeln. Paket A (A01–A17) ist umgesetzt und lokal geprüft; die Pakete B bis H folgen. Die Bestandskarte bleibt 96 × 96 mit Startwert 9146 und den Paaren 23/22, 25/23 und 25/24. Neue Welten sind bis Paket H nur im Test erreichbar. Unabhängige Prüfung und persönliche Spielerabnahme stehen aus.

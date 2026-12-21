@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { createWorldSpec } from '../../src/core/world-spec'
 import { add } from '../../src/data/catalog'
@@ -110,5 +111,32 @@ test('Abschnitte: die Referenz ohne Ausladen (?sections=reference) hält alle 25
   await page.waitForTimeout(400)
   expect(await counter('sectionsActive')).toBe(256)
   expect(await counter('sectionsDisposed')).toBe(disposed0)
+})
+
+// V0.10 B07 (Browserbeleg): Rückkehr zur inzwischen weitergelaufenen Fabrik. Die Referenzwelt aus twin() (Fixture,
+// Tick 600) läuft im Browser weiter, während der Spieler im Norden ist. Zurück im Werk sind dieselben Anlagen wieder
+// aufgebaut, und der exportierte Stand belegt fortgeschrittene Zeit und Produktion bei unveränderten Bauwerken.
+test('B07: Rückkehr zur weitergelaufenen Fabrik nach einer Reise in den Norden', async ({ page }) => {
+  const saved = readFileSync('tests/fixtures/saves/v26-b07-twin.json', 'utf8'),
+    start = decode(saved).world,
+    made = (w: SessionWorld) => Object.values(w.produced).reduce((a, n) => a + (n ?? 0), 0)
+  await page.addInitScript(() => localStorage.setItem('iron-frontier.settings', JSON.stringify({ diagnostics: true })))
+  await importWorld(page, './?renderer=webgl2', saved)
+  const shown = async () => Number(/(\d+) im Bildbereich/.exec((await page.locator('#diag').textContent()) ?? '')?.[1] ?? -1)
+  await expect.poll(shown).toBeGreaterThan(0)
+  const home = await shown()
+  await travel(page, 'Nordregion')
+  await expect.poll(shown).not.toBe(home)
+  await page.waitForTimeout(8000)
+  await travel(page, 'Werk')
+  await expect.poll(shown).toBe(home)
+  await page.keyboard.press('Escape')
+  const downloaded = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'JSON exportieren', exact: true }).click()
+  const later = decode(readFileSync((await (await downloaded).path())!, 'utf8')).world
+  expect(later.spec.width).toBe(512)
+  expect(later.tick).toBeGreaterThan(start.tick + 50)
+  expect(made(later)).toBeGreaterThan(made(start))
+  expect(later.buildings.size).toBe(start.buildings.size)
 })
 

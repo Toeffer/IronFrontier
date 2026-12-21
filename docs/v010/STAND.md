@@ -1,12 +1,12 @@
 # Übergabe für den nächsten lokalen Chat
 
-Aktiv = B09
+Aktiv = C00
 
-- Status = offen (B00–B09 belegt; als Nächstes nur die Paketprüfung B gegen die Kriterien in `docs/v010/B.md`, dann C00)
-- Teil = Paketprüfung
-- Letzter belegter Schritt = B09 (21.12.2026, Browsermessung durch Claude; geändert `src/rendering/engine.ts`, `docs/PERFORMANCE.md`; neu `docs/v010/b09-messung/`). Übersicht: `docs/PERFORMANCE.md` Abschnitt „V0.10 B09“.
+- Status = offen (Paket B abgenommen am 21.12.2026; als Nächstes Paket C, Abschnitt C00 in `docs/v010/C.md`)
+- Teil = gesamter Schritt
+- Letzter belegter Schritt = B09 mit Paketprüfung B (21.12.2026, Claude; ergänzt B07-Browserbeleg in `tests/e2e/sections.spec.ts`, Fixture `tests/fixtures/saves/v26-b07-twin.json` mit Generator in `tests/integration/twin-continue.test.ts`). Übersicht: `docs/PERFORMANCE.md` Abschnitt „V0.10 B09“, `docs/IMPLEMENTATION_STATUS.md` Abschnitt „Paket B“.
 - Offene Fehler = keine erfasst; Restrisiko: JS-Heap +0,25 MB je Rundreise in der Testwelt (Babylon-WebGPU-Caches, Logistikkarte), Vermerk für H
-- Unabhängige Prüfung = B00–B08 durch Claude am 21.12.2026 (vitest 136 Dateien/961 bestanden, E2E 110/110, Browsermessung); B09 selbst noch offen
+- Unabhängige Prüfung = B00–B08 durch Claude am 21.12.2026 (vitest, E2E 110/110, Browsermessung); B09 und die Paketprüfung B stammen ebenfalls von Claude und sind damit Selbstprüfung
 - Persönliche Spielerabnahme = offen
 
 ## Dauerhafte Verträge
@@ -517,3 +517,4 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - B08 (20.12.2026): typecheck, lint, twin-outage.test.ts (3/3, 6,5 s) — Risiko: Die Siedlungen versorgen sich über Hub-Auffüllung im Testlauf (wie `two-settlements.test.ts`); eine Versorgung allein über Frachtstrecken über Abschnittsgrenzen ist nicht Teil dieses Falls.
 - B09 (20.12.2026): teilweise belegt — Node-Messwerte und Rundfahrtstabilität in `docs/PERFORMANCE.md`; offen: GPU-/FPS-Messung im Browser (`npm run benchmark`, 1080p und 1.000 Gebäude), getrennte V0.9.14-Referenz, RAM-/Draw-Call-Zähler. **B09 bleibt aktiv.**
 - B09 (21.12.2026, Claude): Browsermessung Edge 159/WebGPU/1080p — Referenz 300/1.000 Gebäude mittags und um Mitternacht gleichauf mit V0.9.14 (≈ 180 FPS, Bildrate begrenzt; p95-Tick ≤ 0,6 ms; 0 verworfene Ticks; +5 bis 9 Draw Calls durch Bodenabschnitte); Testwelt 512 × 512 mit 982 Gebäuden ≈ 178 FPS an Werk und Norden, Tag und Nacht, p95-Tick ≤ 0,4 ms, 0 verworfene Ticks, Abschnitte konstant 4/16. Befund JS-Heap +19 MB je Rundreise (Babylon 8.26 WebGPU hält Instanzlisten je Render-Durchgang; schon in V0.9.14, dort +0,85 MB) — behoben in `src/rendering/engine.ts`, danach +0,25 MB je Rundreise (Babylon-Caches). Review-Aufnahmen mit/ohne Abhilfe gleich. typecheck, lint, vitest 136/961, `npm run build`, E2E 110/110. Rohdaten `docs/v010/b09-messung/` — Risiko: eine GPU, ein Browser; Restanstieg 0,25 MB je Rundreise; 16er-Abschnitte nicht im Browser gemessen.
+- Paket B (21.12.2026, Claude): Paketprüfung gegen `docs/v010/B.md` — B00 (zwei Betriebe, Leitung, Fracht, Vorräte getrennt), B01 (Kontrollpunkte, Negativtests Reservierung und Restzeit), B02 (Ecken, Besitzer, Sicht, Teleport, 16/32), B03 (Laden/Entfernen/Neuladen mit gleichen Kanten, gemeinsame Ressourcen), B04 (abgeernteter Bestand), B05 (Anlage über der Grenze, querender LKW, Kamerawechsel ohne Zustandsänderung), B06 (E2E Abschnittswechsel), B07, B08 (Phantomstrom, blockierter Ausgang, Reservierung, Neustart, zwei Siedlungen) und B09 erfüllt. Lücke behoben: B07 verlangte einen Browserbeleg für die Rückkehr zur weitergelaufenen Fabrik; neu in `sections.spec.ts` (Import der Referenzwelt, Reise Norden ↔ Werk, gleiche Anlagen wieder aufgebaut, Export mit fortgeschrittenem Tick und mehr Produktion; 3 × wiederholt grün). typecheck, lint, vitest 136 Dateien/962 bestanden/22 übersprungen, `sections.spec.ts` 3/3 — Risiko: B05 prüft Freigaben mit NullEngine; das WebGPU-Instanzleck aus B09 war dort unsichtbar. B01 meldet den Tick, an dem verglichen wird, der Aufrufer muss also tickweise vergleichen, um den ersten betroffenen Tick zu finden.
