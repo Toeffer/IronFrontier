@@ -2,6 +2,20 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket C Gelände (Paketprüfung 21.12.2026)
+
+Paket C (C00–C03) ist umgesetzt und geprüft; als Nächstes folgt Paket D (Gewässer). Neue Welten bekommen einen eigenen, versionierten Generator `'world'` ([world-terrain.ts](../src/core/world-terrain.ts)) mit Ebenen, Tälern und Bergen in Metern; Start- und Ankunftsflächen bleiben eben. Bauprüfung und Kosten lesen Neigung und Fundamentbedarf aus der ganzen Grundfläche; Anlagen, Fahrzeuge, Förderstege und die Spielfigur stehen auf derselben Bodenhöhe. Bestands- und Testwelt bleiben eben und unverändert. Neue Welten sind weiter nur im Test erreichbar.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Generator (`tests/unit/world-terrain.test.ts`) | Teilwerte unabhängig von der Abrufreihenfolge; gleiche Kanten benachbarter Abschnitte in beiden Bauordnungen; endliche Höhen auf 128 × 96 und an der äußeren Ecke; Start und Ankunft eben für vier Seeds |
+| Baugrund (`tests/unit/world-build.test.ts`, `industrial-foundations.test.ts`) | flach, genau der Grenzwert, knapp darüber, Fundament je Zelle, Anlage über einer Abschnittskante; Vorschau = Ausführung; Bestandskosten unverändert |
+| Spielstand (`tests/unit/world-codec.test.ts`) | unbekannte Generatorversion und zu kleine Maße werden abgelehnt (bei der Paketprüfung ergänzt) |
+| Browser (`tests/e2e/terrain.spec.ts`) | zu Fuß über die Abschnittsgrenze, dort speichern, neu laden, zurück; Höhe folgt dem Boden |
+| Gesamt | typecheck, lint, vitest 139 Dateien/972 bestanden/22 übersprungen, `npm run build`, E2E 112/112 |
+
+**Offene Punkte.** Persönliche Spielerabnahme. Bäume, Vegetation, Niederwald und Siedlungshäuser stehen auf neuem Gelände noch auf Bestandshöhen (Vegetation in E01). Erz- und Wasserfelder des Generators sind vorläufig die Testfelder. Brücken und Tunnel sind nur als Hinweis abfragbar.
+
 ## V0.10 Living World · Paket B Entfernte Betriebe und Darstellung (Paketprüfung 21.12.2026)
 
 Paket B (B00–B09) ist umgesetzt und geprüft; als Nächstes folgt Paket C (Höhen). Der Boden der Welt wird in Abschnitten zu 32 × 32 Feldern geladen und entsorgt ([sections.ts](../src/rendering/sections.ts), [ground-sections.ts](../src/rendering/ground-sections.ts)); Vegetation, Niederwald und Fabrikgrafik hängen an der Sicht, die Simulation läuft unabhängig davon überall weiter. Neue Welten bleiben bis Paket H nur im Test erreichbar (Spielstand-Import, `?sections=reference` für die Referenz ohne Ausladen).

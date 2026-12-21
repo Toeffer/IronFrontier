@@ -1,12 +1,12 @@
 # Übergabe für den nächsten lokalen Chat
 
-Aktiv = C03
+Aktiv = D00
 
-- Status = offen (C00–C03 belegt am 21.12.2026; als Nächstes die Paketprüfung C gegen die Kriterien in `docs/v010/C.md`, dann D00)
-- Teil = Paketprüfung
+- Status = offen (Paket C abgenommen am 21.12.2026; als Nächstes Paket D, Abschnitt D00 in `docs/v010/D.md`)
+- Teil = gesamter Schritt
 - Letzter belegter Schritt = C03 (21.12.2026; neu `src/core/world-terrain.ts`, `tests/unit/world-terrain.test.ts`, `tests/unit/world-build.test.ts`, `tests/integration/terrain-render.test.ts`, `tests/e2e/terrain.spec.ts`; geändert `src/core/world-spec.ts`, `src/core/terrain-access.ts`, `src/simulation/world.ts`, `src/player/controller.ts`, `src/rendering/factory.ts`, `src/rendering/connections.ts`). Generatorvertrag und Grenzwerte: Abschnitt „Dauerhafte Verträge“ unten.
 - Offene Fehler = keine erfasst; Restrisiko: Dekoration, Vegetation und Siedlungshäuser zeigen weiterhin das Bestandsgelände (nur Boden, Bauhöhe, Fahrzeuge, Förderstege und Kollision folgen dem neuen Gelände); Erz- und Flüssigkeitsfelder des Generators 'world' sind vorläufig die Testfelder
-- Unabhängige Prüfung = B00–B09 und Paketprüfung B durch Claude am 21.12.2026; C00–C03 Code- und Testsichtung durch Claude am 21.12.2026 (Typecheck, Lint, vitest 139 Dateien, 972 bestanden, 22 übersprungen; Lücke geschlossen: `decodeWorld` prüft für Generator 'world' jetzt Version 1..`WORLD_GENERATOR_VERSION` und Maße ab 24, Test in `tests/unit/world-codec.test.ts`). Offen für die Abnahme C: Browserteil (`terrain.spec.ts`, `movement.spec.ts`, `sections.spec.ts`, `foundations.spec.ts`) unabhängig wiederholen, sobald der Rechner frei ist
+- Unabhängige Prüfung = B00–B09 und Paketprüfung B durch Claude am 21.12.2026; Paket C (C00–C03) durch Claude am 21.12.2026 (Code gegen `docs/v010/C.md`, Typecheck, Lint, vitest 139 Dateien/972 bestanden/22 übersprungen, `npm run build`, E2E 112/112; Lücke geschlossen: `decodeWorld` prüft für Generator 'world' Version 1..`WORLD_GENERATOR_VERSION` und Maße ab 24)
 - Persönliche Spielerabnahme = offen
 
 ## Dauerhafte Verträge
@@ -535,4 +535,5 @@ Je abgeschlossenem Paket eine Zeile mit geprüften IDs, Verweis auf Ergebnisse u
 - C01 (21.12.2026): typecheck, lint, world-terrain.test.ts (C01-Fälle: Kanten, 128 × 96, äußere Ecke, Start/Rückkehr für vier Seeds) — Risiko: Erz/Flüssigkeit des Generators sind vorläufig die Testfelder; Dekoration und Vegetation stehen noch nicht auf dem neuen Gelände.
 - C02 (21.12.2026): typecheck, lint, world-build.test.ts (3/3), industrial-foundations.test.ts (4/4) — Risiko: Fundamentbedarf erhöht den Baupreis standortbezogen (`buildCost(kind, at)`); Kostenhinweise im HUD nutzen den Standort bereits, Blaupausen- und Führungshinweise rechnen ohne Standort (Grundpreis). Grenzwerte sind vereinbarte Verträge (SLOPE_LIMIT 1,2 m, FOUNDATION_RISE 0,3 m, SPAN_GRADE 0,5, TUNNEL_RISE 4 m).
 - C03 (21.12.2026): typecheck, lint, build, terrain-render.test.ts (2/2), E2E terrain.spec.ts (1/1, 20,2 s), E2E movement/sections/foundations (6/6, 49,6 s), komplette Suite (139 Dateien, 971 bestanden, 22 übersprungen) — Risiko: Bestandsdekoration, Vegetation und Siedlungshäuser bleiben auf dem alten Gelände; Brücken/Tunnel sind nur als `edgeProfile`-Hinweise abfragbar, es gibt noch keine Bauteile dafür; Paketprüfung C steht aus (Selbstprüfung).
+- Paket C (21.12.2026, Claude): Paketprüfung gegen `docs/v010/C.md` — C00 (zustandslose Teilwerte, Reihenfolge egal, Seeds unterscheiden sich), C01 (Meter, gemeinsame Randknoten in globalen Koordinaten, Dreiecksteilung von `heightAt` = Boden-Mesh, 128 × 96 und äußere Ecke endlich, Start/Ankunft eben für vier Seeds), C02 (Neigung und Fundament aus der ganzen Grundfläche, Vorschau = Ausführung, Grenzwerte begründet, `edgeProfile`), C03 (Bauhöhe, Fahrzeuge, Förderstege, Kollision an `ground`) erfüllt. Lücke behoben: ein Spielstand mit Generator 'world' und unbekannter Version wurde still mit dem Gelände der Version 1 geladen; `decodeWorld` lehnt ihn jetzt ab (`tests/unit/world-codec.test.ts`). typecheck, lint, vitest 139 Dateien/972 bestanden/22 übersprungen, `npm run build`, E2E `terrain`/`movement`/`sections`/`foundations` 7/7, komplette E2E-Suite 112/112 — Risiko: Bäume, Vegetation, Niederwald und Siedlungshäuser (`settlement-decor.ts`, `coppice.ts` lesen `core/terrain` direkt) stehen auf neuem Gelände noch auf Bestandshöhen; Vegetation folgt in E01, Siedlungshäuser sind keinem Paket ausdrücklich zugeordnet. Kein Browserbeleg mit Gebäuden auf einem Hang (nur NullEngine in `terrain-render.test.ts`).
 
