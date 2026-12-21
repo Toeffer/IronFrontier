@@ -2,6 +2,22 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket D Gewässer (Paketprüfung 21.12.2026)
+
+Paket D (D00–D02) ist umgesetzt und geprüft; als Nächstes folgt Paket E (Biome). Der Generator `'world'` legt einen Fluss von West nach Ost mit fallendem Spiegel, einen See mit festem Spiegel und eine Furt an ([world-terrain.ts](../src/core/world-terrain.ts)). Wasser steht dort, wo der Boden unter dem Spiegel seines Beckens liegt: dort arbeiten Pumpen, alles andere wird abgewiesen, und zu Fuß geht es nur über die Furt. Die Wasserfläche wird abschnittsweise gezeichnet (`ShoreView` in [landscape.ts](../src/rendering/landscape.ts)). Alte Karten und das Testgitter behalten ihre Wasser- und Ölstellen.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Verlauf (`tests/unit/world-water.test.ts`) | vier feste Seeds: Fluss von Kante zu Kante verbunden, fester Seespiegel, Spiegel fällt in Flussrichtung, gleiche Werte in umgekehrter Reihenfolge; kein trockener Graben unter dem Spiegel neben dem Wasser (bei der Paketprüfung ergänzt) |
+| Wasserzugang | Pumpe nur auf Wasser, Lager im Wasser und Pumpe an Land abgewiesen, Pumpe füllt einen Tank |
+| Erreichbarkeit | Wasser, Eisenfeld und beide Ufer zu Fuß erreichbar für vier Seeds und den Engpass 128 × 96 (See ragt in den Furtstreifen und bleibt gesperrt) |
+| Browser (`tests/e2e/water.spec.ts`) | Uferkante stoppt die Figur, Pumpe fördert, nach Laden weiter, Rückkehr zu Fuß |
+| Gesamt | typecheck, lint, vitest 140 Dateien/980 bestanden/22 übersprungen, `npm run build`, E2E 113/113 |
+
+**Bei der Paketprüfung behoben.** Wasser stand nur in einem 7-m-Streifen; daneben lag ein trockener Graben bis 1,2 m unter dem Spiegel, über dem die Wasserfläche frei endete. Die Furtschwelle lag über die ganze Talbreite unter dem Spiegel, und der Furtstreifen machte auf kleinen Karten Seezellen begehbar.
+
+**Offene Punkte.** Persönliche Spielerabnahme. Die Gewässer sind schematisch: ein Fluss, ein See und eine Furt an festen Anteilen der Karte. Straßen und Bänder queren den Fluss erst mit Brücken. Bäume und Siedlungshäuser stehen auf neuem Gelände noch auf Bestandshöhen.
+
 ## V0.10 Living World · Paket C Gelände (Paketprüfung 21.12.2026)
 
 Paket C (C00–C03) ist umgesetzt und geprüft; als Nächstes folgt Paket D (Gewässer). Neue Welten bekommen einen eigenen, versionierten Generator `'world'` ([world-terrain.ts](../src/core/world-terrain.ts)) mit Ebenen, Tälern und Bergen in Metern; Start- und Ankunftsflächen bleiben eben. Bauprüfung und Kosten lesen Neigung und Fundamentbedarf aus der ganzen Grundfläche; Anlagen, Fahrzeuge, Förderstege und die Spielfigur stehen auf derselben Bodenhöhe. Bestands- und Testwelt bleiben eben und unverändert. Neue Welten sind weiter nur im Test erreichbar.
