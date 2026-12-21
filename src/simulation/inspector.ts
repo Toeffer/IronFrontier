@@ -1,3 +1,4 @@
+import { depositAt } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog, names, type Item, type Kind } from '../data/catalog'
 import { fluidNames, fluidPortsOf, type Fluid } from '../data/fluids'
@@ -135,6 +136,29 @@ export function neighbours(w: Factory, b: Building): Neighbours {
   return { feeds: [...feeds.values()].sort(byId), takes: [...takes.values()].sort(byId) }
 }
 
+// V0.10 F06: Stand der Lagerstätte unter einem Miner (nur Generator 'world'): Restbestand und Fördergrenze in
+// Stück Gestein, wie sie in der Bestandsverwaltung (F02) stehen. Ohne Lagerstätte (Bestand) null.
+export function depositNote(w: Factory, b: Building) {
+  if (b.kind !== 'miner' && b.kind !== 'fuel_miner') return null
+  const d = depositAt(w.spec, b.x, b.z)
+  if (!d) return null
+  const left = w.stock.remaining(d.id),
+    taken = w.stock.taken(d.id),
+    yieldable = w.stock.yieldable(d.id) ?? 0
+  return {
+    id: d.id,
+    item: d.item,
+    conc: d.conc,
+    depth: d.depth,
+    left,
+    stock: d.stock,
+    limit: d.limit,
+    taken,
+    yieldable,
+    text: `${names[d.item]} · Konzentration ${d.conc} % · Tiefe ${d.depth} m · Rest ${left} von ${d.stock} · förderbar ${yieldable} · Fördergrenze ${taken}/${d.limit}`,
+  }
+}
+
 // Status reasons with a German hint. The status text itself stays as the lamps show it.
 const hints: Record<string, string> = {
   'Output blockiert': 'Ausgang blockiert → Band oder Lager anschließen',
@@ -153,6 +177,9 @@ const hints: Record<string, string> = {
   'Durch Regler gesperrt': 'Regler sperrt → Regelgrenzen prüfen',
   'Messwert fehlt': 'Messwert fehlt → Messstelle prüfen',
   'Vom Netz genommen': 'Vom Netz genommen → Gebäude im Inspektor wieder zuschalten',
+  // V0.10 F06: Erschöpfung und Fördergrenze endlicher Lagerstätten (Generator 'world') mit Abhilfe.
+  'Lagerstätte erschöpft': 'Lagerstätte erschöpft → Miner auf ein anderes Vorkommen derselben Ware setzen oder mit dem Handbohrer ein neues Feld erschließen',
+  'Fördergrenze erreicht': 'Fördergrenze erreicht → der Rest bleibt im Boden; Miner auf ein anderes Vorkommen derselben Ware setzen',
 }
 export const statusHint = (status: string) => hints[status] ?? ''
 

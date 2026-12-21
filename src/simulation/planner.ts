@@ -1,9 +1,12 @@
-import { deposits } from '../core/terrain'
+import { deposits as legacyDeposits } from '../core/terrain'
+import { deposits } from '../core/terrain-access'
+import type { StockBook } from './deposits'
+import type { WorldSpec } from '../core/world-spec'
 import { catalog, limits, recipes, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { implemented } from '../data/tech'
 import { fluidLimits, isFluid, type Fluid, type FluidBag } from '../data/fluids'
 
-const rawItems = new Set<Item>(deposits.map((d) => d.item))
+const rawItems = new Set<Item>(legacyDeposits.map((d) => d.item))
 const recipeIds = Object.keys(recipes) as Recipe[]
 export type Material = Item | Fluid
 type Demand = Partial<Record<Material, number>>
@@ -114,4 +117,60 @@ export function plan(target: Material, perMin: number, choice: Partial<Record<Ma
     externalFluids,
     power: { mw, generators: Math.ceil(mw / site.generator) },
   }
+}
+
+// ---------------------------------------------------------------------------
+// V0.10 F06: erreichbare Förderrate, begrenzende Faktoren und Restbestand der Lagerstätten eines Rohstoffs
+// (Generator 'world', Regeln D-83). Der Bestand hat unbegrenzte Vorkommen: dort ist nichts begrenzend.
+// ---------------------------------------------------------------------------
+export type RawForecast = {
+  item: Item
+  /** Anzahl der Lagerstätten dieser Ware (0 = unbegrenztes Bestandsvorkommen). */
+  deposits: number
+  stock: number
+  left: number
+  yieldable: number
+  limitLeft: number
+  perMin: number
+  /** Wie lange der förderbare Rest bei `perMin` reicht (Minuten); null ohne Rate oder unbegrenzt. */
+  minutes: number | null
+  limiting: 'unlimited' | 'open' | 'quota' | 'empty'
+  text: string
+}
+export function rawForecast(w: { spec: WorldSpec; stock: StockBook }, item: Item, perMin: number): RawForecast {
+  const list = deposits(w.spec).filter((d) => d.item === item)
+  if (!list.length)
+    return {
+      item,
+      deposits: 0,
+      stock: 0,
+      left: 0,
+      yieldable: 0,
+      limitLeft: 0,
+      perMin,
+      minutes: null,
+      limiting: 'unlimited',
+      text: 'Unbegrenztes Vorkommen (Bestand)',
+    }
+  let stock = 0,
+    left = 0,
+    yieldable = 0,
+    limitLeft = 0
+  for (const d of list) {
+    stock += d.stock
+    left += w.stock.remaining(d.id)
+    yieldable += w.stock.yieldable(d.id) ?? 0
+    limitLeft += Math.max(0, d.limit - w.stock.taken(d.id))
+  }
+  const minutes = perMin > 0 ? yieldable / perMin : null,
+    limiting = yieldable > 0 ? 'open' : limitLeft <= 0 ? 'quota' : 'empty'
+  const text =
+    `${list.length} Lagerstätte${list.length === 1 ? '' : 'n'} · Rest ${left} von ${stock} Stück · förderbar ${yieldable} Stück` +
+    (minutes !== null ? ` · reicht ${minutes.toFixed(1)} min bei ${perMin} Stück/min` : '') +
+    (limiting === 'quota'
+      ? ' · Fördergrenze erreicht – anderes Vorkommen derselben Ware nötig'
+      : limiting === 'empty'
+        ? ' · erschöpft – anderes Vorkommen derselben Ware nötig'
+        : '')
+  return { item, deposits: list.length, stock, left, yieldable, limitLeft, perMin, minutes, limiting, text }
 }

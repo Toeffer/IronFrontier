@@ -15,6 +15,12 @@ import { CONTENT_VERSION } from '../data/catalog'
 
 /** Schemaversion der Spielstände mit Weltkopf (A13, D-82). */
 export const WORLD_SCHEMA_VERSION = 26
+/**
+ * V0.10 F03 (D-82): Schema 27 = Schema 26 plus optionales Objekt `deposits` (Lagerstätten-Abweichungen [ID, Rest]).
+ * Es wird nur geschrieben, wenn eine Lagerstätte nicht mehr den vollen Vorrat des Generators hat; ältere Fassungen
+ * lehnen 27 ab, statt die Abweichung still zu verlieren.
+ */
+export const DEPOSIT_SCHEMA_VERSION = 27
 /** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
 export const LEGACY_FOUNDATIONS_CONTENT = 23
 export const INDUSTRIAL_CONTENT = 24

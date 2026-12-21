@@ -20,6 +20,7 @@ import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
 import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
+import { StockBook, type Reservation } from './deposits'
 // D-48: loading → transit → unloading; an abort turns into returning → restoring.
 export type FreightStatus = 'loading' | 'transit' | 'unloading' | 'returning' | 'restoring'
 export type Order = {
@@ -51,7 +52,9 @@ export const supplyRange = 16
 export const handCartCapacity = 100
 const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
-export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag }
+// V0.10 F05: laufende Förderaufträge halten ihre Lagerstätten-Reservierung (F02) im Auftrag; sie wird mit dem
+// Auftrag gespeichert und beim Laden neu vorgemerkt.
+export type Job = { remaining: number; consumed: Bag; fluid?: FluidBag; deposit?: Reservation }
 // D-22: null closed, 'all' the first stocked item, or one filter item. Only storages have one.
 export type Outlet = Item | 'all' | null
 // D-46: manual override of a controller; 'auto' lets its rule decide.
@@ -317,6 +320,9 @@ export const errors = {
   deck: 'Unter einer Stahlbühne nur Bänder, Rohre, Ventile, Messstellen und Wände',
   loaded: 'Auf der Stahlbühne steht noch etwas',
   gridLocked: 'Zuerst Planetares Netz erforschen',
+  // V0.10 F04: endliche Lagerstätten (Generator 'world'); der Bestand kennt diese Antworten nicht.
+  empty: 'Lagerstätte erschöpft – hier ist nichts mehr förderbar',
+  quota: 'Fördergrenze der Lagerstätte erreicht – der Rest bleibt im Boden',
 }
 export type Result = keyof typeof errors
 type RecipeChangeQuote =
@@ -354,9 +360,12 @@ export class World {
   private orderedRevision = -1
   private ordered: Building[] = []
   readonly #profile: RulesProfile
+  // V0.10 F02: die eine Bestandsverwaltung der Welt für Lagerstätten (Handabbau und Maschinen buchen hier).
+  readonly stock: StockBook
   constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
     this.#profile = profile
+    this.stock = new StockBook(this.spec)
     this.inventory = foundations ? {} : { ...starter }
   }
   get profile(): RulesProfile {
@@ -727,6 +736,8 @@ export class World {
         left -= m
       })
     }
+    // V0.10 F05: Abriss mitten im Auftrag gibt die Lagerstätten-Reservierung frei.
+    this.stock.releaseOwner('building:' + id)
     this.buildings.delete(id)
     this.lines = this.lines.filter(([x, z]) => x !== id && z !== id)
     for (const c of footprint(b)) {
@@ -745,8 +756,15 @@ export class World {
     if (!Number.isFinite(range) || range > limits.interact || range < 0) return 'range'
     const item = ore(this.spec, x, z)
     if (!item || this.at(x, z)) return 'ore'
-    if (total(this.inventory) >= limits.player) return 'space'
-    add(this.inventory, { [item]: 1 })
+    // V0.10 F04: Handabbau bucht über die Bestandsverwaltung (F02): erst Reservierung mit Speicherbudget, dann
+    // Buchung; nur der gebuchte Ertrag erhöht das Inventar. Unbegrenzte Vorkommen (Bestand) liefern wie bisher 1 Stück.
+    const budget = limits.player - total(this.inventory)
+    if (budget <= 0) return 'space'
+    const reserved = this.stock.reserve(x, z, item, 1, 'hand', 1)
+    if (!reserved.ok) return reserved.reason === 'limit' ? 'quota' : reserved.reason
+    const booked = this.stock.commit(reserved.res)
+    if (!booked.ok) return 'missing'
+    if (booked.yield) add(this.inventory, { [item]: booked.yield })
     return 'ok'
   }
   // Binder: 1 limestone per 20 L (D-40). Cleans as much as the limestone allows.
@@ -817,6 +835,8 @@ export class World {
     b.input = {}
     b.output = {}
     b.job = null
+    // V0.10 F05: ein abgebrochener Auftrag gibt seine Lagerstätten-Reservierung frei (nichts wurde gebucht).
+    this.stock.releaseOwner('building:' + b.id)
     b.recipe = id
     return 'ok'
   }

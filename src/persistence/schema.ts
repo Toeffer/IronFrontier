@@ -7,17 +7,19 @@ import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { SEED, TERRAIN_VERSION, type Pose } from '../core/terrain'
-import { buildable, fluid as fluidAt, ore } from '../core/terrain-access'
+import { buildable, depositOf, fluid as fluidAt, ore } from '../core/terrain-access'
 import { cellOf, flatIndex, LEGACY_WORLD } from '../core/world-spec'
 import {
   decodeWorld,
   decodeWorldSave,
+  DEPOSIT_SCHEMA_VERSION,
   encodeWorld,
   INDUSTRIAL_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
   needsWorldHeader,
   WORLD_SCHEMA_VERSION,
 } from './world-codec'
+import type { Reservation } from '../simulation/deposits'
 import { fluidLimits, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import {
   catalog,
@@ -62,15 +64,19 @@ export function encode(w: SessionWorld, pose: Pose) {
   const spec = w.spec,
     worldSave = needsWorldHeader(spec),
     // V0.10 A17: kein Stand, den der Import ablehnen würde — der Weltkopf wird wie beim Laden geprüft.
-    world = worldSave ? encodeWorld(spec) : null
+    world = worldSave ? encodeWorld(spec) : null,
+    // V0.10 F03: nur Abweichungen der Lagerstätten ([ID, Rest]); ohne Abweichung bleibt Schema 26 ohne Objekt.
+    stock = worldSave ? w.stock.snapshot() : []
   if (world) decodeWorld(world)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
-    // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf.
-    schemaVersion: worldSave ? WORLD_SCHEMA_VERSION : w.foundations ? 25 : 23,
+    // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
+    // V0.10 F03: mit Lagerstätten-Abweichungen Schema 27 (D-82: `deposits`).
+    schemaVersion: worldSave ? (stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
     contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
+    ...(stock.length ? { deposits: stock } : {}),
     tick: w.tick,
     nextBuildingId: w.nextId,
     // Priority 5 is the default and is not written (D-52).
@@ -277,10 +283,37 @@ function building(v: unknown, world: SessionWorld): Building {
         fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f]),
       'Reservierung',
     )
+    // V0.10 F05: ein laufender Förderauftrag trägt seine Lagerstätten-Reservierung; Menge und Eigentümer werden gegen
+    // die rekonstruierte Welt geprüft, die Buchung selbst wird nach dem Laden neu vorgemerkt.
+    let depositRes: Reservation | undefined
+    if (j.deposit !== undefined) {
+      check(kind === 'miner' || kind === 'fuel_miner', 'Reservierung')
+      const d = record(j.deposit, 'Reservierung'),
+        dep = depositOf(spec, integer(d.deposit, 'Reservierung')),
+        want = total(r!.output)
+      check(
+        dep !== null && dep.item === ore(spec, x, z) && d.item === dep.item && d.state === 'held' &&
+          d.owner === 'building:' + String(o.id),
+        'Reservierung',
+      )
+      const units = integer(d.units, 'Reservierung', 100, 1),
+        planned = integer(d.planned, 'Reservierung', want, 1)
+      check(units === Math.ceil((planned * 100) / dep.conc), 'Reservierung')
+      depositRes = {
+        id: integer(d.id, 'Reservierung', Number.MAX_SAFE_INTEGER, 1),
+        deposit: dep.id,
+        item: dep.item,
+        units,
+        planned,
+        owner: d.owner,
+        state: 'held',
+      }
+    }
     job = {
       remaining: integer(j.remaining, 'Restzeit', r.ticks, 1),
       consumed,
       ...(jobFluid ? { fluid: jobFluid } : {}),
+      ...(depositRes ? { deposit: depositRes } : {}),
     }
   }
   const count = slotCount(kind)
@@ -808,7 +841,7 @@ function restorePlanetaryGoal(w: SessionWorld, value: unknown, schemaVersion: un
   if (value === undefined) return
   const label = 'Planetarer Auftrag'
   const [east, north] = w.settlements
-  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
+  check((w.foundations || ((schemaVersion === 23 || schemaVersion === WORLD_SCHEMA_VERSION || schemaVersion === DEPOSIT_SCHEMA_VERSION) && contentVersion === 22)) && north && east?.goal?.minutes === settlementGoal.minutes &&
     w.researched.includes('planetary_coordination'), label)
   const state = record(value, label)
   check(Object.keys(state).every((key) => key === 'minutes' || key === 'last' || key === 'completedAt'), label)
@@ -881,13 +914,15 @@ export function decode(text: string) {
       o.schemaVersion === 20 ||
       o.schemaVersion === 21 ||
       o.schemaVersion === 22 ||
-      o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION,
+      o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION ||
+      o.schemaVersion === DEPOSIT_SCHEMA_VERSION,
     'Schemaversion ' + String(o.schemaVersion),
   )
   const schemaVersion = o.schemaVersion
   // V0.10 A15 (D-82): Schema 26 trägt einen Weltkopf. Erst werden Versionspaar, Profil und Welt geprüft und die
   // Welt gebaut, dann wird der Zustand gegen genau diese Welt geprüft. Ein beschädigter Kopf fällt nie aufs Altformat zurück.
-  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION
+  // V0.10 F03 (D-82): Schema 27 ist Schema 26 plus optionales Objekt `deposits`.
+  const worldSave = schemaVersion === WORLD_SCHEMA_VERSION || schemaVersion === DEPOSIT_SCHEMA_VERSION
   const legacyFoundations = schemaVersion === 24 || schemaVersion === 25
   const implicitContent = schemaVersion === 1 || schemaVersion === 2
   let minimum = 1, maximum = CONTENT_VERSION
@@ -934,6 +969,26 @@ export function decode(text: string) {
     integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   }
   const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD)
+  // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
+  // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
+  if (o.deposits !== undefined) {
+    check(schemaVersion === DEPOSIT_SCHEMA_VERSION && Array.isArray(o.deposits) && o.deposits.length <= 4096, 'Lagerstätten')
+    const seen = new Set<number>(),
+      entries: [number, number][] = []
+    for (const entry of o.deposits as unknown[]) {
+      check(
+        Array.isArray(entry) && entry.length === 2 && Number.isSafeInteger(entry[0]) && Number.isSafeInteger(entry[1]),
+        'Lagerstätten',
+      )
+      const [id, left] = entry as [number, number],
+        deposit = depositOf(w.spec, id)
+      // Rest nie negativ, nie über dem Vorrat und nie unter stock − Fördergrenze (mehr lässt sich nicht abbauen).
+      check(!seen.has(id) && deposit !== null && left >= deposit.stock - deposit.limit && left <= deposit.stock, 'Lagerstätten')
+      seen.add(id)
+      entries.push([id, left])
+    }
+    w.stock.restore(entries)
+  }
   w.tick = integer(o.tick, 'Zeit')
   w.nextId = integer(o.nextBuildingId, 'Nächste ID', Number.MAX_SAFE_INTEGER - 1, 1)
   w.inventory = bag(o.inventory, 500, 'Inventar')
@@ -1050,6 +1105,15 @@ export function decode(text: string) {
     )
     w.index(b)
   }
+  // V0.10 F05: Reservierungen laufender Förderaufträge neu vormerken (in ID-Reihenfolge, also stabile laufende
+  // Nummern); scheitert das, ist der Stand unmöglich und wird abgelehnt.
+  for (const b of w.sorted()) {
+    const held = b.job?.deposit
+    if (!held) continue
+    const got = w.stock.reserveDeposit(held.deposit, held.planned, 'building:' + b.id, held.planned)
+    check(got.ok && got.res.units === held.units, 'Reservierung')
+    b.job!.deposit = got.ok ? got.res : undefined
+  }
   const controllers = [...w.buildings.values()].filter((b) => b.kind === 'signal_controller')
   check(controllers.length <= limits.controllers, 'Regler')
   for (const c of controllers)
@@ -1060,7 +1124,7 @@ export function decode(text: string) {
   // Schema 20 and earlier have no regional terminals. Preserve routes, dispatch logs and cargo as-is.
   for (const route of w.routes)
     if (route.stockGoal !== undefined)
-      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION) &&
+      check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || o.schemaVersion === DEPOSIT_SCHEMA_VERSION) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
   // Spills sit on free buildable ground only, and never hold water (D-40).
@@ -1096,7 +1160,7 @@ export function decode(text: string) {
   // S22: older saves start without links. The actual MW flow is computed from the local networks on load.
   if (o.gridLinks !== undefined) {
     const label = 'Überlandleitung'
-    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
+    check((o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || o.schemaVersion === DEPOSIT_SCHEMA_VERSION) && contentVersion >= 21 && w.researched.includes('planetary_grid'), label)
     check(Array.isArray(o.gridLinks) && o.gridLinks.length <= w.buildings.size / 2, label)
     let previous = 0
     for (const entry of o.gridLinks) {
@@ -1131,7 +1195,8 @@ export function decode(text: string) {
   const p = record(o.player, 'Spieler'),
     pose = {
       x: number(p.x, 'Position', 0.3, spec.width * spec.cellMeters - 0.3),
-      y: number(p.y, 'Höhe', 0, 50),
+      // V0.10 F03: das neue Gelände reicht bis −2,8 m (Täler, Flussbett); der Bestand liegt weiter bei 0..50 m.
+      y: number(p.y, 'Höhe', spec.generator === 'terrain' ? 0 : -10, 50),
       z: number(p.z, 'Position', 0.3, spec.depth * spec.cellMeters - 0.3),
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),

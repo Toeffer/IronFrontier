@@ -17,7 +17,7 @@ import {
   type Pose,
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
-import { worldOre } from './world-deposits'
+import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, worldOre } from './world-deposits'
 import {
   basinLevel,
   edgeProfile as edgeProfileOf,
@@ -53,6 +53,24 @@ export function ore(spec: WorldSpec, x: number, z: number, version?: number): It
   if (spec.generator === 'testflat') return testOre(spec, x, z)
   if (spec.generator === 'world') return worldOre(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
+}
+
+/**
+ * V0.10 F01: Lagerstätte einer Zelle (nur Generator 'world') mit dauerhafter ID, Vorrat, Konzentration, Tiefe und
+ * Fördergrenze; null bedeutet: keine Lagerstätte, das Vorkommen ist unbegrenzt (Bestand, Testgitter).
+ */
+export function depositAt(spec: WorldSpec, x: number, z: number) {
+  return spec.generator === 'world' ? depositAtCell(spec, x, z) : null
+}
+
+/** V0.10 F01: alle Lagerstätten einer Welt (Bestand/Testgitter: leer). */
+export function deposits(spec: WorldSpec) {
+  return spec.generator === 'world' ? depositList(spec) : []
+}
+
+/** V0.10 F01: Lagerstätte zu ihrer dauerhaften ID; null, wenn die Welt sie nicht kennt. */
+export function depositOf(spec: WorldSpec, id: number) {
+  return spec.generator === 'world' ? depositOfId(spec, id) : null
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   footprint,
   outPorts,
   type Building,
+  type Job,
   type Port,
   type Result,
   type Rule,
@@ -27,7 +28,7 @@ import {
   type Recipe,
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
-import { fluid, ore } from '../core/terrain-access'
+import { depositAt, fluid, ore } from '../core/terrain-access'
 import { flatIndex } from '../core/world-spec'
 import { regionOf, type Region } from '../data/regions'
 import { polymerGoal } from '../data/chemistry'
@@ -472,6 +473,11 @@ export class Factory extends World {
     }
     if (!fluidOutRoom(b, r)) return 'Fluidausgang blockiert'
     if (!affords(b.input, r.input)) return 'Wartet auf Input'
+    // V0.10 F05/F06: der Miner nennt die Lagerstätte als begrenzenden Faktor (nur Generator 'world').
+    if (b.kind === 'miner' || b.kind === 'fuel_miner') {
+      const probe = this.stock.probe(b.x, b.z, total(r.output))
+      if (!probe.ok && probe.reason !== 'space') return probe.reason === 'limit' ? 'Fördergrenze erreicht' : 'Lagerstätte erschöpft'
+    }
     return fluidInFed(b, r) ? 'Bereit' : 'Wartet auf Fluid'
   }
   // The fluid under a pump if it matches the pump (D-38, D-39).
@@ -508,18 +514,25 @@ export class Factory extends World {
     if (this.blocked(b)) return
     const r = this.process(b)
     if (!r) return
+    const mining = b.kind === 'miner' || b.kind === 'fuel_miner'
     if (b.job) {
       if (--b.job.remaining > 0) return
-      add(b.output, r.output)
+      // V0.10 F05: ein Förderauftrag liefert seinen gebuchten Ertrag (Teilladung möglich); andere Aufträge wie bisher.
+      let output = r.output
+      if (b.job.deposit) {
+        const booked = this.stock.commit(b.job.deposit)
+        output = booked.ok && booked.yield ? { [b.job.deposit.item]: booked.yield } : {}
+      }
+      if (Object.keys(output).length) add(b.output, output)
       if (Object.keys(r.fluidOut).length) addFluid(bagOf(b), r.fluidOut)
-      add(this.produced, r.output)
+      if (Object.keys(output).length) add(this.produced, output)
       this.ledger.push({
         tick: this.tick,
         id: b.id,
         kind: b.kind,
         recipe: b.recipe,
         region: regionOf(b.x, b.z, this.spec),
-        output: r.output,
+        output,
         consumed: b.job.consumed,
         fluidIn: b.job.fluid,
         fluidOut: r.fluidOut,
@@ -527,12 +540,25 @@ export class Factory extends World {
       b.job = null
       this.completed(b)
       const history = (this.history.get(b.id) ?? []).filter((e) => e.tick > this.tick - 600)
-      history.push({ tick: this.tick, count: total(r.output), fluid: r.fluidOut })
+      history.push({ tick: this.tick, count: total(output), fluid: r.fluidOut })
       this.history.set(b.id, history)
     }
     if (affords(b.input, r.input) && !outputFull(b, r) && fluidOutRoom(b, r) && fluidInFed(b, r)) {
+      // V0.10 F05: Miner und Kleinminer merken ihren Förderertrag vor dem Auftragsbeginn vor (F02): Vorrat,
+      // Fördergrenze und Speicherbudget (Platz im Ausgang) werden geprüft; scheitert das, startet kein Auftrag und
+      // der Brennstoff bleibt unangetastet.
+      // Only finite deposits (generator 'world') need a reservation; old unlimited sites keep their plain job.
+      let deposit: Job['deposit']
+      if (mining && depositAt(this.spec, b.x, b.z)) {
+        const want = total(r.output),
+          item = Object.keys(r.output)[0] as Item,
+          room = limits.buffer - (b.output[item] ?? 0),
+          got = this.stock.reserve(b.x, b.z, item, want, 'building:' + b.id, Math.min(want, room))
+        if (!got.ok) return
+        deposit = got.res
+      }
       add(b.input, r.input, -1)
-      b.job = { consumed: { ...r.input }, remaining: r.ticks }
+      b.job = { consumed: { ...r.input }, remaining: r.ticks, ...(deposit ? { deposit } : {}) }
       if (Object.keys(r.fluidIn).length) {
         addFluid(bagOf(b), r.fluidIn, -1)
         b.job.fluid = { ...r.fluidIn }

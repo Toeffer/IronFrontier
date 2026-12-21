@@ -133,3 +133,111 @@ export function worldOre(spec: WorldSpec, cx: number, cz: number): Item | null {
   return bookOf(spec).map.get(standCellKey(cx, cz)) ?? null
 }
 
+// ---------------------------------------------------------------------------
+// V0.10 F01: Lagerstätten — dauerhafte Identität, gemeinsamer Vorrat, Standortvorteil. Regeln und Rechenbeispiele
+// stehen in docs/DECISIONS.md (D-83). Kurz: Vorrat in Stück Gestein; Konzentration c % gibt je Fördervorgang von n
+// Stück Erz ceil(n · 100 / c) Vorratseinheiten Verbrauch und höchstens floor(Vorrat · c / 100) förderbare Stück;
+// Fördergrenze = höchstens RECOVERY des Vorrats; Tiefe d (m) erhöht den Vorrat um DEPTH_STOCK je Meter über 1.
+// ---------------------------------------------------------------------------
+
+/** Gleichartige Felder innerhalb dieses Abstands (Zellen, Chebyshev) teilen sich eine Lagerstätte. */
+export const DEPOSIT_SPAN = 16
+/** Vorrat je Feld (Stück Gestein) vor Tiefe und Standortvorteil. */
+export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 120, copper_ore: 90, limestone: 140, coal: 140 }
+/** Fördergrenze: Anteil des Vorrats, der höchstens förderbar ist (Rest bleibt im Boden). */
+export const RECOVERY = 0.8
+/** Vorratszuwachs je Meter Tiefe über 1. */
+export const DEPTH_STOCK = 0.1
+/** Tiefe 1..6 m, deterministisch je Lagerstätte (Kanal 3 der Hashebene DEPOSIT_PURPOSE). */
+export const DEPTH_MAX = 6
+/** Standortvorteil der Biome: Konzentration (%) und Vorratsfaktor; außerhalb von Gebirge und Wüste (Start, Vorland) arm. */
+export const BIOME_SITE: Record<'poor' | 'mountains' | 'desert', { conc: number; richness: number }> = {
+  poor: { conc: 50, richness: 1 },
+  mountains: { conc: 80, richness: 1.5 },
+  desert: { conc: 70, richness: 1.25 },
+}
+
+export type Deposit = {
+  /** Dauerhafte ID: Zellschlüssel des Ankerfelds (kleinste Zelle nach (z, x)); aus der Weltbeschreibung rekonstruierbar. */
+  id: number
+  item: Item
+  /** Ankerfeld (obere linke Ecke) und alle Felder der Lagerstätte. */
+  x: number
+  z: number
+  fields: { x: number; z: number }[]
+  /** Vorrat (Stück Gestein), Konzentration (%), Tiefe (m), Fördergrenze (Stück Gestein). */
+  stock: number
+  conc: number
+  depth: number
+  limit: number
+}
+
+type DepositBook = { list: Deposit[]; byId: Map<number, Deposit>; byCell: Map<number, Deposit> }
+const depositBooks = new WeakMap<WorldSpec, DepositBook>()
+
+function depositBook(spec: WorldSpec): DepositBook {
+  let book = depositBooks.get(spec)
+  if (book) return book
+  const fields = [...bookOf(spec).fields].sort((a, b) => a.z - b.z || a.x - b.x)
+  // Gruppen gleicher Art innerhalb von DEPOSIT_SPAN Zellen (Union-Find über die Feldliste).
+  const parent = fields.map((_, i) => i)
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  for (let i = 0; i < fields.length; i++)
+    for (let j = i + 1; j < fields.length; j++) {
+      const a = fields[i],
+        b = fields[j]
+      if (a.item !== b.item) continue
+      if (Math.abs(a.x - b.x) > DEPOSIT_SPAN || Math.abs(a.z - b.z) > DEPOSIT_SPAN) continue
+      parent[find(j)] = find(i)
+    }
+  const groups = new Map<number, OreField[]>()
+  fields.forEach((f, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), f]))
+  const list: Deposit[] = [],
+    byId = new Map<number, Deposit>(),
+    byCell = new Map<number, Deposit>()
+  for (const group of [...groups.values()].sort((a, b) => a[0].z - b[0].z || a[0].x - b[0].x)) {
+    const anchor = group[0],
+      biome = biomeAtCell(spec, anchor.x, anchor.z),
+      site = biome === 'mountains' ? BIOME_SITE.mountains : biome === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
+      depth = 1 + Math.min(DEPTH_MAX - 1, Math.floor(DEPTH_MAX * sample(spec.seed, DEPOSIT_PURPOSE, anchor.x, anchor.z, 3))),
+      stock = Math.round((BASE_STOCK[anchor.item] ?? 120) * group.length * (1 + DEPTH_STOCK * (depth - 1)) * site.richness),
+      id = standCellKey(anchor.x, anchor.z),
+      deposit: Deposit = {
+        id,
+        item: anchor.item,
+        x: anchor.x,
+        z: anchor.z,
+        fields: group.map((f) => ({ x: f.x, z: f.z })),
+        stock,
+        conc: site.conc,
+        depth,
+        limit: Math.floor(stock * RECOVERY),
+      }
+    list.push(deposit)
+    byId.set(id, deposit)
+    for (const f of group)
+      for (let dz = 0; dz < FIELD_SIZE; dz++)
+        for (let dx = 0; dx < FIELD_SIZE; dx++) byCell.set(standCellKey(f.x + dx, f.z + dz), deposit)
+  }
+  book = { list, byId, byCell }
+  depositBooks.set(spec, book)
+  return book
+}
+
+/** Alle Lagerstätten einer Welt in fester Reihenfolge (nach Ankerzelle). Bestand/Testgitter: leer (unbegrenzt). */
+export function depositsOf(spec: WorldSpec): readonly Deposit[] {
+  return spec.generator === 'world' ? depositBook(spec).list : []
+}
+
+/** Lagerstätte einer Zelle im Generator 'world' (oder null: keine Lagerstätte, Vorkommen unbegrenzt). */
+export function depositAtCell(spec: WorldSpec, cx: number, cz: number): Deposit | null {
+  if (spec.generator !== 'world' || !inBounds(spec, cx, cz)) return null
+  return depositBook(spec).byCell.get(standCellKey(cx, cz)) ?? null
+}
+
+/** Lagerstätte zu ihrer ID; null, wenn die Welt sie nicht kennt (z. B. Bestandskarte). */
+export function depositOf(spec: WorldSpec, id: number): Deposit | null {
+  return spec.generator === 'world' ? (depositBook(spec).byId.get(id) ?? null) : null
+}
+
+

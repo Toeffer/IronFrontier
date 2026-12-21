@@ -27,7 +27,7 @@ import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
-import { ore } from '../core/terrain-access'
+import { depositAt, ore } from '../core/terrain-access'
 import { flatIndex } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
 import { errors, saveReserve, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
@@ -57,8 +57,8 @@ import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { statistics, type StatWindow } from '../simulation/statistics'
-import { actualRate, bearing, centreOf, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
-import { alternatives, defaultRecipe, plan, type Material } from '../simulation/planner'
+import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
+import { alternatives, defaultRecipe, plan, rawForecast, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
@@ -919,7 +919,14 @@ export async function game() {
               .join('') +
             '</tbody></table>' +
             '<h2>Rohstoffe</h2><ul class="plan-list">' +
-            p.raw.map((r) => '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + watt(r.mw) + '</li>').join('') +
+            p.raw
+              .map((r) => {
+                // V0.10 F06: erreichbare Förderrate, Restbestand und Abhilfe nach Erschöpfung (nur Generator 'world').
+                const f = rawForecast(world, r.item, r.perMin)
+                return '<li>' + names[r.item] + ' ' + fmt(r.perMin) + '/min · ' + fmt(r.miners) + ' Miner · ' + watt(r.mw) +
+                  (f.limiting === 'unlimited' ? '' : ' · <span class="plan-deposit">' + f.text + '</span>') + '</li>'
+              })
+              .join('') +
             p.rawFluids.map((r) => '<li>' + fluidNames[r.fluid] + ' ' + fmt(r.perMin) + ' L/min · ' + fmt(r.pumps) + ' Pumpen · ' + watt(r.mw) + '</li>').join('') +
             '</ul><h2>Energiebedarf</h2><p>Gesamt ' + watt(p.power.mw) + ' · ' + p.power.generators +
             (world.foundations ? ' Kohlegenerator(en) zu je ' + watt(world.energySpec.coal) + ' oder ' + Math.ceil(p.power.mw / world.energySpec.biomass) + ' Biomassegenerator(en) zu je ' + watt(world.energySpec.biomass) :
@@ -2166,6 +2173,8 @@ export async function game() {
             : 'Keine Versorgungszone') +
         '</p>' +
         (statusHint(status) ? '<p class="machine-note">' + statusHint(status) + '</p>' : '') +
+        // V0.10 F06: Restbestand, Konzentration, Tiefe und Fördergrenze der Lagerstätte unter dem Miner.
+        (depositNote(world, b) ? '<p class="machine-note" id="deposit-note">Lagerstätte: ' + depositNote(world, b)!.text + '</p>' : '') +
         gateRows(b) +
         (world.foundations && fuel
           ? '<p>Brennstoff · ' + (b.input[fuel] ?? 0) + ' / ' + limits.fuel + ' ' + names[fuel] +
@@ -2608,7 +2617,9 @@ export async function game() {
     } else if (quote?.result === 'range') {
       removalHint = blockedHint + ' · Rechtsklick beendet'
     }
-    const deposit = current?.floor && ore(world.spec, current.x, current.z)
+    const deposit = current?.floor && ore(world.spec, current.x, current.z),
+      // V0.10 F04: Stand der Lagerstätte unter dem Ziel (nur Generator 'world'); null bei unbegrenztem Vorkommen.
+      mine = current?.floor && deposit ? world.stock.probe(current.x, current.z, 1) : null
     const stand = current?.floor && world.foundations ? standAt(current.x, current.z, world.spec) : -1
     const interact = current && current.range <= 4 ? 'E' : 'Näher gehen (4 m)'
     const spill = current?.floor ? world.spills.get(flatIndex(world.spec, 0, current.x, current.z) ?? -1) : undefined
@@ -2693,7 +2704,9 @@ export async function game() {
               : stand >= 0
                 ? world.work.cuts[stand] > world.tick ? 'Nachwuchs in ' + Math.ceil((world.work.cuts[stand] - world.tick) / 10) + ' s'
                   : 'Biomasse · ' + (current!.range <= 4 ? 'E zum Ernten halten' : interact)
-              : deposit
+              : deposit && mine && !mine.ok
+                ? names[deposit] + ' · ' + (mine.reason === 'limit' ? 'Fördergrenze erreicht – Rest bleibt im Boden' : 'Lagerstätte erschöpft')
+                : deposit
                 ? names[deposit] + ' · ' + (current!.range <= 4 ? (world.foundations ? tool(world) + ' · E halten · Schlag ' + (Math.floor(hold / blowTicks(world)) + 1) + '/' + blows(world, deposit) : 'E zum Sammeln halten') : interact)
                 : overhead
                   ? 'WASD / Radtaste ziehen Kamera　 F Abriss　 Mausrad Zoom'
@@ -2960,8 +2973,15 @@ export async function game() {
             hold = 0
             return
           }
-          const r = world.gather(current.x, current.z, current.range)
-          feedback(r === 'ok' ? '+1 ' + names[ore(world.spec, current.x, current.z)!] : why(r))
+          const r = world.gather(current.x, current.z, current.range),
+            mined = depositAt(world.spec, current.x, current.z)
+          // V0.10 F04: letzter erfolgreicher Abbau nennt den Restbestand der Lagerstätte; ein leerer Standort nennt
+          // die Abhilfe (why → errors.empty / errors.quota).
+          feedback(
+            r === 'ok'
+              ? '+1 ' + names[ore(world.spec, current.x, current.z)!] + (mined ? ' · Lager ' + world.stock.remaining(mined.id) + ' übrig' : '')
+              : why(r),
+          )
         }
         hold = 0
       }

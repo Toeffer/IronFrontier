@@ -120,11 +120,13 @@ it('erhält ältere Formate und weist unbekannte Versionspaare ab', () => {
   const fresh = JSON.parse(encode(new SessionWorld(true, 'industrial'), spawn))
   expect(fresh).toMatchObject({ schemaVersion: 25, contentVersion: 24 })
   for (const versions of [
-    { schemaVersion: 27 }, { schemaVersion: 24 }, { schemaVersion: 23 },
+    { schemaVersion: 28 }, { schemaVersion: 24 }, { schemaVersion: 23 },
     { contentVersion: 25 }, { contentVersion: 22 }, { contentVersion: '24' },
   ]) expect(() => decode(JSON.stringify({ ...fresh, ...versions }))).toThrow(/[sS]chemaversion|Inhaltsversion/)
   // V0.10 A15 (D-82): Schema 26 verlangt einen Weltkopf; ohne ihn wird der Stand als „Weltbeschreibung“ abgelehnt.
+  // V0.10 F03: Schema 27 (Lagerstätten-Abweichungen) trägt denselben Weltkopf und wird ohne ihn genauso abgelehnt.
   expect(() => decode(JSON.stringify({ ...fresh, schemaVersion: 26 }))).toThrow('Weltbeschreibung')
+  expect(() => decode(JSON.stringify({ ...fresh, schemaVersion: 27 }))).toThrow('Weltbeschreibung')
   expect(() => new SessionWorld(false, 'industrial')).toThrow('Klassik')
 })
 
