@@ -234,6 +234,30 @@ it('Erz bleibt auf der Auslass- und Bandhöhe im neuen Gelände, Arbeitslicht fo
   }
 })
 
+it('Ware folgt dem Gelände auch ohne Pilotansicht', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land('pbr'), 'concept'),
+      anim = new AnimatedFactory(scene),
+      spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' }),
+      w = new Factory(false, 'legacy', spec),
+      cam = camera(scene),
+      belt = machine(w, 27, 31, 0, 'belt'),
+      base = ground(spec, 27 * 4 + 2, 31 * 4 + 2)
+    expect(Math.abs(base)).toBeGreaterThan(0.1)
+    belt.slots[0] = 'iron_ore'
+    cam.position.set(110, base + 6, 116)
+    cam.setTarget(new Vector3(110, base, 126))
+    view.sync(w, cam)
+    anim.draw(w, cam, 0.5, view)
+    const ore = scene.getMeshByName('iron_ore') as Mesh
+    expect(ore.thinInstanceCount).toBe(1)
+    expect(Matrix.FromArray(ore._thinInstanceDataStorage.matrixData!).getTranslation().y).toBeCloseTo(base + 1.02)
+  } finally {
+    engine.dispose()
+  }
+})
 it('behält bei fehlerhafter Datei und ohne aktiviertes Pilotprofil den bisherigen Miner', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   const fetcher = vi.fn(async () => new Response(new Uint8Array([0, 1, 2, 3])))

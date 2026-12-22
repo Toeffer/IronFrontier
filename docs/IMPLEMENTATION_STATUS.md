@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Nach 0.10.4 · Designpilot für alle Gebäude (22.12.2026)
+
+Mit `?pilot=valley` tragen alle Gebäude und Fahrzeuge den Stil des Pilot-Miners ([D-90](DECISIONS.md), vorgeschlagen; [Bilder und Messung](../art/qa/bausatz/ERGEBNIS.md)). Dabei behoben, auch ohne Pilotansicht: Auf „Neue Welt“ lagen Ware, Statuslampen und bewegte Maschinenteile auf Höhe 0 statt auf dem Gelände. Typecheck, Lint, Build und Vitest sind geprüft. `test:e2e` und Desktop-Tests stehen aus.
+
 ## 0.10.4 · Pflichtfehler aus H01b–H08 und mehrere Spielstände (22.12.2026)
 
 Die drei Pflichtfehler der unabhängigen Prüfung sind behoben ([ABNAHME](v010/ABNAHME.md)), dazu gibt es bis zu 20 Spielstände ([D-89](DECISIONS.md), angenommen). Typecheck, Lint, Materialbilanz, Build und Vitest (1.061 bestanden, 22 übersprungen) sind geprüft. `test:e2e`: 127 von 128 im Gesamtlauf. `machine-menu` scheiterte an einer übrig gebliebenen Bestätigung für die entfallene Import-Rückfrage. Nach der Korrektur bestanden alle 36 geänderten Testdateien (58 Tests) erneut. `test:playthrough` 4 von 4 (45,7 min), `test:desktop` je 7 von 7 mit Hülle und portabler EXE. Die Nachprüfung von H01b, H01c und H03 ist bestanden. Dabei kamen strengere Tests dazu (Vitest danach 1.072 bestanden, am Spiel nichts geändert).

@@ -1897,3 +1897,12 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Ablage.** Datenbank und Version bleiben gleich, damit ältere Versionen sie weiter öffnen. Der erste Stand behält die Schlüssel `main`, `backup` und `unreadable`, weitere heißen `main:2` usw. `index` enthält nur Namen, Zeit und Kurzinfo. Geht er verloren, bleiben alle Stände sichtbar. Nummern gelöschter Stände werden nicht wieder vergeben, damit ein zweites Fenster keine fremde Partie überschreibt. Ältere Versionen sehen nur den ersten Stand. **Verworfen:** eine eigene Datenbankversion, weil ältere Versionen dann gar nicht mehr starten könnten.
 
 **Status:** umgesetzt (0.10.4).
+
+
+## D-90 Designpilot: Gebäude aus einem Code-Bausatz · vorgeschlagen
+
+**Modelle.** Alle Gebäude außer dem Miner und alle Fahrzeuge entstehen beim Start aus einem Bausatz (`src/rendering/pilot-kit.ts`) mit höchstens fünf gemeinsamen Materialien und je einem Fernmodell. **Verworfen:** je Gebäude ein Blender-Modell. Das würde den Download nach grober Schätzung um 15 bis 30 MB vergrößern.
+
+**Geltung.** Sie gelten wie der Pilot-Miner nur mit `?pilot=valley`. Ob sie das bisherige Aussehen ersetzen, entscheidet die Sichtabnahme ([Ergebnis](../art/qa/bausatz/ERGEBNIS.md)).
+
+**Status:** umgesetzt, Sichtabnahme offen.

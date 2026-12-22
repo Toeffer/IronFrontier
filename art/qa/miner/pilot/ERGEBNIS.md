@@ -48,7 +48,7 @@ Build: 6,02 MB vorher, 6,81 MB nachher (GLB-Loader und Modell).
 
 - **Felswände weichen zurück.** Sie stehen auf Bauland. Unter etwa 80 m schrumpfen sie, unter 48 m sind sie weg. Der Weltgenerator kennt keine unbebaubaren Steilhänge. Feste Felsen brauchen eine Änderung an Bauregeln und Kollision, die der Pilotauftrag ausschließt.
 - Felsbogen und Wasserfall fehlen aus demselben Grund.
-- Band, Lager, Generator und Station haben noch den alten Stil und wirken neben dem Miner einfach.
+- Die Versorgungsstation am Start hat noch den alten Stil. Die übrigen Gebäude sind neu ([Bausatz](../../bausatz/ERGEBNIS.md)).
 - Das Erz auf dem Band ist weiter ein glatter Vielflächner.
 - Der Miner hat weniger Schläuche, Bleche und Abnutzung als die Vorlage.
 - Das Modell hat 5.276 Dreiecke, der Richtwert liegt bei 4.000. Vor einer Übernahme für alle Miner braucht es ein Fernmodell.

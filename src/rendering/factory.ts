@@ -31,6 +31,9 @@ import { WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
+import { pilotMaterials, type V } from './pilot-kit'
+import { pilotKinds, pilotRig } from './pilot-models'
+import { vehicleRig } from './pilot-transport'
 import { loadPilotMiner, pilotWorkLight, type PilotMinerModel, type PilotMinerStatus } from './pilot-miner'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
@@ -88,6 +91,8 @@ export class FactoryView {
   private templates = new Map<string, Mesh>()
   private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']> }>()
   private pilotMiner: PilotMinerModel | null = null
+  // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
+  readonly pilotLamps = new Map<Kind, V | null>()
   private readonly pilotLights = new Map<number, Mesh>()
   pilotMinerStatus: PilotMinerStatus = 'disabled'
   usesPilotMiner(id: number) {
@@ -199,8 +204,20 @@ export class FactoryView {
     }
     const concept = style === 'concept' ? conceptMaterials(scene, land.quality) : null
     this.kit = concept?.graphite.getClassName() ?? 'StandardMaterial'
+    const pilotKit = pilot && concept && land.quality === 'pbr' ? pilotMaterials(scene) : null
     for (const kind of kinds)
       for (const [left, variant] of variants(kind)) {
+        if (pilotKit && pilotKinds.includes(kind)) {
+          const near = pilotRig(kind, left, variant)!,
+            label = catalog[kind].label + (variant ? ' ' + variant : ''),
+            mesh = near.build(scene, label, pilotKit)
+          // The distant model drops small parts; halls keep theirs longer than belts.
+          mesh.addLODLevel(26 + 10 * catalog[kind].size, pilotRig(kind, left, variant, true)!.build(scene, label + ' fern', pilotKit))
+          this.templates.set(kind + (left ? 'L' : '') + variant, mesh)
+          this.pilotLamps.set(kind, near.lampAt)
+          this.conceptTemplates.push(kind + (variant ? '/' + variant : ''))
+          continue
+        }
         const parts: Mesh[] = []
         function box(
           w: number,
@@ -1014,8 +1031,9 @@ export class FactoryView {
       m.isPickable = false
       return m
     }
-    this.truck = makeTruck(true)
-    this.truckEmpty = makeTruck(false)
+    const kitVehicle = (name: Parameters<typeof vehicleRig>[0]) => pilotKit && vehicleRig(name).build(scene, name, pilotKit)
+    this.truck = kitVehicle('LKW') ?? makeTruck(true)
+    this.truckEmpty = kitVehicle('LKW leer') ?? makeTruck(false)
     // D-50: parts of one train car; every part is merged into one mesh named after the car.
     const carParts = (name: string) => {
       const parts: Mesh[] = []
@@ -1035,23 +1053,27 @@ export class FactoryView {
       return { box, wheel, parts }
     }
     // D-50: locomotive, nose towards +z, about 2.2 × 3.8 × 3.4 m: teal body, ochre stripe, steel bogies, glass front.
-    const loco = carParts('Lokomotive')
-    for (const z of [-1.2, 1.2]) {
-      loco.box(2, 0.2, 1, 0, 0.35, z, steel)
-      for (const x of [-0.75, 0.75]) for (const dz of [-0.35, 0.35]) loco.wheel(x, z + dz)
+    const makeLocomotive = () => {
+      const loco = carParts('Lokomotive')
+      for (const z of [-1.2, 1.2]) {
+        loco.box(2, 0.2, 1, 0, 0.35, z, steel)
+        for (const x of [-0.75, 0.75]) for (const dz of [-0.35, 0.35]) loco.wheel(x, z + dz)
+      }
+      loco.box(1.9, 0.3, 3.8, 0, 0.6, 0, steel)
+      loco.box(2.1, 1.6, 3.4, 0, 1.55, 0, teal)
+      loco.box(2.14, 0.3, 3.42, 0, 1.2, 0, ochre)
+      loco.box(1.7, 0.8, 0.06, 0, 2, 1.72, glass)
+      loco.box(0.3, 0.2, 0.06, 0, 1.3, 1.72, light)
+      loco.box(0.9, 0.06, 0.6, 0, 2.4, -0.6, steel)
+      for (const x of [-0.3, 0.3]) loco.box(0.04, 0.5, 0.04, x, 2.6, -0.6, steel)
+      loco.box(1, 0.05, 0.3, 0, 2.9, -0.6, steel)
+      const m = Mesh.MergeMeshes(loco.parts, true, true, undefined, false, true)!
+      m.name = 'Lokomotive'
+      m.isVisible = false
+      m.isPickable = false
+      return m
     }
-    loco.box(1.9, 0.3, 3.8, 0, 0.6, 0, steel)
-    loco.box(2.1, 1.6, 3.4, 0, 1.55, 0, teal)
-    loco.box(2.14, 0.3, 3.42, 0, 1.2, 0, ochre)
-    loco.box(1.7, 0.8, 0.06, 0, 2, 1.72, glass)
-    loco.box(0.3, 0.2, 0.06, 0, 1.3, 1.72, light)
-    loco.box(0.9, 0.06, 0.6, 0, 2.4, -0.6, steel)
-    for (const x of [-0.3, 0.3]) loco.box(0.04, 0.5, 0.04, x, 2.6, -0.6, steel)
-    loco.box(1, 0.05, 0.3, 0, 2.9, -0.6, steel)
-    this.locomotive = Mesh.MergeMeshes(loco.parts, true, true, undefined, false, true)!
-    this.locomotive.name = 'Lokomotive'
-    this.locomotive.isVisible = false
-    this.locomotive.isPickable = false
+    this.locomotive = kitVehicle('Lokomotive') ?? makeLocomotive()
     // D-50: flat wagon, about 2 × 3.8 × 3.6 m, with steel bogies and two ribbed ochre containers.
     // 0.9.9-A (D-74): the empty wagon is the flat car without containers.
     const makeWagon = (loaded: boolean) => {
@@ -1072,8 +1094,8 @@ export class FactoryView {
       m.isPickable = false
       return m
     }
-    this.wagon = makeWagon(true)
-    this.wagonEmpty = makeWagon(false)
+    this.wagon = kitVehicle('Waggon') ?? makeWagon(true)
+    this.wagonEmpty = kitVehicle('Waggon leer') ?? makeWagon(false)
     const points = Array.from(
       { length: 97 },
       (_, i) =>
@@ -1421,6 +1443,8 @@ export class FactoryView {
   private ghostOf(p: Placement) {
     const ghost = this.model(p).clone('Bauvorschau')!
     ghost.isVisible = true
+    // Kit models carry their colours in the vertices; the ghost shows only its tint.
+    ghost.useVertexColors = false
     ghost.isPickable = false
     for (const { x, z, side } of fluidMarkers(p.kind, p.left)) {
       const flange = CreateCylinder('Fluidanschluss', { diameter: 0.95, height: 0.14, tessellation: 12 }, this.scene)

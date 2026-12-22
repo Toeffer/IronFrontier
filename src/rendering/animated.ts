@@ -16,6 +16,7 @@ import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './fa
 import { settlementSpec } from '../simulation/settlement'
 import { beltTop, conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
 import { pilotMinerLamp } from './pilot-miner'
+import { pilotGlow } from './pilot-models'
 import { ground } from '../core/terrain-access'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
@@ -452,7 +453,6 @@ export class AnimatedFactory {
   private owner: Factory | null = null
   private updated = -1
   private revision = -1
-  private pathTerrain = false
   private signals: { b: Building; sig: Signal }[] = []
   private signalOwner: Factory | null = null
   private signalKey = ''
@@ -613,19 +613,25 @@ export class AnimatedFactory {
     return pool
   }
   private shown?: readonly Building[]
-  private updatePaths(w: Factory, interval: number, terrain: boolean, view?: FactoryView) {
+  // Height a building stands on: its storey above the ground of its footprint (0 on the flat maps).
+  private readonly bases = new WeakMap<Building, number>()
+  private base(w: Factory, b: Building) {
+    let y = this.bases.get(b)
+    if (y === undefined) {
+      const half = catalog[b.kind].size * 2
+      y = (b.storey ?? 0) * 4 + ground(w.spec, b.x * 4 + half, b.z * 4 + half)
+      this.bases.set(b, y)
+    }
+    return y
+  }
+  private updatePaths(w: Factory, interval: number, view?: FactoryView) {
     this.paths = []
     this.owner = w
     this.updated = interval
     this.revision = w.revision
-    this.pathTerrain = terrain
     const receiving = new Set<number>(),
       sent = new Set<string>()
-    const base = (b: Building) => {
-      if (!terrain) return 0
-      const half = catalog[b.kind].size * 2
-      return ground(w.spec, b.x * 4 + half, b.z * 4 + half)
-    }
+    const base = (b: Building) => this.base(w, b)
     for (const { from, to, direction, item, x, z } of w.handoffs) {
       if (!w.buildings.has(from.id) || !w.buildings.has(to.id)) continue
       if (view && (!view.has(from.id) || !view.has(to.id))) continue
@@ -648,8 +654,10 @@ export class AnimatedFactory {
             ),
       )
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
-      const fromBase = base(from)
-      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: Math.max(from.storey ?? 0, to.storey ?? 0) * 4 + fromBase, rise: base(to) - fromBase })
+      // A lift hands over on the storey of its partner; the goods follow the ground between the two.
+      const up = Math.max(from.storey ?? 0, to.storey ?? 0) * 4,
+        foot = (b: Building) => base(b) - (b.storey ?? 0) * 4
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: up + foot(from), rise: foot(to) - foot(from) })
     }
     for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
@@ -665,7 +673,7 @@ export class AnimatedFactory {
           slot === 1 && w.advanced.has(b.id)
             ? samples((t) => track(b, 0.25 + 0.5 * t))
             : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
-        this.paths.push({ item, points, fast: fastBelt(b.kind), lift: base(b) + (b.storey ?? 0) * 4 })
+        this.paths.push({ item, points, fast: fastBelt(b.kind), lift: base(b) })
       })
       if (b.slots.length) continue
       for (const port of outPorts(b)) {
@@ -675,7 +683,7 @@ export class AnimatedFactory {
         if (b.queue?.length === 1 && receiving.has(b.id)) continue
         const item = w.portItem(b, port)
         if (item)
-          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: base(b) + (b.storey ?? 0) * 4 })
+          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: base(b) })
       }
     }
   }
@@ -685,11 +693,8 @@ export class AnimatedFactory {
     this.shown = buildings
     // Extra Mk2 transfer phase at tick % 5 = 2 changes the paths too.
     const interval = Math.floor(w.tick / 5) * 2 + (w.tick % 5 >= 2 ? 1 : 0)
-    // The pilot valley needs terrain-relative goods and miner parts, including
-    // while the GLB loads or falls back to the procedural miner.
-    const terrain = Boolean(view && view.pilotMinerStatus !== 'disabled')
-    if (changed || this.owner !== w || this.updated !== interval || this.revision !== w.revision || this.pathTerrain !== terrain)
-      this.updatePaths(w, interval, terrain, view)
+    if (changed || this.owner !== w || this.updated !== interval || this.revision !== w.revision)
+      this.updatePaths(w, interval, view)
     const slow = segment(w.tick, fraction, false),
       quick = segment(w.tick, fraction, true)
     this.visible = 0
@@ -739,14 +744,14 @@ export class AnimatedFactory {
     }
     this.pilotLights.clear()
     for (const { b, sig } of this.signals) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const size = catalog[b.kind].size,
         cx = b.x * 4 + size * 2,
         cz = b.z * 4 + size * 2,
         pilot = view?.usesPilotMiner(b.id),
-        concept = pilot ? pilotMinerLamp : this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
+        kit = view?.pilotLamps.get(b.kind),
+        concept = pilot ? pilotMinerLamp : kit ? { x: kit[0], y: kit[1], z: kit[2] } : this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
         spot = concept ?? lampSpot.get(b.kind)
-      if (terrain && b.kind === 'miner') lift += ground(w.spec, cx, cz)
       const lit = lampLit(sig, w.tick + fraction)
       if (spot)
         for (const side of concept ? [1] : [1, -1]) {
@@ -761,7 +766,7 @@ export class AnimatedFactory {
         if (pilot) this.pilotLights.add(b.id)
         else this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
       }
-      if (sig === 'work' && b.job && !pilot)
+      if (sig === 'work' && b.job && !pilot && !kit)
         this.arm.put(
           cx,
           (this.style === 'concept' ? conceptArmHeight.get(b.kind) : undefined) ?? armHeight[b.kind] ?? 3.37,
@@ -772,8 +777,9 @@ export class AnimatedFactory {
     // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
     const time = w.tick + fraction
     for (const b of this.style === 'concept' ? this.motors : []) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const working = this.working.has(b),
+        kit = view?.pilotLamps.has(b.kind),
         cycle = working ? jobCycle(w, b, fraction) : null,
         half = catalog[b.kind].size * 2,
         cx = b.x * 4 + half,
@@ -788,18 +794,21 @@ export class AnimatedFactory {
         const vibration = working ? 0.03 * Math.sin(time * 0.6) : 0
         if (view?.usesPilotMiner(b.id)) view.animatePilotMiner(b.id, drillAngle, vibration)
         else {
-          if (terrain) lift += ground(w.spec, cx, cz)
           at(0, 2.25, 0, this.drill, drillAngle)
           at(0, 3.95 + vibration, 0, this.housing)
         }
       } else if (b.kind === 'smelter') {
-        if (working) at(0, 1.3, 1.3, this.glow)
+        if (working && !kit) at(0, 1.3, 1.3, this.glow)
+        else if (working) for (const g of pilotGlow.get(b.kind)!) at(g.x, g.y, g.z, this.glow, 0, g.h / 0.6, g.w / 0.8)
       } else if (b.kind === 'constructor') {
         // One stroke of 0.25 m per job cycle; without a job one per second (ten ticks).
         const stroke = working ? (0.25 * (1 - Math.cos(cycle ? 2 * Math.PI * cycle.progress : (2 * Math.PI * time) / 10))) / 2 : 0
-        at(0, 2.2 - stroke, 0.3, this.ram)
+        if (kit) at(0, 2.3 - 2 * stroke, 0.3, this.ram, 0, 1, 1.6)
+        else at(0, 2.2 - stroke, 0.3, this.ram)
       } else if (b.kind === 'generator') {
-        at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
+        // The kit model hides its turbine wheel; the roof fan shows that it runs.
+        if (kit) at(0, 3.18, w.foundations ? -0.1 : 0, this.stirrer, working ? time * 0.6 : 0)
+        else at(0, 2.45, 0, this.flywheel, working ? time * 0.6 : 0)
       } else if (b.kind === 'water_treatment') {
         // One turn every 20 s while the plant works.
         for (const x of clarifiers) at(x, 1.6, 0, this.bridge, working ? (time * Math.PI) / 100 : 0)
@@ -815,19 +824,19 @@ export class AnimatedFactory {
       } else if (b.kind === 'coal_generator') {
         at(coalFan.x, coalFan.y, coalFan.z, this.stirrer, working ? time * 0.6 : 0)
       } else {
-        if (working) for (const g of furnaceGlow.get(b.kind) ?? []) at(g.x, g.y, g.z, this.glow, g.turn ?? 0, g.h / 0.6, g.w / 0.8)
+        if (working) for (const g of (kit && pilotGlow.get(b.kind)) || furnaceGlow.get(b.kind) || []) at(g.x, g.y, g.z, this.glow, g.turn ?? 0, g.h / 0.6, g.w / 0.8)
         for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? cycleAngle(cycle, time, 0.6) : 0)
       }
     }
     // The pilot scene keeps the ground readable at dusk; its machines carry their own lamps.
-    this.workLight.alpha = (this.pilotLights.size ? 0.22 : 0.7) * this.night
+    this.workLight.alpha = (view?.pilotLamps.size ? 0.22 : 0.7) * this.night
     if (this.pilotLights.size) this.ensureWorkLight()
     view?.syncPilotLights(this.pilotLights, this.workLight)
     for (const p of this.workLights.values()) p.flush()
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge, this.gripper, this.gantry]) p.flush()
     for (const b of this.vessels) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2
       if (b.kind === 'valve') {
@@ -841,21 +850,21 @@ export class AnimatedFactory {
     }
     // Charge panel: the lit segments follow the charge of each bank, turned with it.
     for (const b of this.banks) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const cx = b.x * 4 + 4,
         cz = b.z * 4 + 4,
         angle = (b.rotation * Math.PI) / 2
       for (const o of segmentSpots(b.charge ?? 0, b.rotation, this.bankCapacity)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
     }
     // D-80 C: one lit lamp per block signal, in front of its dark head (rail pieces are not turned).
-    lift = 0
     for (const b of this.railSignals) {
+      lift = this.base(w, b)
       const red = this.red.has(b.id),
         lamp = red ? this.signalRed : this.signalGreen
       lamp.put(b.x * 4 + 3.6, red ? 3.65 : 3.2, b.z * 4 + 3.39, 0)
     }
     for (const b of this.spentStores) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
       for (let i = 0; i < count; i++) {
         const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
@@ -864,7 +873,7 @@ export class AnimatedFactory {
       }
     }
     for (const b of this.hubs) {
-      lift = (b.storey ?? 0) * 4
+      lift = this.base(w, b)
       const fills = [
         (b.input.food ?? 0) / settlementSpec.stock.item,
         (b.fluid?.potable_water ?? 0) / settlementSpec.stock.potable_water,
