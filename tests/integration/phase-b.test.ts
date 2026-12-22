@@ -149,4 +149,4 @@ it('Phase B ist durchspielbar', () => {
   expect(w.phase?.id).toBe('electromechanics')
   expect(w.craft('make_steel')).toBe('recipe')
   expect(w.craft('make_frame')).toBe('recipe')
-}, 30000)
+})

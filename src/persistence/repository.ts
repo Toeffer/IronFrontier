@@ -32,22 +32,27 @@ function valid(value: unknown): value is string {
 export async function readSlot() {
   const db = await open()
   try {
-    return await new Promise<{ raw: string | null; backup: boolean; damaged: boolean }>(
+    return await new Promise<{ raw: string | null; backup: boolean; damaged: boolean; unreadable?: string }>(
       (resolve, reject) => {
         const tx = db.transaction('slots', 'readonly'),
           store = tx.objectStore('slots'),
           main = store.get('main'),
-          backup = store.get('backup')
+          backup = store.get('backup'),
+          kept = store.get('unreadable')
         tx.oncomplete = () => {
           const a = main.result,
-            b = backup.result
-          resolve(
-            valid(a)
+            b = backup.result,
+            ok = valid(a),
+            // The save this version cannot read: still in the main slot, or put aside by writeSlot.
+            unreadable = !ok && typeof a === 'string' ? a : kept.result
+          resolve({
+            ...(ok
               ? { raw: a, backup: false, damaged: false }
               : valid(b)
                 ? { raw: b, backup: true, damaged: true }
-                : { raw: null, backup: false, damaged: a !== undefined || b !== undefined },
-          )
+                : { raw: null, backup: false, damaged: a !== undefined || b !== undefined }),
+            unreadable,
+          })
         }
         tx.onabort = () => reject(tx.error)
       },

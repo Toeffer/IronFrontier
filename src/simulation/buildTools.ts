@@ -1,3 +1,4 @@
+import { flatIndex } from '../core/world-spec'
 import { add, catalog, limits, total, type Bag, type Item, type Recipe } from '../data/catalog'
 import { addFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
@@ -49,29 +50,64 @@ export function pasteOnNew(w: SessionWorld, b: Building, s: Settings): boolean {
 }
 
 export type Removal = { ok: true; refund: Bag; spilled: FluidBag } | { ok: false; reason: string }
-// 0.9.6-D: every quote is taken before anything changes. The first refused building names the problem. A line between
-// two removed buildings refunds its wire once, not twice.
+// 0.9.6-D: the buildings on the rectangle from start to end, on both storeys (D-87); at most 16 × 16 cells.
+// groundOnly: decks and storey 1 are hidden in the overview, so the drag must not take them.
+export function areaIds(w: SessionWorld, start: { x: number; z: number }, end: { x: number; z: number }, groundOnly = false): number[] {
+  const reach = (v: number, from: number) => Math.min(from + 15, Math.max(from - 15, v)),
+    x1 = reach(end.x, start.x),
+    z1 = reach(end.z, start.z),
+    ids = new Set<number>()
+  for (let x = Math.min(start.x, x1); x <= Math.max(start.x, x1); x++)
+    for (let z = Math.min(start.z, z1); z <= Math.max(start.z, z1); z++)
+      for (const b of [w.at(x, z), ...(groundOnly ? [] : [w.at(x, z, 1), w.floors.get(flatIndex(w.spec, 0, x, z) ?? -1)])])
+        if (b) ids.add(b.id)
+  return [...ids].sort((a, b) => a - b)
+}
+// Decks go last: what stands on them must be gone first.
+function removalOrder(w: SessionWorld, ids: number[]) {
+  const deck = (id: number) => Number(w.buildings.get(id)?.kind === 'deck')
+  return [...ids].sort((a, b) => deck(a) - deck(b) || a - b)
+}
+// 0.9.6-D: every quote is taken before anything changes. The first refused building names the problem. The room is
+// booked in the order and the way demolish() fills it (D-77), so demolishAll cannot stop halfway. A line between two
+// removed buildings refunds its wire once, not twice.
 export function quoteAll(w: SessionWorld, ids: number[], range: number): Removal {
-  const quotes = ids.map((id) => w.demolitionQuote(id, range))
-  const failed = quotes.find((q) => q.result !== 'ok')
-  if (failed) return { ok: false, reason: errors[failed.result] }
-  const set = new Set(ids),
+  const leaving = new Set(ids),
+    gone = new Set<number>(),
+    rooms = new Map<number, number>(),
     refund: Bag = {},
     spilled: FluidBag = {}
-  for (const q of quotes) {
-    if (q.result !== 'ok') continue
-    add(refund, { ...q.refund, copper_wire: 0 })
+  let room = limits.player - total(w.inventory)
+  for (const id of removalOrder(w, ids)) {
+    const q = w.demolitionQuote(id, range, leaving)
+    // 'space' judges the building alone; the booking below knows what the others already took.
+    if (q.result !== 'ok' && q.result !== 'space') return { ok: false, reason: errors[q.result] }
+    const goods = { ...q.refund }
+    for (const [a, b] of w.lines)
+      if ((a === id && gone.has(b)) || (b === id && gone.has(a))) add(goods, { copper_wire: w.wireCost(a, b) }, -1)
+    let left = total(goods)
+    const own = Math.min(left, Math.max(0, room))
+    room -= own
+    left -= own
+    for (const s of q.stores) {
+      const free = rooms.get(s.id) ?? Math.max(0, w.storeCapacity(s) - total(s.input)),
+        n = Math.min(left, free)
+      rooms.set(s.id, free - n)
+      left -= n
+    }
+    if (left) return { ok: false, reason: errors.space }
+    gone.add(id)
+    add(refund, goods)
     addFluid(spilled, q.spilled)
   }
-  add(refund, { copper_wire: w.lines.reduce((sum, [a, b]) => sum + (set.has(a) || set.has(b) ? w.wireCost(a, b) : 0), 0) })
-  if (Math.max(0, total(refund) + total(w.inventory) - limits.player)) return { ok: false, reason: errors.space }
   return { ok: true, refund, spilled }
 }
 // All or nothing: nothing is removed unless every building passes quoteAll.
 export function demolishAll(w: SessionWorld, ids: number[], range: number): Removal {
   const quote = quoteAll(w, ids, range)
   if (!quote.ok) return quote
-  for (const id of [...ids].sort((a, b) => a - b)) w.demolish(id, range)
+  const leaving = new Set(ids)
+  for (const id of removalOrder(w, ids)) w.demolish(id, range, leaving)
   return quote
 }
 

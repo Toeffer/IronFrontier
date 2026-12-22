@@ -73,8 +73,8 @@ import {
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
-import { returnTrip, startTrip } from '../simulation/exploration-trip'
-import { applySettings as applyCopied, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
+import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
+import { applySettings as applyCopied, areaIds, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
 import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
 import { loadBlueprints, persistBlueprints } from './blueprints'
 import {
@@ -327,6 +327,7 @@ export async function game() {
   }
   let saved: string | null = null,
     damaged = false,
+    unreadable: string | undefined,
     activeMs = 0,
     saving = false
   let saveQueue = Promise.resolve(true)
@@ -380,9 +381,10 @@ export async function game() {
       }
       saved = slot.raw
       damaged = slot.damaged
+      unreadable = slot.unreadable
       start()
       if (slot.backup)
-        feedback('Hauptslot beschädigt. Fortsetzen lädt die letzte gültige Sicherung.')
+        feedback('Hauptslot beschädigt oder aus einer neueren Version. Fortsetzen lädt die letzte gültige Sicherung.')
       else if (damaged) feedback('Die vorhandenen Spielstände sind beschädigt.')
       else if (imported && saved) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
     } catch {
@@ -695,6 +697,7 @@ export async function game() {
         button('new-world', 'Neue Welt') +
         button('continue', 'Fortsetzen', !saved) +
         button('import', 'Spielstand importieren') +
+        (unreadable ? button('export-unreadable', 'Unlesbaren Stand exportieren') : '') +
         button('settings', 'Einstellungen') +
         button('repair-graphics', 'Grafikstart reparieren') +
         '</div><small>Desktop · Version ' + version + '　<span id="offline">' +
@@ -2491,19 +2494,6 @@ export async function game() {
     refresh()
     feedback('Einstellungen übernommen')
   }
-  // 0.9.6-D: the buildings on the rectangle from the drag start to the aimed cell; at most 16 × 16 cells.
-  function areaIds(start: Hit, end: Hit) {
-    const reach = (v: number, from: number) => Math.min(from + 15, Math.max(from - 15, v)),
-      x1 = reach(end.x, start.x),
-      z1 = reach(end.z, start.z),
-      ids = new Set<number>()
-    for (let x = Math.min(start.x, x1); x <= Math.max(start.x, x1); x++)
-      for (let z = Math.min(start.z, z1); z <= Math.max(start.z, z1); z++) {
-        const b = world.at(x, z)
-        if (b) ids.add(b.id)
-      }
-    return [...ids].sort((a, b) => a - b)
-  }
   // One building under the aim: a plain click, as before 0.9.6-D.
   function demolishAt(h: Hit) {
     const quote = world.demolitionQuote(h.id ?? 0, h.range)
@@ -2544,7 +2534,7 @@ export async function game() {
     if (groupMode) {
       if (captureGroupAt(start, end)) return
     } else if (end.x === start.x && end.z === start.z) demolishAt(start)
-    else demolishArea(areaIds(start, end), start.range)
+    else demolishArea(areaIds(world, start, end, overhead && factory.upperHidden), start.range)
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
   }
@@ -2614,7 +2604,7 @@ export async function game() {
   }
   function lineTotal(cells: Placement[]) {
     const total: Bag = {}
-    for (const c of cells) add(total, world.buildCost(c.kind))
+    for (const c of cells) add(total, world.buildCost(c.kind, c))
     return total
   }
   // 0.9.6-C: one placement per cell of the line from the drag start to the aimed cell; the player position is the range origin.
@@ -2643,7 +2633,7 @@ export async function game() {
     const aimed = current?.id ? world.buildings.get(current.id) : null
     const quote = demolition && aimed ? world.demolitionQuote(aimed.id, current!.range) : null
     // 0.9.6-D: an area drag previews every building on its rectangle.
-    const area = demolition && areaStart && current ? areaIds(areaStart, current) : null,
+    const area = demolition && areaStart && current ? areaIds(world, areaStart, current, overhead && factory.upperHidden) : null,
       removal = area && areaStart ? quoteAll(world, area, areaStart.range) : null
     factory.markRemovals(area ?? (demolition && aimed ? [aimed.id] : pointedId !== null ? [pointedId] : (groupWarn?.ids ?? [])), removal ? !removal.ok : quote?.result === 'space')
     const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
@@ -2976,7 +2966,9 @@ export async function game() {
     const settlementDone = settlementComplete()
     const planetDone = planetaryComplete(world)
     const job = world.work.job
+    const trip = world.trip
     world.step()
+    if (trip && !world.trip && !tripHome(trip)) feedback('Erkundungsfahrt beendet · Kein freier Weg mehr')
     if (job && screen === 'inventory') {
       if (job !== world.work.job) inventory()
       else setText(el('job-time'), (job.ticks / 10).toFixed(1))
@@ -3251,6 +3243,10 @@ export async function game() {
       })()
     if (verb === 'import') importFile()
     if (verb === 'save') void save()
+    if (verb === 'export-unreadable' && unreadable) {
+      download(unreadable, 'iron-frontier-unlesbarer-stand.json')
+      feedback('Unlesbarer Stand exportiert. Stammt er aus einer neueren Version, lässt er sich dort importieren.')
+    }
     if (verb === 'export') {
       const raw = encode(world, player.pose)
       try {

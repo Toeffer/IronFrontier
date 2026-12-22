@@ -709,7 +709,8 @@ export class World {
   protected blockedByTraffic(_b: Building): boolean {
     return false
   }
-  demolitionQuote(id: number, range: number) {
+  // leaving: buildings of the same removal. They neither stand in the way nor take goods.
+  demolitionQuote(id: number, range: number, leaving: ReadonlySet<number> = new Set()) {
     const b = this.buildings.get(id)
     if (!b) return { result: 'missing' } as const
     if (!Number.isFinite(range) || range > limits.build || range < 0)
@@ -723,7 +724,8 @@ export class World {
     if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
     if (b.kind === 'power_pole' && this.gridLinks.some(({ a, b }) => a === id || b === id))
       return { result: 'gridLinked' } as const
-    if (b.kind === 'deck' && this.at(b.x, b.z, 1)) return { result: 'loaded' } as const
+    const above = b.kind === 'deck' ? this.at(b.x, b.z, 1) : undefined
+    if (above && !leaving.has(above.id)) return { result: 'loaded' } as const
     const refund = this.machineGoods(b)
     if (b.kind === 'reactor' && b.burn) add(refund, { spent_fuel: 1 })
     add(refund, this.buildCost(b.kind, b))
@@ -732,13 +734,13 @@ export class World {
     const wire = this.lines.reduce((sum, [a, b]) => sum + (a === id || b === id ? this.wireCost(a, b) : 0), 0)
     add(refund, { copper_wire: wire })
     // D-77: what the inventory cannot hold goes to stores in range; nothing is dropped.
-    const stores = this.supplyStores([b], id),
+    const stores = this.supplyStores([b], id).filter((s) => !leaving.has(s.id)),
       room = limits.player - total(this.inventory) + stores.reduce((sum, s) => sum + Math.max(0, this.storeCapacity(s) - total(s.input)), 0)
     const shortage = Math.max(0, total(refund) - room)
     return { result: shortage ? 'space' : 'ok', refund, shortage, building: b, stores } as const
   }
-  demolish(id: number, range: number): Result {
-    const quote = this.demolitionQuote(id, range)
+  demolish(id: number, range: number, leaving?: ReadonlySet<number>): Result {
+    const quote = this.demolitionQuote(id, range, leaving)
     if (quote.result !== 'ok') return quote.result
     const b = quote.building
     let room = limits.player - total(this.inventory)

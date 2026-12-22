@@ -233,8 +233,8 @@ export class SessionWorld extends Factory {
     }
     return result
   }
-  demolish(id: number, range: number) {
-    const result = super.demolish(id, range)
+  demolish(id: number, range: number, leaving?: ReadonlySet<number>) {
+    const result = super.demolish(id, range, leaving)
     if (result === 'ok') for (const s of this.settlements) if (s.hub === id) s.hub = null
     if (result === 'ok' && this.followUp) delete this.followUp.activity[id]
     if (result === 'ok' && this.guide.practiceBand === id) {

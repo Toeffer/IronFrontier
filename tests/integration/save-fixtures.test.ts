@@ -77,8 +77,7 @@ describe.each(Object.entries(fixtures))('Spielstand-Fixture %s', (key, name) => 
     }
   })
 
-  // Two 10,000-tick runs; the v14 nuclear save (280 buildings) needs more than the 5 s default.
-  it('ist deterministisch über 10.000 Ticks', { timeout: 20000 }, () => {
+  it('ist deterministisch über 10.000 Ticks', () => {
     const run = () => {
       const { world, pose } = decode(text)
       for (let i = 0; i < 10000; i++) world.step()
@@ -419,7 +418,7 @@ it('V0.6 Stressstand (v12): 53 LKW, 6 Züge, Strecken mit Soll, 3000 Ticke mit G
 })
 
 // v16-150: two poles with areas and one line; pole 1's network (coal generator 3, eleven smelters 4-14) sheds the newest, 14.
-it('liest den Mastflächen-Stand (Schema 16): das Flächennetz wirft den neuesten Verbraucher ab und läuft Tick für Tick gleich', { timeout: 20000 }, () => {
+it('liest den Mastflächen-Stand (Schema 16): das Flächennetz wirft den neuesten Verbraucher ab und läuft Tick für Tick gleich', () => {
   const text = load('v16-150-pole-area.json')
   expect(JSON.parse(text).grid).toEqual([[1, 5, 13]])
   const { world, pose } = decode(text)
@@ -437,7 +436,7 @@ it('liest den Mastflächen-Stand (Schema 16): das Flächennetz wirft den neueste
 })
 
 // v16: a partly shed local network (id 1) and a partly shed wired network (id 13), each 44 MW on 40 MW.
-it('liest den Ortsnetz-Stand (Schema 16): beide Netze werfen den neuesten Verbraucher ab und laufen Tick für Tick gleich', { timeout: 20000 }, () => {
+it('liest den Ortsnetz-Stand (Schema 16): beide Netze werfen den neuesten Verbraucher ab und laufen Tick für Tick gleich', () => {
   const text = load('v16-140-local-grid.json')
   expect(JSON.parse(text).grid).toEqual([
     [1, 5, 11],
@@ -458,7 +457,7 @@ it('liest den Ortsnetz-Stand (Schema 16): beide Netze werfen den neuesten Verbra
 })
 
 // v17 (D-59): the running chain, ten full minutes behind it; the hub holds food and potable water and houses 50.
-it('liest die Versorgungskette (Schema 17) und läuft 600 Ticks gleich', { timeout: 20000 }, () => {
+it('liest die Versorgungskette (Schema 17) und läuft 600 Ticks gleich', () => {
   const text = load('v17-170-settlement-chain.json')
   const raw = JSON.parse(text)
   const { world, pose } = decode(text)
@@ -473,7 +472,7 @@ it('liest die Versorgungskette (Schema 17) und läuft 600 Ticks gleich', { timeo
 })
 
 // v17: a hub with stock, two housing modules and population 60, 300 ticks into a minute (D-58).
-it('liest den Siedlungsstand (Schema 17) und läuft über eine Minute gleich', { timeout: 20000 }, () => {
+it('liest den Siedlungsstand (Schema 17) und läuft über eine Minute gleich', () => {
   const text = load('v17-160-settlement.json')
   const raw = JSON.parse(text)
   const { world, pose } = decode(text)

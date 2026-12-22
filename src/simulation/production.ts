@@ -868,16 +868,16 @@ export class Factory extends World {
       path = roadPath(this, this.buildings.get(r.source)!, this.buildings.get(r.destination)!)
     return Boolean(path?.some((c) => c.x === b.x && c.z === b.z))
   }
-  override demolitionQuote(id: number, range: number) {
-    const quote = super.demolitionQuote(id, range)
+  override demolitionQuote(id: number, range: number, leaving?: ReadonlySet<number>) {
+    const quote = super.demolitionQuote(id, range, leaving)
     if (!quote.building) return quote
     const plan = this.drainPlan(quote.building, true)
     return { ...quote, toTanks: plan.toTanks, spilled: plan.spilled }
   }
-  override demolish(id: number, range: number): Result {
+  override demolish(id: number, range: number, leaving?: ReadonlySet<number>): Result {
     const b = this.buildings.get(id),
       plan = b && this.drainPlan(b, true)
-    const result = super.demolish(id, range)
+    const result = super.demolish(id, range, leaving)
     if (result === 'ok' && b?.kind === 'signal_sensor') {
       for (const c of this.sorted()) if (c.kind === 'signal_controller' && c.rule!.sensor === id) c.rule!.sensor = null
       this.signalRevision++

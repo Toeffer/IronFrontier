@@ -1,5 +1,14 @@
 # Release Notes
 
+## Nach 0.10.1 · noch kein Paket
+
+- **Abriss:** Der Rahmen und Strg+Z nehmen Bühnen samt Aufbau mit. Bei vollem Inventar nutzt der Rahmen im Industrieprofil nahe Lager.
+- **Bauen:** Baulinien am Hang nennen auch den Beton für die Fundamente.
+- **Erkundung:** Der Erkundungswagen fährt um neue Hindernisse herum. Ohne freien Weg endet die Fahrt mit einer Meldung. „Rückkehr anordnen“ direkt nach dem Start bricht das Spiel nicht mehr ab.
+- **Speichern:** Ein unlesbarer Spielstand lässt sich im Hauptmenü exportieren.
+
+Regeln in [D-87](DECISIONS.md), vorgeschlagen.
+
 ## V0.10.1 · Speichern und Bühnen · 22.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.044 Vitest-Tests (22 übersprungen; der 10.000-Tick-Test für v14 nur einzeln, unter Last überschreitet er 20 s), 125 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.

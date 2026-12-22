@@ -159,7 +159,7 @@ it('Lastabwurf gilt im Flächennetz: der neueste Verbraucher wird zuerst abgewor
 })
 
 // The dry run that the UI reads does not change the save: area membership is derived and no field is added.
-it('Speichern und Laden: Flächenstand läuft 600 Ticks gleich und ohne neues Speicherfeld', { timeout: 20000 }, () => {
+it('Speichern und Laden: Flächenstand läuft 600 Ticks gleich und ohne neues Speicherfeld', () => {
   const w = world()
   const pole = place(w, 'power_pole', 50, 45)
   const other = place(w, 'power_pole', 54, 45)

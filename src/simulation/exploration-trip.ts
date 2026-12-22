@@ -1,8 +1,8 @@
 // V0.10 G05: Erkundungsfahrt mit vorhandenem Fahrzeugmaß (LKW: truck.ticksPerStep, truck.stepsPerBattery).
 // Der Erkundungswagen startet auf der Spielerzelle, fährt über befahrbare Zellen (Land ohne blockierendes Gebäude;
 // Wege, Schienen und freies Gelände sind frei) zu einer Zielzelle (Wegpunkt oder Kartenpunkt), deckt unterwegs die
-// Karte auf (Sichtgewinn, G00) und kehrt danach auf demselben Weg zurück. Ein Hindernis auf der Strecke hält ihn an,
-// bis die Zelle wieder frei ist. Die Fahrt ist ein eigener Zustand (`World.trip`) und berührt weder Aufträge noch
+// Karte auf (Sichtgewinn, G00) und kehrt danach auf demselben Weg zurück. Um ein neues Hindernis fährt er herum;
+// gibt es keinen Weg mehr, endet die Fahrt (D-87). Die Fahrt ist ein eigener Zustand (`World.trip`) und berührt weder Aufträge noch
 // Reservierungen noch Fahrzeuge oder Strecken. Bedienung: Karte → Wegpunkt setzen → „Erkundungsfahrt starten“;
 // „Rückkehr anordnen“ kehrt vorzeitig um. Keine Drohnen, keine Satelliten.
 import { fluid, fordCell } from '../core/terrain-access'
@@ -24,7 +24,7 @@ export type Trip = {
   phase: TripPhase
   /** Index im Pfad, an dem der Wagen steht. */
   at: number
-  /** Tick, an dem der nächste Schritt beginnen darf (Hindernis setzt ihn auf den aktuellen Tick). */
+  /** Tick, an dem der nächste Schritt beginnen darf. */
   since: number
 }
 /** Radius in Metern, den der Wagen um jede erreichte Zelle aufdeckt (Sichtgewinn). */
@@ -94,28 +94,46 @@ function lookAround(w: World, c: Cell) {
   if (w.spec.generator === 'world') w.exploration.reveal((c.x + 0.5) * cm, (c.z + 0.5) * cm, TRIP_REVEAL_RADIUS)
 }
 
+// Neuer Weg ab der aktuellen Zelle; der gefahrene Teil (Hinfahrt) und das Ziel am Ende (Rückkehr) bleiben im Pfad.
+function reroute(w: World, t: Trip): boolean {
+  const out = t.phase === 'out',
+    way = tripPath(w, t.path[t.at], out ? t : t.path[0])
+  if (!way) return false
+  const path = out ? [...t.path.slice(0, t.at), ...way] : [...way.reverse(), ...t.path.slice(t.at + 1)]
+  // Längere Wege lehnt der Spielstand ab.
+  if (path.length > w.spec.width * w.spec.depth) return false
+  if (!out) t.at = way.length - 1
+  t.path = path
+  return true
+}
+
+/** Wagen wieder am Start? Sonst endete eine beendete Fahrt unterwegs. */
+export const tripHome = (t: Trip) => t.phase === 'back' && t.at === 0
+
 /** Ein Tick der Erkundungsfahrt: fahren, aufdecken, am Ziel wenden, zurückkehren, am Start enden. */
 export function stepTrip(w: World) {
   const t = w.trip
   if (!t) return
-  const last = t.path.length - 1
   while (w.tick - t.since >= truck.ticksPerStep) {
-    if (t.at === last && t.phase === 'out') {
+    if (tripHome(t)) {
+      w.trip = null
+      return
+    }
+    if (t.at === t.path.length - 1 && t.phase === 'out') {
       // Am Ziel angekommen: wenden und zurückfahren (Rückkehr).
       t.phase = 'back'
       t.since = w.tick
       break
     }
-    const next = t.at + (t.phase === 'out' ? 1 : -1)
-    if (!drivable(w, t.path[next])) {
-      // Hindernis auf der Strecke: warten, bis die Zelle frei ist; nichts wird verbraucht.
-      t.since = w.tick
-      break
+    const step = t.phase === 'out' ? 1 : -1
+    if (!drivable(w, t.path[t.at + step]) && !reroute(w, t)) {
+      w.trip = null
+      return
     }
-    t.at = next
+    t.at += step
     t.since += truck.ticksPerStep
     lookAround(w, t.path[t.at])
-    if (t.phase === 'back' && t.at === 0) {
+    if (tripHome(t)) {
       w.trip = null
       return
     }
@@ -128,14 +146,6 @@ export function tripState(t: Trip) {
   return { cell: t.path[t.at], done: t.phase === 'out' ? t.at : total - t.at, total, phase: t.phase }
 }
 
-/** Hindernis vor dem Wagen? (nächste Zelle der Etappe nicht befahrbar) */
-export function tripBlocked(w: World): boolean {
-  const t = w.trip
-  if (!t) return false
-  const next = t.at + (t.phase === 'out' ? 1 : -1)
-  return next >= 0 && next < t.path.length && !drivable(w, t.path[next])
-}
-
 /** Statuszeile der Erkundungsfahrt für Karte und HUD. */
 export function tripText(w: World): string {
   const t = w.trip
@@ -145,7 +155,6 @@ export function tripText(w: World): string {
     seconds = Math.max(0, Math.ceil((remaining * truck.ticksPerStep - (w.tick - t.since)) / 10)),
     cm = w.spec.cellMeters
   return (
-    (tripBlocked(w) ? 'Hindernis · wartet · ' : '') +
     (t.phase === 'out' ? 'Hinfahrt' : 'Rückkehr') +
     ' · ' + tripState(t).done + '/' + total + ' Zellen · noch ' + seconds + ' s' +
     (t.phase === 'out' ? ' · Ziel ' + Math.round((t.x + 0.5) * cm) + ' m, ' + Math.round((t.z + 0.5) * cm) + ' m' : '')

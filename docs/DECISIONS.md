@@ -1862,3 +1862,18 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Unlesbarer Hauptstand.** Er kann aus einer neueren Version stammen. Vor dem Überschreiben wird er unter dem Schlüssel `unreadable` aufgehoben. Eine Oberfläche dafür gibt es nicht.
 
 **Tutorial-Karte.** Forschung und Aufträge brauchen mehr Eisen und Kohle, als die 128er-Karte hat. Das Menü weist darauf hin und empfiehlt „Standard“. **Verworfen:** größere Vorräte. Sie würden bereits begonnene Tutorial-Welten ungültig machen, weil der Spielstand den Rest gegen den berechneten Vorrat prüft.
+
+
+## D-87 Nacharbeit zu 0.10.1: Abriss, Erkundungsfahrt und Tests · vorgeschlagen
+
+**Flächenabriss auf zwei Geschossen (ergänzt 0.9.6-D und D-73).** Der Rahmen erfasst Boden, Bühne und Geschoss 1. Sind Bühnen in der Draufsicht mit **H** ausgeblendet, erfasst er nur den Boden. Bühnen werden zuletzt entfernt, und was im selben Zug verschwindet, zählt nicht als Hindernis. Das gilt auch für Strg+Z.
+
+**Platz beim Flächenabriss (ergänzt D-77).** Im Industrieprofil nimmt er nahe Lager wie der Einzelabriss, aber keine, die selbst im Rahmen liegen. Die Vorprüfung bucht den Platz in derselben Reihenfolge wie der Abriss. Er entfernt weiterhin alles oder nichts.
+
+**Kosten einer Baulinie.** Die Summe enthält den Fundamentbeton am Hang.
+
+**Erkundungsfahrt (ersetzt das Warten aus D-84).** Steht ein Hindernis im Weg, sucht der Wagen ab seiner Zelle einen neuen Weg. Umwege kosten keine weitere Batterie. Gibt es keinen Weg, endet die Fahrt mit einer Meldung, die Batterien sind verbraucht. „Rückkehr anordnen“ auf der Startzelle beendet die Fahrt; vorher brach die Simulation dabei ab.
+
+**Unlesbarer Stand (ergänzt D-86).** Das Hauptmenü bietet „Unlesbaren Stand exportieren“ an, solange einer vorliegt. Eine passende Version kann die Datei importieren.
+
+**Tests.** Das Zeitlimit für Vitest beträgt 60 s. Der längste Tick in `kartenstufe.test.ts` wird nur noch protokolliert, weil er unter Last die übrigen Testdateien misst; die Grenze von 10 ms für p95 bleibt.

@@ -124,7 +124,7 @@ it('Wohnraum: 20 mit Hub, 50 je Wohnmodul in der Ostregion, Bedarf je 100 Einwoh
   expect(hub.fluid).toEqual({})
 })
 
-it('Nahrung mit Rest: 25 Einwohner brauchen über zehn Minuten 2, 3, 2, 3 … und genau 25 insgesamt', { timeout: 20000 }, () => {
+it('Nahrung mit Rest: 25 Einwohner brauchen über zehn Minuten 2, 3, 2, 3 … und genau 25 insgesamt', () => {
   const w = world()
   const { gen, hub } = camp(w, 1)
   const s = east(w)
@@ -152,7 +152,7 @@ it('Buchung ist atomar und nie negativ: Vorrat 1, Bedarf 3 → 1 gebucht, Quote 
   expect(hub.fluid!.potable_water).toBeGreaterThan(0)
 })
 
-it('Konsumgüter erst nach Ziviler Industrie; dann Bedarf 2 bei 50 Einwohnern', { timeout: 20000 }, () => {
+it('Konsumgüter erst nach Ziviler Industrie; dann Bedarf 2 bei 50 Einwohnern', () => {
   const off = world()
   const a = camp(off, 1)
   east(off).population = 50
@@ -172,7 +172,7 @@ it('Konsumgüter erst nach Ziviler Industrie; dann Bedarf 2 bei 50 Einwohnern', 
   expect(settlementQuota(east(on))!.consumer_goods).toBe(100)
 })
 
-it('Wachstum: fünf volle Minuten, dann +5 je Minute bis zum Wohnraum, nicht darüber', { timeout: 30000 }, () => {
+it('Wachstum: fünf volle Minuten, dann +5 je Minute bis zum Wohnraum, nicht darüber', () => {
   const w = world()
   const { gen, hub } = camp(w, 1)
   const pops: number[] = []
@@ -188,7 +188,7 @@ it('Wachstum: fünf volle Minuten, dann +5 je Minute bis zum Wohnraum, nicht dar
   expect(settlementHousing(w, east(w))).toBe(70)
 })
 
-it('Rückgang: nach fünf knappen Minuten −2 Einwohner und −10 Attraktivität je Minute, Boden 10', { timeout: 20000 }, () => {
+it('Rückgang: nach fünf knappen Minuten −2 Einwohner und −10 Attraktivität je Minute, Boden 10', () => {
   const w = world()
   put(w, 'supply_hub')
   const s = east(w)
@@ -205,7 +205,7 @@ it('Rückgang: nach fünf knappen Minuten −2 Einwohner und −10 Attraktivitä
   expect(s.short).toBe(12)
 })
 
-it('Strom: Hub 300 von 600 Ticks aus ergibt eine Stromquote von 50', { timeout: 20000 }, () => {
+it('Strom: Hub 300 von 600 Ticks aus ergibt eine Stromquote von 50', () => {
   const w = world()
   const { gen, hub } = camp(w)
   w.setOff(hub, true)
@@ -222,7 +222,7 @@ it('Strom: Hub 300 von 600 Ticks aus ergibt eine Stromquote von 50', { timeout: 
 })
 
 // An unpowered housing module counts like an unpowered hub.
-it('Strom: ein Wohnmodul ohne Strom senkt die Stromquote, auch wenn der Hub versorgt ist', { timeout: 20000 }, () => {
+it('Strom: ein Wohnmodul ohne Strom senkt die Stromquote, auch wenn der Hub versorgt ist', () => {
   const w = world()
   const { gen } = camp(w, 1)
   const module = [...w.buildings.values()].find((b) => b.kind === 'housing_module')!
@@ -232,7 +232,7 @@ it('Strom: ein Wohnmodul ohne Strom senkt die Stromquote, auch wenn der Hub vers
 })
 
 // 25 inhabitants leave remainders in the accumulators (25 × 10 = 250 → 2 rem 50), so they must survive the reload.
-it('Speichern mitten in der Minute: drei Minuten Tick für Tick identisch', { timeout: 30000 }, () => {
+it('Speichern mitten in der Minute: drei Minuten Tick für Tick identisch', () => {
   const w = world()
   const { gen } = camp(w, 1)
   east(w).population = 25
@@ -255,7 +255,7 @@ it('Speichern mitten in der Minute: drei Minuten Tick für Tick identisch', { ti
   }
 })
 
-it('Statistik zeigt den Verbrauch der Siedlung', { timeout: 20000 }, () => {
+it('Statistik zeigt den Verbrauch der Siedlung', () => {
   const w = world()
   const { gen, hub } = camp(w)
   fill(hub)

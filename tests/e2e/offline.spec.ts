@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 for (const renderer of ['webgl2', 'webgpu'])
   test(
@@ -66,6 +67,8 @@ test('Beschädigter Hauptslot bietet die gültige Sicherung an', async ({ page }
   )
   await page.reload()
   await expect(page.locator('.feedback')).toContainText('letzte gültige Sicherung')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Unlesbaren Stand exportieren' }).click()])
+  expect(readFileSync(await file.path(), 'utf8')).toBe('defekt')
   await page.getByRole('button', { name: 'Fortsetzen' }).click()
   await expect(page.locator('#hud')).toBeVisible()
 })

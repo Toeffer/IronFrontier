@@ -11,6 +11,8 @@ import { SessionWorld } from '../../src/simulation/objectives'
 import { acceptsSide, outPorts, slotCount, type Building } from '../../src/simulation/world'
 import { Factory } from '../../src/simulation/production'
 import { buildNetworks, pumpRate, type FluidNetwork } from '../../src/simulation/fluids'
+import { areaIds, demolishAll, quoteAll, recordBuild, undoBuild } from '../../src/simulation/buildTools'
+import { limits, total } from '../../src/data/catalog'
 import { neighbours } from '../../src/simulation/inspector'
 
 // 0.9.8-A (D-73): the storey data model. Placement on storey 1 follows in B.
@@ -154,4 +156,61 @@ it('speichert eine Lache unter der Bühne, wenn oben ein voller Tank und unten e
   const save = JSON.parse(encode(w, spawn))
   save.buildings.find((b: { kind: string; x: number }) => b.kind === 'belt' && b.x === 31).kind = 'storage'
   expect(() => decode(JSON.stringify(save))).toThrow()
+})
+
+it('Flächenabriss und Rückgängig nehmen Bühne und Aufbau zusammen, sonst bleibt die Bühne stehen (D-87)', () => {
+  const w = new SessionWorld(true)
+  w.canBuild = () => true
+  w.inventory = { iron_plate: 200, iron_rod: 200 }
+  const before = { ...w.inventory },
+    first = w.nextId
+  const build = (kind: Kind, x: number, storey = 0) =>
+    expect(w.place({ kind, x, z: 40, rotation: 0, left: false, storey }, { x, z: 40, range: 3, px: x * 4 - 6, pz: 162 })).toBe('ok')
+  const all = () => {
+    build('belt', 30)
+    for (const x of [30, 31]) build('deck', x)
+    for (const x of [30, 31]) build('belt', x, 1)
+  }
+  all()
+  const ids = areaIds(w, { x: 31, z: 40 }, { x: 30, z: 40 })
+  expect(ids).toEqual([...w.buildings.keys()].filter((id) => id >= first))
+  expect(ids).toHaveLength(5)
+  expect(areaIds(w, { x: 31, z: 40 }, { x: 30, z: 40 }, true)).toEqual([w.at(30, 40)!.id])
+  // Without the belt above it a deck stays.
+  expect(quoteAll(w, ids.filter((id) => id !== w.at(30, 40, 1)!.id), 3).ok).toBe(false)
+  expect(demolishAll(w, ids, 3).ok).toBe(true)
+  expect(w.inventory).toEqual(before)
+  expect(w.floors.size + w.cells.size).toBe(0)
+  const next = w.nextId
+  all()
+  expect(undoBuild(w, recordBuild(w, next)).ok).toBe(true)
+  expect(w.inventory).toEqual(before)
+  expect(w.nextId).toBe(next)
+})
+
+it('Flächenabriss nutzt nahe Lager wie der Einzelabriss, aber keine, die selbst verschwinden (D-77, D-87)', () => {
+  const world = (free: number) => {
+    const w = new SessionWorld(true, 'industrial')
+    w.inventory = { coal: limits.player }
+    const near = put(w, 'storage', 30, 40)
+    near.input = { coal: w.storeCapacity(near) - free }
+    const doomed = put(w, 'storage', 32, 40, { input: { copper_wire: 7 } })
+    return { w, near, ids: [doomed.id, put(w, 'belt', 33, 40).id, put(w, 'belt', 34, 40).id] }
+  }
+  const sum = (w: SessionWorld) => total(w.inventory) + [...w.buildings.values()].reduce((n, b) => n + total(b.input), 0)
+  const roomy = world(100),
+    held = sum(roomy.w)
+  const r = demolishAll(roomy.w, roomy.ids, 1)
+  expect(r).toMatchObject({ ok: true, refund: { copper_wire: 7 } })
+  expect(roomy.ids.some((id) => roomy.w.buildings.has(id))).toBe(false)
+  expect(sum(roomy.w)).toBe(held - 7 + total(r.ok ? r.refund : {}))
+  // One place short: nothing changes at all.
+  const need = total(r.ok ? r.refund : {}),
+    tight = world(need - 1),
+    before = encode(tight.w, spawn)
+  expect(demolishAll(tight.w, tight.ids, 1).ok).toBe(false)
+  expect(encode(tight.w, spawn)).toBe(before)
+  const exact = world(need)
+  expect(demolishAll(exact.w, exact.ids, 1).ok).toBe(true)
+  expect(exact.w.buildings.size).toBe(1)
 })

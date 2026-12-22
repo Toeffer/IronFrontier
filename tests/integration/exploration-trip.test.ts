@@ -8,7 +8,7 @@ import { footprint, type Building } from '../../src/simulation/world'
 import type { Item, Kind } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, addVehicle, dispatch } from '../../src/simulation/freight'
-import { drivable, returnTrip, startTrip, tripBlocked, tripPath, tripState, tripText, TRIP_REVEAL_RADIUS } from '../../src/simulation/exploration-trip'
+import { drivable, returnTrip, startTrip, tripHome, tripPath, tripState, tripText, TRIP_REVEAL_RADIUS } from '../../src/simulation/exploration-trip'
 import { SessionWorld } from '../../src/simulation/objectives'
 
 // V0.10 G05: Erkundungsfahrt mit dem vorhandenen Fahrzeugmaß (LKW). Der Wagen startet auf der Spielerzelle, fährt
@@ -108,7 +108,7 @@ it('G05: Fahrt, Sichtgewinn und Rückkehr — der Wagen fährt zum fernen Lager,
   expect(returnTrip(w)).toBe('missing')
 })
 
-it('G05: Hindernis — kein Weg zum Ziel und ein Gebäude auf der Strecke halten die Fahrt an', () => {
+it('G05: Hindernis — kein Weg zum Ziel und Umweg um ein Gebäude auf der Strecke', () => {
   const spec = worldSpec(),
     w = session(spec),
     far = farDeposit(w),
@@ -124,24 +124,53 @@ it('G05: Hindernis — kein Weg zum Ziel und ein Gebäude auf der Strecke halten
   expect(startTrip(w, -1, 0, start)).toBe('missing')
   expect(startTrip(w, start.x, start.z, start)).toBe('blocked')
   expect(w.trip).toBeNull()
-  // Strecke: ein Förderband auf der nächsten bebaubaren Zelle hält den Wagen an, bis es entfernt ist.
+  // Ein Förderband auf der Strecke: der Wagen fährt herum, erreicht das Ziel und kommt zurück.
   const path = tripPath(w, start, to)!
   expect(startTrip(w, to.x, to.z, start)).toBe('ok')
-  const k = path.findIndex((c, i) => i > 0 && buildable(spec, c.x, c.z) && fluid(spec, c.x, c.z) === null && !w.at(c.x, c.z))
+  const free = (c: { x: number; z: number }, i: number) => i > 0 && buildable(spec, c.x, c.z) && fluid(spec, c.x, c.z) === null && !w.at(c.x, c.z)
+  const k = path.findIndex(free)
   expect(k, 'bebaubare Zelle auf der Strecke').toBeGreaterThan(0)
-  const belt = build(w, 'belt', path[k])
-  run(w, 60)
-  expect(w.trip!.at).toBe(k - 1)
-  expect(tripBlocked(w)).toBe(true)
-  expect(tripText(w)).toContain('Hindernis')
+  build(w, 'belt', path[k])
   expect(drivable(w, path[k])).toBe(false)
-  // Hindernis beseitigt: der Wagen fährt weiter und erreicht das Ziel.
-  expect(w.demolish(belt.id, 3)).toBe('ok')
-  expect(drivable(w, path[k])).toBe(true)
-  expect(tripBlocked(w)).toBe(false)
+  run(w, k * 5 + 5)
+  expect(w.trip!.path).not.toContainEqual(path[k])
+  while (w.trip!.phase === 'out') w.step()
+  expect(w.exploration.depositState(far.id)).toBe('discovered')
+  // Auch auf dem Rückweg; der Stand unterwegs bleibt ladbar.
+  let back = w.trip!.at - 2
+  while (!free(w.trip!.path[back], back)) back--
+  const blocked = w.trip!.path[back]
+  build(w, 'belt', blocked)
+  while (w.trip!.at > back) w.step()
+  expect(w.trip!.path.slice(0, w.trip!.at + 1)).not.toContainEqual(blocked)
+  expect(decode(encode(w, spawnPose(spec))).world.trip).toEqual(w.trip)
+  for (let i = 0; w.trip && i < 5000; i++) w.step()
+  expect(w.trip).toBeNull()
+})
+
+it('D-87: ohne freien Weg endet die Fahrt, eine neue ist möglich; Rückkehr direkt am Start endet sofort', () => {
+  const spec = worldSpec(),
+    w = session(spec),
+    far = farDeposit(w),
+    start = cellOfPose(spawnPose(spec))
+  w.inventory.battery_cell = 10
+  expect(startTrip(w, far.x, far.z, start)).toBe('ok')
+  const trip = w.trip!
+  run(w, 30)
+  // Ziel und Wagen sind eingeschlossen: rundherum steht etwas im Weg.
+  const at = w.at.bind(w),
+    here = trip.path[trip.at]
+  w.at = (x, z, s) => (x === here.x && z === here.z ? undefined : at(x, z, s) ?? ({ kind: 'storage' } as Building))
   run(w, 10)
-  expect(w.trip!.at).toBeGreaterThan(k - 1)
-  expect(w.trip!.at).toBeGreaterThanOrEqual(k)
+  expect(w.trip).toBeNull()
+  expect(tripHome(trip)).toBe(false)
+  w.at = at
+  expect(startTrip(w, far.x, far.z, start)).toBe('ok')
+  const second = w.trip!
+  expect(returnTrip(w)).toBe('ok')
+  run(w, 5)
+  expect(w.trip).toBeNull()
+  expect(tripHome(second)).toBe(true)
 })
 
 it('G05: Speichern unterwegs und Neustart — die Fahrt setzt aus demselben Stand fort (Schema 29)', () => {

@@ -374,10 +374,10 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     expect(fake.data.get('backup')).toBe(first)
     // Beschädigter Hauptstand: die gültige Sicherung bleibt lesbar und wird als solche gemeldet.
     fake.data.set('main', '{"kaputt"')
-    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true })
+    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true, unreadable: '{"kaputt"' })
     // Der nächste Schreibvorgang hebt den unlesbaren Stand auf; er kann aus einer neueren Version stammen.
     await writeSlot(second)
-    expect(fake.data.get('unreadable')).toBe('{"kaputt"')
+    expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false, unreadable: '{"kaputt"' })
     expect(fake.data.get('backup')).toBe(first)
   })
 
@@ -402,7 +402,7 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
     fake.fail(null)
     fake.data.set('main', '{"kaputt"')
-    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true })
+    expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true, unreadable: '{"kaputt"' })
   })
 
   it('ein beschädigter Import lässt die Ablage unberührt; sind beide Stände beschädigt, meldet sie Schaden ohne Stand', async () => {
@@ -417,6 +417,6 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     expect(await readSlot()).toEqual({ raw: second, backup: false, damaged: false })
     fake.data.set('main', '{"kaputt"')
     fake.data.set('backup', '{"auch kaputt"')
-    expect(await readSlot()).toEqual({ raw: null, backup: false, damaged: true })
+    expect(await readSlot()).toEqual({ raw: null, backup: false, damaged: true, unreadable: '{"kaputt"' })
   })
 })

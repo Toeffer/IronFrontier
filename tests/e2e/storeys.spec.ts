@@ -88,6 +88,29 @@ test('Kopierte Einstellungen gehen auf der Bühne an das neue Gebäude', async (
   expect(built.at(30, 37)).toBeUndefined()
 })
 
+// D-87: the demolition drag takes both storeys of its cells.
+test('Der Abrissrahmen nimmt Bühnen samt Aufbau und Boden mit', async ({ page }) => {
+  const w = decode(saved).world
+  w.guide.enabled = false
+  w.inventory = { iron_plate: 60, iron_rod: 30 }
+  const put = (kind: Parameters<typeof w.place>[0]['kind'], z: number, storey = 0) =>
+    expect(w.place({ kind, x: 30, z, rotation: 0, left: false, storey }, { x: 30, z, range: 3, px: 114, pz: z * 4 + 2 }), kind).toBe('ok')
+  put('belt', 36)
+  for (const z of [36, 37, 38]) put('deck', z)
+  put('belt', 37, 1)
+  await load(page, w, { x: 122, y: 5.75, z: 154, pitch: 0.5, yaw: Math.PI })
+  await page.keyboard.press('f')
+  await expect(page.locator('#hint')).toContainText('Linksklick entfernt Förderband')
+  await page.mouse.down()
+  await page.dispatchEvent('canvas', 'mousemove', { movementX: 0, movementY: -125 })
+  await expect(page.locator('#hint')).toContainText('4 Gebäude')
+  await page.mouse.up()
+  await expect(page.locator('#notice')).toContainText('Abgebaut · 4 Gebäude')
+  const left = (await exported(page)).world
+  for (const z of [36, 37]) expect([left.at(30, z), left.at(30, z, 1)]).toEqual([undefined, undefined])
+  expect([...left.buildings.values()].filter((b) => b.x === 30 && b.kind === 'deck').map((b) => b.z)).toEqual([38])
+})
+
 // The riser needs Fluidtechnik deep in the research tree; its network is covered in tests/integration/storeys.test.ts.
 test('Förderlift, Draufsicht mit ausgeblendetem Geschoss 1', async ({ page }, testInfo) => {
   const w = decode(saved).world

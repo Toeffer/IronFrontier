@@ -160,7 +160,7 @@ it('baut die Elektronikkette ab dem V0.4-Spielstand und erforscht sie mit eigene
   expect(count('processor')).toBeGreaterThanOrEqual(37)
   expect(count('processor')).toBeLessThanOrEqual(38)
   expect(w.available('silicon_wafer')).toBeLessThan(300)
-}, 30000)
+})
 
 it.each([
   ['silicon_furnace', 'make_silicon', 15],
