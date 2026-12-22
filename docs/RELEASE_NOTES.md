@@ -1,5 +1,19 @@
 # Release Notes
 
+## V0.10.0 · Living World · 22.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.042 Vitest-Tests (22 übersprungen), 124 Edge-Tests, alle 4 Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket:** Die unabhängige Prüfung von H01b bis H08 und die Spielerabnahme stehen aus. Die Entscheidungen D-82 und D-85 sind vorgeschlagen.
+
+- **Neue Welt:** Im Hauptmenü wählst du Kartengröße, Regelprofil und Startwert. Tutorial misst 512 m, Klein 2 km und Standard 4 km Kantenlänge. Für jede Größe gibt es vier geprüfte Startwerte. Andere Startwerte prüft das Spiel vor dem Anlegen. „Neues Spiel“ und „Klassik“ starten weiter auf der bisherigen Karte.
+- **Gelände:** Hügel, ein Fluss mit Furt, ein See und fünf Landschaften. An Hängen braucht ein Gebäude ein Betonfundament. Straßen, Gleise, Bänder und Rohre queren den Fluss an der Furt.
+- **Lagerstätten:** Erz ist in neuen Welten endlich. Ferne Lager sind reicher als die am Start. Rohöl bleibt unbegrenzt.
+- **Erkundung:** Unbekannte Flächen liegen im Nebel. Der Scanner ortet Lager in 160 m Umkreis, **G** nimmt eine Probe, ein Erkundungswagen fährt zu Wegpunkten.
+- **Spielstände:** Alle bisherigen Stände laden unverändert. Neue Welten verwenden Schema 26 bis 29 und lassen sich in 0.9.14 nicht öffnen.
+
+[Vorschau mit separatem Profil](../Vorschau-V0100.cmd) · [Browser-ZIP 0.10.0](../iron-frontier-web-0.10.0.zip)
+
+Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.10.0/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `81978307c4764008a02da631ff3bfc71043d62a2a3cb23d4de7f612b88eba27c`. Der Offline-Cache `9a350ff1cf66955d016e` enthält 109 Einträge.
+
 ## V0.9.14 · Stabilität · 19.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 872 Vitest-Tests (21 übersprungen), 108 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Rezepte, Energieparameter und Spielstandformat bleiben wie in 0.9.13. Die Entscheidung D-81 ist vorgeschlagen.

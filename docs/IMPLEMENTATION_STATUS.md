@@ -2,6 +2,35 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## V0.10 Living World · Paket H und lokales Testpaket 0.10.0 (22.12.2026)
+
+Paket H ist umgesetzt und selbst geprüft. Neue Welten lassen sich im Hauptmenü beginnen ([new-world.ts](../src/ui/new-world.ts), Regeln in [D-85](DECISIONS.md)). Die Zuordnung aller Schritte zu Dateien und Tests steht in [ABNAHME](v010/ABNAHME.md), die Kartenprüfung in [KARTEN](v010/KARTEN.md). **Die Freigabe ist offen**, solange die unabhängige Prüfung von H01b bis H08 und die persönliche Spielerabnahme fehlen.
+
+| Befehl | Ergebnis | 0.9.14 (D-81) |
+|---|---|---|
+| typecheck, lint, `balance -- --check` | bestanden | bestanden |
+| vitest | 1.042 bestanden, 22 übersprungen (Fixture-Generatoren), 10.000-Tick-Goldstand unverändert | 872 / 21 |
+| build, `test:e2e` | 124 von 124 | 108 von 108 |
+| `test:playthrough` | 4 von 4 | 2 von 2 |
+| `review` | 17 von 17 | 17 von 17 |
+| `test:baseline` | 24 von 24 | 24 von 24 je Satz |
+| `test:desktop` (Entwicklung / portable EXE) | 6 / 6 | 6 / 6 |
+
+| Größe | Startwerte | Tick p95 bei 1.000 Bändern | Start im Browser |
+|---|---|---:|---:|
+| Tutorial 128 | 7, 3, 2, 62 | 0,047 ms | – |
+| Klein 512 | 7, 4, 3, 15 | 0,052 ms | 0,7 s |
+| Standard 1.024 | 2, 15, 1, 14 | 0,072 ms | 2,6 s |
+| Groß 2.048 | gesperrt | 0,111 ms | – |
+
+**Zwei Testfälle liefen im zweiten Anlauf durch.** Im ersten Gesamtlauf bestanden 123 von 124 E2E-Tests und 3 von 4 Durchläufen. Beide Fehler lagen im Test: Auf Klein 512 kann ein Kartenklick um eine Zelle neben dem Ziel landen, weil Mausereignisse ganzzahlig sind, und die Laufhilfe schaffte höchstens rund 180 m am Stück. Nach der Korrektur bestanden `kartenstufe.spec.ts` (3 von 3) und beide Durchläufe der neuen Welt. Der Spielcode blieb dabei unverändert, der volle E2E-Lauf wurde nicht wiederholt.
+
+**Spielablauf (H03).** Eine regulär begonnene Partie erreicht in 17,9 Spielminuten automatisches Eisen, in 21,6 Minuten Kupfer und nach 41 Minuten zwei Entladungen aus der Ostregion mit anschließendem Verbrauch. Das ferne Lager (80 %) braucht 7 statt 10 Einheiten Gestein je fünf Erz. Der ferne Kleinminer brachte 40 Erz in 6,6 Minuten samt Fußwegen, der nahe füllte in dieser Zeit seinen Ausgang (20 Erz) ohne Weg. Die Ladungen trägt der Spieler. LKW brauchen Leiterplatten und Batterien und kommen in diesem Lauf nicht vor.
+
+**Bei der Umsetzung gefunden und behoben.** Neuen Welten fehlten die Versorgungsstation und sieben spätere Rohstoffe und Öl, die erste Phase war dort nicht abschließbar. Der Fluss sperrte jede Straße, jedes Gleis und jedes Band zwischen Werk und Ostregion. Deko der alten Karte stand in neuen Welten.
+
+**Offene Punkte.** Die Startzelle liegt am Rand der gesperrten Nordregion, nördlich davon lehnt das Spiel den Bau bis **Regionale Kartierung** ab. Der Erkundungswagen braucht Batteriezellen und hat kein 3D-Modell. Die Planetenkarte hat keinen Zoom, auf 1.024 sind Einzelheiten klein. Dicht bebaute große Welten sind im Browser nicht gemessen. Gleise und Straßen über die Furt sind gebaut und fotografiert, ein LKW-Betrieb darüber nur in der Simulation geprüft.
+
 ## V0.10 Living World · Paket G Erkundung (Paketprüfung 22.12.2026)
 
 Paket G (G00–G06) ist umgesetzt und geprüft; als Nächstes folgt Paket H (Einstieg und Abschluss). Auf neuem Gelände kennt der Spieler am Anfang nur die Startfläche: Was er gesehen hat, ist entdeckt, und erst eine Probe (Taste G) nennt Konzentration und Tiefe einer Lagerstätte ([exploration.ts](../src/simulation/exploration.ts), Regeln in [D-84](DECISIONS.md)). Karte und Draufsicht legen Nebel über unbekannte Flächen, der Scanner ortet Lagerstätten im Umkreis von 160 m, Wegpunkte führen zurück, und ein Erkundungswagen fährt zu einem Wegpunkt und deckt unterwegs auf ([exploration-trip.ts](../src/simulation/exploration-trip.ts)). Spielstände speichern Aufdeckung und Proben (Schema 28) und eine laufende Fahrt (Schema 29). Alte Karten und das Testgitter sind vollständig entdeckt und bleiben wie bisher.

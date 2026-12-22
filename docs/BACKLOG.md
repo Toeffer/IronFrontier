@@ -2,7 +2,17 @@
 
 V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D sind umgesetzt. Die menschliche Spielerabnahme ist offen. V0.5 ist am 11.12.2026 freigegeben, Paket A ist umgesetzt. [DECISIONS](DECISIONS.md) präzisiert den Plan. Den Stand zeigt [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md).
 
-## 0. V0.9.14 Stabilität (Release 0.9.14, 19.12.2026)
+## 0. V0.10.0 Living World (lokales Testpaket, 22.12.2026)
+
+Die Pakete A bis H sind umgesetzt ([Belege](v010/ABNAHME.md)). Offen sind:
+- **Unabhängige Prüfung** von H01b bis H08 und die **Spielerabnahme**: Einstieg in eine neue Welt, Hänge und Fundamente, Furt, Nebel, Scanner, Reichweite der Startlager.
+- **Startlage:** Die Startzelle grenzt an die gesperrte Nordregion.
+- **Karte 2.048:** braucht ein kompakteres Format für die Aufdeckung.
+- **Planetenkarte:** Zoom für 512 und 1.024 fehlt.
+- **Erkundungswagen:** früher Antrieb ohne Batteriezellen und 3D-Modell sind nicht entschieden.
+- **Messung:** dicht bebaute Welten auf 512 und 1.024 im Browser.
+
+## 0i. V0.9.14 Stabilität (Release 0.9.14, 19.12.2026)
 
 Die Pakete A bis G sind umgesetzt (D-81, vorgeschlagen). Erledigt sind die Speichergrenze (4.097. Band), die kW-Anzeige der Überlandleitung, Dauertests für die Netzübertragung im Industrieprofil und für zwei Siedlungen über 20 Minuten sowie die Messung von Tag und Nacht. V0.10 heißt jetzt **Living World** ([Anweisung](ANWEISUNG_V0.10.md)), der Raumfahrtentwurf gehört zu 1.x.
 - **Spielerabnahme:** Meldung an der Baugrenze, kW-Anzeige im Maschinenfenster, in der Statistik und im Planetennetz. Menschliche Spieltests sind weiterhin offen.
