@@ -17,7 +17,7 @@ import {
   type Pose,
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
-import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, worldOre } from './world-deposits'
+import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, FIELD_SIZE, worldOre, type Deposit } from './world-deposits'
 import {
   basinLevel,
   edgeProfile as edgeProfileOf,
@@ -71,6 +71,19 @@ export function deposits(spec: WorldSpec) {
 /** V0.10 F01: Lagerstätte zu ihrer dauerhaften ID; null, wenn die Welt sie nicht kennt. */
 export function depositOf(spec: WorldSpec, id: number) {
   return spec.generator === 'world' ? depositOfId(spec, id) : null
+}
+
+/**
+ * V0.10 H00: Zellen einer Lagerstätte — jedes Feld ist 2 × 2 Zellen (F01). Für Führung und Ziele: die Zellen einer
+ * bekannten Lagerstätte statt fester Altkoordinaten.
+ */
+export function depositCells(d: Deposit): { x: number; z: number }[] {
+  return d.fields.flatMap((f) =>
+    Array.from({ length: FIELD_SIZE * FIELD_SIZE }, (_, i) => ({
+      x: f.x + (i % FIELD_SIZE),
+      z: f.z + Math.floor(i / FIELD_SIZE),
+    })),
+  )
 }
 
 /**

@@ -25,6 +25,8 @@ const worldSpec = (width: number, depth: number, seed: number): WorldSpec =>
 const cases: [number, number, number[]][] = [
   // 128 × 96: Seeds 7 (Wald), 3 (Wüste), 9146 (Gebirgsstart: Startzelle im Gebirge) und 45 (Gebirgsstart).
   [128, 96, [7, 3, 9146, 45]],
+  // V0.10 H01a: Kartengröße Tutorial 128 × 128 — Seeds 7 (Wald), 3 (Wüste), 2 und 62 (Gebirgsstart, schwieriger Randfall).
+  [128, 128, [7, 3, 2, 62]],
   [256, 256, [7, 9146]],
   [512, 512, [7, 1]],
 ]
@@ -105,8 +107,9 @@ it('E02: Start und regionale Ankunft sichern Bauflächen, Wasser und die Materia
         expect(flatBlock(spec, arrival.x, arrival.z), `Ankunft ${id} ${tag}`).toBe(true)
         expect(shoreReachable(spec, reachable(spec, arrival)), `Wasser ab Ankunft ${id} ${tag}`).toBe(true)
       }
-      // Schwieriger Start: der Gebirgsstart liegt wirklich im Gebirge (Seeds 9146 und 45 auf 128 × 96).
-      if (width === 128 && (seed === 9146 || seed === 45)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
+      // Schwieriger Start: der Gebirgsstart liegt wirklich im Gebirge (Seeds 9146/45 auf 128 × 96, 2/62 auf 128 × 128).
+      if (width === 128 && depth === 96 && (seed === 9146 || seed === 45)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
+      if (width === 128 && depth === 128 && (seed === 2 || seed === 62)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
     }
 })
 

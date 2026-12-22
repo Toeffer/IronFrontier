@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { ore, spawnPose } from '../../src/core/terrain-access'
+import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
+import { createWorldSpec } from '../../src/core/world-spec'
+import { encode } from '../../src/persistence/schema'
+import { fieldGuide } from '../../src/simulation/field-guide'
+import { SessionWorld } from '../../src/simulation/objectives'
 import { playerControls } from '../fixtures/player'
 
 test('Geführter Einstieg mit Zoom, Abriss, Fortsetzen und erster Lagerplatte', async ({
@@ -151,4 +157,29 @@ test('Geführter Einstieg mit Zoom, Abriss, Fortsetzen und erster Lagerplatte', 
   await look(98, 142, 1.2)
   await page.keyboard.press('e')
   await expect(page.locator('#panel')).toContainText('1 × Eisenplatte')
+})
+
+// V0.10 H00: der Einstieg einer neuen Welt nennt ein Ziel der Welt — ein bekanntes Eisenlager mit richtiger Entfernung
+// und ohne den alten Umweg um die Versorgungsstation (die es nur auf Bestandskarten gibt).
+test('H00: Einstieg einer neuen Welt nennt ein Ziel der Welt statt der alten Flöz-Koordinaten', async ({ page }) => {
+  const spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+  const world = new SessionWorld(true, 'industrial', spec)
+  world.guide.zoomed = true
+  const pose = spawnPose(spec)
+  const step = fieldGuide(world)!
+  expect(step.title).toBe('Eisenerz schlagen')
+  const t = step.target!
+  expect(ore(spec, t.x, t.z)).toBe('iron_ore')
+  // Erwartete Entfernung vom gespeicherten Spielerstand zur Zellmitte des Ziels (wie in der Draufsicht-Marke).
+  const metres = Math.round(Math.hypot((t.x + 0.5) * 4 - pose.x, (t.z + 0.5) * 4 - pose.z))
+  await page.goto('./?renderer=webgl2&graphics=low')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
+  page.on('dialog', (dialog) => dialog.accept())
+  await (await chooser).setFiles({ name: 'einstieg.json', mimeType: 'application/json', buffer: Buffer.from(encode(world, pose)) })
+  await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+  await expect(page.locator('#guide-title')).toHaveText('Eisenerz schlagen')
+  await expect(page.locator('#guide-target')).toContainText('Eisenflöz · ' + metres + ' m')
+  await expect(page.locator('#guide-target')).not.toContainText('Station')
 })

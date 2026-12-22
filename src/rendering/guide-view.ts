@@ -1,11 +1,12 @@
 import type { Scene } from '@babylonjs/core/scene'
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { Color3, Vector3 } from './landscape'
-import { ground, station, type Pose } from '../core/terrain'
+import { ground, stationCell } from '../core/terrain-access'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import type { Pose } from '../core/terrain'
 import type { GuideStep } from '../simulation/guide'
 
 const compass = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
-const stationCenter = { x: station.x * 4 + 2, z: station.z * 4 + 2 }
 
 export class GuideView {
   private marker
@@ -65,15 +66,18 @@ export class GuideView {
     this.arrow.setEnabled(false)
   }
 
-  show(step: GuideStep | null, pose: Pose, overhead = false) {
+  // V0.10 H00: Ziel, Bodenhöhe und der Umweg um die Versorgungsstation folgen der geladenen Welt; die Station gibt
+  // es nur auf Bestandskarten (A10).
+  show(step: GuideStep | null, pose: Pose, overhead = false, spec: WorldSpec = LEGACY_WORLD) {
     const target = step?.target
     if (!target) {
       this.hide()
       return ''
     }
-    const x = target.x * 4 + 2
-    const z = target.z * 4 + 2
-    this.marker.position.set(x, ground(x, z), z)
+    const cm = spec.cellMeters
+    const x = target.x * cm + cm / 2
+    const z = target.z * cm + cm / 2
+    this.marker.position.set(x, ground(spec, x, z), z)
     this.marker.setEnabled(true)
     this.arrow.setEnabled(target.rotation !== undefined)
     if (target.rotation !== undefined) {
@@ -84,15 +88,19 @@ export class GuideView {
     let dx = x - pose.x
     let dz = z - pose.z
     let label = target.label
-    if (!overhead && target.label === 'Eisenflöz' && pose.x > stationCenter.x + 2.5) {
-      // The starting ray toward the deposit crosses the solid station. Guide around either side.
-      const distanceX = stationCenter.x - pose.x
-      const crossingZ = pose.z + dz * (distanceX / dx)
-      if (Math.abs(crossingZ - stationCenter.z) < 3.2) {
-        const waypointZ = stationCenter.z + (pose.z < stationCenter.z ? -5 : 5)
-        dx = stationCenter.x + 3.5 - pose.x
-        dz = waypointZ - pose.z
-        label = 'Um die Station zum Eisenflöz'
+    const site = stationCell(spec)
+    if (site) {
+      const stationCenter = { x: site.x * cm + cm / 2, z: site.z * cm + cm / 2 }
+      if (!overhead && target.label === 'Eisenflöz' && pose.x > stationCenter.x + 2.5) {
+        // The starting ray toward the deposit crosses the solid station. Guide around either side.
+        const distanceX = stationCenter.x - pose.x
+        const crossingZ = pose.z + dz * (distanceX / dx)
+        if (Math.abs(crossingZ - stationCenter.z) < 3.2) {
+          const waypointZ = stationCenter.z + (pose.z < stationCenter.z ? -5 : 5)
+          dx = stationCenter.x + 3.5 - pose.x
+          dz = waypointZ - pose.z
+          label = 'Um die Station zum Eisenflöz'
+        }
       }
     }
     const distance = Math.hypot(dx, dz)

@@ -1,4 +1,5 @@
-import { deposits, station, TERRAIN_VERSION } from '../core/terrain'
+import { deposits as legacyDeposits, TERRAIN_VERSION } from '../core/terrain'
+import { depositCells, deposits as worldDeposits, stationCell } from '../core/terrain-access'
 import { catalog, items, listing, names, shortfall, type Item, type Kind, type Tech } from '../data/catalog'
 import { phases, type PhaseId } from '../data/phases'
 import { techs } from '../data/tech'
@@ -55,11 +56,22 @@ function produce(w: SessionWorld, item: Item, title: string, instruction: string
 }
 
 function mine(w: SessionWorld, item: Item, title: string, instruction: string): Entry {
-  const cell = deposits
-    .filter((d) => d.item === item && d.since <= TERRAIN_VERSION)
-    .flatMap((d) => d.cells)
-    .find(([x, z]) => !w.at(x, z))
-  const target = cell && { x: cell[0], z: cell[1], label: names[item] + 'feld' }
+  // V0.10 H00: Ziel je Welt und Kenntnisstand — der Bestand behält seine festen Vorkommen; neue Welten nennen nur eine
+  // bekannte, nicht erschöpfte Lagerstätte der Ware und sonst kein Ziel (nie eine leere oder unbekannte).
+  let cell: { x: number; z: number } | undefined
+  if (w.spec.generator === 'terrain') {
+    const hit = legacyDeposits
+      .filter((d) => d.item === item && d.since <= TERRAIN_VERSION)
+      .flatMap((d) => d.cells)
+      .find(([x, z]) => !w.at(x, z))
+    cell = hit && { x: hit[0], z: hit[1] }
+  } else {
+    const d = worldDeposits(w.spec).find(
+      (d) => d.item === item && w.exploration.depositState(d.id) !== 'unknown' && (w.stock.yieldable(d.id) ?? 0) > 0,
+    )
+    cell = d && depositCells(d).find((c) => !w.at(c.x, c.z))
+  }
+  const target = cell && { x: cell.x, z: cell.z, label: names[item] + 'feld' }
   return {
     done: (w.produced[item] ?? 0) > 0,
     step: step(title, instruction, target),
@@ -84,13 +96,15 @@ function deliver(w: SessionWorld, phase: Phase): Entry {
   const keys = items.filter((k) => phase.goal[k])
   const locked = phase.research && !w.researched.includes(phase.research)
   const status = keys.map((k) => names[k] + ' ' + (w.phaseDelivered[k] ?? 0) + '/' + phase.goal[k])
+  // V0.10 H00: die Versorgungsstation gibt es nur auf Bestandskarten (A10); andere Welten nennen kein Ziel.
+  const site = stationCell(w.spec)
   return {
     done: keys.every((k) => (w.phaseDelivered[k] ?? 0) === phase.goal[k]),
     step: step(
       'An der Station liefern',
       (locked ? 'Liefern erst nach Forschung ' + techs[phase.research!].label + '. ' : '') +
         status.join(' · ') + '. Geliefert wird aus deinen Lagern.',
-      { ...station, label: 'Versorgungsstation' },
+      site ? { ...site, label: 'Versorgungsstation' } : undefined,
     ),
   }
 }

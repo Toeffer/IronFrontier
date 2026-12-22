@@ -1830,3 +1830,13 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte G00–G
 
 **Status:** festgelegt durch die Umsetzung G00–G06 (22.12.2026), Scannerortung in Reichweite ergänzt bei der Sichtung durch Claude (vorgeschlagen); Erkundungsfahrt und Durchlauf bei der Paketprüfung G (22.12.2026) ergänzt (nur neue Welten; Browserfall zu Fuß statt per Export); alle Regeln vorgeschlagen.
 
+
+
+## D-85 V0.10 H Einstieg, Karten und lokale Freigabe · vorgeschlagen
+
+Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H08, sowie „Kartenstufen und Freigabe“ im Gesamtplan.
+
+**Einstieg und Hilfe an die Welt binden (H00).** `src/core/terrain-access.ts` liefert `depositCells(deposit)` (jedes Feld 2 × 2 Zellen, F01). Die Führung nennt Ziele je Welt und Kenntnisstand: der Bestand (`'terrain'`) behält seine festen Flöze (24,31)/(24,30) für Eisen, 40,20 für Kalkstein, 38,31 für Kupfer und die Versorgungsstation (29,31). Neue Welten (`'world'`) nennen nur Zellen einer *bekannten*, freien und nicht erschöpften Lagerstätte (`Exploration.depositState`, `StockBook.yieldable`, `!World.at`), nie eine leere oder unbekannte: `guide.ts` führt zur Start-Eisenlagerstätte (`guideIron`), baut Generator und Miner an deren Zellen (`buildable`/`ore` jetzt weltbezogen über `terrain-access`) und weist bei fehlender Kenntnis mit „Eisenlager suchen“ zuerst zur Erkundung; `field-guide.ts` wählt für Eisen, Kalkstein und Kupfer die nächste bekannte freie Zelle zur Startzelle (`oreCell`) und nennt ohne Vorkommen „Vorkommen suchen“; `phase-guide.ts` nennt für `mine` nur bekannte, nicht erschöpfte Lagerstätten und lässt das Ziel ohne Kenntnis leer, und `deliver` setzt das Stationsziel nur, wenn die Welt eine Station kennt (`stationCell`). `rendering/guide-view.ts` nimmt die Weltbeschreibung (`show(step, pose, overhead, spec)`): Marke auf der Bodenhöhe der Welt, Zellmaß für Meter, der Umweg „Um die Station“ nur auf Bestandskarten. Alte Karten behalten Einstieg und Wortlaut unverändert.
+
+**Status:** H00 umgesetzt (22.12.2026); H01–H08 folgen.
+

@@ -211,6 +211,23 @@ Am 10. Dezember 2026 lief die 256-m-Draufsicht in Edge 158.0.4370.61 auf WebGPU 
 
 Die beiden Läufe verwenden das jeweilige Referenzprofil. In PowerShell aktiviert `$env:IRON_FRONTIER_BENCHMARK_VIEW='overview'` die Draufsicht für `npm run benchmark`. Die damaligen Rohdaten stehen im Git-Verlauf von `docs/benchmark-overview-*.json`.
 
+## V0.10 H01a · Kartengröße Tutorial 128 × 128 (22.12.2026)
+
+Node-Messung (vitest, Windows, ohne GPU) mit `tests/integration/kartenstufe.test.ts`, Seed 7; Einzelheiten und
+Prüfumfang in [v010/KARTEN.md](v010/KARTEN.md).
+
+| Größe | Wert |
+| --- | --- |
+| Simulationsschritt p95 (1.200 Ticks), leer / 300 Bänder / 1.000 Bänder | 0,002 / 0,032 / 0,039 ms (Maximum 0,034 / 1,25 / 2,68 ms) |
+| Verlorene Ticks | 0 |
+| Spielstand (aufgedeckte Karte, Lager an der Fördergrenze, Probe, volles Lager, Fahrzeug mit Auftrag, Wegpunkt, laufende Fahrt) | 5.428 Bytes, Schema 29 |
+| Ladezeit `decode` (Median aus drei Läufen) | 121,3 ms |
+
+Bewertung gegen B09: p95-Tick unter 10 ms erfüllt (Faktor > 250), Speichergrenze `MAX_BYTES` deutlich eingehalten,
+keine verlorenen Ticks. Browser-Bildrate und Browser-Ladezeit wurden für diese Größe nicht gesondert gemessen (B09-Werte
+gelten für die Vergleichsszenen und die 512er-Testwelt); der Browserfall `tests/e2e/karte-128.spec.ts` belegt Import,
+Erkundungsfahrt, Probe, Speichern und Neustart.
+
 ## Hardware-Abnahme
 Die Messung auf der Zielhardware ist am 11.12.2026 erfolgt (siehe oben). Ein Lauf desselben Tages ohne den Schalter meldete `rdna-2` (300 Gebäude: 90 FPS, 1.000 Gebäude: 126 FPS) und wurde nicht übernommen.
 

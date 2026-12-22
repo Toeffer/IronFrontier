@@ -1,7 +1,28 @@
 import type { SessionWorld } from './objectives'
 import type { GuideStep } from './guide'
 import { equipment, operations, standsOf } from './fieldwork'
-import { catalog, describe, shortfall, total, type Bag } from '../data/catalog'
+import { depositCells, deposits, spawnPose } from '../core/terrain-access'
+import { catalog, describe, shortfall, total, type Bag, type Item } from '../data/catalog'
+
+// V0.10 H00: Zielzelle je Welt und Kenntnisstand — der Bestand behält seine festen Flöze (24,31)/(40,20)/(38,31);
+// neue Welten nennen die nächste freie Zelle einer bekannten, nicht erschöpften Lagerstätte der Ware und sonst kein
+// Ziel. Unbekannte oder leere Lagerstätten werden nie als Ziel genannt.
+function oreCell(w: SessionWorld, item: Item, legacy: { x: number; z: number }): { x: number; z: number } | null {
+  if (w.spec.generator !== 'world') return legacy
+  const spawn = spawnPose(w.spec),
+    cm = w.spec.cellMeters
+  let best: { cell: { x: number; z: number }; distance: number } | null = null
+  for (const d of deposits(w.spec)) {
+    if (d.item !== item || w.exploration.depositState(d.id) === 'unknown') continue
+    if ((w.stock.yieldable(d.id) ?? 0) <= 0) continue
+    for (const c of depositCells(d)) {
+      if (w.at(c.x, c.z)) continue
+      const distance = Math.hypot((c.x + 0.5) * cm - spawn.x, (c.z + 0.5) * cm - spawn.z)
+      if (!best || distance < best.distance) best = { cell: c, distance }
+    }
+  }
+  return best?.cell ?? null
+}
 
 export function fieldGuide(w: SessionWorld): GuideStep | null {
   const step = fieldStep(w)
@@ -36,11 +57,22 @@ function fieldStep(w: SessionWorld): GuideStep | null {
   function craft(instruction: string): GuideStep {
     return { stage: 'craft', title: 'Feldwerkstatt öffnen · Tab', instruction }
   }
+  // V0.10 H00: Erzziele passend zu Welt und Kenntnisstand; ohne bekanntes, freies Vorkommen führt der Schritt zur Erkundung.
+  function gatherOre(item: Item, legacy: { x: number; z: number }, title: string, label: string): GuideStep {
+    const cell = oreCell(w, item, legacy)
+    return cell
+      ? gather(title, cell.x, cell.z, label)
+      : {
+          stage: 'gather',
+          title: 'Vorkommen suchen',
+          instruction: 'Erkunde die Umgebung: Laufen deckt Zellen und Karte auf; bekannte Lager zeigt die Karte (M) und der Scanner.',
+        }
+  }
   if (job) return craft((operations(w).find((o) => o.id === job.id)?.label ?? '') + ' · noch ' + job.count + ' · ' + (job.ticks / 10).toFixed(1) + ' s')
-  if (!w.flags.gathered) return gather('Eisenerz schlagen', 24, 31, 'Eisenflöz')
+  if (!w.flags.gathered) return gatherOre('iron_ore', { x: 24, z: 31 }, 'Eisenerz schlagen', 'Eisenflöz')
   if (stage < 2 && !bag.biomass) return plants()
   if (stage === 0) return (bag.biomass ?? 0) < 2 ? plants() : craft('Montiere die Klappwerkbank aus zwei Bündeln Biomasse.')
-  if (stage === 1) return (bag.limestone ?? 0) < 4 ? gather('Vier Kalksteine abbauen', 40, 20, 'Kalkstein') : craft('Baue den Feldofen mit Meiler.')
+  if (stage === 1) return (bag.limestone ?? 0) < 4 ? gatherOre('limestone', { x: 40, z: 20 }, 'Vier Kalksteine abbauen', 'Kalkstein') : craft('Baue den Feldofen mit Meiler.')
   const found = w.sorted()
   const generator = found.find((b) => b.kind === 'generator')
   const miner = found.find((b) => b.kind === 'miner')
@@ -54,16 +86,17 @@ function fieldStep(w: SessionWorld): GuideStep | null {
       if ((bag.iron_ingot ?? 0) >= (part.input.iron_ingot ?? 0) && stage >= 3)
         return craft('Fertige die fehlenden Bauteile. Es fehlen ' + describe(need) + '.')
       if (!bag.iron_ore) {
-        const z = w.at(24, 31) ? 30 : 31
-        if (w.at(24, z)) return craft('Entnimm Eisenerz am Miner mit E oder baue am zweiten Vorkommen im Nordwesten ab.')
-        return gather('Eisenerz für die Werkstatt', 24, z, 'Eisenflöz')
+        const cell = oreCell(w, 'iron_ore', w.at(24, 31) ? { x: 24, z: 30 } : { x: 24, z: 31 })
+        if (!cell) return craft('Entnimm Eisenerz am Miner mit E oder erkunde ein neues Eisenvorkommen.')
+        if (w.at(cell.x, cell.z)) return craft('Entnimm Eisenerz am Miner mit E oder baue am zweiten Vorkommen im Nordwesten ab.')
+        return gather('Eisenerz für die Werkstatt', cell.x, cell.z, 'Eisenflöz')
       }
       if (!charcoal) return bag.biomass ? craft('Stelle im Meiler Holzkohle für den Ofen her.') : plants()
       return craft('Schmilz Eisenerz. Mit „Bis zu 10 ×“ arbeitest du in Serie.')
     }
     if (need.copper_wire) {
       if (bag.copper_ingot) return craft('Ziehe Kupferdraht für Generator, Mast und Leitungen.')
-      if (!bag.copper_ore) return gather('Kupfererz abbauen', 38, 31, 'Kupferflöz')
+      if (!bag.copper_ore) return gatherOre('copper_ore', { x: 38, z: 31 }, 'Kupfererz abbauen', 'Kupferflöz')
       if (!charcoal) return bag.biomass ? craft('Erzeuge Holzkohle im Meiler.') : plants()
       return craft('Schmilz Kupfererz für den Leitungsbau.')
     }
@@ -73,7 +106,7 @@ function fieldStep(w: SessionWorld): GuideStep | null {
   if (!pole) return { stage: 'build', title: 'Strommast bauen', instruction: 'Wähle im Baukatalog (B) den Strommast. Setze ihn neben die Eisenlinie.' }
   if (!w.grid(miner)?.generators.length && !bag.copper_wire) {
     if (bag.copper_ingot) return craft('Ziehe Draht für die Leitungen. Jeder angefangene Abschnitt von 8 m kostet einen Draht.')
-    if (!bag.copper_ore) return gather('Kupfer für Stromleitungen', 38, 31, 'Kupferflöz')
+    if (!bag.copper_ore) return gatherOre('copper_ore', { x: 38, z: 31 }, 'Kupfer für Stromleitungen', 'Kupferflöz')
     if (!charcoal) return bag.biomass ? craft('Erzeuge Holzkohle im Meiler.') : plants()
     return craft('Schmilz Kupfererz für die Stromleitungen.')
   }

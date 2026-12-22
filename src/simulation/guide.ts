@@ -1,4 +1,4 @@
-import { buildable, ore } from '../core/terrain'
+import { buildable, depositCells, deposits, ore, spawnPose } from '../core/terrain-access'
 import { catalog, limits, total, type Bag, type Kind, type Recipe } from '../data/catalog'
 import type { Factory } from './production'
 import { connectsOutput, directions, outputs, type Building } from './world'
@@ -36,6 +36,21 @@ const iron = [
   { x: 24, z: 31 },
   { x: 24, z: 30 },
 ]
+// V0.10 H00: Eisenflöz-Zellen des Einstiegs je Welt — der Bestand behält seine festen Zellen (24,31)/(24,30);
+// neue Welten führen zur Start-Eisenlagerstätte und nur, solange sie bekannt ist (G00). Unbekannte oder leere
+// Lagerstätten werden nie als Ziel genannt.
+function guideIron(w: Factory): Cell[] {
+  if (w.spec.generator !== 'world') return iron
+  const d = deposits(w.spec).find(
+    (d) => d.item === 'iron_ore' && w.exploration.depositState(d.id) !== 'unknown' && (w.stock.yieldable(d.id) ?? 0) > 0,
+  )
+  return d ? depositCells(d) : []
+}
+function startCell(w: Factory): Cell {
+  const start = spawnPose(w.spec),
+    cm = w.spec.cellMeters
+  return { x: Math.floor(start.x / cm), z: Math.floor(start.z / cm) }
+}
 const rotationNames = ['+Z', '+X', '−Z', '−X']
 const lineKinds = ['smelter', 'constructor', 'storage'] as const
 const lineRecipes = ['smelt_iron', 'make_plate'] as const
@@ -70,7 +85,7 @@ function nearbyFree(w: Factory, origin: Cell, offsets: readonly (readonly [numbe
   for (const [dx, dz] of offsets) {
     const x = origin.x + dx
     const z = origin.z + dz
-    if (buildable(x, z) && !ore(x, z) && !w.at(x, z)) return { x, z }
+    if (buildable(w.spec, x, z) && !ore(w.spec, x, z) && !w.at(x, z)) return { x, z }
   }
 }
 
@@ -144,7 +159,7 @@ function lineStep(w: Factory, miners: Building[]): GuideStep {
       const next = w.at(x, z)
 
       if (!next) {
-        if (buildable(x, z) && !ore(x, z)) {
+        if (buildable(w.spec, x, z) && !ore(w.spec, x, z)) {
           const kind = source.kind === 'miner' ? 'belt' : targetKind
           advise(
             rank + (hasBelt ? 4 : 3),
@@ -251,10 +266,11 @@ export function guideStep(
   crafted: boolean,
 ): GuideStep | null {
   if (!progress.enabled || w.stored.iron_plate) return null
-  const miners = iron
+  const cells = guideIron(w)
+  const miners = cells
     .map(({ x, z }) => w.at(x, z))
     .filter((b): b is Building => b?.kind === 'miner')
-  const deposit = iron.find(({ x, z }) => !w.at(x, z))
+  const deposit = cells.find(({ x, z }) => !w.at(x, z))
   const target = deposit && { ...deposit, label: 'Eisenflöz' }
   if (!progress.zoomed)
     return {
@@ -263,6 +279,15 @@ export function guideStep(
         'Rolle das Mausrad zum Zoomen. V wechselt zwischen Fadenkreuz und Mauszeiger in der Draufsicht. Esc pausiert und gibt den normalen Mauszeiger frei.',
       target,
       stage: 'zoom',
+    }
+  // V0.10 H00: kennt der Spieler noch kein Eisenlager, führt der Einstieg zuerst zur Erkundung (G00) statt zu
+  // einer Zelle ohne Vorkommen.
+  if (!cells.length)
+    return {
+      title: 'Eisenlager suchen',
+      instruction:
+        'Erkunde die Umgebung: Laufen deckt Zellen und Karte auf. Der Scanner nennt bekannte Lager mit Richtung und Entfernung.',
+      stage: 'gather',
     }
   if (!gathered && target)
     return {
@@ -304,7 +329,7 @@ export function guideStep(
         instruction: 'Klicke rechts oder drücke F, um das Abrisswerkzeug abzulegen.',
         stage: 'practice',
       }
-    const cell = nearbyFree(w, iron[0], [
+    const cell = nearbyFree(w, cells[0] ?? startCell(w), [
       [1, -1],
       [2, -1],
       [1, 0],
@@ -320,7 +345,7 @@ export function guideStep(
     }
   }
   if (miners.length) return lineStep(w, miners)
-  const base = deposit ?? iron[0]
+  const base = deposit ?? cells[0]
   w.power()
   const nearbyGenerator = w
     .sorted()
@@ -341,8 +366,8 @@ export function guideStep(
   }
   const rotation = directions.findIndex(
     ([dx, dz]) =>
-      buildable(base.x + dx, base.z + dz) &&
-      !ore(base.x + dx, base.z + dz) &&
+      buildable(w.spec, base.x + dx, base.z + dz) &&
+      !ore(w.spec, base.x + dx, base.z + dz) &&
       !w.at(base.x + dx, base.z + dz),
   )
   return buildStep(

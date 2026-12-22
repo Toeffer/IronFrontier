@@ -1,9 +1,14 @@
 import { expect, it } from 'vitest'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { spawn } from '../../src/core/terrain'
-import type { Kind } from '../../src/data/catalog'
+import { buildable, depositAt, ore } from '../../src/core/terrain-access'
+import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
+import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
+import type { Item, Kind } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
 import { Controller } from '../../src/player/controller'
+import { fieldGuide } from '../../src/simulation/field-guide'
+import { guideStep } from '../../src/simulation/guide'
 import { SessionWorld } from '../../src/simulation/objectives'
 
 function place(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0, left = false) {
@@ -102,4 +107,82 @@ it('limits zoom to five field-of-view steps and leaves player pose untouched', (
   }
   expect(player.zoom(1)).toBe(false)
   expect(player.pose).toEqual(pose)
+})
+
+// V0.10 H00: Einstieg und Hilfe folgen der Welt und dem Kenntnisstand — neue Welten nennen Ziele an bekannten
+// Lagerstätten statt der alten Startkoordinaten (24,31)/(24,30)/(40,20)/(38,31); der Bestand behält sie.
+const worldSpec = (seed = 7): WorldSpec =>
+  createWorldSpec({ width: 128, depth: 96, seed, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+
+it('H00: der Einstieg neuer Welten führt zu erreichbaren Zielen statt zu den alten Startkoordinaten', () => {
+  const spec = worldSpec(7),
+    w = new SessionWorld(true, 'industrial', spec)
+  // Zoom-Schritt: Ziel ist eine Zelle der bekannten Start-Eisenlagerstätte.
+  const zoom = guideStep(w, { ...w.guide, zoomed: false }, false, false)!
+  expect(zoom.stage).toBe('zoom')
+  const target = zoom.target!
+  expect(ore(spec, target.x, target.z)).toBe('iron_ore')
+  const deposit = depositAt(spec, target.x, target.z)!
+  expect(deposit.item).toBe('iron_ore')
+  expect(w.exploration.depositState(deposit.id)).not.toBe('unknown')
+  expect([target.x, target.z]).not.toEqual([24, 31])
+  // Sammel-Schritt: freie Zelle derselben bekannten Lagerstätte.
+  const gather = guideStep(w, { ...w.guide, zoomed: true }, false, false)!
+  expect(gather.title).toBe('Sammle Eisenerz')
+  expect(w.at(gather.target!.x, gather.target!.z)).toBeUndefined()
+  expect(ore(spec, gather.target!.x, gather.target!.z)).toBe('iron_ore')
+  // Bau-Schritt: Generator auf freiem Baugrund nahe dem Erzfeld — nicht auf Erz, nicht auf Wasser.
+  const build = guideStep(w, { ...w.guide, zoomed: true, practice: 'done' }, true, true)!
+  expect(build).toMatchObject({ stage: 'build', title: 'Generator bauen' })
+  expect(buildable(spec, build.target!.x, build.target!.z)).toBe(true)
+  expect(ore(spec, build.target!.x, build.target!.z)).toBeNull()
+  // Mit Generator: der Miner steht auf dem Erzfeld der Welt.
+  const cost = w.buildCost('generator', build.target!)
+  for (const [k, n] of Object.entries(cost)) w.inventory[k as Item] = (w.inventory[k as Item] ?? 0) + n!
+  expect(
+    w.place(
+      { kind: 'generator', x: build.target!.x, z: build.target!.z, rotation: 0, left: false },
+      { x: build.target!.x, z: build.target!.z, px: build.target!.x * 4 - 2, pz: build.target!.z * 4, range: 3 },
+    ),
+  ).toBe('ok')
+  const miner = guideStep(w, { ...w.guide, zoomed: true, practice: 'done' }, true, true)!
+  expect(miner.title).toBe('Miner bauen')
+  expect(ore(spec, miner.target!.x, miner.target!.z)).toBe('iron_ore')
+})
+
+it('H00: die Feldhilfe neuer Welten nennt bekannte Lagerstätten und ohne Kenntnis kein Ziel', () => {
+  const spec = worldSpec(7),
+    w = new SessionWorld(true, 'industrial', spec)
+  w.guide.zoomed = true
+  const step = fieldGuide(w)!
+  expect(step).toMatchObject({ stage: 'gather', title: 'Eisenerz schlagen' })
+  const t = step.target!
+  expect(ore(spec, t.x, t.z)).toBe('iron_ore')
+  expect(w.exploration.depositState(depositAt(spec, t.x, t.z)!.id)).not.toBe('unknown')
+  expect(w.at(t.x, t.z)).toBeUndefined()
+  // Ohne Kenntnis (keine Zelle aufgedeckt): die Hilfe verweist nicht auf eine unbekannte Lagerstätte, sondern auf die
+  // Erkundung; der Einstieg ebenso.
+  const blind = new SessionWorld(true, 'industrial', spec)
+  blind.guide.zoomed = true
+  blind.exploration.restore({ seen: [], probed: [] })
+  expect(blind.exploration.knownDeposits()).toEqual([])
+  const hint = fieldGuide(blind)!
+  expect(hint.target).toBeUndefined()
+  expect(hint.title).toBe('Vorkommen suchen')
+  expect(guideStep(blind, { ...blind.guide, zoomed: true }, false, false)).toMatchObject({
+    title: 'Eisenlager suchen',
+    stage: 'gather',
+  })
+})
+
+it('H00: Bestandskarten behalten ihren bisherigen Einstieg und ihre festen Flöze', () => {
+  const w = new SessionWorld()
+  const zoom = guideStep(w, { ...w.guide, zoomed: false }, false, false)!
+  expect(zoom.target).toMatchObject({ x: 24, z: 31, label: 'Eisenflöz' })
+  const band = guideStep(w, { ...w.guide, zoomed: true, practice: 'build', practiceBand: null }, true, true)!
+  expect(band).toMatchObject({ title: 'Baue ein Übungsband', target: { x: 25, z: 30 } })
+  // Alte Feldhilfe: feste Flöze (24,31) für Eisen, unverändert.
+  const old = new SessionWorld(true, 'industrial')
+  old.guide.zoomed = true
+  expect(fieldGuide(old)?.target).toMatchObject({ x: 24, z: 31, label: 'Eisenflöz' })
 })

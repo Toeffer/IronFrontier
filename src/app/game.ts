@@ -2746,7 +2746,8 @@ export async function game() {
       const have = world.inventory[k] ?? 0, need = needs[k]!
       return names[k] + ' ' + Math.min(have, need) + '/' + need + (have >= need ? ' ✓' : '')
     }).join(' · ') : '')
-    setText(el('guide-target'), guideView.show(guidance, player.pose, overhead))
+    // V0.10 H00: Zielmarke und Entfernung folgen der geladenen Welt (Bodenhöhe, Zellmaß, Station nur im Bestand).
+    setText(el('guide-target'), guideView.show(guidance, player.pose, overhead, world.spec))
     setText(el('guide-handoff'), now < tutorialHandoffUntil ? tutorialHandoff : '')
     el('mission').hidden = (Boolean(guidance) && guidance?.stage !== 'phase') || celebrating
     el('view-angle').hidden = !overhead && now >= zoomUntil

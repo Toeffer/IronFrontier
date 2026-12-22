@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { deposits as legacyDeposits, TERRAIN_VERSION } from '../../src/core/terrain'
+import { depositAt, deposits, ore } from '../../src/core/terrain-access'
+import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { goal } from '../../src/data/catalog'
 import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs, regionTechs, settlementPlayableTechs } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
 import { phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
-import { motorWindows, type SessionWorld } from '../../src/simulation/objectives'
+import { motorWindows, SessionWorld } from '../../src/simulation/objectives'
 
 const saves = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves')
 const load = (name: string) => decode(readFileSync(join(saves, name), 'utf8')).world
@@ -126,5 +130,51 @@ describe('phase guide build hints', () => {
     expect(entry(w, 'Forschungsstation bauen').step.instruction).toContain('Es fehlen im Inventar: 10 × Eisenplatte, 8 × Eisenstange, 10 × Kupferdraht.')
     w.inventory = { iron_plate: 10, iron_rod: 8, copper_wire: 10 }
     expect(entry(w, 'Forschungsstation bauen').step.instruction).not.toContain('Es fehlen im Inventar')
+  })
+})
+
+// V0.10 H00: Phasenziele folgen der Welt und dem Kenntnisstand — neue Welten nennen nur bekannte, freie und nicht
+// erschöpfte Lagerstätten und keine Versorgungsstation (die es nur im Bestand gibt); Bestandskarten behalten alles.
+describe('H00: Phasenziele je Welt und Kenntnisstand', () => {
+  const spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+  const entry = (w: SessionWorld, title: string) => phaseSteps(w).find((e) => e.step.title === title)!
+
+  it('nennt für neue Welten bekannte Lagerstätten und keine Station', () => {
+    const w = new SessionWorld(true, 'industrial', spec)
+    w.delivered = { ...goal }
+    expect(w.phase?.id).toBe('mechanization')
+    // Versorgungsstation gibt es nur auf Bestandskarten: Text bleibt, Ziel fehlt.
+    const deliver = entry(w, 'An der Station liefern')
+    expect(deliver.step.target).toBeUndefined()
+    expect(deliver.step.instruction).toContain('Geliefert wird aus deinen Lagern.')
+    // Erzschritte: Ziel ist eine bekannte, freie Zelle der Welt oder leer — nie eine Altkoordinate ohne Vorkommen.
+    for (const [title, item] of [['Kalkstein fördern', 'limestone'], ['Kohle fördern', 'coal']] as const) {
+      const t = entry(w, title).step.target
+      if (t) {
+        expect(ore(spec, t.x, t.z)).toBe(item)
+        expect(w.exploration.depositState(depositAt(spec, t.x, t.z)!.id)).not.toBe('unknown')
+        expect(w.at(t.x, t.z)).toBeUndefined()
+        expect(t.label).toBe(item === 'limestone' ? 'Kalksteinfeld' : 'Kohlefeld')
+      } else {
+        expect(
+          deposits(spec).some(
+            (d) => d.item === item && w.exploration.depositState(d.id) !== 'unknown' && (w.stock.yieldable(d.id) ?? 0) > 0,
+          ),
+        ).toBe(false)
+      }
+    }
+    // Ausgebeutete Lager sind kein Ziel mehr; bleibt keine bekannte Lagerstätte, bleibt das Ziel leer.
+    for (const d of deposits(spec)) w.stock.restore([[d.id, d.stock - d.limit]])
+    for (const title of ['Kalkstein fördern', 'Kohle fördern']) expect(entry(w, title).step.target).toBeUndefined()
+  })
+
+  it('Bestandskarten behalten Stationsziel und ihre festen Vorkommen', () => {
+    const w = wonFreshWorld()
+    expect(entry(w, 'An der Station liefern').step.target).toMatchObject({ x: 29, z: 31, label: 'Versorgungsstation' })
+    const cell = legacyDeposits
+      .filter((d) => d.item === 'limestone' && d.since <= TERRAIN_VERSION)
+      .flatMap((d) => d.cells)
+      .find(([x, z]) => !w.at(x, z))!
+    expect(entry(w, 'Kalkstein fördern').step.target).toEqual({ x: cell[0], z: cell[1], label: 'Kalksteinfeld' })
   })
 })
