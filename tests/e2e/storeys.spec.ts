@@ -64,6 +64,30 @@ test('Treppe hinauf auf die Stahlbühne und ein Band in Geschoss 1 bauen', async
   expect(built.at(30, 37)).toBeUndefined()
 })
 
+// D-86: the copied settings go to the new building on the deck, not to the empty cell below it.
+test('Kopierte Einstellungen gehen auf der Bühne an das neue Gebäude', async ({ page }) => {
+  const w = decode(saved).world
+  w.guide.enabled = false
+  w.inventory = { iron_plate: 60, iron_rod: 30 }
+  const put = (kind: Parameters<typeof w.place>[0]['kind'], z: number, storey = 0) =>
+    expect(w.place({ kind, x: 30, z, rotation: 0, left: false, storey }, { x: 30, z, range: 3, px: 114, pz: z * 4 + 2 }), kind).toBe('ok')
+  for (const z of [37, 38, 39]) put('deck', z)
+  put('smelter', 39, 1)
+  w.setRecipe(w.at(30, 39, 1)!, 'smelt_iron')
+  await load(page, w, { x: 122, y: 5.75, z: 154, pitch: 0, yaw: 0 })
+  await page.keyboard.press('q')
+  await expect(page.locator('#hint')).toContainText('Einstellungen: Schmelzer')
+  // Turn around and look down at the free deck.
+  await page.dispatchEvent('canvas', 'mousemove', { movementX: Math.round(Math.PI / 0.002), movementY: 250 })
+  await expect(page.locator('#hint')).toContainText('Bereit')
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page.locator('#notice')).toContainText('Einstellungen übernommen')
+  const built = (await exported(page)).world
+  expect(built.at(30, 37, 1)).toMatchObject({ kind: 'smelter', recipe: 'smelt_iron' })
+  expect(built.at(30, 37)).toBeUndefined()
+})
+
 // The riser needs Fluidtechnik deep in the research tree; its network is covered in tests/integration/storeys.test.ts.
 test('Förderlift, Draufsicht mit ausgeblendetem Geschoss 1', async ({ page }, testInfo) => {
   const w = decode(saved).world

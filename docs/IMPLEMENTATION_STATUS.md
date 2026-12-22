@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## Nacharbeit zu 0.10.0 (22.12.2026)
+## 0.10.1 · Nacharbeit zu 0.10.0 (22.12.2026)
 
-Fünf Fehler aus der Prüfung vom 22.12.2026 sind behoben ([D-86](DECISIONS.md)): zwei Zustände, die das Speichern dauerhaft blockierten, falsche Ziele beim Einfügen von Einstellungen auf Bühnen, fehlendes Speichern beim Schließen und ein fehlender Hinweis zur Tutorial-Karte. Typecheck, Lint, Materialbilanz, Build und Vitest sind geprüft; unter Last überschreitet der 10.000-Tick-Test für v14 sein Zeitlimit von 20 s, allein läuft er durch. Das Speichern beim Schließen ist in einer unsichtbaren Electron-Probe belegt. **Offen:** `test:e2e`, `test:playthrough`, `test:desktop` und ein neues Desktop-Paket.
+Fünf Fehler aus der Prüfung vom 22.12.2026 sind behoben ([D-86](DECISIONS.md)): zwei Zustände, die das Speichern dauerhaft blockierten, falsche Ziele beim Einfügen von Einstellungen auf Bühnen, fehlendes Speichern beim Schließen und ein fehlender Hinweis zur Tutorial-Karte. Typecheck, Lint, Materialbilanz, Build und Vitest sind geprüft; unter Last überschreitet der 10.000-Tick-Test für v14 sein Zeitlimit von 20 s, allein läuft er durch. `test:e2e` 125 von 125 (124 in drei parallelen Prozessen, der neue Bühnenfall einzeln), `test:playthrough` 4 von 4, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE 0.10.1. `review` und `test:baseline` liefen nicht. **Offen:** Spielerabnahme.
 
 ## V0.10 Living World · Paket H und lokales Testpaket 0.10.0 (22.12.2026)
 

@@ -1,12 +1,14 @@
 # Release Notes
 
-## Nach 0.10.0 · noch nicht als Paket veröffentlicht
+## V0.10.1 · Speichern und Bühnen · 22.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.044 Vitest-Tests (22 übersprungen; der 10.000-Tick-Test für v14 nur einzeln, unter Last überschreitet er 20 s), 125 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
 
 - **Speichern:** Ausgelaufenes Öl unter einer Stahlbühne und Zielbestände über 2.400 am Frachtterminal blockieren das Speichern nicht mehr. Das Spiel speichert auch beim Pausieren und Schließen und in Menüs, in denen die Fabrik weiterläuft.
 - **Bauen:** Kopierte Einstellungen landen beim Bau auf einer Bühne im neuen Gebäude.
 - **Neue Welt:** Das Menü sagt, dass Eisen und Kohle auf der Tutorial-Karte nicht für eine ganze Partie reichen.
 
-Regeln in [D-86](DECISIONS.md). E2E-, Durchlauf- und Desktop-Tests stehen für diesen Stand aus.
+Regeln in [D-86](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.1/IronFrontier-win32-x64`.
 
 ## V0.10.0 · Living World · 22.12.2026
 
