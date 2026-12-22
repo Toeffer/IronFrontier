@@ -2,6 +2,15 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.10.3 · Speichern und Aufräumen · 22.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.056 Vitest-Tests (22 übersprungen), 126 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Speichern:** Das automatische Speichern prüft den eigenen alten Stand nicht noch einmal. Das spart vor allem auf großen Karten Zeit.
+- **Intern:** Speichern und Bauen/Abriss sind aus `game.ts` herausgelöst und einzeln getestet. An der Bedienung ändert sich nichts.
+
+Regeln in [D-88](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.3/IronFrontier-win32-x64`.
+
 ## V0.10.2 · Abriss und Erkundung · 22.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.047 Vitest-Tests (22 übersprungen), 126 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.

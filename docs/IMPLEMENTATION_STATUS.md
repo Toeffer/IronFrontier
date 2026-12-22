@@ -2,9 +2,9 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## Nach 0.10.2 · Aufräumen (22.12.2026, noch keine neue Version)
+## 0.10.3 · Aufräumen nach 0.10.2 (22.12.2026)
 
-Die Punkte 12 bis 14 der Prüfung sind umgesetzt ([D-88](DECISIONS.md)): Beim Speichern wird der eigene alte Stand nicht erneut geprüft, Speichern und Bauen/Abriss stehen mit eigenen Tests außerhalb von `game.ts`, alte Browser-ZIPs und Startdateien sind aus dem Repo entfernt. Typecheck, Lint, Materialbilanz, Build und Vitest (1.056 bestanden, 22 übersprungen) sind geprüft. **Offen:** `test:e2e`, `test:playthrough` und `test:desktop` mit diesem Stand.
+Die Punkte 12 bis 14 der Prüfung sind umgesetzt ([D-88](DECISIONS.md)): Beim Speichern wird der eigene alte Stand nicht erneut geprüft, Speichern und Bauen/Abriss stehen mit eigenen Tests außerhalb von `game.ts`, alte Browser-ZIPs und Startdateien sind aus dem Repo entfernt. Typecheck, Lint, Materialbilanz, Build und Vitest (1.056 bestanden, 22 übersprungen) sind geprüft. `test:e2e` 126 von 126, `test:playthrough` 4 von 4, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE. Im ersten Anlauf scheiterten je 4 Desktop-Tests, weil das Fenster neben den parallelen Browsertests die Maus nicht erfassen konnte; nach deren Ende liefen beide Sätze ohne Änderung durch. `test:desktop` deshalb nicht neben `test:e2e` starten.
 
 ## 0.10.2 · zweite Nacharbeit zu 0.10.0 (22.12.2026)
 
