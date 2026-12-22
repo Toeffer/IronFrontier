@@ -60,6 +60,11 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
     wire = (run.world.at(55, 62)!.input.copper_wire ?? 0) - run.left.wire
   expect(plates, 'Platten seit der Abreise').toBeGreaterThanOrEqual(50)
   expect(wire, 'Draht seit der Abreise').toBeGreaterThanOrEqual(50)
+  // Waren auf Bändern und in Puffern reichen allein für 50 Stück. Darum muss auch neues Gestein gefördert sein; der
+  // Kleinminer auf dem Eisenlager füllt nur seinen Ausgang (20 Erz, 40 Gestein).
+  const rest = run.lots()
+  expect(run.left.iron - rest.iron, 'Eisengestein seit der Abreise').toBeGreaterThanOrEqual(150)
+  expect(run.left.copper - rest.copper, 'Kupfergestein seit der Abreise').toBeGreaterThanOrEqual(100)
   expect(run.world.checklist().slice(0, 3)).toEqual([true, true, true])
   const minutes = (t: number) => Math.round(t / 60) / 10
   const total = run.world.tick - base.tick
@@ -76,6 +81,7 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
     const rock0 = stock.remaining(lot.id)!,
       waiting = miner.output.iron_ore ?? 0
     let ore = 0,
+      fuel = 0,
       metres = 0
     const go = (gx: number, gz: number) => {
       const from = run.at()
@@ -87,7 +93,9 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
       const before = run.world.inventory.iron_ore ?? 0
       expect(run.world.withdraw(miner)).toBe('ok')
       ore += run.world.inventory.iron_ore! - before
+      const biomass = run.world.inventory.biomass ?? 0
       run.world.refuel(miner)
+      fuel += biomass - (run.world.inventory.biomass ?? 0)
       go(55, 58)
       expect(run.world.stow(place)).toBe('ok')
       run.until(() => !place.input.iron_ore, 'Ladung verbraucht')
@@ -96,7 +104,7 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
       go(x, z)
     }
     const mined = ore + (miner.output.iron_ore ?? 0) - waiting
-    return { ore, metres: Math.round(metres), rockPerOre: (rock0 - stock.remaining(lot.id)!) / mined }
+    return { ore, fuel, metres: Math.round(metres), rockPerOre: (rock0 - stock.remaining(lot.id)!) / mined }
   }
   const near = haul(61, 60, homeLot),
     far = haul(75, 12, farLot)

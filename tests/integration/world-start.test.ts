@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildable, fluid, footprintRise, ore } from '../../src/core/terrain-access'
 import { biomeAtCell } from '../../src/core/world-biome'
-import { oreFields } from '../../src/core/world-deposits'
+import { oreFields, START_RING_MAX } from '../../src/core/world-deposits'
 import {
   FOUNDATION_RISE,
   isFordCell,
@@ -134,8 +134,11 @@ function start(kleinminer: boolean, spec: WorldSpec) {
         if (f.item === item) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) out.push({ x: f.x + dx, z: f.z + dz })
       return out
     },
-    // Flache Erzelle (kein Fundament nötig) für Miner und Kleinminer; Ernten und Sammeln gehen an jeder Zelle.
-    flatOf = (item: Item) => cellsOf(item).find((c) => footprintRise(spec, [c]) <= FOUNDATION_RISE) ?? cellsOf(item)[0],
+    // Flache Erzzelle am Start (kein Fundament nötig) für Miner und Kleinminer; ohne eine solche scheitert der Lauf.
+    // Ernten und Sammeln gehen an jeder Zelle.
+    // Die Testkarte 128 × 96 bietet „Neue Welt“ nicht an; dort darf die Zelle weiter weg liegen.
+    old = spec.depth === 96,
+    flatOf = (item: Item) => cellsOf(item).find((c) => (old || Math.max(Math.abs(c.x - spawn.x), Math.abs(c.z - spawn.z)) <= START_RING_MAX + 1) && footprintRise(spec, [c]) <= FOUNDATION_RISE)!,
     iron = flatOf('iron_ore'),
     copper = flatOf('copper_ore'),
     lime = cellsOf('limestone')[0],

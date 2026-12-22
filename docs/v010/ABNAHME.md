@@ -39,10 +39,10 @@ Lauf am 22.12.2026 und ist kein Teil der Testsuite.
 | Prüfung | Stand |
 |---|---|
 | Selbstprüfung (Claude, 22.12.2026) | Ergebnisse je Befehl in [IMPLEMENTATION_STATUS](../IMPLEMENTATION_STATUS.md) |
-| Unabhängige Prüfung | Pakete A–G und H00/H01a hat ein zweiter Bearbeiter geprüft. H01b–H08: am 22.12.2026 von zwei frischen Instanzen eines anderen Modells (Claude Sonnet) geprüft, **nicht bestanden** (H01b, H01c, H03), siehe unten |
+| Unabhängige Prüfung | Pakete A–G und H00/H01a hat ein zweiter Bearbeiter geprüft. H01b–H08: am 22.12.2026 von zwei frischen Instanzen eines anderen Modells (Claude Sonnet) geprüft, zunächst **nicht bestanden** (H01b, H01c, H03). Nach der Behebung am selben Tag nachgeprüft: H01b und H01c **bestanden**, H03 **bestanden mit Hinweis**, siehe unten |
 | Persönliche Spielerabnahme | **offen** |
 
-Die Pflichtfehler unten sind mit D-89 behoben, die Nachprüfung steht aus. Bis dahin bleibt die Freigabe offen. Lokale Testpakete sind nach
+Die Pflichtfehler unten sind behoben (D-89) und nachgeprüft. Die Freigabe hängt noch an der Spielerabnahme. Lokale Testpakete sind nach
 bestandener Selbstprüfung zulässig.
 
 ## Unabhängige Prüfung H01b–H08 (22.12.2026, Stand 0.10.3, Commit 2a08c52)
@@ -68,7 +68,7 @@ Browserläufe (dafür die Protokolle des Laufs mit 0.10.3). Die Pflichtfehler ha
    Abreise im Lager. Eine Gegenprobe zeigt, dass die Fabrik weiterläuft (41 auf 191 Platten in 10 Minuten).
 3. **Vergleich nah und fern (H03).** Der nahe Ertrag wird nur protokolliert. Brennstoff und Wege sind nicht verrechnet.
 
-**Behebung (22.12.2026, D-89, Nachprüfung offen)**
+**Behebung (22.12.2026, D-89)**
 1. `startProblem` verlangt je zwei betonfreie Eisen- und Kupferzellen am Start. 128/62, 512/3, 512/15, 1.024/1 und 1.024/14
    sind durch 128/99, 512/65, 512/135, 1.024/33 und 1.024/73 ersetzt. E02 samt Startabläufen läuft auf allen zwölf
    angebotenen Startwerten (`integration/world-start`), die Ablehnung prüft `unit/new-world`.
@@ -76,6 +76,14 @@ Browserläufe (dafür die Protokolle des Laufs mit 0.10.3). Die Pflichtfehler ha
    (Simulation: 113 Platten und 184 Draht mehr).
 3. Gleicher Stand, gleiche 15 Minuten, gleicher Ablauf mit Nachfüllen und Wegen: nah 240 Erz bei 0,8 km Weg und
    2,0 Gestein je Erz, fern 140 Erz bei 3,3 km Weg und 1,4 Gestein je Erz.
+
+**Nachprüfung (22.12.2026, Claude Sonnet, ohne eigene Browserläufe)**
+- Im ersten Durchgang fiel H03 noch einmal durch: Auch mit abgerissenen Minern kamen aus Bändern und Puffern 62 Platten
+  und 125 Draht zusammen. Der Test verlangt jetzt zusätzlich neu gefördertes Eisen- und Kupfergestein. Ohne Eisen- oder
+  ohne Kupferminer scheitert er.
+- Die Startläufe (E02) nehmen für alle angebotenen Startwerte nur noch Erzzellen am Start. Auf 512/3 scheitern sie.
+- Hinweis zu H03: Der Durchlauf in `playthrough/new-world` verlangt jetzt 80 statt 20 neue Platten. Mit dieser Schwelle
+  lief er noch nicht erneut. Der Lauf davor kam auf 130 (51 auf 181).
 
 **Hinweise**
 - Der simulierte Durchlauf löst einige Aktionen aus 7 bis 36 m aus, für die ein Spieler hingehen muss. Seine Zeiten sind

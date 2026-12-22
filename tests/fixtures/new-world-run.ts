@@ -147,9 +147,14 @@ export function newWorldRun() {
   is(regionOf(75, 12, spec), 'east')
   is(w.exploration.depositState(farLot.id), 'unknown', 'das ferne Lager ist noch unbekannt')
   cut(66, 54)
+  // Rest der Lager, aus denen die beiden Linien des ersten Werks fördern.
+  const lots = () => ({
+    iron: w.stock.remaining(depositAt(spec, 60, 60)!.id)!,
+    copper: w.stock.remaining(depositAt(spec, 59, 62)!.id)!,
+  })
   const leave = w.tick,
     // Bestand des ersten Werks bei der Abreise: Nur ein Zuwachs zeigt später, dass die Linien weiterliefen.
-    left = { plates: store.input.iron_plate ?? 0, wire: wireStore.input.copper_wire ?? 0 }
+    left = { plates: store.input.iron_plate ?? 0, wire: wireStore.input.copper_wire ?? 0, ...lots() }
   const far = build('fuel_miner', 75, 12)
   is(w.exploration.depositState(farLot.id), 'discovered')
   const outbound = w.tick - leave
@@ -161,6 +166,6 @@ export function newWorldRun() {
     set world(next: SessionWorld) {
       w = next
     },
-    spec, cm, walk, cut, until, at: () => at, homeLot, farLot, ironTick, copperTick, outbound, left,
+    spec, cm, walk, cut, until, at: () => at, homeLot, farLot, ironTick, copperTick, outbound, left, lots,
   }
 }

@@ -77,39 +77,40 @@ it('H02: Startwerte, deren Eisen oder Kupfer am Start nur mit Beton geht, werden
 
 // V0.10 H04: ohne befahrbare Furt trennt der Fluss Straßen, Gleise und Bänder vollständig (Tutorial: alle Lager der
 // Ostregion). Leitungen queren sie; alles andere bleibt auf trockenem Grund.
-it('H04: jede Lagerstätte ist vom Start per Fahrweg über die Furt erreichbar, Gebäude stehen nicht in ihr', () => {
-  for (const size of enabledMapSizes())
-    for (const seed of size.seeds) {
-      const read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(seed) })
-      if ('error' in read) throw Error(read.error)
-      const { spec } = read,
-        { x: sx, z: sz } = worldSpawnCell(spec),
-        open = (x: number, z: number) =>
-          buildable(spec, x, z) && fluidFits(spec, 'road', x, z) && !ore(spec, x, z) && footprintRise(spec, [{ x, z }]) <= SLOPE_LIMIT,
-        seen = new Uint8Array(spec.width * spec.depth),
-        queue = [sz * spec.width + sx]
-      seen[queue[0]] = 1
-      for (let i = 0; i < queue.length; i++)
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const x = (queue[i] % spec.width) + dx,
-            z = Math.floor(queue[i] / spec.width) + dz
-          if (x < 0 || z < 0 || x >= spec.width || z >= spec.depth || seen[z * spec.width + x] || !open(x, z)) continue
-          seen[z * spec.width + x] = 1
-          queue.push(z * spec.width + x)
-        }
-      const cut = deposits(spec).filter((d) => {
-        for (let dz = -2; dz < 4; dz++) for (let dx = -2; dx < 4; dx++) if (seen[(d.z + dz) * spec.width + d.x + dx]) return false
-        return true
-      })
-      expect(cut.map((d) => d.item), size.id + ' ' + seed).toEqual([])
-      const w = new SessionWorld(true, 'industrial', spec),
-        ford = queue.find((k) => waterCell(spec, k % spec.width, Math.floor(k / spec.width)))!,
-        at = { x: ford % spec.width, z: Math.floor(ford / spec.width) },
-        check = (kind: Kind) => w.check({ kind, ...at, rotation: 0, left: false }, { ...at, range: 1, px: 0, pz: 0 })
-      expect(check('belt')).toBe('cost')
-      expect(check('storage')).toBe('ore')
-    }
-}, 60000)
+it.each(enabledMapSizes().flatMap((size) => size.seeds.map((seed) => ({ id: size.id, seed }))))(
+  'H04: jede Lagerstätte ist vom Start per Fahrweg über die Furt erreichbar, Gebäude stehen nicht in ihr · $id $seed',
+  ({ id, seed }) => {
+    const read = readNewWorld({ size: id, profile: 'industrial', seed: String(seed) })
+    if ('error' in read) throw Error(read.error)
+    const { spec } = read,
+      { x: sx, z: sz } = worldSpawnCell(spec),
+      open = (x: number, z: number) =>
+        buildable(spec, x, z) && fluidFits(spec, 'road', x, z) && !ore(spec, x, z) && footprintRise(spec, [{ x, z }]) <= SLOPE_LIMIT,
+      seen = new Uint8Array(spec.width * spec.depth),
+      queue = [sz * spec.width + sx]
+    seen[queue[0]] = 1
+    for (let i = 0; i < queue.length; i++)
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = (queue[i] % spec.width) + dx,
+          z = Math.floor(queue[i] / spec.width) + dz
+        if (x < 0 || z < 0 || x >= spec.width || z >= spec.depth || seen[z * spec.width + x] || !open(x, z)) continue
+        seen[z * spec.width + x] = 1
+        queue.push(z * spec.width + x)
+      }
+    const cut = deposits(spec).filter((d) => {
+      for (let dz = -2; dz < 4; dz++) for (let dx = -2; dx < 4; dx++) if (seen[(d.z + dz) * spec.width + d.x + dx]) return false
+      return true
+    })
+    expect(cut.map((d) => d.item), id + ' ' + seed).toEqual([])
+    const w = new SessionWorld(true, 'industrial', spec),
+      ford = queue.find((k) => waterCell(spec, k % spec.width, Math.floor(k / spec.width)))!,
+      at = { x: ford % spec.width, z: Math.floor(ford / spec.width) },
+      check = (kind: Kind) => w.check({ kind, ...at, rotation: 0, left: false }, { ...at, range: 1, px: 0, pz: 0 })
+    expect(check('belt')).toBe('cost')
+    expect(check('storage')).toBe('ore')
+  },
+  60000,
+)
 
 it('H02: Öl und späte Rohstoffe erscheinen in Scanner und Regionsübersicht erst nach dem Entdecken', () => {
   const read = readNewWorld(newWorldDraft())

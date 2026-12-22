@@ -214,7 +214,6 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
   await button(page, 'Zurück').click()
   const chooser = page.waitForEvent('filechooser')
   await button(page, 'Spielstand importieren').click()
-  page.once('dialog', (d) => d.accept())
   await (await chooser).setFiles({ name: 'h03.json', mimeType: 'application/json', buffer: Buffer.from(encode(run.world, pose)) })
   await button(page, 'Fortsetzen').click()
   const open = async (x: number, z: number) => {
@@ -275,6 +274,7 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
   await open(60, 56)
   const plates = await stock('Eisenplatte')
   console.log('H03 Browser · Platten im ersten Werk ' + platesBefore + ' → ' + plates)
-  expect(plates).toBeGreaterThanOrEqual(platesBefore + 20)
+  // Waren auf den Bändern reichen allein für höchstens 62 Platten (Gegenprobe mit abgerissenen Minern).
+  expect(plates).toBeGreaterThanOrEqual(platesBefore + 80)
   await page.screenshot({ path: info.outputPath('zweite-entladung.jpg') })
 })

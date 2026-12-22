@@ -4,7 +4,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 ## 0.10.4 · Pflichtfehler aus H01b–H08 und mehrere Spielstände (22.12.2026)
 
-Die drei Pflichtfehler der unabhängigen Prüfung sind behoben ([ABNAHME](v010/ABNAHME.md)), dazu gibt es bis zu 20 Spielstände ([D-89](DECISIONS.md), vorgeschlagen). Typecheck, Lint, Materialbilanz, Build und Vitest (1.061 bestanden, 22 übersprungen) sind geprüft. `test:e2e`: 127 von 128 im Gesamtlauf. `machine-menu` scheiterte an einer übrig gebliebenen Bestätigung für die entfallene Import-Rückfrage. Nach der Korrektur bestanden alle 36 geänderten Testdateien (58 Tests) erneut. `test:playthrough` 4 von 4 (45,7 min), `test:desktop` je 7 von 7 mit Hülle und portabler EXE. Die Nachprüfung von H01b, H01c und H03 steht aus.
+Die drei Pflichtfehler der unabhängigen Prüfung sind behoben ([ABNAHME](v010/ABNAHME.md)), dazu gibt es bis zu 20 Spielstände ([D-89](DECISIONS.md), vorgeschlagen). Typecheck, Lint, Materialbilanz, Build und Vitest (1.061 bestanden, 22 übersprungen) sind geprüft. `test:e2e`: 127 von 128 im Gesamtlauf. `machine-menu` scheiterte an einer übrig gebliebenen Bestätigung für die entfallene Import-Rückfrage. Nach der Korrektur bestanden alle 36 geänderten Testdateien (58 Tests) erneut. `test:playthrough` 4 von 4 (45,7 min), `test:desktop` je 7 von 7 mit Hülle und portabler EXE. Die Nachprüfung von H01b, H01c und H03 ist bestanden. Dabei kamen strengere Tests dazu (Vitest danach 1.072 bestanden, am Spiel nichts geändert).
 
 ## 0.10.3 · Aufräumen nach 0.10.2 (22.12.2026)
 
