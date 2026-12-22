@@ -6,6 +6,7 @@ import { spawn } from '../../src/core/terrain'
 import { flatIndex } from '../../src/core/world-spec'
 import { decode, encode } from '../../src/persistence/schema'
 import type { Kind } from '../../src/data/catalog'
+import { fluidLimits } from '../../src/data/fluids'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { acceptsSide, outPorts, slotCount, type Building } from '../../src/simulation/world'
 import { Factory } from '../../src/simulation/production'
@@ -136,4 +137,21 @@ it('Steigleitung verbindet die Rohrnetze beider Geschosse, die Pumpe rechnet 4 m
   const pump = { x: 30, z: 31 } as Building
   const at = (storey: number) => pumpRate(pump, { endpoints: [{ b: pipe(), x: 30, z: 29, storey }] } as FluidNetwork)
   expect(at(1)).toBeLessThan(at(0))
+})
+
+it('speichert eine Lache unter der Bühne, wenn oben ein voller Tank und unten ein volles Ventil abgerissen werden', () => {
+  const w = new SessionWorld(true)
+  const valve = put(w, 'valve', 30, 40, { fluid: { crude_oil: fluidLimits.valve } })
+  put(w, 'deck', 30, 40)
+  put(w, 'belt', 31, 40)
+  put(w, 'deck', 31, 40)
+  const tanks = [30, 31].map((x) => put(w, 'tank', x, 40, { storey: 1, fluid: { crude_oil: fluidLimits.tank } }))
+  for (const b of [...tanks, valve]) expect(w.demolish(b.id, 1)).toBe('ok')
+  expect([...w.spills.values()]).toEqual([{ crude_oil: fluidLimits.tank + fluidLimits.valve }, { crude_oil: fluidLimits.tank }])
+  const back = decode(encode(w, spawn)).world
+  expect(back.spills).toEqual(w.spills)
+  // A machine that needs free ground still cannot share its cell with a spill.
+  const save = JSON.parse(encode(w, spawn))
+  save.buildings.find((b: { kind: string; x: number }) => b.kind === 'belt' && b.x === 31).kind = 'storage'
+  expect(() => decode(JSON.stringify(save))).toThrow()
 })

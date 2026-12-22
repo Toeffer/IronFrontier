@@ -176,3 +176,22 @@ test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', a
     await app.close()
   }
 })
+
+test('Desktop-App speichert beim Schließen des Fensters', async ({}, testInfo) => {
+  const profile = testInfo.outputPath('profile')
+  const app = await launch(profile)
+  const win = await app.firstWindow()
+  win.on('dialog', (dialog) => void dialog.accept())
+  await win.getByRole('button', { name: 'Neues Spiel', exact: true }).click({ timeout: 60000 })
+  await expect(win.locator('#hud')).toBeVisible()
+  const closed = app.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+  await closed
+  const again = await launch(profile)
+  try {
+    const win2 = await again.firstWindow()
+    await expect(win2.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled({ timeout: 60000 })
+  } finally {
+    await again.close()
+  }
+})

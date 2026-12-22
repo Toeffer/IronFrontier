@@ -27,6 +27,9 @@ it('H02: gleiche Eingaben ergeben dieselbe Welt, ungültige einen klaren Fehler'
   expect(readNewWorld({ ...draft, size: 'large' })).toMatchObject({ error: expect.stringContaining('nicht freigegeben') })
   const html = newWorldPanel({ ...draft, seed: '"><b>' })
   expect(html).not.toMatch(/testflat|large|<b>/)
+  // Nur das Tutorial hat zu wenig Eisen und Kohle für eine ganze Partie.
+  expect(html).toContain('Eisen und Kohle reichen hier nicht')
+  expect(newWorldPanel({ ...draft, size: 'standard' })).not.toContain('reichen hier nicht')
 })
 
 it('H02: jeder geprüfte Startwert hat Station, alle Rohstoffe und Öl; das Regelprofil bleibt getrennt', () => {

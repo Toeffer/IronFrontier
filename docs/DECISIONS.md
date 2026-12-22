@@ -1850,3 +1850,15 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** H00–H08 umgesetzt (22.12.2026), Regeln vorgeschlagen. Unabhängige Prüfung von H01b–H08 und Spielerabnahme stehen aus.
 
+
+## D-86 Nacharbeit zu 0.10.0: Speichern und Bauen auf Bühnen · vorgeschlagen
+
+**Lache unter einer Bühne (ergänzt D-40 und D-73).** Läuft ein Tank auf Geschoss 1 beim Abriss aus, liegt die Lache am Boden darunter. In Foundations- und Industriewelten darf sie im Spielstand deshalb unter den flachen Arten liegen, die unter einer Bühne erlaubt sind. Eine Zelle fasst höchstens zwei Tankinhalte. Vorher lehnte die Prüfung den Stand ab, und jedes Speichern scheiterte. Zum Reinigen muss das Gebäude über der Lache weichen.
+
+**Zielbestand (D-65).** Der Spielstand erlaubt Ziele bis zur Kapazität des Frachtterminals (3.600), wie die Eingabe.
+
+**Speicherzeitpunkte.** Das Spiel speichert zusätzlich beim Pausieren und beim Verbergen des Fensters. Die 60 Sekunden laufen auch in Menüs weiter, in denen die Fabrik arbeitet. Die Desktop-App speichert vor dem Schließen. Gelingt das nicht oder antwortet das Spiel fünf Sekunden lang nicht, fragt sie nach.
+
+**Unlesbarer Hauptstand.** Er kann aus einer neueren Version stammen. Vor dem Überschreiben wird er unter dem Schlüssel `unreadable` aufgehoben. Eine Oberfläche dafür gibt es nicht.
+
+**Tutorial-Karte.** Forschung und Aufträge brauchen mehr Eisen und Kohle, als die 128er-Karte hat. Das Menü weist darauf hin und empfiehlt „Standard“. **Verworfen:** größere Vorräte. Sie würden bereits begonnene Tutorial-Welten ungültig machen, weil der Spielstand den Rest gegen den berechneten Vorrat prüft.

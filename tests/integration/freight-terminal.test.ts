@@ -4,6 +4,7 @@ import type { Bag, Kind, Tech } from '../../src/data/catalog'
 import { techs } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { addRoute, dispatch, stepFreight } from '../../src/simulation/freight'
+import { setRegionalOrder } from '../../src/simulation/regional'
 import { SessionWorld } from '../../src/simulation/objectives'
 import type { Building } from '../../src/simulation/world'
 
@@ -46,4 +47,15 @@ it('verbindet Terminal und Frachtdepot per Strecke und lädt das Terminal aus de
   const loaded = decode(encode(w, spawn)).world
   expect(loaded.buildings.get(terminal.id)?.kind).toBe('freight_terminal')
   expect(loaded.routes.length).toBe(2)
+})
+
+it('speichert ein Regionalziel bis zur vollen Kapazität des Terminals', () => {
+  const w = new SessionWorld(true)
+  w.researched = Object.keys(techs) as Tech[]
+  w.inventory = { infrastructure_module: 1 }
+  const src = put(w, 'freight_terminal', 20, 20), dst = put(w, 'freight_terminal', 76, 10)
+  expect(addRoute(w, src.id, dst.id, 'coal', null)).toBe('ok')
+  expect(setRegionalOrder(w, w.routes[0].id, 3601)).toBe('terminal')
+  expect(setRegionalOrder(w, w.routes[0].id, 3600)).toBe('ok')
+  expect(decode(encode(w, spawn)).world.routes[0].stockGoal).toBe(3600)
 })

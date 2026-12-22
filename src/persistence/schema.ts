@@ -49,6 +49,7 @@ import {
   type Outlet,
   type Rule,
   fluidFits,
+  underDeck,
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
 import { roadPath, signalled } from '../simulation/roads'
@@ -478,7 +479,7 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     check(Array.isArray(r.log) && r.log.length === 16, 'Strecke')
     const log = r.log.map((n) => integer(n, 'Strecke')),
       logMinute = integer(r.logMinute, 'Strecke', Math.floor(w.tick / 600))
-    const terminal = r.stockGoal === undefined ? {} : { stockGoal: integer(r.stockGoal, 'Regionalterminal', depotSpec.rail_station.capacity, 1) }
+    const terminal = r.stockGoal === undefined ? {} : { stockGoal: integer(r.stockGoal, 'Regionalterminal', depotSpec.freight_terminal.capacity, 1) }
     w.routes.push({ id, source, destination, item: r.item as Item | null, wait, locked: r.locked, every, target, priority, created, log, logMinute, ...terminal })
   }
   check(Array.isArray(freight.orders) && freight.orders.length <= limits.orders, 'Frachtauftrag')
@@ -1209,7 +1210,8 @@ export function decode(text: string) {
       check((o.schemaVersion === 21 || o.schemaVersion === 22 || o.schemaVersion === 23 || o.schemaVersion === 24 || o.schemaVersion === 25 || o.schemaVersion === WORLD_SCHEMA_VERSION || (o.schemaVersion === DEPOSIT_SCHEMA_VERSION || (o.schemaVersion === EXPLORATION_SCHEMA_VERSION || o.schemaVersion === TRIP_SCHEMA_VERSION))) &&
         contentVersion >= 20 && canInstall(w, route, route.stockGoal), 'Regionalterminal')
   restoreRegions(w, o.regionsUnlocked)
-  // Spills sit on free buildable ground only, and never hold water (D-40).
+  // Spills sit on buildable ground and never hold water (D-40). A machine on a deck spills onto the ground below, where
+  // a belt or valve may stand; the valve can add its own content to a full tank's, hence twice the tank.
   // V0.10 A15: Rastergrenzen, Bauregel und Schlüssel folgen der Welt des Spielstands.
   const spec = w.spec
   const spills = o.spills ?? []
@@ -1218,10 +1220,11 @@ export function decode(text: string) {
     const s = record(entry, 'Lache'),
       x = integer(s.x, 'Lache', spec.width - 1),
       z = integer(s.z, 'Lache', spec.depth - 1),
-      held = fluidBag(s.fluid, 'Lache', () => fluidLimits.tank),
+      held = fluidBag(s.fluid, 'Lache', () => fluidLimits.tank * 2),
+      below = w.at(x, z),
       key = flatIndex(spec, 0, x, z)!
     check(
-      buildable(spec, x, z) && !w.at(x, z) && !w.spills.has(key) && !held.water && Object.keys(held).length > 0,
+      buildable(spec, x, z) && (!below || (w.foundations && underDeck.has(below.kind))) && !w.spills.has(key) && !held.water && Object.keys(held).length > 0,
       'Lache',
     )
     w.spills.set(key, held)

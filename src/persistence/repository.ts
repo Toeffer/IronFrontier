@@ -66,6 +66,8 @@ export async function writeSlot(raw: string) {
         old = store.get('main')
       old.onsuccess = () => {
         if (valid(old.result)) store.put(old.result, 'backup')
+        // Unreadable here, but maybe written by a newer version: keep it instead of losing it.
+        else if (old.result !== undefined) store.put(old.result, 'unreadable')
         store.put(raw, 'main')
       }
       tx.oncomplete = () => resolve()

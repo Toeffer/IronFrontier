@@ -375,6 +375,10 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     // Beschädigter Hauptstand: die gültige Sicherung bleibt lesbar und wird als solche gemeldet.
     fake.data.set('main', '{"kaputt"')
     expect(await readSlot()).toEqual({ raw: first, backup: true, damaged: true })
+    // Der nächste Schreibvorgang hebt den unlesbaren Stand auf; er kann aus einer neueren Version stammen.
+    await writeSlot(second)
+    expect(fake.data.get('unreadable')).toBe('{"kaputt"')
+    expect(fake.data.get('backup')).toBe(first)
   })
 
   it('eine abgelehnte Übernahme eines ungültigen Stands lässt main und Sicherung unberührt', async () => {

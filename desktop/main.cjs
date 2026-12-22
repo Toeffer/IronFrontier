@@ -39,6 +39,32 @@ app.whenReady().then(() => {
     backgroundColor: '#000000',
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   })
+  // Save before closing. The page reports false when the save was refused; a hung page counts as not saved.
+  let closing = false,
+    asked = false
+  win.on('close', (event) => {
+    if (closing) return
+    event.preventDefault()
+    if (asked) return
+    asked = true
+    const save = win.webContents.executeJavaScript('window.ironFrontierSave ? window.ironFrontierSave() : true')
+    const timeout = new Promise((resolve) => setTimeout(resolve, 5000, false))
+    Promise.race([save, timeout]).catch(() => false).then((saved) => {
+      asked = false
+      if (win.isDestroyed()) return
+      if (!saved && dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        title: 'Iron Frontier',
+        message: 'Der Spielstand konnte nicht gespeichert werden.',
+        detail: 'Beim Beenden geht der Fortschritt seit dem letzten Speichern verloren.',
+        buttons: ['Zurück ins Spiel', 'Trotzdem beenden'],
+        defaultId: 0,
+        cancelId: 0,
+      }) !== 1) return
+      closing = true
+      win.close()
+    })
+  })
   win.loadURL('app://game/index.html')
 })
 

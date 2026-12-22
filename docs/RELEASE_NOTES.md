@@ -1,5 +1,13 @@
 # Release Notes
 
+## Nach 0.10.0 · noch nicht als Paket veröffentlicht
+
+- **Speichern:** Ausgelaufenes Öl unter einer Stahlbühne und Zielbestände über 2.400 am Frachtterminal blockieren das Speichern nicht mehr. Das Spiel speichert auch beim Pausieren und Schließen und in Menüs, in denen die Fabrik weiterläuft.
+- **Bauen:** Kopierte Einstellungen landen beim Bau auf einer Bühne im neuen Gebäude.
+- **Neue Welt:** Das Menü sagt, dass Eisen und Kohle auf der Tutorial-Karte nicht für eine ganze Partie reichen.
+
+Regeln in [D-86](DECISIONS.md). E2E-, Durchlauf- und Desktop-Tests stehen für diesen Stand aus.
+
 ## V0.10.0 · Living World · 22.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.042 Vitest-Tests (22 übersprungen), 124 Edge-Tests, alle 4 Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket:** Die unabhängige Prüfung von H01b bis H08 und die Spielerabnahme stehen aus. Die Entscheidungen D-82 und D-85 sind vorgeschlagen.

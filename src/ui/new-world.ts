@@ -48,7 +48,11 @@ export function newWorldPanel(d: NewWorld) {
     d.seed.replace(/[^\w .,-]/g, '') +
     '"></label></div><p id="world-hint">' +
     count(size.width * CELL_METERS) + ' × ' + count(size.depth * CELL_METERS) +
-    ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p><p>Geprüfte Startwerte ' +
+    ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p>' +
+    (size.id === 'tutorial'
+      ? '<p>Zum Einstieg gedacht: Eisen und Kohle reichen hier nicht für alle Forschungen und Aufträge. Für eine ganze Partie nimm „Standard“.</p>'
+      : '') +
+    '<p>Geprüfte Startwerte ' +
     size.seeds.map((s) => '<button data-act="world-seed/' + s + '" aria-label="Startwert ' + s + '">' + s + '</button>').join('') +
     '</p>'
   )

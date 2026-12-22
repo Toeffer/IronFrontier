@@ -361,6 +361,14 @@ export async function game() {
     })
     return saveQueue
   }
+  function autosave(showConfirmation = false) {
+    activeMs = 0
+    if (!inSession || saving) return
+    saving = true
+    void save(showConfirmation).finally(() => (saving = false))
+  }
+  // The desktop shell calls this before it closes the window (desktop/main.cjs).
+  Object.assign(window, { ironFrontierSave: () => (inSession ? save(false) : true) })
   async function loadMenu() {
     try {
       const slot = await readSlot()
@@ -729,6 +737,7 @@ export async function game() {
     if (replaceSlot()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec))
   }
   function pause() {
+    if (playing) autosave()
     menu(
       'pause',
       'Pause',
@@ -2398,7 +2407,7 @@ export async function game() {
     if (r === 'ok') {
       // 0.9.6-D: a copied kind takes its settings; if the recipe is not researched, the building is built without them.
       if (clip?.kind === selected)
-        pasted = pasteOnNew(world, world.at(h.x, h.z)!, clip.settings)
+        pasted = pasteOnNew(world, world.buildings.get(first)!, clip.settings)
           ? ' · Einstellungen übernommen'
           : ' · Rezept noch nicht erforscht: ohne Einstellungen gebaut'
       undo = recordBuild(world, first)
@@ -3699,7 +3708,9 @@ export async function game() {
   }
   window.addEventListener('blur', blur)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) blur()
+    if (!document.hidden) return
+    blur()
+    autosave()
   })
   window.addEventListener('keydown', (e) => {
     if (repairing) return
@@ -3955,16 +3966,13 @@ export async function game() {
       }
       clock.advance(dt, step)
       activeMs += dt
-      if (activeMs >= 60000 && !saving) {
-        activeMs = 0
-        saving = true
-        void save().finally(() => (saving = false))
-      }
     } else if (((screen === 'inventory' && world.work.job) || screen === 'statistics' || screen === 'logistics' || (screen === 'machine' &&
       (isDepot(world.buildings.get(inspected)?.kind ?? '') || world.buildings.get(inspected)?.kind === 'supply_hub'))) && document.hasFocus()) {
       // Menus pause the factory; statistics, logistics and the depot inspector keep it running so rates and vehicles move (D-30, D-49, D-51).
       clock.advance(dt, step)
+      activeMs += dt
     }
+    if (activeMs >= 60000) autosave(true)
     if (screen === 'statistics' && now - statsLiveAt >= 1000) {
       statsLiveAt = now
       refreshStatistics()
