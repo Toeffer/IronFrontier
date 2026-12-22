@@ -1,13 +1,15 @@
 # Release Notes
 
-## Nach 0.10.1 · noch kein Paket
+## V0.10.2 · Abriss und Erkundung · 22.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.047 Vitest-Tests (22 übersprungen), 126 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
 
 - **Abriss:** Der Rahmen und Strg+Z nehmen Bühnen samt Aufbau mit. Bei vollem Inventar nutzt der Rahmen im Industrieprofil nahe Lager.
 - **Bauen:** Baulinien am Hang nennen auch den Beton für die Fundamente.
 - **Erkundung:** Der Erkundungswagen fährt um neue Hindernisse herum. Ohne freien Weg endet die Fahrt mit einer Meldung. „Rückkehr anordnen“ direkt nach dem Start bricht das Spiel nicht mehr ab.
 - **Speichern:** Ein unlesbarer Spielstand lässt sich im Hauptmenü exportieren.
 
-Regeln in [D-87](DECISIONS.md), vorgeschlagen.
+Regeln in [D-87](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.2/IronFrontier-win32-x64`.
 
 ## V0.10.1 · Speichern und Bühnen · 22.12.2026
 
