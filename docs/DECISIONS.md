@@ -1851,7 +1851,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Status:** H00–H08 umgesetzt (22.12.2026), Regeln vorgeschlagen. Unabhängige Prüfung von H01b–H08 und Spielerabnahme stehen aus.
 
 
-## D-86 Nacharbeit zu 0.10.0: Speichern und Bauen auf Bühnen · vorgeschlagen
+## D-86 Nacharbeit zu 0.10.0: Speichern und Bauen auf Bühnen · angenommen
 
 **Lache unter einer Bühne (ergänzt D-40 und D-73).** Läuft ein Tank auf Geschoss 1 beim Abriss aus, liegt die Lache am Boden darunter. In Foundations- und Industriewelten darf sie im Spielstand deshalb unter den flachen Arten liegen, die unter einer Bühne erlaubt sind. Eine Zelle fasst höchstens zwei Tankinhalte. Vorher lehnte die Prüfung den Stand ab, und jedes Speichern scheiterte. Zum Reinigen muss das Gebäude über der Lache weichen.
 
@@ -1864,7 +1864,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Tutorial-Karte.** Forschung und Aufträge brauchen mehr Eisen und Kohle, als die 128er-Karte hat. Das Menü weist darauf hin und empfiehlt „Standard“. **Verworfen:** größere Vorräte. Sie würden bereits begonnene Tutorial-Welten ungültig machen, weil der Spielstand den Rest gegen den berechneten Vorrat prüft.
 
 
-## D-87 Nacharbeit zu 0.10.1: Abriss, Erkundungsfahrt und Tests · vorgeschlagen
+## D-87 Nacharbeit zu 0.10.1: Abriss, Erkundungsfahrt und Tests · angenommen
 
 **Flächenabriss auf zwei Geschossen (ergänzt 0.9.6-D und D-73).** Der Rahmen erfasst Boden, Bühne und Geschoss 1. Sind Bühnen in der Draufsicht mit **H** ausgeblendet, erfasst er nur den Boden. Bühnen werden zuletzt entfernt, und was im selben Zug verschwindet, zählt nicht als Hindernis. Das gilt auch für Strg+Z.
 
@@ -1879,7 +1879,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Tests.** Das Zeitlimit für Vitest beträgt 60 s. Der längste Tick in `kartenstufe.test.ts` wird nur noch protokolliert, weil er unter Last die übrigen Testdateien misst; die Grenze von 10 ms für p95 bleibt.
 
 
-## D-88 Aufräumen nach 0.10.2: Speicherprüfung, game.ts und alte Pakete · vorgeschlagen
+## D-88 Aufräumen nach 0.10.2: Speicherprüfung, game.ts und alte Pakete · angenommen
 
 **Speichern.** Vor dem Überschreiben prüft das Spiel den alten Hauptstand nur, wenn er nicht Zeichen für Zeichen dem Stand entspricht, den dieses Fenster zuletzt geprüft hat. Der neue Stand wird weiterhin vor jedem Schreiben vollständig geprüft. Hat ein anderes Fenster geschrieben, wird der alte Stand wie bisher geprüft.
 

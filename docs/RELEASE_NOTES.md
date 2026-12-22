@@ -9,7 +9,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 1.056 Vitest-Tests (22 überspr
 - **Speichern:** Das automatische Speichern prüft den eigenen alten Stand nicht noch einmal. Das spart vor allem auf großen Karten Zeit.
 - **Intern:** Speichern und Bauen/Abriss sind aus `game.ts` herausgelöst und einzeln getestet. An der Bedienung ändert sich nichts.
 
-Regeln in [D-88](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.3/IronFrontier-win32-x64`.
+Regeln in [D-88](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.10.3/IronFrontier-win32-x64`.
 
 ## V0.10.2 · Abriss und Erkundung · 22.12.2026
 
@@ -20,7 +20,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 1.047 Vitest-Tests (22 überspr
 - **Erkundung:** Der Erkundungswagen fährt um neue Hindernisse herum. Ohne freien Weg endet die Fahrt mit einer Meldung. „Rückkehr anordnen“ direkt nach dem Start bricht das Spiel nicht mehr ab.
 - **Speichern:** Ein unlesbarer Spielstand lässt sich im Hauptmenü exportieren.
 
-Regeln in [D-87](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.2/IronFrontier-win32-x64`.
+Regeln in [D-87](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.10.2/IronFrontier-win32-x64`.
 
 ## V0.10.1 · Speichern und Bühnen · 22.12.2026
 
@@ -30,7 +30,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 1.044 Vitest-Tests (22 überspr
 - **Bauen:** Kopierte Einstellungen landen beim Bau auf einer Bühne im neuen Gebäude.
 - **Neue Welt:** Das Menü sagt, dass Eisen und Kohle auf der Tutorial-Karte nicht für eine ganze Partie reichen.
 
-Regeln in [D-86](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.1/IronFrontier-win32-x64`.
+Regeln in [D-86](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.10.1/IronFrontier-win32-x64`.
 
 ## V0.10.0 · Living World · 22.12.2026
 
