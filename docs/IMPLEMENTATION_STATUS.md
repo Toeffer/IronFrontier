@@ -16,7 +16,7 @@ Fünf Fehler aus der Prüfung vom 22.12.2026 sind behoben ([D-86](DECISIONS.md))
 
 ## V0.10 Living World · Paket H und lokales Testpaket 0.10.0 (22.12.2026)
 
-Paket H ist umgesetzt und selbst geprüft. Neue Welten lassen sich im Hauptmenü beginnen ([new-world.ts](../src/ui/new-world.ts), Regeln in [D-85](DECISIONS.md)). Die Zuordnung aller Schritte zu Dateien und Tests steht in [ABNAHME](v010/ABNAHME.md), die Kartenprüfung in [KARTEN](v010/KARTEN.md). **Die Freigabe ist offen**, solange die unabhängige Prüfung von H01b bis H08 und die persönliche Spielerabnahme fehlen.
+Paket H ist umgesetzt und selbst geprüft. Neue Welten lassen sich im Hauptmenü beginnen ([new-world.ts](../src/ui/new-world.ts), Regeln in [D-85](DECISIONS.md)). Die Zuordnung aller Schritte zu Dateien und Tests steht in [ABNAHME](v010/ABNAHME.md), die Kartenprüfung in [KARTEN](v010/KARTEN.md). **Die Freigabe ist offen.** Die unabhängige Prüfung von H01b bis H08 am 22.12.2026 fand drei Pflichtfehler ([Befunde](v010/ABNAHME.md)), die persönliche Spielerabnahme fehlt.
 
 | Befehl | Ergebnis | 0.9.14 (D-81) |
 |---|---|---|

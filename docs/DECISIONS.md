@@ -1848,7 +1848,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Brücken als eigenes Bauteil (größerer Eingriff, die Furt reicht für die Verbindung), automatisch gewählte Startwerte (nicht nachvollziehbar) und eine Freigabe von 2.048 mit Warnhinweis (Spielstände könnten unspeicherbar werden).
 
-**Status:** H00–H08 umgesetzt (22.12.2026), Regeln angenommen. Unabhängige Prüfung von H01b–H08 und Spielerabnahme stehen aus.
+**Status:** H00–H08 umgesetzt (22.12.2026), Regeln angenommen. Die unabhängige Prüfung von H01b–H08 fand drei Pflichtfehler ([ABNAHME](v010/ABNAHME.md)), die Spielerabnahme steht aus.
 
 
 ## D-86 Nacharbeit zu 0.10.0: Speichern und Bauen auf Bühnen · angenommen

@@ -39,8 +39,45 @@ Lauf am 22.12.2026 und ist kein Teil der Testsuite.
 | Prüfung | Stand |
 |---|---|
 | Selbstprüfung (Claude, 22.12.2026) | Ergebnisse je Befehl in [IMPLEMENTATION_STATUS](../IMPLEMENTATION_STATUS.md) |
-| Unabhängige Prüfung | Pakete A–G und H00/H01a hat ein zweiter Bearbeiter geprüft. **H01b–H08 sind offen**: umgesetzt und geprüft von derselben Instanz |
+| Unabhängige Prüfung | Pakete A–G und H00/H01a hat ein zweiter Bearbeiter geprüft. H01b–H08: am 22.12.2026 von zwei frischen Instanzen eines anderen Modells (Claude Sonnet) geprüft, **nicht bestanden** (H01b, H01c, H03), siehe unten |
 | Persönliche Spielerabnahme | **offen** |
 
-Die Freigabe von 0.10.0 bleibt offen, bis die unabhängige Prüfung von H01b–H08 vorliegt. Lokale Testpakete sind nach
+Die Freigabe bleibt offen, bis die Pflichtfehler unten behoben und nachgeprüft sind. Lokale Testpakete sind nach
 bestandener Selbstprüfung zulässig.
+
+## Unabhängige Prüfung H01b–H08 (22.12.2026, Stand 0.10.3, Commit 2a08c52)
+
+Umgesetzt hat Paket H Claude Opus. Geprüft haben zwei Instanzen von Claude Sonnet ohne Kenntnis des Chats, ohne eigene
+Browserläufe (dafür die Protokolle des Laufs mit 0.10.3). Die Pflichtfehler hat die umsetzende Instanz nachgestellt.
+
+| Schritt | Urteil |
+|---|---|
+| H01b (512) | **nicht bestanden**: Startwerte 3 und 15 |
+| H01c (1.024) | **nicht bestanden**: Startwert 1 |
+| H01d (2.048) | bestanden mit Hinweis: bleibt gesperrt |
+| H02 | bestanden mit Hinweis |
+| H03 | **nicht bestanden**: Nachweis unvollständig, kein Fehler im Spiel gefunden |
+| H04–H08 | bestanden mit Hinweis |
+
+**Pflichtfehler**
+1. **Kein Miner am Start-Eisen (E02).** Bei 512/3, 512/15 und 1.024/1 verlangt jede Zelle des nächsten Eisenfelds ein
+   Betonfundament. Beton gibt es erst nach **Bauwesen**, also nach der ersten Lieferung aus Handarbeit. Danach lässt er
+   sich von Hand mischen, eine Sackgasse ist es nach dem Code nicht. Beim nächsten Kupferfeld gilt dasselbe für 128/62, 512/15,
+   1.024/1 und 1.024/14. `startProblem` prüft das nicht, und der Ablauftest E02 läuft auf keiner freigegebenen Größe.
+2. **Fortschritt der ersten Fabrik (H03).** Die Tests verlangen nur mehr als 0 Platten. So viele liegen schon bei der
+   Abreise im Lager. Eine Gegenprobe zeigt, dass die Fabrik weiterläuft (41 auf 191 Platten in 10 Minuten).
+3. **Vergleich nah und fern (H03).** Der nahe Ertrag wird nur protokolliert. Brennstoff und Wege sind nicht verrechnet.
+
+**Hinweise**
+- Der simulierte Durchlauf löst einige Aktionen aus 7 bis 36 m aus, für die ein Spieler hingehen muss. Seine Zeiten sind
+  etwas zu kurz. Im Browser ist nur Kupfererz automatisch belegt, keine Kupferfertigung.
+- 1.024/1: Das Kupferfeld bei 75/45 ist zu Fuß, aber nicht mit Fahrweg oder Band erreichbar.
+- Die Rechnung zur zerklüfteten Aufdeckung in KARTEN ist zu niedrig: bis 1,6 statt 1,2 MiB (1.024) und 7,2 statt
+  4,9 MiB (2.048). Die Reserve beträgt 1 MiB. Im Spiel ist das Muster extrem unwahrscheinlich.
+- 0.9.14 überschreibt beim Speichern eine neue Welt im Hauptslot, ohne sie aufzubewahren. Vor einem Wechsel zurück
+  den Stand exportieren.
+- B07 mit Rückkehr im Browser nutzt das Testgelände, nicht den fertigen Generator. Kein Test löst eine Ablehnung durch
+  `startProblem` aus. Der Desktop-Test trennt das Netz nicht.
+- Review-Aufnahmen und Bildvergleich sind nur für 0.10.0 belegt, für 0.10.3 liefen sie nicht.
+- KARTEN nennt für 128 zwei Messsätze. Klein mit Startwert 7 hat zu wenig Kohle für den ganzen Technologiebaum, das Menü
+  sagt es nicht.
