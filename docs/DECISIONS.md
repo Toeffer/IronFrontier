@@ -1475,7 +1475,7 @@ Setzt das erste Designpaket K1 des Concept Atlas um. Grundlage ist das Konzeptbl
 
 **Vereinfachungen.** Förderabschnitte nutzen einen elektrisch versorgten Maschinenanschluss oder ein angeschlossenes Erzeugernetz mit versorgtem Verbraucher. Ihr Antrieb ist in der Maschinenlast enthalten. Reine Lagerstrecken ohne Antrieb stehen. Ab 3 × 3 Feldern ist ein Fundament mit einem zusätzlichen Beton pro Feld in den Baukosten enthalten. Die Pumpe verliert linear bis 12 m Förderhöhe an Durchsatz. Maßgeblich ist der höchste Punkt des gemeinsamen Netzes inklusive Tankfüllhöhe bis 4 m. Das Modell bildet keine einzelnen Druckverluste an Abzweigen ab. LKW und Züge beachten Stückzahl, Masse und Ladevolumen. Die Transportwerte in `src/data/materials.ts` gelten für Spielgebinde, nicht für den Rucksack oder eine vollständige chemische Massenbilanz. Das MW-System, die Fördermengen und die Regeneration sind Spielwerte.
 
-## D-71 V0.9.6 Construction & Interface · vorgeschlagen
+## D-71 V0.9.6 Construction & Interface · angenommen
 
 **Paketplan.** V0.9.6 folgt ROADMAP_V09X.md: A Ausgangsbasis (Screenshot-Satz, Benchmark-Stil, Bewuchsabstand), B Baukatalog und Schnellwahl, C Bauvorschau und Linienbau, D Kopieren, Sammelabriss und Rückgängig, E Baugruppen, F Inspektor. A bis F sind umgesetzt und als 0.9.6 veröffentlicht.
 
@@ -1496,7 +1496,7 @@ Setzt das erste Designpaket K1 des Concept Atlas um. Grundlage ist das Konzeptbl
 **Baugruppen (0.9.6-E).** Eine Baugruppe ist eine lokale JSON-Datei `iron-frontier-blueprint`, Version 1, mit Name, Größe `w` × `d` und Gebäuden in relativen Koordinaten (`dx`, `dz` ab der Ecke mit der kleinsten Koordinate). Jedes Gebäude hat Art, Drehung 0 bis 3, Richtung links und optional `settings` in derselben Form wie das Kopieren aus D. Nie gespeichert werden IDs, Inventar, Puffer, Aufträge, Fluide, Strecken, Verbindungen oder absolute Positionen. Das Feld `level` ist für die Ebenen des Stockwerkbaus (0.9.8) reserviert und muss 0 sein; jeder andere Wert wird abgelehnt. Grenzen: höchstens 16 × 16 Felder, 256 Gebäude je Baugruppe, 32 gespeicherte Baugruppen, Name 1 bis 40 Zeichen. Erfassen: Im Baukatalog (B) gibt es den Reiter „Baugruppen“ mit „Neue Baugruppe“. Danach zieht man ein Rechteck mit der linken Taste, höchstens 16 × 16 Felder. Vollständig im Rechteck liegende Gebäude werden mit ihren Einstellungen übernommen. Teilweise liegende werden übersprungen, und die Hinweiszeile zählt sie. Nie übernommen werden Frachtdepots und der Güterbahnhof (Depots), der Versorgungshub, die Siedlungsgebäude Farm, Wasseraufbereitung, Nahrungsmittelfabrik, Wohnmodul und Konsumgüterfabrik sowie das Übungsband (über seine ID). Der Name kommt aus einem eigenen Dialog im Spiel, nicht aus einem Browserdialog. Platzieren: „Bauen“ wählt die Baugruppe, ihre Vorschau folgt dem Ziel. R dreht die ganze Baugruppe um 90°. Dabei wird jede relative Zelle (x, z) zu (d − 1 − z, x) mit der ursprünglichen Tiefe d, jede Gebäudedrehung wandert um 3 (mod 4), und der Anker eines Fußabdrucks mit n Feldern wird zu (d − dz − n, dx), damit er innerhalb der gedrehten Grenzen bleibt. Der Test prüft alle vier Drehungen für Gebäude mit 2 × 2 und 3 × 3 Feldern. Beim Platzieren braucht nur die Ankerzelle Baureichweite. Jede Zelle gilt nach den Regeln einer Linie, die Kosten werden summiert, jede Art und jede Region muss freigeschaltet sein. Alles oder nichts: `placeGroup` prüft alle Zellen, bevor etwas gebaut wird, und die Meldung nennt die erste Zelle. Einstellungen gelten nach den Einfügeregeln aus D. Ein Rezept, das noch nicht erforscht ist, bleibt ohne Einstellung, und die Hinweiszeile sagt es. Das Platzieren ist eine Bauaktion für Strg+Z. Keine stille Außenverbindung: Verbindet sich ein Anschluss der Kante mit einem vorhandenen Gebäude, auch über einen Flüssigkeitsanschluss, warnt der erste Klick mit „Verbindet sich mit N vorhandenen Gebäuden · erneut klicken zum Bauen“ und markiert diese Gebäude. Erst ein zweiter Klick auf dieselbe Zelle baut. Bewegt man das Ziel, wird die Warnung zurückgesetzt. Speicher: der Browser-Schlüssel `iron-frontier.blueprints`, neben den Einstellungen und getrennt vom Spielstand. Beschädigter Inhalt lädt als leere Liste mit einem Hinweis und bringt das Spiel nicht zum Absturz. Export: `<Name>.iffb.json`. Import über die Dateiwahl wird streng geprüft: Format und Version, bekannte Arten, ganze Koordinaten innerhalb der Größe, Drehung 0 bis 3, keine überlappenden Fußabdrücke, die Grenzen und die ausgeschlossenen Arten. Einstellungen werden wie beim Einfügen geprüft. Eine ungültige Einstellung wird verworfen und in einer Notiz genannt, das Gebäude bleibt. Eine abgelehnte Datei nennt den Grund und ändert nichts. Der Spielstand ändert sich nicht. Die Simulation bekam nur `placeGroup` und `checkGroup`; `checkLine` teilt dieselbe Zellprüfung.
 **Inspektor (0.9.6-F).** Die Regeln liegen in `src/simulation/inspector.ts`, das Menü nur rendert. Soll je Minute ist das Rezept bei voller Geschwindigkeit nach der Planer-Formel (600 Ticks je Minute, Ausgangsmenge je Auftrag mal 600 durch Zykluslänge). Ist je Gebäude kommt aus dem Statistik-Ledger, das schon Gebäude-Ids führt. Das Ledger hält 3000 Ticks, also zählt Ist über 50 s (das längste Statistikfenster) und nicht über 60 s; ein 60-s-Fenster bräuchte eine längere Aufbewahrung des Ledgers. Der Anteil steht in Prozent. Die Eingänge und Ausgänge nennen Soll je Minute und Pufferbestand je Ware. Der Statusgrund steht im Text der Lampen unverändert; darunter steht ein kurzer deutscher Hinweis je Grund, zum Beispiel „Ausgang blockiert → Band oder Lager anschließen“. Nachbarn: Zuführung und Abnahme folgen Ports und Anschlüssen (`outPorts`, `accepts`, Flüssigkeitsports). Bänder, Kurven, Verteiler und Zusammenführungen werden bis 64 Felder verfolgt; Rohre und Tanks wie Flüssigkeitsverbindungen. Eine Schleife endet an der Besuchsmenge, ein Gebäude wird je Richtung einmal genannt, mit der kürzeren Kette. Zeigen markiert das Gebäude fünf Sekunden lang über den Abrissrahmen (dieselbe Farbe, keine neue). In der Übersicht zentriert es die Ansicht, in der Egoansicht nennt die Hinweiszeile Richtung und Meter. Ohne Teleport: die Spielerposition bleibt. Warnungen stehen im Statistikmenü (P) als Gruppen nach Grund, mit Anzahl, erstem Gebäude und Hinweis; ein Klick auf Zeigen wandert durch die Gebäude der Gruppe. Die Hinweiszeile im Spiel hat keine eigene Warnliste, deshalb gibt es nur die Statistik. Der Spielstand ändert sich nicht. Richtung: Norden ist +z, wie in `scanner.ts` (`atan2(dx, dz)`). Abnahmetest der Bauinteraktionen (`tests/e2e/interaction-count.spec.ts`): gezählt werden nur Bauhandlungen, also Tastendrücke (B, Ziffern, R, Q, E, Esc, Menütasten), Mausdrücke (ein Klick; ein Ziehen als Drücken plus Loslassen zählt 1) und Klicks auf Menüschaltflächen. Nicht gezählt werden Gehen und die Mausbewegungen zum Zielen. Beide Läufe gehen dieselbe Route über dieselben Standpunkte mit `walk()`, das Gehen kürzt sich also heraus; derselbe Zählhelfer gilt für beide. Abnahme: neu ≤ 0,7 × alt. Beide Läufe müssen in derselben Welt enden (Arten, Positionen, Drehungen, Rezept). Ergebnis: alt 36, neu 14. Die Ankunftsprüfung bleibt nicht als Barrenprüfung: das Skriptspeicherstand hat keinen Strom, deshalb entsteht kein Barren. Ersatz: das Lager wird über den Schmelzer gespeist, der Schmelzer über den Miner, und der Schmelzer hat das Rezept. Timeout 8 min.
 
-## D-72 V0.9.7 Frontier Visual Overhaul · vorgeschlagen
+## D-72 V0.9.7 Frontier Visual Overhaul · angenommen
 
 **Paketplan.** V0.9.7 folgt ROADMAP_V09X.md: A Material- und Lichtkit, B Referenzmaschinen, C Landschaft, D Wasser, E Audio, F Abnahme und Gruppenmigration.
 
@@ -1580,7 +1580,7 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 
 **Abschluss der Gruppenmigration.** Mit G6 zeichnet der Konzeptstil alle Gebäude aus dem Bausatz. Ausnahmen sind Straße, Gleis und Bahnübergang, die als flache Beläge bleiben, wie sie sind. Forschungslabor und Regler nutzen weiter sechs Materialien. Der Konzeptstil verwendet kein dauerhaft glühendes Material mehr.
 
-## D-73 V0.9.8 Factory Architecture · vorgeschlagen
+## D-73 V0.9.8 Factory Architecture · angenommen
 
 **Paketplan.** V0.9.8 folgt ROADMAP_V09X.md: A Datenmodell, B Bühnen, Treppen und Wände mit Kollision je Geschoss, C Förderlift und Rohrsteigleitung, D zweigeschossige Eisenhalle als Abnahme. Die Gruppenmigration aus 0.9.7-G1 bis G6 erscheint mit dem Release 0.9.8 und bekommt keine eigene Nummer.
 
@@ -1608,7 +1608,7 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 
 **Baugruppen, Übersicht, Abnahme.** Baugruppen erfassen in 0.9.8 nur Geschoss 0; ihr `level` bleibt 0. Die Draufsicht zeigt Geschoss 1 über Geschoss 0. In der Draufsicht blendet H Bühnen und Geschoss 1 aus und wieder ein. Beim Wechsel in die Egoansicht ist Geschoss 1 immer sichtbar. Die Abnahme ist eine zweigeschossige Halle mit Eisenförderung und -verhüttung in einem Fixture-Test und einem E2E-Lauf.
 
-## D-74 V0.9.9 Logistics, Exploration & Polish · vorgeschlagen
+## D-74 V0.9.9 Logistics, Exploration & Polish · angenommen
 
 **Paketplan.** V0.9.9 folgt ROADMAP_V09X.md in fünf Paketen: A Ladung und Ladeplätze, B Signale und Blockabschnitte, C Karte mit Layern und Wegpunkten, D sichtbare Wachstumsstufen der Siedlung, E Abnahme-Fixtures und Release 0.9.9. Die Abstimmung des Einstiegs braucht eine Messung mit Menschen und bleibt bis dahin offen; sie ist kein Teil des Releases.
 
@@ -1633,7 +1633,7 @@ Die Füllmarken der Versorgungsstation sitzen wie vorher vor den drei Tafeln auf
 
 **Abnahme (E).** Je ein Fixture-Test für Chemie, Elektronik, Zug (mit Signal), Energie, Siedlung und den Planetaren Auftrag, soweit noch keiner besteht. Danach Release 0.9.9 mit der vollen Prüfreihe.
 
-## D-75 V0.9.10 C Spielbeginn im Industrieprofil · vorgeschlagen
+## D-75 V0.9.10 C Spielbeginn im Industrieprofil · angenommen
 
 Gilt nur für das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten Handabbau, Miner und Feldwerkstatt unverändert.
 
@@ -1647,7 +1647,7 @@ Gilt nur für das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige 
 
 **Messung.** Ein skriptgesteuerter Start ohne Laufwege misst die reine Handlungszeit. Die menschliche Messung bleibt offen.
 
-## D-76 V0.9.10 D Energie im Industrieprofil · vorgeschlagen
+## D-76 V0.9.10 D Energie im Industrieprofil · angenommen
 
 Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien rechnen weiter in MW und kJ.
 
@@ -1663,7 +1663,7 @@ Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien rec
 
 **Folge.** Industrie-Spielstände aus dem Entwicklungsbuild vor D-76 speichern Generatorenergie in kJ. Nach dem Laden gelten diese Werte als J; ein Rest im Brennraum ist damit kleiner. Weitere Folgen gibt es nicht, und kein veröffentlichter Build schreibt das Industrieprofil.
 
-## D-77 V0.9.10 E Bauversorgung im Industrieprofil · vorgeschlagen
+## D-77 V0.9.10 E Bauversorgung im Industrieprofil · angenommen
 
 Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien bauen weiter nur aus dem Inventar.
 
@@ -1675,7 +1675,7 @@ Gilt nur für das Industrieprofil. Klassik und bisherige Foundations-Partien bau
 
 **Traglast.** Das Inventar bleibt bei 500 Stück. Eine Trennung von persönlichem Inventar und Baumaterial folgt mit späteren Transportstufen (Bauwagen, Baulogistik, Drohnen).
 
-## D-78 V0.9.11 Engineering Interface · vorgeschlagen
+## D-78 V0.9.11 Engineering Interface · angenommen
 
 Grundlage ist der Abschnitt 0.9.11 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Kategorien, Suche, Favoriten, Schnellwahl, Kopieren (Q), Sammelabriss, Rückgängig, Baugruppen und Ist/Soll im Inspektor gibt es seit 0.9.6 (D-71). 0.9.11 ergänzt nur, was fehlt. Spielregeln und Spielstandformat bleiben unverändert: Klassik 23, Foundations 25 mit Inhalt 23, Industrie 25 mit Inhalt 24.
 
@@ -1692,7 +1692,7 @@ Grundlage ist der Abschnitt 0.9.11 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Kateg
 **F · Freigabe.** Bilder der neuen Ansichten in 1280 × 720 und 1920 × 1080, Bedienung mit Tastatur und Maus in Ego- und Draufsicht, danach die vollständige Release-Prüfung.
 
 
-## D-79 V0.9.12 Industrial Immersion · vorgeschlagen
+## D-79 V0.9.12 Industrial Immersion · angenommen
 
 Grundlage ist der Abschnitt 0.9.12 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Statuslampen, bewegte Teile der Referenzmaschinen, Ofenglühen, Geländekarte, Felsen, Teiche, Vegetation und Maschinengeräusche gibt es seit 0.9.7 (D-72). 0.9.12 ergänzt nur, was fehlt. Spielregeln, Simulation und Spielstandformat bleiben unverändert; alles ist Darstellung und Klang. Das Vier-Meter-Raster bleibt.
 
@@ -1706,7 +1706,7 @@ Grundlage ist der Abschnitt 0.9.12 im [Umsetzungsplan](UMSETZUNGSPLAN.md). Statu
 
 **E · Freigabe.** Maßstabsprüfung von Augenhöhe, Türen, Treppen, Geländern und Bandbreite an den Konzeptmodellen, Abweichungen werden behoben oder benannt. Abnahme in Ego- und Draufsicht, in beiden Modellstilen und den drei Grafikprofilen mit Bildvergleich gegen 0.9.11 und Leistungsmessung, danach die vollständige Release-Prüfung.
 
-## D-80 V0.9.13 Restarbeiten · vorgeschlagen
+## D-80 V0.9.13 Restarbeiten · angenommen
 
 Grundlage sind die offenen Punkte der Backlog-Abschnitte zu V0.9.6 bis V0.9.12. Der Nutzer hat am 18.12.2026 entschieden, vor V0.10 diese Reste abzuarbeiten. Spielregeln, Balance und Spielstandformat bleiben unverändert.
 
@@ -1724,7 +1724,7 @@ Grundlage sind die offenen Punkte der Backlog-Abschnitte zu V0.9.6 bis V0.9.12. 
 
 **Nicht in 0.9.13:** Miner II und III mit Industriewerten und die Balance von Kohlegenerator und Reaktor warten auf einen Spieltest. Bauwagen, Baustellenlager und Lieferdrohnen gehören zu V0.14, Signale für LKW-Strecken und Ladeplatz-Anbauten zu V0.13. Geschoss 2 und die Trennung von Inventar und Baumaterial brauchen eine eigene Entscheidung.
 
-## D-81 V0.9.14 Stabilität und Vorbereitung der Spielwelt · vorgeschlagen
+## D-81 V0.9.14 Stabilität und Vorbereitung der Spielwelt · angenommen
 
 Grundlage ist die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) vom 19.12.2026. Regelprofile, Rezepte, Energieparameter, Weltgröße und die gültigen Spielstandformate bleiben unverändert. V0.10 heißt künftig **Living World** ([Anweisung](ANWEISUNG_V0.10.md)).
 
@@ -1738,7 +1738,7 @@ Grundlage ist die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) vom 19.12.202
 
 **D · Zwei Siedlungen.** Der geprüfte Paketaufbau läuft als Industrieaufbau 25/24 mit lokalen Kabeln dauerhaft über 20 Spielminuten, mit einem Vergleichslauf nach Speichern und Laden und einem getrennten Netzausfall. Er belegt volle Versorgung und Wachstum aus begrenzten Vorräten, aber keine autonome Paketproduktion.
 
-## D-82 V0.10 A Weltbeschreibung und Spielstandvertrag · vorgeschlagen
+## D-82 V0.10 A Weltbeschreibung und Spielstandvertrag · angenommen
 
 Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt A13. Diese Entscheidung hält den Spielstandvertrag fest, bevor A14/A15 das Format ändern. Bis dahin gelten die Regeln aus D-81 und dem Code von `src/persistence/schema.ts` unverändert.
 
@@ -1780,7 +1780,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt A13. Die
 
 **Plan für F und G.** Jede neue Zustandsart erhält eine eigene Schemaversion, nicht nur eine neue Inhaltsversion, weil ältere Leser unbekannte Schemaversionen klar ablehnen und nichts still verlieren dürfen. Lagerstätten (F: Vorrat, Konzentration, Tiefe, Fördergrenze, Erschöpfung) kommen als optionales Objekt `deposits` mit Schemaversion 27; fehlt es, gilt der volle Vorrat des Generators (D-03: keine rückwirkende Erschöpfung). Erkundung (G: Aufdeckung, Proben, Scanner, Wegpunkte) kommt als eigenes optionales Objekt `exploration` mit Schemaversion 28; Wegpunkte werden bereits seit 0.9.9 geschrieben (D-74). Beide Objekte werden nur geschrieben, wenn sie vom Standard abweichen.
 
-**Status:** vorgeschlagen; A14 und A15 setzen den Vertrag um. Die Bestätigung des Auftraggebers steht aus.
+**Status:** angenommen (22.12.2026); A14 und A15 setzen den Vertrag um.
 
 
 ## D-83 V0.10 F Förderregeln für Lagerstätten · festgelegt
@@ -1832,7 +1832,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte G00–G
 
 
 
-## D-85 V0.10 H Einstieg, Karten und lokale Freigabe · vorgeschlagen
+## D-85 V0.10 H Einstieg, Karten und lokale Freigabe · angenommen
 
 Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H08, sowie „Kartenstufen und Freigabe“ im Gesamtplan.
 
@@ -1848,7 +1848,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Brücken als eigenes Bauteil (größerer Eingriff, die Furt reicht für die Verbindung), automatisch gewählte Startwerte (nicht nachvollziehbar) und eine Freigabe von 2.048 mit Warnhinweis (Spielstände könnten unspeicherbar werden).
 
-**Status:** H00–H08 umgesetzt (22.12.2026), Regeln vorgeschlagen. Unabhängige Prüfung von H01b–H08 und Spielerabnahme stehen aus.
+**Status:** H00–H08 umgesetzt (22.12.2026), Regeln angenommen. Unabhängige Prüfung von H01b–H08 und Spielerabnahme stehen aus.
 
 
 ## D-86 Nacharbeit zu 0.10.0: Speichern und Bauen auf Bühnen · angenommen

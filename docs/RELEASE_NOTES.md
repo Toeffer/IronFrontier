@@ -34,7 +34,7 @@ Regeln in [D-86](DECISIONS.md), angenommen. Die portable App liegt in `desktop/o
 
 ## V0.10.0 · Living World · 22.12.2026
 
-Bestanden haben Typecheck, Lint, Materialbilanz, 1.042 Vitest-Tests (22 übersprungen), 124 Edge-Tests, alle 4 Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket:** Die unabhängige Prüfung von H01b bis H08 und die Spielerabnahme stehen aus. Die Entscheidungen D-82 und D-85 sind vorgeschlagen.
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.042 Vitest-Tests (22 übersprungen), 124 Edge-Tests, alle 4 Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket:** Die unabhängige Prüfung von H01b bis H08 und die Spielerabnahme stehen aus. Die Entscheidungen D-82 und D-85 sind angenommen.
 
 - **Neue Welt:** Im Hauptmenü wählst du Kartengröße, Regelprofil und Startwert. Tutorial misst 512 m, Klein 2 km und Standard 4 km Kantenlänge. Für jede Größe gibt es vier geprüfte Startwerte. Andere Startwerte prüft das Spiel vor dem Anlegen. „Neues Spiel“ und „Klassik“ starten weiter auf der bisherigen Karte.
 - **Gelände:** Hügel, ein Fluss mit Furt, ein See und fünf Landschaften. An Hängen braucht ein Gebäude ein Betonfundament. Straßen, Gleise, Bänder und Rohre queren den Fluss an der Furt.
@@ -48,7 +48,7 @@ Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.10.0/IronFrontier-win32-x64/
 
 ## V0.9.14 · Stabilität · 19.12.2026
 
-Bestanden haben Typecheck, Lint, Materialbilanz, 872 Vitest-Tests (21 übersprungen), 108 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Rezepte, Energieparameter und Spielstandformat bleiben wie in 0.9.13. Die Entscheidung D-81 ist vorgeschlagen.
+Bestanden haben Typecheck, Lint, Materialbilanz, 872 Vitest-Tests (21 übersprungen), 108 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Rezepte, Energieparameter und Spielstandformat bleiben wie in 0.9.13. Die Entscheidung D-81 ist angenommen.
 
 - **Speichergrenzen:** Ein Spielstand fasst höchstens 4.096 Bauwerke und 4.096 Stromleitungen. Der nächste Bau wird vor jeder Änderung abgelehnt, auch als Linie oder Baugruppe, mit Grund, Belegung und freiem Platz. Die Bauprüfung rechnet Lager und Puffer voll gefüllt, damit jeder gespeicherte Stand unter 5 MiB bleibt und wieder ladbar ist. In 0.9.13 ließ sich das 4.097. Band bauen, der Stand war danach nicht mehr ladbar.
 - **Speichern:** Ein ungültiger Stand und ein gesperrter oder voller Browserspeicher werden getrennt gemeldet. Der letzte gültige Stand bleibt in beiden Fällen erhalten. Ein Export, den der Import ablehnen würde, heißt „RETTUNG-nicht-importierbar“.
@@ -63,7 +63,7 @@ Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.14/IronFrontier-win32-x64/
 
 ## V0.9.13 · Restarbeiten · 18.12.2026
 
-Bestanden haben Typecheck, Lint, 856 Vitest-Tests (20 übersprungen), 107 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Balance und Spielstandformat bleiben wie in 0.9.12. Die Entscheidung D-80 ist vorgeschlagen.
+Bestanden haben Typecheck, Lint, 856 Vitest-Tests (20 übersprungen), 107 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln, Balance und Spielstandformat bleiben wie in 0.9.12. Die Entscheidung D-80 ist angenommen.
 
 - **Warnzeile:** Unter Mission und Wegpunkt steht bei Warnungen „⚠ N Warnungen · größte Gruppe · M Karte“.
 - **Ursache suchen** folgt jetzt auch Fluiden über Rohre und Tanks bis zur liefernden Anlage oder nennt die fehlende Zuleitung.
@@ -78,7 +78,7 @@ Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.13/IronFrontier-win32-x64/
 
 ## V0.9.12 · Industrial Immersion · 18.12.2026
 
-Bestanden haben Typecheck, Lint, 850 Vitest-Tests (20 übersprungen), 106 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.11. Die Entscheidung D-79 ist vorgeschlagen.
+Bestanden haben Typecheck, Lint, 850 Vitest-Tests (20 übersprungen), 106 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.11. Die Entscheidung D-79 ist angenommen.
 
 - **Betriebszustände:** Bewegte Teile laufen mit dem Arbeitsfortschritt. Stau lässt die gelbe Lampe langsam pulsieren, Stromausfall schaltet Glühen und Arbeitslicht ab und lässt die rote Lampe blinken. Montageanlage und Elektronikfertigung haben einen Greifarm, Kohlegeneratoren einen Lüfter.
 - **Tagesverlauf:** Ein Tag dauert 24 Minuten. Die Nacht bleibt als helle blaue Stunde lesbar, arbeitende Maschinen werfen einen warmen Lichtschein auf den Boden. „Tageszeit: fest: Mittag“ in den Einstellungen hält den Mittag. ([Mittag](screenshots/v0912-mittag-1080.jpg) · [Abend](screenshots/v0912-abend-1080.jpg) · [Nacht](screenshots/v0912-nacht-1080.jpg))
@@ -92,7 +92,7 @@ Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.12/IronFrontier-win32-x64/
 
 ## V0.9.11 · Engineering Interface · 18.12.2026
 
-Bestanden haben Typecheck, Lint, 840 Vitest-Tests (20 übersprungen), 105 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.10. Baugruppen mit Obergeschoss speichern Version 2, die ältere Builds nicht lesen. Die Entscheidung D-78 ist vorgeschlagen.
+Bestanden haben Typecheck, Lint, 840 Vitest-Tests (20 übersprungen), 105 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. Regeln und Spielstandformat bleiben wie in 0.9.10. Baugruppen mit Obergeschoss speichern Version 2, die ältere Builds nicht lesen. Die Entscheidung D-78 ist angenommen.
 
 - **Katalogdetails:** Grundrissskizze mit Ein- und Ausgängen, Fluidanschlüssen und Vorderseite, „Drehen“ im Detail, dazu Größe, Strom, Anschlüsse und Freischaltung. Im Industrieprofil zählt „Fehlt“ die Lager bis 16 m mit. ([Bild](screenshots/v0911-katalog-1080.jpg))
 - **Maschinenansicht:** Rezeptmaschinen als Fluss von Eingang über Prozess zu Ausgang, mit Pufferbalken, Zyklus, Ist/Soll-Auslastung und Leistung. ([Bild](screenshots/v0911-maschine-720.jpg))
@@ -106,7 +106,7 @@ Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.11/IronFrontier-win32-x64/
 
 ## V0.9.10 · Industrial Rebalance · 18.12.2026
 
-Bestanden haben Typecheck, Lint, die Prüfung der Materialbilanzen, 830 Vitest-Tests (20 übersprungen), 104 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. „Neues Spiel“ startet mit dem Regelprofil **Industrie** und schreibt Schema 25 mit Inhalt 24; diese Spielstände brauchen mindestens 0.9.10. Klassik-Spielstände (Schema 23) und bisherige Foundations-Spielstände (Schema 25, Inhalt 23) behalten ihre Regeln. Die Entscheidungen D-75 bis D-77 sind vorgeschlagen.
+Bestanden haben Typecheck, Lint, die Prüfung der Materialbilanzen, 830 Vitest-Tests (20 übersprungen), 104 Edge-Tests, beide Spieldurchläufe, 17 Review-Aufnahmen sowie je sechs Tests der Desktop-Hülle und der portablen App. „Neues Spiel“ startet mit dem Regelprofil **Industrie** und schreibt Schema 25 mit Inhalt 24; diese Spielstände brauchen mindestens 0.9.10. Klassik-Spielstände (Schema 23) und bisherige Foundations-Spielstände (Schema 25, Inhalt 23) behalten ihre Regeln. Die Entscheidungen D-75 bis D-77 sind angenommen.
 
 - **Materialsystem:** Ein Eisenbarren ergibt eine Platte oder fünf Stangen, ein Stahlträger braucht vier Stahlbarren. Nettomassen und Transportwerte sind getrennt. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) rechnet alle Rezepte nach.
 - **Spielbeginn:** Hammer und Meißel liefern 12 Erz pro Minute, der neue Handbohrer aus der Metallwerkbank 24. Die Einführung zeigt eine Materialcheckliste. Der neue Kleinminer fördert mit Biomasse 30 Erz pro Minute ohne Strom, der Miner I 60.

@@ -14,7 +14,7 @@ Die Pakete A bis H sind umgesetzt ([Belege](v010/ABNAHME.md)). Offen sind:
 
 ## 0i. V0.9.14 Stabilität (Release 0.9.14, 19.12.2026)
 
-Die Pakete A bis G sind umgesetzt (D-81, vorgeschlagen). Erledigt sind die Speichergrenze (4.097. Band), die kW-Anzeige der Überlandleitung, Dauertests für die Netzübertragung im Industrieprofil und für zwei Siedlungen über 20 Minuten sowie die Messung von Tag und Nacht. V0.10 heißt jetzt **Living World** ([Anweisung](ANWEISUNG_V0.10.md)), der Raumfahrtentwurf gehört zu 1.x.
+Die Pakete A bis G sind umgesetzt (D-81, angenommen). Erledigt sind die Speichergrenze (4.097. Band), die kW-Anzeige der Überlandleitung, Dauertests für die Netzübertragung im Industrieprofil und für zwei Siedlungen über 20 Minuten sowie die Messung von Tag und Nacht. V0.10 heißt jetzt **Living World** ([Anweisung](ANWEISUNG_V0.10.md)), der Raumfahrtentwurf gehört zu 1.x.
 - **Spielerabnahme:** Meldung an der Baugrenze, kW-Anzeige im Maschinenfenster, in der Statistik und im Planetennetz. Menschliche Spieltests sind weiterhin offen.
 - **Autonome Versorgung:** Die Siedlungstests starten mit Paketen im Depot. Eine vollständige autonome Versorgung mit eigener Paketproduktion ist nicht belegt.
 - **Grenzen:** Übergroße Exporte aus 0.9.13 mit mehr als 4.096 Gebäuden lassen sich nicht laden; die Datei bleibt erhalten. Die Größenobergrenze je Gebäudeart ist vorsichtig gerechnet. Eine Welt voller Lager oder Puffer erreicht sie vor 4.096 Gebäuden. Die Reserve von 1 MiB für Lachen, Leitungen, Netze und Fracht ist geschätzt; ein Test mit Fracht an allen Grenzen fehlt.
@@ -22,28 +22,28 @@ Die Pakete A bis G sind umgesetzt (D-81, vorgeschlagen). Erledigt sind die Speic
 
 ## 0h. V0.9.13 Restarbeiten (Release 0.9.13, 18.12.2026)
 
-Pakete A bis E sind umgesetzt (D-80, vorgeschlagen). Erledigt sind die offenen Punkte Warnliste im HUD (0.9.6-F), Test für Fluidanschlüsse in Baugruppen (0.9.6-E), Generator im Schatten und Glas (0.9.7-B), Review-Szene `08_overload` (0.9.7), Stützenkollision, seitlich begehbare Treppe, Waren im Lift, Steigleitung im Browser, Inspektor über den Abwärtslift (0.9.8), Signalstellung und Kollision der Wohnhäuser (0.9.9), Handbohrer in der Hand (0.9.10), „Ursache suchen“ mit Fluiden (0.9.11) und Deckgeländer (0.9.12). Offen:
+Pakete A bis E sind umgesetzt (D-80, angenommen). Erledigt sind die offenen Punkte Warnliste im HUD (0.9.6-F), Test für Fluidanschlüsse in Baugruppen (0.9.6-E), Generator im Schatten und Glas (0.9.7-B), Review-Szene `08_overload` (0.9.7), Stützenkollision, seitlich begehbare Treppe, Waren im Lift, Steigleitung im Browser, Inspektor über den Abwärtslift (0.9.8), Signalstellung und Kollision der Wohnhäuser (0.9.9), Handbohrer in der Hand (0.9.10), „Ursache suchen“ mit Fluiden (0.9.11) und Deckgeländer (0.9.12). Offen:
 - **Spielerabnahme:** Warnzeile, Handbohrer, Treppen- und Stützenkollision, Deckgeländer, offener Lift und Signallampen im Spiel beurteilen.
 - **Vereinfachungen:** Das Deckgeländer ist nur Darstellung, man kann vom Deck steigen. Signale zeigen den Blockzustand, nicht die Fahrtrichtung. „Ursache suchen“ folgt je Schritt weiter nur einem Zulieferer.
 - **Verschoben:** Der Fluss aus dem Designpass braucht ein Flusstal und gehört zu V0.10 Living World (neue Welten). Weiter offen und späteren Versionen zugeordnet bleiben Miner II/III, Bauwagen, Baustellenlager und Lieferdrohnen (V0.14), Signale für LKW-Strecken und Ladeplatz-Anbauten (V0.13), Geschoss 2 und die Trennung von Inventar und Baumaterial.
 
 ## 0g. V0.9.12 Industrial Immersion (Release 0.9.12, 18.12.2026)
 
-Pakete A bis E sind umgesetzt (D-79, vorgeschlagen). Offen:
+Pakete A bis E sind umgesetzt (D-79, angenommen). Offen:
 - **Spielerabnahme:** Tagesverlauf über einen ganzen Tag (24 Minuten) mit Arbeitslicht in der Nacht, Stau- und Stromausfallanzeige an echten Maschinen, Kiesflächen und Wegränder, Klang von Stau, Stromausfall, Lkw, Zug und Warnruf beurteilen. Die Lautstärken sind nur nach Gehör am Entwicklungsrechner gesetzt.
 - **Vereinfachungen:** Fenster leuchten nachts nicht, weil sich alle Gebäude einer Bauart ein Modell teilen; das Arbeitslicht liegt als warmer Schein auf dem Boden. Bearbeitete Flächen gibt es nur im Konzeptstil und nur im Erdgeschoss. Ebenen-Decks haben keine Absturzsicherung. Die Kamera steht auf 1,75 m Augenhöhe.
 - **Messungen:** Benchmarks, Review und Bildvergleich laufen fest am Mittag; die Nacht ist nicht gemessen.
 
 ## 0f. V0.9.11 Engineering Interface (Release 0.9.11, 18.12.2026)
 
-Pakete A bis F sind umgesetzt (D-78, vorgeschlagen). Offen:
+Pakete A bis F sind umgesetzt (D-78, angenommen). Offen:
 - **Spielerabnahme:** Katalogdetails mit Skizze, Maschinenfluss, „Ursache suchen“ an einer echten Engpasskette, Band um die Ecke mit Umschalt, Karte mit Seitenspalten und Lichtsäule beurteilen.
 - **Vereinfachungen:** „Ursache suchen“ folgt je Schritt nur einem Zulieferer oder Abnehmer und prüft Fluide nicht. Die L-Strecke biegt genau einmal und nur bei Förderbändern. Die Lichtsäule zeigt nur den aktiven Wegpunkt.
 - **Kompatibilität:** Baugruppen mit Obergeschoss speichern Version 2; ältere Builds lehnen sie beim Import ab.
 
 ## 0e. V0.9.10 Industrial Rebalance (Release 0.9.10, 17.12.2026)
 
-Pakete A bis F sind umgesetzt (D-75 bis D-77, vorgeschlagen). Offen:
+Pakete A bis F sind umgesetzt (D-75 bis D-77, angenommen). Offen:
 - **Spielerabnahme:** Start im Industrieprofil mit Laufwegen messen (Ziel: erster automatischer Abbau nach 10 bis 15 Minuten), Handbohrer, Kleinminer, Handwagen und kW-Anzeige beurteilen.
 - **Balance:** Kohlegenerator und Reaktor sind im Industrieprofil verhältnismäßig stärker als der Biomassegenerator (siehe [Balancebericht](BALANCE_REPORT.md)). Werte erst nach einem Spieltest ändern.
 - **Ungetestet im Industrieprofil:** Überlandleitungen sowie Lieferziele und Versorgungspakete in einer vollständig gespielten Partie.
@@ -52,7 +52,7 @@ Pakete A bis F sind umgesetzt (D-75 bis D-77, vorgeschlagen). Offen:
 
 ## 0d. V0.9.9 Logistics, Exploration & Polish (Release 0.9.9, 17.12.2026)
 
-Pakete A bis E sind umgesetzt (D-74, vorgeschlagen). Offen:
+Pakete A bis E sind umgesetzt (D-74, angenommen). Offen:
 - **Spielerabnahme:** Signalstrecke mit mehreren Zügen bauen, Frachtterminal, Kartenlayer und Wegpunkte, Siedlungsstufen beurteilen.
 - **Einstieg:** Die Abstimmung des Einstiegs braucht eine Messung mit Menschen (Zeit bis zur ersten Platte, Abbruchstellen) und bleibt bis dahin offen.
 - **Vereinfachungen aus D-74:** Ein stehender Zug belegt keinen Abschnitt (Bahnsteig-Abstraktion); Signale zeigen keine Schaltstellung; Wohnhäuser haben keine Kollision; die Karte steht unter der Regionsübersicht, nicht als eigene Vollbildansicht.
@@ -60,7 +60,7 @@ Pakete A bis E sind umgesetzt (D-74, vorgeschlagen). Offen:
 
 ## 0c. V0.9.8 Factory Architecture (Release 0.9.8, 17.12.2026)
 
-Pakete A bis D sind umgesetzt (D-73, vorgeschlagen). Offen:
+Pakete A bis D sind umgesetzt (D-73, angenommen). Offen:
 - **Spielerabnahme:** Treppe, Bühnen und Lift selbst begehen und bauen; Höhe von 4 m je Geschoss und die Taste H in der Draufsicht beurteilen.
 - **Vereinfachungen aus D-73:** Bühnenstützen ohne Kollision, Treppe auch von der Seite begehbar, Waren im Liftschacht unsichtbar, die Steigleitung ist nicht im Browser geprüft.
 - **Nicht in 0.9.8:** Geschoss 2, Baugruppen mit Geschossen (ihr `level` bleibt 0), Inspektor-Nachbarn über einen Abwärtslift hinweg.

@@ -138,7 +138,7 @@ Paket B (B00–B09) ist umgesetzt und geprüft; als Nächstes folgt Paket C (Hö
 
 ## V0.10 Living World · Paket A Weltbeschreibung (Paketprüfung 20.12.2026)
 
-Die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md) und die Entscheidung D-82 (vorgeschlagen) trennen Weltbeschreibung und Spielregeln. Paket A (A01–A17) ist umgesetzt und lokal geprüft; die Pakete B bis H folgen. Die Bestandskarte bleibt 96 × 96 mit Startwert 9146 und den Paaren 23/22, 25/23 und 25/24. Neue Welten sind bis Paket H nur im Test erreichbar. Unabhängige Prüfung und persönliche Spielerabnahme stehen aus.
+Die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md) und die Entscheidung D-82 (angenommen) trennen Weltbeschreibung und Spielregeln. Paket A (A01–A17) ist umgesetzt und lokal geprüft; die Pakete B bis H folgen. Die Bestandskarte bleibt 96 × 96 mit Startwert 9146 und den Paaren 23/22, 25/23 und 25/24. Neue Welten sind bis Paket H nur im Test erreichbar. Unabhängige Prüfung und persönliche Spielerabnahme stehen aus.
 
 **Testgenerator und Aufruf der Testwelt.** Generator-ID `testflat` (versionslos, `generatorVersion: 0`), Layouts `legacy` (feste Regionstabelle, nur 96 × 96) und `testgrid` (Werk/Ostregion bis `floor(width/2)`, Norden ab `floor(depth/2)`). Bebaubarer Rand 8 Zellen; Eisen 2 × 2 ab (10, 10), Kupfer 2 × 2 ab (width − 12, depth − 12), Wasser 2 × 2 ab (10, depth − 12); Start in der Kartenmitte.
 
@@ -166,7 +166,7 @@ const world = new SessionWorld(false, 'legacy', spec) // ebenso Factory und Worl
 
 ## V0.9.14 Stabilität und Vorbereitung der Spielwelt (Release 0.9.14)
 
-Die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) und die Entscheidung D-81 (vorgeschlagen) teilen die Arbeit in die Pakete A bis G. Regeln, Rezepte, Energieparameter, Weltgröße und Spielstandformat bleiben unverändert. Release-Prüfung am 19.12.2026: Typecheck, Lint und Materialbilanz grün, Vitest 872 (21 übersprungen, überwiegend Fixture-Generatoren; der 10.000-Tick-Goldstand besteht unverändert), E2E 108 von 108 (mit Offline-Neustart, Sicherung und Import/Export), Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) und die Entscheidung D-81 (angenommen) teilen die Arbeit in die Pakete A bis G. Regeln, Rezepte, Energieparameter, Weltgröße und Spielstandformat bleiben unverändert. Release-Prüfung am 19.12.2026: Typecheck, Lint und Materialbilanz grün, Vitest 872 (21 übersprungen, überwiegend Fixture-Generatoren; der 10.000-Tick-Goldstand besteht unverändert), E2E 108 von 108 (mit Offline-Neustart, Sicherung und Import/Export), Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -180,7 +180,7 @@ Die [Arbeitsanweisung V0.9.14](ANWEISUNG_V0.9.14.md) und die Entscheidung D-81 (
 
 ## V0.9.13 Restarbeiten (Release 0.9.13)
 
-Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9.12 in den Paketen A bis E. Regeln, Balance und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 856 (20 übersprungen), E2E 107 von 107, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Entscheidung D-80 (angenommen) sammelt die offenen Punkte aus V0.9.6 bis V0.9.12 in den Paketen A bis E. Regeln, Balance und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 856 (20 übersprungen), E2E 107 von 107, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -192,7 +192,7 @@ Entscheidung D-80 (vorgeschlagen) sammelt die offenen Punkte aus V0.9.6 bis V0.9
 
 ## V0.9.12 Industrial Immersion (Release 0.9.12)
 
-Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 850 (20 übersprungen), E2E 106 von 106, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Entscheidung D-79 (angenommen) teilt den Abschnitt 0.9.12 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis E. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 850 (20 übersprungen), E2E 106 von 106, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -205,7 +205,7 @@ Entscheidung D-79 (vorgeschlagen) teilt den Abschnitt 0.9.12 des [Umsetzungsplan
 
 ## V0.9.11 Engineering Interface (Release 0.9.11)
 
-Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 840 (20 übersprungen), E2E 105 von 105, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Entscheidung D-78 (angenommen) teilt den Abschnitt 0.9.11 des [Umsetzungsplans](UMSETZUNGSPLAN.md) in die Pakete A bis F. Was 0.9.6 schon liefert, bleibt. Regeln und Spielstandformat ändern sich nicht. Release-Prüfung am 18.12.2026: Typecheck und Lint grün, Vitest 840 (20 übersprungen), E2E 105 von 105, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -218,20 +218,20 @@ Entscheidung D-78 (vorgeschlagen) teilt den Abschnitt 0.9.11 des [Umsetzungsplan
 
 ## V0.9.10 Industrial Rebalance (Release 0.9.10)
 
-Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Entscheidungen D-75 bis D-77 (vorgeschlagen). „Neues Spiel“ nutzt das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten ihre Regeln. Release-Prüfung am 18.12.2026: Typecheck, Lint und Materialbilanz-Prüfung grün, Vitest 830 (20 übersprungen), E2E 104 von 104, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen sind die persönliche Spielerabnahme und die Zeitmessung mit Menschen.
+Der [Umsetzungsplan](UMSETZUNGSPLAN.md) beschreibt die Pakete. Entscheidungen D-75 bis D-77 (angenommen). „Neues Spiel“ nutzt das Industrieprofil (Schema 25, Inhalt 24). Klassik und bisherige Foundations-Partien behalten ihre Regeln. Release-Prüfung am 18.12.2026: Typecheck, Lint und Materialbilanz-Prüfung grün, Vitest 830 (20 übersprungen), E2E 104 von 104, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen sind die persönliche Spielerabnahme und die Zeitmessung mit Menschen.
 
 | Paket | Stand |
 |---|---|
 | A · Bestandsaufnahme | [Bisherige Materialbilanz](MATERIALBILANZ.md) für 55 Katalogrezepte samt Nebenprodukten, Gebinden, Flüssigkeiten, Ausstoß und Nennenergie. |
 | B · Materialsystem | Neue Partien über „Neues Spiel“ nutzen das Industrieprofil 25/24. Werkstatt, Fertigung, Auftragsspeicher, Planung, Statistik und Fracht folgen der Welt. Bisherige Partien behalten ihre Regeln. Die [Industriebilanz](MATERIALBILANZ_INDUSTRIE.md) trennt Nettomassen und Transportwerte. |
-| C · Spielbeginn | D-75 (vorgeschlagen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Die menschliche Zeitmessung steht aus. |
-| D · Energie | D-76 (vorgeschlagen): Im Industrieprofil rechnet das Netz in kW und speichert J. Biomassegenerator 250 kW, Kohlegenerator 1 MW, Reaktor 20 MW, Speicher 1 MWh bei 500 kW. Planwerte für Miner, Schmelzer, Konstruktor und Forschung. Prozesswärme je Verbraucher im Inspektor. Der Planer nutzt Profilwerte und 60 Erz/min je Miner. Tests für Brennstoffreichweite, Lastabwurf, Speicher, Wiederanlauf und Fortsetzen. Überlandleitungen im Industrieprofil sind ungetestet. |
-| E · Bauversorgung | D-77 (vorgeschlagen): Bauen nimmt fehlendes Material aus Lagern und Handwagen bis 16 m, ein Abriss legt Überschuss dort ab, ohne Platz bleibt das Gebäude stehen. Neuer Handwagen (100 Stück, ohne Bandanschluss) und „Inventar einlagern“ für Lager. Traglast bleibt 500. Die Fehlmengenanzeige im Baukatalog zählt weiter nur das Inventar. |
+| C · Spielbeginn | D-75 (angenommen): Handabbau 12 Erz/min mit Hammer und Meißel, 24 mit dem neuen Handbohrer. Materialcheckliste in der Einführung. Kleinminer mit Biomasse (30 Erz/min, ohne Strom). Miner I mit 60 Erz/min. Alles nur im Industrieprofil, die Checkliste in allen Foundations-Partien. Skriptgesteuerte Startzeiten im [Balancebericht](BALANCE_REPORT.md). Die menschliche Zeitmessung steht aus. |
+| D · Energie | D-76 (angenommen): Im Industrieprofil rechnet das Netz in kW und speichert J. Biomassegenerator 250 kW, Kohlegenerator 1 MW, Reaktor 20 MW, Speicher 1 MWh bei 500 kW. Planwerte für Miner, Schmelzer, Konstruktor und Forschung. Prozesswärme je Verbraucher im Inspektor. Der Planer nutzt Profilwerte und 60 Erz/min je Miner. Tests für Brennstoffreichweite, Lastabwurf, Speicher, Wiederanlauf und Fortsetzen. Überlandleitungen im Industrieprofil sind ungetestet. |
+| E · Bauversorgung | D-77 (angenommen): Bauen nimmt fehlendes Material aus Lagern und Handwagen bis 16 m, ein Abriss legt Überschuss dort ab, ohne Platz bleibt das Gebäude stehen. Neuer Handwagen (100 Stück, ohne Bandanschluss) und „Inventar einlagern“ für Lager. Traglast bleibt 500. Die Fehlmengenanzeige im Baukatalog zählt weiter nur das Inventar. |
 | F · Freigabe | Jedes Rezeptprodukt ist im Industrieprofil planbar, mit endlichem Leistungsbedarf (`industrial-reach.test.ts`). Späte Ketten und das Verhältnis der Erzeuger stehen im [Balancebericht](BALANCE_REPORT.md): Kohlegenerator und Reaktor sind verhältnismäßig stärker als bisher. Beide Regelmodi im Spieldurchlauf, alte Fixtures von Schema 1 bis 25 laden unverändert. Klassik-Spielstände mit Schema 23 verlangen weiter Inhalt 22. Eine unabhängige Prüfung von C bis E fand keine bestätigten Fehler. Überlandleitungen und Lieferziele im Industrieprofil sind in keiner vollständig gespielten Partie geprüft. Release 0.9.10 mit [Vorschau-V0910.cmd](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0910.cmd). |
 
 ## V0.9.9 Logistics, Exploration & Polish (Release 0.9.9)
 
-Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen. Release-Prüfung am 17.12.2026: Vitest 795 (20 übersprungen), E2E 102 von 102, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Entscheidung D-74 (angenommen): Ladung und Ladeplätze, Blocksignale, Karte mit Layern und Wegpunkten, Wachstumsstufen der Siedlung, Abnahme-Fixtures. Neue Gebäudearten nur in den Foundations-Regeln; Klassik bleibt bei Schema 23, Foundations bei Schema 25. Die Abstimmung des Einstiegs bleibt bis zu einer Messung mit Menschen offen. Release-Prüfung am 17.12.2026: Vitest 795 (20 übersprungen), E2E 102 von 102, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -243,7 +243,7 @@ Entscheidung D-74 (vorgeschlagen): Ladung und Ladeplätze, Blocksignale, Karte m
 
 ## V0.9.8 Factory Architecture (Release 0.9.8)
 
-Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 ist Teil des Release 0.9.8. Release-Prüfung am 17.12.2026: Vitest 771 (20 übersprungen), E2E 100 von 100, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
+Entscheidung D-73 (angenommen): Geschoss 1 in 4 m Höhe, nur in den Foundations-Regeln, Schema 25. Klassik bleibt bei Schema 23. Die Gruppenmigration aus 0.9.7 ist Teil des Release 0.9.8. Release-Prüfung am 17.12.2026: Vitest 771 (20 übersprungen), E2E 100 von 100, Spieldurchlauf 2 von 2, Review 17 von 17, Desktop 6 von 6 und portable App 6 von 6, ZIP, dist und App mit 110 Dateien byteidentisch. Offen ist die persönliche Spielerabnahme.
 
 | Paket | Stand |
 |---|---|
@@ -254,7 +254,7 @@ Entscheidung D-73 (vorgeschlagen): Geschoss 1 in 4 m Höhe, nur in den Foundatio
 
 ## V0.9.7 Frontier Visual Overhaul (Release 0.9.7)
 
-Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, vorgeschlagen). Die Gruppenmigration G1 bis G6 erschien mit dem Release 0.9.8. Offen ist die persönliche Spielerabnahme, siehe [ROADMAP_V09X](ROADMAP_V09X.md) und [BACKLOG](BACKLOG.md).
+Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, angenommen). Die Gruppenmigration G1 bis G6 erschien mit dem Release 0.9.8. Offen ist die persönliche Spielerabnahme, siehe [ROADMAP_V09X](ROADMAP_V09X.md) und [BACKLOG](BACKLOG.md).
 
 | Paket | Stand |
 |---|---|
@@ -277,7 +277,7 @@ Paket A bis F1 sind umgesetzt und als 0.9.7 veröffentlicht (D-72, vorgeschlagen
 
 ## V0.9.6 Construction & Interface (Release 0.9.6)
 
-Paket A bis F sind umgesetzt und als 0.9.6 veröffentlicht (D-71, vorgeschlagen). Die persönliche Spielerabnahme steht aus. Nächster Schritt ist V0.9.7 Frontier Visual Overhaul nach [ROADMAP_V09X](ROADMAP_V09X.md).
+Paket A bis F sind umgesetzt und als 0.9.6 veröffentlicht (D-71, angenommen). Die persönliche Spielerabnahme steht aus. Nächster Schritt ist V0.9.7 Frontier Visual Overhaul nach [ROADMAP_V09X](ROADMAP_V09X.md).
 
 | Paket | Stand |
 |---|---|
