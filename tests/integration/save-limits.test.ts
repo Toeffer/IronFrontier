@@ -381,6 +381,26 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     expect(fake.data.get('backup')).toBe(first)
   })
 
+  it('prüft den selbst geschriebenen alten Stand nicht noch einmal, einen fremden schon (D-88)', async () => {
+    const [first, second, third] = [saveText(1), saveText(2), saveText(3)]
+    await writeSlot(first)
+    const parse = vi.spyOn(JSON, 'parse')
+    const parsed = (text: string) => parse.mock.calls.filter(([t]) => t === text).length
+    await writeSlot(second)
+    expect([parsed(first), parsed(second)]).toEqual([0, 1])
+    expect(fake.data.get('backup')).toBe(first)
+    // Ein anderes Fenster hat den Hauptstand inzwischen ersetzt, erst gültig, dann beschädigt.
+    fake.data.set('main', first)
+    await writeSlot(third)
+    expect(parsed(first)).toBe(1)
+    expect(fake.data.get('backup')).toBe(first)
+    fake.data.set('main', '{"kaputt"')
+    await writeSlot(second)
+    parse.mockRestore()
+    expect(fake.data.get('unreadable')).toBe('{"kaputt"')
+    expect(fake.data.get('backup')).toBe(first)
+  })
+
   it('eine abgelehnte Übernahme eines ungültigen Stands lässt main und Sicherung unberührt', async () => {
     const first = saveText(1), second = saveText(2)
     await writeSlot(first)

@@ -29,6 +29,8 @@ function valid(value: unknown): value is string {
     return false
   }
 }
+// The main save this session has already checked; comparing text is far cheaper than decoding a large map twice (D-88).
+let checked: string | undefined
 export async function readSlot() {
   const db = await open()
   try {
@@ -45,6 +47,7 @@ export async function readSlot() {
             ok = valid(a),
             // The save this version cannot read: still in the main slot, or put aside by writeSlot.
             unreadable = !ok && typeof a === 'string' ? a : kept.result
+          if (ok) checked = a
           resolve({
             ...(ok
               ? { raw: a, backup: false, damaged: false }
@@ -70,12 +73,15 @@ export async function writeSlot(raw: string) {
         store = tx.objectStore('slots'),
         old = store.get('main')
       old.onsuccess = () => {
-        if (valid(old.result)) store.put(old.result, 'backup')
+        if ((old.result !== undefined && old.result === checked) || valid(old.result)) store.put(old.result, 'backup')
         // Unreadable here, but maybe written by a newer version: keep it instead of losing it.
         else if (old.result !== undefined) store.put(old.result, 'unreadable')
         store.put(raw, 'main')
       }
-      tx.oncomplete = () => resolve()
+      tx.oncomplete = () => {
+        checked = raw
+        resolve()
+      }
       tx.onabort = () => reject(tx.error ?? Error('Speichern abgebrochen'))
     })
   } finally {

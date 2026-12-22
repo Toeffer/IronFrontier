@@ -1877,3 +1877,12 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Unlesbarer Stand (ergänzt D-86).** Das Hauptmenü bietet „Unlesbaren Stand exportieren“ an, solange einer vorliegt. Eine passende Version kann die Datei importieren.
 
 **Tests.** Das Zeitlimit für Vitest beträgt 60 s. Der längste Tick in `kartenstufe.test.ts` wird nur noch protokolliert, weil er unter Last die übrigen Testdateien misst; die Grenze von 10 ms für p95 bleibt.
+
+
+## D-88 Aufräumen nach 0.10.2: Speicherprüfung, game.ts und alte Pakete · vorgeschlagen
+
+**Speichern.** Vor dem Überschreiben prüft das Spiel den alten Hauptstand nur, wenn er nicht Zeichen für Zeichen dem Stand entspricht, den dieses Fenster zuletzt geprüft hat. Der neue Stand wird weiterhin vor jedem Schreiben vollständig geprüft. Hat ein anderes Fenster geschrieben, wird der alte Stand wie bisher geprüft.
+
+**game.ts.** Speichern steht in `src/app/saving.ts`, Bauen und Abriss samt Hinweistexten in `src/app/build-actions.ts`. Beide laufen ohne Szene und Seite und haben eigene Tests. Ziel, Auswahl und Ziehen mit der Maus bleiben in `game.ts`. Menüs werden erst herausgelöst, wenn sie ohnehin geändert werden.
+
+**Alte Pakete.** Browser-ZIPs gehören nicht mehr ins Repo. Von den Startdateien bleibt `Vorschau-V0100.cmd`; alle starteten denselben aktuellen Build, nur mit anderem Profilordner. Die alten Dateien stehen in Commit 78f7778. **Verworfen:** die Historie umzuschreiben. Das würde alle Commit-Nummern ändern.

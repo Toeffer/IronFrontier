@@ -28,11 +28,13 @@ import { Controller, travelPose } from '../player/controller'
 import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
 import { readSlot, writeSlot, download } from '../persistence/repository'
+import { areaHint, buildGroup, buildLine, buildOne, buildingName as nameIn, clipText, costHint as costHintIn, demolishMany, demolishOne, fluidText, groupCost, groupHintText, lineHint, undoLast, why as whyIn, type Clip, type Outcome } from './build-actions'
+import { createSaving } from './saving'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { depositAt, ore } from '../core/terrain-access'
 import { flatIndex } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
-import { errors, saveReserve, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { wireSpec, gridReserve, powerText, storedPair, storedText } from '../simulation/energy'
 import { industrialPower } from '../data/industrial'
@@ -74,8 +76,8 @@ import {
 import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
-import { applySettings as applyCopied, areaIds, copySettings, demolishAll, pasteOnNew, quoteAll, recordBuild, undoBuild, type BuildRecord, type Settings } from '../simulation/buildTools'
-import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, outsideLinks, parseBlueprint, placeBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
+import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
+import { blueprintFileName, blueprintFormat, blueprintMaxGroups, captureGroup, checkBlueprint, groupPlacements, groupRect, groupResults, parseBlueprint, rotateTimes, serializeBlueprint, versionFor, type Blueprint, type Capture } from '../simulation/blueprints'
 import { loadBlueprints, persistBlueprints } from './blueprints'
 import {
   catalog,
@@ -111,11 +113,6 @@ const signed = (n: number) => String(n).replace('-', '−')
 const readingHeads = { stock: 'Lagerbestand', load: 'Auslastung', reserve: 'Netzreserve' } as const
 function reading(r: { measure: Measure | null; value: number | null; unit: string | null }) {
   return r.measure && r.value !== null ? readingHeads[r.measure] + ' ' + signed(r.value) + ' ' + r.unit : 'kein Messwert'
-}
-function fluidText(bag: FluidBag, spilled = false) {
-  return (Object.keys(bag) as Fluid[])
-    .map((f) => (spilled && f === 'water' ? 'Wasser versickert' : fluidNames[f] + ' ' + litres(bag[f]!)))
-    .join(' · ')
 }
 // The fluid with the most mL on a spill cell, and the spill's total mL.
 function spillOf(bag: FluidBag) {
@@ -231,7 +228,7 @@ export async function game() {
   type Hit = Aim & { point: Vector3; id?: number; station?: boolean; floor: boolean; blocked: boolean; storey?: number }
   let current: Hit | null = null
   // 0.9.6-D: settings copied with Q, the last build for Ctrl+Z, and the aim where an area demolition drag started.
-  let clip: { kind: Kind; settings: Settings } | null = null,
+  let clip: Clip | null = null,
     undo: BuildRecord | null = null,
     areaStart: Hit | null = null
   // 0.9.6-E: building groups. Capture drag on, the captured group waiting for its name, a group placed by a click,
@@ -325,68 +322,29 @@ export async function game() {
     menu('settings', 'Einstellungen', settingsPanel(settings, settingsFromStart))
     setText(el('graphics-info'), graphics)
   }
-  let saved: string | null = null,
-    damaged = false,
-    unreadable: string | undefined,
-    activeMs = 0,
-    saving = false
-  let saveQueue = Promise.resolve(true)
-  // D-81 A: limit messages also name the free room.
-  function why(r: Result) {
-    const room = selected ? ` · noch ${world.free(selected)} frei` : ''
-    if (r === 'full') return errors.full + ` · ${world.buildings.size} von ${limits.buildings} belegt` + room
-    if (r === 'saveSize')
-      return errors.saveSize + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von ${(limits.saveBytes - saveReserve) / 1048576} MiB für Bauwerke belegt` + room
-    return errors[r]
-  }
-  function save(showConfirmation = true) {
-    saveQueue = saveQueue.then(async () => {
-      try {
-        const raw = encode(world, player.pose)
-        await writeSlot(raw)
-        saved = raw
-        if (showConfirmation) feedback('Spielstand lokal gespeichert.')
-        return true
-      } catch (error) {
-        // D-81 A: a state that would not load again is named apart from a locked or full browser store; both keep the last valid save.
-        const text = String(error)
-        feedback(
-          text.includes('Ungültiger Spielstand')
-            ? 'Speichern abgelehnt, der Stand ließe sich nicht wieder laden (' + text.replace(/^Error: /, '') + '). Der letzte gültige Spielstand bleibt erhalten.'
-            : (error as Error)?.name === 'QuotaExceededError' || /quota/i.test(text)
-              ? 'Speichern fehlgeschlagen. Browserspeicher voll. Der letzte gültige Spielstand bleibt erhalten, JSON-Export ist verfügbar.'
-              : 'Speichern fehlgeschlagen. Speicher gesperrt oder voll. JSON-Export ist verfügbar.',
-        )
-        return false
-      }
-    })
-    return saveQueue
-  }
-  function autosave(showConfirmation = false) {
-    activeMs = 0
-    if (!inSession || saving) return
-    saving = true
-    void save(showConfirmation).finally(() => (saving = false))
-  }
+  const slot = createSaving(() => encode(world, player.pose), () => inSession, feedback)
+  const why = (r: Result) => whyIn(world, r, selected)
+  const costHint = (cost: Bag, sites?: Placement[]) => costHintIn(world, cost, sites)
+  const buildingName = (k: Kind) => nameIn(world, k)
   // The desktop shell calls this before it closes the window (desktop/main.cjs).
-  Object.assign(window, { ironFrontierSave: () => (inSession ? save(false) : true) })
+  Object.assign(window, { ironFrontierSave: () => (inSession ? slot.save(false) : true) })
   async function loadMenu() {
     try {
-      const slot = await readSlot()
+      const read = await readSlot()
       const imported = location.protocol === 'app:' && query.has('imported')
       if (imported) {
         const url = new URL(location.href)
         url.searchParams.delete('imported')
         history.replaceState(null, '', url.href)
       }
-      saved = slot.raw
-      damaged = slot.damaged
-      unreadable = slot.unreadable
+      slot.raw = read.raw
+      slot.damaged = read.damaged
+      slot.unreadable = read.unreadable
       start()
-      if (slot.backup)
+      if (read.backup)
         feedback('Hauptslot beschädigt oder aus einer neueren Version. Fortsetzen lädt die letzte gültige Sicherung.')
-      else if (damaged) feedback('Die vorhandenen Spielstände sind beschädigt.')
-      else if (imported && saved) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
+      else if (read.damaged) feedback('Die vorhandenen Spielstände sind beschädigt.')
+      else if (imported && read.raw) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
     } catch {
       start()
       feedback('Lokaler Speicher ist gesperrt. Ein neues Spiel und JSON-Export sind verfügbar.')
@@ -412,7 +370,7 @@ export async function game() {
           location.replace(url.href)
           return
         }
-        saved = raw
+        slot.raw = raw
         start()
         feedback('Import abgeschlossen. Mit Fortsetzen starten.')
       } catch (error) {
@@ -636,12 +594,6 @@ export async function game() {
     if (out) out.textContent = value
     setText(el('notice'), value)
   }
-  // D-78 D: with build sites the shortage counts the stores in range as well (industrial profile, D-77).
-  function costHint(cost: Bag, sites?: Placement[]) {
-    const short = shortfall(sites ? world.supply(sites) : world.inventory, cost)
-    const where = sites && world.profile === 'industrial' ? ' in Inventar und Lagern: ' : ' im Inventar: '
-    return total(short) ? errors.cost + where + listing(short) : errors.cost
-  }
   function releasePointer() {
     if (pointerRelease || document.pointerLockElement !== canvas) return
     pointerRelease = new Promise<void>((resolve) => {
@@ -695,9 +647,9 @@ export async function game() {
         button('new', 'Neues Spiel') +
         button('classic', 'Klassik · V0.9') +
         button('new-world', 'Neue Welt') +
-        button('continue', 'Fortsetzen', !saved) +
+        button('continue', 'Fortsetzen', !slot.raw) +
         button('import', 'Spielstand importieren') +
-        (unreadable ? button('export-unreadable', 'Unlesbaren Stand exportieren') : '') +
+        (slot.unreadable ? button('export-unreadable', 'Unlesbaren Stand exportieren') : '') +
         button('settings', 'Einstellungen') +
         button('repair-graphics', 'Grafikstart reparieren') +
         '</div><small>Desktop · Version ' + version + '　<span id="offline">' +
@@ -726,7 +678,7 @@ export async function game() {
     void play()
   }
   const replaceSlot = () =>
-    !(saved || damaged) || confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.')
+    !(slot.raw || slot.damaged) || confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.')
   function startWorld() {
     const read = readNewWorld(draft),
       seed = panel.querySelector<HTMLInputElement>('#world-seed')
@@ -740,7 +692,7 @@ export async function game() {
     if (replaceSlot()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec))
   }
   function pause() {
-    if (playing) autosave()
+    if (playing) slot.autosave()
     menu(
       'pause',
       'Pause',
@@ -1107,9 +1059,6 @@ export async function game() {
     player.restore(pose)
     if (overhead) overview.enter(player.pose)
   }
-  function buildingName(k: Kind) {
-    return world.foundations && k === 'generator' ? 'Biomassegenerator' : catalog[k].label
-  }
   function lockText(k: Kind) {
     if (k === 'fuel_miner' && world.profile !== 'industrial') return 'Nur im Industrieprofil (Neues Spiel)'
     if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
@@ -1241,14 +1190,6 @@ export async function game() {
     search.focus({ preventScroll: true })
   }
   // 0.9.6-E: Baugruppen tab, capture of a group, its name dialog, placement, import and export.
-  function groupCost(b: Blueprint) {
-    const cost: Bag = {}
-    for (const e of b.buildings) add(cost, world.buildCost(e.kind))
-    return cost
-  }
-  function connectWarning(n: number) {
-    return 'Verbindet sich mit ' + (n === 1 ? 'einem vorhandenen Gebäude' : n + ' vorhandenen Gebäuden') + ' · erneut klicken zum Bauen'
-  }
   function captureNote(cap: Capture, head: string) {
     return head + (cap.partial ? ' · ' + cap.partial + ' nur teilweise im Rahmen, übersprungen' : '') + (cap.excluded ? ' · ' + cap.excluded + ' ausgeschlossen' : '')
   }
@@ -1256,7 +1197,7 @@ export async function game() {
     const notice = blueprintWarning ? '<p class="slot-hint">' + blueprintWarning + '</p>' : ''
     blueprintWarning = ''
     const rows = groups.map((g, i) => {
-      const cost = groupCost(g),
+      const cost = groupCost(world, g),
         short = listing(shortfall(world.inventory, cost))
       return (
         '<div class="entry"><span class="entry-text"><strong>' + escapeHtml(g.name) + '</strong><small>' +
@@ -1361,46 +1302,13 @@ export async function game() {
     setDemolition(false)
     placing = g
     rotation = 0
-    feedback(g.name + ' · ' + describe(groupCost(g)) + ' · R dreht · Klick baut · Rechtsklick oder Esc beendet')
+    feedback(g.name + ' · ' + describe(groupCost(world, g)) + ' · R dreht · Klick baut · Rechtsklick oder Esc beendet')
     void play()
   }
-  function groupHintText(name: string, ps: Placement[], res: Result[], cost: Bag) {
-    const bad = res.findIndex((r) => r !== 'ok')
-    if (bad >= 0) return (res[bad] === 'cost' ? costHint(cost, ps) : why(res[bad])) + ' · ' + buildingName(ps[bad].kind) + ' · R drehen · Rechtsklick beendet'
-    const links = outsideLinks(world, ps).length
-    if (links) return connectWarning(links) + ' · R drehen · Rechtsklick beendet'
-    return name + ' · ' + describe(cost) + ' · R drehen · Klick baut · Rechtsklick beendet'
-  }
-  // The first click on a group that joins existing buildings only warns; a second click on the same cell builds.
   function placeGroupAt(h: Hit) {
-    const group = rotateTimes(placing!, rotation),
-      ps = groupPlacements(group, h),
-      res = groupResults(world, ps, h, h),
-      bad = res.findIndex((r) => r !== 'ok')
-    if (bad >= 0) {
-      groupWarn = null
-      feedback(res[bad] === 'cost' ? costHint(groupCost(group), ps) : why(res[bad]) + ' · ' + buildingName(ps[bad].kind))
-      return
-    }
-    const links = outsideLinks(world, ps),
-      confirmed = groupWarn?.x === h.x && groupWarn?.z === h.z
-    if (links.length && !confirmed) {
-      groupWarn = { x: h.x, z: h.z, ids: links.map((b) => b.id) }
-      feedback(connectWarning(links.length))
-      return
-    }
-    groupWarn = null
-    const r = placeBlueprint(world, group, h, h)
-    if (r.result !== 'ok') {
-      feedback(why(r.result))
-      return
-    }
-    sound.tone('build')
-    undo = recordBuild(world, r.first)
-    feedback(
-      'Baugruppe gebaut · ' + group.name + ' · ' + ps.length + ' Gebäude · ' + describe(groupCost(group)) +
-        (r.bare ? ' · ' + r.bare + ' ohne Einstellungen: Rezept noch nicht erforscht' : ''),
-    )
+    const r = buildGroup(world, rotateTimes(placing!, rotation), h, groupWarn?.x === h.x && groupWarn?.z === h.z)
+    groupWarn = r.joins ? { x: h.x, z: h.z, ids: r.joins.map((b) => b.id) } : null
+    report(r)
   }
   function importGroup() {
     const input = document.createElement('input')
@@ -2401,29 +2309,13 @@ export async function game() {
       ...(upper ? { storey: 1 } : {}),
     }
   }
-  // One click on a cell with the selected kind (also the first and last cell of a line drag that did not move).
-  function buildAt(h: Hit) {
-    const first = world.nextId,
-      r = h.floor ? world.place(placement(h), h) : 'occupied'
-    if (r === 'ok') sound.tone('build')
-    let pasted = ''
-    if (r === 'ok') {
-      // 0.9.6-D: a copied kind takes its settings; if the recipe is not researched, the building is built without them.
-      if (clip?.kind === selected)
-        pasted = pasteOnNew(world, world.buildings.get(first)!, clip.settings)
-          ? ' · Einstellungen übernommen'
-          : ' · Rezept noch nicht erforscht: ohne Einstellungen gebaut'
-      undo = recordBuild(world, first)
-    }
-    feedback(
-      r === 'ok'
-        ? 'Gebaut · ' + catalog[selected!].label + pasted
-        : r === 'cost'
-          // V0.10 C02: der Kostenhinweis rechnet den Fundamentbedarf am Standort mit (Bestand und Testwelt: 0).
-          ? costHint(world.buildCost(selected!, placement(h)), [placement(h)])
-          : why(r),
-    )
+  function report(o: Outcome) {
+    if (o.sound) sound.tone(o.sound)
+    if (o.undo !== undefined) undo = o.undo
+    feedback(o.text)
   }
+  // One click on a cell with the selected kind (also the first and last cell of a line drag that did not move).
+  const buildAt = (h: Hit) => report(buildOne(world, placement(h), h, clip))
   // 0.9.6-C: left button released. A line of one cell is the plain single placement; otherwise the whole line or nothing.
   function finishLine() {
     const start = lineStart!
@@ -2436,33 +2328,9 @@ export async function game() {
     const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
     const cells = linePlacements(selected, start, h, rotation, left, corner).map((c) => ({ ...c, storey: start.storey }))
     if (cells.length === 1) buildAt(h)
-    else {
-      const total = lineTotal(cells),
-        first = world.nextId,
-        r = world.placeLine(cells, { px: player.pose.x, pz: player.pose.z })
-      if (r.result === 'ok') {
-        sound.tone('build')
-        undo = recordBuild(world, first)
-      }
-      feedback(
-        r.result === 'ok'
-          ? 'Linie gebaut · ' + kindCounts(cells) + ' · ' + describe(total)
-          : r.result === 'cost'
-            ? costHint(total, cells)
-            : 'Feld ' + (r.index + 1) + ': ' + why(r.result),
-      )
-    }
+    else report(buildLine(world, cells, { px: player.pose.x, pz: player.pose.z }, selected))
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
-  }
-  // 0.9.6-D: the copied settings in the hint, e.g. "Einstellungen: Schmelzer · Eisenbarren".
-  function clipText(c: { kind: Kind; settings: Settings }) {
-    const s = c.settings,
-      parts = [buildingName(c.kind)]
-    if (s.recipe) parts.push(world.recipes[s.recipe].label)
-    if (s.item) parts.push(names[s.item])
-    if (s.filter) parts.push(fluidNames[s.filter])
-    return 'Einstellungen: ' + parts.join(' · ') + (parts.length === 1 ? ' · ohne Einstellungen' : '')
   }
   // 0.9.6-D: Q copies the aimed building's settings and selects its kind; Shift+Q pastes them onto a building of that kind.
   function pipette(paste: boolean) {
@@ -2475,7 +2343,7 @@ export async function game() {
       }
       if (!select(b.kind)) return
       clip = { kind: b.kind, settings: copySettings(b) }
-      feedback(clipText(clip))
+      feedback(clipText(world, clip))
       return
     }
     if (!clip) {
@@ -2494,38 +2362,6 @@ export async function game() {
     refresh()
     feedback('Einstellungen übernommen')
   }
-  // One building under the aim: a plain click, as before 0.9.6-D.
-  function demolishAt(h: Hit) {
-    const quote = world.demolitionQuote(h.id ?? 0, h.range)
-    const r = quote.result === 'ok' ? world.demolish(h.id!, h.range) : quote.result
-    if (r === 'ok') {
-      sound.tone('remove')
-      undo = null
-    }
-    feedback(
-      r === 'ok' && quote.result === 'ok'
-        ? 'Abgebaut · Zurück im Inventar: ' + describe(quote.refund) +
-          (Object.keys(quote.spilled).length ? ' · Läuft aus: ' + fluidText(quote.spilled, true) : '')
-        : why(r),
-    )
-  }
-  function demolishArea(ids: number[], range: number) {
-    if (!ids.length) {
-      feedback('Kein Gebäude im Rahmen')
-      return
-    }
-    const r = demolishAll(world, ids, range)
-    if (r.ok) {
-      sound.tone('remove')
-      undo = null
-    }
-    feedback(
-      r.ok
-        ? 'Abgebaut · ' + ids.length + ' Gebäude · Zurück im Inventar: ' + describe(r.refund) +
-          (Object.keys(r.spilled).length ? ' · Läuft aus: ' + fluidText(r.spilled, true) : '')
-        : r.reason,
-    )
-  }
   // 0.9.6-D: left button released after a press in demolition mode. The same cell is a plain click; otherwise an area.
   function finishArea() {
     const start = areaStart!
@@ -2533,28 +2369,15 @@ export async function game() {
     const end = target() ?? start
     if (groupMode) {
       if (captureGroupAt(start, end)) return
-    } else if (end.x === start.x && end.z === start.z) demolishAt(start)
-    else demolishArea(areaIds(world, start, end, overhead && factory.upperHidden), start.range)
+    } else if (end.x === start.x && end.z === start.z) report(demolishOne(world, start.id ?? 0, start.range))
+    else report(demolishMany(world, areaIds(world, start, end, overhead && factory.upperHidden), start.range))
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
   }
-  // 0.9.6-D: Ctrl+Z takes back the last build action, if nothing has happened to it since.
-  function undoLast() {
-    if (!undo) {
-      feedback('Nichts zum Rückgängigmachen')
-      return
-    }
-    const n = undo.ids.length,
-      r = undoBuild(world, undo)
-    if (!r.ok) {
-      feedback(r.reason)
-      return
-    }
-    undo = null
-    sound.tone('remove')
+  function undoBuilding() {
+    report(undoLast(world, undo))
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
-    feedback('Rückgängig · ' + n + ' Gebäude entfernt · Zurück im Inventar: ' + describe(r.refund))
   }
   function placement(h: Hit): Placement {
     return { x: h.x, z: h.z, kind: selected!, rotation, left, ...(h.storey ? { storey: h.storey } : {}) }
@@ -2596,17 +2419,6 @@ export async function game() {
     if (!world.flags.skip && next >= 0) return 'Auftrag ' + (next + 1) + '/7 · ' + taskText(next)
     return 'Lieferauftrag · ' + products.map((k) => (world.delivered[k] ?? 0) + '/' + goal[k]).join(' · ')
   }
-  // "6 × Förderband", or "5 × Förderband, 1 × Kurvenband" for a route around a corner (D-78 D).
-  function kindCounts(cells: Placement[]) {
-    const n = new Map<Kind, number>()
-    for (const c of cells) n.set(c.kind, (n.get(c.kind) ?? 0) + 1)
-    return [...n].map(([k, count]) => count + ' × ' + catalog[k].label).join(', ')
-  }
-  function lineTotal(cells: Placement[]) {
-    const total: Bag = {}
-    for (const c of cells) add(total, world.buildCost(c.kind, c))
-    return total
-  }
   // 0.9.6-C: one placement per cell of the line from the drag start to the aimed cell; the player position is the range origin.
   function linePlan() {
     const line = lineStart !== null && selected !== null && lineKinds.includes(selected)
@@ -2639,13 +2451,7 @@ export async function game() {
     const blockedHint = current?.blocked ? 'Sicht versperrt' : 'Näher herangehen'
     let removalHint = 'Abrissmodus · Gebäude in 12 m anvisieren · Rechtsklick beendet'
     if (area && removal) {
-      removalHint = !area.length
-        ? 'Abriss · Kein Gebäude im Rahmen · Rechtsklick oder Esc bricht ab'
-        : removal.ok
-          ? 'Abriss · ' + area.length + ' Gebäude · Rückgabe: ' + describe(removal.refund) +
-            (Object.keys(removal.spilled).length ? ' · Läuft aus: ' + fluidText(removal.spilled, true) : '') +
-            ' · Loslassen entfernt sie alle · Rechtsklick oder Esc bricht ab'
-          : 'Abriss · ' + area.length + ' Gebäude · ' + removal.reason + ' · Loslassen bricht ab · Rechtsklick oder Esc bricht ab'
+      removalHint = areaHint(area.length, removal)
     } else if (quote && (quote.result === 'ok' || quote.result === 'space')) {
       const action = quote.shortage
         ? 'Inventar voll · ' + quote.shortage + ' freie Plätze fehlen'
@@ -2694,21 +2500,10 @@ export async function game() {
           ' · Rechtsklick beendet'
       }
     }
-    let lineHint = ''
-    if (line) {
-      const total = lineTotal(cells),
-        first = invalid[0]
-      lineHint = cells.length
-        ? 'Linie ' + cells.length + ' Felder · ' + describe(total) + ' · ' +
-          (first === undefined ? 'Loslassen baut' : 'Feld ' + (first + 1) + ': ' + (results[first] === 'cost' ? costHint(total, cells) : why(results[first]))) +
-          (selected === 'belt' || selected === 'belt_mk2' ? ' · Umschalt hält: um die Ecke' : '') +
-          ' · Rechtsklick oder Esc bricht ab'
-        : 'Linie · Boden anvisieren · Rechtsklick oder Esc bricht ab'
-    }
     setText(
       el('hint'),
       line
-        ? lineHint
+        ? lineHint(world, cells, results, selected!)
         : demolition
         ? removalHint
         : wiring
@@ -2717,7 +2512,7 @@ export async function game() {
             ? current?.blocked
               ? 'Sicht versperrt · Rechtsklick beendet'
               : group && current
-              ? groupHintText(placing.name, group, groupRes, groupCost(placing))
+              ? groupHintText(world, placing.name, group, groupRes, groupCost(world, placing))
               : 'Baugruppe · Boden in 12 m anvisieren · Rechtsklick beendet'
             : groupMode
               ? captureText()
@@ -2736,7 +2531,7 @@ export async function game() {
             (connection ? ' · ' + connection : '') +
             (selected === 'curve' || selected === 'curve_mk2' || selected === 'pipe_curve' ? ' · C Richtung' : '') +
             ' · R drehen' +
-            (clip ? ' · ' + clipText(clip) : '') +
+            (clip ? ' · ' + clipText(world, clip) : '') +
             (aimed ? ' · F Abreißen' : '')
           : aimed
             ? buildingName(aimed.kind) +
@@ -2915,7 +2710,7 @@ export async function game() {
       completed.title + ' abgeschlossen' +
       (completed.unlock ? ' · Freigeschaltet: ' + catalog[completed.unlock].label : ''),
     )
-    void save(false)
+    void slot.save(false)
   }
   function announcePhase() {
     const done = world.completedPhases[world.completedPhases.length - 1]
@@ -2924,7 +2719,7 @@ export async function game() {
         (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
     )
     sound.done()
-    void save(false)
+    void slot.save(false)
     if (!world.phase) finishGame()
   }
   function announceResearch() {
@@ -2977,11 +2772,11 @@ export async function game() {
       menu('complete', 'Planetarer Auftrag abgeschlossen',
         '<p>Du hast beide Siedlungen 20 Minuten vollständig versorgt und alle drei Regionen verbunden.</p>' +
         '<p>Deine Fabriken und Strecken bleiben im freien Spiel in Betrieb.</p>' + button('play', 'Weiterspielen'))
-      void save()
+      void slot.save()
     } else if (!settlementDone && settlementComplete()) {
       menu('complete', 'Siedlungsauftrag abgeschlossen',
         '<p>Mindestens 100 Einwohner waren zehn Spielminuten vollständig versorgt.</p>' + button('play', 'Weiterspielen'))
-      void save()
+      void slot.save()
     }
     if (world.completedFollowUps.length > completed) announceFollowUp()
     // Phase C can complete during play, when its stability test passes after the delivery.
@@ -3053,7 +2848,7 @@ export async function game() {
     repairing = true
     const repair = panel.querySelector<HTMLButtonElement>('[data-act="repair-graphics"]')!
     repair.disabled = true
-    if (inSession && !(await save())) {
+    if (inSession && !(await slot.save())) {
       repairing = false
       repair.disabled = false
       return
@@ -3212,8 +3007,8 @@ export async function game() {
     if (verb === 'show') pointTo(Number(id))
     if (verb === 'warn') showWarningGroup(Number(id))
     if (verb === 'play') void play()
-    if (verb === 'continue' && saved) {
-      const state = decode(saved)
+    if (verb === 'continue' && slot.raw) {
+      const state = decode(slot.raw)
       inSession = true
       world = state.world
       // V0.10 A10/B06: der Spieler übernimmt die Maße der geladenen Welt (z. B. Testwelt 512 × 512).
@@ -3235,16 +3030,16 @@ export async function game() {
     }
     if (verb === 'restart')
       void (async () => {
-        if (inSession && !(await save())) return
+        if (inSession && !(await slot.save())) return
         const u = new URL(location.href)
         u.searchParams.delete('renderer')
         u.searchParams.delete('graphics')
         location.replace(u.href)
       })()
     if (verb === 'import') importFile()
-    if (verb === 'save') void save()
-    if (verb === 'export-unreadable' && unreadable) {
-      download(unreadable, 'iron-frontier-unlesbarer-stand.json')
+    if (verb === 'save') void slot.save()
+    if (verb === 'export-unreadable' && slot.unreadable) {
+      download(slot.unreadable, 'iron-frontier-unlesbarer-stand.json')
       feedback('Unlesbarer Stand exportiert. Stammt er aus einer neueren Version, lässt er sich dort importieren.')
     }
     if (verb === 'export') {
@@ -3265,7 +3060,7 @@ export async function game() {
       void play()
     }
     if (verb === 'home')
-      void save().then((ok) => {
+      void slot.save().then((ok) => {
         if (ok || confirm('Speichern fehlgeschlagen. Trotzdem zum Hauptmenü zurückkehren?'))
           location.reload()
       })
@@ -3379,7 +3174,7 @@ export async function game() {
     if (verb === 'accept-follow-up' && world.acceptFollowUp()) {
       station()
       feedback('Folgeauftrag angenommen')
-      void save(false)
+      void slot.save(false)
     }
     if (verb === 'deliver-phase' && world.phase && items.includes(id as Item)) {
       const k = id as Item,
@@ -3394,7 +3189,7 @@ export async function game() {
         )
         if (!world.phase) finishGame()
       } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
-      if (n) void save(false)
+      if (n) void slot.save(false)
     }
     if (verb === 'deliver-fuel' || (verb === 'deliver-polymer' && Object.hasOwn(polymerGoal, id))) {
       const fuel = verb === 'deliver-fuel'
@@ -3409,7 +3204,7 @@ export async function game() {
         station()
         feedback(n ? (fuel ? litres(n) + ' Brennstoff' : n + ' × ' + names[id as Polymer]) + ' geliefert' : 'Keine lieferbare Menge')
       }
-      if (n) void save(false)
+      if (n) void slot.save(false)
     }
     if (verb === 'deliver-electronics' && Object.hasOwn(electronicsGoal, id)) {
       const k = id as keyof typeof electronicsGoal,
@@ -3421,7 +3216,7 @@ export async function game() {
         station()
         feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       }
-      if (n) void save(false)
+      if (n) void slot.save(false)
     }
     if (verb === 'deliver-energy' && Object.hasOwn(energyGoal, id)) {
       const k = id as keyof typeof energyGoal,
@@ -3433,7 +3228,7 @@ export async function game() {
         station()
         feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
       }
-      if (n) void save(false)
+      if (n) void slot.save(false)
     }
     if (verb === 'valve' || verb === 'filter' || verb === 'drain') {
       const b = world.buildings.get(inspected)
@@ -3593,7 +3388,7 @@ export async function game() {
       if (world.completedFollowUps.length > completed) announceFollowUp()
       else {
         feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
-        if (n) void save(false)
+        if (n) void slot.save(false)
       }
     }
     if (verb === 'deliver') {
@@ -3706,7 +3501,7 @@ export async function game() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return
     blur()
-    autosave()
+    slot.autosave()
   })
   window.addEventListener('keydown', (e) => {
     if (repairing) return
@@ -3784,7 +3579,7 @@ export async function game() {
     if (e.code === 'KeyQ') pipette(e.shiftKey)
     if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
-      undoLast()
+      undoBuilding()
     }
     if (/^Digit[0-9]$/.test(e.code)) {
       const slot = (Number(e.code.slice(-1)) + 9) % 10,
@@ -3961,14 +3756,13 @@ export async function game() {
         refresh()
       }
       clock.advance(dt, step)
-      activeMs += dt
+      slot.ran(dt)
     } else if (((screen === 'inventory' && world.work.job) || screen === 'statistics' || screen === 'logistics' || (screen === 'machine' &&
       (isDepot(world.buildings.get(inspected)?.kind ?? '') || world.buildings.get(inspected)?.kind === 'supply_hub'))) && document.hasFocus()) {
       // Menus pause the factory; statistics, logistics and the depot inspector keep it running so rates and vehicles move (D-30, D-49, D-51).
       clock.advance(dt, step)
-      activeMs += dt
+      slot.ran(dt)
     }
-    if (activeMs >= 60000) autosave(true)
     if (screen === 'statistics' && now - statsLiveAt >= 1000) {
       statsLiveAt = now
       refreshStatistics()

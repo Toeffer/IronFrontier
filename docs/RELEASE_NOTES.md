@@ -1,5 +1,7 @@
 # Release Notes
 
+Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
+
 ## V0.10.2 · Abriss und Erkundung · 22.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.047 Vitest-Tests (22 übersprungen), 126 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
@@ -31,7 +33,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 1.042 Vitest-Tests (22 überspr
 - **Erkundung:** Unbekannte Flächen liegen im Nebel. Der Scanner ortet Lager in 160 m Umkreis, **G** nimmt eine Probe, ein Erkundungswagen fährt zu Wegpunkten.
 - **Spielstände:** Alle bisherigen Stände laden unverändert. Neue Welten verwenden Schema 26 bis 29 und lassen sich in 0.9.14 nicht öffnen.
 
-[Vorschau mit separatem Profil](../Vorschau-V0100.cmd) · [Browser-ZIP 0.10.0](../iron-frontier-web-0.10.0.zip)
+[Vorschau mit separatem Profil](../Vorschau-V0100.cmd) · [Browser-ZIP 0.10.0](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.10.0.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.10.0/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `81978307c4764008a02da631ff3bfc71043d62a2a3cb23d4de7f612b88eba27c`. Der Offline-Cache `9a350ff1cf66955d016e` enthält 109 Einträge.
 
@@ -46,7 +48,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 872 Vitest-Tests (21 übersprun
 - **Tag und Nacht:** Mittag und Mitternacht sind gleich schnell. Alle Leistungsziele sind erfüllt ([Messung](PERFORMANCE.md)).
 - **Planung:** V0.10 heißt Living World. Der frühere Raumfahrtentwurf bleibt als Entwurf für 1.x erhalten.
 
-[Vorschau mit separatem Profil](../Vorschau-V0914.cmd) · [Browser-ZIP 0.9.14](../iron-frontier-web-0.9.14.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0914.cmd) · [Browser-ZIP 0.9.14](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.14.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.14/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `2bb36cb2d01721c0ad6652e755f21a445d99d70f436ca85830fa47650b12df56`. Der Offline-Cache `31401466e08e574460db` enthält 109 Einträge.
 
@@ -61,7 +63,7 @@ Bestanden haben Typecheck, Lint, 856 Vitest-Tests (20 übersprungen), 107 Edge-T
 - **Blocksignale** leuchten rot, solange ein fahrender Zug ihren oder den angrenzenden Abschnitt belegt, sonst grün.
 - **Optik:** Generator im Konzeptstil mit Sockel, Gehäuse und Tür, helleres Glas. Der Fluss aus dem Designpass folgt mit V0.10.
 
-[Vorschau mit separatem Profil](../Vorschau-V0913.cmd) · [Browser-ZIP 0.9.13](../iron-frontier-web-0.9.13.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0913.cmd) · [Browser-ZIP 0.9.13](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.13.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.13/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `20900003ae66b429bb9aed6f1c0d3a3a789fbd3b15953b704075dc1bfece5f05`. Der Offline-Cache `17f5eb1a09d3c2ecb791` enthält 109 Einträge.
 
@@ -75,7 +77,7 @@ Bestanden haben Typecheck, Lint, 850 Vitest-Tests (20 übersprungen), 106 Edge-T
 - **Klang:** Stau klopft leise, Stromausfall endet mit einem Abschaltton, fahrende Lkw und Züge sind in der Nähe zu hören, eine neue Warnung ruft kurz (höchstens alle 10 s).
 - **Maßstab:** Treppen mit 25-cm-Stufen und Handlauf, Geländer 1,1 m, Türen 2,0 bis 2,1 m.
 
-[Vorschau mit separatem Profil](../Vorschau-V0912.cmd) · [Browser-ZIP 0.9.12](../iron-frontier-web-0.9.12.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0912.cmd) · [Browser-ZIP 0.9.12](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.12.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.12/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `9db96758703fb99144b4ee9a0330cdfcf663a9821047a693b422593e600b1b22`. Der Offline-Cache `bfbd4413106f20995935` enthält 109 Einträge.
 
@@ -89,7 +91,7 @@ Bestanden haben Typecheck, Lint, 840 Vitest-Tests (20 übersprungen), 105 Edge-T
 - **Bauwerkzeuge:** Ein Band mit gehaltener Umschalttaste biegt einmal um die Ecke. Die Linienmeldung nennt die Bauarten. Baugruppen nehmen Geschoss 1 mit.
 - **Karte:** M öffnet die Karte als eigene Ansicht mit Regionen, Layern und Wegpunkten links sowie Warnungen, Verkehr und Netzen rechts. Der aktive Wegpunkt steht als Lichtsäule in der Welt. ([Karte](screenshots/v0911-karte-1080.jpg) · [Lichtsäule](screenshots/v0911-lichtsaeule-720.jpg))
 
-[Vorschau mit separatem Profil](../Vorschau-V0911.cmd) · [Browser-ZIP 0.9.11](../iron-frontier-web-0.9.11.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0911.cmd) · [Browser-ZIP 0.9.11](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.11.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.11/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `4e4dad6e702219e2548add2bbc0f8756eea5616805926c67eac79af702d992a8`. Der Offline-Cache `98096cf78287e7bf4eb6` enthält 109 Einträge.
 
@@ -103,7 +105,7 @@ Bestanden haben Typecheck, Lint, die Prüfung der Materialbilanzen, 830 Vitest-T
 - **Bauversorgung:** Fehlendes Baumaterial kommt aus Lagern und dem neuen Handwagen bis 16 m um die Baustelle. Ein Abriss legt Überschuss dort ab. „Inventar einlagern“ leert das Inventar ins Lager.
 - **Balance:** Den Vergleich mit den bisherigen Regeln zeigt der [Balancebericht](BALANCE_REPORT.md).
 
-[Vorschau mit separatem Profil](../Vorschau-V0910.cmd) · [Browser-ZIP 0.9.10](../iron-frontier-web-0.9.10.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V0910.cmd) · [Browser-ZIP 0.9.10](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.10.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.10/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `d560e91c9acef28d74219f3297c42949db9d0d67b22f3c1accf5bf9390599b92`. Der Offline-Cache `1562cc4f3e23d1cc387c` enthält 109 Einträge.
 
@@ -117,7 +119,7 @@ Bestanden haben 795 Vitest-Tests (20 übersprungen), 102 Edge-Tests, beide Spiel
 - **Planetenkarte:** Layer für Strom, Warenfluss, Schienen, Vorkommen, Siedlung und Warnungen. Ein Klick setzt einen Wegpunkt; das HUD zeigt Richtung und Entfernung zum neuesten. Wegpunkte bleiben im Spielstand.
 - **Siedlungen:** Lager, Weiler, Dorf und Kleinstadt je nach Einwohnerzahl, mit wachsenden Wohnhäusern um den Versorgungshub.
 
-[Vorschau mit separatem Profil](../Vorschau-V099.cmd) · [Browser-ZIP 0.9.9](../iron-frontier-web-0.9.9.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V099.cmd) · [Browser-ZIP 0.9.9](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.9.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.9/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `af7b6ac36cdd9e26fa8c7a09f4ed4bc633bb4ce0bac30a7cd8e4b45d95cc82f4`. Der Offline-Cache `8af2adf3140c1969d3e7` enthält 109 Einträge.
 
@@ -131,7 +133,7 @@ Bestanden haben 771 Vitest-Tests (20 übersprungen), 100 Edge-Tests, beide Spiel
 - **Draufsicht:** **H** blendet Bühnen und Geschoss 1 aus und wieder ein.
 - **Modelle:** Im Konzeptstil haben jetzt alle Gebäude Modelle aus dem Bausatz (Gruppenmigration aus 0.9.7). Ausgenommen sind Straße, Gleis und Bahnübergang.
 
-[Vorschau mit separatem Profil](../Vorschau-V098.cmd) · [Browser-ZIP 0.9.8](../iron-frontier-web-0.9.8.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V098.cmd) · [Browser-ZIP 0.9.8](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.8.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.8/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `eb12b9b19c263c04052a8b699f58947ece08deef12d37569eae40db128e6e311`. Der Offline-Cache `48ce6756ef136b90a5bb` enthält 109 Einträge.
 
@@ -145,7 +147,7 @@ Bestanden haben 757 Vitest-Tests (20 übersprungen), 97 Edge-Tests, beide Spield
 - **Wasser und Öl:** Teiche und Ölquellen sind rund, mit nassem Ufer, Schilf und Kieseln.
 - **Geräusche:** Bis zu sechs Maschinen in der Nähe sind nach Abstand und Richtung zu hören. Ein Doppelton meldet eine Störung. Neue Regler „Maschinen“ und „Bedienung“ in den Einstellungen.
 
-[Vorschau mit separatem Profil](../Vorschau-V097.cmd) · [Browser-ZIP 0.9.7](../iron-frontier-web-0.9.7.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V097.cmd) · [Browser-ZIP 0.9.7](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.7.zip)
 
 Alle 110 Dateien in ZIP, `dist/` und `desktop/out/0.9.7/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `100a1e512dbcce872cde6b90d40975386e45fa42f2da699b8fd903fe38c2df94`. Der Offline-Cache `91786bde746fdc0b26fa` enthält 109 Einträge.
 
@@ -161,7 +163,7 @@ Bestanden haben 724 Vitest-Tests (20 übersprungen), 90 Edge-Tests, beide Spield
 - **Baugruppen:** Unter Baugruppen erfasst du einen Bereich, setzt ihn gedreht wieder ein, exportierst ihn als JSON und importierst ihn. Baugruppen liegen im Browser, nicht im Spielstand.
 - **Inspektor:** Der Inspektor zeigt Soll und Ist pro Minute, den Grund eines Stillstands mit Hinweis sowie Zuführung und Abnahme mit „Zeigen“. Das Statistikmenü fasst Warnungen nach Ursache zusammen.
 
-[Vorschau mit separatem Profil](../Vorschau-V096.cmd) · [Browser-ZIP 0.9.6](../iron-frontier-web-0.9.6.zip)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V096.cmd) · [Browser-ZIP 0.9.6](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.6.zip)
 
 Alle 98 Dateien in ZIP, `dist/` und `desktop/out/0.9.6/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `2d53ae3a545fec00c3fd987a498ecd872abcd714531a54c3d54c20a5dc5503ff`. Der Offline-Cache `fe7af3b45778e1bedd84` enthält 97 Einträge.
 
@@ -174,7 +176,7 @@ Alle 98 Dateien in ZIP, `dist/` und `desktop/out/0.9.6/IronFrontier-win32-x64/re
 - Förderbänder benötigen einen versorgten Antrieb. Schwere Gebäude kosten zusätzlichen Beton. Förderhöhe und Nutzlast beeinflussen den Durchsatz.
 - Bestehende Spielstände und „Klassik · V0.9“ behalten ihre Spielregeln. Neue Spielstände erfordern V0.9.5. Vor dem Wechsel zwischen Partien kann man den Hauptslot über „JSON exportieren“ sichern.
 
-[Vorschau mit separatem Profil](../Vorschau-V095.cmd) · [Browser-ZIP 0.9.5](../iron-frontier-web-0.9.5.zip) · [Einstieg mit Bildern](../README.md#neues-spiel-mit-handabbau)
+[Vorschau mit separatem Profil](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V095.cmd) · [Browser-ZIP 0.9.5](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web-0.9.5.zip) · [Einstieg mit Bildern](../README.md#neues-spiel-mit-handabbau)
 
 Alle 98 Dateien in ZIP, `dist/` und `desktop/out/0.9.5/IronFrontier-win32-x64/resources/app/game` stimmen byteweise überein. Das ZIP hat SHA-256 `900a2280e4932fed0bf52f495d24221160a369255d3f2d35c3e443a974300d9a`. Der Offline-Cache `91cd68919113b4458c43` enthält 97 Einträge.
 
@@ -184,13 +186,13 @@ Release vom 14.12.2026, A bis D auf `main`. Die persönliche Spielerabnahme steh
 
 Das Offline-Update von 0.8.0 übernahm 523 Gebäude und 59 Fahrzeuge. 636 Vitest-Tests, 59 Edge-Tests und je sechs Tests der Desktop-Hülle und der portablen App bestanden. Das [Prüfprotokoll](IMPLEMENTATION_STATUS.md#v09-arbeitspakete) dokumentiert die Wiederholung der Desktop-Tests ohne parallelen Browserlauf und den Umfang der Spieldurchläufe.
 
-Die 98 Spieldateien im [Browser-ZIP](../iron-frontier-web.zip), in `dist/` und in der Windows-App unter `desktop/out/0.9.0/IronFrontier-win32-x64` stimmen byteweise überein. Der Offline-Cache `98ac34ce5447381ec458` enthält 97 Einträge. Die SHA-256-Prüfsumme des ZIP lautet `bc57e52fd33dc9c1eae85f877736aaad12a5b28afc6259113c90ed35cb93e4c1`.
+Die 98 Spieldateien im [Browser-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip), in `dist/` und in der Windows-App unter `desktop/out/0.9.0/IronFrontier-win32-x64` stimmen byteweise überein. Der Offline-Cache `98ac34ce5447381ec458` enthält 97 Einträge. Die SHA-256-Prüfsumme des ZIP lautet `bc57e52fd33dc9c1eae85f877736aaad12a5b28afc6259113c90ed35cb93e4c1`.
 
 Der **Planetare Auftrag** startet nach dem Siedlungsauftrag in der Ostregion, sobald die Forschung **Planetare Koordination** und beide Versorgungshubs vorhanden sind. Versorge beide Siedlungen 20 volle Minuten mit Nahrung, Trinkwasser, Strom und Konsumgütern. Während dieser Zeit müssen drei Regionen über zwei verschiedene Verbindungen Waren oder Strom austauschen.
 
 **M → Planetare Koordination** zeigt die gewerteten Minuten und Verbindungen. Bei Unterversorgung beginnt die Serie neu. Fehlt nur der Austausch, bleiben die letzten 19 Minuten erhalten. Nach dem Abschluss speichert das Spiel den Erfolg und bietet **Weiterspielen** an.
 
-Schema 23 speichert die Serie und die Zeitpunkte des Austauschs. Vorhandene Stände bis Schema 22 laden ohne rückwirkende Wertung. Bewahre vor dem Wechsel eine exportierte Kopie für die bisherige Version auf. Für einen Test mit getrenntem Profil gibt es [Vorschau-V09.cmd](../Vorschau-V09.cmd) und einen [Spielstand zehn Sekunden vor dem Abschluss](../tests/fixtures/saves/v23-240-planetary-goal.json).
+Schema 23 speichert die Serie und die Zeitpunkte des Austauschs. Vorhandene Stände bis Schema 22 laden ohne rückwirkende Wertung. Bewahre vor dem Wechsel eine exportierte Kopie für die bisherige Version auf. Für einen Test mit getrenntem Profil gibt es [Vorschau-V09.cmd](https://github.com/Toeffer/IronFrontier/blob/78f7778/Vorschau-V09.cmd) und einen [Spielstand zehn Sekunden vor dem Abschluss](../tests/fixtures/saves/v23-240-planetary-goal.json).
 
 C4 ergänzt **Planetare Koordination**. Nach der Forschung zeigt **M** den Nachschubbedarf beider Siedlungen für 20 Minuten. Die Montageanlage packt Nahrung und Konsumgüter für eine gemeinsame Lieferung. Stelle am Zieldepot den Ausgang auf **Versorgungspaket** und verbinde ihn per Band mit dem Hub. Dieser öffnet das Paket, sobald Platz für beide Waren ist. Die Grafik lädt nur Anlagen in Regionen im oder nahe am Sichtbereich der Kamera. Produktion und Lieferungen laufen in allen Regionen weiter.
 
@@ -259,13 +261,13 @@ Der Energieauftrag liefert nach dem Elektronikauftrag 50 Legierungsmodule und 20
 
 Typecheck und Lint bestanden. Vitest besteht 488 Tests in 65 Dateien, acht Fixture-Erzeuger bleiben regulär übersprungen. Edge besteht 38 Browsertests, der Spieldurchlauf ab einem neuen Spiel dauert 6,4 Minuten. Die Desktop-Hülle und die portable EXE bestehen je drei Tests, einschließlich des Energieauftrags. Das echte Browser-Update von 0.6 auf 0.7 bewahrte 523 Gebäude und 59 Fahrzeuge beim Offline-Neustart. Die Leistungsmessung steht in [PERFORMANCE](PERFORMANCE.md).
 
-Der portable Windows-Build liegt unter `desktop/out/0.7.0/IronFrontier-win32-x64`. Die 96 Dateien darin und im [Browser-ZIP](../iron-frontier-web.zip) wurden byteweise mit `dist/` verglichen. Offline-Cache `8bbe09416603e2a6ad12`, ZIP-SHA-256 `6d59d57b9f7bf31a4c8a823a6ae6681681c39489c7c3f962621effbe5a7cca2c`. Der menschliche Spieltest für V0.7 steht aus.
+Der portable Windows-Build liegt unter `desktop/out/0.7.0/IronFrontier-win32-x64`. Die 96 Dateien darin und im [Browser-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) wurden byteweise mit `dist/` verglichen. Offline-Cache `8bbe09416603e2a6ad12`, ZIP-SHA-256 `6d59d57b9f7bf31a4c8a823a6ae6681681c39489c7c3f962621effbe5a7cca2c`. Der menschliche Spieltest für V0.7 steht aus.
 
 ## 0.6.0 – Regional Logistics
 
 Die Ostregion wird zur Partnerregion des Werks. Frachtdepots und Güterbahnhöfe führen Bestand, Reservierung und Mindestpuffer. LKW fahren über Fahrwege, Züge mit bis zu vier Waggons über Gleise, mit Blockreservierung und Fahrplan-Takt. Mit Regionaler Disposition bekommt jede Strecke einen Sollbedarf und eine Priorität. Depot-Inspektor und Logistikkarte (M) zeigen die Lieferquote der letzten 15 Minuten. Spielstände bis Schema 11 laden über die Migrationskette.
 
-Der portable Windows-Build hat Produktversion 0.6.0 und liegt unter `desktop/out/0.6.0/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 95 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d7acd99a34b331dee4f`, ZIP-SHA-256 `cf619b3d9cf6d1921db8c1fa4dd2f1e1b4baba6211aaad73c7cdcd2722993b1f`.
+Der portable Windows-Build hat Produktversion 0.6.0 und liegt unter `desktop/out/0.6.0/IronFrontier-win32-x64`. Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 95 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d7acd99a34b331dee4f`, ZIP-SHA-256 `cf619b3d9cf6d1921db8c1fa4dd2f1e1b4baba6211aaad73c7cdcd2722993b1f`.
 
 Geprüft: Typecheck, Lint, Vitest 437/437 in 56 Dateien, Build (Cache `3d7acd99a34b331dee4f`, 94 Cache-Einträge), Edge-E2E 33/33, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Der Abnahmetest liefert über 15 simulierte Minuten Seltenerderz aus der Ostregion per LKW (Quote 100 %) und Stahlträger per Zug zurück (Quote 207 %), mit Neuladen in der Mitte und exakter Materialbilanz. Der menschliche Spieltest für V0.4 bis V0.6 steht aus. [Entwicklungsstand](IMPLEMENTATION_STATUS.md) · [Leistung](PERFORMANCE.md) · [Entscheidungen](DECISIONS.md)
 
@@ -273,7 +275,7 @@ Geprüft: Typecheck, Lint, Vitest 437/437 in 56 Dateien, Build (Cache `3d7acd99a
 
 Nach Industriechemie führt ein neuer Forschungszweig von Quarz und Seltenerderz über Silizium, Wafer und Halbleiter zu Leiterplatten, Prozessoren und Computern. Fünf neue Anlagen haben eigene Modelle. Mit Programmierbarer Steuerung kommen Messstelle und Regler dazu: Sie schalten Maschinen, Splitter-Routen und Eingänge von Zusammenführern nach Lagerbestand, Auslastung oder Netzreserve, mit Hysterese, Priorität und Handbetrieb. Nach dem Chemieauftrag nimmt die Station 100 Leiterplatten, 30 Computer und 10 Controller ab. Der Planer zeigt alternative Rezepte, Auslastung und Energiebedarf.
 
-Der portable Windows-Build hat Produktversion 0.5.0 und liegt unter `desktop/out/0.5.0/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 94 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d30555dc8f541123015`, ZIP-SHA-256 `23520fd74010df2a9aa05926342ba2f4f4c4768e0dd37179bbb1f48f88231c19`.
+Der portable Windows-Build hat Produktversion 0.5.0 und liegt unter `desktop/out/0.5.0/IronFrontier-win32-x64`. Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 94 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `3d30555dc8f541123015`, ZIP-SHA-256 `23520fd74010df2a9aa05926342ba2f4f4c4768e0dd37179bbb1f48f88231c19`.
 
 Geprüft: Typecheck, Lint, Vitest 351/351 in 45 Dateien, Build (Cache `3d30555dc8f541123015`, 93 Cache-Einträge), Edge-E2E 30/30, Spieldurchlauf ab einem neuen Spiel 1/1 in 6,3 min, Desktop-Hülle 2/2 und portable EXE 2/2. Spielstände bis Schema 7 laden über die Migrationskette; die neue Fixture hält eine laufende Elektronikfabrik mitten im Auftrag fest. Der menschliche Spieltest für V0.4 und V0.5 steht aus. [Entwicklungsstand](IMPLEMENTATION_STATUS.md) · [Leistung](PERFORMANCE.md) · [Entscheidungen D-44 bis D-47](DECISIONS.md)
 
@@ -281,7 +283,7 @@ Geprüft: Typecheck, Lint, Vitest 351/351 in 45 Dateien, Build (Cache `3d30555dc
 
 Die Produktionsstatistik rechnet die tatsächliche Förderung ein und zeigt Saldo und Bestand je Fluid. Eine Rückgewinnung befüllt nur Tanks in einem kompatiblen Rohrnetz. Trennt ein Tankabriss das Netz, kann der leere Netzteil die Ware aufnehmen. In der Windows-App führt **Fortsetzen** nach einem Import direkt wieder ins Spiel.
 
-Der portable Windows-Build hat Produktversion 0.4.1 und liegt unter `desktop/out/0.4.1/IronFrontier-win32-x64`. Das [Release-ZIP](../iron-frontier-web.zip) enthält 93 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `f6e8d0f63c3cd6e5f42c`, ZIP-SHA-256 `ede83743ddc3a56aab3592205a4156f8505c951073b67a35fcdda90fab5af2ac`.
+Der portable Windows-Build hat Produktversion 0.4.1 und liegt unter `desktop/out/0.4.1/IronFrontier-win32-x64`. Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 93 Dateien. Sein Inhalt und die Spieldateien im tragbaren Ordner wurden byteweise gegen `dist/` geprüft. Offline-Cache `f6e8d0f63c3cd6e5f42c`, ZIP-SHA-256 `ede83743ddc3a56aab3592205a4156f8505c951073b67a35fcdda90fab5af2ac`.
 
 Das Browser-Upgrade von 0.4.0 auf 0.4.1 behielt im Test die Fabrik, Inventar, Forschung und Teillieferung von 40 Kunststoff und 15,5 L Brennstoff. Der Desktop-Test importiert denselben Spielstand über die Oberfläche und schließt den Auftrag unmittelbar über **Fortsetzen** ab. Der menschliche Spieltest für V0.4 steht aus.
 
@@ -310,7 +312,7 @@ Die Produktionsprüfung verarbeitet zehn simulierte Minuten lang alle sechs Chem
 
 Die beiden Browser starteten WebGL 2 und WebGPU. Beide luden lokale Spielstände nach einem Offline-Neustart unter `/fabrik/` mit beiden Renderern. Geprüft wurden außerdem die Wiederherstellung aus dem Backup, fehlerhafte Importe, gesperrte Datenbank, Export nach Grafikverlust, Fokusverlust und beide Fallbackpfade. Während eines parallelen Testlaufs überschritt der Szenenstart beim Backup-Test die ursprüngliche Wartezeit von fünf Sekunden. Der Test wartet jetzt auf das sichtbare Startmenü innerhalb des Grafikstart-Zeitbudgets. Die anschließenden vollständigen Läufe bestanden.
 
-Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien, einschließlich Service Worker und Lizenzen. Sämtliche entpackten Inhalte wurden mit `dist/` byteweise verglichen. SHA-256: `d6bc06cebf9ad62d923f48da6db7eb83744c74c6db73f70ffec40c238c60efa0`. Echte Browserbilder liegen unter [docs/screenshots](screenshots).
+Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 91 Dateien, einschließlich Service Worker und Lizenzen. Sämtliche entpackten Inhalte wurden mit `dist/` byteweise verglichen. SHA-256: `d6bc06cebf9ad62d923f48da6db7eb83744c74c6db73f70ffec40c238c60efa0`. Echte Browserbilder liegen unter [docs/screenshots](screenshots).
 
 ## M0 – Projektstart
 npm ci --offline, Typecheck, ESLint, Vitest (1), Build und Edge-WebGL-2-Smoke (1) bestanden. Der Standardport war belegt, die Browserprüfung nutzt Port 43871. Node 24.18.0, npm 11.16.0. Der Prototyp liegt bytegleich in legacy. Renderer lädt beide Shaderübersetzer lokal. Weiter mit Welt, Bewegung und Fokusprüfung.
@@ -353,7 +355,7 @@ Typecheck, Lint, 24 Unit- und Integrationstests sowie der Produktionsbuild liefe
 
 `npm run test:playthrough` schloss in Edge die gesamte Lieferung über reguläre Eingaben ab. Der Lauf dauerte 6,3 Minuten und umfasste beide Produktionslinien, Stromausfall, Abriss und Neuladen des Spielstands.
 
-Der aktualisierte Build läuft lokal auf Port 43971. Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 byteweise gegen `dist/` geprüfte Dateien. Cache-Version `d59f72550446a3b025d9`. SHA-256 `ac9dc5a0a38e76511abe6167e3db839fd866ff36d4496ea25fcedb30ae6d3b30`.
+Der aktualisierte Build läuft lokal auf Port 43971. Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 91 byteweise gegen `dist/` geprüfte Dateien. Cache-Version `d59f72550446a3b025d9`. SHA-256 `ac9dc5a0a38e76511abe6167e3db839fd866ff36d4496ea25fcedb30ae6d3b30`.
 
 ## 0.1.2 – Warenübergabe und Draufsicht
 
@@ -363,7 +365,7 @@ Die senkrechte Übersichtskamera hat vier Maßstäbe und wird mit dem Mausrad od
 
 Typprüfung, Lint, 26 Unit- und Integrationstests und der Produktionsbuild waren erfolgreich. Alle 15 Edge-Browsertests bestanden. In Chrome bestanden die vier Prüfungen zu Draufsicht, Einführung und Spielständen. Der Rendertest prüft Lage und Abbau des Förderstegs sowie die Bewegung eines Eisenbarrens an der Grenze zwischen Schmelzer und Konstruktor.
 
-Der vollständige Lieferlauf in Edge war nach 6,3 Minuten abgeschlossen. Er umfasst beide Linien, Stromausfall, Abriss, Fortsetzen und die Schlusslieferung. Die lokale Vorschau auf Port 43971 liefert den aktualisierten Build. Die 91 Dateien im [Release-ZIP](../iron-frontier-web.zip) wurden byteweise gegen `dist/` geprüft. Cache-Version `733ec095c1724a35491e`. SHA-256 `04a243529c74f9cad0de35280c84bf3719f55fdf2cd1c610323bee744d0c7417`.
+Der vollständige Lieferlauf in Edge war nach 6,3 Minuten abgeschlossen. Er umfasst beide Linien, Stromausfall, Abriss, Fortsetzen und die Schlusslieferung. Die lokale Vorschau auf Port 43971 liefert den aktualisierten Build. Die 91 Dateien im [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) wurden byteweise gegen `dist/` geprüft. Cache-Version `733ec095c1724a35491e`. SHA-256 `04a243529c74f9cad0de35280c84bf3719f55fdf2cd1c610323bee744d0c7417`.
 
 Die 256-m-Draufsicht erreichte im Mittel 117,72 FPS bei 300 Gebäuden im Profil High und 177,12 FPS bei 1.000 Gebäuden im Profil Medium auf `rdna-2`. Beide Läufe verzeichneten 0 verworfene Ticks. Messaufbau und Rohdaten sind unter [PERFORMANCE](PERFORMANCE.md) dokumentiert.
 
@@ -377,7 +379,7 @@ Das Fadenkreuz hat eine dunkle Kontur und einen hellen Mittelpunkt. Die Draufsic
 
 Typprüfung, Lint, 26 Unit- und Integrationstests, Produktionsbuild und jeweils 18 Browsertests in Edge und Chrome sind bestanden. Die Browserprüfungen decken den automatischen Wechsel bei einem simulierten WebGPU-Fehler, die Reparatur mit wartendem Offline-Update und den JSON-Export bei einem Speicherfehler ab.
 
-Die lokale Vorschau auf Port 43971 liefert Version 0.1.3. Die 91 Dateien im [Release-ZIP](../iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `f6841eea3575897c3f9f`. SHA-256 `5b145637b3382fc73bd1aa95776530e55399b4d5c7bdc3921a0ec5f3d01e554f`.
+Die lokale Vorschau auf Port 43971 liefert Version 0.1.3. Die 91 Dateien im [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `f6841eea3575897c3f9f`. SHA-256 `5b145637b3382fc73bd1aa95776530e55399b4d5c7bdc3921a0ec5f3d01e554f`.
 
 ## 0.1.4 – Gebäudemenüs, Rezeptwechsel und Mausbewegung
 
@@ -389,7 +391,7 @@ Die Einstellungen zeigen die aktive API und den vom Browser gemeldeten Adapter. 
 
 Typprüfung, Lint, 27 Unit- und Integrationstests, Produktionsbuild, 20 Edge-Browsertests und sieben gezielte Chrome-Browsertests waren erfolgreich. Die Browserprüfungen decken den Rezeptwechsel während eines Auftrags, die Rückkehr zur Spielfläche per Esc bei fehlender Mausfreigabe und den Halt nach dem Loslassen der Radtaste ab.
 
-Die lokale Vorschau auf Port 43971 liefert Version 0.1.4. Die 91 Dateien im [Release-ZIP](../iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `16af5a6c3291113417ca`. SHA-256 `0af9c5592e7301949c0e65788c81aa12dbc657c32a31081deb73225bde11cb09`.
+Die lokale Vorschau auf Port 43971 liefert Version 0.1.4. Die 91 Dateien im [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `16af5a6c3291113417ca`. SHA-256 `0af9c5592e7301949c0e65788c81aa12dbc657c32a31081deb73225bde11cb09`.
 
 ## 0.2.0 – Folgeaufträge für die bestehende Fabrik
 
@@ -401,7 +403,7 @@ Der vollständige Spielverlauf ab einem neuen Spiel bestand auch auf 0.2.0 in 6,
 
 Die abschließende Browserabnahme bestand alle 21 Edge-Tests und fünf gezielte Chrome-Tests. Der Browserfall zu den Folgeaufträgen prüft einen abgeschlossenen V1-Testspielstand, eine offline fortgesetzte Teillieferung, beide Freischaltungen und den Abschluss im Schichtbuch. Er lief mit Edge/WebGL 2 und Chrome/WebGPU. Ein separater Chrome-Test wechselte auf derselben lokalen Adresse vom gesicherten 0.1.4-Release zu 0.2.0. Nach dem Schließen des alten Tabs aktivierte der Service Worker das Update. Der anschließende Offline-Start erhielt Gebäude, Inventar und Lieferstand.
 
-Die lokale Vorschau auf Port 43971 liefert Version 0.2.0. Die 91 Dateien im [Release-ZIP](../iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `ffee141b102c8b4f7699`. SHA-256 `2310a7f81f61c1712b5f31b0fd69b49b3743e1ef382436c32c0ee3ce8e292e79`. Die Balance der Folgeaufträge ist für einen menschlichen Spieltest offen. Die RTX-Messung ist für einen späteren Ausbau zurückgestellt.
+Die lokale Vorschau auf Port 43971 liefert Version 0.2.0. Die 91 Dateien im [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) stimmen byteweise mit `dist/` überein. Cache-Version `ffee141b102c8b4f7699`. SHA-256 `2310a7f81f61c1712b5f31b0fd69b49b3743e1ef382436c32c0ee3ce8e292e79`. Die Balance der Folgeaufträge ist für einen menschlichen Spieltest offen. Die RTX-Messung ist für einen späteren Ausbau zurückgestellt.
 
 ## 0.3.0 – Industrial Revolution (V0.3)
 
@@ -430,7 +432,7 @@ Nach der ursprünglichen Schlusslieferung folgen drei Phasen. Ein Leitfaden zeig
 | `npm.cmd run benchmark` | Paket F, vier Läufe auf `rdna-2`, alle über 60 FPS (siehe [PERFORMANCE](PERFORMANCE.md)) |
 | `npm.cmd run review` | Paket F, 16 Ansichten in `art/review/` (siehe [VISUAL_REVIEW](VISUAL_REVIEW.md)) |
 
-Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `bab9715e7ed413a8e4c0f4e24d2af4b866686a3cb222bc5f39726cf128a9ee00`.
+Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `bab9715e7ed413a8e4c0f4e24d2af4b866686a3cb222bc5f39726cf128a9ee00`.
 
 **Offen**
 - Der menschliche Spieltest: Die Erstspielzeit von 3–5 h ist eine Hypothese. Die Startwerte sind nur rechnerisch geprüft (D-34, [BALANCE_REPORT](BALANCE_REPORT.md)).
@@ -457,7 +459,7 @@ Zwei Rückmeldungen des Auftraggebers vom 11.12.2026:
 
 Im sichtbaren Edge geprüft: Baukatalog mit B öffnen, mit Esc schließen. Die Maus ist danach ohne Klick wieder im Spiel, eine Pause erscheint nicht. Die Tasten kamen dabei von Playwright. Ob sie die browsereigene Esc-Behandlung genauso durchlaufen wie eine echte Tastatur, ist offen. Die Bestätigung im eigenen Edge steht aus. Das Update von 0.2.0 auf 0.3.0 wurde für 0.3.1 nicht wiederholt, weil sich weder Service Worker noch Spielstand geändert haben.
 
-Das [Release-ZIP](../iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `716a3d8d340233466f72025180aa0dedc1135aadeb1497ca38dc87b855c8d05e`.
+Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `716a3d8d340233466f72025180aa0dedc1135aadeb1497ca38dc87b855c8d05e`.
 
 Nachtrag vom selben Tag: Die Messung auf der RTX 5060 ist nachgeholt. `benchmark.config.ts` startet Edge dafür mit `--force_high_performance_gpu` (siehe [PERFORMANCE](PERFORMANCE.md)).
 
@@ -484,7 +486,7 @@ Seit D-35 ist die Windows-Desktop-App die Hauptplattform. Sie ist eine dünne El
 
 Geprüft wurde außerdem, dass die App nur Dateien aus dem Spielordner ausliefert, auch bei kodierten Pfaden und Laufwerksbuchstaben, und dass die Spielseite keine Node-Rechte hat. Esc und die Grafik hat der Auftraggeber im Prototyp mit echter Tastatur bestätigt.
 
-Das [Release-ZIP](../iron-frontier-web.zip) für den Browser enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `ea1115ff91b8f5157d09797e80a2cdcbbec6a06761c378ca9b6b0e37ec948264`.
+Das [Release-ZIP](https://github.com/Toeffer/IronFrontier/blob/78f7778/iron-frontier-web.zip) für den Browser enthält 91 Dateien. Alle Einträge stimmen byteweise mit `dist/` überein. SHA-256 `ea1115ff91b8f5157d09797e80a2cdcbbec6a06761c378ca9b6b0e37ec948264`.
 
 Der Auftraggeber meldete den Spieltest am 11.12.2026 als erfolgreich. Damit ist V0.3 abgenommen.
 
