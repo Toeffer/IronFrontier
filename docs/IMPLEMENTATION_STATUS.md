@@ -475,14 +475,14 @@ Nach dem Release 0.8.0 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| A | Regionsregister mit Grenzen und Ankunftspunkten, Adressen (Heimatsystem · Grenzwelt · Region), Schnellreise über die Logistikkarte, Statistik je Region ohne Doppelzählung, Save-Schema 19 | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 569 in 75 Dateien, Edge-E2E 48/48, Spieldurchlauf 1/1. Gegenprobe: 8 von 10 eingebauten Fehlern fallen auf, einer ist gleichwertig (Migration 18 → 19), einer erst mit einer gesperrten Region prüfbar. D-61 vorgeschlagen |
-| B1 | Nordregion (Welt 96 × 96, Grat mit Pass bei z 256 m, terrainVersion 6) mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung für Bauten und Schnellreise, drei weitere Regionsforschungen als Daten | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 580 in 76 Dateien, Edge-E2E 49/49, Spieldurchlauf 1/1. Gegenprobe: Die Tests schlagen fehl, wenn nur die Ankerzelle geprüft wird, die Kartierung den Norden nicht öffnet, `regionOf` x und z vertauscht oder ein Schema-19-Feld den Norden ohne Forschung öffnet. Die freigeschalteten Regionen folgen der Forschung und werden nicht gespeichert. D-62 vorgeschlagen |
-| B2 | Planetenkarte (M): oben ein Block je Region mit Zustand, Vorkommen, Gebäuden, Strom (Erzeugung / Bedarf) und den drei stärksten Waren je Minute; die Karte zeigt Regionsgrenzen und Vorkommen, gesperrte Regionen grau; der Freischaltungs-Tech steht im Regionsregister | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 587 in 77 Dateien, Edge-E2E 50/50, Spieldurchlauf 1/1 vor der letzten reinen Layoutänderung. Gegenprobe: Die Tests schlagen fehl, wenn abgeschaltete Verbraucher zum Bedarf zählen, die Waren aufsteigend sortiert sind, ein Kohlegenerator ohne Kohle Strom erzeugt, der Norden ohne Freischaltungs-Tech offen ist oder die 500-ms-Aktualisierung den Reiseknopf neu aufbaut. D-63 vorgeschlagen |
-| C1 | Zweite Siedlung, getrennte Versorgung, Hub-Inspektoren, Hinweis auf fehlende Strecken, eindeutige Neuzuordnung nach Bandumbau, Migration und Fixture v20-190 | **erledigt** am 13.12.2026. Typecheck, Lint, Vitest 598 in 78 Dateien, Build 2c1d1390eeb61ea836a7 und Edge 53/53. Der 20-Minuten-Test füllt die Hubs und Generatoren direkt. Die vollständige Abnahme mit realem Transport steht aus. D-64 vorgeschlagen |
-| C2 | Regionalterminal auf vorhandener Strecke, Infrastrukturmodul, Bestandsplanung, regionaler Produktionsplaner, Fahrzeug- und Engpassanzeige | **Auf main** als `90ae40d` zusammen mit C1 (`1edbd16`). Am 13.12.2026 geprüft. Typecheck, Lint, Vitest 605 in 79 Dateien (17 Fixture-Erzeuger übersprungen). Build 56aa52136565124c782e. Edge 54/54 plus der nachträgliche Vergleich dreier Reisen mit der Simulation ohne Grafik, Desktop-Hülle 5/5. Der Spieldurchlauf ab leerem Werk bis zur ersten Lieferung bestand auf C1 in 6,3 min. D-65 vorgeschlagen. |
-| C3 | Regionaler Stromverbund, Netzmodule, Anzeige, Schalter und Rückbau in der Planetenkarte, kompakte Bauleiste, Teststand v22-220 | **Erledigt** am 13.12.2026, auf main mit dem Release 0.9.0. Typecheck, Lint, Vitest 612 in 80 Dateien und 18 übersprungene Fixture-Erzeuger. Build `f177819e3a04edbbe599`. Desktop-Hülle 5/5. Edge 55/56 im Gesamtlauf. Der Test erwartete im Stand ohne Durchgangslager zehn sichtbare Kürzel. Nach Korrektur auf neun und zusätzlicher Prüfung der Mastwahl über B bestand der Nachtest 1/1 am selben Build. D-66 vorgeschlagen. |
-| C4 | Darstellung inaktiver Regionen, Versorgungspakete, Planetare Koordination und Prognose für beide Siedlungen | **Erledigt**, auf main mit dem Release 0.9.0. D-67 vorgeschlagen. In v21-210 und v22-220 stimmt die Simulation mit wechselnden Kameras nach 12.000 Ticks mit der Referenz überein. In Edge auch v22-230 nach drei Reisen geprüft. Der erste Build bestand 58/58 Edge-Tests. Nach der Korrektur der Kameragrenzen startete der Build `722f25d1190d5c57da6e`. Der Wiederholungslauf wurde nach Zeitüberschreitungen unter paralleler Last beendet. Erneute Prüfung mit D. |
-| D | Messung mit zehn Regionen, Planetarer Auftrag und Version 0.9.0 | **Erledigt** am 14.12.2026. Nachprüfung vor dem Commit am 14.12.2026: Typecheck, Lint, Vitest 636 in 83 Dateien (20 übersprungen), Build `98ac34ce5447381ec458` unverändert, Edge-E2E 59/59, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 6/6 und portable App 6/6 nacheinander, 98 Dateien in ZIP, `dist/` und Windows-App byteweise gleich. D-68 vorgeschlagen. [Messwerte](PERFORMANCE.md) und [Teststand vor Abschluss](../tests/fixtures/saves/v23-240-planetary-goal.json). Die unabhängige Nachprüfung bestätigt die Korrekturen bei Endminute, Austauschbelegen, Versorgungsquoten und Stromticks. Auch bei einer laufenden Serie müssen die zehn Minuten des Ostziels vor den gewerteten Minuten liegen. Der früheste Abschluss in Minute 30 lässt sich erneut laden. |
+| A | Regionsregister mit Grenzen und Ankunftspunkten, Adressen (Heimatsystem · Grenzwelt · Region), Schnellreise über die Logistikkarte, Statistik je Region ohne Doppelzählung, Save-Schema 19 | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 569 in 75 Dateien, Edge-E2E 48/48, Spieldurchlauf 1/1. Gegenprobe: 8 von 10 eingebauten Fehlern fallen auf, einer ist gleichwertig (Migration 18 → 19), einer erst mit einer gesperrten Region prüfbar. D-61 angenommen |
+| B1 | Nordregion (Welt 96 × 96, Grat mit Pass bei z 256 m, terrainVersion 6) mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung für Bauten und Schnellreise, drei weitere Regionsforschungen als Daten | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 580 in 76 Dateien, Edge-E2E 49/49, Spieldurchlauf 1/1. Gegenprobe: Die Tests schlagen fehl, wenn nur die Ankerzelle geprüft wird, die Kartierung den Norden nicht öffnet, `regionOf` x und z vertauscht oder ein Schema-19-Feld den Norden ohne Forschung öffnet. Die freigeschalteten Regionen folgen der Forschung und werden nicht gespeichert. D-62 angenommen |
+| B2 | Planetenkarte (M): oben ein Block je Region mit Zustand, Vorkommen, Gebäuden, Strom (Erzeugung / Bedarf) und den drei stärksten Waren je Minute; die Karte zeigt Regionsgrenzen und Vorkommen, gesperrte Regionen grau; der Freischaltungs-Tech steht im Regionsregister | **erledigt** am 12.12.2026: Typecheck, Lint, Vitest 587 in 77 Dateien, Edge-E2E 50/50, Spieldurchlauf 1/1 vor der letzten reinen Layoutänderung. Gegenprobe: Die Tests schlagen fehl, wenn abgeschaltete Verbraucher zum Bedarf zählen, die Waren aufsteigend sortiert sind, ein Kohlegenerator ohne Kohle Strom erzeugt, der Norden ohne Freischaltungs-Tech offen ist oder die 500-ms-Aktualisierung den Reiseknopf neu aufbaut. D-63 angenommen |
+| C1 | Zweite Siedlung, getrennte Versorgung, Hub-Inspektoren, Hinweis auf fehlende Strecken, eindeutige Neuzuordnung nach Bandumbau, Migration und Fixture v20-190 | **erledigt** am 13.12.2026. Typecheck, Lint, Vitest 598 in 78 Dateien, Build 2c1d1390eeb61ea836a7 und Edge 53/53. Der 20-Minuten-Test füllt die Hubs und Generatoren direkt. Die vollständige Abnahme mit realem Transport steht aus. D-64 angenommen |
+| C2 | Regionalterminal auf vorhandener Strecke, Infrastrukturmodul, Bestandsplanung, regionaler Produktionsplaner, Fahrzeug- und Engpassanzeige | **Auf main** als `90ae40d` zusammen mit C1 (`1edbd16`). Am 13.12.2026 geprüft. Typecheck, Lint, Vitest 605 in 79 Dateien (17 Fixture-Erzeuger übersprungen). Build 56aa52136565124c782e. Edge 54/54 plus der nachträgliche Vergleich dreier Reisen mit der Simulation ohne Grafik, Desktop-Hülle 5/5. Der Spieldurchlauf ab leerem Werk bis zur ersten Lieferung bestand auf C1 in 6,3 min. D-65 angenommen. |
+| C3 | Regionaler Stromverbund, Netzmodule, Anzeige, Schalter und Rückbau in der Planetenkarte, kompakte Bauleiste, Teststand v22-220 | **Erledigt** am 13.12.2026, auf main mit dem Release 0.9.0. Typecheck, Lint, Vitest 612 in 80 Dateien und 18 übersprungene Fixture-Erzeuger. Build `f177819e3a04edbbe599`. Desktop-Hülle 5/5. Edge 55/56 im Gesamtlauf. Der Test erwartete im Stand ohne Durchgangslager zehn sichtbare Kürzel. Nach Korrektur auf neun und zusätzlicher Prüfung der Mastwahl über B bestand der Nachtest 1/1 am selben Build. D-66 angenommen. |
+| C4 | Darstellung inaktiver Regionen, Versorgungspakete, Planetare Koordination und Prognose für beide Siedlungen | **Erledigt**, auf main mit dem Release 0.9.0. D-67 angenommen. In v21-210 und v22-220 stimmt die Simulation mit wechselnden Kameras nach 12.000 Ticks mit der Referenz überein. In Edge auch v22-230 nach drei Reisen geprüft. Der erste Build bestand 58/58 Edge-Tests. Nach der Korrektur der Kameragrenzen startete der Build `722f25d1190d5c57da6e`. Der Wiederholungslauf wurde nach Zeitüberschreitungen unter paralleler Last beendet. Erneute Prüfung mit D. |
+| D | Messung mit zehn Regionen, Planetarer Auftrag und Version 0.9.0 | **Erledigt** am 14.12.2026. Nachprüfung vor dem Commit am 14.12.2026: Typecheck, Lint, Vitest 636 in 83 Dateien (20 übersprungen), Build `98ac34ce5447381ec458` unverändert, Edge-E2E 59/59, Spieldurchlauf 1/1 in 6,3 min, Desktop-Hülle 6/6 und portable App 6/6 nacheinander, 98 Dateien in ZIP, `dist/` und Windows-App byteweise gleich. D-68 angenommen. [Messwerte](PERFORMANCE.md) und [Teststand vor Abschluss](../tests/fixtures/saves/v23-240-planetary-goal.json). Die unabhängige Nachprüfung bestätigt die Korrekturen bei Endminute, Austauschbelegen, Versorgungsquoten und Stromticks. Auch bei einer laufenden Serie müssen die zehn Minuten des Ostziels vor den gewerteten Minuten liegen. Der früheste Abschluss in Minute 30 lässt sich erneut laden. |
 
 Prüfung 0.9.0 am 14.12.2026. Typecheck, Lint und 636 Vitest-Tests in 83 Dateien bestanden. 20 Spielstandgeneratoren wurden übersprungen. Der Spieldurchlauf ab einem neuen Spiel erreichte das erste Lieferziel mit regulären Eingaben in 6,4 Minuten. Die 20 Minuten für den Planetaren Auftrag wurden separat mit vorbereiteten Vorräten und laufender Logistik simuliert. Der Lasttest verteilt zehn Regionen auf vier Simulationswelten. Im Spiel sind drei Regionen begehbar.
 
@@ -498,7 +498,7 @@ Nach dem Release 0.7.2 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| A | Siedlungsdaten (Biomasse, Nahrung, Baukit, Konsumgüter, Trinkwasser, sechs Gebäude, fünf Forschungen), Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17 (D-58) | **erledigt** am 12.12.2026, D-58 vorgeschlagen |
+| A | Siedlungsdaten (Biomasse, Nahrung, Baukit, Konsumgüter, Trinkwasser, sechs Gebäude, fünf Forschungen), Bedarfsmodell je Minute, Gründung durch den Versorgungshub in der Ostregion, Save-Schema 17 (D-58) | **erledigt** am 12.12.2026, D-58 angenommen |
 | B1 | Versorgungsketten, Fahrzeugfracht über Depot und Band, Hub, Wohnraum | umgesetzt |
 | B2 | Eigenständige Modelle und Betriebsanzeigen für alle sechs Gebäude | umgesetzt, Lage der Leuchten und Modellgrenzen geprüft, 45 Edge-Tests bestanden |
 | C | Live-Inspektor, Stadtplanung, bedarfsgesteuerte Strecken, Prioritäten, Notversorgung, Spielstand 18 | umgesetzt (D-60) |
@@ -512,8 +512,8 @@ Vom Auftraggeber am 12.12.2026 nach seinem Befund zu 0.7.0 beauftragt: ein Regel
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| N1 | Funkgeneratoren bilden mit den Verbrauchern in Reichweite Ortsnetze im gemeinsamen Dispatcher; Lastabwurf als Folge nach Priorität und Baureihenfolge statt ganzer Klassen; Netzpriorität und Netzanzeige auch für funkversorgte Gebäude (D-57) | **erledigt** am 12.12.2026, D-57 vorgeschlagen |
-| N2 | Strommasten mit Versorgungsfläche von 5 × 5 Feldern; Leitungen nur noch zwischen Masten und zu Gebäuden außerhalb der Fläche nötig; Funkversorgung für den Einstieg und außerhalb jeder Fläche; Release 0.7.2 | **erledigt** am 12.12.2026, Release 0.7.2, D-57 vorgeschlagen |
+| N1 | Funkgeneratoren bilden mit den Verbrauchern in Reichweite Ortsnetze im gemeinsamen Dispatcher; Lastabwurf als Folge nach Priorität und Baureihenfolge statt ganzer Klassen; Netzpriorität und Netzanzeige auch für funkversorgte Gebäude (D-57) | **erledigt** am 12.12.2026, D-57 angenommen |
+| N2 | Strommasten mit Versorgungsfläche von 5 × 5 Feldern; Leitungen nur noch zwischen Masten und zu Gebäuden außerhalb der Fläche nötig; Funkversorgung für den Einstieg und außerhalb jeder Fläche; Release 0.7.2 | **erledigt** am 12.12.2026, Release 0.7.2, D-57 angenommen |
 
 ## V0.7-Arbeitspakete
 
@@ -521,8 +521,8 @@ Nach dem Release 0.6.0 im Autopilot begonnen ([Spezifikation](../IRON_FRONTIER_M
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| A | Energieeinheiten, Netzdispatcher mit Lastklassen, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten, Save-Schema 13 (D-52) | **erledigt** am 12.12.2026, D-52 vorgeschlagen |
-| B | Vorkommen für Bauxit, Lithium und Uranerz, Forschung Fortgeschrittene Legierungen und Netzspeicher, Kette bis Batterie und Legierungsmodul, Modelle und Baumenü (D-53) | **erledigt** am 12.12.2026 (B1 Vorkommen, Forschung und Kette; B2 Modelle), D-53 vorgeschlagen |
+| A | Energieeinheiten, Netzdispatcher mit Lastklassen, Speicherbank mit Hysterese, Netzanzeige, V0.7-Daten, Save-Schema 13 (D-52) | **erledigt** am 12.12.2026, D-52 angenommen |
+| B | Vorkommen für Bauxit, Lithium und Uranerz, Forschung Fortgeschrittene Legierungen und Netzspeicher, Kette bis Batterie und Legierungsmodul, Modelle und Baumenü (D-53) | **erledigt** am 12.12.2026 (B1 Vorkommen, Forschung und Kette; B2 Modelle), D-53 angenommen |
 | C | Brennstofffabrik, Reaktor mit Kühlung, sicheres Abschalten und Wiederanlauf, Lager und Rückgewinnung verbrauchter Brennstoffe | C1 und C2 umgesetzt |
 | D | Netzdiagnose, Spielziel mit 50 Legierungsmodulen und 20 Batterien, 20-Minuten-Abnahmetest mit Ausfall, Blackout-Stresstest, Messszenario `energy`, Release 0.7.0 | umgesetzt und automatisiert geprüft |
 
@@ -532,10 +532,10 @@ Nach dem Abschluss von V0.5 im Autopilot begonnen (Freigabe des Auftraggebers vo
 
 | Paket | Inhalt | Status |
 |---|---|---|
-| A | Regionenadressen, Frachtdepot, Depot- und Transitbuchhaltung, V0.6-Daten, Save-Schema 9 (D-48) | **erledigt** am 12.12.2026, D-48 vorgeschlagen |
-| B | Fahrweg, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49) | **erledigt** am 12.12.2026, D-49 vorgeschlagen |
-| C | Gleis, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan, Save-Schema 11 (D-50) | **erledigt** am 12.12.2026, D-50 vorgeschlagen |
-| D | Sollbedarf, Priorität und Lieferquote je Strecke, Live-Inspektor, Abnahmetest mit zwei Regionen, Stressfixture, Messszenario `logistics` (D-51) | **erledigt** am 12.12.2026 als Release 0.6.0, D-51 vorgeschlagen |
+| A | Regionenadressen, Frachtdepot, Depot- und Transitbuchhaltung, V0.6-Daten, Save-Schema 9 (D-48) | **erledigt** am 12.12.2026, D-48 angenommen |
+| B | Fahrweg, Strecken, LKW mit Batterieverbrauch, Logistikkarte, Save-Schema 10 (D-49) | **erledigt** am 12.12.2026, D-49 angenommen |
+| C | Gleis, Bahnübergang, Güterbahnhof, Züge mit Blockreservierung und Fahrplan, Save-Schema 11 (D-50) | **erledigt** am 12.12.2026, D-50 angenommen |
+| D | Sollbedarf, Priorität und Lieferquote je Strecke, Live-Inspektor, Abnahmetest mit zwei Regionen, Stressfixture, Messszenario `logistics` (D-51) | **erledigt** am 12.12.2026 als Release 0.6.0, D-51 angenommen |
 
 ## V0.5-Arbeitspakete
 
@@ -545,8 +545,8 @@ Am 11.12.2026 vom Auftraggeber freigegeben, obwohl der menschliche Spieltest von
 |---|---|---|
 | A | Waren, Rezepte, Gebäude, Anschlüsse und Forschung der Elektronik als gesperrte Daten; Quarz und Seltenerderz mit `terrainVersion` 4; Assetverträge (D-44) | **erledigt** am 11.12.2026, D-44 angenommen |
 | B | Elektronikkette baubar und getestet: Siliziumofen bis Elektronikassembler, Modelle, silicon_processing bis computing (D-45) | **erledigt** am 11.12.2026, D-45 angenommen |
-| C | Messstelle und Regler, deterministische Regelengine mit Schwelle, Hysterese, Priorität und Übersteuerung, UI, programmable_control (D-46) | **erledigt** am 11.12.2026, D-46 vorgeschlagen |
-| D | Planer mit alternativen Rezepten, Auslastung und Energiebedarf; Release-Ziel 100 Leiterplatten, 30 Computer, 10 Controller; Spielstand und Regression (D-47) | **erledigt** am 11.12.2026 als Release 0.5.0, D-47 vorgeschlagen |
+| C | Messstelle und Regler, deterministische Regelengine mit Schwelle, Hysterese, Priorität und Übersteuerung, UI, programmable_control (D-46) | **erledigt** am 11.12.2026, D-46 angenommen |
+| D | Planer mit alternativen Rezepten, Auslastung und Energiebedarf; Release-Ziel 100 Leiterplatten, 30 Computer, 10 Controller; Spielstand und Regression (D-47) | **erledigt** am 11.12.2026 als Release 0.5.0, D-47 angenommen |
 
 ## V0.4-Arbeitspakete
 
@@ -593,7 +593,7 @@ Die Fälle stehen in Abschnitt 8 der V0.3-Spezifikation. Ältere Testnamen trage
 
 1. **Spielerabnahme V0.8.** Gründung, Lieferzuordnung, Notversorgung und Wiederanlauf in einer bestehenden Fabrik ausprobieren.
 2. **Balance.** Bei 120 Einwohnern benötigt jede Grundversorgung mehr als eine Produktionslinie. Der Spieltest soll zeigen, ob die Engpassanzeige den nötigen Ausbau vermittelt.
-3. D-46 bis D-68 sind vorgeschlagen. V0.9 mit einer bestehenden Fabrik prüfen. V0.10 erst nach Freigabe beginnen.
+3. D-46 bis D-68 sind angenommen. V0.9 mit einer bestehenden Fabrik prüfen. V0.10 erst nach Freigabe beginnen.
 
 ## Architektur (Ist)
 

@@ -175,7 +175,7 @@ Vom Auftraggeber am 12.12.2026 beauftragt, vor V0.8. Stand:
 
 ## 11. V0.9 „Planetary Infrastructure“
 
-Die Entscheidungen D-61 bis D-68 sind vorgeschlagen.
+Die Entscheidungen D-61 bis D-68 sind angenommen.
 - **Paket A:** erledigt. Regionsregister, Adressen, Schnellreise, Statistik je Region, Save-Schema 19.
 - **Paket B1:** erledigt. Nordregion mit Wasser, Kohle, Eisen und Kalkstein, Freischaltung durch Regionale Kartierung.
 - **Paket B2:** erledigt. Planetenkarte mit Überblick je Region oben im Menü, Regionsgrenzen, Vorkommen und gesperrte Regionen auf der Karte. Die Übersicht rechnet alle 500 ms drei Regionen über das Statistikbuch, solange die Karte offen ist.

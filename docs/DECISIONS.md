@@ -4,7 +4,7 @@ Dieses Dokument präzisiert und korrigiert den Masterplan in `IRON_FRONTIER_MAST
 
 Jede Entscheidung trägt einen Status:
 - **festgelegt:** durch Code oder Spielstandkompatibilität erzwungen.
-- **angenommen:** Vorschlag, vom Auftraggeber am 10.12.2026 bestätigt.
+- **angenommen:** Vorschlag, vom Auftraggeber bestätigt.
 - **vorgeschlagen:** Vorschlag aus der Umsetzung, die Bestätigung des Auftraggebers steht aus.
 
 ## D-01 Rangfolge der Dokumente · festgelegt
@@ -766,7 +766,7 @@ Setzt Paket B von V0.5 um und prüft die Startwerte aus D-44 in der Simulation.
 
 **Spielstand:** Das Format ändert sich nicht. Es bleibt bei `contentVersion` 8 und `terrainVersion` 4.
 
-## D-46 Messstelle, Regler und Regelengine · vorgeschlagen
+## D-46 Messstelle, Regler und Regelengine · angenommen
 
 Setzt Paket C von V0.5 um. Legt fest, was Messstelle und Regler messen und schalten, wie die Regeln ausgewertet werden und was gespeichert wird (offen seit D-44).
 
@@ -842,7 +842,7 @@ Neu gebaut gilt: keine Messstelle, Grenzen 50 und 100, Richtung „Auffüllen“
 
 **Modelle:** Die Messstelle ist ein Mast mit Anzeigetafel und Fühlerarm zum Ziel (384 Dreiecke). Der Regler ist ein Schaltschrank mit Signalpanel und Kabelkanal zum Ziel (348 Dreiecke). Tafel und Panel zeigen nach hinten, also zum Spieler, der hinter dem Gerät steht. Die Signalsäule sitzt oben.
 
-## D-47 Elektronikauftrag, Planer und Release 0.5.0 · vorgeschlagen
+## D-47 Elektronikauftrag, Planer und Release 0.5.0 · angenommen
 
 Setzt Paket D von V0.5 um.
 
@@ -878,7 +878,7 @@ Setzt Paket D von V0.5 um.
 - Dazu kommen Paket für Browser und Desktop, App-Test mit Hülle und tragbarer EXE, Spieldurchlauf und Screenshot-Satz.
 - Der menschliche Spieltest bleibt offen. Er misst Dauer und Verständlichkeit des Elektronikauftrags und der Regler.
 
-## D-48 Regionen, Frachtdepot und Frachtaufträge · vorgeschlagen
+## D-48 Regionen, Frachtdepot und Frachtaufträge · angenommen
 
 Setzt Paket A von V0.6 um. Die Fahrzeuge folgen in Paket B. Bis dahin entstehen Frachtaufträge nur über die Simulationsschnittstelle der Tests.
 
@@ -946,7 +946,7 @@ Setzt Paket A von V0.6 um. Die Fahrzeuge folgen in Paket B. Bis dahin entstehen 
   - Herkunft und Ziel sind vorhandene Depots;
   - jede ID ist eindeutig und kleiner als `nextOrderId`.
 
-## D-49 LKW-Strecken, Fahrwege, Batterien und Logistikkarte · vorgeschlagen
+## D-49 LKW-Strecken, Fahrwege, Batterien und Logistikkarte · angenommen
 
 Setzt Paket B von V0.6 um. Grundlage sind die Frachtaufträge aus D-48.
 
@@ -990,7 +990,7 @@ Setzt Paket B von V0.6 um. Grundlage sind die Frachtaufträge aus D-48.
 - Ein Auftrag mit Strecke gehört genau einem LKW dieser Strecke. Aufträge ohne Strecke aus D-48 bleiben gültig.
 - Ältere Spielstände erhalten leere Listen.
 
-## D-50 Gleise, Güterbahnhof, Züge, Blockreservierung und Fahrplan · vorgeschlagen
+## D-50 Gleise, Güterbahnhof, Züge, Blockreservierung und Fahrplan · angenommen
 
 Setzt Paket C von V0.6 um. Züge nutzen die Frachtaufträge aus D-48 und die Strecken aus D-49.
 
@@ -1036,7 +1036,7 @@ Setzt Paket C von V0.6 um. Züge nutzen die Frachtaufträge aus D-48 und die Str
 - Schema 11 ergänzt bei Strecken den Takt `every` und bei Fahrzeugen die Waggonzahl `wagons` (0 = LKW). Inhaltsversion 12.
 - Ältere Spielstände erhalten `every: null` und `wagons: 0`.
 
-## D-51 Regionale Disposition: Sollbedarf, Priorität und Lieferquote · vorgeschlagen
+## D-51 Regionale Disposition: Sollbedarf, Priorität und Lieferquote · angenommen
 
 Setzt Paket D1 von V0.6 um. Die Forschung „Regionale Disposition“ (nach Schienenverkehr und Programmiersteuerung) gehört jetzt zur Logistik-Technik und ist erforschbar. Sie braucht Computer, Frachtcontainer und eine Lokomotive wie bisher.
 
@@ -1064,7 +1064,7 @@ Setzt Paket D1 von V0.6 um. Die Forschung „Regionale Disposition“ (nach Schi
 - Der Abnahmetest liefert über 15 simulierte Minuten Seltenerderz aus der Ostregion per LKW und Stahlträger per Zug zurück, jeweils mit mindestens 90 % des Solls, Neuladen in der Mitte und exakter Materialbilanz.
 - Ein Frachtdepot hat nur einen Ladeplatz. Je Depotpaar fahren deshalb höchstens etwa fünf LKW gleichzeitig. Die Stressfixture `v12-110-regional-supply.json` verlangt daher mindestens 20 fahrende Fahrzeuge statt der zuerst geplanten 30 und nutzt zehn zusätzliche Depotpaare.
 
-## D-52 Energieeinheiten, Netzdispatcher, Lastpriorität und Speichervertrag · vorgeschlagen
+## D-52 Energieeinheiten, Netzdispatcher, Lastpriorität und Speichervertrag · angenommen
 
 Setzt Paket A1 von V0.7 um. Die Oberfläche folgt in A2.
 
@@ -1114,7 +1114,7 @@ Setzt Paket A1 von V0.7 um. Die Oberfläche folgt in A2.
 - Ein Verbraucher, dessen Klasse abgeworfen ist, zeigt „Abgeworfen (Priorität n)“. Läuft das Netz nicht (Überlast, keine Erzeugung), bleibt „Kein Strom“.
 - Das Speicherbank-Menü zeigt Ladezustand (MWh und %), Fluss im Netz, Netz (oder „Ohne Leitung“) und die Bankdaten.
 
-## D-53 Materialketten, Batterien und Netzspeicher spielbar · vorgeschlagen
+## D-53 Materialketten, Batterien und Netzspeicher spielbar · angenommen
 
 Setzt Paket B1 von V0.7 um: Simulation, Daten und Tests. Modelle und Baumenü-Visuals folgen in B2; die neuen Gebäude erscheinen bis dahin mit der generischen Darstellung.
 
@@ -1165,7 +1165,7 @@ Setzt Paket B1 von V0.7 um: Simulation, Daten und Tests. Modelle und Baumenü-Vi
 - Die Ladeanzeige der Speicherbank hat vier Felder: keines bei 0, eines ab 1 kJ, zwei ab 25 %, drei ab 50 %, vier ab 75 %. Sie dreht sich mit dem Gebäude.
 - Die Lampe der Speicherbank zeigt „läuft“, solange das Netz sie lädt oder entlädt, sonst „ruht“. Der Statustext bleibt „Passiv“.
 
-## D-54 Reaktor, Kühlung und Brennstoffkreislauf · vorgeschlagen
+## D-54 Reaktor, Kühlung und Brennstoffkreislauf · angenommen
 
 Setzt Paket C1 von V0.7 um: Simulation, Daten, Speicherstand und Tests. Modelle der vier Kernkraftgebäude folgen in C2; bis dahin erscheinen sie mit der generischen Darstellung. Das Menü öffnet sich trotzdem.
 
@@ -1197,11 +1197,11 @@ Setzt Paket C1 von V0.7 um: Simulation, Daten, Speicherstand und Tests. Modelle 
 
 **Ergänzung zur Prüfung von C1:** Reaktorausgänge mit bis zu zwei abgebrannten Elementen sind im Spielstand zulässig. Beim Abriss wird ein angebrochenes Element als abgebrannt zurückgegeben und benötigt Inventarplatz. Ein brennender Reaktor ohne Netzverbindung schaltet im nächsten Tick ab und muss nach Wiederherstellung der Kühlung manuell gestartet werden. Die Statistik erfasst den Brennstoffstart, abgebrannte Elemente und das verbrauchte Kühlwasser. Das Pumpenmenü erlaubt die Netzpriorität, das Abklinglager zeigt Füllstand und Rückgewinnungspfad.
 
-## D-55 Energieauftrag und Netzdiagnose · vorgeschlagen
+## D-55 Energieauftrag und Netzdiagnose · angenommen
 
 Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterien aus normalen Lagern entgegen. Die Lieferung allein schließt den Auftrag. Der 20-Minuten-Betrieb und die Ausfallbehandlung werden automatisiert geprüft. Inhaltsversion 16 ergänzt `energy.delivered`, ältere Spielstände beginnen mit leerer Lieferung. Die Produktionsstatistik zeigt zusätzlich die Netze mit Leistung, Verbrauch, Reserve, Speicher, Prioritäten und Erzeugern. Neue Abschaltungen und Lastabwürfe erzeugen eine einmalige Warnung.
 
-## D-56 Generatoren füllen sich der Reihe nach, Gebäude vom Netz nehmen · vorgeschlagen
+## D-56 Generatoren füllen sich der Reihe nach, Gebäude vom Netz nehmen · angenommen
 
 **Spielerbefund (Test von 0.7.0):** Ein zweiter Generator trug nicht zur Versorgung bei. Nach dem Bau der Forschungsstation war keine Forschung möglich, deshalb musste ein Gebäude abgerissen werden; auch der nächste Miner lief nicht. Der Spieler wünscht sich, ein Gebäude vom Netz nehmen zu können, statt es abzureißen.
 
@@ -1215,7 +1215,7 @@ Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterie
 
 **Was unverändert bleibt:** Eine einzelne Überlast eines Generators stoppt weiterhin die ganze Gruppe, ohne Abwurf-Ersatz. Der Abwurf nach Netzpriorität im Leitungsnetz (D-52) und die Regeln für Leitungsnetze bleiben unverändert. Die Goldens und die Spielstand-Fixtures bleiben unverändert.
 
-## D-57 Netz-Vereinheitlichung · vorgeschlagen
+## D-57 Netz-Vereinheitlichung · angenommen
 
 **Anlass:** Im Spielbericht zu 0.7.0 hat ein Spieler Funkversorgung und Leitungsnetz als zwei Welten erlebt. Eine Überlast eines Funkgenerators stoppte die ganze Gruppe, ein Leitungsnetz warf dagegen nach Klassen ab. Für denselben Verbraucher galten zwei Regeln, und die Gruppe stand bei jeder Überschreitung vollständig still (D-11, D-52).
 
@@ -1255,7 +1255,7 @@ Nach dem Elektronikauftrag nimmt die Station 50 Legierungsmodule und 20 Batterie
 
 **Umsetzung:** `power()` in `src/simulation/production.ts` baut die Netze; die Fläche wird dort aus den Positionen abgeleitet. Bauvorschau und Inspektion eines Mastes zeigen die 5 × 5-Fläche. Die Fläche ist hell getönt und gerandet. Maschinen- und Speicherbankmenü nennen „über Mast m“, das Mastmenü „Versorgt n Gebäude in der Fläche“. Tests: `tests/integration/pole-area.test.ts`, Fixture `v16-150-pole-area.json`.
 
-## D-58 Siedlungsmodell · vorgeschlagen
+## D-58 Siedlungsmodell · angenommen
 
 **Paket A (V0.8):** Daten, Bedarfsmodell und Spielstand 17. Techniken stehen nicht in `implemented`: im normalen Spiel ist nichts davon baubar. Tests setzen `researched` selbst.
 
@@ -1297,17 +1297,17 @@ Ausbeute je Minute (600 Ticks): eine Farm plus eine Nahrungsmittelfabrik gibt 10
 
 **Was B und C ergänzen:** B: Anschlüsse am Hub (Band, Fahrzeug, Fluidzufuhr für Trinkwasser), Vorratsgrenzen beim Einlagern, eine Liste der Wohnmodule statt der Suche über alle Gebäude in jedem Tick; Trinkwasser erscheint erst dann im Planer. C: Lieferaufträge, Prioritäten, Notversorgung (Stadtplanung).
 
-## D-59 Spielbare Versorgung der Pioniersiedlung · vorgeschlagen
+## D-59 Spielbare Versorgung der Pioniersiedlung · angenommen
 
 Fahrzeuge liefern an bestehende Depots. Die Ware läuft vom Zieldepot per Förderband zum Hub. Der Hub nimmt Nahrung und Konsumgüter über drei rückseitige Anschlüsse an, bis zu 400 Stück je Gut. Der seitliche Rohranschluss nimmt nur Trinkwasser bis 200 Liter an. Die Konsumgüterfabrik hat für ihre drei Zutaten dieselben Eingangszellen wie die Montageanlage. Der Hub und die Wohnmodule haben eigene Inspektoren. Die Liste der Wohnmodule wird nach Änderungen an der Fabrik neu aufgebaut.
 
-## D-60 Siedlungsverwaltung und Abschlusswertung · vorgeschlagen
+## D-60 Siedlungsverwaltung und Abschlusswertung · angenommen
 
 Stadtplanung erlaubt je eine Versorgungsstrecke für Nahrung und Konsumgüter. Auf der Strecke ist die Ware fest eingestellt. Der entsprechend konfigurierte Auslass des Zieldepots führt über eine zusammenhängende Förderlinie zum Hub. Die Disposition prüft den Bedarf an jeder Minutengrenze. Sie deckt bis zu zehn Minuten Bedarf und zieht Vorräte im Hub, entlang der Förderlinie und im Zieldepot sowie dorthin reservierte und noch nicht entladene Waren ab. Normale Strecken behalten ihre Abfahrtsregeln. Eine dringende Teillieferung deckt bis zu eine Minute offenen Bedarf. Sie wird direkt über ein verfügbares Fahrzeug gebucht und erhält Vorrang an der Laderampe. Sperren, freie Ladefläche, Batteriezellen und Gleisblöcke gelten weiter.
 
 Nach Energieauftrag und Ziviler Industrie startet das nächste volle Zeitfenster ab 100 Einwohnern mit genügend Wohnraum. Zehn vollständige aufeinanderfolgende Versorgungsminuten schließen den Auftrag ab. Eine Unterbrechung setzt die laufende Serie zurück. Der erreichte Abschluss bleibt gespeichert. Schema und Inhaltsversion 18 speichern Streckenzuordnungen, laufende Notlieferungen, gewertete Minuten und die Eignung des laufenden Fensters. Ältere Spielstände starten mit leeren Zuordnungen und ohne gewertete Minuten.
 
-## D-61 Planetare Infrastruktur in einer wachsenden Welt · vorgeschlagen
+## D-61 Planetare Infrastruktur in einer wachsenden Welt · angenommen
 
 V0.9 behält eine einzige simulierte Welt, die wächst (wie D-39 mit der Ostregion). Neue Regionen sind neue Kartenflächen hinter Graten. Die Gesamtplanung ist in fünf Pakete geteilt.
 
@@ -1343,7 +1343,7 @@ V0.9 behält eine einzige simulierte Welt, die wächst (wie D-39 mit der Ostregi
 - Inhaltsversion und Geländeversion bleiben unverändert. Festgelegt durch Paket A allein: keine Daten ändern sich.
 - Die festen Versionsangaben 18 in den Tests wurden auf 19 gesetzt. Sonst gibt es keine Teständerung.
 
-## D-62 Nordregion und Freischaltung · vorgeschlagen
+## D-62 Nordregion und Freischaltung · angenommen
 
 Setzt Paket B von V0.9 um. Grundlage ist die wachsende Welt aus D-61.
 
@@ -1364,7 +1364,7 @@ Setzt Paket B von V0.9 um. Grundlage ist die wachsende Welt aus D-61.
 
 **Offen:** Die Welt wächst auf 96 × 96. Messung und Profiling mit zehn Regionen folgen in Paket D.
 
-## D-63 Planetenkarte · vorgeschlagen
+## D-63 Planetenkarte · angenommen
 
 Setzt Paket B2 von V0.9 um. Die Logistikkarte (M) heißt jetzt Planetenkarte und zeigt je Region einen Überblick.
 
@@ -1379,7 +1379,7 @@ Setzt Paket B2 von V0.9 um. Die Logistikkarte (M) heißt jetzt Planetenkarte und
 
 **Abweichungen:** Keine Simulation und kein Spielstand geändert. Schema 19 und die Testdaten bleiben.
 
-## D-64 Zweite Siedlung · vorgeschlagen
+## D-64 Zweite Siedlung · angenommen
 
 Setzt Paket C1 von V0.9 um. Grundlage sind D-58 bis D-63.
 
@@ -1400,7 +1400,7 @@ Nach einem Bandumbau kann eine Strecke einen anderen Hub erreichen. Eine gültig
 
 **Abweichungen:** Keine.
 
-## D-65 Regionalterminal und Produktionsplaner · vorgeschlagen
+## D-65 Regionalterminal und Produktionsplaner · angenommen
 
 V0.9 C2 nutzt das vorhandene Straßen- und Schienensystem. Ein Regionalterminal ist ein nachrüstbares Modul einer Fernstrecke. Die Strecke behält ihre Depots, ihre Fahrzeuge und ihre Fahrzeit. Ein zusätzlicher Gebäudetyp würde dieselben Umschlagplätze ein zweites Mal modellieren.
 
@@ -1412,7 +1412,7 @@ V0.9 C2 nutzt das vorhandene Straßen- und Schienensystem. Ein Regionalterminal 
 
 Die drei Regionen laufen auf derselben Tickfolge. Das Entfernen entfernter Objekte aus der Darstellung, regionale Stromleitungen und der planetare Auftrag sind eigene Folgearbeiten.
 
-## D-66 Planetares Netz · vorgeschlagen
+## D-66 Planetares Netz · angenommen
 
 V0.9 C3 ergänzt die vorhandenen Strommasten um eine schaltbare Verbindung zwischen Regionen. Die örtlichen Netze bleiben eigenständig. Das ermöglicht eine begrenzte Übertragung und erhält die bisherigen Leitungen am Pass.
 
@@ -1423,14 +1423,14 @@ V0.9 C3 ergänzt die vorhandenen Strommasten um eine schaltbare Verbindung zwisc
 5. Schema 22 mit Inhaltsversion 21 speichert die sortierten Mastpaare und den Schaltzustand in `gridLinks`. Alte Stände laden ohne Verbund. Die tatsächliche Übertragung wird bei der Vorschau und nach dem Laden ohne Energieverbrauch neu berechnet. Der Teststand v22-220 baut auf v21-210 auf und enthält im Norden keinen Kohlevorrat mehr.
 6. Im fortgeschrittenen Spiel verdeckten bei 1280 × 720 die Bauoptionen den unteren Teil des Masts. Die Leiste zeigt die freigeschalteten Zifferntasten und die aktuelle Auswahl aus dem Baukatalog. Alle Gebäude bleiben über B erreichbar.
 
-## D-67 Regionale Darstellung und Planetare Koordination · vorgeschlagen
+## D-67 Regionale Darstellung und Planetare Koordination · angenommen
 
 1. Die aktuelle Kamera bestimmt die sichtbaren Regionen. Die Ansicht lädt Fabrikmodelle bei einem Abstand des Sichtbereichs zur Region von höchstens 20 m und behält sie bis 32 m. Das deckt auch die Länge eines Zuges am Pass ab. Die große Draufsicht kann alle drei Regionen zeigen. Gelände und Landschaft bleiben durchgehend sichtbar. Die Simulation läuft für jede Region detailliert weiter. Der Spielstand enthält keine Kamerafilter.
 2. „Planetare Koordination“ kostet nach „Planetares Netz“ 40 Computer, 40 Baukits, 20 Batterien und 2.400 Forschungsticks. Die Montageanlage bündelt fünf Nahrung und zwei Konsumgüter in 150 Ticks zu einem Versorgungspaket (`regional_supply_kit`). Inhaltsversion 22 nutzt die vorhandenen Waren-, Rezept- und Forschungsfelder von Schema 22.
 3. Ein Paket beansprucht einen Frachtplatz. Am Hub wird es in einem Schritt ausgepackt, sobald Platz für beide Waren ist. Bis dahin bleibt es auf dem Förderweg. Der Hub bucht das Paket einmal aus. Das Auspacken erhöht den Vorrat, ohne lokale Produktion vorzutäuschen. Die Regionalterminals können Pakete bestellen. Die Notversorgung bleibt bei den einzeln zugeordneten Waren.
 4. Die Karte zeigt den Bedarf der nächsten 20 Minuten bei voller Versorgung, unverändertem Wohnraum und dem daraus folgenden Wachstum. Grundlage sind Einwohner, bisherige volle Minuten, Verbrauchsreste und Hubvorräte. Fahrten und künftige Wasserzuflüsse bleiben offen, bis die Ware eintrifft. Die angezeigte Paketmenge deckt den größeren der beiden Warenfehlbeträge. Trinkwasser und Strom brauchen weiterhin eigene Anschlüsse. Die Prognose ist keine Auftragswertung. Das Endziel folgt in D.
 
-## D-68 Planetarer Auftrag · vorgeschlagen
+## D-68 Planetarer Auftrag · angenommen
 
 1. Nach dem Ostziel aus V0.8, „Planetare Koordination“ und dem Bau beider Hubs beginnt die Wertung mit der nächsten vollständigen Spielminute. Nahrung, Trinkwasser, Strom und Konsumgüter müssen in beiden Siedlungen 20 Minuten in Folge zu 100 % gedeckt sein. Der frühere Erfolg mit 100 Einwohnern bleibt gültig. Für den planetaren Auftrag gibt es keine weitere Einwohnergrenze.
 2. Alle drei Regionen müssen während dieser 20 Minuten am Austausch beteiligt sein. Dazu zählen tatsächlich entladene Waren zwischen Regionen oder übertragene Leistung über eine Überlandleitung. Zwei verschiedene Regionspaare genügen, unabhängig von der Richtung. Rücktransport, Streckenplanung, ein geladener LKW auf dem Weg zum Ziel und die Netzvorschau lösen keine Wertung aus.
@@ -1439,7 +1439,7 @@ V0.9 C3 ergänzt die vorhandenen Strommasten um eine schaltbare Verbindung zwisc
 5. Zehn Regionen werden für die Messung mit drei unabhängigen Spielständen zu je drei Regionen und einem zusätzlichen Werk simuliert. Die Ergebnisse begründen vorerst keine Aggregation. Die spielbare Karte bleibt bei drei Regionen.
 6. Die zehn vollen Minuten des Ostziels müssen vor der planetaren Serie liegen. Frühester Wertungsbeginn ist deshalb Tick 6.001, die erste mögliche Austauschminute ist 11 und der früheste Abschluss liegt am Ende der Minute 30. Bei einem bereits abgeschlossenen Auftrag dürfen spätere Engpässe die aktuelle Serie unterbrechen. Reicht die aktuelle Versorgungsserie noch bis zur Abschlussminute zurück, muss sie auch die 20 gewerteten Minuten umfassen. Bei älteren Spielständen ohne laufenden Auftrag begrenzt der erste Tick einen zu hohen Stromzähler auf die tatsächlich verstrichene Zeit.
 
-## D-69 Concept-Atlas-Modelle · vorgeschlagen
+## D-69 Concept-Atlas-Modelle · angenommen
 
 Setzt das erste Designpaket K1 des Concept Atlas um. Grundlage ist das Konzeptblatt `docs/concepts/04_elektronik.jpg` und die Übergabe in `docs/concepts/ARTWORK_HANDOVER.md`. Die sieben Elektronik- und Automatisierungsmodelle (Siliziumofen, Waferstation, Halbleiterfertiger, Leiterplattenlinie, Elektronikassembler, Messstelle, Regler) erhalten ein neues Erscheinungsbild. Die übrigen Typen bleiben unverändert.
 
@@ -1803,7 +1803,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt F00. Die
 
 **Status und Anzeige (F04–F06).** Handabbau nennt den Rest (`+1 Eisen · Lager 118 übrig`) und bei leerem Stand `Lagerstätte erschöpft`/`Fördergrenze der Lagerstätte erreicht`; Miner und Kleinminer zeigen `Lagerstätte erschöpft` bzw. `Fördergrenze erreicht` mit Abhilfe-Hinweis, der Inspektor zusätzlich Konzentration, Tiefe, Rest und Fördergrenze; der Planer zeigt je Rohstoff Zahl der Lagerstätten, Rest, förderbaren Vorrat und Reichweite bei der geplanten Rate. Die Kenntnis aus G (Erkundung) wird später vorgeschaltet.
 
-**Status:** festgelegt durch die Umsetzung F00–F06 (21.12.2026); Vorratsgrößen und ferne Lagerstätte je Ware vom Auftraggeber bei der Paketprüfung F bestätigt (21.12.2026), die übrigen Regeln sind vorgeschlagen.
+**Status:** festgelegt durch die Umsetzung F00–F06 (21.12.2026); Vorratsgrößen und ferne Lagerstätte je Ware vom Auftraggeber bei der Paketprüfung F bestätigt (21.12.2026), die übrigen Regeln am 22.12.2026 angenommen.
 
 
 ## D-84 V0.10 G Erkundung und Wissen · festgelegt
@@ -1828,7 +1828,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte G00–G
 
 **Durchlauf (G06).** Browserfall `tests/e2e/exploration.spec.ts`: der Scanner ortet ein fernes Eisenlager („unerkundet“), die Erkundungsfahrt deckt es auf (Sichtgewinn), der Spieler markiert es, geht zu Fuß hin, nimmt die Probe (G), geht zurück, speichert und lädt neu, steht an derselben Stelle und folgt dem Wegpunkt erneut zu Fuß bis „erreicht“; belegt identische Position, Probenergebnis, Restvorrat (`stock.remaining = stock`) und ein weiterhin unbekanntes Lager. Die Speichergrenze mit Beständen aus F und Erkundungsdaten aus G zusammen prüft `tests/integration/exploration-save.test.ts` (alle Lager an der Fördergrenze, ganze Welt aufgedeckt, Proben, Wegpunkt, laufende Fahrt auf 256 × 256: Länge ≤ `MAX_BYTES`, gleicher Stand nach dem Laden, keine Auffüllung).
 
-**Status:** festgelegt durch die Umsetzung G00–G06 (22.12.2026), Scannerortung in Reichweite ergänzt bei der Sichtung durch Claude (vorgeschlagen); Erkundungsfahrt und Durchlauf bei der Paketprüfung G (22.12.2026) ergänzt (nur neue Welten; Browserfall zu Fuß statt per Export); alle Regeln vorgeschlagen.
+**Status:** festgelegt durch die Umsetzung G00–G06 (22.12.2026), Scannerortung in Reichweite ergänzt bei der Sichtung durch Claude; Erkundungsfahrt und Durchlauf bei der Paketprüfung G (22.12.2026) ergänzt (nur neue Welten; Browserfall zu Fuß statt per Export); alle Regeln am 22.12.2026 angenommen.
 
 
 
