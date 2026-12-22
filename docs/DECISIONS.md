@@ -1888,7 +1888,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Alte Pakete.** Browser-ZIPs gehören nicht mehr ins Repo. Von den Startdateien bleibt `Vorschau-V0100.cmd`; alle starteten denselben aktuellen Build, nur mit anderem Profilordner. Die alten Dateien stehen in Commit 78f7778. **Verworfen:** die Historie umzuschreiben. Das würde alle Commit-Nummern ändern.
 
 
-## D-89 Startwerte ohne Beton und mehrere Spielstände · vorgeschlagen
+## D-89 Startwerte ohne Beton und mehrere Spielstände · angenommen
 
 **Startwerte (ergänzt D-85).** „Neue Welt“ lehnt einen Startwert ab, wenn Eisen oder Kupfer am Start weniger als zwei Zellen ohne Betonfundament hat. Beton gibt es erst nach der ersten Lieferung, und Kleinminer und Miner sollen nebeneinander passen. Fünf angebotene Startwerte sind ersetzt ([KARTEN](v010/KARTEN.md)). Spielstände auf den alten Startwerten laden unverändert. Die Einführung zeigt zuerst auf Eisenzellen ohne Fundament. **Verworfen:** den Generator zu ändern. Das würde begonnene Welten verändern.
 

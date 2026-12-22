@@ -9,7 +9,7 @@ Bestanden haben Typecheck, Lint, Materialbilanz, 1.061 Vitest-Tests (22 überspr
 - **Spielstände:** Jede neue Partie und jeder Import bekommt einen eigenen Platz, höchstens 20. „Spielstände“ im Hauptmenü und in der Pause lädt, benennt, exportiert und löscht sie. In der Pause lässt sich ein neuer Stand anlegen. „Fortsetzen“ lädt den zuletzt gespeicherten. Der bisherige Stand heißt „Spielstand 1“; ältere Versionen sehen nur ihn.
 - **Neue Welt:** Am Start gibt es immer Eisen und Kupfer, das ohne Betonfundament erreichbar ist. Andere Startwerte lehnt das Spiel ab. Neu angeboten werden 99 (Tutorial), 65 und 135 (Klein), 33 und 73 (Standard). Begonnene Welten bleiben unverändert.
 
-Regeln in [D-89](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.10.4/IronFrontier-win32-x64`.
+Regeln in [D-89](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.10.4/IronFrontier-win32-x64`.
 
 ## V0.10.3 · Speichern und Aufräumen · 22.12.2026
 
