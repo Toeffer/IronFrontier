@@ -55,7 +55,6 @@ test('Biome: Wald-Standort ernten, verlassen, laden und nachwachsen', async ({ p
   const accept = async (text: string, name: string) => {
     const chooser = page.waitForEvent('filechooser')
     await button('Spielstand importieren').click()
-    page.once('dialog', (d) => d.accept())
     await (await chooser).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
     await button('Fortsetzen').click()
     await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')

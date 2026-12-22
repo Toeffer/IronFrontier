@@ -16,7 +16,6 @@ test('Speichern, Export, Fortsetzen und Import behalten den gültigen Slot', asy
   await (await chooser).setFiles('tests/fixtures/invalid-save.json')
   await expect(page.locator('.feedback')).toContainText('Import fehlgeschlagen')
   await expect(page.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
-  page.once('dialog', (d) => d.accept())
   chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Spielstand importieren' }).click()
   await (await chooser).setFiles((await file.path())!)

@@ -23,7 +23,6 @@ async function startWithSmelter(page: Page) {
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   await button(page, 'Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'inspektor.json',
     mimeType: 'application/json',

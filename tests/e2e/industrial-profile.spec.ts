@@ -13,7 +13,6 @@ for (const profile of ['legacy', 'industrial'] as const) {
     await page.goto('./?renderer=webgl2')
     const chooser = page.waitForEvent('filechooser')
     await button('Spielstand importieren').click()
-    page.once('dialog', (dialog) => dialog.accept())
     await (await chooser).setFiles({
       name: profile + '.json', mimeType: 'application/json', buffer: Buffer.from(encode(world, spawn)),
     })

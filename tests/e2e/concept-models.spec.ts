@@ -108,6 +108,17 @@ function save(world: SessionWorld, x: number, y: number, z: number, yaw: number,
 
 async function load(page: Page, buffer: string) {
   await page.goto('./?renderer=webgl2')
+  // Jeder Import belegt einen Speicherplatz (D-89): vorher leeren, die Tests laden über hundert Stände.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const r = indexedDB.open('iron-frontier', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('slots')
+    r.onerror = () => reject(r.error)
+    r.onsuccess = () => {
+      const t = r.result.transaction('slots', 'readwrite')
+      t.objectStore('slots').clear()
+      t.oncomplete = () => { r.result.close(); resolve() }
+    }
+  }))
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()

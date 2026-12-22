@@ -59,7 +59,6 @@ async function startRun(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'linie.json',
     mimeType: 'application/json',

@@ -1,4 +1,4 @@
-import { buildable, depositCells, deposits, ore, spawnPose } from '../core/terrain-access'
+import { buildable, depositCells, deposits, foundationCells, ore, spawnPose } from '../core/terrain-access'
 import { catalog, limits, total, type Bag, type Kind, type Recipe } from '../data/catalog'
 import type { Factory } from './production'
 import { connectsOutput, directions, outputs, type Building } from './world'
@@ -44,7 +44,8 @@ function guideIron(w: Factory): Cell[] {
   const d = deposits(w.spec).find(
     (d) => d.item === 'iron_ore' && w.exploration.depositState(d.id) !== 'unknown' && (w.stock.yieldable(d.id) ?? 0) > 0,
   )
-  return d ? depositCells(d) : []
+  // Zellen ohne Betonfundament zuerst: Beton gibt es beim Einstieg noch nicht (D-89).
+  return d ? depositCells(d).sort((a, b) => foundationCells(w.spec, [a]) - foundationCells(w.spec, [b])) : []
 }
 function startCell(w: Factory): Cell {
   const start = spawnPose(w.spec),

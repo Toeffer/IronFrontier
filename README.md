@@ -162,7 +162,7 @@ In V0.6 entsteht die regionale Logistik. Mit **Depots** baust du Frachtdepots: S
 [Depot mit Sollbedarf](docs/screenshots/v06-depot-disposition.jpg) · [LKW](docs/screenshots/v06-lkw.jpg) · [Güterbahnhof](docs/screenshots/v06-bahnhof.jpg) · [Zug](docs/screenshots/v06-zug.jpg)
 
 ## Spielstände und Offlinebetrieb
-Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Die letzte gültige Vorgängerversion bleibt als Sicherung erhalten. Bei einem beschädigten Hauptslot bietet das Startmenü die Sicherung an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.
+Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel alle 60 aktiven Sekunden und vor der Rückkehr ins Hauptmenü. Jede neue Partie und jeder Import bekommt einen eigenen Spielstand, höchstens 20. **Spielstände** im Hauptmenü und in der Pause lädt, benennt, exportiert und löscht sie. Je Stand bleibt die letzte gültige Vorgängerversion als Sicherung erhalten. Bei einem beschädigten Stand bietet das Startmenü sie an. Der Export erzeugt eine lokale JSON-Datei. Der Import prüft Größe, Schema, Gebäude und Materialbestände vor der Übernahme. Für wichtige Fabriken einen Export aufbewahren. Browserdaten und private Sitzungen können gelöscht werden.
 
 Version 0.2.0 lädt bisherige Spielstände. Der nächste Speichervorgang übernimmt sie in Schema 2. Die Auftragsannahme, Lieferungen und Abschlüsse der Folgeaufträge werden automatisch gespeichert.
 

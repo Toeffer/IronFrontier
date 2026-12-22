@@ -35,7 +35,6 @@ test('H01: G06 auf ' + size.label + ' ' + size.width + ' Ã— ' + size.depth + ' â
   const accept = async (text: string, name: string) => {
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
-    page.once('dialog', (d) => d.accept())
     await (await chooser).setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
     await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')

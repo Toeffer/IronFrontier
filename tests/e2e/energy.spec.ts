@@ -69,7 +69,6 @@ test('Netzpriorität, Netzanzeige und Speicherbank-Menü zeigen den Netzstand', 
     await page.goto('./?renderer=webgl2')
     const chooser = page.waitForEvent('filechooser')
     await button('Spielstand importieren').click()
-    page.once('dialog', (dialog) => dialog.accept())
     await (await chooser).setFiles({
       name: 'netz.json',
       mimeType: 'application/json',

@@ -35,7 +35,6 @@ test('Regionen: Hinreise in die Ostregion und zurück, die Gebäude bleiben unve
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({ name: 'regionen.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
   await button('Fortsetzen').click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')

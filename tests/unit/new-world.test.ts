@@ -57,12 +57,29 @@ it('H02: jeder geprüfte Startwert hat Station, alle Rohstoffe und Öl; das Rege
   }
 })
 
+// Unabhängige Prüfung H01b (D-89): Beton gibt es erst nach der ersten Lieferung, der erste Miner muss ohne ihn stehen.
+it('H02: Startwerte, deren Eisen oder Kupfer am Start nur mit Beton geht, werden mit Grund abgelehnt', () => {
+  for (const [size, seed, item] of [['small', 3, 'Eisenerz'], ['small', 15, 'Eisenerz'], ['standard', 1, 'Eisenerz'], ['tutorial', 62, 'Kupfererz'], ['standard', 242, 'Eisenerz']] as const)
+    expect(readNewWorld({ size, profile: 'industrial', seed: String(seed) }), size + ' ' + seed).toMatchObject({
+      error: expect.stringContaining(item + ' am Start liegt zu steil'),
+    })
+  for (const size of enabledMapSizes())
+    for (const seed of size.seeds) {
+      const read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(seed) })
+      if ('error' in read) throw Error(read.error)
+      const w = new SessionWorld(true, 'industrial', read.spec),
+        step = w.guidance()
+      // Die Führung zeigt als erste Zelle eine ohne Fundament.
+      expect(step?.target, size.id + ' ' + seed).toBeDefined()
+      expect(w.buildCost('miner', step!.target).concrete, size.id + ' ' + seed).toBeUndefined()
+    }
+}, 60000)
+
 // V0.10 H04: ohne befahrbare Furt trennt der Fluss Straßen, Gleise und Bänder vollständig (Tutorial: alle Lager der
 // Ostregion). Leitungen queren sie; alles andere bleibt auf trockenem Grund.
 it('H04: jede Lagerstätte ist vom Start per Fahrweg über die Furt erreichbar, Gebäude stehen nicht in ihr', () => {
-  const [tutorial, small] = enabledMapSizes()
-  for (const [size, seeds] of [[tutorial, tutorial.seeds], [small, small.seeds.slice(0, 2)]] as const)
-    for (const seed of seeds) {
+  for (const size of enabledMapSizes())
+    for (const seed of size.seeds) {
       const read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(seed) })
       if ('error' in read) throw Error(read.error)
       const { spec } = read,

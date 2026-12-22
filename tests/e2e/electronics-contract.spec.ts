@@ -9,7 +9,6 @@ async function load(page: Page, save: string, renderer = 'webgl2') {
   await page.goto('./?renderer=' + renderer)
   const chooser = page.waitForEvent('filechooser')
   await button(page, 'Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'elektronik.json',
     mimeType: 'application/json',

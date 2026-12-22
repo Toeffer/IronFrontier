@@ -12,6 +12,7 @@ import {
 } from '../../src/core/world-terrain'
 import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
 import type { Item, Kind } from '../../src/data/catalog'
+import { enabledMapSizes } from '../../src/data/maps'
 import { regionOf, regionsFor } from '../../src/data/regions'
 import { blows, blowTicks, harvest, standAt, standsOf, startWork } from '../../src/simulation/fieldwork'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -25,11 +26,13 @@ const worldSpec = (width: number, depth: number, seed: number): WorldSpec =>
 const cases: [number, number, number[]][] = [
   // 128 × 96: Seeds 7 (Wald), 3 (Wüste), 9146 (Gebirgsstart: Startzelle im Gebirge) und 45 (Gebirgsstart).
   [128, 96, [7, 3, 9146, 45]],
-  // V0.10 H01a: Kartengröße Tutorial 128 × 128 — Seeds 7 (Wald), 3 (Wüste), 2 und 62 (Gebirgsstart, schwieriger Randfall).
-  [128, 128, [7, 3, 2, 62]],
+  // V0.10 H01a: Kartengröße Tutorial 128 × 128 — Seeds 7 (Wald), 3 (Wüste), 2 und 99 (Gebirgsstart, schwieriger Randfall).
+  [128, 128, [7, 3, 2, 99]],
   [256, 256, [7, 9146]],
-  // V0.10 H01b: Kartengröße Klein — Seeds 7 (Wald), 4 (Wüste), 3 und 15 (Gebirgsstart); 1 aus E02.
-  [512, 512, [7, 1, 4, 3, 15]],
+  // V0.10 H01b: Kartengröße Klein — Seeds 7 (Wald), 4 (Wüste), 65 und 135 (Gebirgsstart); 1 aus E02.
+  [512, 512, [7, 1, 4, 65, 135]],
+  // H01c: Standard.
+  [1024, 1024, [2, 15, 33, 73]],
 ]
 
 // Begehbare Zellen ab Start: in der Karte, kein Wasser außer der flachen Furt (dieselbe Regel wie der Regler, D02).
@@ -108,9 +111,10 @@ it('E02: Start und regionale Ankunft sichern Bauflächen, Wasser und die Materia
         expect(flatBlock(spec, arrival.x, arrival.z), `Ankunft ${id} ${tag}`).toBe(true)
         expect(shoreReachable(spec, reachable(spec, arrival)), `Wasser ab Ankunft ${id} ${tag}`).toBe(true)
       }
-      // Schwieriger Start: der Gebirgsstart liegt wirklich im Gebirge (Seeds 9146/45 auf 128 × 96, 2/62 auf 128 × 128).
+      // Schwieriger Start: der Gebirgsstart liegt wirklich im Gebirge (Seeds 9146/45 auf 128 × 96, 2/99 auf 128 × 128).
       if (width === 128 && depth === 96 && (seed === 9146 || seed === 45)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
-      if (width === 128 && depth === 128 && (seed === 2 || seed === 62)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
+      if (width === 128 && depth === 128 && (seed === 2 || seed === 99)) expect(biomeAtCell(spec, spawn.x, spawn.z)).toBe('mountains')
+      if (width >= 512 && [65, 135, 33, 73].includes(seed)) expect(biomeAtCell(spec, spawn.x, spawn.z), tag).toBe('mountains')
     }
 })
 
@@ -133,7 +137,7 @@ function start(kleinminer: boolean, spec: WorldSpec) {
     // Flache Erzelle (kein Fundament nötig) für Miner und Kleinminer; Ernten und Sammeln gehen an jeder Zelle.
     flatOf = (item: Item) => cellsOf(item).find((c) => footprintRise(spec, [c]) <= FOUNDATION_RISE) ?? cellsOf(item)[0],
     iron = flatOf('iron_ore'),
-    copper = cellsOf('copper_ore')[0],
+    copper = flatOf('copper_ore'),
     lime = cellsOf('limestone')[0],
     stands = standsOf(spec).filter(([x, z]) => Math.abs(x - spawn.x) <= 12 && Math.abs(z - spawn.z) <= 12)
   const times: Partial<Record<Milestone, number>> = {}
@@ -248,7 +252,9 @@ function start(kleinminer: boolean, spec: WorldSpec) {
 it(
   'E02: beide Startlinien (direkt und Kleinminer) laufen auf dem neuen Gelände mit regulären Aktionen',
   () => {
-    for (const [width, depth, seed] of [[128, 96, 7], [128, 96, 9146]] as const) {
+    // Die Abläufe laufen auch auf jedem Startwert, den „Neue Welt“ anbietet (unabhängige Prüfung H01b, D-89).
+    const offered = enabledMapSizes().flatMap((m) => m.seeds.map((seed) => [m.width, m.depth, seed] as const))
+    for (const [width, depth, seed] of [[128, 96, 7], [128, 96, 9146], ...offered] as const) {
       const spec = worldSpec(width, depth, seed),
         tag = `${width}x${depth} Seed ${seed}`,
         direct = start(false, spec).times,

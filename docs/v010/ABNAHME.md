@@ -42,7 +42,7 @@ Lauf am 22.12.2026 und ist kein Teil der Testsuite.
 | Unabhängige Prüfung | Pakete A–G und H00/H01a hat ein zweiter Bearbeiter geprüft. H01b–H08: am 22.12.2026 von zwei frischen Instanzen eines anderen Modells (Claude Sonnet) geprüft, **nicht bestanden** (H01b, H01c, H03), siehe unten |
 | Persönliche Spielerabnahme | **offen** |
 
-Die Freigabe bleibt offen, bis die Pflichtfehler unten behoben und nachgeprüft sind. Lokale Testpakete sind nach
+Die Pflichtfehler unten sind mit D-89 behoben, die Nachprüfung steht aus. Bis dahin bleibt die Freigabe offen. Lokale Testpakete sind nach
 bestandener Selbstprüfung zulässig.
 
 ## Unabhängige Prüfung H01b–H08 (22.12.2026, Stand 0.10.3, Commit 2a08c52)
@@ -67,6 +67,15 @@ Browserläufe (dafür die Protokolle des Laufs mit 0.10.3). Die Pflichtfehler ha
 2. **Fortschritt der ersten Fabrik (H03).** Die Tests verlangen nur mehr als 0 Platten. So viele liegen schon bei der
    Abreise im Lager. Eine Gegenprobe zeigt, dass die Fabrik weiterläuft (41 auf 191 Platten in 10 Minuten).
 3. **Vergleich nah und fern (H03).** Der nahe Ertrag wird nur protokolliert. Brennstoff und Wege sind nicht verrechnet.
+
+**Behebung (22.12.2026, D-89, Nachprüfung offen)**
+1. `startProblem` verlangt je zwei betonfreie Eisen- und Kupferzellen am Start. 128/62, 512/3, 512/15, 1.024/1 und 1.024/14
+   sind durch 128/99, 512/65, 512/135, 1.024/33 und 1.024/73 ersetzt. E02 samt Startabläufen läuft auf allen zwölf
+   angebotenen Startwerten (`integration/world-start`), die Ablehnung prüft `unit/new-world`.
+2. `integration/new-world-run` und `playthrough/new-world` vergleichen mit dem Bestand bei der Abreise
+   (Simulation: 113 Platten und 184 Draht mehr).
+3. Gleicher Stand, gleiche 15 Minuten, gleicher Ablauf mit Nachfüllen und Wegen: nah 240 Erz bei 0,8 km Weg und
+   2,0 Gestein je Erz, fern 140 Erz bei 3,3 km Weg und 1,4 Gestein je Erz.
 
 **Hinweise**
 - Der simulierte Durchlauf löst einige Aktionen aus 7 bis 36 m aus, für die ein Spieler hingehen muss. Seine Zeiten sind

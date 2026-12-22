@@ -9,7 +9,6 @@ test('Überlandleitung auf der Karte schalten, abbauen, neu bauen und mit S22 sp
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
-  page.once('dialog', (dialog) => dialog.accept())
   await button('Spielstand importieren').click()
   await (await chooser).setFiles({ name: 'netz.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
   await button('Fortsetzen').click()

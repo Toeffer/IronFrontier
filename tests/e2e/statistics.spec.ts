@@ -13,7 +13,6 @@ test('Produktionsstatistik zeigt Rezepte, wechselt das Fenster und rechnet den P
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'statistik.json',
     mimeType: 'application/json',

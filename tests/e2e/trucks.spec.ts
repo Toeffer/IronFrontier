@@ -47,7 +47,6 @@ test('LKW-Strecke: Inspektor, Neue Strecke, Logistikkarte und 3D-Modell', async 
     await page.goto('./?renderer=webgl2')
     const chooser = page.waitForEvent('filechooser')
     await button('Spielstand importieren').click()
-    page.once('dialog', (dialog) => dialog.accept())
     await (await chooser).setFiles({
       name: 'lkw.json',
       mimeType: 'application/json',

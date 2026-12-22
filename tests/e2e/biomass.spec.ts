@@ -17,7 +17,6 @@ test('Biomassegenerator ohne Forschung verkabeln, starten und trennen', async ({
   const panel = page.locator('#panel')
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (d) => d.accept())
   await (await chooser).setFiles({
     name: 'biomasse.json', mimeType: 'application/json', buffer: Buffer.from(encode(w, spawn)),
   })

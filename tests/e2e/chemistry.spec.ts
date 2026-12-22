@@ -32,7 +32,6 @@ test('Chemieanlagen im Baukatalog, Raffinerie-Inspektor und Fluidplaner', async 
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'chemie.json',
     mimeType: 'application/json',

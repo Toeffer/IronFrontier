@@ -30,7 +30,6 @@ test('Frachtdepot: Inspektor, Frachtauftrag abbrechen und Mindestpuffer', async 
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'fracht.json',
     mimeType: 'application/json',

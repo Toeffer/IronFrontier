@@ -52,7 +52,6 @@ test('Güterbahnhof: Inspektor, Takt, Zugzuweisung, Logistikkarte und 3D-Modelle
     await page.goto('./?renderer=webgl2')
     const chooser = page.waitForEvent('filechooser')
     await button('Spielstand importieren').click()
-    page.once('dialog', (dialog) => dialog.accept())
     await (await chooser).setFiles({
       name: 'zug.json',
       mimeType: 'application/json',

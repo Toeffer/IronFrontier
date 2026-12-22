@@ -1886,3 +1886,14 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **game.ts.** Speichern steht in `src/app/saving.ts`, Bauen und Abriss samt Hinweistexten in `src/app/build-actions.ts`. Beide laufen ohne Szene und Seite und haben eigene Tests. Ziel, Auswahl und Ziehen mit der Maus bleiben in `game.ts`. Menüs werden erst herausgelöst, wenn sie ohnehin geändert werden.
 
 **Alte Pakete.** Browser-ZIPs gehören nicht mehr ins Repo. Von den Startdateien bleibt `Vorschau-V0100.cmd`; alle starteten denselben aktuellen Build, nur mit anderem Profilordner. Die alten Dateien stehen in Commit 78f7778. **Verworfen:** die Historie umzuschreiben. Das würde alle Commit-Nummern ändern.
+
+
+## D-89 Startwerte ohne Beton und mehrere Spielstände · vorgeschlagen
+
+**Startwerte (ergänzt D-85).** „Neue Welt“ lehnt einen Startwert ab, wenn Eisen oder Kupfer am Start weniger als zwei Zellen ohne Betonfundament hat. Beton gibt es erst nach der ersten Lieferung, und Kleinminer und Miner sollen nebeneinander passen. Fünf angebotene Startwerte sind ersetzt ([KARTEN](v010/KARTEN.md)). Spielstände auf den alten Startwerten laden unverändert. Die Einführung zeigt zuerst auf Eisenzellen ohne Fundament. **Verworfen:** den Generator zu ändern. Das würde begonnene Welten verändern.
+
+**Mehrere Spielstände.** Jede neue Partie und jeder Import bekommt einen eigenen Platz, höchstens 20. „Fortsetzen“ lädt den zuletzt gespeicherten Stand. „Spielstände“ steht im Hauptmenü und in der Pause: laden, umbenennen, exportieren, löschen und in der Pause als neuen Stand speichern. Danach spielt man im neuen Stand weiter. „Laden“ in der Pause speichert zuerst die laufende Partie und lädt die Seite neu. Der laufende Stand lässt sich nicht löschen.
+
+**Ablage.** Datenbank und Version bleiben gleich, damit ältere Versionen sie weiter öffnen. Der erste Stand behält die Schlüssel `main`, `backup` und `unreadable`, weitere heißen `main:2` usw. `index` enthält nur Namen, Zeit und Kurzinfo. Geht er verloren, bleiben alle Stände sichtbar. Nummern gelöschter Stände werden nicht wieder vergeben, damit ein zweites Fenster keine fremde Partie überschreibt. Ältere Versionen sehen nur den ersten Stand. **Verworfen:** eine eigene Datenbankversion, weil ältere Versionen dann gar nicht mehr starten könnten.
+
+**Status:** umgesetzt (0.10.4).

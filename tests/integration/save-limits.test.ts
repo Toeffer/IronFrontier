@@ -5,7 +5,7 @@ import { goal, items, limits, type Kind } from '../../src/data/catalog'
 import { fluidLimits, fluids } from '../../src/data/fluids'
 import { followUps } from '../../src/data/follow-up'
 import { implemented } from '../../src/data/tech'
-import { readSlot, writeSlot } from '../../src/persistence/repository'
+import { deleteSave, listSaves, maxSaves, readSlot, renameSave, writeSlot } from '../../src/persistence/repository'
 import { decode, encode, MAX_BYTES } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { entryBytes, saveReserve, type Placement } from '../../src/simulation/world'
@@ -292,49 +292,58 @@ describe('Speicherbudget und Testablage (V0.10 A16)', () => {
 
 // V0.10 A16: Testablage — ein minimaler In-Memory-Ersatz für IndexedDB, gerade genug für repository.ts.
 type SlotRequest = { result?: unknown; onsuccess?: () => void }
-type SlotTx = { oncomplete?: () => void; onabort?: (error?: unknown) => void; error?: unknown; objectStore: () => SlotStore }
-type SlotStore = { get: (key: string) => SlotRequest; put: (value: string, key: string) => void }
+type SlotTx = { oncomplete?: () => void; onabort?: () => void; error?: unknown; abort: () => void; objectStore: () => SlotStore }
+type SlotStore = {
+  get: (key: string) => SlotRequest
+  getAllKeys: () => SlotRequest
+  put: (value: unknown, key: string) => void
+  delete: (key: string) => void
+}
 function memoryIndexedDB() {
-  const data = new Map<string, string>()
-  let failure: ((value: string, key: string) => Error | null) | null = null
+  const data = new Map<string, unknown>()
+  let failure: ((value: unknown, key: string) => Error | null) | null = null
   const database = {
     onversionchange: null as null | (() => void),
     createObjectStore() {},
     close() {},
-    transaction(_name: string, mode: string): SlotTx {
-      const staged = new Map<string, string>()
-      let aborted = false
-      const tx: SlotTx = { objectStore: () => store }
-      const abort = (error: unknown) => {
+    transaction(): SlotTx {
+      // Änderungen gelten erst, wenn keine Anfrage mehr offen ist; ein Abbruch verwirft sie alle.
+      const staged = new Map(data)
+      let aborted = false,
+        open = 0
+      const abort = (error?: unknown) => {
         if (aborted) return
         aborted = true
         tx.error = error
-        queueMicrotask(() => tx.onabort?.(error))
+        queueMicrotask(() => tx.onabort?.())
       }
-      const finish = () => {
-        if (aborted) return
-        if (mode === 'readwrite') for (const [key, value] of staged) data.set(key, value)
-        queueMicrotask(() => tx.oncomplete?.())
+      const tx: SlotTx = { objectStore: () => store, abort: () => abort() }
+      const ask = (answer: () => unknown) => {
+        const request: SlotRequest = {}
+        open++
+        queueMicrotask(() => {
+          request.result = answer()
+          try {
+            request.onsuccess?.()
+          } catch (error) {
+            abort(error)
+          }
+          if (--open || aborted) return
+          data.clear()
+          for (const [key, value] of staged) data.set(key, value)
+          queueMicrotask(() => tx.oncomplete?.())
+        })
+        return request
       }
       const store: SlotStore = {
-        get(key) {
-          const request: SlotRequest = {}
-          queueMicrotask(() => {
-            request.result = staged.has(key) ? staged.get(key) : data.get(key)
-            try {
-              request.onsuccess?.()
-            } catch (error) {
-              abort(error)
-            }
-            finish()
-          })
-          return request
-        },
+        get: (key) => ask(() => staged.get(key)),
+        getAllKeys: () => ask(() => [...staged.keys()]),
         put(value, key) {
           const error = failure?.(value, key) ?? null
           if (error) abort(error)
           else staged.set(key, value)
         },
+        delete: (key) => void staged.delete(key),
       }
       return tx
     },
@@ -438,5 +447,43 @@ describe('Testablage: Übernahme und Sicherung (V0.10 A16, D-82)', () => {
     fake.data.set('main', '{"kaputt"')
     fake.data.set('backup', '{"auch kaputt"')
     expect(await readSlot()).toEqual({ raw: null, backup: false, damaged: true, unreadable: '{"kaputt"' })
+  })
+
+  it('mehrere Spielstände: eigener Platz je Partie, Umbenennen, Löschen und Obergrenze (D-89)', async () => {
+    const [a, b, c] = [saveText(1), saveText(2), saveText(3)]
+    // Ein Stand aus einer älteren Version steht nur unter main und erscheint ohne Verzeichnis in der Liste.
+    fake.data.set('main', a)
+    expect(await listSaves()).toEqual([{ id: 1, name: 'Spielstand 1', saved: 0, info: '' }])
+    fake.data.set('main:2', b)
+    fake.data.set('index', { 2: { name: 'Zweite', saved: 1, info: '' } })
+    expect(await writeSlot(c, 2, 'egal')).toBe(2)
+    expect([fake.data.get('main'), fake.data.get('main:2'), fake.data.get('backup:2')]).toEqual([a, c, b])
+    expect(await readSlot(2)).toMatchObject({ raw: c, damaged: false })
+    expect((await listSaves()).map((s) => [s.id, s.name])).toEqual([[2, 'Zweite'], [1, 'Spielstand 1']])
+    expect((await listSaves())[0].info).toMatch(/gespielt$/)
+    await renameSave((await listSaves())[1], 'Alt')
+    await writeSlot(b)
+    expect((await listSaves()).find((s) => s.id === 1)?.name).toBe('Alt')
+    // Ein unlesbarer zweiter Stand wird je Platz aufgehoben.
+    fake.data.set('main:2', '{"kaputt"')
+    expect(await readSlot(2)).toMatchObject({ raw: b, backup: true, unreadable: '{"kaputt"' })
+    await writeSlot(c, 2)
+    expect(fake.data.get('unreadable:2')).toBe('{"kaputt"')
+    expect(fake.data.has('unreadable')).toBe(false)
+    // Ohne Verzeichnis bleiben alle Stände sichtbar.
+    fake.data.delete('index')
+    expect((await listSaves()).map((s) => s.id)).toEqual([1, 2])
+    await deleteSave(1)
+    expect([...fake.data.keys()].filter((k) => !k.includes(':'))).toEqual(['index'])
+    // Nummern gelöschter Stände kommen nie wieder: ein zweites Fenster könnte dort noch speichern.
+    await deleteSave(2)
+    const fresh: number[] = []
+    for (let n = 0; n < maxSaves; n++) fresh.push(await writeSlot(a, null, 'S' + n))
+    expect(new Set(fresh).size).toBe(maxSaves)
+    expect(Math.min(...fresh)).toBeGreaterThan(2)
+    await expect(writeSlot(b, null, 'zu viel')).rejects.toThrow('Speicherplätze belegt')
+    expect(await listSaves()).toHaveLength(maxSaves)
+    expect(await writeSlot(b, fresh[5])).toBe(fresh[5])
+    expect(await listSaves()).toHaveLength(maxSaves)
   })
 })

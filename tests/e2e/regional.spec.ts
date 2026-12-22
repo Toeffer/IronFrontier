@@ -10,7 +10,6 @@ test(fixture + ' · Werk, Ostregion, Nordregion und zurück entsprechen dem Lauf
   const { world: reference } = decode(await readFile(file, 'utf8'))
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Spielstand importieren' }).click()
   await (await chooser).setFiles(file)
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
@@ -63,7 +62,6 @@ test(fixture + ' · Werk, Ostregion, Nordregion und zurück entsprechen dem Lauf
 test('Regionalterminal und Planer behalten Eingaben, ändern den Auftrag und geben das Modul zurück', async ({ page }, testInfo) => {
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Spielstand importieren' }).click()
   await (await chooser).setFiles(fileURLToPath(new URL('../fixtures/saves/v21-200-regional-terminal.json', import.meta.url)))
   await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()

@@ -31,7 +31,6 @@ test('Messstelle und Regler: Inspektor, Handbetrieb und Grenzprüfung', async ({
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'signale.json',
     mimeType: 'application/json',

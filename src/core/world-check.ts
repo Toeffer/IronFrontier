@@ -1,9 +1,13 @@
 // V0.10 H02: Startprüfung einer neuen Welt vor dem Anlegen (Kriterien aus E02). „Neue Welt“ bietet dokumentierte
 // Startwerte an und nimmt jeden anderen nur, wenn er hier besteht — eine Partie ohne Eisen oder Wasser beginnt nie.
-import { LATE_ITEMS, oilFields, oreFields, START_ITEMS } from './world-deposits'
-import { footprintRise, heightAt, isFordCell, isWaterCell, SLOPE_LIMIT, worldBuildable, worldSpawnCell } from './world-terrain'
+import { FIELD_SIZE, LATE_ITEMS, oilFields, oreFields, START_ITEMS, START_RING_MAX } from './world-deposits'
+import { footprintRise, foundationCells, heightAt, isFordCell, isWaterCell, SLOPE_LIMIT, worldBuildable, worldSpawnCell } from './world-terrain'
 import type { WorldSpec } from './world-spec'
 import { names } from '../data/catalog'
+import { regionOf } from '../data/regions'
+
+const fieldCells = (f: { x: number; z: number }) =>
+  Array.from({ length: FIELD_SIZE ** 2 }, (_, i) => ({ x: f.x + (i % FIELD_SIZE), z: f.z + Math.floor(i / FIELD_SIZE) }))
 
 /** null, wenn die Welt spielbar ist; sonst der Grund in Klartext. */
 export function startProblem(spec: WorldSpec): string | null {
@@ -16,6 +20,15 @@ export function startProblem(spec: WorldSpec): string | null {
     footprintRise(block, spec.cellMeters, (x, z) => heightAt(spec, x, z)) > SLOPE_LIMIT
   )
     return 'keine ebene Baufläche am Start'
+  // Beton gibt es erst nach der ersten Lieferung: Eisen und Kupfer am Start brauchen je zwei Zellen ohne Fundament,
+  // für Kleinminer und Miner nebeneinander (Prüfung H01b, D-89). Nur die Heimatregion ist am Anfang offen.
+  for (const item of ['iron_ore', 'copper_ore'] as const) {
+    let flat = 0
+    for (const f of oreFields(spec))
+      if (f.item === item && regionOf(f.x, f.z, spec) === 'home' && Math.max(Math.abs(f.x - spawn.x), Math.abs(f.z - spawn.z)) <= START_RING_MAX)
+        flat += FIELD_SIZE ** 2 - foundationCells(fieldCells(f), spec.cellMeters, (x, z) => heightAt(spec, x, z))
+    if (flat < 2) return names[item] + ' am Start liegt zu steil für Miner ohne Betonfundament'
+  }
   // Ziele: je Rohstoff irgendein Feld, dazu Öl und Wasser. Die Suche endet, sobald alles zu Fuß erreicht ist.
   const open = new Set<string>([...[...START_ITEMS, ...LATE_ITEMS].map((k) => names[k]), 'Rohöl', 'Wasser']),
     goals = new Map<number, string>()

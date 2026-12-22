@@ -5,7 +5,7 @@ V0.3 ist am 11.12.2026 abgenommen. V0.4 ist als 0.4.1 gebaut, die Pakete A bis D
 ## 0. V0.10.0 Living World (lokales Testpaket, 22.12.2026)
 
 Die Pakete A bis H sind umgesetzt ([Belege](v010/ABNAHME.md)). Offen sind:
-- **Pflichtfehler der unabhängigen Prüfung** von H01b bis H08 ([Befunde](v010/ABNAHME.md)): Startwerte ohne betonfreies Eisen- oder Kupferfeld und zwei Nachweislücken in H03. Danach Nachprüfung.
+- **Nachprüfung** von H01b, H01c und H03 ([Befunde und Behebung](v010/ABNAHME.md)).
 - **Spielerabnahme**: Einstieg in eine neue Welt, Hänge und Fundamente, Furt, Nebel, Scanner, Reichweite der Startlager.
 - **Startlage:** Die Startzelle grenzt an die gesperrte Nordregion.
 - **Karte 2.048:** braucht ein kompakteres Format für die Aufdeckung.

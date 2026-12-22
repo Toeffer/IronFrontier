@@ -10,7 +10,7 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
   const run = newWorldRun(),
     { spec, homeLot, farLot, ironTick, copperTick, outbound } = run
   // Ab hier laufen beide Kleinminer: Aufwand und Reinertrag nah und fern über dieselbe Zeit.
-  const base = { tick: run.world.tick, far: run.world.stock.remaining(farLot.id)! }
+  const base = { tick: run.world.tick, raw: encode(run.world, { ...spawnPose(spec), ...run.at() }) }
   let saved = 0
   const loads: number[] = []
   for (let trip = 0; trip < 2; trip++) {
@@ -55,18 +55,57 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
   }
   expect(saved).toBeGreaterThan(0)
   // 6. Zurück im ersten Werk: die Linien liefen weiter, der Fortschritt ist erhalten.
-  expect(run.world.at(60, 56)!.input.iron_plate ?? 0).toBeGreaterThan(0)
-  expect(run.world.at(55, 62)!.input.copper_wire ?? 0).toBeGreaterThan(0)
+  run.walk(60, 56)
+  const plates = (run.world.at(60, 56)!.input.iron_plate ?? 0) - run.left.plates,
+    wire = (run.world.at(55, 62)!.input.copper_wire ?? 0) - run.left.wire
+  expect(plates, 'Platten seit der Abreise').toBeGreaterThanOrEqual(50)
+  expect(wire, 'Draht seit der Abreise').toBeGreaterThanOrEqual(50)
   expect(run.world.checklist().slice(0, 3)).toEqual([true, true, true])
   const minutes = (t: number) => Math.round(t / 60) / 10
-  const rock = base.far - run.world.stock.remaining(farLot.id)!
+  const total = run.world.tick - base.tick
+  // 7. Nah gegen fern: derselbe Stand, dieselbe Zeit, derselbe Ablauf; nur der Kleinminer ist ein anderer.
+  const haul = (x: number, z: number, lot: { id: number }) => {
+    run.world = decode(base.raw).world as SessionWorld
+    // Der Miner der Eisenlinie steht auf dem nahen Lager und würde dessen Verbrauch verfälschen.
+    expect(run.world.demolish(run.world.at(60, 60)!.id, 1)).toBe('ok')
+    run.walk(x, z)
+    const miner = run.world.at(x, z)!,
+      place = run.world.at(55, 58)!,
+      stock = run.world.stock,
+      end = run.world.tick + 9000
+    const rock0 = stock.remaining(lot.id)!,
+      waiting = miner.output.iron_ore ?? 0
+    let ore = 0,
+      metres = 0
+    const go = (gx: number, gz: number) => {
+      const from = run.at()
+      run.walk(gx, gz)
+      metres += Math.hypot(run.at().x - from.x, run.at().z - from.z) * 1.25
+    }
+    while (run.world.tick < end) {
+      run.until(() => (miner.output.iron_ore ?? 0) >= 20, 'Ladung ' + x + '/' + z)
+      const before = run.world.inventory.iron_ore ?? 0
+      expect(run.world.withdraw(miner)).toBe('ok')
+      ore += run.world.inventory.iron_ore! - before
+      run.world.refuel(miner)
+      go(55, 58)
+      expect(run.world.stow(place)).toBe('ok')
+      run.until(() => !place.input.iron_ore, 'Ladung verbraucht')
+      expect(run.world.withdraw(place)).toBe('ok')
+      if ((run.world.inventory.biomass ?? 0) < 8) run.cut(66, 54)
+      go(x, z)
+    }
+    const mined = ore + (miner.output.iron_ore ?? 0) - waiting
+    return { ore, metres: Math.round(metres), rockPerOre: (rock0 - stock.remaining(lot.id)!) / mined }
+  }
+  const near = haul(61, 60, homeLot),
+    far = haul(75, 12, farLot)
   console.log(
     `H03 Eisen ${minutes(ironTick)} min · Kupfer ${minutes(copperTick)} min · Hinweg ${minutes(outbound)} min · Ladungen ${loads.join('/')}` +
-      ` in ${minutes(run.world.tick - base.tick)} min · fern ${rock} Einheiten, nah ${homeLot.conc} % gegen fern ${farLot.conc} %` +
-      ` · Ende ${minutes(run.world.tick)} min · nah liegt bereit ${run.world.at(61, 60)!.output.iron_ore ?? 0}`,
+      ` in ${minutes(total)} min · seit Abreise ${plates} Platten, ${wire} Draht · nah ${JSON.stringify(near)} · fern ${JSON.stringify(far)}`,
   )
-  // Der nahe Kleinminer hat in derselben Zeit seinen Ausgang voll und kostet keinen Weg; der ferne kostet Wege,
-  // braucht aber je Stück weniger Gestein. Verbrauch = Aufträge zu 5 Stück, aufgerundet.
-  expect(rock / Math.ceil(5 / (farLot.conc / 100))).toBeGreaterThanOrEqual((loads[0] + loads[1]) / 5)
-  expect(farLot.conc).toBeGreaterThan(homeLot.conc)
+  // Nah gibt es in derselben Zeit mehr Erz und je Stück weniger Weg; fern kostet ein Erz weniger Gestein.
+  expect(near.ore).toBeGreaterThan(far.ore)
+  expect(near.metres / near.ore).toBeLessThan(far.metres / far.ore / 2)
+  expect(far.rockPerOre).toBeLessThan(near.rockPerOre * 0.9)
 }, 180000)

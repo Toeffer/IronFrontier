@@ -9,7 +9,6 @@ test('Grenze von 4096 Bauwerken: Ablehnung mit Grund, Speichern, Export und Impo
   await page.goto('./?renderer=webgl2')
   let chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'grenze.json',
     mimeType: 'application/json',
@@ -38,7 +37,6 @@ test('Grenze von 4096 Bauwerken: Ablehnung mit Grund, Speichern, Export und Impo
   await expect(page.locator('.feedback')).toContainText('JSON-Export erstellt')
   await page.reload()
   await expect(button('Fortsetzen')).toBeEnabled()
-  page.once('dialog', (dialog) => dialog.accept())
   chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
   await (await chooser).setFiles((await file.path())!)

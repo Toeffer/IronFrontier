@@ -29,7 +29,6 @@ test('Elektronikmaschinen im Baukatalog, Halbleiterfertiger-Inspektor und Planer
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({
     name: 'elektronik.json',
     mimeType: 'application/json',

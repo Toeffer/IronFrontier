@@ -53,26 +53,23 @@ test('H02: Neue Welt — Auswahl, Fehler, Abbruch, Start und Fortsetzen', async 
   expect(classic.foundations).toBe(false)
   await button(page, 'Speichern').click()
   await expect(page.locator('.feedback')).toContainText('gespeichert')
-  // Vorhandener Spielstand: ablehnen lässt ihn unberührt, „Fortsetzen“ lädt dieselbe Welt.
+  // „Fortsetzen“ lädt dieselbe Welt.
   await page.reload()
-  await button(page, 'Neue Welt').click()
-  page.once('dialog', (d) => d.dismiss())
-  await button(page, 'Welt starten').click()
-  await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'new-world')
-  await button(page, 'Zurück').click()
   await button(page, 'Fortsetzen').click()
   await playing(page)
   expect((await exported(page)).spec).toEqual(classic.spec)
-  // Zustimmen beginnt die neue Partie mit Industrieregeln.
+  // Eine neue Partie mit Industrieregeln bekommt ihren eigenen Spielstand (D-89).
   await button(page, 'Hauptmenü').click()
   await button(page, 'Neue Welt').click()
-  await page.getByLabel('Startwert', { exact: true }).fill('62')
-  page.once('dialog', (d) => d.accept())
+  await page.getByLabel('Startwert', { exact: true }).fill('99')
   await button(page, 'Welt starten').click()
   await playing(page)
   const next = await exported(page)
-  expect(next.spec.seed).toBe(62)
+  expect(next.spec.seed).toBe(99)
   expect(next.profile).toBe('industrial')
+  await button(page, 'Hauptmenü').click()
+  await button(page, 'Spielstände').click()
+  await expect(page.locator('#save-list strong')).toHaveText(['Neue Welt 99', 'Neue Welt 3'])
   expect(errors).toEqual([])
 })
 

@@ -8,7 +8,6 @@ test('Planetarer Auftrag endet auf der Karte, speichert und bleibt nach dem Neul
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
-  page.once('dialog', (dialog) => dialog.accept())
   await button('Spielstand importieren').click()
   await (await chooser).setFiles(file)
   await button('Fortsetzen').click()

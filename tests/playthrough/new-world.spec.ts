@@ -201,6 +201,7 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
     { spec } = run
   run.world.guide.enabled = false
   run.until(() => (run.world.at(75, 12)!.output.iron_ore ?? 0) >= 20, 'erste Ladung')
+  const platesBefore = run.world.at(60, 56)!.input.iron_plate ?? 0
   const taken = new Set([...run.world.buildings.values()].map((b) => b.x + '/' + b.z)),
     { beside, aim } = guide(page, spec, taken),
     at = run.at(),
@@ -270,8 +271,10 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
     await resume()
     console.log('H03 Browser · Ladung ' + trip + ' verbraucht nach ' + Math.round((Date.now() - start) / 6000) / 10 + ' min · ' + total + ' Barren')
   }
-  // Zurück im ersten Werk: die Eisenlinie hat weitergearbeitet.
+  // Zurück im ersten Werk: die Eisenlinie hat seit dem geladenen Stand weitergearbeitet.
   await open(60, 56)
-  await expect(panel).toContainText(/[1-9]\d* × Eisenplatte/)
+  const plates = await stock('Eisenplatte')
+  console.log('H03 Browser · Platten im ersten Werk ' + platesBefore + ' → ' + plates)
+  expect(plates).toBeGreaterThanOrEqual(platesBefore + 20)
   await page.screenshot({ path: info.outputPath('zweite-entladung.jpg') })
 })

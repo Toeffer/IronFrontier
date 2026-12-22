@@ -13,6 +13,7 @@ import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui
 import { MAP_SIZES } from '../data/maps'
 import { settingsPanel, changeSetting } from '../ui/settings'
 import { newWorldDraft, newWorldPanel, readNewWorld } from '../ui/new-world'
+import { escapeHtml, freeName, savedAt, saveFileName, savesPanel } from '../ui/saves'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
 import { Coppice } from '../rendering/coppice'
@@ -27,7 +28,7 @@ import { Ray } from '@babylonjs/core/Culling/ray'
 import { Controller, travelPose } from '../player/controller'
 import { TickClock } from '../core/clock'
 import { decode, encode, MAX_BYTES } from '../persistence/schema'
-import { readSlot, writeSlot, download } from '../persistence/repository'
+import { deleteSave, download, listSaves, maxSaves, readSlot, renameSave, writeSlot, type SaveInfo } from '../persistence/repository'
 import { areaHint, buildGroup, buildLine, buildOne, buildingName as nameIn, clipText, costHint as costHintIn, demolishMany, demolishOne, fluidText, groupCost, groupHintText, lineHint, undoLast, why as whyIn, type Clip, type Outcome } from './build-actions'
 import { createSaving } from './saving'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
@@ -107,8 +108,6 @@ function button(action: string, label: string, disabled = false) {
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
   )
 }
-// 0.9.6-E: group names come from imported files, so they are escaped before they reach innerHTML.
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 const signed = (n: number) => String(n).replace('-', '−')
 const readingHeads = { stock: 'Lagerbestand', load: 'Auslastung', reserve: 'Netzreserve' } as const
 function reading(r: { measure: Measure | null; value: number | null; unit: string | null }) {
@@ -328,9 +327,24 @@ export async function game() {
   const buildingName = (k: Kind) => nameIn(world, k)
   // The desktop shell calls this before it closes the window (desktop/main.cjs).
   Object.assign(window, { ironFrontierSave: () => (inSession ? slot.save(false) : true) })
-  async function loadMenu() {
+  let saves: SaveInfo[] = []
+  /** Start menu with the chosen save, else the latest; true when "Fortsetzen" can load its current state. */
+  async function loadMenu(chosen = Number(query.get('save')) || 0) {
     try {
-      const read = await readSlot()
+      saves = await listSaves()
+      const save = saves.find((s) => s.id === chosen) ?? saves[0]
+      const read = await readSlot(save?.id)
+      // A game started meanwhile keeps its own save.
+      if (inSession) return false
+      const picked = query.has('save')
+      if (picked) {
+        query.delete('save')
+        const url = new URL(location.href)
+        url.searchParams.delete('save')
+        history.replaceState(null, '', url.href)
+      }
+      slot.id = save?.id ?? null
+      slot.name = save?.name ?? ''
       const imported = location.protocol === 'app:' && query.has('imported')
       if (imported) {
         const url = new URL(location.href)
@@ -343,11 +357,15 @@ export async function game() {
       start()
       if (read.backup)
         feedback('Hauptslot beschädigt oder aus einer neueren Version. Fortsetzen lädt die letzte gültige Sicherung.')
-      else if (read.damaged) feedback('Die vorhandenen Spielstände sind beschädigt.')
+      else if (read.damaged) feedback('Der Spielstand „' + save.name + '“ ist beschädigt. Unter „Spielstände“ lässt sich ein anderer laden.')
       else if (imported && read.raw) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
+      else if (picked && read.raw) feedback('„' + save.name + '“ ist gewählt. Mit Fortsetzen starten.')
+      return !read.damaged && Boolean(read.raw)
     } catch {
+      if (inSession) return false
       start()
       feedback('Lokaler Speicher ist gesperrt. Ein neues Spiel und JSON-Export sind verfügbar.')
+      return false
     }
   }
   function importFile() {
@@ -361,18 +379,19 @@ export async function game() {
         if (file.size > MAX_BYTES) throw Error('Datei größer als 5 MiB.')
         const raw = await file.text()
         decode(raw)
-        if (!confirm('Geprüften Spielstand als Hauptspielstand übernehmen?')) return
-        await writeSlot(raw)
+        saves = await listSaves()
+        if (!room()) return
+        const id = await writeSlot(raw, null, freeName(saves, file.name.replace(/\.json$/i, '')))
+        if (inSession) return
         if (location.protocol === 'app:') {
           // Electron can reject pointer lock on the old document after the file dialog.
           const url = new URL(location.href)
           url.searchParams.set('imported', '1')
+          url.searchParams.set('save', String(id))
           location.replace(url.href)
           return
         }
-        slot.raw = raw
-        start()
-        feedback('Import abgeschlossen. Mit Fortsetzen starten.')
+        if (await loadMenu(id)) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
       } catch (error) {
         feedback('Import fehlgeschlagen · ' + String(error))
       }
@@ -640,6 +659,7 @@ export async function game() {
     content.camera.position.set(109, 5.8, 146)
     content.camera.setTarget(new Vector3(99, 1.7, 130))
     factory.sync(vista, content.camera)
+    const latest = slot.raw ? saves.find((s) => s.id === slot.id) : undefined
     menu(
       'start',
       'Iron Frontier',
@@ -648,11 +668,13 @@ export async function game() {
         button('classic', 'Klassik · V0.9') +
         button('new-world', 'Neue Welt') +
         button('continue', 'Fortsetzen', !slot.raw) +
+        button('saves', 'Spielstände', !saves.length) +
         button('import', 'Spielstand importieren') +
         (slot.unreadable ? button('export-unreadable', 'Unlesbaren Stand exportieren') : '') +
         button('settings', 'Einstellungen') +
         button('repair-graphics', 'Grafikstart reparieren') +
-        '</div><small>Desktop · Version ' + version + '　<span id="offline">' +
+        '</div>' + (latest ? '<p class="slot-hint">Fortsetzen lädt „' + escapeHtml(latest.name) + '“ · ' + savedAt(latest.saved) + '</p>' : '') +
+        '<small>Desktop · Version ' + version + '　<span id="offline">' +
         offlineLabel +
         '</span></small>',
     )
@@ -667,7 +689,12 @@ export async function game() {
     )
     if (focus) panel.querySelector<HTMLElement>(focus)?.focus()
   }
-  function begin(next: SessionWorld) {
+  /** A new game takes a save of its own the first time it is saved; no other save is touched (D-89). */
+  function begin(next: SessionWorld, name: string) {
+    slot.id = null
+    slot.name = freeName(saves, name)
+    slot.raw = null
+    slot.unreadable = undefined
     inSession = true
     world = next
     player.spec = world.spec
@@ -677,8 +704,110 @@ export async function game() {
     factory.sync(world, content.camera)
     void play()
   }
-  const replaceSlot = () =>
-    !(slot.raw || slot.damaged) || confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.')
+  function room() {
+    if (saves.length < maxSaves) return true
+    feedback('Alle ' + maxSaves + ' Speicherplätze sind belegt. Lösche zuerst unter „Spielstände“ einen Stand.')
+    return false
+  }
+  async function savesMenu(note = '') {
+    const version = menuVersion
+    try {
+      const list = await listSaves()
+      if (version !== menuVersion) return
+      saves = list
+      menu('saves', 'Spielstände', savesPanel(saves, slot.id, inSession))
+      feedback(note)
+    } catch {
+      feedback('Lokaler Speicher ist gesperrt. JSON-Export ist verfügbar.')
+    }
+  }
+  function saveNameMenu(save: SaveInfo | null) {
+    menu(
+      'save-name',
+      save ? 'Spielstand umbenennen' : 'Als neuen Stand speichern',
+      (save ? '' : '<p>Du spielst danach im neuen Stand weiter. Der bisherige bleibt, wie er zuletzt gespeichert wurde.</p>') +
+        '<label class="group-name">Name <input id="save-name" maxlength="36" autocomplete="off" spellcheck="false"></label>' +
+        '<div class="catalog-actions">' + button('save-named/' + (save?.id ?? 'new'), 'Speichern') + button('saves', 'Abbrechen') + '</div>',
+    )
+    const input = panel.querySelector<HTMLInputElement>('#save-name')!
+    input.value = save?.name ?? freeName(saves, slot.name)
+    input.onkeydown = (e) => {
+      if (e.key !== 'Enter') return
+      e.preventDefault()
+      void nameSave(save, input.value)
+    }
+    input.focus({ preventScroll: true })
+    input.select()
+  }
+  async function nameSave(save: SaveInfo | null, text: string) {
+    if (!text.trim()) return feedback('Gib einen Namen ein.')
+    const name = freeName(saves.filter((s) => s.id !== save?.id), text)
+    if (!save) {
+      const submit = panel.querySelector<HTMLButtonElement>('[data-act="save-named/new"]')!
+      if (submit.disabled) return
+      submit.disabled = true
+      if (await slot.save(false, name)) await savesMenu('Gespeichert · ' + name)
+      else submit.disabled = false
+      return
+    }
+    try {
+      await renameSave(save, name)
+      if (save.id === slot.id) slot.name = name
+      await savesMenu('Umbenannt · ' + name)
+    } catch (error) {
+      feedback('Umbenennen fehlgeschlagen · ' + String(error))
+    }
+  }
+  async function openSave(save: SaveInfo) {
+    if (!inSession) {
+      if (await loadMenu(save.id)) continueGame()
+      return
+    }
+    // A fresh page drops everything the running game left in memory, as "Hauptmenü" does.
+    if (!(await slot.save(false))) return
+    inSession = false
+    const url = new URL(location.href)
+    url.searchParams.set('save', String(save.id))
+    location.replace(url.href)
+  }
+  async function exportSave(save: SaveInfo) {
+    try {
+      const read = await readSlot(save.id),
+        raw = read.raw ?? read.unreadable
+      if (!raw) return feedback('„' + save.name + '“ enthält keinen Stand.')
+      download(raw, saveFileName(save.name))
+      feedback(read.raw ? (read.backup ? 'Letzte gültige Sicherung exportiert · ' : 'Exportiert · ') + save.name : 'Unlesbaren Stand exportiert · ' + save.name)
+    } catch (error) {
+      feedback('Export fehlgeschlagen · ' + String(error))
+    }
+  }
+  async function removeSave(save: SaveInfo) {
+    if (!confirm('Spielstand „' + save.name + '“ mit seiner Sicherung endgültig löschen?')) return
+    try {
+      await deleteSave(save.id)
+      if (save.id === slot.id) {
+        slot.id = slot.raw = null
+        slot.unreadable = undefined
+      }
+      await savesMenu('Gelöscht · ' + save.name)
+    } catch (error) {
+      feedback('Löschen fehlgeschlagen · ' + String(error))
+    }
+  }
+  function continueGame() {
+    if (!slot.raw) return
+    const state = decode(slot.raw)
+    inSession = true
+    world = state.world
+    // V0.10 A10/B06: der Spieler übernimmt die Maße der geladenen Welt (z. B. Testwelt 512 × 512).
+    player.spec = world.spec
+    planResult = null
+    undo = null
+    demolition = world.guide.enabled && world.guide.practice === 'exit'
+    player.restore(state.pose)
+    factory.sync(world, content.camera)
+    void play()
+  }
   function startWorld() {
     const read = readNewWorld(draft),
       seed = panel.querySelector<HTMLInputElement>('#world-seed')
@@ -689,7 +818,7 @@ export async function game() {
       return
     }
     feedback('')
-    if (replaceSlot()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec))
+    if (room()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec), 'Neue Welt ' + read.spec.seed)
   }
   function pause() {
     if (playing) slot.autosave()
@@ -699,6 +828,7 @@ export async function game() {
       '<p>Regelprofil ' + (world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
         button('play', 'Fortsetzen', Boolean(graphicsError)) +
         button('save', 'Speichern') +
+        button('saves', 'Spielstände') +
         button('export', 'JSON exportieren') +
         button('repair-graphics', 'Grafikstart reparieren') +
         (world.guideComplete && !world.phase
@@ -2988,8 +3118,8 @@ export async function game() {
       return
     }
     if (verb === 'repair-graphics') void repairGraphics()
-    if ((verb === 'new' || verb === 'classic') && replaceSlot())
-      begin(verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld())
+    if ((verb === 'new' || verb === 'classic') && room())
+      begin(verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld(), verb === 'new' ? 'Neues Spiel' : 'Klassik')
     if (verb === 'new-world') newWorldMenu()
     if (verb === 'world-seed') {
       draft.seed = id
@@ -3007,18 +3137,17 @@ export async function game() {
     if (verb === 'show') pointTo(Number(id))
     if (verb === 'warn') showWarningGroup(Number(id))
     if (verb === 'play') void play()
-    if (verb === 'continue' && slot.raw) {
-      const state = decode(slot.raw)
-      inSession = true
-      world = state.world
-      // V0.10 A10/B06: der Spieler übernimmt die Maße der geladenen Welt (z. B. Testwelt 512 × 512).
-      player.spec = world.spec
-      planResult = null
-      undo = null
-      demolition = world.guide.enabled && world.guide.practice === 'exit'
-      player.restore(state.pose)
-      factory.sync(world, content.camera)
-      void play()
+    if (verb === 'continue') continueGame()
+    if (verb === 'saves') return void savesMenu()
+    if (verb === 'saves-back') return void (inSession ? pause() : loadMenu(slot.id ?? 0))
+    if (verb === 'save-new') return saveNameMenu(null)
+    if (verb.startsWith('save-')) {
+      const save = saves.find((s) => s.id === Number(id))
+      if (verb === 'save-named') return void nameSave(save ?? null, (el('save-name') as HTMLInputElement).value)
+      if (save && verb === 'save-load') return void openSave(save)
+      if (save && verb === 'save-rename') return saveNameMenu(save)
+      if (save && verb === 'save-export') return void exportSave(save)
+      if (save && verb === 'save-delete') return void removeSave(save)
     }
     if (verb === 'settings') {
       settingsFromStart = !inSession
@@ -3519,8 +3648,10 @@ export async function game() {
         refresh()
         return
       }
-      if (!inSession || screen === 'new-world') start()
-      else if (screen === 'world' || screen === 'settings') pause()
+      if (screen === 'save-name') void savesMenu()
+      else if (!inSession && screen === 'saves') void loadMenu(slot.id ?? 0)
+      else if (!inSession || screen === 'new-world') start()
+      else if (screen === 'world' || screen === 'settings' || screen === 'saves') pause()
       else escapeMenu = menuVersion // resume on release: the browser's own Esc handling would drop a lock taken on keydown
       return
     }

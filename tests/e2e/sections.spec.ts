@@ -34,7 +34,6 @@ async function importWorld(page: Page, url: string, saved: string) {
   await page.goto(url)
   const chooser = page.waitForEvent('filechooser')
   await button('Spielstand importieren').click()
-  page.once('dialog', (dialog) => dialog.accept())
   await (await chooser).setFiles({ name: 'abschnitte.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
   await button('Fortsetzen').click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
