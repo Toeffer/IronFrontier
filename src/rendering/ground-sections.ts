@@ -135,6 +135,7 @@ export class GroundSections {
   // Paketprüfung E: Material für das neue Gelände ('world') ohne die Bodenkarte des Bestands, damit die Biomfarben
   // der Scheitelpunkte sichtbar bleiben (die Karte deckt nur das 96 × 96-Bestandsgelände ab). Ohne Angabe: material.
   worldMaterial: StandardMaterial | null = null
+  bakedBiomes = false
   constructor(
     private readonly scene: Scene,
     private readonly material: StandardMaterial,
@@ -203,7 +204,9 @@ export class GroundSections {
       const id = sectionOfKey(key),
         rect = sectionRect(spec, id, this.size)
       if (!rect) continue
-      this.meshes.set(key, buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, (spec.generator === 'world' && this.worldMaterial) || this.material))
+      const mesh = buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, (spec.generator === 'world' && this.worldMaterial) || this.material)
+      if (spec.generator === 'world' && this.bakedBiomes) mesh.useVertexColors = false
+      this.meshes.set(key, mesh)
       this.created++
     }
     return true

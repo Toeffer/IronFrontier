@@ -1,0 +1,98 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import '@babylonjs/core/Meshes/thinInstanceMesh'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Scene } from '@babylonjs/core/scene'
+import { expect, it } from 'vitest'
+import { ground, ore, waterCell } from '../../src/core/terrain-access'
+import { LEGACY_WORLD } from '../../src/core/world-spec'
+import { decode, encode } from '../../src/persistence/schema'
+import { ValleyView, valleySites } from '../../src/rendering/valley'
+import { pilotValley } from '../fixtures/pilot-valley'
+
+it('liefert nach dem Laden weiter Erz und kann wieder ohne Pilot geladen werden', () => {
+  const { world, pose } = decode(pilotValley())
+  expect(world.spec).toMatchObject({ generator: 'world', seed: 27 })
+  const before = world.at(57, 60)!.input.iron_ore!
+  expect(before).toBeGreaterThan(0)
+  for (let i = 0; i < 80; i++) world.step()
+  const restored = decode(encode(world, pose)).world
+  expect(restored.at(57, 60)!.input.iron_ore).toBeGreaterThan(before)
+  expect(restored.demolish(restored.at(60, 60)!.id, 1)).toBe('ok')
+  expect(restored.at(60, 60)).toBeUndefined()
+})
+
+it('teilt Pflanzen an Abschnittsgrenzen deterministisch, ohne Erz oder Wasser zu belegen', () => {
+  const { spec } = decode(pilotValley()).world
+  const both = { sx: 1, sz: 1, x0: 56, x1: 68, z0: 53, z1: 63 }
+  for (const close of [true, false]) {
+    const sites = valleySites(spec, both, close)
+    expect(sites.length).toBeGreaterThan(0)
+    const right = valleySites(spec, { ...both, x0: 64 }, close)
+    const left = valleySites(spec, { ...both, x1: 63 }, close)
+    expect(sites.filter((t) => t.cx < 64)).toEqual(left)
+    expect(sites.filter((t) => t.cx >= 64)).toEqual(right)
+    expect(
+      sites.every((t) => !ore(spec, t.cx, t.cz) && !waterCell(spec, t.cx, t.cz) && t.y === ground(spec, t.x, t.z)),
+    ).toBe(true)
+  }
+})
+
+it('blendet bebaute Zellen aus und gibt Talinstanzen beim Weltwechsel frei', () => {
+  const engine = new NullEngine()
+  try {
+    const { spec } = decode(pilotValley()).world
+    const scene = new Scene(engine)
+    const shadow = new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene))
+    const valley = new ValleyView(scene, shadow)
+    const camera = { position: { x: 242, z: 242 }, maxZ: 80 }
+    const free = { revision: 0, at: () => false }
+    valley.paint(spec, [])
+    valley.update(spec, camera, free, false)
+    const active = () =>
+      scene.meshes
+        .filter((m) => m.isEnabled())
+        .map((m) => m.name)
+        .sort()
+    const first = active()
+    expect(first).toContain('Tal · grass')
+    valley.update(spec, camera, { revision: 1, at: () => true }, false)
+    expect(active()).toEqual([])
+    valley.update(spec, { ...camera, position: { x: 470, z: 470 } }, free, false)
+    valley.update(spec, camera, free, false)
+    expect(active()).toEqual(first)
+    valley.update(LEGACY_WORLD, camera, free, false)
+    expect(active()).toEqual([])
+    valley.dispose()
+    expect(scene.meshes).toHaveLength(0)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('zeigt Felswände nur in der Ferne und nie in der Draufsicht, damit Bauflächen frei bleiben', () => {
+  const engine = new NullEngine()
+  try {
+    const { spec } = decode(pilotValley()).world
+    const scene = new Scene(engine)
+    const valley = new ValleyView(
+      scene,
+      new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene)),
+    )
+    const free = { revision: 0, at: () => false }
+    const camera = { position: { x: 242, z: 242 }, maxZ: 220 }
+    valley.update(spec, camera, free, false)
+    const cliffs = scene.getMeshByName('Tal · cliff') as Mesh
+    const near = cliffs.thinInstanceGetWorldMatrices().map((m) => Math.hypot(m.m[12]! - 242, m.m[14]! - 242))
+    expect(near.length).toBeGreaterThan(5)
+    expect(Math.min(...near)).toBeGreaterThan(48)
+    valley.update(spec, camera, free, true)
+    expect(cliffs.isEnabled()).toBe(false)
+    valley.dispose()
+  } finally {
+    engine.dispose()
+  }
+})

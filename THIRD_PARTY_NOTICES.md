@@ -5,6 +5,7 @@ Die Spielwelt, Gebäudemodelle, Materialfarben, Gelände- und Himmelstexturen, B
 | Komponente | Herkunft / Lizenz |
 |---|---|
 | @babylonjs/core 8.26.0 | Babylon.js-Team, Apache License 2.0 |
+| @babylonjs/loaders 8.26.0 | Babylon.js-Team, Apache License 2.0 (GLB-Import; identischer Lizenztext wie Core) |
 | glslang JS/WASM | Khronos Group, aus dem Babylon-Paket, siehe dessen NOTICE |
 | TWGSL JS/WASM | Babylon.js-Team, aus dem Babylon-Paket, siehe dessen NOTICE |
 | Vite-Modul-Preload-Helfer | Vite-Team, MIT |

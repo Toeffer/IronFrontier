@@ -15,6 +15,8 @@ import { bankSpec, spentStoreLimit } from '../simulation/energy'
 import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './factory'
 import { settlementSpec } from '../simulation/settlement'
 import { beltTop, conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
+import { pilotMinerLamp } from './pilot-miner'
+import { ground } from '../core/terrain-access'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
   copper_ore: '#b96941',
@@ -177,7 +179,7 @@ class Pool {
 type Point = { x: number; z: number }
 // D-73: height of the storey whose parts are being put; Pool.put adds it. Reset to 0 for the goods on belts.
 let lift = 0
-type Path = { item: Item; points: Point[]; fast: boolean; lift: number }
+type Path = { item: Item; points: Point[]; fast: boolean; lift: number; rise?: number }
 export type Signal = 'work' | 'warn' | 'error' | 'idle'
 const signalColor: Record<Signal, string> = {
   work: '#53CFD0',
@@ -450,6 +452,7 @@ export class AnimatedFactory {
   private owner: Factory | null = null
   private updated = -1
   private revision = -1
+  private pathTerrain = false
   private signals: { b: Building; sig: Signal }[] = []
   private signalOwner: Factory | null = null
   private signalKey = ''
@@ -484,12 +487,13 @@ export class AnimatedFactory {
   // D-79 B: 0 by day, 1 at midnight; working machines cast a warm work light on the ground at night.
   night = 0
   private readonly workLights = new Map<number, Pool>()
+  private readonly pilotLights = new Set<number>()
   private readonly workLight: StandardMaterial
   // 0.9.7-B: status symbols drawn in the last frame, for the e2e checks.
   symbolCount = 0
   // D-81 E: work lights drawn in the last frame, for the day and night measurement.
   get workLightCount() {
-    let n = 0
+    let n = this.pilotLights.size
     for (const p of this.workLights.values()) if (p.mesh.isVisible) n += p.mesh.thinInstanceCount
     return n
   }
@@ -580,23 +584,26 @@ export class AnimatedFactory {
     ], true, true, undefined, false, true)!, '#D88A2D')
     this.gantry = piece('Portalbrücke', CreateBox('Portalbrücke', { width: 6.0, height: 0.3, depth: 0.35 }, s), '#849398')
   }
+  private ensureWorkLight() {
+    if (!this.workLight.emissiveTexture) {
+      // Added light that fades from a warm centre to nothing at the rim (black adds nothing).
+      const glow = new DynamicTexture('Arbeitslicht', { width: 128, height: 128 }, this.s, false),
+        ctx = glow.getContext() as CanvasRenderingContext2D,
+        fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+      fade.addColorStop(0, '#FFC46E')
+      fade.addColorStop(0.62, '#D89A52')
+      fade.addColorStop(1, '#000000')
+      ctx.fillStyle = fade
+      ctx.fillRect(0, 0, 128, 128)
+      glow.update(false)
+      this.workLight.emissiveTexture = glow
+    }
+  }
   // One flat disc per footprint size, reaching 4 m past the footprint (the bright core lies under the base plate).
   private lightPool(size: number) {
     let pool = this.workLights.get(size)
     if (!pool) {
-      if (!this.workLight.emissiveTexture) {
-        // Added light that fades from a warm centre to nothing at the rim (black adds nothing).
-        const glow = new DynamicTexture('Arbeitslicht', { width: 128, height: 128 }, this.s, false),
-          ctx = glow.getContext() as CanvasRenderingContext2D,
-          fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-        fade.addColorStop(0, '#FFC46E')
-        fade.addColorStop(0.62, '#D89A52')
-        fade.addColorStop(1, '#000000')
-        ctx.fillStyle = fade
-        ctx.fillRect(0, 0, 128, 128)
-        glow.update(false)
-        this.workLight.emissiveTexture = glow
-      }
+      this.ensureWorkLight()
       const disc = CreateDisc('Arbeitslicht', { radius: size * 2 + 4, tessellation: 32 }, this.s)
       disc.rotation.x = Math.PI / 2
       disc.bakeCurrentTransformIntoVertices()
@@ -606,13 +613,19 @@ export class AnimatedFactory {
     return pool
   }
   private shown?: readonly Building[]
-  private updatePaths(w: Factory, interval: number, view?: FactoryView) {
+  private updatePaths(w: Factory, interval: number, terrain: boolean, view?: FactoryView) {
     this.paths = []
     this.owner = w
     this.updated = interval
     this.revision = w.revision
+    this.pathTerrain = terrain
     const receiving = new Set<number>(),
       sent = new Set<string>()
+    const base = (b: Building) => {
+      if (!terrain) return 0
+      const half = catalog[b.kind].size * 2
+      return ground(w.spec, b.x * 4 + half, b.z * 4 + half)
+    }
     for (const { from, to, direction, item, x, z } of w.handoffs) {
       if (!w.buildings.has(from.id) || !w.buildings.has(to.id)) continue
       if (view && (!view.has(from.id) || !view.has(to.id))) continue
@@ -635,7 +648,8 @@ export class AnimatedFactory {
             ),
       )
       const fast = fastBelt(from.kind) || fastBelt(to.kind)
-      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: Math.max(from.storey ?? 0, to.storey ?? 0) * 4 })
+      const fromBase = base(from)
+      this.paths.push({ item, points: [...exit, ...entry.slice(1)], fast, lift: Math.max(from.storey ?? 0, to.storey ?? 0) * 4 + fromBase, rise: base(to) - fromBase })
     }
     for (const b of view?.buildings ?? w.sorted()) {
       b.slots.forEach((item, slot) => {
@@ -643,7 +657,7 @@ export class AnimatedFactory {
         if (b.kind === 'lift') {
           if (!item) return
           const s = liftStoreys(b)
-          this.paths.push({ item, points: [{ x: 4 * b.x + 2, z: 4 * b.z + 2 }], fast: false, lift: 4 * (s.in + (s.out - s.in) * (slot ? 0.7 : 0.3)) })
+          this.paths.push({ item, points: [{ x: 4 * b.x + 2, z: 4 * b.z + 2 }], fast: false, lift: base(b) + 4 * (s.in + (s.out - s.in) * (slot ? 0.7 : 0.3)) })
           return
         }
         if (!item || (slot === 0 && receiving.has(b.id))) return
@@ -651,7 +665,7 @@ export class AnimatedFactory {
           slot === 1 && w.advanced.has(b.id)
             ? samples((t) => track(b, 0.25 + 0.5 * t))
             : [track(b, junction(b) ? 0.5 : slot === 0 ? 0.25 : 0.75)]
-        this.paths.push({ item, points, fast: fastBelt(b.kind), lift: (b.storey ?? 0) * 4 })
+        this.paths.push({ item, points, fast: fastBelt(b.kind), lift: base(b) + (b.storey ?? 0) * 4 })
       })
       if (b.slots.length) continue
       for (const port of outPorts(b)) {
@@ -661,7 +675,7 @@ export class AnimatedFactory {
         if (b.queue?.length === 1 && receiving.has(b.id)) continue
         const item = w.portItem(b, port)
         if (item)
-          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: (b.storey ?? 0) * 4 })
+          this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: base(b) + (b.storey ?? 0) * 4 })
       }
     }
   }
@@ -671,8 +685,11 @@ export class AnimatedFactory {
     this.shown = buildings
     // Extra Mk2 transfer phase at tick % 5 = 2 changes the paths too.
     const interval = Math.floor(w.tick / 5) * 2 + (w.tick % 5 >= 2 ? 1 : 0)
-    if (changed || this.owner !== w || this.updated !== interval || this.revision !== w.revision)
-      this.updatePaths(w, interval, view)
+    // The pilot valley needs terrain-relative goods and miner parts, including
+    // while the GLB loads or falls back to the procedural miner.
+    const terrain = Boolean(view && view.pilotMinerStatus !== 'disabled')
+    if (changed || this.owner !== w || this.updated !== interval || this.revision !== w.revision || this.pathTerrain !== terrain)
+      this.updatePaths(w, interval, terrain, view)
     const slow = segment(w.tick, fraction, false),
       quick = segment(w.tick, fraction, true)
     this.visible = 0
@@ -680,7 +697,7 @@ export class AnimatedFactory {
     const planes = view?.frustumPlanes ?? cam.getScene().frustumPlanes
     const forward = cam.getForwardRay().direction,
       p = cam.position
-    for (const { item, points, fast, lift: up } of this.paths) {
+    for (const { item, points, fast, lift: up, rise = 0 } of this.paths) {
       const t = fast ? quick : slow,
         progress = t * (points.length - 1),
         index = Math.floor(progress),
@@ -690,7 +707,7 @@ export class AnimatedFactory {
         x = a.x + (b.x - a.x) * blend,
         z = a.z + (b.z - a.z) * blend,
         rock = rocks[item],
-        y = (item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86) + up,
+        y = (item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86) + up + rise * t,
         dx = x - p.x,
         dy = y - p.y,
         dz = z - p.z,
@@ -720,13 +737,16 @@ export class AnimatedFactory {
       this.red = this.railSignals.length ? redSignals(w) : new Set()
       this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
+    this.pilotLights.clear()
     for (const { b, sig } of this.signals) {
       lift = (b.storey ?? 0) * 4
       const size = catalog[b.kind].size,
         cx = b.x * 4 + size * 2,
         cz = b.z * 4 + size * 2,
-        concept = this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
+        pilot = view?.usesPilotMiner(b.id),
+        concept = pilot ? pilotMinerLamp : this.style === 'concept' ? conceptLampSpot.get(b.kind) : undefined,
         spot = concept ?? lampSpot.get(b.kind)
+      if (terrain && b.kind === 'miner') lift += ground(w.spec, cx, cz)
       const lit = lampLit(sig, w.tick + fraction)
       if (spot)
         for (const side of concept ? [1] : [1, -1]) {
@@ -737,8 +757,11 @@ export class AnimatedFactory {
         }
       // V0.2 machines keep their fixed world corner.
       else if (lit) this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
-      if (sig === 'work' && this.night > 0.05) this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
-      if (sig === 'work' && b.job)
+      if (sig === 'work' && this.night > 0.05) {
+        if (pilot) this.pilotLights.add(b.id)
+        else this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
+      }
+      if (sig === 'work' && b.job && !pilot)
         this.arm.put(
           cx,
           (this.style === 'concept' ? conceptArmHeight.get(b.kind) : undefined) ?? armHeight[b.kind] ?? 3.37,
@@ -761,8 +784,14 @@ export class AnimatedFactory {
           pool.put(cx + o.x, y, cz + o.z, angle + turn, height, width, roll)
         }
       if (b.kind === 'miner') {
-        at(0, 2.25, 0, this.drill, working ? cycleAngle(cycle, time, 0.6) : 0)
-        at(0, 3.95 + (working ? 0.03 * Math.sin(time * 0.6) : 0), 0, this.housing)
+        const drillAngle = working ? cycleAngle(cycle, time, 0.6) : 0
+        const vibration = working ? 0.03 * Math.sin(time * 0.6) : 0
+        if (view?.usesPilotMiner(b.id)) view.animatePilotMiner(b.id, drillAngle, vibration)
+        else {
+          if (terrain) lift += ground(w.spec, cx, cz)
+          at(0, 2.25, 0, this.drill, drillAngle)
+          at(0, 3.95 + vibration, 0, this.housing)
+        }
       } else if (b.kind === 'smelter') {
         if (working) at(0, 1.3, 1.3, this.glow)
       } else if (b.kind === 'constructor') {
@@ -790,7 +819,10 @@ export class AnimatedFactory {
         for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? cycleAngle(cycle, time, 0.6) : 0)
       }
     }
-    this.workLight.alpha = 0.7 * this.night
+    // The pilot scene keeps the ground readable at dusk; its machines carry their own lamps.
+    this.workLight.alpha = (this.pilotLights.size ? 0.22 : 0.7) * this.night
+    if (this.pilotLights.size) this.ensureWorkLight()
+    view?.syncPilotLights(this.pilotLights, this.workLight)
     for (const p of this.workLights.values()) p.flush()
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge, this.gripper, this.gantry]) p.flush()

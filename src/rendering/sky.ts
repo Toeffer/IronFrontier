@@ -12,7 +12,7 @@ export const skyStops: [number, string][] = [
   [0.5, '#dae2d9'],
   [1, '#b7c7b9'],
 ]
-export function skyDome(s: Scene) {
+export function skyDome(s: Scene, pilot = false) {
   const dome = CreateSphere(
     'Tageshimmel',
     { diameter: 150, segments: 24, sideOrientation: Mesh.BACKSIDE },
@@ -24,10 +24,27 @@ export function skyDome(s: Scene) {
   const tex = new DynamicTexture('Wolkendecke', { width: 2048, height: 1024 }, s, false)
   const ctx = tex.getContext() as CanvasRenderingContext2D,
     grad = ctx.createLinearGradient(0, 0, 0, 1024)
-  for (const [at, colour] of skyStops) grad.addColorStop(at, colour)
+  const colours = ['#214472', '#417eaf', '#dae3df', '#b7c7b9']
+  skyStops.forEach(([at, colour], i) => grad.addColorStop(at, pilot ? colours[i] : colour))
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 2048, 1024)
   const rand = random(SEED + 22)
+  if (pilot) {
+    // Broken cumulus above the actual 3D horizon.
+    for (let i=0; i<36; i++) {
+      const x=rand()*2048, y=302+rand()*172, size=6+rand()*27
+      for (let j=0; j<38; j++) {
+        const d=rand()*2-1, r=size*(0.5+rand()*0.72)*(1-0.48*Math.abs(d))
+        const px=x+d*size*2.9, py=y-size*rand()*(1-d*d)
+        const cloud=ctx.createRadialGradient(px,py,0,px,py,r)
+        cloud.addColorStop(0,'rgba(255,251,239,0.19)')
+        cloud.addColorStop(0.7,'rgba(250,248,241,0.06)')
+        cloud.addColorStop(1,'rgba(245,248,250,0)')
+        ctx.fillStyle=cloud
+        ctx.fillRect(px-r,py-r,2*r,2*r)
+      }
+    }
+  }
   for (let i = 0; i < 34; i++) {
     const x = rand() * 2048,
       y = 200 + rand() * 276,
@@ -46,6 +63,12 @@ export function skyDome(s: Scene) {
       )
       ctx.fill()
     }
+  }
+  if (pilot) {
+    // The many faint layers add up to a visible dither grid; a small blur removes it.
+    ctx.filter = 'blur(2px)'
+    ctx.drawImage(ctx.canvas, 0, 0)
+    ctx.filter = 'none'
   }
   tex.update(false)
   const mat = new StandardMaterial('Atmosphäre', s)

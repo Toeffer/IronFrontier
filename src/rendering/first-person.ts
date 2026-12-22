@@ -11,6 +11,7 @@ import { firstPersonModels } from './first-person-models'
 export type FirstPersonTool = 'hands' | 'mining' | 'cable'
 export type FirstPersonFrame = {
   active: boolean
+  lowerAtRest?: boolean
   tool: FirstPersonTool
   // D-80 A: mining with the hand drill instead of hammer and chisel.
   drill?: boolean
@@ -145,6 +146,8 @@ export class FirstPersonView {
     const zoom = Math.tan(this.camera.fov / 2) / Math.tan(0.56)
     const width = Math.min(1, this.scene.getEngine().getAspectRatio(this.camera) / (4 / 3))
     this.root.scaling.set(zoom * width, zoom, 1)
+    const rest = frame.lowerAtRest && !this.gesture && !frame.target && this.tool === 'mining' ? 0.46 : 0
+    this.root.rotation.x += (rest - this.root.rotation.x) * (1 - Math.exp(-dt / 85))
     this.pose()
   }
 

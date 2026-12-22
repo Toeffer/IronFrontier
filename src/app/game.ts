@@ -149,6 +149,7 @@ export async function game() {
   const initialGraphics = bench === '300' || factoryBench ? profiles.High : bench === '1000' ? profiles.Medium : settings
   // 0.9.7-A (D-72): the material quality is decided once, at scene creation, from the profile of this start.
   const initialProfile = bench === '300' || factoryBench ? 'High' : bench === '1000' ? 'Medium' : settings.profile
+  const valley = !bench && query.get('pilot') === 'valley' && settings.modelStyle === 'concept' && initialProfile !== 'Low'
   const {
     engine,
     scene,
@@ -156,14 +157,14 @@ export async function game() {
     canvas,
     backend,
   } = await openScene(document.querySelector('canvas')!, mode, initialGraphics.scale, (s) => {
-    const land = landscape(s, settings.modelStyle, initialProfile)
+    const land = landscape(s, settings.modelStyle, initialProfile, valley)
     land.camera.maxZ = initialGraphics.distance
     s.shadowsEnabled = initialGraphics.shadows > 0
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return {
       land,
-      factory: new FactoryView(s, land, settings.modelStyle),
+      factory: new FactoryView(s, land, settings.modelStyle, valley),
       anim: new AnimatedFactory(s, settings.modelStyle),
     }
   }, factoryBench)
@@ -187,7 +188,7 @@ export async function game() {
   // D-76: power and stored energy in the grid unit of the rules profile (MW legacy, kW industrial).
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
-  const plants = new Coppice(scene)
+  const plants = new Coppice(scene, valley)
   const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
@@ -3911,7 +3912,9 @@ export async function game() {
       const bench = workshopTile(world.spec)
       factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec)
       // V0.10 H02: legacy scenery off and the station on its own cell in a new world.
+      const previousValley = content.valleyActive
       content.useSpec(world.spec)
+      if (previousValley !== content.valleyActive) shownPhase = -1
       // 0.9.9-D (D-74): houses around each supply hub grow with the settlement's stage.
       settlementDecor.update(inSession ? world : null)
       deckRails.update(inSession ? world : null, overhead && factory.upperHidden)
@@ -3930,9 +3933,13 @@ export async function game() {
           groundOf = world
           groundRevision = world.revision
           groundAt = now
-          if (updateWorkedGround(scene, workedAreas(world.buildings.values()))) document.body.dataset.worked = String(world.revision)
+          const areas = workedAreas(world.buildings.values())
+          if (content.valleyActive ? content.valley?.paint(world.spec, areas) : updateWorkedGround(scene, areas))
+            document.body.dataset.worked = String(world.revision)
         }
         factory.sync(world, camera)
+        if (valley && document.body.dataset.pilotMiner !== factory.pilotMinerStatus)
+          document.body.dataset.pilotMiner = factory.pilotMinerStatus
         anim.draw(world, camera, clock.remainder / 100, factory)
         // 0.9.7-B: read-only count for the e2e checks.
         if (document.body.dataset.symbols !== String(anim.symbolCount)) document.body.dataset.symbols = String(anim.symbolCount)
@@ -3964,6 +3971,7 @@ export async function game() {
       if (document.body.dataset.coppiceDisposed !== String(plants.disposed)) document.body.dataset.coppiceDisposed = String(plants.disposed)
       if (document.body.dataset.coppiceActive !== String(plants.active())) document.body.dataset.coppiceActive = String(plants.active())
       hands.update(dt, {
+        lowerAtRest: content.valleyActive,
         active: playing && !overhead && !document.hidden,
         tool: wiring ? 'cable' : selected || demolition || (world.foundations && current?.floor && standAt(current.x, current.z, world.spec) >= 0) ? 'hands' : 'mining',
         drill: tool(world) === 'Handbohrer',
@@ -3980,7 +3988,9 @@ export async function game() {
       // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
       content.water.update(world.spec, view)
       // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
-      content.nature.update(world.spec, view, undefined, { revision: world.revision, at: (x, z) => Boolean(world.at(x, z)) })
+      const occupied = { revision: world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
+      if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
+      else content.nature.update(world.spec, view, undefined, occupied)
       // Protokoll der Biomvegetation (erzeugte Meshes) für Tests.
       if (document.body.dataset.natureTrees !== String(content.nature.created)) document.body.dataset.natureTrees = String(content.nature.created)
       const groundActive = content.sections.activeKeys.join(','),

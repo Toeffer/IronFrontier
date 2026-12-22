@@ -1,0 +1,78 @@
+{
+  "nodes": {
+    "MinerBody": {
+      "triangles": 3824,
+      "materials": [
+        "IF_graphite",
+        "IF_rubber",
+        "IF_steel",
+        "IF_orange",
+        "IF_cyan"
+      ],
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MinerHead": {
+      "triangles": 812,
+      "materials": [
+        "IF_orange",
+        "IF_graphite",
+        "IF_steel",
+        "IF_cyan",
+        "IF_rubber"
+      ],
+      "pivot": [
+        0.3199999928474426,
+        -0.0,
+        3.119999885559082
+      ],
+      "quaternion_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MinerDrill": {
+      "triangles": 640,
+      "materials": [
+        "IF_steel",
+        "IF_graphite"
+      ],
+      "pivot": [
+        0.7556009292602539,
+        -0.0,
+        1.991127848625183
+      ],
+      "quaternion_wxyz": [
+        0.1830955594778061,
+        0.0,
+        0.983095109462738,
+        -0.0
+      ]
+    }
+  },
+  "triangles": 5276,
+  "bounds_blender": {
+    "min": [
+      -1.8580000400543213,
+      -1.9500000476837158,
+      0.0
+    ],
+    "max": [
+      1.8849999904632568,
+      1.7599999904632568,
+      3.890000104904175
+    ]
+  },
+  "glb_bytes": 573472
+}

@@ -43,9 +43,10 @@ function link(
   return null
 }
 
-function model(scene: Scene, preview: boolean) {
+function model(scene: Scene, preview: boolean, pilot = false) {
   const deck = material(scene, 'Fördersteg', preview ? '#36c6b0' : '#405158', preview),
-    trim = material(scene, 'Stegmarkierung', preview ? '#9dffe5' : '#ffd277', true)
+    // Painted instead of glowing in the pilot valley, where daylight turns the markings white.
+    trim = material(scene, 'Stegmarkierung', preview ? '#9dffe5' : pilot ? '#b98a3e' : '#ffd277', preview || !pilot)
   function part(width: number, height: number, depth: number, x: number, y: number, z: number) {
     const b = CreateBox('Stegteil', { width, height, depth }, scene)
     b.position.set(x, y, z)
@@ -75,8 +76,8 @@ export class Connections {
   private previewKey = ''
   private notice = ''
 
-  constructor(scene: Scene) {
-    this.mesh = model(scene, false)
+  constructor(scene: Scene, pilot = false) {
+    this.mesh = model(scene, false, pilot)
     const ghost = model(scene, true)
     this.previews = [ghost, ...Array.from({ length: 7 }, () => ghost.clone('Anschlussvorschau'))]
   }

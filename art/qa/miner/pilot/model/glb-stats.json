@@ -1,0 +1,70 @@
+{
+  "header": {
+    "version": 2,
+    "length": 581480
+  },
+  "sha256": "f759641686adf1beddf19908203776ea30d02becb958959cdfc8202b4df826d0",
+  "node_transforms": [
+    {
+      "mesh": 0,
+      "name": "MinerBody"
+    },
+    {
+      "mesh": 1,
+      "name": "MinerDrill",
+      "rotation": [
+        0,
+        0,
+        -0.9830951690673828,
+        0.1830955594778061
+      ],
+      "translation": [
+        0.7556009292602539,
+        1.991127848625183,
+        0
+      ]
+    },
+    {
+      "mesh": 2,
+      "name": "MinerHead",
+      "translation": [
+        0.3199999928474426,
+        3.119999885559082,
+        0
+      ]
+    }
+  ],
+  "triangles": {
+    "MinerBody": 3824,
+    "MinerDrill": 640,
+    "MinerHead": 812
+  },
+  "materials": [
+    "IF_graphite",
+    "IF_rubber",
+    "IF_steel",
+    "IF_orange",
+    "IF_cyan"
+  ],
+  "images": [
+    {
+      "bufferView": 4,
+      "mimeType": "image/png",
+      "name": "Miner_graphite_wear"
+    },
+    {
+      "bufferView": 13,
+      "mimeType": "image/png",
+      "name": "Miner_steel_wear"
+    },
+    {
+      "bufferView": 18,
+      "mimeType": "image/png",
+      "name": "Miner_orange_wear"
+    }
+  ],
+  "extensionsUsed": [
+    "KHR_materials_emissive_strength"
+  ],
+  "status": "passed"
+}

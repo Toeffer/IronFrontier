@@ -335,11 +335,11 @@ export function workedAreas(buildings: Iterable<{ kind: Kind; x: number; z: numb
 }
 // Paints the areas over a copy of the base map. The apron covers the footprint and fades over 1.8 m around it; a verge
 // fades over 1.4 m outside its cell only. The edge is broken up by the fine noise.
-export function paintWorked(base: Uint8Array, areas: readonly Worked[], out: Uint8Array<ArrayBuffer> = new Uint8Array(base.length)) {
+export function paintWorked(base: Uint8Array, areas: readonly Worked[], out: Uint8Array<ArrayBuffer> = new Uint8Array(base.length), spec?: WorldSpec) {
   out.set(base)
   const n = MAP_SIZE,
-    px = (WIDTH * CELL) / n,
-    pz = (DEPTH * CELL) / n
+    px = ((spec?.width ?? WIDTH) * CELL) / n,
+    pz = ((spec?.depth ?? DEPTH) * CELL) / n
   for (const a of areas) {
     const reach = a.verge ? 1.4 : 1.8,
       x0 = a.x * CELL,
@@ -357,10 +357,12 @@ export function paintWorked(base: Uint8Array, areas: readonly Worked[], out: Uin
           z = (j + 0.5) * pz,
           outside = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))
         if (a.verge && outside === 0) continue
-        const w = (a.verge ? 0.55 : 0.85) * (outside === 0 ? 1 : clamp01(1 - (outside + fineNoise(x, z) * 0.45) / reach))
+        const grain = spec ? (base[(j*n+i)*4] / 255 - 0.4) * 4 : fineNoise(x, z)
+        const w = (a.verge ? 0.55 : 0.85) * (outside === 0 ? 1 : clamp01(1 - (outside + grain * 0.45) / reach))
         if (w <= 0) continue
         const k = (j * n + i) * 4
-        for (let c = 0; c < 3; c++) out[k + c] = Math.round(out[k + c]! * (1 - w) + colour[c]! * 255 * w)
+        const shade = spec ? 0.75 + 0.16 * grain - 0.22 * clamp01(1 - outside * 2) : 1
+        for (let c = 0; c < 3; c++) out[k + c] = Math.round(out[k + c]! * (1 - w) + colour[c]! * 255 * w * shade)
       }
   }
   return out

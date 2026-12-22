@@ -31,6 +31,7 @@ import { WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
+import { loadPilotMiner, pilotWorkLight, type PilotMinerModel, type PilotMinerStatus } from './pilot-miner'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
 // Curves and fluid bends come in a left and a right variant.
@@ -85,7 +86,26 @@ export class FactoryView {
     return this.units.has(id)
   }
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']> }>()
+  private pilotMiner: PilotMinerModel | null = null
+  private readonly pilotLights = new Map<number, Mesh>()
+  pilotMinerStatus: PilotMinerStatus = 'disabled'
+  usesPilotMiner(id: number) {
+    return this.pilotMiner !== null && Boolean(this.units.get(id)?.moving)
+  }
+  animatePilotMiner(id: number, angle: number, vibration: number) {
+    const moving = this.units.get(id)?.moving
+    if (moving) this.pilotMiner?.animate(moving, angle, vibration)
+  }
+  syncPilotLights(ids: ReadonlySet<number>, material: Material) {
+    for (const [id, mesh] of this.pilotLights) mesh.setEnabled(ids.has(id))
+    for (const id of ids) {
+      if (this.pilotLights.has(id)) continue
+      const body = this.units.get(id)?.mesh
+      if (body && this.owner)
+        this.pilotLights.set(id, pilotWorkLight(this.scene, this.owner.spec, body.position.x, body.position.z, material))
+    }
+  }
   private connections: Connections
   private readonly decor: WorkshopDecor
   private powerLines: LinesMesh | null = null
@@ -131,13 +151,15 @@ export class FactoryView {
     readonly scene: Scene,
     readonly land: Landscape,
     style: ModelStyle = 'concept',
+    pilot = false,
   ) {
-    this.connections = new Connections(scene)
+    this.connections = new Connections(scene, pilot)
     this.decor = new WorkshopDecor(scene)
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
-      light = material(scene, 'Kantenschutz', '#d9ceaa'),
+      // The stronger sun of the pilot valley would burn the pale markings out.
+      light = material(scene, 'Kantenschutz', pilot ? '#a2967a' : '#d9ceaa'),
       hot = material(scene, 'Ofen', '#ff8441', true),
       rubber = material(scene, 'Gurt', '#273239'),
       teal = material(scene, 'Gehäuse', '#437476'),
@@ -1094,10 +1116,25 @@ export class FactoryView {
     )
     this.removalOutline.isPickable = false
     this.removalOutline.setEnabled(false)
+    if (pilot && style === 'concept' && land.quality === 'pbr') {
+      this.pilotMinerStatus = 'loading'
+      void loadPilotMiner(scene).then((model) => {
+        if (scene.isDisposed) return
+        this.pilotMinerStatus = model ? 'ready' : 'fallback'
+        if (model) {
+          this.pilotMiner = model
+          this.templates.set('minerPilot', model.body)
+          // Revisit already visible miners in the current world, also if its revision
+          // did not change while the GLB was loading. Preview keys change likewise.
+          this.revision = -1
+        }
+      })
+    }
   }
   // Template name of a placement. A rail tile's axis comes from its rail neighbours (world given), else from its rotation.
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
+    if (p.kind === 'miner' && this.pilotMiner) return 'minerPilot'
     if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {
       const id = w.at(p.x, p.z)?.id
@@ -1110,6 +1147,7 @@ export class FactoryView {
     return base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
   }
   private model(p: Placement) {
+    if (p.kind === 'miner' && this.pilotMiner) return this.pilotMiner.ghost
     return this.templates.get(this.modelKey(null, p))!
   }
   private centre(p: Placement) {
@@ -1258,8 +1296,7 @@ export class FactoryView {
     this.upperShownAs = this.upperHidden
     if (this.owner !== w) {
       for (const { mesh: m } of this.units.values()) {
-        this.land.shadow.removeShadowCaster(m)
-        m.dispose()
+        this.disposeUnit(m)
       }
       this.units.clear()
       this.connections.clear()
@@ -1277,8 +1314,7 @@ export class FactoryView {
     const shown = new Set(this.shown)
     for (const [id, { mesh: m, building, key }] of this.units)
       if (!w.buildings.has(id) || !shown.has(building) || this.modelKey(w, building) !== key) {
-        this.land.shadow.removeShadowCaster(m)
-        m.dispose()
+        this.disposeUnit(m)
         this.units.delete(id)
         changed.push(building)
       }
@@ -1290,12 +1326,24 @@ export class FactoryView {
         m.isPickable = true
         this.position(m, b)
         this.land.shadow.addShadowCaster(m)
-        this.units.set(b.id, { mesh: m, building: b, key })
+        const moving = key === 'minerPilot' ? this.pilotMiner!.movingParts(m) : undefined
+        if (moving) for (const part of [moving.head, moving.drill]) this.land.shadow.addShadowCaster(part)
+        this.units.set(b.id, { mesh: m, building: b, key, moving })
         changed.push(b)
       }
     this.connections.sync(w, changed, this.units)
     this.syncLines(w)
     this.syncSpills(w)
+  }
+  private disposeUnit(mesh: AbstractMesh) {
+    // Imported moving parts are descendants of the body and leave the shadow map
+    // and scene together with it, including during a region or world change.
+    for (const child of mesh.getChildMeshes()) this.land.shadow.removeShadowCaster(child)
+    const id = mesh.metadata?.building
+    this.pilotLights.get(id)?.dispose()
+    this.pilotLights.delete(id)
+    this.land.shadow.removeShadowCaster(mesh)
+    mesh.dispose()
   }
   // One flat puddle per spill cell, coloured by its largest fluid. Not pickable, so E still aims at the floor.
   private syncSpills(w: World) {
@@ -1402,12 +1450,12 @@ export class FactoryView {
       outline.setEnabled(Boolean(target))
       if (!target) return
       target.computeWorldMatrix()
-      const bounds = target.getBoundingInfo().boundingBox
-      outline.position.copyFrom(bounds.centerWorld)
+      const bounds = target.getHierarchyBoundingVectors()
+      outline.position.copyFrom(bounds.min.add(bounds.max).scale(0.5))
       outline.scaling.set(
-        bounds.maximumWorld.x - bounds.minimumWorld.x + 0.08,
-        bounds.maximumWorld.y - bounds.minimumWorld.y + 0.08,
-        bounds.maximumWorld.z - bounds.minimumWorld.z + 0.08,
+        bounds.max.x - bounds.min.x + 0.08,
+        bounds.max.y - bounds.min.y + 0.08,
+        bounds.max.z - bounds.min.z + 0.08,
       )
       outline.color = blocked ? this.blockedColor : this.removalColor
     })

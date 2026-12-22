@@ -1,0 +1,5 @@
+{
+  "start": "webgl2 · ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11) · 88 FPS · Median/p95 10.9/14.6 ms · Tick p95 0.50 ms · 6 Gebäude · 6 im Bildbereich · 3 Items · 251 Draw Calls · 0 Ticks verworfen · X 244.00 · Z 221.50 · Yaw -0.097 · Pitch -0.083",
+  "miner": null,
+  "walk": "webgl2 · ANGLE (AMD, AMD Radeon(TM) 610M (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11) · 91 FPS · Median/p95 11.3/14.4 ms · Tick p95 0.40 ms · 6 Gebäude · 6 im Bildbereich · 3 Items · 245 Draw Calls · 0 Ticks verworfen · X 242.98 · Z 231.97 · Yaw -0.097 · Pitch -0.083"
+}

@@ -9,6 +9,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder'
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import '@babylonjs/core/Meshes/thinInstanceMesh'
@@ -25,6 +26,8 @@ import type { ModelStyle } from './concept'
 import { biomeTrees, conceptTree, extraTrees, undergrowth } from './nature'
 import type { Exploration } from '../simulation/exploration'
 import { VegetationLod } from './vegetation-lod'
+import { ValleyView } from './valley'
+import { oreCluster } from './valley-shapes'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
 import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
 import { sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
@@ -91,12 +94,24 @@ export class ShoreView {
   // Echte Erzeugungen und Freigaben (Protokoll für Tests).
   created = 0
   disposed = 0
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene, private readonly pilot = false) {}
   private waterMaterial() {
     if (!this.water) {
       const m = material(this.scene, 'Wasserfläche', '#3f7f9e')
       m.alpha = 0.82
       m.specularColor.set(0.4, 0.5, 0.6)
+      if (this.pilot) {
+        const n = 256, data = new Uint8Array(n*n*4), rand = random(923)
+        for (let j=0; j<n; j++) for(let i=0; i<n; i++) {
+          const x = i * Math.PI*2/n, z = j * Math.PI*2/n
+          const swell = Math.sin(z*12 + Math.cos(x*3)*2) + 0.6*Math.cos(z*26 - Math.sin(x*5)*3)
+          const shimmer = 0.38 + 0.21*swell + rand()*0.16
+          data.set([80+150*shimmer,147+90*shimmer,174+78*shimmer,255],(j*n+i)*4)
+        }
+        m.diffuseTexture = RawTexture.CreateRGBATexture(data,n,n,this.scene)
+        m.diffuseColor.set(0.19,0.39,0.49)
+        m.specularPower = 42
+      }
       this.water = m
     }
     return this.water
@@ -173,6 +188,10 @@ export class ShoreView {
       normals: number[] = []
     VertexData.ComputeNormals(positions, indices, normals)
     data.positions = positions
+    if (this.pilot) {
+      data.uvs = []
+      for (let i = 0; i < positions.length; i += 3) data.uvs.push(positions[i] / 18, positions[i+2] / 4)
+    }
     data.indices = indices
     data.normals = normals
     data.applyToMesh(mesh)
@@ -194,7 +213,7 @@ export class ShoreView {
     this.clear()
     this.spec = null
     if (this.water) {
-      this.water.dispose()
+      this.water.dispose(false, true)
       this.water = null
     }
   }
@@ -211,7 +230,7 @@ export class WorldOreView {
   private source: Exploration | null = null
   private revealed = -1
   private count = 0
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene, private readonly pilot = false) {}
   /** Zeigt die bekannten Erzfelder; die Zahl der sichtbaren Zellen wird zurückgegeben. */
   update(exploration: Exploration | null): number {
     const spec = exploration?.spec ?? null
@@ -252,7 +271,8 @@ export class WorldOreView {
     for (const [item, entries] of byItem) {
       let mesh = this.meshes.get(item)
       if (!mesh) {
-        mesh = CreateIcoSphere('Erzfeld ' + item, { radius: 1, subdivisions: 1, flat: true }, this.scene)
+        mesh = this.pilot && item !== 'crude_oil' ? oreCluster(this.scene, 'Erzfeld ' + item) :
+          CreateIcoSphere('Erzfeld ' + item, { radius: 1, subdivisions: 1, flat: true }, this.scene)
         mesh.material = this.materialOf(item)
         mesh.receiveShadows = true
         mesh.isPickable = false
@@ -271,7 +291,7 @@ export class WorldOreView {
     let m = this.materials.get(item)
     if (!m) {
       m = material(this.scene, 'Erzfeld ' + item, item === 'crude_oil' ? '#17130f' : (depositPatch[item] ?? '#857e79'))
-      m.diffuseColor = m.diffuseColor.scale(0.85)
+      m.diffuseColor = m.diffuseColor.scale(this.pilot ? 0.65 : 0.85)
       this.materials.set(item, m)
     }
     return m
@@ -449,7 +469,7 @@ export class NatureView {
   }
 }
 
-export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low') {
+export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Profile = 'Low', pilot = false) {
   const concept = style === 'concept'
   const camera = new FreeCamera('Ego', new Vector3(spawn.x, spawn.y, spawn.z), s)
   camera.minZ = 0.08
@@ -488,7 +508,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     eastRand = random(SEED + 1),
     northRand = random(SEED + 3)
   advanceTerrainStreams(rand, eastRand, northRand, WIDTH, DEPTH)
-  const dome = skyDome(s),
+  const dome = skyDome(s, pilot),
     ambientBase = ambient.intensity
   // Gemeinsame Bodenressourcen (Farbkarte, Korn): Lease bis zum letzten Nutzer, Freigabe in dispose().
   const shared = concept ? acquireGroundResources(s) : null
@@ -504,18 +524,23 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   } else grass.diffuseTexture = groundDetail(s)
   const sections = new GroundSections(s, grass, concept),
     // V0.10 D02: Wasserflächen des neuen Geländes, abschnittsweise nach derselben Sicht wie der Boden.
-    shore = new ShoreView(s),
+    shore = new ShoreView(s, pilot),
     // V0.10 E01: Vegetation des neuen Geländes aus dem Biom (E00), ebenfalls abschnittsweise.
     nature = new NatureView(s, shadow),
+    valley = pilot ? new ValleyView(s, shadow) : null,
     // V0.10 G01: sichtbare Erzfelder der bekannten Lagerstätten neuer Welten.
-    ore = new WorldOreView(s)
+    ore = new WorldOreView(s, pilot)
   // Paketprüfung E: im Konzeptstil trägt das neue Gelände nur das Korn, die Farbe kommt aus den Biomen (Scheitelpunkte).
   if (shared) {
     const wild = (sections.worldMaterial = material(s, 'Wiese Biom', '#ffffff'))
     wild.detailMap.texture = shared.grain
     wild.detailMap.isEnabled = true
-    wild.detailMap.diffuseBlendLevel = 0.2
-    wild.detailMap.bumpLevel = 0.15
+    wild.detailMap.diffuseBlendLevel = pilot ? 0.65 : 0.2
+    wild.detailMap.bumpLevel = pilot ? 0.32 : 0.15
+    if (valley) {
+      sections.bakedBiomes = true
+      wild.diffuseTexture = valley.map
+    }
   }
   // V0.10 H02: everything built from here on belongs to the legacy map (trees, rocks, markers, ore signs, ridge); the station
   // is taken out below because new worlds have one too.
@@ -838,11 +863,24 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     camera,
     shadow,
     decor,
+    valley,
+    get valleyActive() { return Boolean(valley && shown?.generator === 'world') },
     // V0.10 H02: a new world hides the legacy scenery and gets the station on its own cell; the legacy map and the test grid
     // keep both as they were built.
     useSpec(spec: WorldSpec) {
       if (spec === shown) return
       shown = spec
+      if (valley) {
+        s.fogDensity = spec.generator === 'world' ? 0.0065 : 0.0045
+        sun.shadowFrustumSize = spec.generator === 'world' ? 76 : 0
+        if (spec.generator === 'world') valley.paint(spec, [])
+        else {
+          sun.position.set(65,115,74)
+          sun.shadowMinZ = camera.minZ
+          sun.shadowMaxZ = camera.maxZ
+          shadow.darkness = 0.3
+        }
+      }
       const site = spec.generator === 'world' ? stationCell(spec) : null,
         dx = site ? (site.x - station.x) * spec.cellMeters : 0,
         dz = site ? (site.z - station.z) * spec.cellMeters : 0,
@@ -867,6 +905,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       sections.dispose()
       shore.dispose()
       nature.dispose()
+      valley?.dispose()
       ore.dispose()
       if (shared) releaseGroundResources(s)
     },
@@ -887,4 +926,12 @@ export function applyDaylight(s: Scene, land: Landscape, d: Daylight) {
   const sky = land.dome.material as StandardMaterial
   if (sky.emissiveTexture) sky.emissiveTexture.level = d.sky.level
   sky.emissiveColor.set(...d.sky.tint)
+  if (land.valleyActive) {
+    land.sun.direction.set(0.78 * d.sun.direction[0], d.sun.direction[1] * 0.72, d.sun.direction[2] * 1.65)
+    land.sun.diffuse.set(d.sun.colour[0], d.sun.colour[1]*0.96, d.sun.colour[2]*0.94)
+    sky.emissiveColor.set(d.sky.tint[0]*0.79, d.sky.tint[1]*0.92, d.sky.tint[2]*1.07)
+    s.fogColor.set(d.fog[0]*0.85,d.fog[1]*0.96,d.fog[2]*1.04)
+    land.ambient.diffuse.set(d.ambient.colour[0]*0.76, d.ambient.colour[1]*0.86, d.ambient.colour[2])
+    land.shadow.darkness = 0.16
+  }
 }

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Frontier · Miner im Tal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(15px,4vw,60px);max-width:1460px;background:#111719;color:#f7f5ea;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+small,.tag{font:600 12px/1.6 Consolas,monospace;text-transform:uppercase;letter-spacing:.11em}
+small{color:#68d7cc}
+h1{font-size:clamp(25px,3vw,40px);margin:3px 0 15px;line-height:1.2}
+nav{justify-content:flex-start;gap:7px;margin:6px 0 14px}
+button,a{color:inherit;text-underline-offset:4px}
+button{border:1px solid #405155;padding:.55em .9em;font:inherit;font-weight:600;cursor:pointer;background:#1e282b;border-radius:4px}
+button[aria-pressed=true]{background:#ffb14d;color:#151c1e;border-color:#ffb14d}
+button:hover,a:hover{border-color:#68d7cc;text-decoration:underline}
+#scene{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:6px;background:#1e282b;--cut:28%}
+img,input{position:absolute;width:100%;height:100%;inset:0;margin:0}
+#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#rule{position:absolute;inset:0 auto 0 var(--cut);border-left:2px solid white;box-shadow:0 0 7px #000}
+#rule:after{content:"↔";position:absolute;top:50%;left:-21px;margin-top:-20px;background:#111719;color:white;border:2px solid white;border-radius:50%;width:36px;height:36px;text-align:center;line-height:33px;font-size:23px}
+input{cursor:ew-resize;opacity:0}
+#scene:focus-within{outline:2px solid #ffb14d;outline-offset:3px}
+.tag{position:absolute;left:15px;top:15px;padding:5px 10px;background:#111719dc;border-radius:4px}
+#after{left:auto;right:15px;color:#ffbe69}
+.row{margin:12px 0 22px}
+p{margin:0;color:#c1cece;max-width:70ch}
+footer{padding-top:16px;border-top:1px solid #405155;font-size:14px;color:#adc2c4}
+@media(max-width:680px){button{font-size:13px}.tag{top:6px;left:6px;padding:2px 6px;font-size:10px}#after{right:6px}}
+</style>
+<header><div><small>Iron Frontier &nbsp; / &nbsp; Designpilot</small><h1>Der Miner im Tal</h1></div>
+<small>Welt 27 &nbsp; · &nbsp; High &nbsp; · &nbsp; WebGL 2 &nbsp; · &nbsp; 1280 × 720</small></header>
+<nav aria-label="Kameraposition"></nav>
+<div id="scene">
+<img id="right" src="nachher/A.jpg" alt="Spielaufnahme mit neuem Miner und Tal">
+<img id="left" src="vorher/A.jpg" alt="Spielaufnahme der Ausgangsversion 0.10.4">
+<span id="rule"></span><span class="tag" id="before">Vorher</span><span class="tag" id="after">Nachher</span>
+<input id="split" type="range" min="0" max="100" value="28" aria-label="Anteil des Vorher-Bildes in Prozent">
+</div>
+<div class="row"><p id="caption" aria-live="polite"></p>
+<div><button data-pos="100">Vorher</button> <button data-pos="50">Teilen</button> <button data-pos="0">Nachher</button></div></div>
+<footer><span>Zum Vergleichen die Trennlinie ziehen oder mit den Pfeiltasten verschieben.</span>
+<a id="reference" target="_blank" rel="noopener">Referenz</a>
+<a href="model/miner_three_quarter.png" target="_blank">Blender-Vorschau</a>
+<a href="Tal.json" download>Testspielstand</a></footer>
+<script>
+const views = [
+  ['A','Bohrkopf','Der Spiralbohrer arbeitet zwischen den vorderen Stützen. Links läuft das Erz aufs Band.'],
+  ['B','Auslass','Rückseite, Wartungsklappen und Übergang vom Auslass auf die Rollen.'],
+  ['C','Fabrik','Blick von der Uferwiese über die 20 Meter entfernte Anlage bis zum Waldrand.'],
+  ['D','Gegenufer','Blick über den Fluss. Die Anlage liegt zwischen den beiden Felsgruppen.'],
+  ['E','Dämmerung','Gleiche Kamera wie A. Das Arbeitslicht folgt der Bodenform.'],
+  ['HUD','Rundgang','Beim Gehen mit Spielanzeige. Die Endpositionen und Produktionsphasen weichen leicht voneinander ab.']
+]
+const el=id=>document.getElementById(id)
+function update(pos){
+  el('split').value=pos
+  el('scene').style.setProperty('--cut',pos+'%')
+  el('before').hidden=pos<14
+  el('after').hidden=pos>86
+  el('rule').hidden=pos==0||pos==100
+}
+el('split').oninput=e=>update(e.target.value)
+document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>update(b.dataset.pos))
+for(const [id,title,caption] of views){
+  const button=document.createElement('button')
+  button.textContent=id+' · '+title
+  button.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    el('right').src='nachher/'+id+'.jpg'
+    el('left').src='vorher/'+id+'.jpg'
+    el('caption').textContent=caption
+    const machine=['A','B','E'].includes(id) // die Vorlagen liegen nur lokal vor
+    el('reference').href='../../../../IronFrontier_Bildvorlagen/IF_Referenzen/'+(machine?'01_Miner.png':'06_Tal.png')
+    el('reference').textContent=machine?'Referenz · Miner':'Referenz · Tal'
+  }
+  document.querySelector('nav').append(button)
+}
+document.querySelector('nav button').click()
+</script>
+</html>

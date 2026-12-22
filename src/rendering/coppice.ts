@@ -23,8 +23,8 @@ export class Coppice {
   built = 0
   disposed = 0
 
-  constructor(private readonly scene: Scene) {
-    const materials = ['#496134', '#89a838', '#ced957'].map((hex) => {
+  constructor(private readonly scene: Scene, pilot = false) {
+    const materials = (pilot ? ['#44592f', '#6f8a35', '#a3ab4c'] : ['#496134', '#89a838', '#ced957']).map((hex) => {
       const m = new StandardMaterial('Niederwald', scene)
       m.diffuseColor = Color3.FromHexString(hex)
       m.specularColor = Color3.Black()
