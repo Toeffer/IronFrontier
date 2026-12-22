@@ -92,7 +92,8 @@ it('Statuscode: Betrieb Punkt, Warnung Dreieck, Störung Kreuz, Ruhe Strich', ()
 
 it('Die Feldwerkstatt steht auf ihrer Zelle und auf dem Boden', async () => {
   const { WorkshopDecor } = await import('../../src/rendering/workshop')
-  const { workshopTile } = await import('../../src/rendering/nature')
+  const { workshopTile: tileOf } = await import('../../src/rendering/nature')
+  const workshopTile = tileOf()!
   const { CELL, ground } = await import('../../src/core/terrain')
   const engine = new NullEngine()
   try {

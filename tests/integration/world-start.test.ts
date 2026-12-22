@@ -28,7 +28,8 @@ const cases: [number, number, number[]][] = [
   // V0.10 H01a: Kartengröße Tutorial 128 × 128 — Seeds 7 (Wald), 3 (Wüste), 2 und 62 (Gebirgsstart, schwieriger Randfall).
   [128, 128, [7, 3, 2, 62]],
   [256, 256, [7, 9146]],
-  [512, 512, [7, 1]],
+  // V0.10 H01b: Kartengröße Klein — Seeds 7 (Wald), 4 (Wüste), 3 und 15 (Gebirgsstart); 1 aus E02.
+  [512, 512, [7, 1, 4, 3, 15]],
 ]
 
 // Begehbare Zellen ab Start: in der Karte, kein Wasser außer der flachen Furt (dieselbe Regel wie der Regler, D02).

@@ -51,19 +51,19 @@ export function run(w: SessionWorld, ticks: number, check?: (tick: number) => vo
     check?.(w.tick)
   }
 }
-function place(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0, left = false): Building {
-  add(w.inventory, w.buildCost(kind))
+export function place(w: SessionWorld, kind: Kind, x: number, z: number, rotation = 0, left = false): Building {
+  add(w.inventory, w.buildCost(kind, { x, z }))
   expect(w.place({ kind, x, z, rotation, left }, aimAt(x, z)), `${kind} ${x},${z}`).toBe('ok')
   return w.at(x, z)!
 }
-function wire(w: SessionWorld, pole: Building, b: Building) {
+export function wire(w: SessionWorld, pole: Building, b: Building) {
   add(w.inventory, { copper_wire: w.wireCost(pole.id, b.id) })
   expect(w.connect(pole.id, b.id, 1), `${pole.kind}→${b.kind}`).toBe('ok')
 }
 const openRoad = (w: SessionWorld, x: number, z: number) =>
   ['ok', 'cost'].includes(w.check({ kind: 'road', x, z, rotation: 0, left: false }, aimAt(x, z)))
 /** Kürzester freier Fahrweg zwischen zwei Anschlusszellen (BFS über die Karte der Welt). */
-function freeRoad(w: SessionWorld, start: Cell, end: Cell): Cell[] {
+export function freeRoad(w: SessionWorld, start: Cell, end: Cell): Cell[] {
   const key = (c: Cell) => flatIndex(w.spec, 0, c.x, c.z)!,
     queue = [start],
     from = new Map<number, Cell | null>([[key(start), null]]),

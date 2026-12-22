@@ -8,7 +8,7 @@
 //   · Bestandskarten ('terrain') und Testgitter ('testflat') sind vollständig entdeckt — die alte Übersicht bleibt —
 //     und kennen keine endlichen Lagerstätten (D-83).
 // Kompakt: ein Bit je Zelle (width·depth/8 Bytes; 512 × 512 = 32 KiB) und die Menge beprobter Lagerstätten-IDs.
-import { depositAt, depositOf, deposits, spawnPose } from '../core/terrain-access'
+import { depositAt, depositOf, deposits, oilFields, spawnPose } from '../core/terrain-access'
 import { FIELD_SIZE, type Deposit } from '../core/world-deposits'
 import type { Item } from '../data/catalog'
 import { inBounds, type WorldSpec } from '../core/world-spec'
@@ -138,6 +138,14 @@ export class Exploration {
         for (let dz = 0; dz < FIELD_SIZE; dz++)
           for (let dx = 0; dx < FIELD_SIZE; dx++) out.push({ x: f.x + dx, z: f.z + dz, item: d.item })
     return out
+  }
+
+  /** V0.10 H02: Zellen der entdeckten Ölfelder (eine Feldzelle gesehen); leer auf Bestand und Testgitter. */
+  knownOil(): { x: number; z: number }[] {
+    return oilFields(this.spec)
+      .map((f) => Array.from({ length: FIELD_SIZE * FIELD_SIZE }, (_, i) => ({ x: f.x + (i % FIELD_SIZE), z: f.z + Math.floor(i / FIELD_SIZE) })))
+      .filter((cells) => cells.some((c) => this.seen(c.x, c.z)))
+      .flat()
   }
 
   /**

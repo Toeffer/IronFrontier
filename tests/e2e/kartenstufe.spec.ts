@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { buildable, deposits, fluid, ground } from '../../src/core/terrain-access'
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec } from '../../src/core/world-spec'
-import { MAP_SIZES } from '../../src/data/maps'
+import { enabledMapSizes } from '../../src/data/maps'
 import { implemented } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { startTrip } from '../../src/simulation/exploration-trip'
@@ -11,13 +11,12 @@ import { SessionWorld } from '../../src/simulation/objectives'
 import { worldScan } from '../../src/simulation/scanner'
 import { playerControls } from '../fixtures/player'
 
-// V0.10 H01a: G06 auf der Kartengröße Tutorial (128 × 128) wiederholen — fernes Eisenlager mit Scanner und
+// V0.10 H01: G06 auf jeder freigegebenen Kartengröße wiederholen — fernes Eisenlager mit Scanner und
 // Erkundungsfahrt finden, Probe nehmen, markieren, speichern und nach Neustart an derselben Stelle wiederfinden.
-const size = MAP_SIZES.find((m) => m.id === 'tutorial')!
-const spec = createWorldSpec({ width: size.width, depth: size.depth, seed: size.seeds[0], generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
 const cm = 4
-
-test('H01a: G06 auf Tutorial 128 × 128 — finden, Probe, markieren, speichern, wiederfinden', async ({ page }) => {
+for (const size of enabledMapSizes()) {
+const spec = createWorldSpec({ width: size.width, depth: size.depth, seed: size.seeds[0], generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+test('H01: G06 auf ' + size.label + ' ' + size.width + ' × ' + size.depth + ' — finden, Probe, markieren, speichern, wiederfinden', async ({ page }) => {
   const w = new SessionWorld(true, 'industrial', spec)
   w.guide.enabled = false
   w.researched = [...implemented]
@@ -41,34 +40,37 @@ test('H01a: G06 auf Tutorial 128 × 128 — finden, Probe, markieren, speichern,
     await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
   }
-  // Zwilling: Fahrt zum fernen Lager, erwartete Aufdeckung und Scannertext danach.
+  await page.goto('./?renderer=webgl2&graphics=low')
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
+  await page.getByLabel('Diagnose anzeigen').check()
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+  await accept(encode(w, pose), 'karte.json')
+  await expect(page.locator('#scanner')).toContainText('Scanner · Reichweite 160 m')
+  await expect(page.locator('#scanner')).not.toContainText('Tiefe')
+  // Markieren: Kartenklick auf die Ankerzelle des fernen Lagers ; auf großen Karten trifft ein Bildpunkt nicht jede Zelle genau.
+  await page.keyboard.press('m')
+  const map = page.locator('[aria-label="Planetenkarte"]')
+  await expect(map).toBeVisible()
+  await expect(map).toHaveAttribute('viewBox', '0 0 ' + spec.width + ' ' + spec.depth)
+  const box = (await map.boundingBox())!
+  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: (box.height * (far.z + 0.5)) / spec.depth } })
+  await expect(page.locator('#waypoints li').first()).toContainText('Wegpunkt 1')
+  const [, wx, wz] = /(\d+) m, (\d+) m/.exec(await page.locator('#waypoints li').first().innerText()) ?? []
+  const goal = { x: Number(wx) / cm, z: Number(wz) / cm },
+    // Mausereignisse sind ganzzahlig: unter zwei Bildpunkten je Zelle kann der Klick die Nachbarzelle treffen.
+    coarse = 2 * spec.width > box.width ? Math.ceil(spec.width / box.width) : 0
+  expect(Math.max(Math.abs(goal.x - far.x), Math.abs(goal.z - far.z))).toBeLessThanOrEqual(coarse)
+  // Zwilling: Fahrt zum Wegpunkt, erwartete Aufdeckung und Scannertext danach.
   const twin = new SessionWorld(true, 'industrial', spec)
   twin.researched = [...implemented]
   twin.inventory.battery_cell = 3
   twin.exploration.reveal(pose.x, pose.z)
-  expect(startTrip(twin, far.x, far.z, from)).toBe('ok')
+  expect(startTrip(twin, goal.x, goal.z, from)).toBe('ok')
   const steps = twin.trip!.path.length - 1
   while (twin.trip) twin.step()
   const scan = worldScan(pose.x, pose.z, twin).find((s) => s.item === 'iron_ore')!
   expect(scan.deposit, 'Scanner nennt das ferne Lager').toBe(far.id)
   expect(scan.text).toContain('unprobt')
-  await page.goto('./?renderer=webgl2&graphics=low')
-  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
-  await page.getByLabel('Diagnose anzeigen').check()
-  await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-  await accept(encode(w, pose), 'karte128.json')
-  await expect(page.locator('#scanner')).toContainText('Scanner · Reichweite 160 m')
-  await expect(page.locator('#scanner')).not.toContainText('Tiefe')
-  // Markieren: Kartenklick auf die Ankerzelle des fernen Lagers (Karte im Maß 128 × 128).
-  await page.keyboard.press('m')
-  const map = page.locator('[aria-label="Planetenkarte"]')
-  await expect(map).toBeVisible()
-  await expect(map).toHaveAttribute('viewBox', '0 0 128 128')
-  const box = (await map.boundingBox())!
-  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: (box.height * (far.z + 0.5)) / spec.depth } })
-  await expect(page.locator('#waypoints li').first()).toContainText('Wegpunkt 1')
-  const [, wx, wz] = /(\d+) m, (\d+) m/.exec(await page.locator('#waypoints li').first().innerText()) ?? []
-  expect({ x: Number(wx) / cm, z: Number(wz) / cm }).toEqual({ x: far.x, z: far.z })
   // Erkundungsfahrt starten, fahren lassen, warten bis sie zurück ist; der Scanner findet das Lager.
   await page.locator('[data-act="trip/go"]').click()
   await expect(map.locator('[data-trip]')).toHaveCount(1)
@@ -88,7 +90,7 @@ test('H01a: G06 auf Tutorial 128 × 128 — finden, Probe, markieren, speichern,
     probePose = { x: cell.x - 1.8, z: cell.z, y: 0, yaw: 0, pitch: 0 }
   probePose.y = ground(spec, probePose.x, probePose.z) + 1.75
   await page.reload()
-  await accept(encode(carried, probePose), 'karte128b.json')
+  await accept(encode(carried, probePose), 'karte-b.json')
   const { pose: readPose } = playerControls(page)
   const cur = await readPose(),
     targetY = ground(spec, cell.x, cell.z) + 0.2,
@@ -113,7 +115,7 @@ test('H01a: G06 auf Tutorial 128 × 128 — finden, Probe, markieren, speichern,
   const now = await readPose()
   expect(now.x).toBeCloseTo(probePose.x, 1)
   expect(now.z).toBeCloseTo(probePose.z, 1)
-  await expect(page.locator('#waypoint')).toContainText('● Wegpunkt 1 · erreicht')
+  await expect(page.locator('#waypoint')).toContainText(coarse ? 'Wegpunkt 1' : '● Wegpunkt 1 · erreicht')
   await page.keyboard.press('Escape')
   const again = page.waitForEvent('download')
   await page.getByRole('button', { name: 'JSON exportieren', exact: true }).click()
@@ -122,8 +124,8 @@ test('H01a: G06 auf Tutorial 128 × 128 — finden, Probe, markieren, speichern,
   expect(finalWorld.exploration.probed()).toEqual([far.id])
   expect(finalWorld.exploration.depositState(far.id)).toBe('sampled')
   expect(finalWorld.stock.remaining(far.id)).toBe(far.stock)
-  expect(finalWorld.waypoints[0]).toMatchObject({ x: far.x, z: far.z, label: 'Wegpunkt 1' })
+  expect(finalWorld.waypoints[0]).toMatchObject({ ...goal, label: 'Wegpunkt 1' })
   expect(reloaded.player.x).toBeCloseTo(probePose.x, 2)
   expect(deposits(spec).some((d) => d.id !== far.id && finalWorld.exploration.depositState(d.id) === 'unknown')).toBe(true)
 })
-
+}

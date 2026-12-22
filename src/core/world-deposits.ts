@@ -35,6 +35,14 @@ export const START_RING_MAX = 16
 /** Raster der Biome-Felder (Zellen) und ihre Chance je Rasterzelle. */
 export const FIELD_STEP = 30
 export const FIELD_CHANCE = 0.45
+/**
+ * V0.10 H02: Rohstoffe der späteren Stufen (Chemie bis Kernkraft) in fester Reihenfolge. Ohne sie endete jede Partie auf
+ * neuem Gelände vor Kunststoff und Fahrzeugen. Sie liegen auf einem eigenen, versetzten Raster hinter allen früheren
+ * Feldern und ändern deshalb weder Startfelder noch die Lager der frühen Linie.
+ */
+export const LATE_ITEMS: readonly Item[] = ['sulfur', 'salt', 'quartz', 'rare_earth_ore', 'bauxite', 'lithium_ore', 'uranium_ore']
+/** Ölfelder je Welt (2 × 2 Zellen): unbegrenzt wie die Ölstellen des Bestands. */
+export const OIL_FIELDS = 2
 /** Hashebene der Biome-Felder. */
 const DEPOSIT_PURPOSE = 11
 
@@ -52,6 +60,13 @@ export const ITEM_BIOME: Partial<Record<Item, 'mountains' | 'desert'>> = {
   copper_ore: 'mountains',
   limestone: 'desert',
   coal: 'desert',
+  sulfur: 'mountains',
+  salt: 'desert',
+  quartz: 'desert',
+  rare_earth_ore: 'mountains',
+  bauxite: 'desert',
+  lithium_ore: 'desert',
+  uranium_ore: 'mountains',
 }
 
 // Feste Ringfolge um die Startzelle: oben von West nach Ost, rechts nach Süden, unten nach Westen, links nach Norden.
@@ -64,7 +79,7 @@ function ring(r: number): [number, number][] {
   return out
 }
 
-type Book = { fields: OreField[]; map: Map<number, Item> }
+type Book = { fields: OreField[]; map: Map<number, Item>; oil: { x: number; z: number }[]; oilCells: Set<number> }
 const books = new WeakMap<WorldSpec, Book>()
 
 function build(spec: WorldSpec): Book {
@@ -124,6 +139,23 @@ function build(spec: WorldSpec): Book {
   // nahe arme oder ferne reiche Lagerstätte). Fehlt es nach dem Biom-Raster (kleine Karten), wird es deterministisch
   // gesetzt: bevorzugt außerhalb der gesperrten Nordregion, dann im passenden Biom, dann nahe am Wunschabstand.
   const target = Math.min(FAR_TARGET_MAX, FAR_TARGET * Math.max(spec.width, spec.depth))
+  // Bester freier Platz: außerhalb der Nordregion, im passenden Biom, nahe am Wunschabstand. Die billigen Teile der
+  // Bewertung stehen vor der Geländeprüfung; ein Platz, der nicht besser werden kann, wird nicht mehr geprüft.
+  const farSpot = (biome: 'mountains' | 'desert' | undefined, taken: readonly { x: number; z: number }[]) => {
+    let best: { x: number; z: number; score: number } | null = null
+    for (let z = 0; z < spec.depth; z += 3)
+      for (let x = 0; x < spec.width; x += 3) {
+        const d = Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z))
+        if (d < FAR_MIN) continue
+        let score = (regionOf(x, z, spec) === 'north' ? 2000 : 0) + Math.abs(d - target)
+        if (best && score >= best.score) continue
+        if (taken.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= DEPOSIT_SPAN)) continue
+        if (biomeAtCell(spec, x, z) !== biome) score += 1000
+        if ((best && score >= best.score) || !free(x, z)) continue
+        best = { x, z, score }
+      }
+    return best
+  }
   for (const item of START_ITEMS) {
     // Ein Feld weiter als DEPOSIT_SPAN vom Startfeld ist schon eine eigene Lagerstätte; nähere gehören zum Startfeld.
     // Felder in der anfangs gesperrten Nordregion zählen nicht: das ferne Feld soll von Beginn an erschließbar sein.
@@ -138,23 +170,41 @@ function build(spec: WorldSpec): Book {
       )
     )
       continue
-    let best: { x: number; z: number; score: number } | null = null
-    for (let z = 0; z < spec.depth; z += 3)
-      for (let x = 0; x < spec.width; x += 3) {
-        const d = Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z))
-        if (d < FAR_MIN || !free(x, z)) continue
-        if (fields.some((f) => f.item === item && Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= DEPOSIT_SPAN)) continue
-        const score =
-          (regionOf(x, z, spec) === 'north' ? 2000 : 0) + (biomeAtCell(spec, x, z) === ITEM_BIOME[item] ? 0 : 1000) + Math.abs(d - target)
-        if (!best || score < best.score) best = { x, z, score }
-      }
+    const best = farSpot(ITEM_BIOME[item], fields.filter((f) => f.item === item))
     if (best) place(item, best.x, best.z, true)
+  }
+  // V0.10 H02: späte Rohstoffe — erst verstreut auf dem versetzten Raster, dann je Ware mindestens ein Feld außerhalb der
+  // anfangs gesperrten Nordregion, danach die Ölfelder.
+  for (let z = FIELD_STEP; z < spec.depth; z += FIELD_STEP)
+    for (let x = FIELD_STEP; x < spec.width; x += FIELD_STEP) {
+      const biome = biomeAtCell(spec, x, z),
+        list = LATE_ITEMS.filter((item) => ITEM_BIOME[item] === biome)
+      if (!list.length || sample(spec.seed, DEPOSIT_PURPOSE, x, z, 4) >= FIELD_CHANCE) continue
+      const item = list[Math.floor(sample(spec.seed, DEPOSIT_PURPOSE, x, z, 5) * list.length)]
+      if (Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z)) >= FAR_MIN && free(x, z)) place(item, x, z)
+    }
+  for (const item of LATE_ITEMS) {
+    if (fields.some((f) => f.item === item && regionOf(f.x, f.z, spec) !== 'north')) continue
+    const best = farSpot(ITEM_BIOME[item], fields.filter((f) => f.item === item))
+    if (best) place(item, best.x, best.z, true)
+  }
+  const oil: { x: number; z: number }[] = [],
+    oilCells = new Set<number>()
+  for (let i = 0; i < OIL_FIELDS; i++) {
+    const best = farSpot('desert', oil)
+    if (!best) break
+    oil.push({ x: best.x, z: best.z })
+    for (let dz = 0; dz < FIELD_SIZE; dz++)
+      for (let dx = 0; dx < FIELD_SIZE; dx++) {
+        oilCells.add(standCellKey(best.x + dx, best.z + dz))
+        used.add(standCellKey(best.x + dx, best.z + dz))
+      }
   }
   const map = new Map<number, Item>()
   for (const f of fields)
     for (let dz = 0; dz < FIELD_SIZE; dz++)
       for (let dx = 0; dx < FIELD_SIZE; dx++) map.set(standCellKey(f.x + dx, f.z + dz), f.item)
-  return { fields, map }
+  return { fields, map, oil, oilCells }
 }
 
 function bookOf(spec: WorldSpec): Book {
@@ -169,6 +219,14 @@ function bookOf(spec: WorldSpec): Book {
 /** Erzfelder einer Welt (Startfelder zuerst, dann Biome), deterministisch in fester Reihenfolge. */
 export function oreFields(spec: WorldSpec): readonly OreField[] {
   return bookOf(spec).fields
+}
+
+/** Ölfelder einer Welt (Ecke oben links, 2 × 2 Zellen). */
+export function oilFields(spec: WorldSpec): readonly { x: number; z: number }[] {
+  return bookOf(spec).oil
+}
+export function isOilCell(spec: WorldSpec, cx: number, cz: number): boolean {
+  return inBounds(spec, cx, cz) && bookOf(spec).oilCells.has(standCellKey(cx, cz))
 }
 
 /** Erzlager der Zelle im Generator 'world': Material der Start- und Biome-Felder, sonst null. */
@@ -189,7 +247,7 @@ export const DEPOSIT_SPAN = 16
 /** Vorrat je Feld (Stück Gestein) vor Tiefe und Standortvorteil. */
 // Paketprüfung F (Entscheidung des Auftraggebers 21.12.2026): 20-fach gegenüber dem ersten Entwurf, damit ein Startfeld
 // rund 15 min und eine reiche Lagerstätte rund 50 min Miner-I-Betrieb trägt.
-export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 2400, copper_ore: 1800, limestone: 2800, coal: 2800 }
+export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 2400, copper_ore: 1800, limestone: 2800, coal: 2800, ...Object.fromEntries(LATE_ITEMS.map((k) => [k, 2400])) }
 /** Fördergrenze: Anteil des Vorrats, der höchstens förderbar ist (Rest bleibt im Boden). */
 export const RECOVERY = 0.8
 /** Vorratszuwachs je Meter Tiefe über 1. */

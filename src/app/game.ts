@@ -10,7 +10,9 @@ import { freshWarnings, type Spot } from '../audio/machines'
 import { truckPose } from '../simulation/truck-pose'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
 import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
+import { MAP_SIZES } from '../data/maps'
 import { settingsPanel, changeSetting } from '../ui/settings'
+import { newWorldDraft, newWorldPanel, readNewWorld } from '../ui/new-world'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
 import { Coppice } from '../rendering/coppice'
@@ -682,6 +684,7 @@ export async function game() {
       '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik. Klassik startet mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
         button('classic', 'Klassik · V0.9') +
+        button('new-world', 'Neue Welt') +
         button('continue', 'Fortsetzen', !saved) +
         button('import', 'Spielstand importieren') +
         button('settings', 'Einstellungen') +
@@ -690,6 +693,40 @@ export async function game() {
         offlineLabel +
         '</span></small>',
     )
+  }
+  // V0.10 H02: a generated world; size, rules and seed are kept while the panel is open.
+  const draft = newWorldDraft()
+  function newWorldMenu(focus = '') {
+    menu(
+      'new-world',
+      'Neue Welt',
+      newWorldPanel(draft) + button('world-start', 'Welt starten') + button('world-back', 'Zurück'),
+    )
+    if (focus) panel.querySelector<HTMLElement>(focus)?.focus()
+  }
+  function begin(next: SessionWorld) {
+    inSession = true
+    world = next
+    player.spec = world.spec
+    planResult = null
+    undo = null
+    player.restore()
+    factory.sync(world, content.camera)
+    void play()
+  }
+  const replaceSlot = () =>
+    !(saved || damaged) || confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.')
+  function startWorld() {
+    const read = readNewWorld(draft),
+      seed = panel.querySelector<HTMLInputElement>('#world-seed')
+    seed?.setAttribute('aria-invalid', String('error' in read))
+    if ('error' in read) {
+      feedback(read.error)
+      seed?.focus()
+      return
+    }
+    feedback('')
+    if (replaceSlot()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec))
   }
   function pause() {
     menu(
@@ -2746,7 +2783,7 @@ export async function game() {
       const have = world.inventory[k] ?? 0, need = needs[k]!
       return names[k] + ' ' + Math.min(have, need) + '/' + need + (have >= need ? ' ✓' : '')
     }).join(' · ') : '')
-    // V0.10 H00: Zielmarke und Entfernung folgen der geladenen Welt (Bodenhöhe, Zellmaß, Station nur im Bestand).
+    // V0.10 H00: Zielmarke und Entfernung folgen der geladenen Welt (Bodenhöhe, Zellmaß, Station je Welt).
     setText(el('guide-target'), guideView.show(guidance, player.pose, overhead, world.spec))
     setText(el('guide-handoff'), now < tutorialHandoffUntil ? tutorialHandoff : '')
     el('mission').hidden = (Boolean(guidance) && guidance?.stage !== 'phase') || celebrating
@@ -3047,12 +3084,29 @@ export async function game() {
       : why(result))
     return result === 'ok'
   }
+  panel.addEventListener('change', (e) => {
+    const { id, value } = e.target as HTMLSelectElement
+    if (id === 'world-profile') draft.profile = value as typeof draft.profile
+    if (id !== 'world-size') return
+    // A tested seed belongs to its size; a typed one stays.
+    const seeds = (k: string) => (MAP_SIZES.find((m) => m.id === k)?.seeds ?? []).map(String)
+    const tested = seeds(draft.size).includes(draft.seed)
+    draft.size = value as typeof draft.size
+    if (tested) draft.seed = seeds(value)[0]
+    newWorldMenu('#world-size')
+  })
   panel.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement).id === 'world-seed') draft.seed = (e.target as HTMLInputElement).value
     if ((e.target as HTMLElement).id !== 'catalog-search') return
     catalogQuery = (e.target as HTMLInputElement).value
     renderCatalog()
   })
   panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.target as HTMLElement).id === 'world-seed') {
+      e.preventDefault()
+      startWorld()
+      return
+    }
     if (e.key !== 'Enter' || (e.target as HTMLElement).id !== 'catalog-search') return
     e.preventDefault()
     panel.querySelector<HTMLButtonElement>('#catalog-list [data-act^="select/"]')?.click()
@@ -3138,20 +3192,15 @@ export async function game() {
       return
     }
     if (verb === 'repair-graphics') void repairGraphics()
-    if (
-      (verb === 'new' || verb === 'classic') &&
-      (!(saved || damaged) ||
-        confirm('Neues Spiel beginnen? Beim Speichern wird der Hauptslot ersetzt.'))
-    ) {
-      inSession = true
-      world = verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld()
-    player.spec = world.spec
-      planResult = null
-      undo = null
-      player.restore()
-      factory.sync(world, content.camera)
-      void play()
+    if ((verb === 'new' || verb === 'classic') && replaceSlot())
+      begin(verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld())
+    if (verb === 'new-world') newWorldMenu()
+    if (verb === 'world-seed') {
+      draft.seed = id
+      newWorldMenu('[data-act="world-start"]')
     }
+    if (verb === 'world-start') startWorld()
+    if (verb === 'world-back') start()
     if (verb === 'trace') {
       const b = world.buildings.get(inspected),
         box = panel.querySelector('#trace-result')
@@ -3668,7 +3717,7 @@ export async function game() {
         refresh()
         return
       }
-      if (!inSession) start()
+      if (!inSession || screen === 'new-world') start()
       else if (screen === 'world' || screen === 'settings') pause()
       else escapeMenu = menuVersion // resume on release: the browser's own Esc handling would drop a lock taken on keydown
       return
@@ -3930,7 +3979,10 @@ export async function game() {
     if (!document.hidden && (playing || now - lastMenuFrame >= 500)) {
       // 0.9.7-B (D-72): the field workshop decor shows in Foundations sessions only.
       // It stands on a buildable cell and steps aside while a building occupies that cell.
-      factory.setWorkshopStage(inSession && world.foundations && !world.at(workshopTile.x, workshopTile.z) ? world.work.stage : -1)
+      const bench = workshopTile(world.spec)
+      factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec)
+      // V0.10 H02: legacy scenery off and the station on its own cell in a new world.
+      content.useSpec(world.spec)
       // 0.9.9-D (D-74): houses around each supply hub grow with the settlement's stage.
       settlementDecor.update(inSession ? world : null)
       deckRails.update(inSession ? world : null, overhead && factory.upperHidden)

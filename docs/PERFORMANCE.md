@@ -225,8 +225,18 @@ Prüfumfang in [v010/KARTEN.md](v010/KARTEN.md).
 
 Bewertung gegen B09: p95-Tick unter 10 ms erfüllt (Faktor > 250), Speichergrenze `MAX_BYTES` deutlich eingehalten,
 keine verlorenen Ticks. Browser-Bildrate und Browser-Ladezeit wurden für diese Größe nicht gesondert gemessen (B09-Werte
-gelten für die Vergleichsszenen und die 512er-Testwelt); der Browserfall `tests/e2e/karte-128.spec.ts` belegt Import,
+gelten für die Vergleichsszenen und die 512er-Testwelt); der Browserfall `tests/e2e/kartenstufe.spec.ts` belegt Import,
 Erkundungsfahrt, Probe, Speichern und Neustart.
+
+## V0.10 H01b–H01d · Kartengrößen 512, 1.024 und 2.048 (22.12.2026)
+
+| Größe | Tick p95 leer / 300 / 1.000 Bänder | Dichtester Stand | Laden | Start im Browser | FPS Ich / Draufsicht |
+|---|---|---:|---:|---:|---:|
+| 512 | 0,002 / 0,043 / 0,052 ms | 10.939 Bytes | 22 ms | 0,7 s | 179 / 179 |
+| 1.024 | 0,003 / 0,045 / 0,072 ms | 24.522 Bytes | 61 ms | 2,6 s | 178 / 179 |
+| 2.048 (gesperrt) | 0,003 / 0,072 / 0,111 ms | 64.810 Bytes | 244 ms | – | – |
+
+Tick und Laden stammen aus `tests/integration/kartenstufe.test.ts`, die Browserwerte aus `tests/e2e/new-world.spec.ts` (WebGL 2, Profil Low, leere Welt). Die Browser-Bildrate ist durch den Bildschirm auf etwa 180 FPS begrenzt. Dicht bebaute Welten dieser Größen sind im Browser nicht gemessen. Bewertung und Grenzen stehen in [KARTEN](v010/KARTEN.md).
 
 ## Hardware-Abnahme
 Die Messung auf der Zielhardware ist am 11.12.2026 erfolgt (siehe oben). Ein Lauf desselben Tages ohne den Schalter meldete `rdna-2` (300 Gebäude: 90 FPS, 1.000 Gebäude: 126 FPS) und wurde nicht übernommen.

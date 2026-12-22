@@ -87,12 +87,12 @@ it('G02: Welt-Scanner — unbekannt, entdeckt, beprobt; Richtung und Entfernung 
   const atStart = worldScan(start.x, start.z, w)
   expect(atStart.map((s) => s.item)).toEqual(WORLD_SCANNED)
   const before = w.exploration.knownDeposits().length
-  for (const s of atStart.filter((s) => s.knowledge === 'unknown')) {
+  for (const s of atStart.filter((s) => s.knowledge === 'unknown' && s.state !== 'unknown')) {
     expect(s).toMatchObject({ state: 'near', conc: null, depth: null })
     expect(s.metres).toBeLessThanOrEqual(SCAN_RANGE)
     expect(s.text).toContain('unerkundet')
   }
-  expect(atStart.some((s) => s.knowledge === 'unknown'), 'mindestens ein Startfeld ist noch unentdeckt').toBe(true)
+  expect(atStart.some((s) => s.knowledge === 'unknown' && s.state === 'near'), 'mindestens ein Startfeld ist noch unentdeckt').toBe(true)
   expect(w.exploration.knownDeposits().length, 'der Scanner deckt nichts auf').toBe(before)
   // Weiter als SCAN_RANGE von jedem unentdeckten Eisenlager: „unbekannt“ und keine Zahl (Welt ohne jede Aufdeckung).
   const dark = new SessionWorld(true, 'industrial', worldSpec)

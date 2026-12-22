@@ -39,6 +39,8 @@ export class VegetationLod {
   // V0.10 B04: echte Mesh-Erzeugungen und -Freigaben (Protokoll für Tests und B09).
   built = 0
   disposed = 0
+  // V0.10 H02: a new world has its own vegetation (NatureView); the legacy chunks stay disposed there.
+  hidden = false
 
   constructor(private shadow: ShadowGenerator) {}
 
@@ -122,6 +124,10 @@ export class VegetationLod {
   // Call once per frame. A chunk is built while its nearest point is within the cutoff and stays up to 8 m beyond
   // it; leaving the view disposes its mesh, coming back rebuilds it from the stored entries.
   update(camera: Pick<Camera, 'position' | 'maxZ'>) {
+    if (this.hidden) {
+      if (this.last) this.clear()
+      return
+    }
     const { x, z } = camera.position,
       view = camera.maxZ
     const moved = !this.last || Math.hypot(x - this.last.x, z - this.last.z) > MOVED
@@ -141,5 +147,6 @@ export class VegetationLod {
   // Entsorgt alle gebauten Abschnitte (Weltwechsel, Freigabe).
   clear() {
     for (const c of this.chunks) this.release(c)
+    this.last = null
   }
 }

@@ -1,0 +1,135 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import { enabledMapSizes } from '../../src/data/maps'
+import { decode } from '../../src/persistence/schema'
+
+// V0.10 H02: „Neue Welt“ im Startmenü — Größe, Regelprofil und Startwert, Fehler, Abbruch, vorhandener Spielstand.
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const playing = (page: Page) => expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
+async function exported(page: Page) {
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'pause')
+  const downloaded = page.waitForEvent('download')
+  await button(page, 'JSON exportieren').click()
+  return decode(await readFile((await (await downloaded).path())!, 'utf8')).world
+}
+
+test('H02: Neue Welt — Auswahl, Fehler, Abbruch, Start und Fortsetzen', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.goto('./?renderer=webgl2&graphics=low')
+  await button(page, 'Neue Welt').click()
+  const size = page.getByLabel('Kartengröße'),
+    seed = page.getByLabel('Startwert', { exact: true })
+  await expect(size.locator('option')).toHaveCount(enabledMapSizes().length)
+  await expect(page.locator('#panel')).not.toContainText(/testflat|2\.048 × 2\.048 Zellen/)
+  await expect(seed).toHaveValue('7')
+  // Größe wechseln: Maße und geprüfter Startwert folgen.
+  await size.selectOption('standard')
+  await expect(page.locator('#world-hint')).toContainText('4.096 × 4.096 m')
+  await expect(seed).toHaveValue('2')
+  await size.selectOption('tutorial')
+  await expect(seed).toHaveValue('7')
+  // Ungültige Eingabe: klarer Fehler, keine Partie; Eingabetaste wirkt wie „Welt starten“.
+  await seed.fill('abc')
+  await seed.press('Enter')
+  await expect(page.locator('.feedback')).toContainText('ganze Zahl von 0 bis 4.294.967.295')
+  await expect(seed).toHaveAttribute('aria-invalid', 'true')
+  await page.screenshot({ path: info.outputPath('neue-welt.png') })
+  // Zurück und Escape führen ins Startmenü, ohne etwas zu beginnen.
+  await button(page, 'Zurück').click()
+  await expect(button(page, 'Fortsetzen')).toBeDisabled()
+  await button(page, 'Neue Welt').click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'start')
+  // Geprüften Startwert wählen, Klassik-Regeln, starten.
+  await button(page, 'Neue Welt').click()
+  await button(page, 'Startwert 3').click()
+  await page.getByLabel('Regelprofil').selectOption('classic')
+  await button(page, 'Welt starten').click()
+  await playing(page)
+  const classic = await exported(page)
+  expect(classic.spec).toMatchObject({ width: 128, depth: 128, seed: 3, generator: 'world' })
+  expect(classic.foundations).toBe(false)
+  await button(page, 'Speichern').click()
+  await expect(page.locator('.feedback')).toContainText('gespeichert')
+  // Vorhandener Spielstand: ablehnen lässt ihn unberührt, „Fortsetzen“ lädt dieselbe Welt.
+  await page.reload()
+  await button(page, 'Neue Welt').click()
+  page.once('dialog', (d) => d.dismiss())
+  await button(page, 'Welt starten').click()
+  await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'new-world')
+  await button(page, 'Zurück').click()
+  await button(page, 'Fortsetzen').click()
+  await playing(page)
+  expect((await exported(page)).spec).toEqual(classic.spec)
+  // Zustimmen beginnt die neue Partie mit Industrieregeln.
+  await button(page, 'Hauptmenü').click()
+  await button(page, 'Neue Welt').click()
+  await page.getByLabel('Startwert', { exact: true }).fill('62')
+  page.once('dialog', (d) => d.accept())
+  await button(page, 'Welt starten').click()
+  await playing(page)
+  const next = await exported(page)
+  expect(next.spec.seed).toBe(62)
+  expect(next.profile).toBe('industrial')
+  expect(errors).toEqual([])
+})
+
+// H01b/H01c: jede größere Stufe startet im Browser aus dem Menü und bleibt in Ich-Ansicht, Karte und Draufsicht flüssig.
+for (const m of enabledMapSizes().filter((m) => m.id !== 'tutorial'))
+  test('H01: ' + m.label + ' ' + m.width + ' × ' + m.depth + ' startet und bleibt bedienbar', async ({ page }, info) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.goto('./?renderer=webgl2&graphics=low')
+    await button(page, 'Neue Welt').click()
+    await page.getByLabel('Kartengröße').selectOption(m.id)
+    const begin = Date.now()
+    await button(page, 'Welt starten').click()
+    await playing(page)
+    const load = Date.now() - begin
+    const frames = () =>
+      page.evaluate(
+        () =>
+          new Promise<{ p95: number; fps: number }>((done) => {
+            const gaps: number[] = []
+            let last = performance.now()
+            const next = (t: number) => {
+              gaps.push(t - last)
+              last = t
+              if (gaps.length < 180) requestAnimationFrame(next)
+              else {
+                const s = gaps.slice(5).sort((a, b) => a - b)
+                done({ p95: s[Math.floor(s.length * 0.95)], fps: 1000 / (s.reduce((a, b) => a + b, 0) / s.length) })
+              }
+            }
+            requestAnimationFrame(next)
+          }),
+      )
+    await page.waitForTimeout(1500)
+    const ego = await frames()
+    await page.screenshot({ path: info.outputPath('ich.png') })
+    let at = Date.now()
+    await page.keyboard.press('m')
+    await expect(page.locator('[aria-label="Planetenkarte"]')).toHaveAttribute('viewBox', '0 0 ' + m.width + ' ' + m.depth)
+    const map = Date.now() - at
+    await page.screenshot({ path: info.outputPath('karte.png') })
+    await button(page, 'Zurück ins Spiel').click()
+    await playing(page)
+    await page.keyboard.press('v')
+    await expect(page.locator('#hud')).toHaveAttribute('data-view', 'overview')
+    at = Date.now()
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.wheel(0, 120)
+      await page.waitForTimeout(120)
+    }
+    await page.waitForTimeout(1500)
+    const over = await frames()
+    await page.screenshot({ path: info.outputPath('draufsicht.png') })
+    console.log(JSON.stringify({ karte: m.id, startMs: load, karteMs: map, ich: ego, draufsicht: over, winkel: await page.locator('#view-angle').innerText() }))
+    expect(load).toBeLessThan(15000)
+    expect(map).toBeLessThan(3000)
+    expect(ego.fps).toBeGreaterThan(30)
+    expect(over.fps).toBeGreaterThan(30)
+    expect(errors).toEqual([])
+  })

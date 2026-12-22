@@ -160,7 +160,7 @@ test('Geführter Einstieg mit Zoom, Abriss, Fortsetzen und erster Lagerplatte', 
 })
 
 // V0.10 H00: der Einstieg einer neuen Welt nennt ein Ziel der Welt — ein bekanntes Eisenlager mit richtiger Entfernung
-// und ohne den alten Umweg um die Versorgungsstation (die es nur auf Bestandskarten gibt).
+// und ohne den alten Umweg um die Versorgungsstation (der Bestandskarten).
 test('H00: Einstieg einer neuen Welt nennt ein Ziel der Welt statt der alten Flöz-Koordinaten', async ({ page }) => {
   const spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
   const world = new SessionWorld(true, 'industrial', spec)

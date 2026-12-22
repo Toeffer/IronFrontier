@@ -1,4 +1,6 @@
 import { buildable, CELL, DEPTH, fluidAt, ground, onPass, ore, random, SEED, station, vertexHeight, WIDTH } from '../core/terrain'
+import { stationCell } from '../core/terrain-access'
+import { LEGACY_WORLD } from '../core/world-spec'
 import { BIOME_PURPOSE, biomeAtCell, type Biome } from '../core/world-biome'
 import { isWaterCell, reservedAreas, RESERVED_FLAT, sample } from '../core/world-terrain'
 import type { WorldSpec } from '../core/world-spec'
@@ -72,9 +74,10 @@ export function undergrowth() {
 // 0.9.7-B (D-72): the field workshop decor stands on the cell east of the supply station, between station and spawn.
 // Every cell around the spawn is buildable, so game.ts hides the decor while a building occupies this cell.
 // The spot is the bench centre; bench, kiln and mound stay inside the cell (x +0.3..3.0 m, z +0.65..2.55 m).
-export const workshopTile = { x: station.x + 1, z: station.z }
-export function workshopSpot() {
-  return { x: workshopTile.x * CELL + 1, z: workshopTile.z * CELL + 1 }
+// V0.10 H02: the tile follows the station of the loaded world; a world without one shows no workshop.
+export function workshopTile(spec: WorldSpec = LEGACY_WORLD) {
+  const site = stationCell(spec)
+  return site && { x: site.x + 1, z: site.z }
 }
 
 function nearWater(x: number, z: number) {

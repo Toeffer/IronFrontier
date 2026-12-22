@@ -1,10 +1,10 @@
-import { deposits, fluidDeposits, TERRAIN_VERSION } from '../core/terrain'
 import { add, affords, limits, total, type Item } from '../data/catalog'
 import { regionOf, type Region } from '../data/regions'
 import { depotSpec, isDepot } from '../data/vehicles'
 import { batteryNeed, capacityOf, freeAt, routeQuota, stepTicks, vehicleState } from './freight'
 import type { SessionWorld } from './objectives'
 import { plan } from './planner'
+import { sourceRegions } from './planet'
 import { roadPath, steps } from './roads'
 import { statistics } from './statistics'
 import type { Result, Route, World } from './world'
@@ -76,12 +76,12 @@ export function regionalProduction(w: SessionWorld, region: Region, item: Item, 
     return { recipe, required: whole, installed: active?.machines ?? 0, states: active?.states ?? {} }
   })
   const inputs = [
-    ...recipePlan.raw.map(({ item, perMin }) => ({ name: item, perMin, sources: deposits.filter((d) => d.item === item) })),
-    ...recipePlan.rawFluids.map(({ fluid, perMin }) => ({ name: fluid, perMin, sources: fluidDeposits.filter((d) => d.fluid === fluid) })),
-  ].map(({ name, perMin, sources }) => ({
-    name, perMin, regions: w.regionsUnlocked.filter((r) =>
-      sources.some((d) => d.since <= TERRAIN_VERSION && d.cells.some(([x, z]) => regionOf(x, z, w.spec) === r))),
-  }))
+    ...recipePlan.raw.map(({ item, perMin }) => ({ name: item, perMin })),
+    ...recipePlan.rawFluids.map(({ fluid, perMin }) => ({ name: fluid, perMin })),
+  ].map(({ name, perMin }) => {
+    const known = sourceRegions(w, name)
+    return { name, perMin, regions: w.regionsUnlocked.filter((r) => known.has(r)) }
+  })
   return { machines, inputs, produced: made?.produced ?? 0, consumed: made?.consumed ?? 0,
     warming: observed.warming, power: recipePlan.power.mw, external: recipePlan.external, externalFluids: recipePlan.externalFluids }
 }

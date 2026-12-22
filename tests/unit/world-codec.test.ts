@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createWorldSpec, LEGACY_WORLD } from '../../src/core/world-spec'
+import { createWorldSpec, LEGACY_WORLD, MAX_SIDE } from '../../src/core/world-spec'
 import { CONTENT_VERSION } from '../../src/data/catalog'
 import {
   decodeWorld,
@@ -53,7 +53,7 @@ it('A14: unbekannte Versionen und Startwerte werden abgelehnt', () => {
 
 it('A14: absichtlich riesige Maße werden abgelehnt, bevor gerechnet wird', () => {
   for (const bad of [
-    { width: 1e6 }, { depth: 1e6 }, { width: 513 }, { depth: 513 }, { width: Number.MAX_SAFE_INTEGER },
+    { width: 1e6 }, { depth: 1e6 }, { width: MAX_SIDE + 1 }, { depth: MAX_SIDE + 1 }, { width: Number.MAX_SAFE_INTEGER },
     { width: Number.MAX_VALUE }, { width: Infinity }, { width: 0 }, { depth: -4 }, { width: 12.5 },
   ])
     expect(() => decodeWorld({ ...header, ...bad }), JSON.stringify(bad)).toThrow('Ungültige Weltbeschreibung')

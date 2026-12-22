@@ -1,24 +1,25 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox, Mesh, material } from './landscape'
-import { WIDTH } from '../core/terrain'
+import { ground } from '../core/terrain-access'
+import type { WorldSpec } from '../core/world-spec'
 import { directions, type Building } from '../simulation/world'
 
 // D-80 B: railings on the free edges of the storey-1 decks. An edge is free when the next cell holds no deck, no stairs
 // arriving from there and no lift. Look only: the body can still step off (a player without stairs must not be trapped).
-type DeckWorld = { floors: Map<number, Building>; at(x: number, z: number, storey?: number): Building | undefined }
+type DeckWorld = { spec: WorldSpec; floors: Map<number, Building>; at(x: number, z: number, storey?: number): Building | undefined }
 export type Edge = { x: number; z: number; side: number }
 
 export function freeEdges(w: DeckWorld): Edge[] {
   const edges: Edge[] = []
   for (const key of [...w.floors.keys()].sort((a, b) => a - b)) {
-    const x = key % WIDTH,
-      z = Math.floor(key / WIDTH)
+    const x = key % w.spec.width,
+      z = Math.floor(key / w.spec.width)
     for (let side = 0; side < 4; side++) {
       const [dx, dz] = directions[side],
         nx = x + dx,
         nz = z + dz
-      if (w.floors.has(nz * WIDTH + nx)) continue
+      if (w.floors.has(nz * w.spec.width + nx)) continue
       const next = w.at(nx, nz)
       // Stairs whose top end meets this deck, or a lift shaft, leave the edge open.
       if (next?.kind === 'lift' || (next?.kind === 'stairs' && next.rotation === (side + 2) % 4)) continue
@@ -58,10 +59,11 @@ export class DeckRails {
       const [dx, dz] = directions[e.side],
         cx = e.x * 4 + 2 + dx * 1.94,
         cz = e.z * 4 + 2 + dz * 1.94,
-        along = dx === 0
+        along = dx === 0,
+        base = ground(w!.spec, e.x * 4 + 2, e.z * 4 + 2)
       // Top rail 1.1 m and knee rail 0.55 m above the deck top (4 m), posts at both ends and in the middle.
-      for (const y of [5.1, 4.55]) box(along ? 4 : 0.06, 0.06, along ? 0.06 : 4, cx, y, cz)
-      for (const o of [-1.94, 0, 1.94]) box(0.06, 1.1, 0.06, cx + (along ? o : 0), 4.55, cz + (along ? 0 : o))
+      for (const y of [5.1, 4.55]) box(along ? 4 : 0.06, 0.06, along ? 0.06 : 4, cx, base + y, cz)
+      for (const o of [-1.94, 0, 1.94]) box(0.06, 1.1, 0.06, cx + (along ? o : 0), base + 4.55, cz + (along ? 0 : o))
     }
     this.mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, true)!
     this.mesh.name = 'Deckgeländer'

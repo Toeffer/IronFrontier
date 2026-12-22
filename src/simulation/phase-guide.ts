@@ -96,7 +96,7 @@ function deliver(w: SessionWorld, phase: Phase): Entry {
   const keys = items.filter((k) => phase.goal[k])
   const locked = phase.research && !w.researched.includes(phase.research)
   const status = keys.map((k) => names[k] + ' ' + (w.phaseDelivered[k] ?? 0) + '/' + phase.goal[k])
-  // V0.10 H00: die Versorgungsstation gibt es nur auf Bestandskarten (A10); andere Welten nennen kein Ziel.
+  // V0.10 H02: Bestand und neue Welten haben eine Station; nur die Testwelt nennt kein Ziel.
   const site = stationCell(w.spec)
   return {
     done: keys.every((k) => (w.phaseDelivered[k] ?? 0) === phase.goal[k]),

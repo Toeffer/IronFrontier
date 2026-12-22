@@ -1,8 +1,9 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox, CreateCylinder, Mesh, material } from './landscape'
-import { ground } from '../core/terrain'
-import { workshopSpot } from './nature'
+import { ground } from '../core/terrain-access'
+import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { workshopTile } from './nature'
 
 // 0.9.7-B (D-72): field workshop decor near the spawn, shown in the Foundations rules only. Stage 1 is a folding bench,
 // stage 2 adds a stone field kiln with a charcoal mound, stage 3 swaps the folding bench for a metal bench.
@@ -10,7 +11,7 @@ import { workshopSpot } from './nature'
 export class WorkshopDecor {
   private parts: Mesh[] = []
   private stage = -1
-  private readonly spot = workshopSpot()
+  private spec: WorldSpec | null = null
   private readonly wood: StandardMaterial
   private readonly steel: StandardMaterial
   private readonly stone: StandardMaterial
@@ -23,14 +24,17 @@ export class WorkshopDecor {
     this.coal = material(scene, 'Holzkohle', '#2b2e31')
   }
 
-  update(stage: number) {
-    if (stage === this.stage) return
+  update(stage: number, spec: WorldSpec = LEGACY_WORLD) {
+    if (stage === this.stage && spec === this.spec) return
     this.stage = stage
+    this.spec = spec
     for (const m of this.parts) m.dispose()
     this.parts = []
-    if (stage < 1) return
-    const { x, z } = this.spot,
-      y = ground(x, z)
+    const tile = workshopTile(spec)
+    if (stage < 1 || !tile) return
+    const x = tile.x * spec.cellMeters + 1,
+      z = tile.z * spec.cellMeters + 1,
+      y = ground(spec, x, z)
     const box = (name: string, w: number, h: number, d: number, dx: number, dy: number, dz: number, m: StandardMaterial) => {
       const b = CreateBox(name, { width: w, height: h, depth: d }, this.scene)
       b.position.set(x + dx, y + dy, z + dz)

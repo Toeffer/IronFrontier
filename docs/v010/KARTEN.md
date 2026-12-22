@@ -8,9 +8,9 @@ Ungeprüfte oder gescheiterte größere Stufen bleiben deaktiviert.
 |---|---:|---:|---|---|
 | Bestand | 96 × 96 | 384 m | Kompatibilitätsprüfung, unverändert | 9146 |
 | Tutorial | 128 × 128 | 512 m | **freigegeben (H01a, 22.12.2026)** | 7, 3, 2, 62 |
-| Klein | 512 × 512 | 2.048 m | deaktiviert — Prüfung folgt (H01b) | – |
-| Standard | 1.024 × 1.024 | 4.096 m | deaktiviert — erst nach bestandener kleiner Stufe und Lastprüfung; Kante über `MAX_SIDE = 512` (A01) | – |
-| Groß | 2.048 × 2.048 | 8.192 m | deaktiviert — erst nach eigenem Nachweis für Leistung, Speicher und Ladezeit; Kante über `MAX_SIDE = 512` (A01) | – |
+| Klein | 512 × 512 | 2.048 m | **freigegeben (H01b, 22.12.2026)** | 7, 4, 3, 15 |
+| Standard | 1.024 × 1.024 | 4.096 m | **freigegeben (H01c, 22.12.2026)** | 2, 15, 1, 14 |
+| Groß | 2.048 × 2.048 | 8.192 m | deaktiviert — H01d nicht bestanden (Speicherbudget); Kante über `MAX_SIDE = 1.024` | – |
 
 ## H01a · Tutorial 128 × 128 (22.12.2026)
 
@@ -22,7 +22,7 @@ Ankunftszellen). Dokumentiert sind vier davon, darunter zwei Gebirgsstarts.
 **Wiederholte Prüfungen je Seed.**
 - E02 (`tests/integration/world-start.test.ts`, Fälle um `[128, 128, [7, 3, 2, 62]]` erweitert): alle vier Seeds bestehen; für 2 und 62 ist die Startzelle nachweislich Gebirge.
 - F06/G06 (`tests/integration/kartenstufe.test.ts`, „H01a: F06 und G06 … je geprüftem Seed“): je Ware der frühen Linie mindestens eine Start- und eine ferne Lagerstätte; Planerzahlen erst nach Kenntnis (G00/G01), Handabbau bucht über dieselbe Lagerstätte ab; fernes Eisenlager per Erkundungsfahrt entdeckt, Probe genommen, Wegpunkt gesetzt, Schema 28 gespeichert und geladen — Probe, Aufdeckung, Kenntnis und Wegpunkt identisch, weitere Lager bleiben unbekannt.
-- G06 im Browser (`tests/e2e/karte-128.spec.ts`, Seed 7): Karte im Maß 128 × 128, Klick auf die Ankerzelle als Wegpunkt, Erkundungsfahrt (Sichtgewinn), Scanner nennt das Lager mit Entfernung/Richtung „unprobt“, Probe mit G, Speichern, Neustart, Fortsetzen: identische Position, „Wegpunkt 1 · erreicht“, Probe und Restvorrat gleich, weiterhin unbekannte Gebiete; Laufzeit ~17 s.
+- G06 im Browser (`tests/e2e/kartenstufe.spec.ts`, Seed 7): Karte im Maß 128 × 128, Klick auf die Ankerzelle als Wegpunkt, Erkundungsfahrt (Sichtgewinn), Scanner nennt das Lager mit Entfernung/Richtung „unprobt“, Probe mit G, Speichern, Neustart, Fortsetzen: identische Position, „Wegpunkt 1 · erreicht“, Probe und Restvorrat gleich, weiterhin unbekannte Gebiete; Laufzeit ~17 s.
 
 **Messungen (Node, vitest, Windows; `tests/integration/kartenstufe.test.ts`, Seed 7).**
 
@@ -41,6 +41,45 @@ p95-Tick 0,5 ms) gilt für die 512er-Testwelt und die Vergleichsszenen (siehe [P
 
 **Grenzen und offene Punkte.**
 - 5.000 und 10.000 Gebäude wurden nicht geprüft; auf 128 × 128 begrenzt das Baulimit (4.096) die Dichte, gemessen wurde das B09-Ziel von 1.000 Gebäuden.
-- 1.024 und 2.048 sind nicht nur ungeprüft, sondern überschreiten `MAX_SIDE = 512` (A01) und bleiben deaktiviert.
-- Die Größe ist noch nicht im Startmenü wählbar; das folgt mit H02 („Neue Partie anbieten“).
+- Stand H01a; die größeren Stufen stehen unten, die Auswahl im Startmenü kam mit H02.
 - Browser-FPS und Ladezeit im Browser (Import bis erster Abschnitt) wurden für 128 × 128 nicht eigenständig gemessen; der G06-Browserfall belegt Import und Spielbarkeit.
+
+## H01b bis H01d · 512, 1.024 und 2.048 (22.12.2026)
+
+**Seeds.** Klein: 7 (Wald), 4 (Wüste), 3 und 15 (Gebirgsstart). Standard: 2 (Wald), 15 (Wüste), 1 und 14
+(Gebirgsstart). Die Startprüfung `startProblem` (ebene Baufläche, alle elf Rohstoffe, Rohöl und Wasser zu Fuß
+erreichbar) besteht für 128 × 128 mit den Seeds 1–200, für 512 mit 1–40, für 1.024 und 2.048 mit je 1–30.
+
+**Wiederholt je Seed.** F06/G06 in `tests/integration/kartenstufe.test.ts`, E02 für 512 in
+`tests/integration/world-start.test.ts`, G06 im Browser je Größe in `tests/e2e/kartenstufe.spec.ts`, Start aus dem Menü
+mit Ich-Ansicht, Karte und Draufsicht bis zur ganzen Karte in `tests/e2e/new-world.spec.ts`.
+
+**Messungen (Node, vitest; Tick-Werte als p95 in ms für 0 / 300 / 1.000 Bänder).**
+
+| Größe | Tick p95 | Dichtester Stand | Laden (`decode`) |
+|---|---|---:|---:|
+| 128 | 0,003 / 0,040 / 0,047 | 4.558 Bytes | 12 ms |
+| 512 | 0,002 / 0,043 / 0,052 | 10.939 Bytes | 22 ms |
+| 1.024 | 0,003 / 0,045 / 0,072 | 24.522 Bytes | 61 ms |
+| 2.048 | 0,003 / 0,072 / 0,111 | 64.810 Bytes | 244 ms |
+
+Kein Tick lag über 4,2 ms, das B09-Ziel sind 10 ms p95.
+
+**Messungen im Browser (WebGL 2, Profil Low, leere Welt).**
+
+| Größe | Start aus dem Menü | Karte öffnen | Ich-Ansicht | Draufsicht, ganze Karte |
+|---|---:|---:|---:|---:|
+| 512 | 0,7 s | 33 ms | 179 FPS, p95 6,1 ms | 179 FPS, p95 6,2 ms |
+| 1.024 | 2,6 s | 48 ms | 178 FPS, p95 6,1 ms | 179 FPS, p95 6,1 ms |
+
+**Warum 2.048 gesperrt bleibt.** Die Aufdeckung wird je Zeile als Läufe gespeichert. Eine ganz aufgedeckte Karte ist
+klein (65 KB). Bei einer stark zerklüfteten Aufdeckung ergibt die Rechnung aber bis zu etwa 4,9 MiB und damit fast
+den ganzen Spielstand von 5 MiB; 1 MiB ist dafür reserviert (D-81). Bei 1.024 sind es rechnerisch höchstens etwa
+1,2 MiB. Dieser Wert setzt ein Muster voraus, das mit 24 m Sichtweite nicht entsteht. Für 2.048 braucht es zuerst ein
+kompakteres Format.
+
+**Grenzen.**
+- 5.000 und 10.000 Gebäude sind nicht speicherbar, das Baulimit beträgt 4.096. Gemessen wurden 1.000.
+- Bildraten in dicht bebauten großen Welten sind nicht gemessen; die B09-Szene mit 1.000 Gebäuden auf 512 × 512 gilt als Referenz.
+- Die Planetenkarte hat keinen Zoom. Auf 1.024 deckt ein Bildpunkt zwei bis drei Zellen ab, Wegpunkte landen entsprechend grob.
+- Tutorial reicht nach Rohstoffmenge für die Fabrik bis zu den LKW, nicht für den ganzen Technologiebaum. Startwert 7 auf Klein hat weniger Kohle (5.544) als der ganze Baum braucht (8.958).

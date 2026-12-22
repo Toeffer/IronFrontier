@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { deposits as legacyDeposits, TERRAIN_VERSION } from '../../src/core/terrain'
-import { depositAt, deposits, ore } from '../../src/core/terrain-access'
+import { depositAt, deposits, ore, stationCell } from '../../src/core/terrain-access'
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec } from '../../src/core/world-spec'
 import { goal } from '../../src/data/catalog'
@@ -134,18 +134,18 @@ describe('phase guide build hints', () => {
 })
 
 // V0.10 H00: Phasenziele folgen der Welt und dem Kenntnisstand — neue Welten nennen nur bekannte, freie und nicht
-// erschöpfte Lagerstätten und keine Versorgungsstation (die es nur im Bestand gibt); Bestandskarten behalten alles.
+// erschöpfte Lagerstätten und ihre eigene Versorgungsstation (H02); Bestandskarten behalten alles.
 describe('H00: Phasenziele je Welt und Kenntnisstand', () => {
   const spec = createWorldSpec({ width: 128, depth: 96, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
   const entry = (w: SessionWorld, title: string) => phaseSteps(w).find((e) => e.step.title === title)!
 
-  it('nennt für neue Welten bekannte Lagerstätten und keine Station', () => {
+  it('nennt für neue Welten bekannte Lagerstätten und die eigene Station', () => {
     const w = new SessionWorld(true, 'industrial', spec)
     w.delivered = { ...goal }
     expect(w.phase?.id).toBe('mechanization')
-    // Versorgungsstation gibt es nur auf Bestandskarten: Text bleibt, Ziel fehlt.
+    // H02: jede neue Welt hat ihre Station neben dem Start.
     const deliver = entry(w, 'An der Station liefern')
-    expect(deliver.step.target).toBeUndefined()
+    expect(deliver.step.target).toEqual({ ...stationCell(spec)!, label: 'Versorgungsstation' })
     expect(deliver.step.instruction).toContain('Geliefert wird aus deinen Lagern.')
     // Erzschritte: Ziel ist eine bekannte, freie Zelle der Welt oder leer — nie eine Altkoordinate ohne Vorkommen.
     for (const [title, item] of [['Kalkstein fördern', 'limestone'], ['Kohle fördern', 'coal']] as const) {

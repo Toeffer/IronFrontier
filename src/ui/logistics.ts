@@ -1,5 +1,5 @@
 import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
-import { buildable } from '../core/terrain-access'
+import { buildable, waterCell } from '../core/terrain-access'
 import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog } from '../data/catalog'
 import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
@@ -126,6 +126,23 @@ export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Way
   return arrows[((sector % 8) + 8) % 8] + ' ' + p.label + ' · ' + Math.round(distance) + ' m'
 }
 
+// V0.10 H02: Wasser neuer Welten auf der Karte, nur in aufgedeckten Zellen; je Aufdeckungsstand einmal gebaut.
+const waterCache = new WeakMap<object, { revealed: number; svg: string }>()
+function waterRects(w: World) {
+  const e = w.exploration,
+    hit = waterCache.get(e)
+  if (hit?.revealed === e.revealedCount) return hit.svg
+  let svg = ''
+  for (let z = 0; z < w.spec.depth; z++)
+    for (let x = 0; x < w.spec.width; x++) {
+      const start = x
+      while (x < w.spec.width && e.seen(x, z) && waterCell(w.spec, x, z)) x++
+      if (x > start) svg += '<rect x="' + start + '" y="' + z + '" width="' + (x - start) + '" height="1"/>'
+    }
+  waterCache.set(e, { revealed: e.revealedCount, svg })
+  return svg
+}
+
 // V0.10 G01: Kartennebel für neue Welten — Zellenläufe unbekannter Flächen je Zeile, damit die Karte auch bei
 // 512 × 512 Feldern klein bleibt. Bestandskarten sind vollständig entdeckt (G00) und behalten die alte Übersicht.
 function fogRects(spec: WorldSpec, exploration: { seen(x: number, z: number): boolean }) {
@@ -239,6 +256,10 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
   // bleibt auch beim Umschalten der Ebenen verborgen; Bestandskarten behalten ihre festen Vorkommen (oben).
   if (spec.generator === 'world')
     for (const c of w.exploration.knownCells()) if (inBounds(spec, c.x, c.z)) ores += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
+  if (spec.generator === 'world') {
+    liquids = waterRects(w)
+    for (const c of w.exploration.knownOil()) ores += '<rect data-oil="1" fill="#17130f" x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
+  }
   const fog = spec.generator === 'world' ? fogRects(spec, w.exploration) : ''
   let veil = '',
     borders = ''

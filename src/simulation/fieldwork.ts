@@ -1,5 +1,5 @@
 import { add, affords, handCraftable, limits, total, type Bag, type Item, type Recipe } from '../data/catalog'
-import { ore } from '../core/terrain-access'
+import { fluid, ore } from '../core/terrain-access'
 import {
   BIOME_PURPOSE,
   biomeAtCell,
@@ -9,7 +9,7 @@ import {
   STAND_STEP,
   standCellKey,
 } from '../core/world-biome'
-import { isWaterCell, sample, worldBuildable, worldSpawnCell } from '../core/world-terrain'
+import { sample, worldBuildable, worldSpawnCell } from '../core/world-terrain'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { SessionWorld } from './objectives'
 import type { Result } from './world'
@@ -32,7 +32,7 @@ function worldBook(spec: WorldSpec): StandBook {
     seen = new Set<number>()
   const keep = (x: number, z: number) => {
     const key = standCellKey(x, z)
-    if (seen.has(key) || !worldBuildable(spec, x, z) || isWaterCell(spec, x, z) || ore(spec, x, z)) return false
+    if (seen.has(key) || !worldBuildable(spec, x, z) || fluid(spec, x, z) || ore(spec, x, z)) return false
     seen.add(key)
     list.push([x, z])
     return true

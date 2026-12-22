@@ -1,11 +1,13 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox, Mesh, material } from './landscape'
-import { buildable, ground } from '../core/terrain'
+import { buildable, ground, waterCell } from '../core/terrain-access'
+import type { WorldSpec } from '../core/world-spec'
 import { settlementStage, settlementStages } from '../simulation/settlement'
 import { footprint, type Building } from '../simulation/world'
 
 type SettlementWorld = {
+  spec: WorldSpec
   settlements: { hub: number | null; population: number }[]
   buildings: Map<number, Building>
   at(x: number, z: number): Building | undefined
@@ -27,7 +29,7 @@ export function houseCells(w: SettlementWorld) {
       for (let z = z0 - r; z <= z1 + r && n > 0; z++)
         for (let x = x0 - r; x <= x1 + r && n > 0; x++) {
           const edge = x === x0 - r || x === x1 + r || z === z0 - r || z === z1 + r
-          if (!edge || !buildable(x, z) || w.at(x, z) || cells.some((c) => c.x === x && c.z === z)) continue
+          if (!edge || !buildable(w.spec, x, z) || waterCell(w.spec, x, z) || w.at(x, z) || cells.some((c) => c.x === x && c.z === z)) continue
           cells.push({ x, z })
           n--
         }
@@ -57,7 +59,7 @@ export class SettlementDecor {
   }
   update(w: SettlementWorld | null) {
     const cells = w ? houseCells(w) : []
-    const key = cells.map((c) => c.x + ',' + c.z).join(' ')
+    const key = cells.length ? w!.spec.seed + ' ' + cells.map((c) => c.x + ',' + c.z).join(' ') : ''
     if (key === this.key) return
     this.key = key
     this.cells = new Set(cells.map((c) => c.x + ',' + c.z))
@@ -72,7 +74,7 @@ export class SettlementDecor {
       parts.push(b)
     }
     for (const c of cells) {
-      const x = c.x * 4 + 2, z = c.z * 4 + 2, y = ground(x, z)
+      const x = c.x * 4 + 2, z = c.z * 4 + 2, y = ground(w!.spec, x, z)
       box(2.6, 2.2, 2.6, x, y + 1.1, z, this.wall)
       box(3, 0.3, 3, x, y + 2.35, z, this.roof)
       box(2, 0.5, 2, x, y + 2.75, z, this.roof)

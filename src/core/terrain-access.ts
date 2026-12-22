@@ -17,7 +17,7 @@ import {
   type Pose,
 } from './terrain'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
-import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, FIELD_SIZE, worldOre, type Deposit } from './world-deposits'
+import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, FIELD_SIZE, isOilCell, oilFields as oilList, worldOre, type Deposit } from './world-deposits'
 import {
   basinLevel,
   edgeProfile as edgeProfileOf,
@@ -31,6 +31,7 @@ import {
   worldBuildable,
   worldFluid,
   worldSpawnCell,
+  worldStationCell,
   type TerrainCells,
 } from './world-terrain'
 import type { WorldSpec } from './world-spec'
@@ -88,14 +89,19 @@ export function depositCells(d: Deposit): { x: number; z: number }[] {
 
 /**
  * Flüssigkeitslager: 'terrain' → terrain.fluidAt (Versionsargument, Bestand unverändert); 'testflat' → Wasserfeld
- * der Testwelt; 'world' → Fluss- und Seezellen des Gewässerverlaufs (D00). Bestehende Öl- und Wasserstellen alter
+ * der Testwelt; 'world' → Fluss- und Seezellen des Gewässerverlaufs (D00) und Ölfelder (H02). Bestehende Öl- und Wasserstellen alter
  * Karten bleiben damit erhalten; nur der Generator 'world' nutzt den neuen Verlauf.
  */
 export function fluid(spec: WorldSpec, x: number, z: number, version?: number): Fluid | null {
   if (spec.generator === 'terrain') return legacyFluidAt(x, z, version)
   if (spec.generator === 'testflat') return testFluid(spec, x, z)
-  if (spec.generator === 'world') return worldFluid(spec, x, z)
+  if (spec.generator === 'world') return isOilCell(spec, x, z) ? 'crude_oil' : worldFluid(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
+}
+
+/** V0.10 H02: Ölfelder (2 × 2 Zellen, unbegrenzt wie im Bestand) einer Welt des Generators 'world'; sonst leer. */
+export function oilFields(spec: WorldSpec): readonly { x: number; z: number }[] {
+  return spec.generator === 'world' ? oilList(spec) : []
 }
 
 /**
@@ -162,7 +168,11 @@ export function spawnPose(spec: WorldSpec): Pose {
   return { ...spawn, x, y: ground(spec, x, z) + 1.75, z }
 }
 
-/** Zelle der Versorgungsstation (A10): 'terrain' → terrain.station; 'testflat' → null (Testgelände hat keine). */
+/**
+ * Zelle der Versorgungsstation (A10): 'terrain' → terrain.station; 'world' → neben der Startzelle (H02);
+ * 'testflat' → null (Testgelände hat keine).
+ */
 export function stationCell(spec: WorldSpec): { x: number; z: number } | null {
-  return spec.generator === 'terrain' ? station : null
+  if (spec.generator === 'terrain') return station
+  return spec.generator === 'world' ? worldStationCell(spec) : null
 }

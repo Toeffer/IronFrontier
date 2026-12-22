@@ -9,8 +9,9 @@ import { CELL, DEPTH, SEED, TERRAIN_VERSION, WIDTH } from './terrain'
 /** Zellmaß in Metern, per Vertrag fest (A01). */
 export const CELL_METERS = CELL
 
-/** Obergrenze pro Achse in Zellen (Vertrag A01): 512×512 ist die größte Stützwelt. */
-export const MAX_SIDE = 512
+/** Obergrenze pro Achse in Zellen (Vertrag A01): 1.024 × 1.024 ist die größte geprüfte Karte (H01c). 2.048 bleibt
+ * gesperrt: eine zerklüftete Aufdeckung könnte dort allein ~4,9 MiB des 5-MiB-Spielstands belegen (docs/v010/KARTEN.md). */
+export const MAX_SIDE = 1024
 
 /** Seed-Bereich: unsigniert 32-Bit, passend zur Nutzung in terrain.ts (Math.imul). */
 export const SEED_MAX = 0xFFFFFFFF

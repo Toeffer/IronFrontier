@@ -28,7 +28,7 @@ import { VegetationLod } from './vegetation-lod'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
 import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
 import { sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
-import { basinSurface, ground as worldGround, waterSurface } from '../core/terrain-access'
+import { stationCell, basinSurface, ground as worldGround, waterSurface } from '../core/terrain-access'
 import type { WorldSpec } from '../core/world-spec'
 import { groundDetail, sign } from './surfaces'
 import {
@@ -204,8 +204,8 @@ export class ShoreView {
 // je Feldzelle liegt eine flache Erzplatte in der Farbe ihrer Ware (Konzeptfarben depositPatch). Unbekannte
 // Lagerstätten bleiben unsichtbar; Bestand und Testgitter zeichnen ihre festen Erzadern weiter in landscape().
 export class WorldOreView {
-  private readonly meshes = new Map<Item, Mesh>()
-  private readonly materials = new Map<Item, StandardMaterial>()
+  private readonly meshes = new Map<Item | 'crude_oil', Mesh>()
+  private readonly materials = new Map<Item | 'crude_oil', StandardMaterial>()
   private spec: WorldSpec | null = null
   private signature = ''
   private source: Exploration | null = null
@@ -224,13 +224,14 @@ export class WorldOreView {
     if (exploration === this.source && exploration.revealedCount === this.revealed) return this.count
     this.source = exploration
     this.revealed = exploration.revealedCount
-    const cells = exploration.knownCells(),
-      signature = exploration.knownDeposits().map((d) => d.id).join(',')
+    const oil = exploration.knownOil().map((c) => ({ ...c, item: 'crude_oil' as const })),
+      cells = [...exploration.knownCells(), ...oil],
+      signature = exploration.knownDeposits().map((d) => d.id).join(',') + '/' + oil.length
     this.count = cells.length
     if (spec === this.spec && signature === this.signature) return cells.length
     this.spec = spec
     this.signature = signature
-    const byItem = new Map<Item, number[][]>()
+    const byItem = new Map<Item | 'crude_oil', number[][]>()
     for (const c of cells) {
       const list = byItem.get(c.item) ?? []
       byItem.set(c.item, list)
@@ -266,10 +267,10 @@ export class WorldOreView {
     }
     return cells.length
   }
-  private materialOf(item: Item) {
+  private materialOf(item: Item | 'crude_oil') {
     let m = this.materials.get(item)
     if (!m) {
-      m = material(this.scene, 'Erzfeld ' + item, depositPatch[item] ?? '#857e79')
+      m = material(this.scene, 'Erzfeld ' + item, item === 'crude_oil' ? '#17130f' : (depositPatch[item] ?? '#857e79'))
       m.diffuseColor = m.diffuseColor.scale(0.85)
       this.materials.set(item, m)
     }
@@ -516,6 +517,9 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     wild.detailMap.diffuseBlendLevel = 0.2
     wild.detailMap.bumpLevel = 0.15
   }
+  // V0.10 H02: everything built from here on belongs to the legacy map (trees, rocks, markers, ore signs, ridge); the station
+  // is taken out below because new worlds have one too.
+  const firstLegacy = s.meshes.length
   function box(
     name: string,
     w: number,
@@ -666,6 +670,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     ivory = material(s, 'Keramik', '#dad1ab')
   const sx = station.x * 4 + 2,
     sz = station.z * 4 + 2
+  const firstStation = s.meshes.length
   for (const b of [
     box('Station', 3.6, 0.32, 3.6, sx, 0.16, sz, steel),
     box('Leitzentrale', 2.55, 2.15, 2.35, sx, 1.3, sz, ivory),
@@ -692,6 +697,8 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       const grille = box('Lüftung', 0.08, 0.07, 0.29, sx + side * 1.3, 1.35, sz + offset, steel)
       grille.metadata = { station: true }
     }
+  const depot = s.meshes.slice(firstStation),
+    depotAt = depot.map((m) => m.position.clone())
   const floz: Partial<
     Record<Item | Fluid, { abbr: string; label: string; sign: string; patch: string }>
   > = {
@@ -825,10 +832,25 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     batch(reedMesh, material(s, 'Schilf', '#6f7a3c'), reeds)
     batch(CreateIcoSphere('Kiesel', { radius: 1, subdivisions: 1, flat: true }, s), material(s, 'Kiesel', '#8d8a80'), pebbles)
   }
+  const scenery = s.meshes.slice(firstLegacy).filter((m) => !depot.includes(m))
+  let shown: WorldSpec | null = null
   return {
     camera,
     shadow,
     decor,
+    // V0.10 H02: a new world hides the legacy scenery and gets the station on its own cell; the legacy map and the test grid
+    // keep both as they were built.
+    useSpec(spec: WorldSpec) {
+      if (spec === shown) return
+      shown = spec
+      const site = spec.generator === 'world' ? stationCell(spec) : null,
+        dx = site ? (site.x - station.x) * spec.cellMeters : 0,
+        dz = site ? (site.z - station.z) * spec.cellMeters : 0,
+        dy = site ? worldGround(spec, (site.x + 0.5) * spec.cellMeters, (site.z + 0.5) * spec.cellMeters) : 0
+      for (const m of scenery) m.setEnabled(!site)
+      depot.forEach((m, i) => m.position.copyFrom(depotAt[i]).addInPlaceFromFloats(dx, dy, dz))
+      vegetation.hidden = Boolean(site)
+    },
     sections,
     water: shore,
     nature,

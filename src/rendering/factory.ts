@@ -1237,8 +1237,8 @@ export class FactoryView {
     }
   }
   // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
-  setWorkshopStage(stage: number) {
-    this.decor.update(stage)
+  setWorkshopStage(stage: number, spec: World['spec']) {
+    this.decor.update(stage, spec)
   }
   // V0.10 B05: eine Anlage über Regionsgrenzen ist sichtbar, sobald irgendeine Ecke ihres Grundrisses im sichtbaren
   // Bereich liegt (vorher zählte nur die Ankerzelle, wodurch eine hereinschauende Hälfte fehlte).

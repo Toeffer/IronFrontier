@@ -1,6 +1,6 @@
 import { deposits, fluidDeposits, CELL, TERRAIN_VERSION } from '../core/terrain'
-import { deposits as worldDeposits } from '../core/terrain-access'
-import { FIELD_SIZE, type Deposit } from '../core/world-deposits'
+import { deposits as worldDeposits, oilFields } from '../core/terrain-access'
+import { FIELD_SIZE, LATE_ITEMS, START_ITEMS, type Deposit } from '../core/world-deposits'
 import type { WorldSpec } from '../core/world-spec'
 import { names, type Item } from '../data/catalog'
 import { fluidNames, type Fluid } from '../data/fluids'
@@ -68,11 +68,13 @@ export function scan(
 // Bei gleicher (gerundeter) Entfernung gewinnt die zuerst gelistete Lagerstätte (Ankerzelle) — stabiler Vergleich.
 // ---------------------------------------------------------------------------
 export const SCAN_RANGE = 160
-/** Waren des Scanners auf neuen Welten, in fester Reihenfolge (feste Lagerstätten nach F01). */
-export const WORLD_SCANNED: Item[] = ['iron_ore', 'copper_ore', 'coal', 'limestone']
+/** Rohstoffe des Scanners auf neuen Welten: feste Lagerstätten (F01, H02) und Rohöl; Reihenfolge wie im Bestand. */
+export const WORLD_SCANNED: (Item | Fluid)[] = scanned.filter(
+  (k) => k === 'crude_oil' || START_ITEMS.includes(k as Item) || LATE_ITEMS.includes(k as Item),
+)
 export type WorldScanState = 'near' | 'far' | 'depleted' | 'unknown'
 export type WorldScan = {
-  item: Item
+  item: Item | Fluid
   name: string
   /** Entfernung zur nächsten Zelle in Metern (gerundet); Infinity ohne Ziel (unbekannt, erschöpft, belegt). */
   metres: number
@@ -93,7 +95,8 @@ export function worldScan(
   const { spec, exploration, stock } = world,
     cm = spec.cellMeters
   return WORLD_SCANNED.map((item) => {
-    const name = names[item],
+    if (item === 'crude_oil') return oilScan(x, z, world)
+    const name = names[item as Item],
       base = { item, name, metres: Infinity, direction: '', deposit: 0, conc: null, depth: null }
     const list = worldDeposits(spec).filter((d) => d.item === item)
     let best: { d: Deposit; dx: number; dz: number; metres: number } | null = null,
@@ -155,4 +158,37 @@ export function worldScan(
       text,
     }
   })
+}
+
+// V0.10 H02: Rohöl ist unbegrenzt und wird nicht beprobt: Richtung und Entfernung zur nächsten freien Zelle, entdeckt
+// oder (nur in Reichweite) „unerkundet“ — dieselben Wissensregeln wie bei den Lagerstätten.
+function oilScan(x: number, z: number, world: Parameters<typeof worldScan>[2]): WorldScan {
+  const { spec, exploration } = world,
+    cm = spec.cellMeters,
+    name = fluidNames.crude_oil,
+    known = new Set(exploration.knownOil().map((c) => c.z * spec.width + c.x)),
+    base = { item: 'crude_oil' as const, name, direction: '', deposit: 0, conc: null, depth: null }
+  let best: { dx: number; dz: number; metres: number; seen: boolean } | null = null
+  for (const f of oilFields(spec))
+    for (let i = 0; i < FIELD_SIZE * FIELD_SIZE; i++) {
+      const cx = f.x + (i % FIELD_SIZE),
+        cz = f.z + Math.floor(i / FIELD_SIZE),
+        dx = (cx + 0.5) * cm - x,
+        dz = (cz + 0.5) * cm - z,
+        metres = Math.round(Math.hypot(dx, dz)),
+        seen = known.has(cz * spec.width + cx)
+      if (world.at(cx, cz) || (!seen && metres > SCAN_RANGE) || (best && metres >= best.metres)) continue
+      best = { dx, dz, metres, seen }
+    }
+  if (!best) return { ...base, metres: Infinity, state: 'unknown', knowledge: 'unknown', text: name + ' unbekannt' }
+  const direction = points[(Math.round((Math.atan2(best.dx, best.dz) * 4) / Math.PI) + 8) % 8],
+    far = best.metres > SCAN_RANGE
+  return {
+    ...base,
+    metres: best.metres,
+    direction,
+    state: far ? 'far' : 'near',
+    knowledge: best.seen ? 'discovered' : 'unknown',
+    text: `${name} ${best.metres} m ${direction}` + (far ? ' · außer Reichweite' : best.seen ? '' : ' · unerkundet'),
+  }
 }

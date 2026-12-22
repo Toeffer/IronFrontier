@@ -114,10 +114,21 @@ export function worldSpawnCell(spec: WorldSpec): { x: number; z: number } {
   return { x: Math.floor(spec.width / 2), z: Math.floor(spec.depth / 2) }
 }
 
-/** Bebaubarer Rand neuer Welten: dieselbe Randregel wie das Testgelände (MARGIN Zellen). */
+/**
+ * V0.10 H02: Versorgungsstation neuer Welten, zwei Zellen westlich der Startzelle (wie auf der Bestandskarte). Ohne sie
+ * gäbe es dort keine Lieferung und damit weder Forschung noch Fracht.
+ */
+export function worldStationCell(spec: WorldSpec): { x: number; z: number } {
+  const spawn = worldSpawnCell(spec)
+  return { x: spawn.x - 2, z: spawn.z }
+}
+
+/** Bebaubarer Rand neuer Welten: dieselbe Randregel wie das Testgelände (MARGIN Zellen); die Station bleibt frei. */
 export function worldBuildable(spec: WorldSpec, x: number, z: number): boolean {
+  const site = worldStationCell(spec)
   return (
     inBounds(spec, x, z) &&
+    (x !== site.x || z !== site.z) &&
     x >= MARGIN &&
     x <= spec.width - 1 - MARGIN &&
     z >= MARGIN &&

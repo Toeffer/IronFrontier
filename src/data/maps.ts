@@ -1,8 +1,7 @@
 // V0.10 H01/H02: Kartenstufen und Freigabe laut Gesamtplan. Je Größe genau eine Prüfung (H01a–H01d); nur geprüfte
 // Größen sind für „Neue Partie“ freigegeben, ungeprüfte oder gescheiterte größere Stufen bleiben deaktiviert.
 // Jede freigegebene Größe nennt dokumentierte Startwerte einschließlich eines schwierigen Randfalls (Gebirgsstart).
-// Hinweis: createWorldSpec begrenzt eine Kante heute auf MAX_SIDE = 512 Zellen (A01); Standard (1.024) und Groß
-// (2.048) brauchen daher zuerst eine bestandene kleinere Stufe, eine Lastprüfung und eine angehobene Grenze.
+// createWorldSpec begrenzt eine Kante auf MAX_SIDE = 1.024 Zellen (H01c); Groß (2.048) bleibt gesperrt (H01d).
 export type MapSizeId = 'tutorial' | 'small' | 'standard' | 'large'
 export type MapSize = {
   id: MapSizeId
@@ -26,15 +25,15 @@ export const MAP_SIZES: readonly MapSize[] = [
     seeds: [7, 3, 2, 62],
     note: 'geprüft H01a (22.12.2026): Seeds 7 (Wald), 3 (Wüste), 2 und 62 (Gebirgsstart)',
   },
-  { id: 'small', label: 'Klein', width: 512, depth: 512, enabled: false, seeds: [], note: 'Prüfung folgt (H01b)' },
+  { id: 'small', label: 'Klein', width: 512, depth: 512, enabled: true, seeds: [7, 4, 3, 15], note: 'geprüft H01b (22.12.2026): Seeds 7 (Wald), 4 (Wüste), 3 und 15 (Gebirgsstart)' },
   {
     id: 'standard',
     label: 'Standard',
     width: 1024,
     depth: 1024,
-    enabled: false,
-    seeds: [],
-    note: 'erst nach bestandener kleiner Stufe und eigener Lastprüfung; Kante über MAX_SIDE = 512 (A01)',
+    enabled: true,
+    seeds: [2, 15, 1, 14],
+    note: 'geprüft H01c (22.12.2026): Seeds 2 (Wald), 15 (Wüste), 1 und 14 (Gebirgsstart)',
   },
   {
     id: 'large',
@@ -43,7 +42,7 @@ export const MAP_SIZES: readonly MapSize[] = [
     depth: 2048,
     enabled: false,
     seeds: [],
-    note: 'erst nach eigenem Nachweis für Leistung, Speicher und Ladezeit; Kante über MAX_SIDE = 512 (A01)',
+    note: 'H01d nicht bestanden: zerklüftete Aufdeckung kann den 5-MiB-Spielstand sprengen; Kante über MAX_SIDE = 1.024',
   },
 ]
 /** Freigegebene Größen für die Kartenwahl (H02). */

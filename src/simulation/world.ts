@@ -13,7 +13,7 @@ import {
   type Item,
   type Recipe,
 } from '../data/catalog'
-import { buildable, depositAt, fluid, footprintRise, foundationCells, ore } from '../core/terrain-access'
+import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
@@ -152,6 +152,12 @@ export function footprint(p: { kind: Kind; x: number; z: number }) {
 }
 // 0.9.6-C: the 1×1 kinds that can be dragged into a line; all others stay single-click.
 export const lineKinds: Kind[] = ['belt', 'belt_mk2', 'pipe', 'rail_track', 'road']
+// V0.10 H04: pumps need their fluid, everything else dry ground. Lines may cross the shallow ford of a new world;
+// without it the river would cut every road, track and belt. Shared by check() and the save loader.
+const fordKinds: Kind[] = [...lineKinds, 'curve', 'curve_mk2', 'pipe_curve']
+export function fluidFits(spec: WorldSpec, kind: Kind, x: number, z: number) {
+  return fluid(spec, x, z) === (pumpFluid[kind] ?? null) || (fordKinds.includes(kind) && fordCell(spec, x, z))
+}
 export const lineCells = 32
 // Straight line from start to end along the dominant axis, at most lineCells long. Belts and rail tracks face along
 // the line (a rail's rotation picks its axis model); pipes and roads are symmetric and keep the given rotation.
@@ -513,8 +519,7 @@ export class World {
     if (near(p.x, px) && near(p.z, pz)) return 'player'
     if (!Number.isInteger(p.rotation) || p.rotation < 0 || p.rotation > 3) return 'rotation'
     if (cells.some((c) => ore(this.spec, c.x, c.z)) !== (p.kind === 'miner' || p.kind === 'fuel_miner')) return 'ore'
-    const want = pumpFluid[p.kind] ?? null
-    if (cells.some((c) => fluid(this.spec, c.x, c.z) !== want)) return 'ore'
+    if (!cells.every((c) => fluidFits(this.spec, p.kind, c.x, c.z))) return 'ore'
     if (
       p.kind === 'signal_controller' &&
       [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
