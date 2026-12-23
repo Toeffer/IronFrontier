@@ -163,7 +163,7 @@ export function oreLump(scene: Scene, name: string, size: number) {
     [0.44, 0.46, 0.4, -0.35],
   ]) {
     const row = (t: number, r: number, light: number) => [(x + 0.1 * t) * size, (t * (h + 1) - 1) * size, z * size, k * r * size, k * r * 0.88 * size, light]
-    s.rings(5, '#ffffff', [row(0, 0.86, 0.45), row(0.42, 1.06, 0.8), row(0.86, 0.78, 1), row(1, 0.52, 1.15)], 0.5)
+    s.rings(5, '#a39a90', [row(0, 0.86, 0.45), row(0.42, 1.06, 0.8), row(0.86, 0.78, 1), row(1, 0.52, 1.15)], 0.5)
   }
   return s.mesh(scene, name, 'facets')
 }
