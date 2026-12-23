@@ -1,4 +1,4 @@
-import { cargoFits, heldBlocks } from '../simulation/freight'
+import { cargoFits, trainConflict } from '../simulation/freight'
 import { lastStage, operations, regrowth, standsOf } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
 import { followUps, shippingQuantity } from '../data/follow-up'
@@ -52,7 +52,6 @@ import {
   underDeck,
 } from '../simulation/world'
 import { validRule } from '../simulation/signals'
-import { roadPath, signalled } from '../simulation/roads'
 import { canInstall } from '../simulation/regional'
 import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
@@ -316,7 +315,8 @@ function building(v: unknown, world: SessionWorld): Building {
       )
       const units = integer(d.units, 'Reservierung', 100, 1),
         planned = integer(d.planned, 'Reservierung', want, 1)
-      check(units === Math.ceil((planned * 100) / dep.conc), 'Reservierung')
+      // D-96: the units depend on what was taken before; a job costs at most the rounded-up need of its pieces.
+      check(units * dep.conc > (planned - 1) * 100 && units <= Math.ceil((planned * 100) / dep.conc), 'Reservierung')
       depositRes = {
         id: integer(d.id, 'Reservierung', Number.MAX_SAFE_INTEGER, 1),
         deposit: dep.id,
@@ -561,22 +561,9 @@ function restoreFreight(w: SessionWorld, value: unknown) {
     )
     w.vehicles.push({ id, route, order, since, departureTick, arrivalTick, wagons })
   }
-  // D-50: active trains hold their blocks, so no two of them may share a cell.
-  const held = new Set<string>()
-  for (const v of w.vehicles) {
-    if (!v.wagons || (v.order === null && v.arrivalTick === null)) continue
-    const r = w.routes.find((x) => x.id === v.route)!,
-      path = roadPath(w, w.buildings.get(r.source)!, w.buildings.get(r.destination)!) ?? []
-    // 0.9.9-B (D-74): with signals, trains share a line; their block times are checked below instead.
-    if (path.length && signalled(w, path)) continue
-    for (const c of path) {
-      check(!held.has(c.x + ',' + c.z), 'Fahrzeug')
-      held.add(c.x + ',' + c.z)
-    }
-  }
-  const holds = heldBlocks(w)
-  for (const a of holds)
-    check(!holds.some((b) => b.train !== a.train && b.block === a.block && a.from < b.to && b.from < a.to), 'Blockabschnitt')
+  // D-50/D-74: no two running trains on one line without signals or in one block.
+  const conflict = trainConflict(w)
+  check(conflict === null, conflict ?? '')
   // Every order on a route belongs to exactly one truck of that route.
   for (const o of w.orders) {
     check(o.route === null || assigned.has(o.id), 'Frachtauftrag')
@@ -1193,9 +1180,9 @@ export function decode(text: string) {
   for (const b of w.sorted()) {
     const held = b.job?.deposit
     if (!held) continue
-    const got = w.stock.reserveDeposit(held.deposit, held.planned, 'building:' + b.id, held.planned)
-    check(got.ok && got.res.units === held.units, 'Reservierung')
-    b.job!.deposit = got.ok ? got.res : undefined
+    const res = w.stock.rebook(held)
+    check(res !== null, 'Reservierung')
+    b.job!.deposit = res!
   }
   const controllers = [...w.buildings.values()].filter((b) => b.kind === 'signal_controller')
   check(controllers.length <= limits.controllers, 'Regler')

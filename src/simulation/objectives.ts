@@ -3,8 +3,9 @@ import { advanceWork, fieldWork, startWork } from './fieldwork'
 import { Factory } from './production'
 import {
   directions,
+  fastBelt,
   footprint,
-  outputs,
+  outPorts,
   type Aim,
   type Building,
   type Outlet,
@@ -289,7 +290,7 @@ export class SessionWorld extends Factory {
       advanceMotorTest(this.motorTest, this.tick, this.motors)
     this.motors = 0
     this.completePhase()
-    if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.powered(b))) {
+    if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.runs(b))) {
       if (--this.research.remaining <= 0) {
         this.researched.push(this.research.tech)
         this.research = null
@@ -301,7 +302,7 @@ export class SessionWorld extends Factory {
       let plates = false,
         rods = false
       for (const building of this.sorted()) {
-        if (!building.job || !this.powered(building)) continue
+        if (!building.job || !this.runs(building)) continue
         if (building.recipe === 'make_plate') plates = true
         if (building.recipe === 'make_rod') rods = true
         if (plates && rods) {
@@ -309,14 +310,16 @@ export class SessionWorld extends Factory {
           break
         }
       }
-    } else if (this.tick % 5 === 0) {
-      this.recordFollowUpTransfers(active)
+    } else if (this.tick % 5 === 0 || this.tick % 5 === 2) {
+      this.recordFollowUpTransfers(active, this.tick % 5 === 2)
     }
   }
-  private recordFollowUpTransfers(active: FollowUpProgress) {
+  // fast: the extra phase of the Mk2 belts (D-27); the slow handoffs still listed then were counted before.
+  private recordFollowUpTransfers(active: FollowUpProgress, fast: boolean) {
     if (!this.handoffs.length) return
     const activity = (b: Building) => (active.activity[b.id] ??= { received: 0, sent: 0 })
     for (const { from, to, direction } of this.handoffs) {
+      if (fast && !fastBelt(from.kind) && !fastBelt(to.kind)) continue
       if (active.id === 'collecting-line') {
         if (to.kind === 'merger') activity(to).received |= 1 << ((direction + 2) % 4)
         if (from.kind === 'merger') activity(from).sent = 1
@@ -402,11 +405,11 @@ export class SessionWorld extends Factory {
     if ((b.kind === 'miner' || b.kind === 'fuel_miner') && this.oreAt(b.x, b.z) === 'iron_ore') this.flags.miner = true
     if (b.recipe === 'smelt_iron' && !this.flags.beltIngot) {
       const [dx, dz] = directions[b.rotation],
-        prev = this.at(b.x - dx, b.z - dz)
+        prev = this.at(b.x - dx, b.z - dz, b.storey)
       if (
         prev &&
-        (prev.kind === 'belt' || prev.kind === 'curve') &&
-        outputs(prev).includes(b.rotation)
+        (prev.slots.length || prev.kind === 'buffer') &&
+        outPorts(prev).some((p) => p.dir === b.rotation && (p.storey ?? prev.storey ?? 0) === (b.storey ?? 0))
       )
         this.flags.beltIngot = true
     }

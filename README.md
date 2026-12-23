@@ -5,7 +5,7 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
-**V0.11.2** behebt Fehler am Start neuer Welten: Rund um die Station lässt sich überall bauen, und die Stromleitung steht im Baukatalog beim Strommast ([Release Notes](docs/RELEASE_NOTES.md)).
+**V0.11.3** behebt Spiel- und Logikfehler: Umbau am Gleis blockiert das Speichern nicht mehr, und reiche Lager lohnen sich auch für den Miner I ([Release Notes](docs/RELEASE_NOTES.md)).
 
 **V0.11.0** zeigt Gebäude, Fahrzeuge und Landschaft in neuem Aussehen; in neu angelegten Welten sind Berge fest, und am See fällt ein Wasserfall ([Release Notes](docs/RELEASE_NOTES.md)).
 

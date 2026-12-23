@@ -1580,12 +1580,12 @@ export async function game() {
   function researchMenu(b: Building) {
     inspected = b.id
     const active = world.research,
-      labPowered = world.sorted().some((x) => x.kind === 'research_lab' && world.powered(x))
+      labPowered = world.sorted().some((x) => x.kind === 'research_lab' && world.runs(x))
     const done = active ? techs[active.tech].ticks - active.remaining : 0
     menu(
       'research',
       'Forschung',
-      '<p>' + (!b.off && world.powered(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
+      '<p>' + (world.runs(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
         (active
           ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
@@ -2281,16 +2281,16 @@ export async function game() {
         (world.foundations && fuel
           ? '<p>Brennstoff · ' + (b.input[fuel] ?? 0) + ' / ' + limits.fuel + ' ' + names[fuel] +
             ' · Restenergie ' + fmt((b.burn ?? 0) / (world.energySpec.unit === 'kW' ? 1_000_000 : 1000)) + ' MJ · maximal ' + watt(fuel === 'coal' ? world.energySpec.coal : world.energySpec.biomass) + '</p>' +
-            button('refuel', names[fuel] + ' nachfüllen', !world.inventory[fuel]) +
+            button('refuel', names[fuel] + ' nachfüllen', !world.supply([b])[fuel]) +
             '<p>Über B → Stromleitung am Mast anschließen. Brennstoff per Band von hinten zuführen.</p>'
           : b.kind === 'fuel_miner'
           ? '<p>Brennstoff · ' + (b.input.biomass ?? 0) + ' / ' + limits.fuel + ' Biomasse · 1 Biomasse für 5 Erz · 30 Erz/min ohne Strom</p>' +
-            button('refuel', 'Biomasse nachfüllen', !world.inventory.biomass) +
+            button('refuel', 'Biomasse nachfüllen', !world.supply([b]).biomass) +
             '<p>Biomasse per Band von hinten zuführen.</p>'
           : b.kind === 'coal_generator'
           ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
-            button('refuel', 'Kohle nachfüllen (Notstart)', !world.inventory.coal)
+            button('refuel', 'Kohle nachfüllen (Notstart)', !world.supply([b]).coal)
           : '') +
         (b.kind === 'power_pole' ? (world.foundations
           ? '<p>Leitungen · ' + world.lines.filter((ends) => ends.includes(b.id)).length + ' / ' + wireSpec.poleConnections + '</p>'
@@ -2644,7 +2644,7 @@ export async function game() {
             : rule === 'linked'
               ? 'Linksklick trennt'
               : rule === 'cost'
-                ? costHint({ copper_wire: world.wireCost(first.id, aimed.id) })
+                ? costHint({ copper_wire: world.wireCost(first.id, aimed.id) }, [first, aimed])
                 : rule === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : why(rule)) +
           ' · Rechtsklick beendet'
       }
@@ -3828,7 +3828,7 @@ export async function game() {
               ? 'Leitung verlegt' +
                 (wireless ? ' · ' + catalog[world.buildings.get(end!)!.kind].label + ' wechselt von Funk ins Netz' : '')
               : r === 'cost'
-                ? costHint({ copper_wire: world.wireCost(start, h.id) })
+                ? costHint({ copper_wire: world.wireCost(start, h.id) }, [world.buildings.get(start)!, world.buildings.get(h.id)!])
                 : r === 'wired' && world.foundations ? 'Alle Anschlüsse belegt' : why(r),
           )
         }

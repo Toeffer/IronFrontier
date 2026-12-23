@@ -400,7 +400,7 @@ it('Grenze und Ladeprüfung: 65. Regler, Regelprüfung und Spielstandprüfung', 
 
   const c = controllers[0]
   expect(w.setRule(c, { low: 100, high: 100 })).toBe('rule')
-  expect(w.setRule(c, { low: 9999, high: 10000 })).toBe('rule')
+  expect(w.setRule(c, { low: 999_999, high: 1_000_000 })).toBe('rule')
   expect(w.setRule(c, { priority: 0 })).toBe('rule')
   expect(w.setRule(c, { mode: 'x' as unknown as 'auto' })).toBe('rule')
   expect(w.setRule(c, { sensor: gen.id })).toBe('sensor')

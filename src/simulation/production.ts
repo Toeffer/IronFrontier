@@ -8,6 +8,7 @@ import {
   footprint,
   outPorts,
   type Building,
+  type Placement,
   type Job,
   type Port,
   type Result,
@@ -34,7 +35,7 @@ import { regionOf, type Region } from '../data/regions'
 import { polymerGoal } from '../data/chemistry'
 import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type FluidNetwork } from './fluids'
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
-import { stepFreight } from './freight'
+import { stepFreight, trainConflict } from './freight'
 import { stepTrip } from './exploration-trip'
 import { settlementSpec } from './settlement'
 import { roadPath } from './roads'
@@ -854,6 +855,14 @@ export class Factory extends World {
       rail = b.kind === 'rail_track' || b.kind === 'rail_crossing' || b.kind === 'rail_signal'
     return this.vehicles.some((v) => (v.wagons === 0 ? road && this.truckMoving(v) : rail && this.trainActive(v)) && this.onRoute(b, v.route))
   }
+  // D-96: a rail piece that would put two running trains into one block, or onto one line without signals, has to wait.
+  protected override trafficAllows(build: readonly Placement[], remove: ReadonlySet<number> = new Set()) {
+    const rail = (kind?: Kind) => kind === 'rail_track' || kind === 'rail_crossing' || kind === 'rail_signal'
+    if (this.vehicles.filter((v) => v.wagons && this.trainActive(v)).length < 2) return true
+    const pieces = build.filter((p) => rail(p.kind)),
+      gone = new Set([...remove].filter((id) => rail(this.buildings.get(id)?.kind)))
+    return (!pieces.length && !gone.size) || this.trial(pieces, gone, () => trainConflict(this) === null)
+  }
   private truckMoving(v: Vehicle) {
     if (v.order === null) return v.arrivalTick !== null
     const o = this.orders.find((x) => x.id === v.order)!
@@ -1089,6 +1098,10 @@ export class Factory extends World {
     const first = this.gates().get(b.id)?.[0]
     return first !== undefined && !first.open && switchOf(b) === 'machine'
   }
+  // Served by its grid and neither switched off nor held by a controller.
+  runs(b: Building) {
+    return this.powered(b) && !this.blocked(b)
+  }
   routeBlocked(b: Building, route: number) {
     const first = this.gates().get(b.id)?.find((g) => g.route === route)
     return first !== undefined && !first.open
@@ -1102,7 +1115,7 @@ export class Factory extends World {
     if (!this.sensorList.length && !this.controllerList.length) return
     for (const s of this.sensorList) {
       const t = facing(this, s)
-      if (t && measureOf(t) === 'load' && t.job && this.powered(t) && !this.blocked(t)) s.busy = (s.busy ?? 0) + 1
+      if (t && measureOf(t) === 'load' && t.job && (t.kind === 'fuel_miner' || this.powered(t)) && !this.blocked(t)) s.busy = (s.busy ?? 0) + 1
       if (this.tick % 100 === 0) {
         s.level = s.busy ?? 0
         s.busy = 0

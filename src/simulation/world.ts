@@ -301,10 +301,10 @@ export const errors = {
   valve: 'Das Ventil enthält noch ein anderes Fluid.',
   binder: 'Kalkstein als Bindemittel fehlt.',
   controllers: 'Höchstens 64 Regler je Spielstand',
-  rule: 'Grenzen ganzzahlig von −9999 bis 9999, die untere unter der oberen; Priorität 1 bis 9',
+  rule: 'Grenzen ganzzahlig von −999999 bis 999999, die untere unter der oberen; Priorität 1 bis 9',
   sensor: 'Messstelle nicht gefunden',
   path: 'Kein Fahrweg zwischen den Depotanschlüssen',
-  traffic: 'Auf diesem Fahrweg ist ein LKW unterwegs',
+  traffic: 'Hier ist gerade ein LKW oder Zug unterwegs, bitte kurz warten',
   routes: 'Höchstens 32 Strecken',
   fleet: 'Höchstens 64 LKW',
   vehicle: 'Nur ein wartender LKW lässt sich abziehen',
@@ -374,6 +374,7 @@ export class World {
   // Fluid on the ground, keyed by cell index (D-40). Not part of any network.
   spills = new Map<number, FluidBag>()
   revision = 0
+  #trial = 0
   private orderedRevision = -1
   private ordered: Building[] = []
   readonly #profile: RulesProfile
@@ -468,6 +469,7 @@ export class World {
     if (cell !== 'ok') return cell
     const room = this.room(1, this.saveBytes() + entryBytes(p.kind))
     if (room !== 'ok') return room
+    if (!this.trafficAllows([p])) return 'traffic'
     return affords(this.supply([p]), this.buildCost(p.kind, p)) ? 'ok' : 'cost'
   }
   storeCapacity(b: Building) {
@@ -522,10 +524,15 @@ export class World {
     if (!cells.every((c) => fluidFits(this.spec, p.kind, c.x, c.z))) return 'ore'
     if (
       p.kind === 'signal_controller' &&
-      [...this.buildings.values()].filter((b) => b.kind === 'signal_controller').length >= limits.controllers
+      this.controllerCount() >= limits.controllers
     )
       return 'controllers'
     return 'ok'
+  }
+  private controllerCount() {
+    let n = 0
+    for (const b of this.buildings.values()) if (b.kind === 'signal_controller') n++
+    return n
   }
   // 0.9.8-B (D-73): occupancy across storeys and the deck rules. Also used when a save is loaded.
   structure(p: Placement): Result {
@@ -630,14 +637,16 @@ export class World {
     const total: Bag = {}
     const pool = this.supply(ps)
     let added = 0,
-      bytes = this.saveBytes()
+      bytes = this.saveBytes(),
+      controllers = this.controllerCount()
     let short = false
     // D-78 D: a deck earlier in the list carries storey-1 placements after it; its cells count as floor only during the check.
     try {
-      return ps.map((p, i) => {
+      const results = ps.map((p, i): Result => {
         if (reach(i)) return 'range'
         const cell = this.cellResult(p, player.px, player.pz)
         if (cell !== 'ok') return cell
+        if (p.kind === 'signal_controller' && ++controllers > limits.controllers) return 'controllers'
         bytes += entryBytes(p.kind)
         const room = this.room(++added, bytes)
         if (room !== 'ok') return room
@@ -649,6 +658,7 @@ export class World {
         }
         return 'ok'
       })
+      return results.every((r) => r === 'ok') && !this.trafficAllows(ps) ? results.map(() => 'traffic') : results
     } finally {
       this.#lentFloors.clear()
     }
@@ -669,8 +679,7 @@ export class World {
     return 'ok'
   }
   // The cost comes from the inventory first, then from the stores in order (D-77).
-  private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
-    const cost = this.buildCost(p.kind, p)
+  private spend(cost: Bag, stores: Building[]) {
     for (const k of Object.keys(cost) as Item[]) {
       let need = cost[k]!
       for (const bag of [this.inventory, ...stores.map((s) => s.input)]) {
@@ -680,6 +689,9 @@ export class World {
         if (!need) break
       }
     }
+  }
+  private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
+    this.spend(this.buildCost(p.kind, p), stores)
     this.index({
       ...p,
       ...(storey ? { storey } : {}),
@@ -709,6 +721,33 @@ export class World {
   protected blockedByTraffic(_b: Building): boolean {
     return false
   }
+  // D-96: whether every running train keeps its way after these pieces are built or removed; Factory decides.
+  protected trafficAllows(_build: readonly Placement[], _remove: ReadonlySet<number> = new Set()): boolean {
+    return true
+  }
+  // D-96: evaluates `test` as if the rail pieces were already built or removed. The trial revision is never used by a
+  // real state, so the caches keyed by revision cannot keep a trial result.
+  protected trial<T>(build: readonly Placement[], remove: ReadonlySet<number>, test: () => T): T {
+    const revision = this.revision,
+      gone = [...remove].flatMap((id) => { const b = this.buildings.get(id); return b ? [{ b, kind: b.kind }] : [] }),
+      cells: number[] = []
+    try {
+      this.revision = --this.#trial
+      for (const { b } of gone) b.kind = 'storage'
+      build.forEach((p, i) => {
+        const cell = flatIndex(this.spec, 0, p.x, p.z)!,
+          b = { ...p, id: -1 - i } as Building
+        this.buildings.set(b.id, b)
+        this.cells.set(cell, b)
+        cells.push(cell)
+      })
+      return test()
+    } finally {
+      for (const { b, kind } of gone) b.kind = kind
+      cells.forEach((cell, i) => { this.cells.delete(cell); this.buildings.delete(-1 - i) })
+      this.revision = revision
+    }
+  }
   // leaving: buildings of the same removal. They neither stand in the way nor take goods.
   demolitionQuote(id: number, range: number, leaving: ReadonlySet<number> = new Set()) {
     const b = this.buildings.get(id)
@@ -721,7 +760,7 @@ export class World {
         this.routes.some((r) => r.source === id || r.destination === id))
     )
       return { result: 'orders' } as const
-    if (this.blockedByTraffic(b)) return { result: 'traffic' } as const
+    if (this.blockedByTraffic(b) || !this.trafficAllows([], new Set([...leaving, id]))) return { result: 'traffic' } as const
     if (b.kind === 'power_pole' && this.gridLinks.some(({ a, b }) => a === id || b === id))
       return { result: 'gridLinked' } as const
     const above = b.kind === 'deck' ? this.at(b.x, b.z, 1) : undefined
@@ -908,9 +947,10 @@ export class World {
     if (!Number.isFinite(range) || range > limits.build || range < 0) return 'range'
     const result = this.linkable(a, b)
     if (result !== 'ok') return result
-    const wire = { copper_wire: this.wireCost(a, b) }
-    if (!affords(this.inventory, wire)) return 'cost'
-    add(this.inventory, wire, -1)
+    const wire = { copper_wire: this.wireCost(a, b) },
+      ends = [this.buildings.get(a)!, this.buildings.get(b)!]
+    if (!affords(this.supply(ends), wire)) return 'cost'
+    this.spend(wire, this.supplyStores(ends))
     this.lines.push([Math.min(a, b), Math.max(a, b)])
     this.revision++
     return 'ok'
@@ -933,16 +973,16 @@ export class World {
     if (this.foundations && b.kind === 'generator') return 'biomass'
     return null
   }
-  // Manual emergency start: fills the fuel buffer from the inventory.
+  // Manual emergency start: fills the fuel buffer from the inventory, then from the stores in range (D-77).
   refuel(b: Building): Result {
     const item = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
     if (this.buildings.get(b.id) !== b || !item) return 'missing'
-    const available = this.inventory[item] ?? 0
+    const available = this.supply([b])[item] ?? 0
     if (!available) return 'fuel'
     const room = limits.fuel - (b.input[item] ?? 0)
     if (room <= 0) return 'tank'
     const n = Math.min(available, room)
-    add(this.inventory, { [item]: n }, -1)
+    this.spend({ [item]: n }, this.supplyStores([b]))
     add(b.input, { [item]: n })
     if (this.foundations) this.revision++
     return 'ok'

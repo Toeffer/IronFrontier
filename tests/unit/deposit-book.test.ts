@@ -111,11 +111,15 @@ it('F02: die Bestandsverwaltung reserviert, bucht und gibt frei — nie negative
   expect(book.yieldable(iron.id)).toBe(0)
   expect(at(1, 'hand', 1)).toEqual({ ok: false, reason: 'limit' })
   // Erschöpft: eine Restmenge unter einem förderbaren Stück bleibt liegen, kein negativer Bestand.
-  const small = new StockBook(spec)
+  // Gerundet wird über das ganze Lager (D-96); die verschobene Grenze macht die letzte Einheit wertlos.
+  const small = new StockBook(spec),
+    limit = iron.limit
+  iron.limit = 1919
   small.restore([[iron.id, iron.stock - iron.limit + 1]])
   expect(small.yieldable(iron.id), 'Restmenge unter einem Stück').toBe(0)
   expect(small.reserve(iron.x, iron.z, 'iron_ore', 1, 'hand', 1)).toEqual({ ok: false, reason: 'empty' })
   expect(small.remaining(iron.id)).toBe(iron.stock - iron.limit + 1)
+  iron.limit = limit
   // Mehr als die Fördergrenze lässt sich nicht wiederherstellen (unmöglicher Wert).
   expect(() => new StockBook(spec).restore([[iron.id, 1]])).toThrow('Fördergrenze')
   // Unbegrenzte Vorkommen (Bestand): 1 Vorratseinheit je Stück, nichts wird gespeichert.

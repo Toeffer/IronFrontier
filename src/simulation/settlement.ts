@@ -109,8 +109,8 @@ function deliveryBelt(w: SessionWorld, s: Settlement, route: Route, good: Settle
     const [dx, dz] = directions[port.dir]
     const x = port.x + dx
     const z = port.z + dz
-    const next = w.at(x, z)
-    if (!next || line.has(next.id) || !accepts(next, x, z, (port.dir + 2) % 4)) return null
+    const next = w.receiver(x, z, port.storey ?? current.storey)
+    if (!next || line.has(next.id) || !accepts(next, x, z, (port.dir + 2) % 4, w.foundations)) return null
     if (next.id === s.hub) return [...line.values()]
     if (!(next.slots.length || next.kind === 'merger' || next.kind === 'buffer')) return null
     line.set(next.id, next)

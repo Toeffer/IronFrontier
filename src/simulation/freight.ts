@@ -407,11 +407,31 @@ function holds(w: World, path: { x: number; z: number }[], start: number, arriva
 export function heldBlocks(w: World): Hold[] {
   return moving(w)
 }
+// D-50/D-74: running trains never share a cell of a line without signals, nor a block at the same time. Names the broken
+// rule or null. The save check and the build check (D-96) use the same rule, so building never makes a save invalid.
+export function trainConflict(w: World): 'Fahrzeug' | 'Blockabschnitt' | null {
+  const held = new Set<string>()
+  for (const v of w.vehicles) {
+    if (!v.wagons || (v.order === null && v.arrivalTick === null)) continue
+    const r = w.routes.find((x) => x.id === v.route)!,
+      path = roadPath(w, w.buildings.get(r.source)!, w.buildings.get(r.destination)!) ?? []
+    if (path.length && signalled(w, path)) continue
+    for (const c of path) {
+      const key = c.x + ',' + c.z
+      if (held.has(key)) return 'Fahrzeug'
+      held.add(key)
+    }
+  }
+  const holds = moving(w)
+  return holds.some((a) => holds.some((b) => b.train !== a.train && b.block === a.block && a.from < b.to && b.from < a.to)) ? 'Blockabschnitt' : null
+}
 function moving(w: World): Hold[] {
   const out: Hold[] = []
+  // Without signals whole lines are kept apart instead of blocks (D-50), so such a train holds none.
   const path = (source: number, destination: number) => {
     const src = w.buildings.get(source), dst = w.buildings.get(destination)
-    return src?.kind === 'rail_station' && dst ? roadPath(w, src, dst) : null
+    const p = src?.kind === 'rail_station' && dst ? roadPath(w, src, dst) : null
+    return p && signalled(w, p) ? p : null
   }
   for (const o of w.orders) {
     if (o.status !== 'transit' && o.status !== 'returning') continue

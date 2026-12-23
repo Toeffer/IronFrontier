@@ -667,6 +667,8 @@ export const portTable: Partial<Record<string, PortDef[]>> = {
 }
 export const starter: Bag = { iron_plate: 80, iron_rod: 45, copper_wire: 30 }
 export const limits = {
+  /** Largest bound of a controller rule, also negative (D-96): grid reserves are kW in the industrial profile. */
+  rule: 999_999,
   player: 500,
   buffer: 20,
   storage: 300,

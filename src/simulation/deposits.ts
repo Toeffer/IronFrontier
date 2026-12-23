@@ -1,7 +1,7 @@
 // V0.10 F02: einzige weltbezogene Bestandsverwaltung für Lagerstätten. Regeln, Einheiten und Rechenbeispiele stehen
 // in docs/DECISIONS.md (D-83). Kurz:
-//   · Vorrat in Stück Gestein; Konzentration c % ergibt je Fördervorgang von m Stück Erz den Verbrauch
-//     ceil(m · 100 / c) Vorratseinheiten und höchstens floor(Vorrat · c / 100) förderbare Stück.
+//   · Vorrat in Stück Gestein; aus n geförderten Einheiten werden bei Konzentration c % floor(n · c / 100) Stück Erz.
+//     Gerundet wird über alles bisher Geförderte, nicht je Vorgang (D-96): der Rest geht in den nächsten Vorgang.
 //   · Fördergrenze: höchstens `limit` Vorratseinheiten einer Lagerstätte sind zusammen förderbar.
 //   · Reservieren → Buchen → Freigeben: `reserve` merkt Vorrat und Speicherbudget vor (nichts wird abgebucht),
 //     `commit` bucht den Vorrat und liefert den Ertrag, `release` gibt eine offene Reservierung ohne Ertrag frei.
@@ -30,6 +30,8 @@ export type CommitResult = { ok: true; yield: number; duplicate: boolean; left: 
 export type ReleaseResult = { ok: boolean; reason?: 'booked' | 'duplicate' }
 export type Plan = { ok: true; planned: number; units: number } | { ok: false; reason: 'space' | 'empty' | 'limit' }
 type Held = { left: number; held: number }
+/** Ganze Stück Erz aus so vielen Vorratseinheiten (Grenze ≤ Vorrat, also gilt die Fördergrenze allein). */
+const pieces = (units: number, conc: number) => Math.floor((units * conc) / 100)
 
 export class StockBook {
   // Nur Lagerstätten mit Abweichung oder offener Reservierung stehen hier; sonst gilt der volle Vorrat des Generators.
@@ -60,10 +62,9 @@ export class StockBook {
   yieldable(id: number): number | null {
     const d = depositOf(this.spec, id)
     if (!d) return null
-    const left = this.states.get(id)?.left ?? d.stock,
-      held = this.states.get(id)?.held ?? 0,
-      avail = Math.max(0, Math.min(left - held, d.limit - (d.stock - left) - held))
-    return Math.floor((avail * d.conc) / 100)
+    const { left, held } = this.states.get(id) ?? { left: d.stock, held: 0 },
+      used = d.stock - left + held
+    return Math.max(0, pieces(d.limit, d.conc) - pieces(used, d.conc))
   }
   // Gemeinsame Rechnung für Probe und Reservierung: wie viele Stück liefert ein Vorgang von `want`, und wie viele
   // Vorratseinheiten kostet er? Teilladung: bleibt weniger übrig, gilt der kleinere Ertrag (nie mehr als der Vorrat).
@@ -72,14 +73,14 @@ export class StockBook {
     const st = this.states.get(depositId),
       left = st?.left ?? d.stock,
       held = st?.held ?? 0,
-      taken = d.stock - left
-    if (d.limit - taken - held <= 0) return { ok: false, reason: 'limit' }
-    const avail = Math.min(left - held, d.limit - taken - held),
-      yieldable = Math.floor((avail * d.conc) / 100)
+      used = d.stock - left + held
+    if (d.limit - used <= 0) return { ok: false, reason: 'limit' }
+    const before = pieces(used, d.conc),
+      yieldable = pieces(d.limit, d.conc) - before
     if (yieldable <= 0) return { ok: false, reason: 'empty' }
     const planned = Math.min(want, yieldable, budget)
     if (planned <= 0) return { ok: false, reason: 'space' }
-    return { ok: true, planned, units: Math.ceil((planned * 100) / d.conc) }
+    return { ok: true, planned, units: Math.ceil(((before + planned) * 100) / d.conc) - used }
   }
   /** Prüfung ohne Reservierung: was ein Vorgang von `want` Stück an dieser Zelle liefern könnte. */
   probe(x: number, z: number, want: number, budget = want): Plan {
@@ -105,14 +106,14 @@ export class StockBook {
     this.stateOf(d.id, d.stock).held += p.units
     return { ok: true, res: this.book(d.id, d.item, p.units, p.planned, owner) }
   }
-  /** Vormerken an einer Lagerstätte ohne Zelle (Wiederherstellung laufender Aufträge beim Laden). */
-  reserveDeposit(depositId: number, want: number, owner: string, budget: number): ReserveResult {
-    const d = depositOf(this.spec, depositId)
-    if (!d) return { ok: false, reason: 'empty' }
-    const p = this.plan(depositId, want, budget)
-    if (!p.ok) return p
-    this.stateOf(depositId, d.stock).held += p.units
-    return { ok: true, res: this.book(depositId, d.item, p.units, p.planned, owner) }
+  /** Laufenden Auftrag beim Laden mit seinen gespeicherten Einheiten neu vormerken; null, wenn der Vorrat nicht reicht. */
+  rebook(saved: Reservation): Reservation | null {
+    const d = depositOf(this.spec, saved.deposit)
+    if (!d) return null
+    const st = this.stateOf(d.id, d.stock)
+    if (d.stock - st.left + st.held + saved.units > d.limit) return null
+    st.held += saved.units
+    return this.book(d.id, d.item, saved.units, saved.planned, saved.owner)
   }
   private book(deposit: number, item: Item, units: number, planned: number, owner: string): Reservation {
     const res: Reservation = { id: ++this.seq, deposit, item, units, planned, owner, state: 'held' },

@@ -192,6 +192,8 @@ const hints: Record<string, string> = {
   'Ohne Leitung': 'Ohne Leitung → Strommast anschließen',
   'Überlast': 'Überlast → Verbraucher abschalten oder Leistung erhöhen',
   'Kein Brennstoff': 'Kein Brennstoff → Zuführung oder Vorrat prüfen',
+  'Kühlung fehlt': 'Kühlung fehlt → Kühlstation in Reichweite mit Wasser und Strom versorgen',
+  'Abgeschaltet – Kühlung fehlte': 'Reaktor abgeschaltet → Kühlung sichern, dann im Inspektor wieder anfahren',
   'Kein Wasser': 'Kein Wasser → Wasserleitung anschließen',
   'Kein Vorkommen': 'Kein Vorkommen → Pumpe auf ein Fluidvorkommen setzen',
   'Rezept fehlt': 'Rezept fehlt → Rezept im Inspektor wählen',
@@ -199,7 +201,7 @@ const hints: Record<string, string> = {
   'Messwert fehlt': 'Messwert fehlt → Messstelle prüfen',
   'Vom Netz genommen': 'Vom Netz genommen → Gebäude im Inspektor wieder zuschalten',
   // V0.10 F06: Erschöpfung und Fördergrenze endlicher Lagerstätten (Generator 'world') mit Abhilfe.
-  'Lagerstätte erschöpft': 'Lagerstätte erschöpft → Miner auf ein anderes Vorkommen derselben Ware setzen oder mit dem Handbohrer ein neues Feld erschließen',
+  'Lagerstätte erschöpft': 'Lagerstätte erschöpft → Miner auf ein anderes Vorkommen derselben Ware setzen',
   'Fördergrenze erreicht': 'Fördergrenze erreicht → der Rest bleibt im Boden; Miner auf ein anderes Vorkommen derselben Ware setzen',
 }
 export const statusHint = (status: string) => hints[status] ?? ''

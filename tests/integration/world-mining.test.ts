@@ -273,12 +273,16 @@ it('F06: Planer und Inspektor erklären erreichbaren Ertrag, Fördergrenze und E
   expect(rawForecast(legacy, 'iron_ore', 30).limiting).toBe('unlimited')
   expect(depositNote(legacy, miner)).toBeNull()
   // Erschöpfung: Restmenge unter einem förderbaren Stück → Status „Lagerstätte erschöpft“ mit Abhilfe.
+  // Gerundet wird über das ganze Lager (D-96): die Grenze wird hier so verschoben, dass die letzte Einheit kein Stück ergibt.
+  const limitOf = irons.map((d) => d.limit)
+  for (const d of irons) while ((d.limit * d.conc) % 100 < d.conc) d.limit--
   w.stock.restore(irons.map((d) => [d.id, d.stock - d.limit + 1]))
   expect(w.status(miner)).toBe('Lagerstätte erschöpft')
   expect(statusHint('Lagerstätte erschöpft')).toContain('anderes Vorkommen')
   const empty = rawForecast(w, 'iron_ore', 60)
   expect([empty.yieldable, empty.limiting]).toEqual([0, 'empty'])
   expect(empty.text).toContain('erschöpft')
+  irons.forEach((d, i) => { d.limit = limitOf[i] })
   // Fördergrenze erreicht: Status, Hinweis, Planertext und Warnungsgruppe nennen die Abhilfe.
   w.stock.restore(irons.map((d) => [d.id, d.stock - d.limit]))
   expect(w.status(miner)).toBe('Fördergrenze erreicht')

@@ -61,6 +61,6 @@ test('Messstelle und Regler: Inspektor, Handbetrieb und Grenzprüfung', async ({
   await page.locator('#rule-high').fill('60')
   await button('Grenzen übernehmen').click()
   await expect(panel.locator('.feedback')).toHaveText(
-    'Grenzen ganzzahlig von −9999 bis 9999, die untere unter der oberen; Priorität 1 bis 9',
+    'Grenzen ganzzahlig von −999999 bis 999999, die untere unter der oberen; Priorität 1 bis 9',
   )
 })

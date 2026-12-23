@@ -1,4 +1,4 @@
-import { catalog, names, recipes, total, type Kind } from '../data/catalog'
+import { catalog, limits, names, recipes, total, type Kind } from '../data/catalog'
 import { directions, type Building, type Rule, type World } from './world'
 // Type-only: production.ts imports this module, so a value import back would be a cycle.
 import type { Factory } from './production'
@@ -6,7 +6,7 @@ import type { Factory } from './production'
 export type Measure = 'stock' | 'load' | 'reserve'
 export type SwitchKind = 'splitter' | 'merger' | 'machine'
 
-const units: Record<Measure, string> = { stock: 'Stück', load: '%', reserve: 'MW' }
+const unitOf = (w: Factory, m: Measure) => (m === 'stock' ? 'Stück' : m === 'load' ? '%' : w.energySpec.unit)
 const machines = new Set<Kind>(Object.values(recipes).map((r) => r.machine))
 
 // The building on the cell in front of b; any cell of a multi-cell building counts.
@@ -45,7 +45,7 @@ export function readingOf(w: Factory, s: Building) {
   return {
     target,
     measure,
-    unit: measure ? units[measure] : null,
+    unit: measure ? unitOf(w, measure) : null,
     value: target && measure ? valueOf(w, s, target) : null,
   }
 }
@@ -79,8 +79,8 @@ export function validRule(r: Rule) {
   return (
     Number.isInteger(r.low) &&
     Number.isInteger(r.high) &&
-    r.low >= -9999 &&
-    r.high <= 9999 &&
+    r.low >= -limits.rule &&
+    r.high <= limits.rule &&
     r.low < r.high &&
     Number.isInteger(r.priority) &&
     r.priority >= 1 &&
@@ -109,7 +109,7 @@ export function causeOf(c: Building, target: Building | null, sensed: ReturnType
       : measure === 'load'
         ? 'Auslastung'
         : 'Netzreserve'
-  const measured = `${head} ${sign(value)} ${units[measure]}`
+  const measured = `${head} ${sign(value)} ${sensed.unit}`
   const next = stepRule(rule, value, c.on!)
   if (value <= rule.low) return `${measured} ≤ untere Grenze ${sign(rule.low)} → ${state(next)}`
   if (value >= rule.high) return `${measured} ≥ obere Grenze ${sign(rule.high)} → ${state(next)}`

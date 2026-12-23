@@ -2,6 +2,22 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.11.3 · Spiel- und Logikfehler · 23.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.131 Vitest-Tests (22 übersprungen), 133 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Speichern:** Umbau am Gleis bei fahrenden Zügen und Baugruppen mit zu vielen Reglern blockieren das Speichern nicht mehr. Das Spiel lehnt nur den Bau ab, der zwei Züge in denselben Abschnitt brächte, und nennt den Grund.
+- **Lagerstätten:** Miner I und Handabbau holen aus reichen Lagern so viel, wie „förderbar“ anzeigt. Bisher verbrauchten sie je Stück immer zwei Einheiten.
+- **Forschung:** Sie ruht, wenn die Forschungsstation vom Netz genommen ist.
+- **Folgeauftrag „Sammeltransport“:** Er zählt auch Waren auf Band Mk2.
+- **Messstelle und Regler:** Der Kleinminer zeigt seine Auslastung. Die Netzreserve steht im Industrieprofil in kW, Grenzen gehen bis 999.999.
+- **Siedlung:** Lieferwege über Lifte und das Obergeschoss werden erkannt.
+- **Material aus Lagern:** Im Industrieprofil nehmen auch Stromleitung und „Nachfüllen“ fehlendes Material aus Lagern bis 16 m.
+- **Hinweise:** Fehlende Kühlung und abgeschaltete Reaktoren stehen mit Abhilfe in den Warnungen. Die Einführung erkennt auch Band Mk2 vor der Schmelze.
+- **Spielstände:** Das Format ist unverändert, alte Stände laden. Stände aus 0.11.3 kann 0.11.2 in Einzelfällen ablehnen (D-96).
+
+Regeln in [D-96](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.11.3/IronFrontier-win32-x64`.
+
 ## V0.11.2 · Start neuer Welten · 23.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.115 Vitest-Tests (22 übersprungen), 133 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.

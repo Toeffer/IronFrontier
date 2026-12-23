@@ -780,7 +780,7 @@ Setzt Paket C von V0.5 um. Legt fest, was Messstelle und Regler messen und schal
 |---|---|---|
 | Lager | Bestand aller Waren oder einer gewählten Ware | Stück |
 | Maschine mit Rezept oder Miner | Auslastung im letzten abgeschlossenen Block von 100 Ticks: Anteil der Ticks mit Auftrag, Strom und Freigabe | % |
-| Generator, Kohlegenerator, Strommast im Netz | Netzreserve: Leistung minus Last. Beim Generator 40 MW minus Last. | MW |
+| Generator, Kohlegenerator, Strommast im Netz | Netzreserve: Leistung minus Last. Beim Generator 40 MW minus Last. | MW, im Industrieprofil kW |
 
 - Steht etwas anderes oder nichts vor ihr, liefert sie keinen Messwert.
 - Die Blöcke beginnen bei jedem Vielfachen von 100 Ticks. Damit ist die Auslastung auch nach dem Laden identisch.
@@ -797,7 +797,7 @@ Setzt Paket C von V0.5 um. Legt fest, was Messstelle und Regler messen und schal
 
 **Regel:** Jeder Regler hat genau eine Regel:
 - eine Messstelle;
-- eine untere und eine obere Grenze als ganze Zahlen von −9999 bis 9999, die untere kleiner als die obere;
+- eine untere und eine obere Grenze als ganze Zahlen von −999999 bis 999999 (seit 0.11.3, D-96; vorher ±9999), die untere kleiner als die obere;
 - eine Richtung;
 - eine Priorität von 1 (höchste) bis 9;
 - eine Betriebsart: Automatik, Hand frei oder Hand gesperrt;
@@ -1791,7 +1791,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt F00. Die
 
 **Daten je Lagerstätte** (aus der Weltbeschreibung rekonstruierbar, F01): `id` (Zellschlüssel des Ankerfelds, `z · 4096 + x`, dauerhaft), `item`, Felder (2×2, mehrere Felder derselben Art innerhalb von 16 Zellen teilen sich Vorrat und ID), `stock` (Vorrat), `conc` (Konzentration in Prozent), `depth` (Tiefe in Metern, 1–6), `limit` (Fördergrenze in Vorratseinheiten). Formeln: `stock = round(BASIS[Ware] · Felder · (1 + 0,1 · (depth − 1)) · Standortfaktor)` mit BASIS Eisen 2400, Kupfer 1800, Kalkstein 2800, Kohle 2800 (Paketprüfung F: 20-fach gegenüber dem ersten Entwurf, Entscheidung des Auftraggebers 21.12.2026); Standortfaktor 1,0 (Vorland/Start, `conc` 50 %), 1,5 (Gebirge, `conc` 80 %), 1,25 (Wüste, `conc` 70 %); `limit = floor(stock · 0,8)` — 20 % des Vorrats bleiben als Fördergrenze im Boden. **Ferne Lagerstätte je Ware:** hat eine Ware der frühen Linie außer der Start-Lagerstätte keine eigene Lagerstätte außerhalb der anfangs gesperrten Nordregion (kleine Karten), setzt der Generator deterministisch ein fernes Feld (mindestens 20 Zellen von der Startzelle, weiter als 16 Zellen von jedem Feld derselben Ware; bevorzugt außerhalb der Nordregion, dann im passenden Biom, dann nahe 40 % der längeren Kartenseite, höchstens 80 Zellen). Es trägt den Standortvorteil seiner Ware (Eisen/Kupfer wie Gebirge, Kalkstein/Kohle wie Wüste).
 
-**Rundung und Restmenge.** Ein Fördervorgang über `m` Stück verbraucht `ceil(m · 100 / conc)` Vorratseinheiten; förderbar sind `floor(verfügbar · conc / 100)` Stück. Aufgerundet wird der Verbrauch, abgerundet der Ertrag. Beispiel Einzelstück bei 80 %: `ceil(100/80) = 2` Einheiten für 1 Stück; fünf Stück kosten `ceil(500/80) = 7` Einheiten (1,4 je Stück). Eine Restmenge, die kein ganzes Stück mehr hergibt (`verfügbar · conc < 100`), bleibt liegen: `vorrat − förderbar` bzw. `stock − limit`. Der letzte unvollständige Fördervorgang liefert die *Teilladung*: bei 6 verfügbaren Einheiten und 50 % sind 3 Stück förderbar; ein Kleinminer (will 5) erhält einen Auftrag über 3 Stück und bucht 6 Einheiten.
+**Rundung und Restmenge.** *Seit 0.11.3 gilt die Rundung aus D-96; dieser Absatz beschreibt die Regel davor.* Ein Fördervorgang über `m` Stück verbraucht `ceil(m · 100 / conc)` Vorratseinheiten; förderbar sind `floor(verfügbar · conc / 100)` Stück. Aufgerundet wird der Verbrauch, abgerundet der Ertrag. Beispiel Einzelstück bei 80 %: `ceil(100/80) = 2` Einheiten für 1 Stück; fünf Stück kosten `ceil(500/80) = 7` Einheiten (1,4 je Stück). Eine Restmenge, die kein ganzes Stück mehr hergibt (`verfügbar · conc < 100`), bleibt liegen: `vorrat − förderbar` bzw. `stock − limit`. Der letzte unvollständige Fördervorgang liefert die *Teilladung*: bei 6 verfügbaren Einheiten und 50 % sind 3 Stück förderbar; ein Kleinminer (will 5) erhält einen Auftrag über 3 Stück und bucht 6 Einheiten.
 
 **Aufwand** (unverändert aus D-75, nur zur Rechnung): Handabbau 1 Schlagfolge je Stück (Industrie Eisen 5 Schläge × 10 Ticks = 50 Ticks), Miner 10 Ticks je Stück, Kleinminer 100 Ticks je 5 Stück (1 Biomasse).
 
@@ -1799,7 +1799,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritt F00. Die
 
 **Rechenbeispiele.** *Nahe arme Lagerstätte* (Eisen-Startfeld, Seed 7, 128 × 96): depth 1, Vorland → `stock` 2400, `conc` 50 %, `limit` 1920 → förderbar `floor(1920 · 0,5) = 960` Stück, Verbrauch 2 Einheiten je Stück, Weg 0 m; das trägt einen Miner I (60/min) 16 min, die frühe Linie (E02: höchstens ~25 Stück Eisen, 8 Kupfer, 8 Kalkstein) braucht davon nur einen kleinen Teil. *Ferne reiche Lagerstätte* (Gebirge, depth 4, ein Feld): `stock = round(2400 · 1 · 1,3 · 1,5) = 4680`, `conc` 80 %, `limit` 3744 → förderbar `floor(3744 · 0,8) = 2995` Stück (≈ 50 min Miner I), Verbrauch 1,4 Einheiten je Stück in Fünferchargen; auf Seed 7 (128 × 96) liegt die ferne Eisen-Lagerstätte 39 Zellen (≈ 156 m) von der Startzelle, dazwischen Transportaufwand (Fahrzeug, Strecke, Energie). Entscheidung: die nahe arme deckt Start und ersten Ausbau; die ferne reiche lohnt für Dauerbetrieb und rechtfertigt eine eigene Strecke, sobald Transport und Strom stehen — der Planer nennt beide Zahlen (F06). *Letzter Vorgang*: 6 Einheiten übrig, 50 % → Kleinminer liefert 3 statt 5, danach `Fördergrenze erreicht`, der Rest (24 Einheiten) bleibt im Boden. *Konkurrenz*: zwei Bewerber auf 94 verfügbare Einheiten: der erste erhält 48 Einheiten (24 Stück), der zweite die Teilladung 46 Einheiten (23 Stück), ein dritter `limit`. **Alte unbegrenzte Vorkommen**: ohne Lagerstätte (Bestand, Testgitter) kostet jedes Stück genau 1 Einheit, es gibt keinen Vorrat, keine Fördergrenze und nichts wird gespeichert; alle Bestandszahlen (B07, `npm run balance -- --check`) bleiben gleich.
 
-**Spielstand (F03, Schema 27 nach D-82).** Geschrieben wird nur die Abweichung: `deposits: [[id, Rest], …]` für Lagerstätten mit verändertem Rest (Schema 26, wenn keine Abweichung besteht). Laufende Förderaufträge tragen ihre Reservierung im Auftrag (`job.deposit`); beim Laden wird sie in ID-Reihenfolge neu vorgemerkt. Geprüft wird gegen die rekonstruierte Welt: bekannte ID, keine Doppelung, `stock − limit ≤ Rest ≤ stock`, `units = ceil(planned · 100 / conc)`, `owner = building:<id>`; Unmögliches wird abgelehnt, nie still zurechtgebogen.
+**Spielstand (F03, Schema 27 nach D-82).** Geschrieben wird nur die Abweichung: `deposits: [[id, Rest], …]` für Lagerstätten mit verändertem Rest (Schema 26, wenn keine Abweichung besteht). Laufende Förderaufträge tragen ihre Reservierung im Auftrag (`job.deposit`); beim Laden wird sie in ID-Reihenfolge neu vorgemerkt. Geprüft wird gegen die rekonstruierte Welt: bekannte ID, keine Doppelung, `stock − limit ≤ Rest ≤ stock`, `units` passend zu `planned` und `conc` (seit 0.11.3 nach D-96), `owner = building:<id>`; Unmögliches wird abgelehnt, nie still zurechtgebogen.
 
 **Status und Anzeige (F04–F06).** Handabbau nennt den Rest (`+1 Eisen · Lager 118 übrig`) und bei leerem Stand `Lagerstätte erschöpft`/`Fördergrenze der Lagerstätte erreicht`; Miner und Kleinminer zeigen `Lagerstätte erschöpft` bzw. `Fördergrenze erreicht` mit Abhilfe-Hinweis, der Inspektor zusätzlich Konzentration, Tiefe, Rest und Fördergrenze; der Planer zeigt je Rohstoff Zahl der Lagerstätten, Rest, förderbaren Vorrat und Reichweite bei der geplanten Rate. Die Kenntnis aus G (Erkundung) wird später vorgeschaltet.
 
@@ -1968,3 +1968,17 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Alte Welten.** Die Regel gilt auch in begonnenen Partien. Regionsgrenzen, Vorkommen, Spielstandformat und die bisherige Karte sind unverändert. Statistik und Versorgungshub rechnen den nördlichen Teil weiter zur Nordregion. **Verworfen:** die Grenze zu verschieben. Die Vorkommen begonnener Welten hängen von ihr ab.
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
+
+## D-96 Rundung im Lager, Umbau am Gleis, Reglergrenzen · angenommen
+
+**Anlass.** Die Prüfung vom 23.12.2026 fand acht Spiel- und Logikfehler. Drei Korrekturen ändern Regeln.
+
+**Rundung im Lager.** Gerundet wird über alles, was ein Lager bisher hergegeben hat, nicht mehr je Vorgang: Aus `n` geförderten Einheiten werden `floor(n · conc / 100)` Stück. Ein Vorgang kostet die Einheiten, die bis zur neuen Summe fehlen. Bei 80 % kosten fünf Einzelstücke 2, 1, 1, 1 und 2 Einheiten, zusammen 7, genau wie ein Fünferauftrag. Hand, Miner I und Kleinminer holen damit gleich viel, und die Anzeige „förderbar“ stimmt. Bei 50 % ändert sich nichts. Der Rest folgt aus dem Lagerbestand, der Spielstand braucht keinen neuen Wert. Begonnene Lager rechnen ab ihrem jetzigen Bestand weiter.
+
+**Umbau am Gleis.** Gleis, Übergang und Blocksignal lassen sich nicht bauen oder abreißen, wenn dadurch zwei fahrende Züge in denselben Abschnitt oder ohne Signale auf dieselbe Strecke kämen. Die Meldung bittet um kurzes Warten. Jeder andere Umbau bleibt bei laufendem Verkehr möglich. Bauprüfung und Spielstandprüfung nutzen dieselbe Regel. Züge auf getrennten Wegen eines Netzes ohne Signale verhindern das Speichern nicht mehr. **Verworfen:** jeden Umbau an einem befahrenen Netz zu sperren; mit mehreren Zügen fährt fast immer einer.
+
+**Reglergrenzen.** Sie reichen von −999999 bis 999999. Im Industrieprofil zählt die Netzreserve in kW, ein Reaktor allein liefert 20.000 kW.
+
+**Spielstand.** Das Format ist unverändert, alte Stände laden. Stände aus 0.11.3 mit laufendem Förderauftrag in einem reichen Lager oder mit Reglergrenzen über 9.999 kann 0.11.2 ablehnen.
+
+**Status:** umgesetzt. Die Rundung hat der Auftraggeber am 23.12.2026 angenommen und die Behebung aller Punkte beauftragt.
