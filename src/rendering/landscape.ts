@@ -1,3 +1,4 @@
+import { RockView } from './rocks'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
@@ -529,6 +530,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     shore = new ShoreView(s, pilot),
     // V0.10 E01: Vegetation des neuen Geländes aus dem Biom (E00), ebenfalls abschnittsweise.
     nature = new NatureView(s, shadow),
+    solidRocks = new RockView(s, shadow),
     valley = pilot ? new ValleyView(s, shadow) : null,
     // V0.10 G01: sichtbare Erzfelder der bekannten Lagerstätten neuer Welten.
     ore = new WorldOreView(s, pilot)
@@ -903,6 +905,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     sections,
     water: shore,
     nature,
+    solidRocks,
     ore,
     quality,
     vegetation,
@@ -916,6 +919,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       sections.dispose()
       shore.dispose()
       nature.dispose()
+      solidRocks.dispose()
       valley?.dispose()
       ore.dispose()
       if (shared) releaseGroundResources(s)

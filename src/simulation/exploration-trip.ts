@@ -6,6 +6,7 @@
 // Reservierungen noch Fahrzeuge oder Strecken. Bedienung: Karte → Wegpunkt setzen → „Erkundungsfahrt starten“;
 // „Rückkehr anordnen“ kehrt vorzeitig um. Keine Drohnen, keine Satelliten.
 import { fluid, fordCell } from '../core/terrain-access'
+import { rockCell } from '../core/world-rocks'
 import { inBounds } from '../core/world-spec'
 import { truck } from '../data/vehicles'
 import { batteryNeed } from './freight'
@@ -31,12 +32,13 @@ export type Trip = {
 export const TRIP_REVEAL_RADIUS = 16
 
 /**
- * Zelle für den Wagen befahrbar: Land (kein Wasser; Furten sind flach und befahrbar) und kein blockierendes Gebäude;
+ * Zelle für den Wagen befahrbar: Land (kein Wasser; Furten sind flach und befahrbar), kein Fels und kein blockierendes Gebäude;
  * Wege und Schienen sind frei.
  */
 export function drivable(w: World, c: Cell): boolean {
   if (!inBounds(w.spec, c.x, c.z)) return false
   if (fluid(w.spec, c.x, c.z) !== null && !fordCell(w.spec, c.x, c.z)) return false
+  if (rockCell(w.spec, c.x, c.z)) return false
   const b = w.at(c.x, c.z)
   return !b || !blocksWalk(b)
 }

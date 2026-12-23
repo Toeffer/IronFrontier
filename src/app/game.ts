@@ -4004,6 +4004,7 @@ export async function game() {
       const occupied = { revision: world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
       if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
       else content.nature.update(world.spec, view, undefined, occupied)
+      content.solidRocks.update(world.spec, view, overhead)
       // Protokoll der Biomvegetation (erzeugte Meshes) für Tests.
       if (document.body.dataset.natureTrees !== String(content.nature.created)) document.body.dataset.natureTrees = String(content.nature.created)
       const groundActive = content.sections.activeKeys.join(','),

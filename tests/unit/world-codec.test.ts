@@ -77,8 +77,8 @@ it('C00: der Generator world lädt nur bekannte Versionen und ausreichende Maße
   const spec = createWorldSpec({ width: 512, depth: 512, seed: 7, generator: 'world', generatorVersion: 1, layout: 'testgrid' }),
     world = encodeWorld(spec)
   expect(decodeWorld(world)).toEqual(spec)
-  expect(() => decodeWorld({ ...world, generatorVersion: 0 })).toThrow('Generatorversion 1..1')
-  expect(() => decodeWorld({ ...world, generatorVersion: 2 })).toThrow('Generatorversion 1..1')
+  expect(() => decodeWorld({ ...world, generatorVersion: 0 })).toThrow('Generatorversion 1..2')
+  expect(() => decodeWorld({ ...world, generatorVersion: 3 })).toThrow('Generatorversion 1..2')
   expect(() => decodeWorld({ ...world, width: 23 })).toThrow('Generator world braucht Maße ab 24')
 })
 

@@ -6,9 +6,10 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { basinSurface, ground, ore, stationCell, waterCell } from '../core/terrain-access'
-import { biomeAtCell, biomeGround } from '../core/world-biome'
+import { biomeAtCell } from '../core/world-biome'
 import { random } from '../core/terrain'
 import { MAP_SIZE, paintWorked, type Worked } from './groundmap'
+import { groundColour, rockCell, SOLID_ROCKS } from '../core/world-rocks'
 import { sample, valueNoise } from '../core/world-terrain'
 import type { WorldSpec } from '../core/world-spec'
 import { standAt } from '../simulation/fieldwork'
@@ -49,7 +50,8 @@ export function valleySites(spec: WorldSpec, rect: SectionRect, close: boolean) 
         (station?.x === cx && station.z === cz) ||
         waterCell(spec, cx, cz) ||
         ore(spec, cx, cz) ||
-        standAt(cx, cz, spec) >= 0
+        standAt(cx, cz, spec) >= 0 ||
+        rockCell(spec, cx, cz)
       )
         continue
       const biome = biomeAtCell(spec, cx, cz)
@@ -60,6 +62,8 @@ export function valleySites(spec: WorldSpec, rect: SectionRect, close: boolean) 
       const x = (cx + 0.5) * cm,
         z = (cz + 0.5) * cm
       if (!close) {
+        // From version 2 on the rocks are solid and drawn by RockView.
+        if (spec.generatorVersion >= SOLID_ROCKS) continue
         // Strata form groups along elevated contours. Keep the low floodplain and the starting clearing open.
         const ridge = valueNoise(spec, 142, x, z, 43) + ground(spec, x, z) * 0.12 + 0.18
         if (
@@ -145,7 +149,7 @@ export class ValleyView {
       const cols = Math.min(256, spec.width),
         rows = Math.min(256, spec.depth)
       const colours = Array.from({ length: (rows + 1) * (cols + 1) }, (_, i) =>
-        biomeGround(
+        groundColour(
           spec,
           ((i % (cols + 1)) * spec.width * spec.cellMeters) / cols,
           (Math.floor(i / (cols + 1)) * spec.depth * spec.cellMeters) / rows,

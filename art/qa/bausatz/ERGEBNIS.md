@@ -1,6 +1,6 @@
 # Bausatz: alle Gebäude im Stil des Pilot-Miners
 
-Stand 23.12.2026. Das neue Aussehen ist Standard (Modellstil „Tal (neu)“, Profil Mittel oder höher). „Concept Atlas (bis 0.10.4)“ und „Klassisch“ bleiben in den Einstellungen wählbar ([D-91](../../../docs/DECISIONS.md), vorgeschlagen). **Sichtabnahme offen.**
+Stand 23.12.2026. Das neue Aussehen ist Standard (Modellstil „Tal (neu)“, Profil Mittel oder höher). „Concept Atlas (bis 0.10.4)“ und „Klassisch“ bleiben in den Einstellungen wählbar ([D-91](../../../docs/DECISIONS.md), am 23.12.2026 angenommen).
 
 Alle Gebäude außer dem Miner (Blender-Modell) sowie LKW, Lok und Waggon sind neu. Die Modelle entstehen beim Start aus Code (`src/rendering/pilot-*.ts`), es gibt keine neuen Modelldateien. Jedes Gebäude hat ein einfacheres Fernmodell.
 

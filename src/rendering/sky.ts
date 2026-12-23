@@ -60,6 +60,10 @@ export function skyDome(s: Scene, pilot = false) {
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 2048, 1024)
   const rand = random(SEED + 22)
+  // The texture closes behind the player: whatever leaves one side continues on the other.
+  const around = (x: number, r: number, draw: (x: number) => void) => {
+    for (const at of [x - 2048, x, x + 2048]) if (at + r > 0 && at - r < 2048) draw(at)
+  }
   if (pilot) {
     planet(ctx, 1290, 424, 66)
     // Broken cumulus above the actual 3D horizon.
@@ -68,12 +72,14 @@ export function skyDome(s: Scene, pilot = false) {
       for (let j=0; j<38; j++) {
         const d=rand()*2-1, r=size*(0.5+rand()*0.72)*(1-0.48*Math.abs(d))
         const px=x+d*size*2.9, py=y-size*rand()*(1-d*d)
-        const cloud=ctx.createRadialGradient(px,py,0,px,py,r)
-        cloud.addColorStop(0,'rgba(255,251,239,0.19)')
-        cloud.addColorStop(0.7,'rgba(250,248,241,0.06)')
-        cloud.addColorStop(1,'rgba(245,248,250,0)')
-        ctx.fillStyle=cloud
-        ctx.fillRect(px-r,py-r,2*r,2*r)
+        around(px, r, (px) => {
+          const cloud=ctx.createRadialGradient(px,py,0,px,py,r)
+          cloud.addColorStop(0,'rgba(255,251,239,0.19)')
+          cloud.addColorStop(0.7,'rgba(250,248,241,0.06)')
+          cloud.addColorStop(1,'rgba(245,248,250,0)')
+          ctx.fillStyle=cloud
+          ctx.fillRect(px-r,py-r,2*r,2*r)
+        })
       }
     }
   }
@@ -83,17 +89,15 @@ export function skyDome(s: Scene, pilot = false) {
       scale = 0.35 + rand() * 0.65
     for (let j = 0; j < 20; j++) {
       ctx.fillStyle = 'rgba(255,249,230,.12)'
-      ctx.beginPath()
-      ctx.ellipse(
-        x + (rand() - 0.5) * 230 * scale,
-        y + (rand() - 0.5) * 15 * scale,
-        (28 + rand() * 66) * scale,
-        (4 + rand() * 15) * scale,
-        0,
-        0,
-        Math.PI * 2,
-      )
-      ctx.fill()
+      const px = x + (rand() - 0.5) * 230 * scale,
+        py = y + (rand() - 0.5) * 15 * scale,
+        rx = (28 + rand() * 66) * scale,
+        ry = (4 + rand() * 15) * scale
+      around(px, rx, (px) => {
+        ctx.beginPath()
+        ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2)
+        ctx.fill()
+      })
     }
   }
   if (pilot) {

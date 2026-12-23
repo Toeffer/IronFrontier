@@ -1,3 +1,6 @@
+import { rocksOf } from '../../src/core/world-rocks'
+import { RockView } from '../../src/rendering/rocks'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
@@ -73,10 +76,11 @@ it('blendet bebaute Zellen aus und gibt Talinstanzen beim Weltwechsel frei', () 
   }
 })
 
-it('zeigt Felswände nur in der Ferne und nie in der Draufsicht, damit Bauflächen frei bleiben', () => {
+it('zeigt Felswände alter Welten nur in der Ferne und nie in der Draufsicht, damit Bauflächen frei bleiben', () => {
   const engine = new NullEngine()
   try {
-    const { spec } = decode(pilotValley()).world
+    const { spec: made } = decode(pilotValley()).world,
+      spec = createWorldSpec({ ...made, generatorVersion: 1 })
     const scene = new Scene(engine)
     const valley = new ValleyView(
       scene,
@@ -93,6 +97,28 @@ it('zeigt Felswände nur in der Ferne und nie in der Draufsicht, damit Baufläch
     expect(cliffs.isEnabled()).toBe(false)
     expect(scene.getMeshByName('Tal · arch')?.isEnabled() ?? false).toBe(false)
     valley.dispose()
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('D-92: feste Felsen stehen in neuen Welten in voller Größe auch nah und in der Draufsicht', () => {
+  const engine = new NullEngine()
+  try {
+    const { spec } = decode(pilotValley()).world,
+      scene = new Scene(engine),
+      view = new RockView(scene, new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene))),
+      rock = rocksOf(spec).find((r) => !r.arch)!,
+      camera = { position: { x: rock.x, z: rock.z }, maxZ: 220 }
+    for (const overhead of [false, true]) {
+      view.update(spec, camera, overhead)
+      const m = (scene.getMeshByName('Fels · Tafelberg') as Mesh).thinInstanceGetWorldMatrices().find((m) => Math.abs(m.m[12]! - rock.x) < 0.01)!
+      expect(Math.hypot(m.m[0]!, m.m[2]!)).toBeCloseTo(rock.w, 3)
+      expect(m.m[5]).toBeCloseTo(rock.h, 3)
+    }
+    view.update(createWorldSpec({ ...spec, generatorVersion: 1 }), camera, false)
+    expect(scene.getMeshByName('Fels · Tafelberg')!.isEnabled()).toBe(false)
+    view.dispose()
   } finally {
     engine.dispose()
   }

@@ -18,7 +18,7 @@ import { MARGIN as TEST_MARGIN } from './test-terrain'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Generatorversion des Generators 'world' (Bestand: 'terrain' mit TERRAIN_VERSION, Test: 'testflat'). */
-export const WORLD_GENERATOR_VERSION = 1
+export const WORLD_GENERATOR_VERSION = 2 // 2 = feste Felsen (D-92, world-rocks.ts); das Gelände ist in beiden Versionen gleich
 /** Höheneinheit des Generators: Meter über der Basisebene. */
 export const HEIGHT_UNIT = 'm'
 /** Grenzwerte am 4-m-Raster (Begründung im Kopf dieser Datei). */

@@ -2,6 +2,7 @@
 // Startwerte an und nimmt jeden anderen nur, wenn er hier besteht — eine Partie ohne Eisen oder Wasser beginnt nie.
 import { FIELD_SIZE, LATE_ITEMS, oilFields, oreFields, START_ITEMS, START_RING_MAX } from './world-deposits'
 import { footprintRise, foundationCells, heightAt, isFordCell, isWaterCell, SLOPE_LIMIT, worldBuildable, worldSpawnCell } from './world-terrain'
+import { rockCell } from './world-rocks'
 import type { WorldSpec } from './world-spec'
 import { names } from '../data/catalog'
 import { regionOf } from '../data/regions'
@@ -16,7 +17,7 @@ export function startProblem(spec: WorldSpec): string | null {
     block: { x: number; z: number }[] = []
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) block.push({ x: spawn.x + dx, z: spawn.z + dz })
   if (
-    block.some((c) => !worldBuildable(spec, c.x, c.z) || isWaterCell(spec, c.x, c.z)) ||
+    block.some((c) => !worldBuildable(spec, c.x, c.z) || rockCell(spec, c.x, c.z) || isWaterCell(spec, c.x, c.z)) ||
     footprintRise(block, spec.cellMeters, (x, z) => heightAt(spec, x, z)) > SLOPE_LIMIT
   )
     return 'keine ebene Baufläche am Start'
@@ -49,6 +50,7 @@ export function startProblem(spec: WorldSpec): string | null {
         next = nz * width + nx
       if (nx < 0 || nz < 0 || nx >= width || nz >= depth || seen[next]) continue
       seen[next] = 1
+      if (rockCell(spec, nx, nz)) continue
       if (isWaterCell(spec, nx, nz)) {
         open.delete('Wasser')
         if (!isFordCell(spec, nx, nz)) continue

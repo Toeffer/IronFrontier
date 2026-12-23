@@ -12,6 +12,10 @@ Ungeprüfte oder gescheiterte größere Stufen bleiben deaktiviert.
 | Standard | 1.024 × 1.024 | 4.096 m | **freigegeben (H01c, 22.12.2026)** | 2, 15, 33, 73 |
 | Groß | 2.048 × 2.048 | 8.192 m | deaktiviert — H01d nicht bestanden (Speicherbudget); Kante über `MAX_SIDE = 1.024` | – |
 
+Seit dem 23.12.2026 legt „Neue Welt“ Generatorversion 2 mit festen Felsen an ([D-92](../DECISIONS.md)). Startwerte, Gelände und
+Vorkommen sind gleich. Die Messwerte unten stammen aus Version 1. Der Aufbau der Felsen kostet je Welt einmalig rund 1 s bei
+Standard, 0,25 s bei Klein und 0,05 s beim Tutorial.
+
 ## H01a · Tutorial 128 × 128 (22.12.2026)
 
 **Seeds.** 7 (Wald), 3 (Wüste), 2 und 99 (Gebirgsstart — schwieriger Randfall; Startzelle liegt im Gebirge). Eine

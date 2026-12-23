@@ -10,7 +10,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { random } from '../core/terrain'
 import { ground } from '../core/terrain-access'
-import { biomeGround } from '../core/world-biome'
+import { groundColour } from '../core/world-rocks'
 import type { WorldSpec } from '../core/world-spec'
 import { cellOwner, sectionGrid, sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
 
@@ -73,7 +73,7 @@ function buildGrid(spec: WorldSpec, concept: boolean): Grid {
       // V0.10 E01: das neue Gelände trägt Biomenfarben (E00) an den Scheitelpunkten — auch im Konzeptstil, wo sie
       // die Bodenkarte einfärben. Der Bestand behält seine Formel und seine Zufallsfolgen unverändert.
       if (spec.generator === 'world') {
-        const c = biomeGround(spec, px, pz)
+        const c = groundColour(spec, px, pz)
         colors.push(c[0], c[1], c[2], 1)
       } else if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
       if (x < width && z < depth) {

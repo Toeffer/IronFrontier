@@ -16,6 +16,7 @@ import {
   station,
   type Pose,
 } from './terrain'
+import { rockCell } from './world-rocks'
 import { testBuildable, testFluid, testGround, testOre, testSpawnCell } from './test-terrain'
 import { depositAtCell, depositOf as depositOfId, depositsOf as depositList, FIELD_SIZE, isOilCell, oilFields as oilList, worldOre, type Deposit } from './world-deposits'
 import {
@@ -36,11 +37,11 @@ import {
 } from './world-terrain'
 import type { WorldSpec } from './world-spec'
 
-/** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt; 'world' → Randregel neuer Welten. */
+/** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt; 'world' → Randregel neuer Welten, ohne feste Felsen (D-92). */
 export function buildable(spec: WorldSpec, x: number, z: number): boolean {
   if (spec.generator === 'terrain') return legacyBuildable(x, z)
   if (spec.generator === 'testflat') return testBuildable(spec, x, z)
-  if (spec.generator === 'world') return worldBuildable(spec, x, z)
+  if (spec.generator === 'world') return worldBuildable(spec, x, z) && !rockCell(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 

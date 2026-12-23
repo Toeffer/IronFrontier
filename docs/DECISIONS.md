@@ -1899,15 +1899,15 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Status:** umgesetzt (0.10.4).
 
 
-## D-90 Designpilot: Gebäude aus einem Code-Bausatz · vorgeschlagen
+## D-90 Designpilot: Gebäude aus einem Code-Bausatz · angenommen
 
 **Modelle.** Alle Gebäude außer dem Miner und alle Fahrzeuge entstehen beim Start aus einem Bausatz (`src/rendering/pilot-kit.ts`) mit höchstens fünf gemeinsamen Materialien und je einem Fernmodell. **Verworfen:** je Gebäude ein Blender-Modell. Das würde den Download nach grober Schätzung um 15 bis 30 MB vergrößern.
 
 **Geltung.** Sie galten zuerst wie der Pilot-Miner nur mit `?pilot=valley`, seit D-91 ohne Zusatz. Ob sie das bisherige Aussehen ersetzen, entscheidet die Sichtabnahme ([Ergebnis](../art/qa/bausatz/ERGEBNIS.md)).
 
-**Status:** umgesetzt, Sichtabnahme offen.
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
 
-## D-91 Neues Aussehen als Standard · vorgeschlagen
+## D-91 Neues Aussehen als Standard · angenommen
 
 **Anlass.** Der Auftraggeber hat am 23.12.2026 beauftragt, alle Designanpassungen umzusetzen und die Designsprache fortzuführen.
 
@@ -1919,4 +1919,18 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Grenze.** Spielregeln, Kollision und Spielstandformat sind unverändert. Felsen und Felsbögen weichen wie bisher beim Näherkommen zurück. Ein Wasserfall fehlt, weil er feste Steilhänge braucht.
 
-**Status:** umgesetzt, Annahme und Sichtabnahme offen.
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
+
+## D-92 Feste Felsen in neuen Welten · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 23.12.2026 beauftragt, die Berge fest zu machen. Bisher wichen sie beim Näherkommen zurück.
+
+**Regel.** Felsen und Felsbögen stehen an festen Stellen, in jedem Modellstil und jeder Qualität. Auf Felszellen lässt sich nicht bauen, der Spieler läuft nicht hindurch, und die Erkundungsfahrt fährt außen herum. Unter einem Bogen geht man durch, gebaut wird dort nicht. Karte und Draufsicht zeigen die Flächen als gesperrt.
+
+**Menge.** Fels steht auf Höhenrücken und bedeckt bei den geprüften Startwerten 6 bis 15 % der Karte. Start, Ankünfte, Ufer, Erz und Öl bleiben frei. Jedes Vorkommen bleibt per Fahrweg erreichbar: Felsen auf dem Weg dorthin entfallen.
+
+**Alte Welten.** Die Generatorversion steigt auf 2. Begonnene Welten (Version 1) behalten ihr Verhalten, weil dort Gebäude auf späteren Felsstellen stehen können. Gelände und Vorkommen sind in beiden Versionen gleich. Ältere Programmversionen können neue Welten nicht laden. **Verworfen:** feste Felsen auch in alten Welten, mit Ausnahmen für belegte Zellen. Dann kämen Felsen nach einem Abriss zurück, und Spielstände bräuchten zwei Bauregeln.
+
+**Quelle.** `src/core/world-rocks.ts` liefert Lage und Grundriss für Bauregel, Laufsperre, Fahrt, Karte und Bild.
+
+**Status:** umgesetzt, Annahme offen.

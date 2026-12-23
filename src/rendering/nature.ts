@@ -1,3 +1,4 @@
+import { rockCell } from '../core/world-rocks'
 import { buildable, CELL, DEPTH, fluidAt, ground, onPass, ore, random, SEED, station, vertexHeight, WIDTH } from '../core/terrain'
 import { stationCell } from '../core/terrain-access'
 import { LEGACY_WORLD } from '../core/world-spec'
@@ -177,7 +178,7 @@ export function biomeTrees(spec: WorldSpec, rect: { x0: number; z0: number; x1: 
       if (sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 2) >= rule.density) continue
       const x = (cx + 0.15 + sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 3) * 0.7) * cm,
         z = (cz + 0.15 + sample(spec.seed, BIOME_PURPOSE.tree, cx, cz, 4) * 0.7) * cm
-      if (isWaterCell(spec, cx, cz) || reservedSpot(spec, x, z) || cellOre(spec, cx, cz) || standAt(cx, cz, spec) >= 0) continue
+      if (isWaterCell(spec, cx, cz) || reservedSpot(spec, x, z) || cellOre(spec, cx, cz) || standAt(cx, cz, spec) >= 0 || rockCell(spec, cx, cz)) continue
       out.push({
         x,
         z,

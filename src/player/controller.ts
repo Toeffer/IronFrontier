@@ -1,5 +1,6 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { fordCell, ground, spawnPose, stationCell, waterCell } from '../core/terrain-access'
+import { rockAt } from '../core/world-rocks'
 import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { Pose } from '../core/terrain'
 import { regionsFor, type Region, type RegionTable } from '../data/regions'
@@ -115,7 +116,7 @@ export class Controller {
     const cm = this.spec.cellMeters,
       site = stationCell(this.spec)
     if (x < 0.4 || z < 0.4 || x > this.spec.width * cm - 0.4 || z > this.spec.depth * cm - 0.4) return true
-    if (this.solid(x, z, storey)) return true
+    if (this.solid(x, z, storey) || rockAt(this.spec, x, z)) return true
     for (const a of [-0.32, 0.32])
       for (const b of [-0.32, 0.32]) {
         const cx = Math.floor((x + a) / cm),
