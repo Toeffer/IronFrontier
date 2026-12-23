@@ -3,11 +3,13 @@
 import { regionsFor } from '../data/regions'
 import { biomeGround, HOME_STAND_OFFSETS } from './world-biome'
 import { FIELD_SIZE, oilFields, oreFields } from './world-deposits'
-import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, reservedAreas, sample, SLOPE_LIMIT, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
+import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, lakeCentre, lakeLevel, RIVER_HALF, riverCenter, reservedAreas, sample, SHORE_WIDTH, SLOPE_LIMIT, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Ab dieser Generatorversion sind Felsen fest. */
 export const SOLID_ROCKS = 2
+/** Ab dieser Generatorversion fällt am See ein Wasserfall (D-93). */
+export const WATERFALL = 3
 /** Massive eines Tafelbergs in Einheiten seiner Breite: Mitte x, z, Halbachsen x, z, Höhenanteil (auch für das Mesh). */
 export const CLIFF_PARTS = [
   [0, 0, 0.78, 0.6, 1],
@@ -19,7 +21,18 @@ export const ARCH_PIERS = [
   [-0.95, 0.42],
   [0.98, 0.36],
 ] as const
-export type Rock = { arch: boolean; x: number; y: number; z: number; w: number; h: number; angle: number }
+/** Massive der Wasserfallwand, Aufbau wie CLIFF_PARTS: zwei Flanken, die Rinne, drei Vorsprünge zur Landseite. Das Wasser fällt nach -z. */
+export const FALL_PARTS = [
+  [-1.1, 0.06, 0.8, 0.62, 1],
+  [1.04, 0.12, 0.72, 0.58, 0.86],
+  [0, 0.44, 0.78, 0.6, 0.94],
+  [-1.5, 0.52, 0.42, 0.36, 0.62],
+  [-0.45, 0.95, 0.5, 0.34, 0.74],
+  [0.62, 0.72, 0.46, 0.4, 0.55],
+] as const
+/** So weit liegt der Schuttfuß dieser Wand hinter dem Fels, damit er nicht vor dem Wasser liegt. */
+export const FALL_SCREE = 0.38
+export type Rock = { kind: 'cliff' | 'arch' | 'fall'; x: number; y: number; z: number; w: number; h: number; angle: number }
 
 const PURPOSE = 144,
   STEP = 4, // Zellen zwischen zwei möglichen Felsen
@@ -27,13 +40,18 @@ const PURPOSE = 144,
   START_FREE = 61, // m um die Startzelle ohne Fels
   CLEAR = 3, // Zellen Abstand zu Erz und Öl
   REACH = 1.45, // größte Ausdehnung in Einheiten der Breite
-  BUCKET = 16 // Zellen je Suchfeld
+  BUCKET = 16, // Zellen je Suchfeld
+  FALL_WIDTH = 17, // m, Maßeinheit der Wasserfallwand; über alles rund 65 m breit
+  FALL_HEIGHT = 34,
+  FALL_SHORE = 47 // m von der Seemitte zur Wand: die Flanken stehen im Flachwasser
 
 type Ellipse = [x: number, z: number, a: number, b: number]
 // Grundriss auf Bodenhöhe: Körper (Laufsperre) etwas innerhalb des Schuttfußes, Bauplatz ganz außerhalb.
-const cliffAt = (k: number): Ellipse[] => CLIFF_PARTS.map(([x, z, a, b]) => [x, z, a * k, b * k])
-const BODY = { cliff: cliffAt(1.3), arch: ARCH_PIERS.map(([x, w]): Ellipse => [x, 0, w * 1.6, 0.64]) },
-  SITE = { cliff: cliffAt(1.45), arch: [[0, 0, 1.9, 0.9]] as Ellipse[] }
+const grow = (parts: typeof CLIFF_PARTS | typeof FALL_PARTS, k: number) => parts.map(([x, z, a, b]): Ellipse => [x, z, a * k, b * k])
+const fallAt = (k: number) => [...grow(FALL_PARTS, k), ...grow(FALL_PARTS, k * 0.95).map(([x, z, a, b]): Ellipse => [x, z + FALL_SCREE, a, b]).slice(0, 3)]
+const BODY = { cliff: grow(CLIFF_PARTS, 1.3), fall: fallAt(1.25), arch: ARCH_PIERS.map(([x, w]): Ellipse => [x, 0, w * 1.6, 0.64]) },
+  SITE = { cliff: grow(CLIFF_PARTS, 1.45), fall: fallAt(1.4), arch: [[0, 0, 1.9, 0.9]] as Ellipse[] },
+  EXTENT = { cliff: REACH, fall: 2.25, arch: 1.9 }
 
 function inside(r: Rock, shapes: Ellipse[], x: number, z: number, pad: number) {
   const c = Math.cos(r.angle),
@@ -48,8 +66,8 @@ function inside(r: Rock, shapes: Ellipse[], x: number, z: number, pad: number) {
 // Zellen, die der Fels berührt (Ecken, Kantenmitten und Mitte der Zelle).
 function cellsOf(spec: WorldSpec, r: Rock): number[] {
   const cm = spec.cellMeters,
-    shapes = r.arch ? SITE.arch : SITE.cliff,
-    reach = (r.arch ? 1.9 : REACH) * r.w,
+    shapes = SITE[r.kind],
+    reach = EXTENT[r.kind] * r.w,
     out: number[] = []
   for (let cz = Math.floor((r.z - reach) / cm); cz <= (r.z + reach) / cm; cz++)
     for (let cx = Math.floor((r.x - reach) / cm); cx <= (r.x + reach) / cm; cx++) {
@@ -59,6 +77,29 @@ function cellsOf(spec: WorldSpec, r: Rock): number[] {
       if (hit) out.push(cz * spec.width + cx)
     }
   return out
+}
+
+// D-93: die Wasserfallwand am Seeufer. Bevorzugt wird die Seite gegenüber dem Start, damit das Wasser zu ihm hin fällt.
+// Vorkommen, Start, Ankünfte, Flusstal und Furt bleiben frei; passt keine Seite, hat die Welt keinen Wasserfall.
+function waterfall(spec: WorldSpec, kept: (k: number) => boolean): { rock: Rock; cells: number[] } | null {
+  const { width, depth, cellMeters: cm } = spec,
+    lake = lakeCentre(spec),
+    spawn = worldSpawnCell(spec),
+    home = { x: (spawn.x + 0.5) * cm, z: (spawn.z + 0.5) * cm },
+    away = Math.atan2(lake.x - home.x, lake.z - home.z),
+    far = EXTENT.fall * FALL_WIDTH
+  for (let i = 0; i < 24; i++) {
+    const angle = away + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * (Math.PI / 12),
+      x = lake.x + Math.sin(angle) * FALL_SHORE,
+      z = lake.z + Math.cos(angle) * FALL_SHORE,
+      rock: Rock = { kind: 'fall', x, y: lakeLevel(spec), z, w: FALL_WIDTH, h: FALL_HEIGHT, angle }
+    if (Math.min(x, z, width * cm - x, depth * cm - z) < far || Math.hypot(x - home.x, z - home.z) < START_FREE + far) continue
+    if (reservedAreas(spec).some((r) => Math.hypot(x - r.x, z - r.z) < 20 + far)) continue
+    const cells = cellsOf(spec, rock)
+    if (!cells.some((k) => kept(k) || Math.abs((Math.floor(k / width) + 0.5) * cm - riverCenter(spec, ((k % width) + 0.5) * cm)) < RIVER_HALF + SHORE_WIDTH))
+      return { rock, cells }
+  }
+  return null
 }
 
 type Book = { list: Rock[]; solid: Uint8Array; buckets: Map<number, Rock[]> }
@@ -85,6 +126,11 @@ function build(spec: WorldSpec): Book {
   for (const { arrival: a } of Object.values(regionsFor(spec))) if (inBounds(spec, a.x, a.z)) goals.push([a.z * width + a.x])
 
   let placed: { rock: Rock; cells: number[] }[] = []
+  const fall = spec.generatorVersion >= WATERFALL && waterfall(spec, (k) => keep[k] === 1)
+  if (fall) {
+    placed.push(fall)
+    for (const k of fall.cells) keep[k] = 1 // Kein anderer Fels ragt in die Wand.
+  }
   for (let cz = STEP / 2; cz < depth; cz += STEP)
     for (let cx = STEP / 2; cx < width; cx += STEP) {
       const pick = (n: number) => sample(seed, PURPOSE, cx, cz, n)
@@ -94,13 +140,13 @@ function build(spec: WorldSpec): Book {
         ridge = valueNoise(spec, 142, x, z, 43) + heightAt(spec, x, z) * 0.12 + 0.18
       if (ridge <= RIDGE) continue
       const w = 9 + pick(1) * 8,
-        arch = pick(4) < 0.07,
-        far = (arch ? 1.9 : REACH) * w
+        kind = pick(4) < 0.07 ? 'arch' : 'cliff',
+        far = EXTENT[kind] * w
       if (Math.hypot(x - (spawn.x + 0.5) * cm, z - (spawn.z + 0.5) * cm) < START_FREE + far) continue
       if (reservedAreas(spec).some((r) => Math.hypot(x - r.x, z - r.z) < 20 + far)) continue
       const feet = [[0, 0], [far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dz]) => heightAt(spec, x + dx * 0.7, z + dz * 0.7)),
         rock: Rock = {
-          arch, x, z, w,
+          kind, x, z, w,
           // Tiefster Punkt unter dem Fuß: am Hang schwebt kein Fels.
           y: Math.min(...feet),
           h: 9 + Math.min(1, (ridge - 0.47) * 1.5) * (18 + pick(2) * 16),
@@ -194,7 +240,7 @@ export function rockAt(spec: WorldSpec, x: number, z: number, radius = 0.32): bo
   const cx = Math.floor(x / spec.cellMeters),
     cz = Math.floor(z / spec.cellMeters)
   if (!rockCell(spec, cx, cz)) return false
-  return (bookOf(spec)!.buckets.get(bucketOf(cx, cz)) ?? []).some((r) => inside(r, r.arch ? BODY.arch : BODY.cliff, x, z, radius))
+  return (bookOf(spec)!.buckets.get(bucketOf(cx, cz)) ?? []).some((r) => inside(r, BODY[r.kind], x, z, radius))
 }
 
 /** Bodenfarbe mit Fels: in der weiten Draufsicht bleiben gesperrte Flächen erkennbar. */

@@ -1,3 +1,5 @@
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import type { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture'
 import { rocksOf } from '../../src/core/world-rocks'
 import { RockView } from '../../src/rendering/rocks'
 import { createWorldSpec } from '../../src/core/world-spec'
@@ -108,7 +110,7 @@ it('D-92: feste Felsen stehen in neuen Welten in voller Größe auch nah und in 
     const { spec } = decode(pilotValley()).world,
       scene = new Scene(engine),
       view = new RockView(scene, new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene))),
-      rock = rocksOf(spec).find((r) => !r.arch)!,
+      rock = rocksOf(spec).find((r) => r.kind === 'cliff')!,
       camera = { position: { x: rock.x, z: rock.z }, maxZ: 220 }
     for (const overhead of [false, true]) {
       view.update(spec, camera, overhead)
@@ -119,6 +121,30 @@ it('D-92: feste Felsen stehen in neuen Welten in voller Größe auch nah und in 
     view.update(createWorldSpec({ ...spec, generatorVersion: 1 }), camera, false)
     expect(scene.getMeshByName('Fels · Tafelberg')!.isEnabled()).toBe(false)
     view.dispose()
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('D-93: der Wasserfall fließt mit dem Spieltakt, ruht in der Pause und verschwindet in alten Welten', () => {
+  const engine = new NullEngine()
+  try {
+    const { spec } = decode(pilotValley()).world,
+      scene = new Scene(engine),
+      view = new RockView(scene, new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene))),
+      rock = rocksOf(spec).find((r) => r.kind === 'fall')!,
+      camera = { position: { x: rock.x, z: rock.z }, maxZ: 220 },
+      flow = () => ((scene.getMeshByName('Wasserfall')!.material as StandardMaterial).diffuseTexture as RawTexture).vOffset
+    view.update(spec, camera, false, 100)
+    const before = flow()
+    view.update(spec, camera, false, 100)
+    expect(flow()).toBe(before)
+    view.update(spec, camera, false, 101)
+    expect(flow()).not.toBe(before)
+    view.update(createWorldSpec({ ...spec, generatorVersion: 2 }), camera, false, 102)
+    expect(scene.getMeshByName('Wasserfall')).toBeNull()
+    view.dispose()
+    expect(scene.meshes).toHaveLength(0)
   } finally {
     engine.dispose()
   }

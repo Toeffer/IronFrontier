@@ -1921,7 +1921,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
 
-## D-92 Feste Felsen in neuen Welten · vorgeschlagen
+## D-92 Feste Felsen in neuen Welten · angenommen
 
 **Anlass.** Der Auftraggeber hat am 23.12.2026 beauftragt, die Berge fest zu machen. Bisher wichen sie beim Näherkommen zurück.
 
@@ -1932,5 +1932,17 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Alte Welten.** Die Generatorversion steigt auf 2. Begonnene Welten (Version 1) behalten ihr Verhalten, weil dort Gebäude auf späteren Felsstellen stehen können. Gelände und Vorkommen sind in beiden Versionen gleich. Ältere Programmversionen können neue Welten nicht laden. **Verworfen:** feste Felsen auch in alten Welten, mit Ausnahmen für belegte Zellen. Dann kämen Felsen nach einem Abriss zurück, und Spielstände bräuchten zwei Bauregeln.
 
 **Quelle.** `src/core/world-rocks.ts` liefert Lage und Grundriss für Bauregel, Laufsperre, Fahrt, Karte und Bild.
+
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
+
+## D-93 Wasserfall am See neuer Welten · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 23.12.2026 den Wasserfall beauftragt. Er braucht feste Steilhänge (D-92).
+
+**Ort.** Am See steht eine Felswand, rund 65 m breit und 34 m hoch. Das Wasser fällt in den See. Bevorzugt steht sie dem Start gegenüber, damit das Wasser zu ihm hin fällt. Vorkommen, Start, Ankünfte, Flusstal und Furt bleiben frei. Passt keine Seite, hat die Welt keinen Wasserfall; alle geprüften Startwerte haben einen.
+
+**Regel.** Die Wand sperrt wie jeder Fels Bau, Schritt und Fahrt. Wasser, Schaum und Gischt sind nur Bild: Pumpen und Wassermenge sind unverändert. Das Wasser läuft mit dem Spieltakt und ruht in der Pause. Es ist in jedem Modellstil und jeder Qualität zu sehen.
+
+**Alte Welten.** Die Generatorversion steigt auf 3. Welten der Versionen 1 und 2 bleiben, wie sie sind. **Verworfen:** den Wasserfall in Version 2 nachzutragen. Dort können seit dem 23.12.2026 schon Gebäude am Seeufer stehen.
 
 **Status:** umgesetzt, Annahme offen.

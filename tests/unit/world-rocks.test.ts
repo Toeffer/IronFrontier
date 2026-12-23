@@ -4,7 +4,7 @@ import { buildable, fluid, ore, spawnPose } from '../../src/core/terrain-access'
 import { startProblem } from '../../src/core/world-check'
 import { rockAt, rockCell, rocksOf } from '../../src/core/world-rocks'
 import { createWorldSpec } from '../../src/core/world-spec'
-import { isFordCell, isWaterCell, reservedAreas } from '../../src/core/world-terrain'
+import { isFordCell, isWaterCell, lakeCentre, reservedAreas, worldSpawnCell } from '../../src/core/world-terrain'
 import { implemented } from '../../src/data/tech'
 import type { Item } from '../../src/data/catalog'
 import { enabledMapSizes } from '../../src/data/maps'
@@ -15,18 +15,18 @@ import { drivable, tripPath } from '../../src/simulation/exploration-trip'
 import { standsOf } from '../../src/simulation/fieldwork'
 import { SessionWorld } from '../../src/simulation/objectives'
 
-const world = (seed: number, generatorVersion = 2, width = 128, depth = width) =>
+const world = (seed: number, generatorVersion = 3, width = 128, depth = width) =>
   createWorldSpec({ width, depth, seed, generator: 'world', generatorVersion, layout: 'testgrid' })
 // Zelle mitten im Fels.
 const inRock = (spec: ReturnType<typeof world>) => {
-  const r = rocksOf(spec).find((r) => !r.arch && Math.min(r.x, r.z) > 40 && Math.max(r.x, r.z) < 470)!
+  const r = rocksOf(spec).find((r) => r.kind === 'cliff' && Math.min(r.x, r.z) > 40 && Math.max(r.x, r.z) < 470)!
   return { x: Math.floor(r.x / 4), z: Math.floor(r.z / 4) }
 }
 
 it('D-92: jeder geprüfte Startwert hat Felsen, genug Bauland und erreichbare Vorkommen und Ankünfte', () => {
   for (const size of enabledMapSizes())
     for (const seed of size.seeds) {
-      const spec = world(seed, 2, size.width, size.depth),
+      const spec = world(seed, 3, size.width, size.depth),
         label = size.id + ' ' + seed
       expect(startProblem(spec), label).toBeNull()
       let land = 0,
@@ -87,10 +87,10 @@ it('D-92: Fels sperrt Bau, Schritt und Fahrt; der Spieler wird aus dem Fels gese
 })
 
 it('D-92: unter einem Felsbogen bleibt der Durchgang frei, gebaut wird dort nicht', () => {
-  const spec = world(7, 2, 512),
+  const spec = world(7, 3, 512),
     all = rocksOf(spec),
     // Ein Bogen, dem kein anderer Fels nahe steht.
-    r = all.find((a) => a.arch && all.every((b) => a === b || Math.hypot(a.x - b.x, a.z - b.z) > 2 * (a.w + b.w)))!,
+    r = all.find((a) => a.kind === 'arch' && all.every((b) => a === b || Math.hypot(a.x - b.x, a.z - b.z) > 2 * (a.w + b.w)))!,
     c = Math.cos(r.angle),
     s = Math.sin(r.angle)
   expect(rockAt(spec, r.x, r.z)).toBe(false)
@@ -112,4 +112,24 @@ it('D-92: Welten der Version 1 bleiben ohne feste Felsen und laden mit Gebäuden
   const loaded = decode(encode(w, spawnPose(old))).world
   expect(loaded.spec.generatorVersion).toBe(1)
   expect(loaded.at(c.x, c.z)?.kind).toBe('road')
+})
+
+it('D-93: jeder geprüfte Startwert hat einen Wasserfall am See, zum Start gewandt; Welten der Version 2 bleiben ohne', () => {
+  for (const size of enabledMapSizes().slice(0, 2))
+    for (const seed of size.seeds) {
+      const spec = world(seed, 3, size.width, size.depth),
+        label = size.id + ' ' + seed,
+        falls = rocksOf(spec).filter((r) => r.kind === 'fall')
+      expect(falls, label).toHaveLength(1)
+      const [r] = falls,
+        // Fußpunkt des Wassers vor der Wand.
+        x = r.x - Math.sin(r.angle) * 0.42 * r.w,
+        z = r.z - Math.cos(r.angle) * 0.42 * r.w,
+        lake = lakeCentre(spec),
+        spawn = worldSpawnCell(spec)
+      expect(isWaterCell(spec, Math.floor(x / 4), Math.floor(z / 4)), label).toBe(true)
+      expect(Math.hypot(r.x - spawn.x * 4, r.z - spawn.z * 4), label).toBeGreaterThan(Math.hypot(lake.x - spawn.x * 4, lake.z - spawn.z * 4))
+      expect(rockAt(spec, r.x, r.z), label).toBe(true)
+      expect(rocksOf(world(seed, 2, size.width, size.depth)).some((r) => r.kind === 'fall'), label).toBe(false)
+    }
 })

@@ -3,7 +3,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
 import { random } from '../core/terrain'
-import { ARCH_PIERS, CLIFF_PARTS } from '../core/world-rocks'
+import { ARCH_PIERS, CLIFF_PARTS, FALL_PARTS, FALL_SCREE } from '../core/world-rocks'
 
 // Each prototype has one vertex-coloured surface, including the trunk and all branches.
 class Shape {
@@ -212,27 +212,41 @@ function foot(s: Shape, x: number, z: number, a: number, b: number, y0: number, 
 // Overlapping table mountains: scree slope, a broken face with set-back ledges, and a green cap.
 function cliff() {
   const s = new Shape(5)
-  for (const [x, z, w, d, h] of CLIFF_PARTS) {
-    const row = (y: number, k: number, light: number) => [x, y * h, z, w * k, d * k, light]
-    foot(s, x, z, w, d, -0.25 * h, 0.3 * h)
-    s.rings(
-      23,
-      '#a08872',
-      [
-        row(0.2, 1.02, 0.7),
-        row(0.33, 1.03, 0.98),
-        row(0.35, 0.96, 0.66),
-        row(0.44, 0.98, 0.95),
-        row(0.47, 0.91, 0.62),
-        row(0.68, 0.89, 1.05),
-        row(0.7, 0.95, 0.78),
-        row(0.93, 0.92, 1.12),
-      ],
-      0.34,
-    )
-    s.rings(15, '#7c8a48', [row(0.9, 0.98, 0.72), row(0.96, 0.9, 1), row(1.03, 0.45, 1.1)], 0.2)
-  }
+  for (const part of CLIFF_PARTS) mountain(s, part, 0.2)
   return s
+}
+
+// The wall of the waterfall: two flanks with their feet in the lake and the recessed channel between them.
+function fall() {
+  const s = new Shape(8)
+  FALL_PARTS.forEach((part, i) => mountain(s, part, i < 3 ? -0.1 : 0, i < 3 ? FALL_SCREE : 0.1))
+  // Boulders in the water below the fall.
+  for (const [x, z, r] of [[-0.36, -0.5, 0.1], [0.38, -0.47, 0.085], [-0.2, -0.62, 0.05], [0.27, -0.64, 0.06], [0.5, -0.66, 0.05]])
+    s.rings(7, '#80776c', [[x, -0.05, z, r, r, 0.45], [x, r * 0.16, z, r * 1.05, r, 0.7], [x + 0.01, r * 0.42, z, r * 0.7, r * 0.66, 1]], 0.5)
+  return s
+}
+
+// `low` is where the bare rock starts; `back` moves the scree away from the water.
+function mountain(s: Shape, [x, z, w, d, h]: readonly [number, number, number, number, number], low: number, back = 0) {
+  const row = (y: number, k: number, light: number) => [x, y * h, z, w * k, d * k, light]
+  foot(s, x, z + back, w, d, -0.25 * h, 0.3 * h)
+  s.rings(
+    23,
+    '#a08872',
+    [
+      row(low, 1.02, 0.7),
+      ...(low < 0.2 ? [row(0.13, 1.05, 0.95), row(0.15, 0.97, 0.62)] : []),
+      row(0.33, 1.03, 0.98),
+      row(0.35, 0.96, 0.66),
+      row(0.44, 0.98, 0.95),
+      row(0.47, 0.91, 0.62),
+      row(0.68, 0.89, 1.05),
+      row(0.7, 0.95, 0.78),
+      row(0.93, 0.92, 1.12),
+    ],
+    0.34,
+  )
+  s.rings(15, '#7c8a48', [row(0.9, 0.98, 0.72), row(0.96, 0.9, 1), row(1.03, 0.45, 1.1)], 0.2)
 }
 
 // Natural arch: two piers and a slab whose underside rises towards the middle.
@@ -272,6 +286,7 @@ export const styles = {
   rock: boulder,
   cliff,
   arch,
+  fall,
   grass: () => tuft(false),
   red: () => tuft(true),
 }
