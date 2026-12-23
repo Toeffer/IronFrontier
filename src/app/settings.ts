@@ -19,13 +19,15 @@ export type Settings = {
   mute: boolean
   diagnostics: boolean
   renderer: Renderer
-  modelStyle: ModelStyle
+  // 'previous' = the concept look up to 0.10.4 (D-91).
+  modelStyle: ModelStyle | 'previous'
   // D-79 B: the day runs with the game, or the light stays at noon.
   daytime: 'cycle' | 'noon'
   // Ten quick slots for the keys 1–0 (null = empty). Stored here, not in the save (V0.9.6-B).
   quickSlots: (Kind | null)[]
   favorites: Kind[]
 }
+export const parseModelStyle = (v: unknown): Settings['modelStyle'] => (v === 'classic' || v === 'previous' ? v : 'concept')
 const isKind = (v: unknown): v is Kind => typeof v === 'string' && Object.hasOwn(catalog, v)
 export const defaultQuickSlots = (): (Kind | null)[] => kinds.slice(0, 10)
 // Unknown kinds become empty; a missing or malformed list gets the default slots.
@@ -67,7 +69,7 @@ export function readSettings(): Settings {
       mute: o.mute === true,
       diagnostics: o.diagnostics === true,
       renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',
-      modelStyle: o.modelStyle === 'classic' ? 'classic' : 'concept',
+      modelStyle: parseModelStyle(o.modelStyle),
       daytime: o.daytime === 'noon' || o.daytime === 'cycle' ? o.daytime : defaults.daytime,
       quickSlots: parseQuickSlots(o.quickSlots),
       favorites: Array.isArray(o.favorites) ? [...new Set<Kind>(o.favorites.filter(isKind))] : [],

@@ -1,4 +1,4 @@
-import { profiles, type Settings, type Profile } from '../app/settings'
+import { parseModelStyle, profiles, type Settings, type Profile } from '../app/settings'
 type Key = keyof Settings
 export function settingsPanel(s: Settings, fromStart: boolean) {
   const select = (k: Key, title: string, values: (string | number)[]) =>
@@ -51,7 +51,10 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     '<label>Modellstil beim Neustart<select data-setting="modelStyle">' +
     '<option value="concept"' +
     (s.modelStyle === 'concept' ? ' selected' : '') +
-    '>Concept Atlas</option>' +
+    '>Tal (neu)</option>' +
+    '<option value="previous"' +
+    (s.modelStyle === 'previous' ? ' selected' : '') +
+    '>Concept Atlas (bis 0.10.4)</option>' +
     '<option value="classic"' +
     (s.modelStyle === 'classic' ? ' selected' : '') +
     '>Klassisch</option></select></label>' +
@@ -72,7 +75,7 @@ export function changeSetting(s: Settings, input: HTMLInputElement | HTMLSelectE
   }
   if (k === 'mute' || k === 'diagnostics') s[k] = (input as HTMLInputElement).checked
   if (k === 'renderer') s[k] = input.value as Settings['renderer']
-  if (k === 'modelStyle') s[k] = input.value === 'classic' ? 'classic' : 'concept'
+  if (k === 'modelStyle') s[k] = parseModelStyle(input.value)
   if (k === 'daytime') s[k] = input.value === 'noon' ? 'noon' : 'cycle'
   if (k === 'scale' || k === 'distance' || k === 'volume' || k === 'machineVolume' || k === 'uiVolume' || k === 'sensitivity' || k === 'shadows')
     s[k] = Number(input.value)

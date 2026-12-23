@@ -110,6 +110,8 @@ it('Modellstil ist standardmäßig Concept Atlas und bleibt im Speicher erhalten
     expect(readSettings().modelStyle).toBe('concept')
     expect(persistSettings({ ...readSettings(), modelStyle: 'classic' })).toBe(true)
     expect(readSettings().modelStyle).toBe('classic')
+    expect(persistSettings({ ...readSettings(), modelStyle: 'previous' })).toBe(true)
+    expect(readSettings().modelStyle).toBe('previous')
     // An unknown stored value falls back to the default.
     store.set('iron-frontier.settings', JSON.stringify({ modelStyle: 'unbekannt' }))
     expect(readSettings().modelStyle).toBe('concept')

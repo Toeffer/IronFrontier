@@ -1,3 +1,4 @@
+import type { Ray } from '@babylonjs/core/Culling/ray'
 import type { Scene } from '@babylonjs/core/scene'
 import type { Camera } from '@babylonjs/core/Cameras/camera'
 import { RegionView } from './region-view'
@@ -31,6 +32,7 @@ import { WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
+import { minerFarRig } from './pilot-decor'
 import { pilotMaterials, type V } from './pilot-kit'
 import { pilotKinds, pilotRig } from './pilot-models'
 import { vehicleRig } from './pilot-transport'
@@ -73,6 +75,9 @@ const puddleColour: Partial<Record<Fluid, string>> = {
   residue: '#4a3b2a',
   acid: '#b8c43a',
 }
+// Walkable frames: aiming past their posts means the floor behind.
+const frames = new Set<Kind>(['deck', 'stairs', 'wall'])
+
 export class FactoryView {
   private readonly regions = new RegionView()
   get frustumPlanes() {
@@ -93,6 +98,7 @@ export class FactoryView {
   private pilotMiner: PilotMinerModel | null = null
   // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
   readonly pilotLamps = new Map<Kind, V | null>()
+  readonly pilotStacks = new Map<Kind, V[]>()
   private readonly pilotLights = new Map<number, Mesh>()
   pilotMinerStatus: PilotMinerStatus = 'disabled'
   usesPilotMiner(id: number) {
@@ -159,7 +165,7 @@ export class FactoryView {
     pilot = false,
   ) {
     this.connections = new Connections(scene, pilot)
-    this.decor = new WorkshopDecor(scene)
+    this.decor = new WorkshopDecor(scene, pilot && style === 'concept' && land.quality === 'pbr')
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
@@ -215,6 +221,7 @@ export class FactoryView {
           mesh.addLODLevel(26 + 10 * catalog[kind].size, pilotRig(kind, left, variant, true)!.build(scene, label + ' fern', pilotKit))
           this.templates.set(kind + (left ? 'L' : '') + variant, mesh)
           this.pilotLamps.set(kind, near.lampAt)
+          this.pilotStacks.set(kind, near.stacks)
           this.conceptTemplates.push(kind + (variant ? '/' + variant : ''))
           continue
         }
@@ -1145,6 +1152,7 @@ export class FactoryView {
         this.pilotMinerStatus = model ? 'ready' : 'fallback'
         if (model) {
           this.pilotMiner = model
+          model.far(minerFarRig().build(scene, 'Miner fern', pilotMaterials(scene)))
           this.templates.set('minerPilot', model.body)
           // Revisit already visible miners in the current world, also if its revision
           // did not change while the GLB was loading. Preview keys change likewise.
@@ -1299,6 +1307,34 @@ export class FactoryView {
   // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
   setWorkshopStage(stage: number, spec: World['spec']) {
     this.decor.update(stage, spec)
+  }
+  // D-91: open frames and lattice masts count as solid when the player aims at them. With an id: where the ray enters the
+  // footprint of that building. Without: the nearest building whose core (1 m inside the footprint) it crosses.
+  bodyOnRay(ray: Ray, limit: number, id?: number) {
+    let best: { id: number; distance: number } | null = null
+    const inset = id === undefined ? 1 : 0,
+      units = id === undefined ? this.units : new Map([[id, this.units.get(id)]])
+    for (const [key, unit] of units) {
+      if (!unit || (id === undefined && frames.has(unit.building.kind))) continue
+      const { x, z, kind } = unit.building,
+        size = catalog[kind].size * 4
+      if (Math.abs(x * 4 - ray.origin.x) > limit + size || Math.abs(z * 4 - ray.origin.z) > limit + size) continue
+      const { minimumWorld, maximumWorld } = unit.mesh.getBoundingInfo().boundingBox
+      let near = 0,
+        far = Math.min(limit, best?.distance ?? Infinity)
+      for (const [from, along, lo, hi] of [
+        [ray.origin.x, ray.direction.x, x * 4 + inset, x * 4 + size - inset],
+        [ray.origin.y, ray.direction.y, minimumWorld.y, maximumWorld.y],
+        [ray.origin.z, ray.direction.z, z * 4 + inset, z * 4 + size - inset],
+      ]) {
+        const a = (lo - from) / (along || 1e-9),
+          b = (hi - from) / (along || 1e-9)
+        near = Math.max(near, Math.min(a, b))
+        far = Math.min(far, Math.max(a, b))
+      }
+      if (near <= far) best = { id: key, distance: near }
+    }
+    return best
   }
   // V0.10 B05: eine Anlage über Regionsgrenzen ist sichtbar, sobald irgendeine Ecke ihres Grundrisses im sichtbaren
   // Bereich liegt (vorher zählte nur die Ankerzelle, wodurch eine hereinschauende Hälfte fehlte).

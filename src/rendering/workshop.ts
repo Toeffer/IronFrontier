@@ -3,6 +3,7 @@ import type { StandardMaterial } from '@babylonjs/core/Materials/standardMateria
 import { CreateBox, CreateCylinder, Mesh, material } from './landscape'
 import { ground } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { scatter, workshopRig } from './pilot-decor'
 import { workshopTile } from './nature'
 
 // 0.9.7-B (D-72): field workshop decor near the spawn, shown in the Foundations rules only. Stage 1 is a folding bench,
@@ -17,7 +18,7 @@ export class WorkshopDecor {
   private readonly stone: StandardMaterial
   private readonly coal: StandardMaterial
 
-  constructor(private readonly scene: Scene) {
+  constructor(private readonly scene: Scene, private readonly kit = false) {
     this.wood = material(scene, 'Klapptisch', '#8a6a4a')
     this.steel = material(scene, 'Werkbank Stahl', '#849398')
     this.stone = material(scene, 'Feldofen Stein', '#7d7a72')
@@ -35,6 +36,10 @@ export class WorkshopDecor {
     const x = tile.x * spec.cellMeters + 1,
       z = tile.z * spec.cellMeters + 1,
       y = ground(spec, x, z)
+    if (this.kit) {
+      this.parts.push(scatter(this.scene, workshopRig(stage), 'Feldwerkstatt', [[x, y, z, 0]]))
+      return
+    }
     const box = (name: string, w: number, h: number, d: number, dx: number, dy: number, dz: number, m: StandardMaterial) => {
       const b = CreateBox(name, { width: w, height: h, depth: d }, this.scene)
       b.position.set(x + dx, y + dy, z + dz)

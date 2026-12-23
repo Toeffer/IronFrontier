@@ -70,7 +70,7 @@ export function valleySites(spec: WorldSpec, rect: SectionRect, close: boolean) 
           // Few wide massifs that overlap, instead of a pillar on every cell.
           if (pick(0) > 0.26) continue
           const height = 9 + clamp((ridge - 0.47) * 1.5) * (18 + pick(2) * 16)
-          put('cliff', x, z, 11 + pick(1) * 7, height, pick(3) * 6.28)
+          put(pick(4) < 0.07 ? 'arch' : 'cliff', x, z, 11 + pick(1) * 7, height, pick(3) * 6.28)
         }
         continue
       }
@@ -204,7 +204,7 @@ export class ValleyView {
           const distance = Math.hypot(x - t.x, z - t.z)
           // Half of the grass is enough where single tufts can no longer be told apart.
           if (i % 2 && t.style === 'grass' && distance > 14) continue
-          const cliff = t.style === 'cliff'
+          const cliff = t.style === 'cliff' || t.style === 'arch'
           if (distance > (group === this.detail ? 26 : reach) || occupied.at(t.cx, t.cz)) continue
           // Distant outcrops only silhouette the horizon. Never mask a buildable cell nearby or in plan view.
           const f = cliff
@@ -234,11 +234,11 @@ export class ValleyView {
         mesh = styles[style]().mesh(
           this.scene,
           'Tal · ' + style,
-          style === 'grass' || style === 'red' ? 'upright' : style === 'rock' || style === 'cliff' ? 'facets' : 'smooth',
+          style === 'grass' || style === 'red' ? 'upright' : style === 'rock' || style === 'cliff' || style === 'arch' ? 'facets' : 'smooth',
         )
         mesh.material = this.surface
         this.meshes.set(style, mesh)
-        if (style === 'pine' || style === 'crown' || style === 'rock' || style === 'cliff') this.shadow.addShadowCaster(mesh)
+        if (style === 'pine' || style === 'crown' || style === 'rock' || style === 'cliff' || style === 'arch') this.shadow.addShadowCaster(mesh)
       }
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(batch))
     }

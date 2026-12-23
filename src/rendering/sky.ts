@@ -12,6 +12,35 @@ export const skyStops: [number, string][] = [
   [0.5, '#dae2d9'],
   [1, '#b7c7b9'],
 ]
+// Pale neighbour planet low over the horizon, lit from the left, fading into the haze.
+function planet(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.clip()
+  const body = ctx.createLinearGradient(x - r, y - r * 0.6, x + r, y + r * 0.5)
+  body.addColorStop(0, 'rgba(246,248,246,0.9)')
+  body.addColorStop(0.55, 'rgba(205,220,228,0.62)')
+  body.addColorStop(1, 'rgba(120,160,190,0.08)')
+  ctx.fillStyle = body
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
+  const rand = random(SEED + 31)
+  for (let i = 0; i < 46; i++) {
+    const a = rand() * 6.28,
+      d = r * Math.sqrt(rand()),
+      k = r * (0.04 + 0.17 * rand() ** 2)
+    ctx.fillStyle = i % 3 ? 'rgba(120,146,166,0.10)' : 'rgba(255,255,250,0.13)'
+    ctx.beginPath()
+    ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, k * 1.5, k, a * 0.3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const haze = ctx.createLinearGradient(0, y - r * 0.1, 0, y + r)
+  haze.addColorStop(0, 'rgba(200,219,222,0)')
+  haze.addColorStop(1, 'rgba(214,226,223,0.85)')
+  ctx.fillStyle = haze
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
+  ctx.restore()
+}
 export function skyDome(s: Scene, pilot = false) {
   const dome = CreateSphere(
     'Tageshimmel',
@@ -21,15 +50,18 @@ export function skyDome(s: Scene, pilot = false) {
   dome.infiniteDistance = true
   dome.isPickable = false
   dome.applyFog = false
-  const tex = new DynamicTexture('Wolkendecke', { width: 2048, height: 1024 }, s, false)
+  const tex = new DynamicTexture('Wolkendecke', { width: pilot ? 4096 : 2048, height: pilot ? 2048 : 1024 }, s, false)
   const ctx = tex.getContext() as CanvasRenderingContext2D,
     grad = ctx.createLinearGradient(0, 0, 0, 1024)
   const colours = ['#214472', '#417eaf', '#dae3df', '#b7c7b9']
   skyStops.forEach(([at, colour], i) => grad.addColorStop(at, pilot ? colours[i] : colour))
+  // The painting uses 2048 x 1024 units; the pilot sky carries twice the pixels for the planet's edge.
+  if (pilot) ctx.setTransform(2, 0, 0, 2, 0, 0)
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 2048, 1024)
   const rand = random(SEED + 22)
   if (pilot) {
+    planet(ctx, 1290, 424, 66)
     // Broken cumulus above the actual 3D horizon.
     for (let i=0; i<36; i++) {
       const x=rand()*2048, y=302+rand()*172, size=6+rand()*27
@@ -66,6 +98,7 @@ export function skyDome(s: Scene, pilot = false) {
   }
   if (pilot) {
     // The many faint layers add up to a visible dither grid; a small blur removes it.
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.filter = 'blur(2px)'
     ctx.drawImage(ctx.canvas, 0, 0)
     ctx.filter = 'none'

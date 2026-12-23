@@ -39,6 +39,14 @@ export class PilotMinerModel {
     private readonly axis: Vector3,
   ) {}
 
+  // Beyond the switch the simple model shows the moving parts at rest.
+  far(mesh: Mesh) {
+    const reach = 40
+    this.body.addLODLevel(reach, mesh)
+    this.head.addLODLevel(reach, null)
+    this.drill.addLODLevel(reach, null)
+  }
+
   movingParts(body: AbstractMesh) {
     const head = this.head.createInstance('Miner Pilot Gehäuse ' + body.metadata.building)
     const drill = this.drill.createInstance('Miner Pilot Bohrer ' + body.metadata.building)

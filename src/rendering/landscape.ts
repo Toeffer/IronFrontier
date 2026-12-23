@@ -28,6 +28,8 @@ import type { Exploration } from '../simulation/exploration'
 import { VegetationLod } from './vegetation-lod'
 import { ValleyView } from './valley'
 import { oreCluster } from './valley-shapes'
+import { pilotMaterials } from './pilot-kit'
+import { stationRig } from './pilot-decor'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
 import { GroundSections, advanceTerrainStreams, type GroundView } from './ground-sections'
 import { sectionKey, sectionOfKey, sectionRect, sectionsInView, SectionView, type SectionRect } from './sections'
@@ -696,6 +698,14 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   const sx = station.x * 4 + 2,
     sz = station.z * 4 + 2
   const firstStation = s.meshes.length
+  if (pilot && quality === 'pbr') {
+    const hall = stationRig().build(s, 'Station', pilotMaterials(s))
+    hall.position.set(sx, 0, sz)
+    hall.isVisible = hall.isPickable = true
+    hall.metadata = { station: true }
+    shadow.addShadowCaster(hall)
+    sign(s, 'VERSORGUNG', 'ANNAHME  /  01', 2.36, 0.79, sx + 1.63, 3.05, sz, -Math.PI / 2, '#eeb45d')
+  } else {
   for (const b of [
     box('Station', 3.6, 0.32, 3.6, sx, 0.16, sz, steel),
     box('Leitzentrale', 2.55, 2.15, 2.35, sx, 1.3, sz, ivory),
@@ -722,6 +732,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       const grille = box('Lüftung', 0.08, 0.07, 0.29, sx + side * 1.3, 1.35, sz + offset, steel)
       grille.metadata = { station: true }
     }
+  }
   const depot = s.meshes.slice(firstStation),
     depotAt = depot.map((m) => m.position.clone())
   const floz: Partial<

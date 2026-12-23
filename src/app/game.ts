@@ -149,7 +149,9 @@ export async function game() {
   const initialGraphics = bench === '300' || factoryBench ? profiles.High : bench === '1000' ? profiles.Medium : settings
   // 0.9.7-A (D-72): the material quality is decided once, at scene creation, from the profile of this start.
   const initialProfile = bench === '300' || factoryBench ? 'High' : bench === '1000' ? 'Medium' : settings.profile
-  const valley = !bench && query.get('pilot') === 'valley' && settings.modelStyle === 'concept' && initialProfile !== 'Low'
+  // D-91: the valley look is the normal one; „Concept Atlas bis 0.10.4“ and Classic stay selectable.
+  const style = settings.modelStyle === 'classic' ? 'classic' : 'concept'
+  const valley = settings.modelStyle === 'concept' && initialProfile !== 'Low'
   const {
     engine,
     scene,
@@ -157,15 +159,15 @@ export async function game() {
     canvas,
     backend,
   } = await openScene(document.querySelector('canvas')!, mode, initialGraphics.scale, (s) => {
-    const land = landscape(s, settings.modelStyle, initialProfile, valley)
+    const land = landscape(s, style, initialProfile, valley)
     land.camera.maxZ = initialGraphics.distance
     s.shadowsEnabled = initialGraphics.shadows > 0
     if (initialGraphics.shadows && land.shadow.mapSize !== initialGraphics.shadows)
       land.shadow.mapSize = initialGraphics.shadows
     return {
       land,
-      factory: new FactoryView(s, land, settings.modelStyle, valley),
-      anim: new AnimatedFactory(s, settings.modelStyle),
+      factory: new FactoryView(s, land, style, valley),
+      anim: new AnimatedFactory(s, style, valley),
     }
   }, factoryBench)
   const { land: content, factory, anim } = assets
@@ -180,7 +182,7 @@ export async function game() {
   if (bench === '300' || bench === '1000' || factoryBench) {
     const overhead = query.get('view') === 'overview'
     const daytime = query.get('daytime')
-    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, settings.modelStyle,
+    await measure(factoryBench ? bench : bench === '300' ? 300 : 1000, engine, scene, content, panel, backend, factory, anim, overhead, style,
       daytime === 'noon' || daytime === 'midnight' || daytime === 'dusk' ? daytime : null)
     return
   }
@@ -189,11 +191,11 @@ export async function game() {
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
-  const hands = new FirstPersonView(scene, content.camera, () => sound.impact())
+  const hands = new FirstPersonView(scene, content.camera, () => sound.impact(), valley)
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
-  const settlementDecor = new SettlementDecor(scene)
-  const deckRails = new DeckRails(scene)
+  const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr')
+  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr')
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
     (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
     clock = new TickClock(),
@@ -2402,14 +2404,23 @@ export async function game() {
         )
       : content.camera.getForwardRay(12)
     const pick = scene.pickWithRay(ray, pickable)
-    if (!pick?.hit || !pick.pickedPoint) return null
-    const p = pick.pickedPoint,
-      meta = pick.pickedMesh?.metadata,
-      b = world.buildings.get(meta?.building)
+    let meta = pick?.pickedMesh?.metadata,
+      p = pick?.hit ? pick.pickedPoint : null
+    // While building, the free ground behind a mast stays the target.
+    const through =
+      !overhead && !selected && !placing && !groupMode && meta?.building === undefined && !meta?.station && !meta?.ore
+        ? factory.bodyOnRay(ray, p ? pick!.distance : 12)
+        : null
+    if (through) {
+      meta = { building: through.id }
+      p = ray.origin.add(ray.direction.scale(through.distance))
+    }
+    if (!pick || !p) return null
+    const b = world.buildings.get(meta?.building)
     // D-73: the top of a deck is the floor of storey 1.
     const upper = b?.kind === 'deck' && p.y > 3.95
     const pose = player.pose
-    let range = pick.distance,
+    let range = through?.distance ?? pick.distance,
       blocked = false
     if (overhead) {
       const origin = content.camera.position,
@@ -2426,6 +2437,8 @@ export async function game() {
         )
       }
     }
+    // Reach counts to the building, not to a part deep inside its frame.
+    else if (b) range = Math.min(range, factory.bodyOnRay(ray, range, b.id)?.distance ?? range)
     return {
       x: b?.x ?? Math.floor(p.x / world.spec.cellMeters),
       z: b?.z ?? Math.floor(p.z / world.spec.cellMeters),

@@ -12,10 +12,10 @@ import { pbrMaterial } from './pbr'
 // most five materials; colours sit in the vertices. far = true leaves the small parts out (distant model).
 export type V = [number, number, number]
 const paints = {
-  graphite: '#67615a',
+  graphite: '#5f5a55',
   dark: '#2c2b2b',
-  plate: '#7d766d',
-  orange: '#d0732c',
+  plate: '#827c74',
+  orange: '#dc8324',
   yellow: '#d9a62c',
   light: '#b9b3a6',
   concrete: '#8d8a83',
@@ -44,13 +44,20 @@ const linear = Object.fromEntries(
 ) as Record<Paint, number[]>
 
 export type PilotMaterials = Record<Surface, Material>
+const cache = new WeakMap<Scene, PilotMaterials>()
+// One set per scene, shared by buildings, vehicles and decor.
 export function pilotMaterials(s: Scene): PilotMaterials {
+  let set = cache.get(s)
+  if (!set) cache.set(s, (set = createMaterials(s)))
+  return set
+}
+function createMaterials(s: Scene): PilotMaterials {
   const glass = pbrMaterial(s, 'Pilot Glas', paints.glass, 'glass')
   glass.alpha = 0.55
   return {
     // White: the colour comes from the vertices.
-    paint: pbrMaterial(s, 'Pilot Lack', '#ffffff', 'graphite'),
-    metal: pbrMaterial(s, 'Pilot Metall', '#ffffff', 'steel'),
+    paint: pbrMaterial(s, 'Pilot Lack', '#ffffff', 'enamel'),
+    metal: pbrMaterial(s, 'Pilot Metall', '#ffffff', 'bare'),
     cyan: pbrMaterial(s, 'Pilot Betriebslicht', paints.cyan, 'cyan', true),
     hot: pbrMaterial(s, 'Pilot Glut', paints.hot, 'hot', true),
     glass,
@@ -90,6 +97,8 @@ export class Rig {
   private tone = 0
   // Foot of the status lamp column; the mount under it is part of the model.
   lampAt: V | null = null
+  // Open tops of the exhaust stacks: smoke rises here while the building works.
+  readonly stacks: V[] = []
   constructor(readonly far = false) {}
 
   get triangles() {
@@ -451,6 +460,7 @@ export class Rig {
   // Exhaust stack with rings and a light band.
   stack(x: number, z: number, y0: number, y1: number, r: number) {
     const h = y1 - y0
+    this.stacks.push(this.map([x, y1, z]))
     this.turn([x, y0, z], [x, y1, z], [
       [0, r * 1.35, 'graphite'], [0.08, r * 1.35, 'graphite'], [0.12, r, 'steel'], [0.4, r, 'orange'], [0.405, r * 1.14, 'orange'], [0.47, r * 1.14, 'orange'],
       [0.475, r, 'steel'], [1 - 0.42 / h, r, 'cyan'], [1 - 0.34 / h, r, 'graphite'], [1 - 0.33 / h, r * 1.22, 'graphite'], [1, r * 1.22, 'dark'], [1, r * 0.95],

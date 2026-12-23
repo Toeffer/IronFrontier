@@ -1903,6 +1903,20 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Modelle.** Alle Gebäude außer dem Miner und alle Fahrzeuge entstehen beim Start aus einem Bausatz (`src/rendering/pilot-kit.ts`) mit höchstens fünf gemeinsamen Materialien und je einem Fernmodell. **Verworfen:** je Gebäude ein Blender-Modell. Das würde den Download nach grober Schätzung um 15 bis 30 MB vergrößern.
 
-**Geltung.** Sie gelten wie der Pilot-Miner nur mit `?pilot=valley`. Ob sie das bisherige Aussehen ersetzen, entscheidet die Sichtabnahme ([Ergebnis](../art/qa/bausatz/ERGEBNIS.md)).
+**Geltung.** Sie galten zuerst wie der Pilot-Miner nur mit `?pilot=valley`, seit D-91 ohne Zusatz. Ob sie das bisherige Aussehen ersetzen, entscheidet die Sichtabnahme ([Ergebnis](../art/qa/bausatz/ERGEBNIS.md)).
 
 **Status:** umgesetzt, Sichtabnahme offen.
+
+## D-91 Neues Aussehen als Standard · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 23.12.2026 beauftragt, alle Designanpassungen umzusetzen und die Designsprache fortzuführen.
+
+**Standard.** Modellstil „Tal (neu)“ (`concept`) zeigt das neue Aussehen auf allen Karten in den Profilen Mittel und Hoch. Das alte Aussehen bleibt als „Concept Atlas (bis 0.10.4)“ (`previous`) und „Klassisch“ wählbar. Profil Niedrig zeichnet weiter die alten, einfacheren Modelle. Der Adresszusatz `?pilot=valley` entfällt. Wer bisher den voreingestellten Stil nutzte, sieht nach dem Update das neue Aussehen.
+
+**Neu im Stil.** Startstation, Feldwerkstatt, Wohnhäuser, Deckgeländer, Erz auf Bändern, Fernmodell des Miners, glatter Lack mit Kratzern statt körniger Oberfläche, Rauch über arbeitenden Schornsteinen (läuft mit dem Spieltakt, höchstens 36 Schornsteine bis 95 m), Nachbarplanet am Himmel, Felsbögen in der Ferne.
+
+**Zielen.** Wer durch einen Gittermast oder ein offenes Portal blickt, wählt dieses Gebäude. Die Reichweite zählt bis zum Baukörper, nicht bis zu einem Teil tief im Rahmen. Beim Bauen bleibt der freie Boden dahinter das Ziel, Bühnen, Treppen und Wände sind ausgenommen.
+
+**Grenze.** Spielregeln, Kollision und Spielstandformat sind unverändert. Felsen und Felsbögen weichen wie bisher beim Näherkommen zurück. Ein Wasserfall fehlt, weil er feste Steilhänge braucht.
+
+**Status:** umgesetzt, Annahme und Sichtabnahme offen.

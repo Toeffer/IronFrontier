@@ -69,11 +69,12 @@ export class FirstPersonView {
     private readonly scene: Scene,
     private readonly camera: FreeCamera,
     private readonly onImpactSound?: () => void,
+    pilot = false,
   ) {
     this.root = new TransformNode('Ego-Werkzeug', scene)
     this.root.parent = camera
     this.root.setEnabled(false)
-    this.model = firstPersonModels(this.root)
+    this.model = firstPersonModels(this.root, pilot)
 
     this.fill = new HemisphericLight('Ego-Aufhellung', new Vector3(-0.2, 0.9, -0.3), scene)
     this.fill.intensity = 0.3

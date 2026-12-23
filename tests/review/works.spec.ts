@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import type { Kind } from '../../src/data/catalog'
 import { worksSave } from '../fixtures/pilot-works'
 
-// IF_WORKS=<name> IF_KINDS=smelter,farm:back,reactor:night,tank:alt (alt = without the pilot): one picture per kit building in the running game.
+// IF_WORKS=<name> IF_KINDS=smelter,farm:back,reactor:night,tank:alt (alt = concept look up to 0.10.4): one picture per kit building in the running game.
 const phase = process.env.IF_WORKS
 test.skip(!phase, 'Nur für die Bildprüfung der Bausatzmodelle')
 if (phase && !/^[a-z0-9-]+$/.test(phase)) throw Error('Ungültiger Name für die Bildprüfung')
@@ -15,7 +15,7 @@ for (const entry of (process.env.IF_KINDS ?? '').split(',')) {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     // Simulated pointer lock: the pictures need the game view, not the mouse of the person at the PC.
-    await page.addInitScript((night) => {
+    await page.addInitScript(({ night, old }) => {
       let locked: Element | null = null
       const set = (next: Element | null) => {
         locked = next
@@ -26,10 +26,10 @@ for (const entry of (process.env.IF_KINDS ?? '').split(',')) {
         set(this)
       }
       document.exitPointerLock = () => set(null)
-      const settings = { modelStyle: 'concept', profile: 'High', scale: 1, distance: 220, shadows: 2048, diagnostics: true, daytime: night ? 'cycle' : 'noon' }
+      const settings = { modelStyle: old ? 'previous' : 'concept', profile: 'High', scale: 1, distance: 220, shadows: 2048, diagnostics: true, daytime: night ? 'cycle' : 'noon' }
       localStorage.setItem('iron-frontier.settings', JSON.stringify(settings))
-    }, side === 'night')
-    await page.goto('./?renderer=webgl2' + (side === 'alt' ? '' : '&pilot=valley'))
+    }, { night: side === 'night', old: side === 'alt' })
+    await page.goto('./?renderer=webgl2')
     const save = worksSave(kind as Kind, side)
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()

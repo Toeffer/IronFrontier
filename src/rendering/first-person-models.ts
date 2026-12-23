@@ -63,11 +63,13 @@ class Parts {
   }
 }
 
-export function firstPersonModels(rig: TransformNode) {
+// pilot: the stronger sun of the new look would burn the pale tool steel out.
+export function firstPersonModels(rig: TransformNode, pilot = false) {
   const scene = rig.getScene()
   function surface(name: string, tint: string, sheen = 0.06, power = 26) {
     const material = new StandardMaterial(name, scene)
-    material.diffuseColor = Color3.FromHexString(tint)
+    material.diffuseColor = Color3.FromHexString(tint).scale(pilot ? 0.62 : 1)
+    if (pilot) sheen *= 0.3
     material.emissiveColor = material.diffuseColor.scale(0.13)
     material.specularColor.set(sheen, sheen, sheen)
     material.specularPower = power

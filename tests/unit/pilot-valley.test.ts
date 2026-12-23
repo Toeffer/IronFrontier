@@ -91,6 +91,7 @@ it('zeigt Felswände nur in der Ferne und nie in der Draufsicht, damit Baufläch
     expect(Math.min(...near)).toBeGreaterThan(48)
     valley.update(spec, camera, free, true)
     expect(cliffs.isEnabled()).toBe(false)
+    expect(scene.getMeshByName('Tal · arch')?.isEnabled() ?? false).toBe(false)
     valley.dispose()
   } finally {
     engine.dispose()

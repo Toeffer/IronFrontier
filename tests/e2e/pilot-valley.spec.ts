@@ -9,7 +9,7 @@ test('Tal im Unterpfad: Miner bedienen, offline fortsetzen und auf das bisherige
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript(() => localStorage.setItem('iron-frontier.settings', JSON.stringify({ diagnostics: true })))
-  await page.goto('./?renderer=webgl2&pilot=valley')
+  await page.goto('./?renderer=webgl2')
   await expect(page.locator('#offline')).toContainText('Offline bereit', { timeout: 45000 })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const choose = page.waitForEvent('filechooser')
@@ -34,6 +34,7 @@ test('Tal im Unterpfad: Miner bedienen, offline fortsetzen und auf das bisherige
   await button('Fortsetzen').click()
   await expect(body).toHaveAttribute('data-pilot-miner', 'ready')
   await expect(page.locator('#diag')).toContainText('6 Gebäude')
+  await page.addInitScript(() => localStorage.setItem('iron-frontier.settings', JSON.stringify({ diagnostics: true, modelStyle: 'previous' })))
   await page.goto('./?renderer=webgl2')
   await button('Fortsetzen').click()
   await expect(page.locator('#diag')).toContainText('6 Gebäude')
@@ -46,7 +47,7 @@ test('Fehlendes GLB lässt eine bedienbare Fabrik zurück', async ({ browser, ba
   try {
     const page = await context.newPage()
     await page.route('**/models/miner-pilot.glb', (r) => r.abort())
-    await page.goto('./?pilot=valley&renderer=webgl2')
+    await page.goto('./?renderer=webgl2')
     const choose = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Spielstand importieren' }).click()
     await (

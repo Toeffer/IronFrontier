@@ -153,6 +153,21 @@ export function oreCluster(scene: Scene, name: string) {
   return s.mesh(scene, name, 'facets')
 }
 
+// Broken ore on a belt: a few stones around the origin, within `size` like the plain ball it replaces.
+export function oreLump(scene: Scene, name: string, size: number) {
+  const s = new Shape(name.length * 97 + name.charCodeAt(0))
+  for (const [x, z, k, h] of [
+    [-0.18, 0.12, 0.72, 0.25],
+    [0.44, -0.34, 0.52, -0.05],
+    [-0.45, -0.48, 0.44, -0.3],
+    [0.44, 0.46, 0.4, -0.35],
+  ]) {
+    const row = (t: number, r: number, light: number) => [(x + 0.1 * t) * size, (t * (h + 1) - 1) * size, z * size, k * r * size, k * r * 0.88 * size, light]
+    s.rings(5, '#ffffff', [row(0, 0.86, 0.45), row(0.42, 1.06, 0.8), row(0.86, 0.78, 1), row(1, 0.52, 1.15)], 0.5)
+  }
+  return s.mesh(scene, name, 'facets')
+}
+
 function boulder() {
   const s = new Shape()
   for (const [x, z, r, h] of [
@@ -202,6 +217,21 @@ function cliff() {
   return s
 }
 
+// Natural arch: two piers and a slab whose underside rises towards the middle.
+function arch() {
+  const s = new Shape(11)
+  for (const [x, w] of [
+    [-0.95, 0.42],
+    [0.98, 0.36],
+  ]) {
+    s.rings(13, '#6f7a45', [[x, -0.25, 0, w * 2, 0.8, 0.8], [x, 0.1, 0, w * 1.5, 0.6, 0.95], [x, 0.24, 0, w * 1.05, 0.42, 1]], 0.16)
+    s.rings(11, '#a08872', [[x, 0.18, 0, w, 0.42, 0.75], [x * 0.98, 0.4, 0, w * 0.86, 0.36, 1], [x * 0.95, 0.44, 0, w * 0.82, 0.34, 0.7], [x * 0.84, 0.66, 0, w * 1.15, 0.36, 1], [x * 0.68, 0.84, 0, w * 1.5, 0.38, 0.9]], 0.3)
+  }
+  s.rings(17, '#a08872', [[0, 0.79, 0, 0.06, 0.03, 0.42], [0, 0.76, 0, 0.6, 0.26, 0.5], [0.05, 0.7, 0, 1.16, 0.34, 0.75], [0.05, 0.84, 0, 1.24, 0.38, 1], [0.08, 0.95, 0, 1.0, 0.34, 1.1]], 0.22)
+  s.rings(15, '#7c8a48', [[0.06, 0.92, 0, 1.12, 0.37, 0.75], [0.1, 0.98, 0, 0.92, 0.31, 1], [0.12, 1.07, 0, 0.45, 0.14, 1.1]], 0.2)
+  return s
+}
+
 function tuft(red: boolean) {
   const s = new Shape()
   for (let i = 0; i < (red ? 13 : 18); i++) {
@@ -226,6 +256,7 @@ export const styles = {
   spruce: () => tree(true, true),
   rock: boulder,
   cliff,
+  arch,
   grass: () => tuft(false),
   red: () => tuft(true),
 }

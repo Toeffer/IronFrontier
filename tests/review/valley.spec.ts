@@ -43,7 +43,7 @@ for (const view of Object.keys(views) as (keyof typeof views)[]) {
         ),
       view === 'E',
     )
-    await page.goto('./?renderer=webgl2&pilot=valley')
+    await page.goto('./?renderer=webgl2')
     const save = pilotValley(view)
     if (view === 'A') writeFileSync('art/qa/miner/pilot/Tal.json', save)
     const chooser = page.waitForEvent('filechooser')

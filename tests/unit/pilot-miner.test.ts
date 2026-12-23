@@ -323,3 +323,31 @@ it('der Bodenpivot und die Trefferfläche stimmen in allen vier Orientierungen',
     engine.dispose()
   }
 })
+
+it('Zielen trifft offene Bauten als ganzen Körper, den Boden davor nicht', () => {
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land('pbr'), 'concept', true),
+      w = new Factory(),
+      cam = camera(scene),
+      pole = machine(w, 27, 31, 0, 'power_pole'),
+      behind = machine(w, 27, 33, 0, 'constructor'),
+      deck = machine(w, 30, 31, 0, 'deck')
+    cam.position.set(110, 6, 116)
+    cam.setTarget(new Vector3(110, 0, 126))
+    view.sync(w, cam)
+    for (const id of [pole.id, behind.id, deck.id]) expect(view.has(id)).toBe(true)
+    for (const m of scene.meshes) m.computeWorldMatrix(true)
+    const ray = (x: number, y: number) => new Ray(new Vector3(x, y, 120), new Vector3(0, 0, 1), 12)
+    // Cell 31 begins at z = 124; the core lies 1 m inside.
+    expect(view.bodyOnRay(ray(110.3, 3), 12)).toEqual({ id: pole.id, distance: 5 })
+    expect(view.bodyOnRay(ray(110.3, 3), 12, behind.id)?.distance).toBe(12)
+    expect(view.bodyOnRay(ray(110.3, 3), 4)).toBeNull()
+    expect(view.bodyOnRay(ray(108.4, 3), 12)).toBeNull()
+    expect(view.bodyOnRay(ray(110.3, 20), 12)).toBeNull()
+    expect(view.bodyOnRay(ray(122, 2), 12)).toBeNull()
+  } finally {
+    engine.dispose()
+  }
+})

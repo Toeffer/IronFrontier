@@ -16,6 +16,8 @@ import { bankSegmentX, bankSegmentY, bankSegmentZ, type FactoryView } from './fa
 import { settlementSpec } from '../simulation/settlement'
 import { beltTop, conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
 import { pilotMinerLamp } from './pilot-miner'
+import { oreLump } from './valley-shapes'
+import { PilotSmoke, type Chimney } from './pilot-smoke'
 import { pilotGlow } from './pilot-models'
 import { ground } from '../core/terrain-access'
 const palette: Record<Item, string> = {
@@ -489,6 +491,7 @@ export class AnimatedFactory {
   private readonly workLights = new Map<number, Pool>()
   private readonly pilotLights = new Set<number>()
   private readonly workLight: StandardMaterial
+  private readonly smoke: PilotSmoke | null
   // 0.9.7-B: status symbols drawn in the last frame, for the e2e checks.
   symbolCount = 0
   // D-81 E: work lights drawn in the last frame, for the day and night measurement.
@@ -500,7 +503,9 @@ export class AnimatedFactory {
   constructor(
     private readonly s: Scene,
     private readonly style: ModelStyle = 'concept',
+    pilot = false,
   ) {
+    this.smoke = pilot ? new PilotSmoke(s) : null
     // The light texture is drawn with the first night light (lightPool), so a scene without a canvas never needs one.
     this.workLight = material(s, 'Arbeitslicht', '#000000')
     this.workLight.disableLighting = true
@@ -513,7 +518,8 @@ export class AnimatedFactory {
     this.workLight.disableDepthWrite = true
     this.workLight.zOffset = -2
     for (const k of items) {
-      const m = shape(k, s)
+      const size = k.endsWith('ore') ? 0.35 : k === 'bauxite' ? 0.25 : rocks[k]?.[0],
+        m = pilot && size ? oreLump(s, k, size) : shape(k, s)
       m.material = material(s, k, palette[k])
       this.goods.set(k, new Pool(m))
     }
@@ -743,6 +749,7 @@ export class AnimatedFactory {
       this.hubs = buildings.filter((b) => b.kind === 'supply_hub')
     }
     this.pilotLights.clear()
+    const chimneys: Chimney[] = []
     for (const { b, sig } of this.signals) {
       lift = this.base(w, b)
       const size = catalog[b.kind].size,
@@ -762,6 +769,11 @@ export class AnimatedFactory {
         }
       // V0.2 machines keep their fixed world corner.
       else if (lit) this.lamps[sig].put(cx + 1.25, 1.05, cz + 1.25)
+      if (sig === 'work' && this.smoke)
+        for (const [x, y, z] of view?.pilotStacks.get(b.kind) ?? []) {
+          const o = spin(x, z, b.rotation)
+          chimneys.push({ x: cx + o.x, y: y + lift, z: cz + o.z })
+        }
       if (sig === 'work' && this.night > 0.05) {
         if (pilot) this.pilotLights.add(b.id)
         else this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
@@ -774,6 +786,7 @@ export class AnimatedFactory {
           cycleAngle(jobCycle(w, b, fraction), w.tick + fraction, 0.24),
         )
     }
+    this.smoke?.update(chimneys, cam, w.tick + fraction, this.night)
     // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
     const time = w.tick + fraction
     for (const b of this.style === 'concept' ? this.motors : []) {

@@ -30,7 +30,8 @@ it('detail stays in the near-white band, normals have unit length, occlusion is 
       worstLength = Math.max(worstLength, Math.abs(Math.hypot(x, y, z) - 1))
       if (orm[i * 4] !== 255) occludedOff++
     }
-    expect(lowest).toBeGreaterThanOrEqual(Math.round(0.82 * 255))
+    // Worn plate carries its scratches in the colour.
+    expect(lowest).toBeGreaterThanOrEqual(Math.round((families[f].pattern === 'worn' ? 0.6 : 0.82) * 255))
     expect(worstLength).toBeLessThanOrEqual(0.02)
     expect(occludedOff).toBe(0)
   }

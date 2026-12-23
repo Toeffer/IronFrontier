@@ -4,6 +4,7 @@ import { CreateBox, Mesh, material } from './landscape'
 import { buildable, ground, waterCell } from '../core/terrain-access'
 import type { WorldSpec } from '../core/world-spec'
 import { settlementStage, settlementStages } from '../simulation/settlement'
+import { houseRig, scatter } from './pilot-decor'
 import { footprint, type Building } from '../simulation/world'
 
 type SettlementWorld = {
@@ -45,7 +46,7 @@ export class SettlementDecor {
   private readonly roof: StandardMaterial
   private readonly window: StandardMaterial
 
-  constructor(private readonly scene: Scene) {
+  constructor(private readonly scene: Scene, private readonly kit = false) {
     this.wall = material(scene, 'Wohnhaus Wand', '#c9b89a')
     this.roof = material(scene, 'Wohnhaus Dach', '#8c4a3a')
     this.window = material(scene, 'Wohnhaus Fenster', '#ffd98a')
@@ -66,6 +67,13 @@ export class SettlementDecor {
     this.mesh?.dispose()
     this.mesh = null
     if (!cells.length) return
+    if (this.kit) {
+      this.mesh = scatter(this.scene, houseRig(), 'Wohnhäuser', cells.map((c) => {
+        const x = c.x * 4 + 2, z = c.z * 4 + 2
+        return [x, ground(w!.spec, x, z), z, (((c.x * 3 + c.z * 5) % 4) * Math.PI) / 2]
+      }))
+      return
+    }
     const parts: Mesh[] = []
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: StandardMaterial) => {
       const b = CreateBox('Wohnhaus', { width: w, height: h, depth: d }, this.scene)
