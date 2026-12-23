@@ -5,7 +5,7 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
-**V0.11.1** bringt Umgebungsgeräusche: Wasserfall, Fluss, Wind, Vögel und Grillen, mit eigenem Regler **Umgebung** ([Release Notes](docs/RELEASE_NOTES.md)).
+**V0.11.2** behebt Fehler am Start neuer Welten: Rund um die Station lässt sich überall bauen, und die Stromleitung steht im Baukatalog beim Strommast ([Release Notes](docs/RELEASE_NOTES.md)).
 
 **V0.11.0** zeigt Gebäude, Fahrzeuge und Landschaft in neuem Aussehen; in neu angelegten Welten sind Berge fest, und am See fällt ein Wasserfall ([Release Notes](docs/RELEASE_NOTES.md)).
 

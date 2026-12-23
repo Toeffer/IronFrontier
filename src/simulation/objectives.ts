@@ -37,7 +37,7 @@ import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
-import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
+import { buildLocked, regionIds, regionOf, regionsFor, type Region } from '../data/regions'
 import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
@@ -207,11 +207,21 @@ export class SessionWorld extends Factory {
   setRecipe(b: Building, id: Recipe, clearBuffers = false) {
     return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
   }
-  check(p: Placement, a: Aim): Result {
+  // V0.9 (D-62): placing in a locked region is refused; walking there is allowed. Shared by click, line and group.
+  // Cells past the map edge keep their own error. (A05: the bound comes from the instance spec.)
+  gate(p: Placement): Result {
     if (!this.canBuild(p.kind)) return 'locked'
-    // V0.9 (D-62): placing in a locked region is refused; walking there is allowed.
-    // Cells past the map edge keep their own error. (A05: the bound comes from the instance spec.)
-    if (footprint(p).some((c) => c.z < this.spec.depth && !this.regionsUnlocked.includes(regionOf(c.x, c.z, this.spec)))) return 'regionLocked'
+    return footprint(p).some((c) => buildLocked(c.x, c.z, this.spec, this.regionsUnlocked)) ? 'regionLocked' : 'ok'
+  }
+  checkLine(ps: Placement[], player: { px: number; pz: number }): Result[] {
+    return super.checkLine(ps, player).map((r, i) => {
+      const gate = this.gate(ps[i])
+      return gate === 'ok' ? r : gate
+    })
+  }
+  check(p: Placement, a: Aim): Result {
+    const gate = this.gate(p)
+    if (gate !== 'ok') return gate
     const result = super.check(p, a)
     // V0.8 (D-58): the supply hub stands in the Ostregion; D-64: in the Nordregion too with interregional_exchange, one per region.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result

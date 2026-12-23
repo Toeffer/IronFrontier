@@ -2,6 +2,18 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.11.2 · Start neuer Welten · 23.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.115 Vitest-Tests (22 übersprungen), 133 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Startbereich:** In neuen Welten lässt sich im Umkreis von 24 Zellen (96 m) um den Start überall bauen. Bisher begann direkt an der Station die gesperrte Nordregion. Das gilt auch für begonnene Welten.
+- **Regionssperre:** Gezogene Bänder, Rohre, Gleise und Wege halten die Sperre jetzt ein, bisher nur einzelne Klicks. Schon gebaute Strecken bleiben stehen. Die Meldung nennt die nötige Forschung.
+- **Stromleitung:** Der Eintrag steht im Baukatalog direkt nach dem Strommast, auch in der Kategorie Energie und in der Suche.
+- **Einführung:** Sie markiert nur noch Plätze, die ohne Beton bebaubar sind. Bei Bergstarts lag der markierte Platz teils am Hang.
+- **Spielstände:** Das Format ist unverändert. Stände aus 0.11.0 bis 0.11.2 laden in allen drei Versionen.
+
+Regeln in [D-95](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.11.2/IronFrontier-win32-x64`.
+
 ## V0.11.1 · Umgebungsgeräusche · 23.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.099 Vitest-Tests (22 übersprungen), 132 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP. Der Klang ist vom Auftraggeber abgenommen, die übrige Spielerabnahme steht aus.

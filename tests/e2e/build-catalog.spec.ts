@@ -45,6 +45,24 @@ test('Kategoriefilter zeigt nur die Arten der Kategorie', async ({ page }) => {
   await expect(page.locator('[data-act="select/miner"]')).toHaveCount(0)
 })
 
+test('Stromleitung steht direkt nach dem Strommast: in Alle, Energie und Suche', async ({ page }) => {
+  await loadCatalogWorld(page)
+  await openCatalog(page)
+  const line = page.locator('.entry:has([data-act="select/power_pole"]) + .entry [data-act="select-line"]')
+  await expect(line).toBeVisible()
+  await page.locator('[data-act="chip/Energie"]').click()
+  await expect(line).toBeVisible()
+  await page.locator('[data-act="chip/Logistik"]').click()
+  await expect(page.locator('[data-act="select-line"]')).toHaveCount(0)
+  await page.locator('[data-act="chip/all"]').click()
+  for (const word of ['Stromleitung', 'kabel']) {
+    await page.locator('#catalog-search').fill(word)
+    await expect(line).toBeVisible()
+  }
+  await line.click()
+  await expect(page.locator('#hint')).toContainText('Stromleitung')
+})
+
 test('Alle Arten sind unter "Alle" erreichbar, mit allen Forschungen freigeschaltet', async ({ page }) => {
   await loadCatalogWorld(page)
   await openCatalog(page)

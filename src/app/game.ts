@@ -1252,6 +1252,13 @@ export async function game() {
       (fav ? 'Favorit lösen: ' : 'Als Favorit merken: ') + buildingName(k) + '">' + starIcon(fav) + '</button></div>'
     )
   }
+  // The line is a tool, not a building: it follows the pole in every category and search that lists the pole.
+  function lineEntry() {
+    const ok = world.foundations || world.researched.includes('power_grid')
+    return '<div class="entry">' + button('select-line', categoryIcon('Energie') + '<span class="entry-text"><strong>Stromleitung</strong><small>' +
+      (world.foundations ? '1 Kupferdraht je angefangene ' + wireSpec.metresPerWire + ' m · Mast mit 4 Anschlüssen' : ok ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
+      '</small></span>', !ok) + '</div>'
+  }
   // D-78 A: what a build near the player can draw on. Inventory, plus stores within 16 m in the industrial profile.
   const buildPool = (k: Kind) => world.supply([{ kind: k, x: Math.floor(player.pose.x / world.spec.cellMeters), z: Math.floor(player.pose.z / world.spec.cellMeters) }])
   const facing = ['Norden', 'Osten', 'Süden', 'Westen']
@@ -1287,12 +1294,7 @@ export async function game() {
     const focus = document.activeElement?.getAttribute('data-act')
     panel.querySelector('#catalog-chips')!.innerHTML = catalogChips()
     panel.querySelector('#catalog-list')!.innerHTML =
-      catalogList().map(catalogEntry).join('') +
-      (chipNow() === 'all' && !catalogQuery
-        ? button('select-line', '<strong>Stromleitung</strong><small>' +
-            (world.foundations ? '1 Kupferdraht je angefangene ' + wireSpec.metresPerWire + ' m · Mast mit 4 Anschlüssen' : world.researched.includes('power_grid') ? '1 × Kupferdraht je Leitung' : 'Forschung: Stromnetz') +
-            '</small>', !world.foundations && !world.researched.includes('power_grid'))
-        : '')
+      catalogList().map((k) => catalogEntry(k) + (k === 'power_pole' ? lineEntry() : '')).join('')
     // Re-rendering replaces the focused button; put the focus back on its successor.
     if (focus) panel.querySelector<HTMLElement>('[data-act="' + focus + '"]')?.focus({ preventScroll: true })
     const shown = catalogList()

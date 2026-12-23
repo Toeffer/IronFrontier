@@ -1,7 +1,6 @@
 import { catalog, items, kinds, recipes, type Item, type Kind, type Recipe } from '../data/catalog'
 import { fluidPortsOf, fluids } from '../data/fluids'
 import { depotSpec, isDepot, type DepotKind } from '../data/vehicles'
-import { regionOf } from '../data/regions'
 import { copySettings, pasteOnNew, type Settings } from './buildTools'
 import type { SessionWorld } from './objectives'
 import { accepts, directions, footprint, outPorts, toWorld, underDeck, type Building, type Placement, type Result, type Rule } from './world'
@@ -156,9 +155,8 @@ export function outsideLinks(w: SessionWorld, ps: Placement[]): Building[] {
 export function groupResults(w: SessionWorld, ps: Placement[], anchor: { x: number; z: number }, player: { px: number; pz: number }): Result[] {
   const cells = w.checkGroup(ps, anchor, player)
   return ps.map((p, i) => {
-    if (!w.canBuild(p.kind)) return 'locked'
-    if (footprint(p).some((c) => c.z < w.spec.depth && !w.regionsUnlocked.includes(regionOf(c.x, c.z, w.spec)))) return 'regionLocked'
-    return cells[i]
+    const gate = w.gate(p)
+    return gate === 'ok' ? cells[i] : gate
   })
 }
 

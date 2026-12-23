@@ -318,7 +318,7 @@ export const errors = {
   cooling: 'Kühlung fehlt – die Kühlstation braucht Wasser und Strom',
   running: 'Der Reaktor ist nicht abgeschaltet',
   region: 'Der Versorgungshub steht in der Ostregion oder, mit Interregionalem Austausch, in der Nordregion',
-  regionLocked: 'Region noch nicht erschlossen',
+  regionLocked: 'Nordregion noch gesperrt · Forschung: Regionale Kartierung',
   hub: 'Nur ein Versorgungshub je Region',
   terminal: 'Regionalterminal prüfen. Nur eine feste Ware je Ziel, ohne Hubauftrag und innerhalb der Depotkapazität.',
   installed: 'Zuerst das Regionalterminal auf der Planetenkarte abbauen',

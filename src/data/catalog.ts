@@ -460,7 +460,7 @@ export const kindMeta: Record<Kind, { category: Category; tags: string[] }> = {
   assembler: meta('Montage', ['Montieren', 'Rahmen', 'Elektromotor', 'Spule', 'Rotor', 'Stator']),
   research_lab: meta('Forschung und Steuerung', ['Forschung', 'Technologie', 'Labor']),
   coal_generator: meta('Energie', ['Kohle', 'Kraftwerk', 'Strom']),
-  power_pole: meta('Energie', ['Strom', 'Mast', 'Stromleitung', 'Leitung']),
+  power_pole: meta('Energie', ['Strom', 'Mast', 'Stromleitung', 'Leitung', 'Kabel']),
   belt_mk2: meta('Logistik', ['Band', 'Mk2', 'Stahlband', 'Schnellband']),
   curve_mk2: meta('Logistik', ['Kurve', 'Mk2', 'Stahlband', 'Eck']),
   pipe: meta('Chemie und Fluide', ['Rohr', 'Leitung', 'Fluid', 'Wasser', 'Öl']),

@@ -1958,3 +1958,13 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Prüfung.** Pegel, Richtung und Pause sind gemessen, der Klang ist am 23.12.2026 vom Auftraggeber abgenommen.
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
+
+## D-95 Bauen rund um den Start neuer Welten · angenommen
+
+**Anlass.** Der Auftraggeber konnte am 23.12.2026 neben der Versorgungsstation kein Förderband bauen. Neue Welten starten in der Kartenmitte, und dort beginnt mit der Startzeile die gesperrte Nordregion.
+
+**Regel.** In neuen Welten ist ein Quadrat von 24 Zellen (96 m) in jede Richtung um die Startzelle von Anfang an bebaubar, auch auf der Seite der Nordregion. Weiter nördlich gilt die Sperre bis **Regionale Kartierung**. Die Karte zeigt den freien Bereich, die Meldung nennt die nötige Forschung. Einzelbau, gezogene Linien und Baugruppen prüfen die Sperre gleich; Linien haben sie bis 0.11.1 umgangen.
+
+**Alte Welten.** Die Regel gilt auch in begonnenen Partien. Regionsgrenzen, Vorkommen, Spielstandformat und die bisherige Karte sind unverändert. Statistik und Versorgungshub rechnen den nördlichen Teil weiter zur Nordregion. **Verworfen:** die Grenze zu verschieben. Die Vorkommen begonnener Welten hängen von ihr ab.
+
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.

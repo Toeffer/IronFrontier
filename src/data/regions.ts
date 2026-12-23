@@ -52,6 +52,19 @@ export function regionOf(x: number, z: number, spec: WorldSpec = LEGACY_WORLD): 
   if (z >= table.north.z0) return 'north'
   return x <= table.home.x1 ? 'home' : 'east'
 }
+// D-95: new worlds start on the first row of the north. This square around the start is open for building from the
+// beginning; the region table stays as it is, because the deposits of begun worlds follow it.
+export const START_ZONE = 24
+export function startZone(spec: WorldSpec) {
+  if (spec.generator !== 'world') return null
+  const { east, north } = regionsFor(spec)
+  return { x0: east.x0 - START_ZONE, x1: east.x0 + START_ZONE, z0: north.z0 - START_ZONE, z1: north.z0 + START_ZONE }
+}
+export function buildLocked(x: number, z: number, spec: WorldSpec, unlocked: readonly Region[]) {
+  if (z >= spec.depth || unlocked.includes(regionOf(x, z, spec))) return false
+  const s = startZone(spec)
+  return !s || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1
+}
 // A fast travel needs an unlocked target that is not the current region (D-61, D-62).
 export function canTravel(unlocked: readonly Region[], current: Region, target: Region) {
   return unlocked.includes(target) && target !== current

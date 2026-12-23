@@ -2,7 +2,7 @@ import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
 import { buildable, waterCell } from '../core/terrain-access'
 import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog } from '../data/catalog'
-import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
+import { regionIds, regionOf, regionsFor, startZone, type Region } from '../data/regions'
 import { techs } from '../data/tech'
 import { isDepot } from '../data/vehicles'
 import { anchor, roadPath } from '../simulation/roads'
@@ -267,7 +267,13 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
   for (const r of regionIds) {
     const g = table[r],
       box = 'x="' + g.x0 + '" y="' + g.z0 + '" width="' + (g.x1 - g.x0 + 1) + '" height="' + (g.z1 - g.z0 + 1) + '"'
-    if (!unlocked.includes(r)) veil += '<rect fill="#2b3134" fill-opacity="0.6" ' + box + '/>'
+    if (!unlocked.includes(r)) {
+      // The open square around the start (D-95) is cut out of the veil.
+      const s = startZone(spec),
+        z0 = s && Math.max(s.z0, g.z0)
+      veil += '<path fill="#2b3134" fill-opacity="0.6" fill-rule="evenodd" d="M' + g.x0 + ' ' + g.z0 + 'H' + (g.x1 + 1) + 'V' + (g.z1 + 1) + 'H' + g.x0 + 'z' +
+        (s ? 'M' + s.x0 + ' ' + z0 + 'H' + (s.x1 + 1) + 'V' + (s.z1 + 1) + 'H' + s.x0 + 'z' : '') + '"/>'
+    }
     borders +=
       '<rect fill="none" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1" ' + box + '/>' +
       '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 3) + '" font-size="2.6" fill="#e8e2d0">' + g.label + '</text>' +

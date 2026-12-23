@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## 0.11.2 · Start neuer Welten (23.12.2026)
+
+Vier Fehler aus dem Spieltest des Auftraggebers und der Nachsuche sind behoben: Bausperre direkt am Start ([D-95](DECISIONS.md), angenommen), gezogene Linien umgingen die Regionssperre, die Stromleitung fehlte in Kategorie und Suche des Baukatalogs, die Einführung nannte Bauplätze am Hang. Typecheck, Lint, Materialbilanz, Build, Vitest (1.115 bestanden, 22 übersprungen), `test:e2e` 133 von 133, `test:playthrough` 4 von 4 (17,0 min) und `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft.
+
 ## 0.11.1 · Umgebungsgeräusche (23.12.2026)
 
 Wasserfall, Fluss, See, Wind, Blätter, Vögel und Grillen sind zu hören, mit eigenem Regler „Umgebung“ ([D-94](DECISIONS.md), angenommen). Behoben: Maschinengeräusche liefen in der Pause weiter; in Menüs ist jetzt alles still. Typecheck, Lint, Materialbilanz, Build, Vitest (1.099 bestanden, 22 übersprungen), `test:e2e` 132 von 132 und `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft. `test:playthrough` 4 von 4 (16,8 min). Der Klang ist vom Auftraggeber abgenommen.

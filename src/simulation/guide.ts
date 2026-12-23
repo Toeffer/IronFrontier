@@ -1,7 +1,7 @@
 import { buildable, depositCells, deposits, foundationCells, ore, spawnPose } from '../core/terrain-access'
 import { catalog, limits, total, type Bag, type Kind, type Recipe } from '../data/catalog'
 import type { Factory } from './production'
-import { connectsOutput, directions, outputs, type Building } from './world'
+import { connectsOutput, directions, fluidFits, outputs, type Building } from './world'
 
 export type GuideProgress = {
   enabled: boolean
@@ -82,11 +82,15 @@ function buildStep(
   }
 }
 
+// Free, dry and level ground: a slope is refused or needs concrete, which the player does not have yet (D-89).
+function fits(w: Factory, x: number, z: number) {
+  return buildable(w.spec, x, z) && !ore(w.spec, x, z) && !w.at(x, z) && fluidFits(w.spec, 'smelter', x, z) && !foundationCells(w.spec, [{ x, z }])
+}
 function nearbyFree(w: Factory, origin: Cell, offsets: readonly (readonly [number, number])[]) {
   for (const [dx, dz] of offsets) {
     const x = origin.x + dx
     const z = origin.z + dz
-    if (buildable(w.spec, x, z) && !ore(w.spec, x, z) && !w.at(x, z)) return { x, z }
+    if (fits(w, x, z)) return { x, z }
   }
 }
 
@@ -160,7 +164,7 @@ function lineStep(w: Factory, miners: Building[]): GuideStep {
       const next = w.at(x, z)
 
       if (!next) {
-        if (buildable(w.spec, x, z) && !ore(w.spec, x, z)) {
+        if (fits(w, x, z)) {
           const kind = source.kind === 'miner' ? 'belt' : targetKind
           advise(
             rank + (hasBelt ? 4 : 3),
@@ -365,12 +369,11 @@ export function guideStep(
     ])
     return buildStep('generator', cell, w.foundations ? 'Baue den Biomassegenerator neben der ersten Eisenlinie.' : 'Der Generator versorgt deine erste Eisenlinie.')
   }
-  const rotation = directions.findIndex(
-    ([dx, dz]) =>
-      buildable(w.spec, base.x + dx, base.z + dz) &&
-      !ore(w.spec, base.x + dx, base.z + dz) &&
-      !w.at(base.x + dx, base.z + dz),
-  )
+  // Prefer a side with room for the whole line: belt, smelter, constructor and storage.
+  const room = (cells: number[]) =>
+    directions.findIndex(([dx, dz]) => cells.every((n) => fits(w, base.x + dx * n, base.z + dz * n)))
+  const line = room([1, 2, 3, 4]),
+    rotation = line < 0 ? room([1]) : line
   return buildStep(
     'miner',
     base,
