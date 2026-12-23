@@ -1,3 +1,4 @@
+import { Ambience } from './ambience'
 import { MachinePool } from './machines'
 
 export class Sound {
@@ -6,12 +7,15 @@ export class Sound {
   private hum: GainNode | null = null
   private busMachine: GainNode | null = null
   private busUi: GainNode | null = null
+  private busNature: GainNode | null = null
   private warnedAt = -Infinity
   private alertedAt = -Infinity
   machines: MachinePool | null = null
+  nature: Ambience | null = null
   volume = 0.45
   machineVolume = 0.8
   uiVolume = 1
+  ambientVolume = 0.7
   mute = false
   unlock() {
     try {
@@ -20,15 +24,18 @@ export class Sound {
           gain = c.createGain(),
           busMachine = c.createGain(),
           busUi = c.createGain(),
-          busAmbient = c.createGain()
+          busAmbient = c.createGain(),
+          busNature = c.createGain()
         gain.connect(c.destination)
         busMachine.connect(gain)
         busUi.connect(gain)
         busAmbient.connect(gain)
+        busNature.connect(gain)
         this.context = c
         this.gain = gain
         this.busMachine = busMachine
         this.busUi = busUi
+        this.busNature = busNature
         const drone = c.createOscillator(),
           hum = c.createGain()
         drone.frequency.value = 55
@@ -38,6 +45,7 @@ export class Sound {
         drone.start()
         this.hum = hum
         this.machines = new MachinePool(c, busMachine, () => this.mute || (typeof document !== 'undefined' && document.hidden))
+        this.nature = new Ambience(c, busNature)
       }
       void this.context.resume().catch(() => {})
       this.update()
@@ -51,6 +59,7 @@ export class Sound {
       this.gain.gain.setTargetAtTime(this.mute ? 0 : this.volume, now, 0.03)
       this.busMachine?.gain.setTargetAtTime(this.machineVolume, now, 0.03)
       this.busUi?.gain.setTargetAtTime(this.uiVolume, now, 0.03)
+      this.busNature?.gain.setTargetAtTime(this.ambientVolume, now, 0.03)
     }
   }
   ambient(level: number) {

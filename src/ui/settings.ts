@@ -43,6 +43,7 @@ export function settingsPanel(s: Settings, fromStart: boolean) {
     select('shadows', 'Schattenauflösung', [0, 1024, 2048]) +
     range('sensitivity', 'Maus-Empfindlichkeit', 0.3, 3, 0.1) +
     range('machineVolume', 'Maschinen', 0, 1, 0.05) +
+    range('ambientVolume', 'Umgebung', 0, 1, 0.05) +
     range('uiVolume', 'Bedienung', 0, 1, 0.05) +
     range('volume', 'Lautstärke', 0, 1, 0.05) +
     check('mute', 'Stumm') +
@@ -77,6 +78,6 @@ export function changeSetting(s: Settings, input: HTMLInputElement | HTMLSelectE
   if (k === 'renderer') s[k] = input.value as Settings['renderer']
   if (k === 'modelStyle') s[k] = parseModelStyle(input.value)
   if (k === 'daytime') s[k] = input.value === 'noon' ? 'noon' : 'cycle'
-  if (k === 'scale' || k === 'distance' || k === 'volume' || k === 'machineVolume' || k === 'uiVolume' || k === 'sensitivity' || k === 'shadows')
+  if (k === 'scale' || k === 'distance' || k === 'volume' || k === 'machineVolume' || k === 'uiVolume' || k === 'ambientVolume' || k === 'sensitivity' || k === 'shadows')
     s[k] = Number(input.value)
 }

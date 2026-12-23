@@ -303,6 +303,7 @@ export async function game() {
     sound.volume = settings.volume
     sound.machineVolume = settings.machineVolume
     sound.uiVolume = settings.uiVolume
+    sound.ambientVolume = settings.ambientVolume
     sound.update()
   }
   applySettings()
@@ -650,6 +651,7 @@ export async function game() {
     panel.dataset.screen = id
     lastMenuFrame = -Infinity
     sound.ambient(0)
+    sound.nature?.rest()
     panel.innerHTML =
       '<section><h1>' + title + '</h1>' + body + '<p class="feedback" role="status"></p></section>'
     // Without preventScroll, focusing a deep button scrolls the heading out of view.
@@ -2771,6 +2773,8 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
+    // D-94: a refresh can also run behind an open menu; there it stays silent.
+    if (playing) sound.nature?.update(world.spec, position, anim.night, ambientLevel)
     // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels. Skipped while audio is off
     // (no context yet, e.g. before the first click): two poses per vehicle per frame cost the logistics benchmark ~1 ms.
     const moving: Spot[] = []

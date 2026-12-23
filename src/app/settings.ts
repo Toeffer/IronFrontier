@@ -16,6 +16,7 @@ export type Settings = {
   volume: number
   machineVolume: number
   uiVolume: number
+  ambientVolume: number
   mute: boolean
   diagnostics: boolean
   renderer: Renderer
@@ -43,6 +44,7 @@ export function readSettings(): Settings {
     volume: 0.45,
     machineVolume: 0.8,
     uiVolume: 1,
+    ambientVolume: 0.7,
     mute: false,
     diagnostics: false,
     renderer: 'auto',
@@ -66,6 +68,7 @@ export function readSettings(): Settings {
       volume: num(o.volume, 0, 1, 0.45),
       machineVolume: num(o.machineVolume, 0, 1, 0.8),
       uiVolume: num(o.uiVolume, 0, 1, 1),
+      ambientVolume: num(o.ambientVolume, 0, 1, 0.7),
       mute: o.mute === true,
       diagnostics: o.diagnostics === true,
       renderer: ['webgl2', 'webgpu', 'auto'].includes(o.renderer) ? o.renderer : 'auto',

@@ -77,6 +77,7 @@ it('old stored settings load the new volume categories with defaults', () => {
   const s = readSettings()
   expect(s.machineVolume).toBe(0.8)
   expect(s.uiVolume).toBe(1)
+  expect(s.ambientVolume).toBe(0.7)
   expect(s.volume).toBe(0.3)
 })
 

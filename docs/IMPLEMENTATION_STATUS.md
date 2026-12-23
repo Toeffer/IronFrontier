@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Nach 0.11.0 · Umgebungsgeräusche (23.12.2026)
+
+Wasserfall, Fluss, See, Wind, Blätter, Vögel und Grillen sind zu hören, mit eigenem Regler „Umgebung“ ([D-94](DECISIONS.md), vorgeschlagen). Typecheck, Lint, Materialbilanz, Build, Vitest (1.099 bestanden, 22 übersprungen), `test:e2e` 131 von 131 und `test:desktop` 7 von 7 (Entwicklungsversion) sind geprüft. `test:playthrough` lief nicht, weil sich keine Spielregel geändert hat. **Offen:** Ob es gut klingt, entscheidet die Spielerabnahme.
+
 ## 0.11.0 · Wasserfall (23.12.2026)
 
 Am See neuer Welten fällt ein Wasserfall über eine feste Felswand ([D-93](DECISIONS.md), angenommen). Begonnene Welten bleiben unverändert. Er ist in jedem Modellstil und jeder Qualität zu sehen; Pumpen und Wassermenge sind unverändert. Typecheck, Lint, Build, Vitest (1.095 bestanden, 22 übersprungen), `test:e2e` 130 von 130, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE und `test:playthrough` 4 von 4 sind geprüft. Nach `test:e2e` und Vitest wurde nur noch die Farbe der Gischt geändert. Nicht geprüft: Bildvergleich mit WebGPU.
