@@ -4,7 +4,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 ## Nach 0.10.4 · Wasserfall (23.12.2026)
 
-Am See neuer Welten fällt ein Wasserfall über eine feste Felswand ([D-93](DECISIONS.md), vorgeschlagen). Begonnene Welten bleiben unverändert. Er ist in jedem Modellstil und jeder Qualität zu sehen; Pumpen und Wassermenge sind unverändert. Typecheck, Lint, Build, Vitest (1.095 bestanden, 22 übersprungen), `test:e2e` 130 von 130, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE und `test:playthrough` 4 von 4 sind geprüft. Nach `test:e2e` und Vitest wurde nur noch die Farbe der Gischt geändert. Nicht geprüft: Bildvergleich mit WebGPU.
+Am See neuer Welten fällt ein Wasserfall über eine feste Felswand ([D-93](DECISIONS.md), angenommen). Begonnene Welten bleiben unverändert. Er ist in jedem Modellstil und jeder Qualität zu sehen; Pumpen und Wassermenge sind unverändert. Typecheck, Lint, Build, Vitest (1.095 bestanden, 22 übersprungen), `test:e2e` 130 von 130, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE und `test:playthrough` 4 von 4 sind geprüft. Nach `test:e2e` und Vitest wurde nur noch die Farbe der Gischt geändert. Nicht geprüft: Bildvergleich mit WebGPU.
 
 ## Nach 0.10.4 · Feste Felsen (23.12.2026)
 

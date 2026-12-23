@@ -1935,7 +1935,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
 
-## D-93 Wasserfall am See neuer Welten · vorgeschlagen
+## D-93 Wasserfall am See neuer Welten · angenommen
 
 **Anlass.** Der Auftraggeber hat am 23.12.2026 den Wasserfall beauftragt. Er braucht feste Steilhänge (D-92).
 
@@ -1945,4 +1945,4 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Alte Welten.** Die Generatorversion steigt auf 3. Welten der Versionen 1 und 2 bleiben, wie sie sind. **Verworfen:** den Wasserfall in Version 2 nachzutragen. Dort können seit dem 23.12.2026 schon Gebäude am Seeufer stehen.
 
-**Status:** umgesetzt, Annahme offen.
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
