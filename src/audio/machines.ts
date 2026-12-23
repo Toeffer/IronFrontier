@@ -107,7 +107,7 @@ export class MachinePool {
   // trains as spots that the caller keeps and moves (D-79 D).
   update(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null, vehicles: Spot[] = []) {
     if (this.silenced()) {
-      this.clear()
+      this.rest()
       return
     }
     const now = this.ctx.currentTime
@@ -291,7 +291,9 @@ export class MachinePool {
     }
   }
 
-  private clear() {
+  // Silent in menus too; the next update starts the voices again at once.
+  rest() {
+    this.calls = 0
     for (const v of this.voices) {
       if (v.graph) this.release(v.graph)
       v.graph = null

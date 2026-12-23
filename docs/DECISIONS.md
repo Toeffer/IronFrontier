@@ -1947,14 +1947,14 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.
 
-## D-94 Umgebungsgeräusche · vorgeschlagen
+## D-94 Umgebungsgeräusche · angenommen
 
 **Anlass.** Der Auftraggeber hat am 23.12.2026 ein Geräusch für den Wasserfall und allgemein Umgebungsgeräusche beauftragt.
 
 **Was zu hören ist.** Der Wasserfall rauscht bis 170 m weit, aus seiner Richtung; aus der Ferne bleibt nur das Grollen. Der Fluss plätschert bis 40 m vom Ufer, der See leiser. Wind weht überall, am stärksten im Gebirge. Blätter rascheln und Vögel rufen am Tag, vor allem im Wald; nachts zirpen Grillen. In Wüste und Gebirge gibt es keine Vögel. Auf der bisherigen Karte gelten die Geräusche von Grasland, ohne Wasser.
 
-**Regel.** Alles wird wie die Maschinengeräusche im Code erzeugt, ohne Klangdateien (`src/audio/ambience.ts`). Neben laufenden Maschinen treten Wind und Tiere zurück, damit die Fabrik hörbar bleibt. In jedem Menü schweigt die Umgebung. Neuer Regler „Umgebung“ (Standard 0,7) in den Einstellungen; „Stumm“ gilt auch hier. Spielregeln und Spielstandformat sind unverändert.
+**Regel.** Alles wird wie die Maschinengeräusche im Code erzeugt, ohne Klangdateien (`src/audio/ambience.ts`). Neben laufenden Maschinen treten Wind und Tiere zurück, damit die Fabrik hörbar bleibt. In jedem Menü schweigen Umgebung und Maschinen, auch wenn die Fabrik dort weiterläuft. Neuer Regler „Umgebung“ (Standard 0,7) in den Einstellungen; „Stumm“ gilt auch hier. Spielregeln und Spielstandformat sind unverändert.
 
 **Grenze.** Pegel, Richtung und Pause sind gemessen. Ob es gut klingt, entscheidet die Spielerabnahme.
 
-**Status:** umgesetzt am 23.12.2026, Annahme durch den Auftraggeber offen.
+**Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.

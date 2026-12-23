@@ -652,6 +652,7 @@ export async function game() {
     lastMenuFrame = -Infinity
     sound.ambient(0)
     sound.nature?.rest()
+    sound.machines?.rest()
     panel.innerHTML =
       '<section><h1>' + title + '</h1>' + body + '<p class="feedback" role="status"></p></section>'
     // Without preventScroll, focusing a deep button scrolls the heading out of view.
@@ -2773,7 +2774,7 @@ export async function game() {
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
     sound.ambient(ambientLevel)
-    // D-94: a refresh can also run behind an open menu; there it stays silent.
+    // D-94: a refresh can also run behind an open menu; there nature and machines stay silent.
     if (playing) sound.nature?.update(world.spec, position, anim.night, ambientLevel)
     // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels. Skipped while audio is off
     // (no context yet, e.g. before the first click): two poses per vehicle per frame cost the logistics benchmark ~1 ms.
@@ -2789,7 +2790,7 @@ export async function game() {
       vehicleSpots.set(v.id, Object.assign(spot, { x, z }))
       moving.push(spot)
     }
-    sound.machines?.update(world, position, (b) => signal(world, b), moving)
+    if (playing) sound.machines?.update(world, position, (b) => signal(world, b), moving)
     // Every 2 s: the HUD names the warnings (D-80 A), and a reason that was not there before calls once (D-79 D; the
     // sound limits it to one per 10 s).
     if (now - warnedAt >= 2000) {
