@@ -2,6 +2,18 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.11.0 · Neues Aussehen, feste Berge, Wasserfall · 23.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.095 Vitest-Tests (22 übersprungen), 130 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Aussehen:** Gebäude, Fahrzeuge, Startstation, Wohnhäuser, Erz und Landschaft sind neu gestaltet, mit Rauch über arbeitenden Schornsteinen und einem Planeten am Himmel. Das gilt auf allen Karten in den Profilen Mittel und Hoch. Unter Modellstil bleiben „Concept Atlas (bis 0.10.4)“ und „Klassisch“ wählbar, Profil Niedrig zeichnet weiter die einfacheren Modelle.
+- **Feste Berge:** In neuen Welten bleiben Felsen und Felsbögen stehen. Sie sperren Bau, Schritt und Erkundungsfahrt; unter einem Bogen geht man durch. Alle Vorkommen bleiben erreichbar.
+- **Wasserfall:** Am See neuer Welten fällt Wasser über eine Felswand. Er ist nur Bild, Pumpen arbeiten wie bisher.
+- **Zielen:** Offene Bauten wie Strommast und Presse lassen sich als ganzer Körper anvisieren. Auf „Neue Welt“ liegen Ware, Statuslampen und bewegte Teile auf dem Gelände statt auf Höhe 0.
+- **Spielstände:** Begonnene Welten laden unverändert, ohne feste Berge und ohne Wasserfall. Welten, die mit 0.11.0 neu angelegt werden, lassen sich in 0.10.4 und älter nicht laden.
+
+Regeln in [D-90 bis D-93](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.11.0/IronFrontier-win32-x64`.
+
 ## V0.10.4 · Mehrere Spielstände · 22.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.061 Vitest-Tests (22 übersprungen), 128 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.

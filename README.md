@@ -5,6 +5,8 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
+**V0.11.0** zeigt Gebäude, Fahrzeuge und Landschaft in neuem Aussehen; in neu angelegten Welten sind Berge fest, und am See fällt ein Wasserfall ([Release Notes](docs/RELEASE_NOTES.md)).
+
 **V0.10.0 Living World** startet über [Vorschau-V0100.cmd](Vorschau-V0100.cmd) mit einem eigenen Profil in `.local\v0100-spielprofil`. **Neue Welt** im Hauptmenü fragt Kartengröße, Regelprofil und Startwert ab und legt eine Welt mit Hügeln, Fluss, endlichen Lagerstätten und unerkundeten Flächen an. „Neues Spiel“ und „Klassik“ starten weiter auf der bisherigen Karte. Neue Welten lassen sich in 0.9.14 nicht öffnen. Es ist ein lokales Testpaket, die Spielerabnahme steht aus.
 
 Seit V0.9.14 fasst ein Spielstand höchstens 4.096 Bauwerke und 4.096 Stromleitungen; die Bauprüfung lehnt jeden weiteren Bau mit Grund und freiem Platz ab, sodass jeder gespeicherte Stand wieder ladbar bleibt. Überlandleitungen zeigen ihre Leistung in der Einheit der Welt, im Industrieprofil also in kW. Regeln und Spielstandformat bleiben wie in 0.9.13.
@@ -33,7 +35,7 @@ Für einen schnellen Test über **Spielstand importieren** die Datei [v21-210-th
 
 Im eigenen Spiel öffnet **Regionale Kartierung** das Nordtal. **Interregionaler Austausch** schaltet die zweite Siedlung und den Planer frei. Ein Infrastrukturmodul entsteht in der Montageanlage aus zwei Baukits, einem Controller und vier Kabeln. Für den automatischen Nachschub zwei Depots verschiedener Regionen per Fahrweg oder Gleis verbinden, eine feste Ware auf der Strecke wählen, Fahrzeug und Batteriezellen bereitstellen und auf der Karte den Zielbestand übernehmen. **Terminal abbauen** gibt das Modul zurück.
 
-Die Browser-ZIPs von 0.9.0 bis 0.10.0 liegen in der Git-Historie, verlinkt in den [Release Notes](docs/RELEASE_NOTES.md). Den aktuellen Browserbuild erzeugt `npm.cmd run build` in `dist`. Die portable Windows-App liegt unter `desktop\out\0.10.3\IronFrontier-win32-x64\IronFrontier.exe`. Zum Übertragen den gesamten Ordner `IronFrontier-win32-x64` kopieren. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
+Die Browser-ZIPs von 0.9.0 bis 0.10.0 liegen in der Git-Historie, verlinkt in den [Release Notes](docs/RELEASE_NOTES.md). Den aktuellen Browserbuild erzeugt `npm.cmd run build` in `dist`. Die portable Windows-App liegt unter `desktop\out\0.11.0\IronFrontier-win32-x64\IronFrontier.exe`. Zum Übertragen den gesamten Ordner `IronFrontier-win32-x64` kopieren. Aus dem Quellcode zuerst `npm.cmd run build` ausführen und danach `desktop\start.cmd` starten. Im Browser liefert `npm.cmd run preview` denselben Build aus.
 
 Für V0.8 erforschst du **Siedlungsversorgung** und baust einen Versorgungshub in der Ostregion. Führe Nahrung und Konsumgüter per Förderband zu. Die Wasseraufbereitung liefert Trinkwasser an den seitlichen Rohranschluss. Wohnmodule in der Ostregion erhöhen den Wohnraum. Öffne den Hub mit **E**, um Bedarf, Vorrat und Ausfälle zu prüfen. Nach **Stadtplanung** kannst du Lieferstrecken zuordnen und kurzfristige Teillieferungen anfordern. Stelle dafür die Ware in der Strecke und am Auslass des Zieldepots ein und verbinde das Depot per Förderband mit dem Hub.
 

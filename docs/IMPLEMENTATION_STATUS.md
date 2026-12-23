@@ -2,19 +2,19 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
-## Nach 0.10.4 · Wasserfall (23.12.2026)
+## 0.11.0 · Wasserfall (23.12.2026)
 
 Am See neuer Welten fällt ein Wasserfall über eine feste Felswand ([D-93](DECISIONS.md), angenommen). Begonnene Welten bleiben unverändert. Er ist in jedem Modellstil und jeder Qualität zu sehen; Pumpen und Wassermenge sind unverändert. Typecheck, Lint, Build, Vitest (1.095 bestanden, 22 übersprungen), `test:e2e` 130 von 130, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE und `test:playthrough` 4 von 4 sind geprüft. Nach `test:e2e` und Vitest wurde nur noch die Farbe der Gischt geändert. Nicht geprüft: Bildvergleich mit WebGPU.
 
-## Nach 0.10.4 · Feste Felsen (23.12.2026)
+## 0.11.0 · Feste Felsen (23.12.2026)
 
 Felsen und Felsbögen sind in neuen Welten fest und unbebaubar ([D-92](DECISIONS.md), angenommen). Begonnene Welten bleiben unverändert. Aus der Nähe haben die Felsen einen Schuttfuß mit Brocken. Behoben: Im neuen Himmel war eine Wolke an der Texturnaht senkrecht abgeschnitten. Typecheck, Lint, Build, Vitest (1.093 bestanden, 22 übersprungen), `test:e2e` 130 von 130, `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft. `test:playthrough` 4 von 4 (26,2 min), die Neue-Welt-Partie auf einer Karte mit festen Felsen.
 
-## Nach 0.10.4 · Neues Aussehen als Standard (23.12.2026)
+## 0.11.0 · Neues Aussehen als Standard (23.12.2026)
 
 Das neue Aussehen gilt jetzt ohne Adresszusatz auf allen Karten ([D-91](DECISIONS.md), angenommen; [Bilder und Messung](../art/qa/bausatz/ERGEBNIS.md)). Neu gestaltet sind auch Startstation, Feldwerkstatt, Wohnhäuser, Deckgeländer und Erz, dazu kommen Lackoberflächen, Rauch, Planet und Felsbögen. Das bisherige Aussehen bleibt wählbar. Offene Bauten wie Strommast und Presse lassen sich jetzt als ganzer Körper anvisieren. Typecheck, Lint, Build, Vitest (1.088 bestanden, 22 übersprungen), `test:e2e` 130 von 130 und Desktop-Tests 7 von 7 (Entwicklungsversion) sind geprüft. `test:playthrough` 4 von 4 (25,7 min).
 
-## Nach 0.10.4 · Designpilot für alle Gebäude (22.12.2026)
+## 0.11.0 · Designpilot für alle Gebäude (22.12.2026)
 
 Mit `?pilot=valley` tragen alle Gebäude und Fahrzeuge den Stil des Pilot-Miners ([D-90](DECISIONS.md), angenommen; [Bilder und Messung](../art/qa/bausatz/ERGEBNIS.md)). Dabei behoben, auch ohne Pilotansicht: Auf „Neue Welt“ lagen Ware, Statuslampen und bewegte Maschinenteile auf Höhe 0 statt auf dem Gelände. Typecheck, Lint, Build und Vitest sind geprüft. `test:e2e` und Desktop-Tests stehen aus.
 
