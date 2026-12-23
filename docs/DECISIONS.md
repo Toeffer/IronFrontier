@@ -1955,6 +1955,6 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Regel.** Alles wird wie die Maschinengeräusche im Code erzeugt, ohne Klangdateien (`src/audio/ambience.ts`). Neben laufenden Maschinen treten Wind und Tiere zurück, damit die Fabrik hörbar bleibt. In jedem Menü schweigen Umgebung und Maschinen, auch wenn die Fabrik dort weiterläuft. Neuer Regler „Umgebung“ (Standard 0,7) in den Einstellungen; „Stumm“ gilt auch hier. Spielregeln und Spielstandformat sind unverändert.
 
-**Grenze.** Pegel, Richtung und Pause sind gemessen. Ob es gut klingt, entscheidet die Spielerabnahme.
+**Prüfung.** Pegel, Richtung und Pause sind gemessen, der Klang ist am 23.12.2026 vom Auftraggeber abgenommen.
 
 **Status:** umgesetzt, am 23.12.2026 vom Auftraggeber angenommen.

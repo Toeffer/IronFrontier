@@ -2,6 +2,17 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.11.1 · Umgebungsgeräusche · 23.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.099 Vitest-Tests (22 übersprungen), 132 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP. Der Klang ist vom Auftraggeber abgenommen, die übrige Spielerabnahme steht aus.
+
+- **Umgebung:** Der Wasserfall rauscht aus seiner Richtung, der Fluss plätschert, Wind weht in Böen. Am Tag rufen Vögel, nachts zirpen Grillen, im Wald rascheln Blätter. Wind und Tiere sind auf allen Karten zu hören, Fluss, See und Wasserfall nur dort, wo es sie gibt.
+- **Regler:** „Umgebung“ in den Einstellungen regelt die neuen Geräusche.
+- **Pause:** In Menüs ist jetzt alles still. Bisher liefen Maschinengeräusche in der Pause weiter.
+- **Spielstände:** Das Format ist unverändert. Stände aus 0.11.0 und 0.11.1 laden in beiden Versionen.
+
+Regeln in [D-94](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.11.1/IronFrontier-win32-x64`.
+
 ## V0.11.0 · Neues Aussehen, feste Berge, Wasserfall · 23.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.095 Vitest-Tests (22 übersprungen), 130 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
