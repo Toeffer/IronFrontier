@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Ray } from '@babylonjs/core/Culling/ray'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
@@ -42,6 +43,24 @@ function camera(scene: Scene) {
   cam.maxZ = 100
   return cam
 }
+
+// The game takes a hit above 3.95 m for the floor of storey 1; through a joint the player would aim at the cell below.
+it('Stahlbühne: Der Boden ist ohne Lücke', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const { body } = (await loadLabModel(new Scene(engine), 'deck'))!,
+      low: string[] = []
+    for (let s = -1.95; s < 1.96; s += 0.05)
+      for (const [x, z] of [[0, s], [s, 0], [s, s], [s, -1.99], [1.99, s]]) {
+        const hit = body.intersects(new Ray(new Vector3(x, 6, z), Vector3.Down(), 12), false)
+        if (!((hit.pickedPoint?.y ?? 0) > 3.95)) low.push(x.toFixed(2) + ' ' + z.toFixed(2))
+      }
+    expect(low).toEqual([])
+  } finally {
+    engine.dispose()
+  }
+})
 
 // Every port of the game must have its mouth in the model: at the edge of the cell and centred on its line.
 it.each(labKinds)('%s: Größe, Fernmodell und Anschlüsse passen zum Spiel', async (kind) => {

@@ -15,6 +15,11 @@ const mime = {
   '.png': 'image/png',
   '.md': 'text/plain; charset=utf-8',
 }
+// D-98: IF_LAB=1 turns on the models of the design lab for every page, whatever address a test opens.
+const lab = process.env.IF_LAB
+  ? "<script>{const u = new URL(location.href); u.searchParams.set('models', 'labor'); history.replaceState(null, '', u)}</script>"
+  : ''
+const seen = new Set()
 http
   .createServer(async (req, res) => {
     try {
@@ -29,7 +34,9 @@ http
         res.writeHead(404).end()
         return
       }
-      const data = await readFile(p)
+      let data = await readFile(p)
+      if (lab && relative === 'index.html') data = data.toString().replace('<head>', '<head>' + lab)
+      if (lab && relative.startsWith('models/labor/') && seen.size < seen.add(relative).size) console.log('Labormodell ' + seen.size + ': ' + relative)
       res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' })
       res.end(data)
     } catch {

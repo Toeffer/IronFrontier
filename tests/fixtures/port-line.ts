@@ -1,4 +1,4 @@
-import { ground } from '../../src/core/terrain-access'
+import { ground, waterCell } from '../../src/core/terrain-access'
 import { catalog, goal, portTable, recipes, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { techs } from '../../src/data/tech'
@@ -38,7 +38,10 @@ export function portLineSave(kind: Kind, rotation: number, view: string) {
       const heights = [-2, 0, size, size + 2].flatMap((i) => [-2, 0, size, size + 2].map((j) => ground(spec, (x + i) * 4, (z + j) * 4)))
       spots.push({ x, z, slope: Math.max(...heights) - Math.min(...heights) })
     }
-  const best = spots.sort((a, b) => a.slope - b.slope).find(({ x, z }) => put({ kind, x, z, rotation, left: false }) === 'ok')
+  // The outlet of the water pump faces the shore, so that its pipe can go on there.
+  const [ox, oz] = directions[rotation],
+    ashore = ({ x, z }: { x: number; z: number }) => kind !== 'water_pump' || [1, 2].every((i) => !waterCell(spec, x + ox * i, z + oz * i))
+  const best = spots.sort((a, b) => a.slope - b.slope).find(({ x, z }) => ashore({ x, z }) && put({ kind, x, z, rotation, left: false }) === 'ok')
   if (!best) throw Error('Kein Platz für ' + kind)
   const main: Placement = { kind, x: best.x, z: best.z, rotation, left: false }
   const problems: string[] = []

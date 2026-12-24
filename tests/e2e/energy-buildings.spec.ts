@@ -19,6 +19,25 @@ const aim = (x: number, z: number) => ({ x, z, range: 4, px: x * 4 - 2, pz: z * 
 
 async function load(page: Page, text: string) {
   await page.goto('./?renderer=webgl2')
+  await expect(page.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeVisible({ timeout: 45000 })
+  // The picture test loads 72 saves, the game keeps 20: without this it would show the 20th from then on.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open('iron-frontier')
+        r.onerror = () => reject(r.error)
+        r.onsuccess = () => {
+          const names = [...r.result.objectStoreNames],
+            t = r.result.transaction(names, 'readwrite')
+          for (const name of names) t.objectStore(name).clear()
+          t.oncomplete = () => {
+            r.result.close()
+            resolve()
+          }
+          t.onerror = () => reject(t.error)
+        }
+      }),
+  )
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
   // One accepting listener per load; a pending once-listener from an earlier load would accept the same dialog twice.
@@ -29,6 +48,8 @@ async function load(page: Page, text: string) {
     mimeType: 'application/json',
     buffer: Buffer.from(text),
   })
+  // Until the import is through, this button still continues the save from an earlier load.
+  await expect(page.locator('.feedback')).toContainText('Import abgeschlossen')
   await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
 }
@@ -76,7 +97,7 @@ test('Energiebauten im Baukatalog, Speicherbank über das Baumenü platzieren', 
 })
 
 test('Energiemodelle von vorn, von der Seite und von oben, alle vier Drehungen, Speicherbank teilgeladen', async ({ page }, testInfo) => {
-  // Six page loads per kind, about 35 s in all.
+  // Nine page loads per kind, a good two minutes in all.
   test.setTimeout(240_000)
   for (const kind of [...energyKinds, ...nuclearKinds]) {
     const world = new SessionWorld()

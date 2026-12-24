@@ -71,6 +71,7 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 - Die Modelle laden nacheinander. Im Startmenü lädt das Spiel schon die Arten aus dem Spielstand, den „Fortsetzen“ öffnet. Der Ladeweg des Miners (`pilot-miner.ts`) ist dafür in zwei gemeinsame Funktionen aufgeteilt.
 - `FactoryView` wechselt nach dem Laden Gebäude und Bauvorschau aus.
 - 34 der 41 Arten haben bewegliche Teile: Lüfter, Roboter, Krane, Regalbediengeräte, Rührer, Schnecken, Presse, Elektroden, Ofentür, Karusselle, Pumpengestänge und weitere. Jedes Teil hat Drehpunkt, Achse und eine Bahn aus Stützstellen. Das Spiel fährt sie im Takt des Auftrags oder mit fester Umlaufzeit ab, nur bei arbeitenden Gebäuden und nur im Nahbereich. Lager, Depots und Bahnhof bewegen sich, solange Ware darin liegt. Bei Pause stehen sie still.
+- Das Spiel stellt die Wasserpumpe auf den Gewässergrund, bis 1,4 m unter den Spiegel. Ihr Labormodell steht deshalb auf Pfählen mit dem Deck darüber; ein Ansaugkorb hängt im Wasser, das Druckrohr führt durch das Deck zur Rohrhöhe des Spiels (`pump()` in `spiel.py`). Bild mit Ufer und Rohr: `IF_KINDS=water_pump:side,water_pump:out`.
 - `AnimatedFactory` zeichnet bei Labormodellen keine Teile des Bausatzes, weil sie an dessen Maßen hängen.
 - Bewegungen ohne Texturberechnung ansehen: `spiel.py` mit Atlasgröße 0 zeigt Ruhe- und Endstellung nebeneinander.
 - `tests/unit/lab-models.test.ts` prüft für jede Datei Größe, Fernmodell und ob an jedem Anschluss der Porttabelle mittig eine Öffnung sitzt, dazu Bewegungen (Rückkehr in die Ruhestellung, Grundriss), Vorschau, Laden, Wechsel und Ausfall.
@@ -118,8 +119,11 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 | Spieldurchlauf | `IF_LAB=1 npx playwright test -c playthrough.config.ts --fully-parallel --workers=3` | 4 von 4 bestanden, 17 min, WebGL 2 |
 | Desktop-Paket | `IF_LAB=1 IF_SIMULATED_MOUSE=1 IRON_FRONTIER_DESKTOP_EXE=<exe> npx playwright test -c desktop.config.ts` | 7 von 7 bestanden, WebGPU |
 | WebGPU-Bilder | `IF_LAB=1 IF_RENDERER=webgpu IF_WORKS=<name> IF_KINDS=…` wie oben | alle 41 Gebäude, Netz und kleine Bauteile ohne Fehlermeldung |
+| Browsertests | `IF_LAB=1 npx playwright test --fully-parallel --workers=3` | alle 133 bestanden, 7 min: 132 im letzten vollen Lauf, der Bildtest der Energiebauten nach einer Testkorrektur einzeln |
 
 - Ohne `IF_SIMULATED_MOUSE` scheitern Desktop-Tests wechselnd, mit und ohne Labormodelle: Das Spiel startet nur im Fenster mit Fokus. Mit echter Maus bestanden 3 von 7 mit Labormodellen.
+- Bei den Browsertests schaltet der Testserver (`scripts/serve-test.mjs`) die Labormodelle für jede Seite ein und meldet jede geladene Datei.
+- Der erste Browserlauf fand einen Fehler im Modell der Stahlbühne: Durch die Fugen im Belag zielte der Spieler auf die Zelle darunter. Ein Blech unter dem Belag schließt sie, `tests/unit/lab-models.test.ts` prüft das.
 - Die Desktop-Hülle öffnet eine feste Adresse. Dort lassen sich die Labormodelle nur im Test einschalten.
 - Bildzeit, Median / p95 in ms, je ein Lauf auf der eingebauten AMD Radeon 610M: Aluminiumwerk WebGPU 14,7 / 29,3, WebGL 2 17,9 / 24,5; LKW WebGPU 13,3 / 25,6, WebGL 2 16,1 / 17,2.
 
@@ -131,6 +135,5 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 4. **Erstes Gebäude einer Art.** Wer im Spiel eine neue Art baut, sieht beim Laden ihres Modells noch einen kurzen Aussetzer und den Wechsel vom Bausatzmodell.
 5. **Offline-Paket.** `scripts/offline.mjs` nimmt jede Datei aus `dist` auf. Nach dem Zusammenführen laden also alle Browser-Spieler die 38 MB, auch ohne eingeschaltete Labormodelle. Vorher entscheiden, ob das so bleiben soll.
 6. **Quellen.** Das Labor ist kein Git-Repository. Vor der Übernahme gehören Skripte und Export nach `art/blender/`.
-7. **Wasserpumpe.** Ihr Sockel liegt unter Wasser, wie beim Bausatz. Weil die Plattform verdeckt ist, wirken die Teile unverbunden.
-8. **Abnahme.** Sichtprüfung der Gebäude 15 bis 42 und `test:e2e` mit eingeschaltetem Labor.
+7. **Abnahme.** Sichtprüfung der Gebäude 15 bis 42 und der umgebauten Wasserpumpe.
 
