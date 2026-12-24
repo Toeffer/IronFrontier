@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { catalog, portTable, type Kind } from '../../src/data/catalog'
 import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { AnimatedFactory } from '../../src/rendering/animated'
+import { DeckRails } from '../../src/rendering/deck-rails'
 import { FactoryView } from '../../src/rendering/factory'
 import { labModels, labPose, labVehicles, litPlate, loadLabModel } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
@@ -398,10 +399,25 @@ it.each([...labVehicles])('%s: steht auf dem Boden und passt in Länge und Spur'
     const { body, parts } = (await loadLabModel(new Scene(engine), name))!,
       { minimum, maximum } = body.getBoundingInfo().boundingBox,
       train = !name.includes('truck')
-    expect(parts).toHaveLength(0)
+    // The far model shows its own wheels at rest.
+    const far = (body.getLODLevels()[0].mesh as Mesh).getVerticesData(VertexBuffer.PositionKind)!
+    expect(Math.min(...far.filter((_, i) => i % 3 === 1))).toBeLessThan(0.19)
+    // One wheel per side, shown at every axle.
+    expect(parts).toHaveLength(2)
     expect(body.getTotalIndices() / 3).toBeLessThanOrEqual(6500)
-    // Trains roll on the rails (0.19 m), the flanges reach a little lower; trucks stand on the ground.
-    expect(minimum.y).toBeCloseTo(train ? 0.16 : 0, 1)
+    for (const { mesh } of parts) expect(mesh.getTotalIndices() / 3).toBeLessThanOrEqual(1500)
+    // Trains roll on the rails (0.19 m), the flanges reach a little lower; trucks stand on the road (0.105 m), not in it.
+    for (const { mesh, motion } of parts) {
+      const box = mesh.getBoundingInfo().boundingBox,
+        low = motion.at[0][1] + box.minimum.y
+      expect(low).toBeGreaterThan(train ? 0.14 : 0.085)
+      expect(low).toBeLessThan(train ? 0.19 : 0.115)
+      expect(motion.at).toHaveLength(train ? 4 : 3)
+      expect(motion.axis).toEqual([1, 0, 0])
+      // Round, and one turn is as long as its circumference.
+      expect(box.maximum.y - box.minimum.y).toBeCloseTo(box.maximum.z - box.minimum.z, 1)
+      expect(motion.period / Math.PI).toBeCloseTo(train ? 0.64 : 0.7, 1)
+    }
     // Wagons follow each other every 3.6 m; couplers may touch.
     expect(maximum.z - minimum.z).toBeLessThan(name.includes('wagon') ? 3.75 : 3.9)
     expect(Math.max(maximum.x, -minimum.x)).toBeLessThan(1)
@@ -435,8 +451,21 @@ it('tauscht fahrende LKW nach dem Laden aus und zeigt die Ladung', async () => {
     })
     expect(view.vehicleMeshes).toBe(4)
     expect(sources()).toContain('vehicle_truck Labor')
+    // A step forward turns the wheels forward: the top of the wheel moves ahead.
+    const truck = w.vehicles.find((v) => !v.wagons)!,
+      mesh = scene.getMeshByName('LKW ' + truck.id)!,
+      wheel = mesh.getChildMeshes()[0],
+      { drive } = view as unknown as { drive(m: unknown, x: number, y: number, z: number): void },
+      top = () => new Vector3(0, 1, 0).applyRotationQuaternion(wheel.rotationQuaternion!)
+    expect(mesh.getChildMeshes()).toHaveLength(6)
+    // Stop at a whole turn first, so that the next step starts with the wheel upright.
+    const rolling = (view as unknown as { wheels: WeakMap<object, { way: number }> }).wheels.get(mesh)!
+    rolling.way = 0
+    drive.call(view, mesh, mesh.position.x + 0.2, mesh.position.y, mesh.position.z)
+    expect(top().z).toBeGreaterThan(0.4)
+    expect(top().y).toBeGreaterThan(0.7)
     // Wagons standing in their locomotive stay hidden until they trail it.
-    const shown = () => w.vehicles.flatMap((v) => scene.getMeshesById('Waggon ' + v.id)).map((m) => m.isVisible)
+    const shown = () => w.vehicles.flatMap((v) => scene.getMeshesById('Waggon ' + v.id)).map((m) => m.isEnabled())
     expect(shown()).toHaveLength(4)
     expect(shown()).toContain(false)
     for (let i = 0; i < 4000 && !shown().includes(true); i++) {
@@ -444,6 +473,45 @@ it('tauscht fahrende LKW nach dem Laden aus und zeigt die Ladung', async () => {
       view.moveTrucks(w, 0)
     }
     expect(shown()).toContain(true)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('Bühnengeländer: das Labormodell ersetzt den Bausatz und bleibt bei fehlender Datei aus', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const engine = new NullEngine()
+  try {
+    for (const found of [true, false]) {
+      vi.stubGlobal('fetch', found ? served() : vi.fn(async () => new Response('', { status: 404 })))
+      const scene = new Scene(engine),
+        rails = new DeckRails(scene, true, true),
+        { w } = world('deck'),
+        kit = () => scene.getMeshByName('Deckgeländer') as Mesh
+      const deck = w.sorted()[0]
+      w.floors.set(deck.z * w.spec.width + deck.x, deck)
+      rails.update(w)
+      const old = kit()
+      expect(old.thinInstanceCount).toBe(4)
+      await loadLabModel(scene, 'deck_rail')
+      await Promise.resolve()
+      rails.update(w)
+      expect(old.isDisposed()).toBe(found)
+      expect(kit().thinInstanceCount).toBe(4)
+      if (!found) continue
+      const { minimum, maximum } = kit().getRawBoundingInfo().boundingBox
+      expect(maximum.x - minimum.x).toBeCloseTo(4, 0)
+      expect(maximum.y).toBeCloseTo(1.1, 1)
+      expect(minimum.y).toBeCloseTo(0, 1)
+      // Nothing stays behind when the last deck goes in the moment the file arrives.
+      const late = new DeckRails(scene, true, true)
+      kit().dispose()
+      late.update(w)
+      await loadLabModel(scene, 'deck_rail')
+      await Promise.resolve()
+      late.update(null)
+      expect(scene.getMeshByName('Deckgeländer')).toBeNull()
+    }
   } finally {
     engine.dispose()
   }

@@ -10,7 +10,7 @@ Stand 24.12.2026 · Zweig `design/labor-modelle`, abgezweigt von 0.11.3 (546b3d7
 
 **Geltung.** Bis zur Sichtabnahme nur mit dem Adresszusatz `?models=labor`, Modellstil „Tal (neu)“, Profil Mittel oder Hoch.
 
-**Folge für D-90.** D-90 hat Blender-Modelle je Gebäude wegen der Paketgröße verworfen. Wird D-98 angenommen, ersetzt es diesen Punkt. Die 75 Dateien belegen 38 MB, davon die 26 der kleinen Bauteile rund 3 MB und die 8 von Mast, Bohrturm und Fahrzeugen 1,7 MB; D-90 rechnete mit 15 bis 30 MB.
+**Folge für D-90.** D-90 hat Blender-Modelle je Gebäude wegen der Paketgröße verworfen. Wird D-98 angenommen, ersetzt es diesen Punkt. Die 76 Dateien belegen 38 MB, davon die 26 der kleinen Bauteile rund 3 MB und die 9 von Mast, Bohrturm, Fahrzeugen und Geländer 1,9 MB; D-90 rechnete mit 15 bis 30 MB.
 
 Der Eintrag kommt erst beim Zusammenführen nach `docs/DECISIONS.md`, weil dort D-97 noch in Arbeit ist.
 
@@ -48,7 +48,8 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 - **Mast:** Die mittlere Klemme sitzt auf 6,30 m, der Leitungshöhe des Spiels. Ein Mast mit Netzkupplung (`power_poleGrid`) trägt einen Trafo auf einer Konsole, mit Zuleitungen vom Querträger. Es gibt keine Kabel am Boden.
 - **Freileitungen:** Jedes Labormodell mit Stromanschluss nennt in `lab-models.json` seine drei Klemmen (`head`). Das Spiel zieht drei Leiter von Klemme zu Klemme statt eines Leiters in die Gebäudemitte. `spiel.py` mit Atlasgröße −1 trägt die Klemmen in einen vorhandenen Export nach.
 - **Bohrturm:** ersetzt den Miner aus `miner-pilot.glb` und steht ohne Bodenplatte über dem Vorkommen. Der Auslass liegt auf Bandhöhe. Bohrstrang und Antrieb drehen und senken sich nur im Betrieb. Lädt die Datei nicht, bleibt der bisherige Miner.
-- **Fahrzeuge:** LKW und Waggon beladen und leer, dazu die Lokomotive, auf 3,6 bis 3,8 m Länge neu aufgebaut, weil die Laborfahrzeuge 5 bis 6,4 m lang sind. Züge stehen auf den Schienen (0,19 m). Räder drehen sich nicht. Alle fünf laden zusammen, sobald ein Fahrzeug zu sehen ist.
+- **Fahrzeuge:** LKW und Waggon beladen und leer, dazu die Lokomotive, auf 3,6 bis 3,8 m Länge neu aufgebaut, weil die Laborfahrzeuge 5 bis 6,4 m lang sind. Züge stehen auf den Schienen (0,19 m), LKW auf der Fahrbahn (0,105 m). Die Räder rollen nach der gefahrenen Strecke, ihr Umfang steht als `period` in Metern in `lab-models.json`. Alle fünf laden zusammen, sobald ein Fahrzeug zu sehen ist.
+- **Geländer der Bühnen:** `deck_rail` ersetzt in `deck-rails.ts` das gelbe Geländer an freien Kanten.
 - Wagen, die am Bahnhof noch im Feld ihres Vordermanns stehen (D-50), sind mit Labormodellen ausgeblendet.
 
 ### Anzeigen
@@ -105,6 +106,8 @@ In den Szenen Aluminiumwerk und Elektronikassembler lag p95 nach 7 s noch bei 56
 
 Die beiden Zugaufnahmen zeigen verschiedene Zeitpunkte: Bausatz am Startbahnhof, Labor am Ziel.
 
+Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 16,3–17,0 / 18,3–19,2 (zwei Läufe), Bausatz 15,0 / 17,8 (ein Lauf). Zug-Szene, Labor: 13,1 / 14,7. Während der Messung liefen auf dem Rechner zeitweise andere Browsertests; davon gestörte Läufe (p95 über 80 ms) sind nicht aufgeführt.
+
 - **Größe der Gebäude:** 33 MB statt 81 MB. Mit vollen Texturen lag die Bildzeit in den ersten Sekunden bei rund 120 ms; halbe Texturen sind in den Nahbildern bei 1280 × 720 nicht davon zu unterscheiden. Höhere Auflösungen sind nicht geprüft.
 - **Laden:** 38 Arten sind nach rund 3 s geladen. Wer sofort weiterspielt, sieht in dieser Zeit Aussetzer bis rund 110 ms, in einem Lauf einmal 200 ms. Nach 4 s im Startmenü war das Laden vor Spielbeginn fertig, und die ersten Sekunden liefen ohne Aussetzer (längstes Bild 29 ms).
 
@@ -112,7 +115,7 @@ Die beiden Zugaufnahmen zeigen verschiedene Zeitpunkte: Bausatz am Startbahnhof,
 
 1. **Bewegung.** Ohne bewegliche Teile sind Tank, Brennstofflager, Polymerdepot, Siliziumofen, Reaktor, Wohnmodul und Durchgangslager. Lichtbogen, Glut und Bänder in den Gebäuden sind unbewegt.
 2. **Farbe der Flüssigkeit.** Tank und Rohre zeigen jede Flüssigkeit im selben Blau.
-3. **Geländer der Bühnen.** Es behält sein bisheriges Modell. Leitungen sind weiterhin ein Pixel breit.
+3. **Leitungen.** Sie sind weiterhin ein Pixel breit.
 4. **Erstes Gebäude einer Art.** Wer im Spiel eine neue Art baut, sieht beim Laden ihres Modells noch einen kurzen Aussetzer und den Wechsel vom Bausatzmodell.
 5. **Offline-Paket.** `scripts/offline.mjs` nimmt jede Datei aus `dist` auf. Nach dem Zusammenführen laden also alle Browser-Spieler die 38 MB, auch ohne eingeschaltete Labormodelle. Vorher entscheiden, ob das so bleiben soll.
 6. **Quellen.** Das Labor ist kein Git-Repository. Vor der Übernahme gehören Skripte und Export nach `art/blender/`.

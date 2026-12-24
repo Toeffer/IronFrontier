@@ -1,7 +1,8 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox, Mesh, material } from './landscape'
-import { deckRailRig, scatter } from './pilot-decor'
+import { loadLabModel } from './lab-models'
+import { deckRailRig, scatter, spread } from './pilot-decor'
 import { ground } from '../core/terrain-access'
 import type { WorldSpec } from '../core/world-spec'
 import { directions, type Building } from '../simulation/world'
@@ -35,7 +36,11 @@ export class DeckRails {
   private key = ''
   private readonly paint: StandardMaterial
 
-  constructor(private readonly scene: Scene, private readonly kit = false) {
+  // D-98: handrail of the design lab, asked for with the first free edge.
+  private labBody: Mesh | null = null
+  private asked = false
+
+  constructor(private readonly scene: Scene, private readonly kit = false, private readonly lab = false) {
     this.paint = material(scene, 'Geländer', '#e1a044')
   }
 
@@ -50,12 +55,26 @@ export class DeckRails {
     this.mesh = null
     if (!edges.length) return
     if (this.kit) {
-      this.mesh = scatter(this.scene, deckRailRig(), 'Deckgeländer', edges.map((e) => {
+      if (this.lab && !this.asked) {
+        this.asked = true
+        void loadLabModel(this.scene, 'deck_rail').then((model) => {
+          if (!model) return
+          this.labBody = model.body
+          // Never a real key ('' stands for no edges), so the next update builds anew.
+          this.key = '?'
+        })
+      }
+      const spots = edges.map((e) => {
         const [dx, dz] = directions[e.side],
           x = e.x * 4 + 2,
           z = e.z * 4 + 2
         return [x + dx * 1.94, ground(w!.spec, x, z) + 4, z + dz * 1.94, dx === 0 ? 0 : Math.PI / 2]
-      }))
+      })
+      if (this.labBody) {
+        const copy = this.labBody.clone('Deckgeländer', null)
+        copy.makeGeometryUnique()
+        this.mesh = spread(copy, spots)
+      } else this.mesh = scatter(this.scene, deckRailRig(), 'Deckgeländer', spots)
       this.mesh.setEnabled(!hidden)
       return
     }

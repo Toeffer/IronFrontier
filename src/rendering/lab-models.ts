@@ -10,6 +10,7 @@ import table from './lab-models.json'
 
 // One moving part, in rotation-0 coordinates around the model centre: it is shown at every place in `at` and runs through
 // the keys [t, dx, dy, dz, angle around axis] in a round of `period` ticks; 0 stands for one job of the machine.
+// Wheels of vehicles count metres instead of ticks: their period is the circumference.
 export type LabMotion = { at: V[]; axis: V; path: [number, number, number, number, number][]; period: number }
 
 // A lit plate of a display, w wide along z and h high, centred on `at`: the part of stock number `of` between `from` and `to`.
@@ -23,7 +24,7 @@ type LabFile = { file: string; lamp: V | null; moving: LabMotion[]; show: LabSho
 export const labModels = table as unknown as Partial<Record<Kind, LabFile>>
 export type LabAxis = '' | 'X' | 'C' | 'Grid'
 export const labVehicles = ['vehicle_truck', 'vehicle_truck_empty', 'vehicle_locomotive', 'vehicle_wagon', 'vehicle_wagon_empty'] as const
-type LabThing = Kind | (typeof labVehicles)[number]
+type LabThing = Kind | (typeof labVehicles)[number] | 'deck_rail'
 export type LabName = `${LabThing}${LabAxis}`
 const labFile = (name: LabName) => (table as unknown as Record<string, LabFile>)[name]!
 
@@ -91,11 +92,11 @@ export class LabModel {
   place(body: AbstractMesh) {
     return this.parts.map(({ mesh, motion }) =>
       motion.at.map((at) => {
-        const part = mesh.createInstance(mesh.name + ' ' + body.metadata.building)
+        const part = mesh.createInstance(mesh.name + ' ' + (body.metadata?.building ?? body.name))
         part.parent = body
         part.position.set(...at)
         part.metadata = body.metadata
-        part.isPickable = true
+        part.isPickable = body.isPickable
         // The far model shows the parts at rest, so they leave the picture exactly when it replaces the building.
         const own = part.getLOD.bind(part)
         // Babylon skips a mesh whose level is null, although its types do not say so.
@@ -122,7 +123,7 @@ export class LabModel {
 
 function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: LabName) {
   const meshes = container.meshes.filter((m): m is Mesh => m.getTotalIndices() > 0),
-    // Vehicles are not in the catalogue and stay within one cell.
+    // Vehicles and the handrail are not in the catalogue and stay within one cell.
     { size, label } = catalog[kind as Kind] ?? { size: 1, label: name },
     motions = labFile(name).moving,
     created: Mesh[] = [],

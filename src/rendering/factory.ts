@@ -155,7 +155,9 @@ export class FactoryView {
   private puddleMaterials = new Map<Fluid, StandardMaterial>()
   // D-49: one truck model named 'LKW', shown as one instance per vehicle and posed from the simulation.
   private labVehiclesAsked = false
-  private labVehiclesReady = false
+  private labVehicleModels: LabModel[] = []
+  // Wheels of the lab vehicles with the way they have rolled, by the mesh of the vehicle.
+  private wheels = new WeakMap<AbstractMesh, { model: LabModel; placed: ReturnType<LabModel['place']>; way: number }>()
   private truck: Mesh
   private truckEmpty: Mesh
   private trucks = new Map<number, AbstractMesh>()
@@ -1222,7 +1224,7 @@ export class FactoryView {
     void Promise.all(labVehicles.map((name) => loadLabModel(this.scene, name))).then((models) => {
       if (models.includes(null) || this.scene.isDisposed) return
       ;[this.truck, this.truckEmpty, this.locomotive, this.wagon, this.wagonEmpty] = models.map((model) => model!.body)
-      this.labVehiclesReady = true
+      this.labVehicleModels = models.map((model) => model!)
       // Forgetting the drawn load makes moveTrucks replace every vehicle.
       this.drawnLoaded.clear()
     })
@@ -1331,37 +1333,47 @@ export class FactoryView {
       if (!v.wagons) continue
       let cars = this.trains.get(v.id)
       if (!cars) {
-        cars = [this.locomotive.createInstance('Lokomotive ' + v.id)]
-        for (let k = 0; k < v.wagons; k++) cars.push((engine.loaded ? this.wagon : this.wagonEmpty).createInstance('Waggon ' + v.id))
-        for (const m of cars) {
-          m.isVisible = true
-          m.isPickable = false
-          this.land.shadow.addShadowCaster(m)
-        }
+        cars = [this.addVehicle(this.locomotive, 'Lokomotive ' + v.id)]
+        for (let k = 0; k < v.wagons; k++) cars.push(this.addVehicle(engine.loaded ? this.wagon : this.wagonEmpty, 'Waggon ' + v.id))
         this.trains.set(v.id, cars)
       }
       cars.forEach((m, k) => {
         const p = k ? truckPose(w, v, w.tick + fraction, k * wagonSpacing) : engine,
           ahead = cars[k - 1]?.position
-        m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
+        this.drive(m, p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
         m.rotation.y = Math.atan2(p.dx, p.dz)
         // Parked trains bunch at the station end; the containers of the lab would show through the car ahead (D-98).
-        if (this.labVehiclesReady && ahead) m.isVisible = Vector3.DistanceSquared(m.position, ahead) > 4
+        if (this.labVehicleModels.length && ahead) m.setEnabled(Vector3.DistanceSquared(m.position, ahead) > 4)
       })
     }
     for (const { v, p } of visible) {
       if (v.wagons) continue
       let m = this.trucks.get(v.id)
       if (!m) {
-        m = (p.loaded ? this.truck : this.truckEmpty).createInstance('LKW ' + v.id)
-        m.isVisible = true
-        m.isPickable = false
-        this.land.shadow.addShadowCaster(m)
+        m = this.addVehicle(p.loaded ? this.truck : this.truckEmpty, 'LKW ' + v.id)
         this.trucks.set(v.id, m)
       }
-      m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
+      this.drive(m, p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
       m.rotation.y = Math.atan2(p.dx, p.dz)
     }
+  }
+  private addVehicle(template: Mesh, name: string) {
+    const m = template.createInstance(name),
+      model = this.labVehicleModels.find(({ body }) => body === template)
+    m.isVisible = true
+    m.isPickable = false
+    if (model) this.wheels.set(m, { model, placed: model.place(m), way: 0 })
+    this.land.shadow.addShadowCaster(m)
+    return m
+  }
+  // Vehicles always drive nose first, so the wheels turn forward by the way since the last picture.
+  private drive(m: AbstractMesh, x: number, y: number, z: number) {
+    const wheels = this.wheels.get(m),
+      step = Math.hypot(x - m.position.x, z - m.position.z)
+    m.position.set(x, y, z)
+    if (!wheels || !step) return
+    wheels.way += step
+    wheels.model.animate(wheels.placed, wheels.way, null)
   }
   // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
   setWorkshopStage(stage: number, spec: World['spec']) {

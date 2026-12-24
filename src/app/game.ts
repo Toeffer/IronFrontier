@@ -196,7 +196,7 @@ export async function game() {
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
   const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr')
-  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr')
+  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', query.get('models') === 'labor')
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
     (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
     clock = new TickClock(),
