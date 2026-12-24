@@ -6,7 +6,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus, material } from './landscape'
-import { items, catalog, type Item, type Kind } from '../data/catalog'
+import { items, catalog, total, type Item, type Kind } from '../data/catalog'
 import { fluidLimits } from '../data/fluids'
 import type { Factory } from '../simulation/production'
 import { redSignals } from '../simulation/freight'
@@ -476,6 +476,8 @@ export class AnimatedFactory {
   private readonly gantry: Pool
   private motors: Building[] = []
   private working = new Set<Building>()
+  // Kinds without a status lamp whose lab models move: a small miner at work, stores and depots that hold goods.
+  private busy = new Set<Building>()
   private vessels: Building[] = []
   private banks: Building[] = []
   private bankCapacity = bankSpec.capacity
@@ -740,6 +742,11 @@ export class AnimatedFactory {
       })
       this.motors = buildings.filter((b) => motorKinds.has(b.kind))
       this.working = new Set(this.signals.filter((s) => s.sig === 'work').map((s) => s.b))
+      this.busy = new Set(
+        view?.labKinds.size
+          ? buildings.filter((b) => view.labKinds.get(b.kind)?.parts.length && (b.kind === 'fuel_miner' ? w.status(b) === 'Arbeitet' : !signal(w, b) && total(b.input) > 0))
+          : [],
+      )
       this.vessels = buildings.filter((b) => b.kind === 'tank' || b.kind === 'fuel_storage' || b.kind === 'valve')
       this.banks = buildings.filter((b) => b.kind === 'storage_bank')
       this.bankCapacity = w.energySpec.bank.capacity
@@ -790,6 +797,7 @@ export class AnimatedFactory {
     // 0.9.7-B: drive the moving parts from the tick, so a paused game is still; only working machines move.
     const time = w.tick + fraction
     for (const b of this.style === 'concept' ? this.motors : []) {
+      if (view?.labKinds.has(b.kind)) continue
       lift = this.base(w, b)
       const working = this.working.has(b),
         kit = view?.pilotLamps.has(b.kind),
@@ -841,6 +849,12 @@ export class AnimatedFactory {
         for (const p of stirrers.get(b.kind) ?? []) at(p.x, p.y, p.z, this.stirrer, working ? cycleAngle(cycle, time, 0.6) : 0)
       }
     }
+    // D-98: the lab models bring their own moving parts; the number of the building keeps neighbours out of step.
+    for (const b of view?.labKinds.size ? this.shown ?? [] : [])
+      if (view!.labKinds.get(b.kind)?.parts.length) {
+        const working = this.working.has(b) || this.busy.has(b)
+        view!.animateLab(b, cam.position, working ? time + b.id * 7 : null, working ? (jobCycle(w, b, fraction)?.progress ?? null) : null)
+      }
     // The pilot scene keeps the ground readable at dusk; its machines carry their own lamps.
     this.workLight.alpha = (view?.pilotLamps.size ? 0.22 : 0.7) * this.night
     if (this.pilotLights.size) this.ensureWorkLight()

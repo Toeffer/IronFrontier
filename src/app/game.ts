@@ -166,7 +166,8 @@ export async function game() {
       land.shadow.mapSize = initialGraphics.shadows
     return {
       land,
-      factory: new FactoryView(s, land, style, valley),
+      // D-98: models of the design lab, only by address until they are accepted.
+      factory: new FactoryView(s, land, style, valley, query.get('models') === 'labor'),
       anim: new AnimatedFactory(s, style, valley),
     }
   }, factoryBench)
@@ -665,6 +666,7 @@ export async function game() {
     content.camera.position.set(109, 5.8, 146)
     content.camera.setTarget(new Vector3(99, 1.7, 130))
     factory.sync(vista, content.camera)
+    if (slot.raw) factory.preloadLab(slot.raw)
     const latest = slot.raw ? saves.find((s) => s.id === slot.id) : undefined
     menu(
       'start',

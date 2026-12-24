@@ -36,6 +36,7 @@ import { minerFarRig } from './pilot-decor'
 import { pilotMaterials, type V } from './pilot-kit'
 import { pilotKinds, pilotRig } from './pilot-models'
 import { vehicleRig } from './pilot-transport'
+import { labModels, loadLabModel, type LabModel } from './lab-models'
 import { loadPilotMiner, pilotWorkLight, type PilotMinerModel, type PilotMinerStatus } from './pilot-miner'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
@@ -94,19 +95,28 @@ export class FactoryView {
     return this.units.has(id)
   }
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']> }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']> }>()
   private pilotMiner: PilotMinerModel | null = null
   // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
   readonly pilotLamps = new Map<Kind, V | null>()
   readonly pilotStacks = new Map<Kind, V[]>()
   private readonly pilotLights = new Map<number, Mesh>()
   pilotMinerStatus: PilotMinerStatus = 'disabled'
+  // D-98: kinds whose lab model is loaded; their GLB holds all parts, so animated.ts draws none of its own.
+  readonly labKinds = new Map<Kind, LabModel>()
   usesPilotMiner(id: number) {
     return this.pilotMiner !== null && Boolean(this.units.get(id)?.moving)
   }
   animatePilotMiner(id: number, angle: number, vibration: number) {
     const moving = this.units.get(id)?.moving
     if (moving) this.pilotMiner?.animate(moving, angle, vibration)
+  }
+  // Parts further away than the near model are not drawn.
+  animateLab(b: Building, eye: Vector3, time: number | null, progress: number | null) {
+    const unit = this.units.get(b.id),
+      model = this.labKinds.get(b.kind)
+    if (!unit?.lab || !model || Vector3.DistanceSquared(unit.mesh.position, eye) > (model.reach + 10) ** 2) return
+    model.animate(unit.lab, time, progress)
   }
   syncPilotLights(ids: ReadonlySet<number>, material: Material) {
     for (const [id, mesh] of this.pilotLights) mesh.setEnabled(ids.has(id))
@@ -163,6 +173,7 @@ export class FactoryView {
     readonly land: Landscape,
     style: ModelStyle = 'concept',
     pilot = false,
+    private readonly lab = false,
   ) {
     this.connections = new Connections(scene, pilot)
     this.decor = new WorkshopDecor(scene, pilot && style === 'concept' && land.quality === 'pbr')
@@ -1165,6 +1176,7 @@ export class FactoryView {
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
     if (p.kind === 'miner' && this.pilotMiner) return 'minerPilot'
+    if (this.labKinds.has(p.kind)) return 'lab:' + p.kind
     if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {
       const id = w.at(p.x, p.z)?.id
@@ -1176,7 +1188,26 @@ export class FactoryView {
       alongZ = near(0, 1) || near(0, -1)
     return base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
   }
+  // The kit model stands until the file is there; then the shown buildings and the preview change over.
+  private requestLab(kind: Kind) {
+    if (!this.lab || !labModels[kind] || !this.pilotLamps.has(kind) || this.labKinds.has(kind)) return
+    void loadLabModel(this.scene, kind).then((model) => {
+      if (!model || this.scene.isDisposed || this.labKinds.has(kind)) return
+      this.templates.set('lab:' + kind, model.body)
+      this.pilotLamps.set(kind, labModels[kind]!.lamp)
+      this.pilotStacks.set(kind, [])
+      this.labKinds.set(kind, model)
+      this.revision = -1
+    })
+  }
+  // While the start menu is open: the kinds in the save that „Fortsetzen“ will open.
+  preloadLab(save: string) {
+    for (const kind of Object.keys(labModels) as Kind[]) if (save.includes('"kind":"' + kind + '"')) this.requestLab(kind)
+  }
   private model(p: Placement) {
+    this.requestLab(p.kind)
+    const lab = this.labKinds.get(p.kind)
+    if (lab) return lab.ghost
     if (p.kind === 'miner' && this.pilotMiner) return this.pilotMiner.ghost
     return this.templates.get(this.modelKey(null, p))!
   }
@@ -1378,6 +1409,7 @@ export class FactoryView {
       }
     for (const b of this.shown)
       if (!this.units.has(b.id)) {
+        this.requestLab(b.kind)
         const key = this.modelKey(w, b),
           m = this.templates.get(key)!.createInstance('Maschine ' + b.id)
         m.metadata = { building: b.id }
@@ -1386,7 +1418,9 @@ export class FactoryView {
         this.land.shadow.addShadowCaster(m)
         const moving = key === 'minerPilot' ? this.pilotMiner!.movingParts(m) : undefined
         if (moving) for (const part of [moving.head, moving.drill]) this.land.shadow.addShadowCaster(part)
-        this.units.set(b.id, { mesh: m, building: b, key, moving })
+        const lab = key.startsWith('lab:') ? this.labKinds.get(b.kind)!.place(m) : undefined
+        for (const part of lab?.flat() ?? []) this.land.shadow.addShadowCaster(part)
+        this.units.set(b.id, { mesh: m, building: b, key, moving, lab })
         changed.push(b)
       }
     this.connections.sync(w, changed, this.units)

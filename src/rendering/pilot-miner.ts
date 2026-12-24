@@ -66,6 +66,25 @@ export class PilotMinerModel {
   }
 }
 
+// Babylon's standard glTF conversion supplies the left-handed world matrix.
+// Bake each primitive separately, including mirrored winding, then merge them into one template.
+export function bakeParts(scene: Scene, name: string, parts: Mesh[], created: Mesh[]) {
+  const baked = parts.map((source) => {
+    const mesh = new Mesh(name, scene)
+    created.push(mesh)
+    const vertices = VertexData.ExtractFromMesh(source, true, true)
+    vertices.transform(source.computeWorldMatrix(true)).applyToMesh(mesh)
+    mesh.material = source.material
+    mesh.sideOrientation = source.sideOrientation
+    return mesh
+  })
+  const merged = Mesh.MergeMeshes(baked, true, true, undefined, false, true)
+  if (!merged) throw Error('GLB: fehlerhafte Geometrie ' + name)
+  created.push(merged)
+  merged.name = name
+  return merged
+}
+
 function prepare(container: AssetContainer, scene: Scene): PilotMinerModel {
   const meshes = container.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalIndices() > 0)
   const created: Mesh[] = []
@@ -88,8 +107,6 @@ function prepare(container: AssetContainer, scene: Scene): PilotMinerModel {
     )
       throw Error('Miner-GLB: unerwartete Szene oder Bewegung')
 
-    // Babylon's standard glTF conversion supplies the left-handed world matrix.
-    // Bake each primitive separately, including mirrored winding, then merge by part.
     // The Blender file supplies metre coordinates, local Y drill axis and ground pivot.
     container.addAllToScene()
     const matrix = bodies[2].node.computeWorldMatrix(true)
@@ -98,20 +115,7 @@ function prepare(container: AssetContainer, scene: Scene): PilotMinerModel {
     if (![pivot.x, pivot.y, pivot.z, axis.lengthSquared()].every(Number.isFinite) || axis.lengthSquared() < 0.99)
       throw Error('Miner-GLB: ungültiger Bohrpivot')
     const [body, head, drill] = bodies.map(({ node, parts }) => {
-      const baked = parts.map((source) => {
-        const mesh = new Mesh(node.name, scene)
-        created.push(mesh)
-        const vertices = VertexData.ExtractFromMesh(source, true, true)
-        vertices.transform(source.computeWorldMatrix(true)).applyToMesh(mesh)
-        mesh.material = source.material
-        mesh.sideOrientation = source.sideOrientation
-        return mesh
-      })
-      const merged = Mesh.MergeMeshes(baked, true, true, undefined, false, true)
-      if (!merged) throw Error('Miner-GLB: fehlerhafte Geometrie ' + node.name)
-      created.push(merged)
-      merged.name = node.name + ' Vorlage'
-      return merged
+      return bakeParts(scene, node.name + ' Vorlage', parts, created)
     })
     const ghost = Mesh.MergeMeshes([body, head, drill], false, true, undefined, false, true)
     if (!ghost) throw Error('Miner-GLB: fehlerhafte Vorschau')
@@ -146,6 +150,35 @@ function prepare(container: AssetContainer, scene: Scene): PilotMinerModel {
   }
 }
 
+// Fetches a local GLB and hands it to use(); null if the scene is gone or the file does not fit.
+export async function loadModel<T>(scene: Scene, file: string, use: (container: AssetContainer) => T): Promise<T | null> {
+  const abort = new AbortController()
+  const observer = scene.onDisposeObservable.add(() => abort.abort())
+  try {
+    await import('@babylonjs/loaders/glTF/2.0/glTFLoader')
+    await import('@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_emissive_strength')
+    await import('@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp')
+    if (scene.isDisposed) return null
+    const response = await fetch('./models/' + file, { signal: abort.signal })
+    if (!response.ok) throw Error('GLB: HTTP ' + response.status)
+    // .glbz: a GLB packed with gzip.
+    const body = file.endsWith('.glbz') ? new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))) : response
+    const bytes = new Uint8Array(await body.arrayBuffer())
+    if (scene.isDisposed) return null
+    const container = await LoadAssetContainerAsync(bytes, scene, { pluginExtension: '.glb' })
+    if (scene.isDisposed) {
+      container.dispose()
+      return null
+    }
+    return use(container)
+  } catch (error) {
+    if (!scene.isDisposed) console.warn(file + ' · prozedurales Ersatzmodell', error)
+    return null
+  } finally {
+    scene.onDisposeObservable.remove(observer)
+  }
+}
+
 const pending = new WeakMap<Scene, Promise<PilotMinerModel | null>>()
 
 // One local glTF load per scene. While it loads or if it fails, FactoryView keeps
@@ -153,30 +186,7 @@ const pending = new WeakMap<Scene, Promise<PilotMinerModel | null>>()
 export function loadPilotMiner(scene: Scene) {
   let promise = pending.get(scene)
   if (!promise) {
-    promise = (async () => {
-      const abort = new AbortController()
-      const observer = scene.onDisposeObservable.add(() => abort.abort())
-      try {
-        await import('@babylonjs/loaders/glTF/2.0/glTFLoader')
-        await import('@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_emissive_strength')
-        if (scene.isDisposed) return null
-        const response = await fetch('./models/miner-pilot.glb', { signal: abort.signal })
-        if (!response.ok) throw Error('Miner-GLB: HTTP ' + response.status)
-        const bytes = new Uint8Array(await response.arrayBuffer())
-        if (scene.isDisposed) return null
-        const container = await LoadAssetContainerAsync(bytes, scene, { pluginExtension: '.glb' })
-        if (scene.isDisposed) {
-          container.dispose()
-          return null
-        }
-        return prepare(container, scene)
-      } catch (error) {
-        if (!scene.isDisposed) console.warn('Miner-Pilot · prozedurales Ersatzmodell', error)
-        return null
-      } finally {
-        scene.onDisposeObservable.remove(observer)
-      }
-    })()
+    promise = loadModel(scene, 'miner-pilot.glb', (container) => prepare(container, scene))
     pending.set(scene, promise)
   }
   return promise
