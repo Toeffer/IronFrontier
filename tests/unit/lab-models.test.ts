@@ -7,15 +7,18 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Scene } from '@babylonjs/core/scene'
 import { afterEach, expect, it, vi } from 'vitest'
 import { catalog, portTable, type Kind } from '../../src/data/catalog'
-import { fluidPortsOf } from '../../src/data/fluids'
+import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { AnimatedFactory } from '../../src/rendering/animated'
 import { FactoryView } from '../../src/rendering/factory'
-import { labModels, labPose, loadLabModel } from '../../src/rendering/lab-models'
+import { labModels, labPose, litPlate, loadLabModel } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
 
-const labKinds = Object.keys(labModels) as Kind[]
+const names = Object.keys(labModels) as Kind[],
+  // Belts, pipes, tracks and storeys have open ends instead of mouths and are checked on their own.
+  small = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'lift', 'pipe', 'pipe_curve', 'pipe_tee', 'pipe_riser', 'valve', 'deck', 'stairs', 'wall', 'hand_cart', 'signal_sensor', 'signal_controller', 'road', 'rail_track', 'rail_crossing', 'rail_signal']),
+  labKinds = names.filter((name) => catalog[name] && !small.has(name))
 const land = () => ({ quality: 'pbr', shadow: { addShadowCaster: vi.fn(), removeShadowCaster: vi.fn() } }) as unknown as Landscape
 const served = () =>
   vi.fn(async (url: string) => new Response(new Uint8Array(await readFile(new URL('../../public/' + url.slice(2), import.meta.url)))))
@@ -72,7 +75,7 @@ it.each(labKinds)('%s: Größe, Fernmodell und Anschlüsse passen zum Spiel', as
         }
     }
     expect(model.ghost.getTotalIndices()).toBe(near.getTotalIndices() + model.parts.reduce((n, { mesh, motion }) => n + mesh.getTotalIndices() * motion.at.length, 0))
-    const lamp = labModels[kind]!.lamp
+    const lamp = labModels[kind]!.lamp!
     expect(lamp[1]).toBeLessThanOrEqual(near.getBoundingInfo().boundingBox.maximum.y + 0.01)
     const mouth = (u: number, v: number, side: number, low: number, high: number, half: number) => {
       const c = (size - 1) / 2,
@@ -115,7 +118,7 @@ it('ersetzt das Bausatzmodell erst nach dem Laden und nur mit eingeschaltetem La
         expect(fetcher.mock.calls.some(([url]) => url.includes('labor/'))).toBe(false)
         continue
       }
-      await loadLabModel(scene, 'constructor')
+      await vi.waitFor(() => expect(view.labKinds.has('constructor')).toBe(true), 20000)
       expect(fetcher.mock.calls.filter(([url]) => url.includes('labor/'))).toHaveLength(1)
       view.sync(w, cam)
       expect(kit.isDisposed()).toBe(true)
@@ -154,7 +157,7 @@ it.each([['fuel_miner', (b: Building) => (b.job = { remaining: 20 } as Building[
         { w, b } = world(kind),
         cam = camera(scene)
       view.sync(w, cam)
-      await loadLabModel(scene, kind)
+      await vi.waitFor(() => expect(view.labKinds.has(kind)).toBe(true), 20000)
       view.sync(w, cam)
       const body = scene.getMeshByName('Maschine ' + b.id) as InstancedMesh,
         parts = body.getChildMeshes() as InstancedMesh[],
@@ -182,6 +185,130 @@ it.each([['fuel_miner', (b: Building) => (b.job = { remaining: 20 } as Building[
     }
   },
 )
+
+// The templates as the game shows them, with every hand and axis: belts and pipes must reach the edge exactly at their ports.
+it.each([...small])('%s: Bauteil passt zu Anschlüssen, Höhen und Achsen des Spiels', async (kind) => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      { w, b } = world(kind),
+      cam = camera(scene)
+    view.sync(w, cam)
+    await vi.waitFor(() => expect(view.labKinds.has(kind)).toBe(true), 20000)
+    const rail = kind.startsWith('rail_'),
+      bend = ['curve', 'curve_mk2', 'pipe_curve', 'lift'].includes(kind)
+    for (const variant of rail ? ['', 'X', 'C'] : bend ? ['', 'L'] : ['']) {
+      const mesh = (view as unknown as { templates: Map<string, Mesh> }).templates.get('lab:' + kind + variant)!,
+        left = variant === 'L',
+        p = mesh.getVerticesData(VertexBuffer.PositionKind)!,
+        { minimum, maximum } = mesh.getBoundingInfo().boundingBox
+      expect(mesh.getTotalIndices() / 3).toBeLessThanOrEqual(8000)
+      expect(mesh.getLODLevels()).toHaveLength(1)
+      expect((mesh.getLODLevels()[0].mesh as Mesh).getTotalIndices() / 3).toBeLessThanOrEqual(900)
+      expect(Math.max(-minimum.x, -minimum.z, maximum.x, maximum.z)).toBeLessThan(2.15)
+      expect(minimum.y).toBeGreaterThan(-0.1)
+      // Highest point of the belt or the middle of the pipe at a side.
+      const edge = (side: number, low: number, high: number) => {
+          const [dx, dz] = directions[side],
+            ys: number[] = [],
+            across: number[] = []
+          for (let i = 0; i < p.length; i += 3)
+            if (p[i] * dx + p[i + 2] * dz > 1.9 && p[i + 1] > low && p[i + 1] < high) {
+              ys.push(p[i + 1])
+              across.push(p[i] * dz - p[i + 2] * dx)
+            }
+          expect(ys.length, variant + ' Seite ' + side).toBeGreaterThan(0)
+          expect((Math.min(...across) + Math.max(...across)) / 2, variant + ' Seite ' + side).toBeCloseTo(0, 1)
+          return [Math.min(...ys), Math.max(...ys)]
+        },
+        plan = { kind, x: 0, z: 0, rotation: 0, left },
+        items = [0, 1, 2, 3].filter((side) => outputs(plan).includes(side) || acceptsSide(plan, side))
+      if (!['hand_cart', 'signal_sensor', 'signal_controller'].includes(kind))
+        for (const side of items) {
+          const up = kind === 'lift' && (left ? side === 2 : side === 0) ? 4 : 0
+          expect(edge(side, up + 0.3, up + 0.9)[1]).toBeCloseTo(0.7 + up, 1)
+        }
+      for (const { side, storey = 0 } of fluidPortsOf(kind, left)) {
+        const [low, high] = edge(side, storey * 4 + 0.4, storey * 4 + 1.4)
+        expect((low + high) / 2).toBeCloseTo(0.9 + storey * 4, 1)
+      }
+      // Vehicles stand on the ground, so nothing on their way may be higher than a hand.
+      if (rail || kind === 'road')
+        for (let i = 0; i < p.length; i += 3) if (Math.max(Math.abs(p[i]), Math.abs(p[i + 2])) < 0.95) expect(p[i + 1]).toBeLessThan(0.2)
+      if (kind === 'deck') expect(maximum.y).toBeCloseTo(4, 1)
+      // Rails run along z, along x or both; a bent hand turns the winding with the shape.
+      if (kind === 'rail_track') {
+        const top = (axis: 0 | 2) => p.some((v, i) => i % 3 === 1 && v > 0.17 && Math.abs(p[i - 1 + axis]) > 1.95)
+        expect([top(2), top(0)]).toEqual({ '': [true, false], X: [false, true], C: [true, true] }[variant])
+      }
+      if (left) {
+        const area = (m: Mesh) => {
+          const v = m.getVerticesData(VertexBuffer.PositionKind)!,
+            n = m.getVerticesData(VertexBuffer.NormalKind)!,
+            t = m.getIndices()!
+          let sum = 0
+          for (let i = 0; i < t.length; i += 3) {
+            const [a, b, c] = [t[i], t[i + 1], t[i + 2]].map((k) => Vector3.FromArray(v, k * 3))
+            sum += Math.sign(Vector3.Dot(Vector3.Cross(b.subtract(a), c.subtract(a)), Vector3.FromArray(n, t[i] * 3)))
+          }
+          return Math.sign(sum)
+        }
+        expect(area(mesh)).toBe(area(view.labKinds.get(kind)!.body))
+      }
+    }
+    view.sync(w, cam)
+    expect((scene.getMeshByName('Maschine ' + b.id) as InstancedMesh).sourceMesh.name).toContain('Labor')
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('Anzeigen: Füllstand wächst vom Boden, Felder leuchten nach Vorrat', () => {
+  const tank = labModels.tank!.show[0],
+    foot = tank.at[1] - tank.h / 2
+  expect(litPlate(tank, 0)).toBeNull()
+  expect(litPlate(tank, NaN)).toBeNull()
+  for (const fill of [0.25, 1, 1.2]) {
+    const lit = litPlate(tank, fill)!
+    expect(lit.h).toBeCloseTo(tank.h * Math.min(1, fill))
+    expect(lit.y - lit.h / 2).toBeCloseTo(foot)
+  }
+  const count = (kind: Kind, stock: number, of = 0) => labModels[kind]!.show.filter((s) => s.of === of && litPlate(s, stock)).length
+  // Nine towers with five drawers; four windows; three columns of four fields.
+  expect([0, 0.01, 0.5, 1].map((s) => count('storage_bank', s))).toEqual([0, 9, 27, 45])
+  expect([0, 0.01, 0.6, 1].map((s) => count('spent_fuel_store', s))).toEqual([0, 1, 3, 4])
+  for (const of of [0, 1, 2]) expect(count('supply_hub', 0.5, of)).toBe(2)
+})
+
+it('zeichnet den Vorrat am Labormodell statt an der alten Stelle', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      anim = new AnimatedFactory(scene, 'concept', true),
+      { w, b } = world('tank'),
+      cam = camera(scene),
+      drawn = (name: string) => (scene.getMeshByName(name) as Mesh).isVisible
+    b.fluid = { water: fluidLimits.tank / 2 }
+    view.sync(w, cam)
+    anim.draw(w, cam, 0, view)
+    expect([drawn('Tankfüllstand'), drawn('Labor-Füllstand')]).toEqual([true, false])
+    await loadLabModel(scene, 'tank')
+    await vi.waitFor(() => expect(view.labKinds.has('tank')).toBe(true))
+    view.sync(w, cam)
+    anim.draw(w, cam, 0, view)
+    expect([drawn('Tankfüllstand'), drawn('Labor-Füllstand')]).toEqual([false, true])
+    // Rotation 1 turns the left side (-x), where the window is, to +z.
+    const m = (scene.getMeshByName('Labor-Füllstand') as Mesh).thinInstanceGetWorldMatrices()[0].getTranslation()
+    expect(m.x).toBeCloseTo(27 * 4 + 2, 1)
+    expect(m.z).toBeGreaterThan(31 * 4 + 2.2)
+  } finally {
+    engine.dispose()
+  }
+})
 
 it('läuft gerade zwischen den Stützstellen einer Bewegung', () => {
   const path = [[0, 0, 0, 0, 0], [0.5, 1, 2, 3, 4], [1, 0, 0, 0, 0]] as [number, number, number, number, number][]

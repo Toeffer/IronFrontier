@@ -12,9 +12,25 @@ import table from './lab-models.json'
 // the keys [t, dx, dy, dz, angle around axis] in a round of `period` ticks; 0 stands for one job of the machine.
 export type LabMotion = { at: V[]; axis: V; path: [number, number, number, number, number][]; period: number }
 
+// A lit plate of a display, w wide along z and h high, centred on `at`: the part of stock number `of` between `from` and `to`.
+// It fills steadily along `grow` or, without it, lights as soon as the stock passes `from`.
+export type LabShow = { at: V; w: number; h: number; of: number; from: number; to: number; grow: 'x' | 'y' | null }
+
 // Models of the design lab (D-98): one packed GLB per kind, written by the lab's spiel.py and spiel_paket.py together with the table.
-// lamp is the foot of the status lamp.
-export const labModels = table as unknown as Partial<Record<Kind, { file: string; lamp: V; moving: LabMotion[] }>>
+// lamp is the foot of the status lamp. Tracks have files of their own for some axes: the name is the kind and X or C.
+type LabFile = { file: string; lamp: V | null; moving: LabMotion[]; show: LabShow[] }
+export const labModels = table as unknown as Partial<Record<Kind, LabFile>>
+export type LabName = Kind | `${Kind}${'X' | 'C'}`
+const labFile = (name: LabName) => (table as unknown as Record<string, LabFile>)[name]!
+
+// Centre and size of the lit part of a plate, or null while it is dark. x grows towards -z, from left to right for the viewer.
+export function litPlate(s: LabShow, stock: number) {
+  const q = Math.min(1, (stock - s.from) / (s.to - s.from))
+  if (!(q > 0)) return null
+  const w = s.grow === 'x' ? s.w * q : s.w,
+    h = s.grow === 'y' ? s.h * q : s.h
+  return { x: s.at[0], y: s.at[1] - (s.h - h) / 2, z: s.at[2] + (s.w - w) / 2, w, h }
+}
 
 // Place and angle at time t (0 to 1) of a round.
 export function labPose(path: LabMotion['path'], t: number) {
@@ -32,10 +48,23 @@ export class LabModel {
     readonly body: Mesh,
     readonly parts: { mesh: Mesh; motion: LabMotion }[],
     size: number,
-    far: Mesh,
+    readonly far: Mesh,
+    readonly show: LabShow[] = [],
   ) {
     this.reach = 26 + 10 * size
     body.addLODLevel(this.reach, far)
+  }
+  // The other hand of a bend or the other axis of a track, for models without moving parts.
+  variant(change: Matrix) {
+    const [body, far] = [this.body, this.far].map((mesh) => {
+      const copy = mesh.clone(mesh.name + ' Variante', null)
+      copy.makeGeometryUnique()
+      copy.bakeTransformIntoVertices(change)
+      copy.isVisible = copy.isPickable = false
+      return copy
+    })
+    body.addLODLevel(this.reach, far)
+    return body
   }
   // Building preview: everything in one mesh, made when the kind is chosen for the first time.
   get ghost() {
@@ -87,10 +116,10 @@ export class LabModel {
   }
 }
 
-function prepare(container: AssetContainer, scene: Scene, kind: Kind) {
+function prepare(container: AssetContainer, scene: Scene, kind: Kind, name: LabName) {
   const meshes = container.meshes.filter((m): m is Mesh => m.getTotalIndices() > 0),
     size = catalog[kind].size,
-    motions = labModels[kind]!.moving,
+    motions = labFile(name).moving,
     created: Mesh[] = [],
     // -2 far model, -1 building, otherwise the number of the moving part
     group = (m: Mesh) => {
@@ -123,7 +152,7 @@ function prepare(container: AssetContainer, scene: Scene, kind: Kind) {
     })
     container.populateRootNodes()
     for (const node of container.rootNodes) node.dispose()
-    return new LabModel(near, parts, size, far)
+    return new LabModel(near, parts, size, far, labFile(name).show)
   } catch (error) {
     for (const mesh of created) if (!mesh.isDisposed()) mesh.dispose()
     container.dispose()
@@ -131,18 +160,19 @@ function prepare(container: AssetContainer, scene: Scene, kind: Kind) {
   }
 }
 
-const pending = new WeakMap<Scene, Map<Kind, Promise<LabModel | null>>>(),
+const pending = new WeakMap<Scene, Map<LabName, Promise<LabModel | null>>>(),
   queue = new WeakMap<Scene, Promise<unknown>>()
 
 // Loads a kind once per scene, when the first one is shown. Until then, and if it fails, the kit model stays.
 // One after the other, so that a factory with many kinds does not stop the picture.
-export function loadLabModel(scene: Scene, kind: Kind) {
-  const loads = pending.get(scene) ?? new Map<Kind, Promise<LabModel | null>>()
+export function loadLabModel(scene: Scene, kind: Kind, axis: '' | 'X' | 'C' = '') {
+  const name = `${kind}${axis}` as LabName,
+    loads = pending.get(scene) ?? new Map<LabName, Promise<LabModel | null>>()
   pending.set(scene, loads)
-  let load = loads.get(kind)
+  let load = loads.get(name)
   if (!load) {
-    load = (queue.get(scene) ?? Promise.resolve()).then(() => loadModel(scene, 'labor/' + labModels[kind]!.file, (container) => prepare(container, scene, kind)))
-    loads.set(kind, load)
+    load = (queue.get(scene) ?? Promise.resolve()).then(() => loadModel(scene, 'labor/' + labFile(name).file, (container) => prepare(container, scene, kind, name)))
+    loads.set(name, load)
     queue.set(scene, load)
   }
   return load

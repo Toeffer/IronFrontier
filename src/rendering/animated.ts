@@ -17,6 +17,7 @@ import { settlementSpec } from '../simulation/settlement'
 import { beltTop, conceptArmHeight, conceptLampSpot, type ModelStyle } from './concept'
 import { pilotMinerLamp } from './pilot-miner'
 import { oreLump } from './valley-shapes'
+import { litPlate, type LabShow } from './lab-models'
 import { PilotSmoke, type Chimney } from './pilot-smoke'
 import { pilotGlow } from './pilot-models'
 import { ground } from '../core/terrain-access'
@@ -462,6 +463,9 @@ export class AnimatedFactory {
   private readonly valveOpen: Pool
   private readonly valveClosed: Pool
   private readonly bankCharge: Pool
+  // D-98: lit plate of the displays in lab models, one metre square; the fluid behind a tank window glows less.
+  private readonly plate: Pool
+  private readonly fluidPlate: Pool
   private readonly glyphs: Record<SignalSymbol, Pool>
   // 0.9.7-B: pooled moving parts, one pool per part; they stay in their rest pose unless the building works.
   private readonly housing: Pool
@@ -548,6 +552,8 @@ export class AnimatedFactory {
     this.valveOpen = indicator('Ventil offen', 0.2, 0.13, 1.05, '#4bd9bd')
     this.valveClosed = indicator('Ventil geschlossen', 0.2, 0.13, 1.05, '#ff6755')
     this.bankCharge = indicator('Ladeanzeige', 0.14, 0.09, 0.02, '#53CFD0')
+    this.plate = indicator('Labor-Anzeige', 1, 1, 0.02, '#53CFD0')
+    this.fluidPlate = indicator('Labor-Füllstand', 1, 1, 0.02, '#24708C')
     this.signalRed = indicator('Signal Halt', 0.24, 0.24, 0.04, '#ff5a4a')
     this.signalGreen = indicator('Signal Fahrt', 0.24, 0.24, 0.04, '#5ee08a')
     // Symbols and parts are concept-only; their colours follow the lamp they belong to.
@@ -693,6 +699,16 @@ export class AnimatedFactory {
         if (item)
           this.paths.push({ item, points: [at(port.x, port.z, port.dir, 1.55)], fast: false, lift: base(b) })
       }
+    }
+  }
+  // Displays of a lab model; its plates face the left side of the building.
+  private showStock(b: Building, show: LabShow[], stock: number[]) {
+    const half = catalog[b.kind].size * 2
+    for (const s of show) {
+      const lit = litPlate(s, stock[s.of])
+      if (!lit) continue
+      const o = spin(lit.x, lit.z, b.rotation)
+      ;(s.grow === 'y' ? this.fluidPlate : this.plate).put(b.x * 4 + half + o.x, lit.y, b.z * 4 + half + o.z, ((b.rotation + 1) * Math.PI) / 2, lit.h, lit.w)
     }
   }
   draw(w: Factory, cam: FreeCamera, fraction: number, view?: FactoryView) {
@@ -862,17 +878,20 @@ export class AnimatedFactory {
     for (const p of this.workLights.values()) p.flush()
     this.symbolCount = Object.values(this.glyphs).reduce((n, p) => n + p.count, 0)
     for (const p of [...Object.values(this.lamps), ...Object.values(this.glyphs), this.housing, this.drill, this.glow, this.ram, this.flywheel, this.stirrer, this.beam, this.bridge, this.gripper, this.gantry]) p.flush()
+    const labShow = (b: Building) => view?.labKinds.get(b.kind)?.show
     for (const b of this.vessels) {
       lift = this.base(w, b)
       const x = b.x * 4 + 2, z = b.z * 4 + 2
       const angle = b.rotation * Math.PI / 2
       if (b.kind === 'valve') {
         const indicator = b.open ? this.valveOpen : this.valveClosed
-        indicator.put(x, 1.8, z, angle + (b.open ? 0 : Math.PI / 2))
+        indicator.put(x, labShow(b)?.[0].at[1] ?? 1.8, z, angle + (b.open ? 0 : Math.PI / 2))
       } else {
         const fill = Object.values(b.fluid ?? {}).reduce((sum, ml) => sum + ml, 0) / fluidLimits.tank
-        const offset = spin(1.46, 0.91, b.rotation)
-        if (fill) this.tankLevel.put(x + offset.x, 0.87 + fill * 1.1, z + offset.z, angle, fill)
+        const offset = spin(1.46, 0.91, b.rotation),
+          show = labShow(b)
+        if (show) this.showStock(b, show, [fill])
+        else if (fill) this.tankLevel.put(x + offset.x, 0.87 + fill * 1.1, z + offset.z, angle, fill)
       }
     }
     // Charge panel: the lit segments follow the charge of each bank, turned with it.
@@ -880,18 +899,26 @@ export class AnimatedFactory {
       lift = this.base(w, b)
       const cx = b.x * 4 + 4,
         cz = b.z * 4 + 4,
-        angle = (b.rotation * Math.PI) / 2
-      for (const o of segmentSpots(b.charge ?? 0, b.rotation, this.bankCapacity)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
+        angle = (b.rotation * Math.PI) / 2,
+        show = labShow(b)
+      if (show) this.showStock(b, show, [(b.charge ?? 0) / this.bankCapacity])
+      else for (const o of segmentSpots(b.charge ?? 0, b.rotation, this.bankCapacity)) this.bankCharge.put(cx + o.x, bankSegmentY, cz + o.z, angle)
     }
     // D-80 C: one lit lamp per block signal, in front of its dark head (rail pieces are not turned).
     for (const b of this.railSignals) {
       lift = this.base(w, b)
       const red = this.red.has(b.id),
-        lamp = red ? this.signalRed : this.signalGreen
-      lamp.put(b.x * 4 + 3.6, red ? 3.65 : 3.2, b.z * 4 + 3.39, 0)
+        lamp = red ? this.signalRed : this.signalGreen,
+        [x, y, z] = labShow(b)?.[red ? 0 : 1].at ?? [1.6, red ? 3.65 : 3.2, 1.39]
+      lamp.put(b.x * 4 + 2 + x, y, b.z * 4 + 2 + z, 0)
     }
     for (const b of this.spentStores) {
       lift = this.base(w, b)
+      const show = labShow(b)
+      if (show) {
+        this.showStock(b, show, [(b.input.spent_fuel ?? 0) / spentStoreLimit])
+        continue
+      }
       const count = Math.ceil(((b.input.spent_fuel ?? 0) * 4) / spentStoreLimit)
       for (let i = 0; i < count; i++) {
         const o = spin(-0.45 + i * 0.3, 3.08, b.rotation)
@@ -906,6 +933,11 @@ export class AnimatedFactory {
         (b.fluid?.potable_water ?? 0) / settlementSpec.stock.potable_water,
         (b.input.consumer_goods ?? 0) / settlementSpec.stock.item,
       ]
+      const show = labShow(b)
+      if (show) {
+        this.showStock(b, show, fills)
+        continue
+      }
       for (const [index, fill] of fills.entries()) {
         for (let i = 0; i < Math.ceil(fill * 4); i++) {
           const o = spin((index - 1) * 2.05 - 0.48 + i * 0.32, 3.35, b.rotation)
@@ -916,6 +948,8 @@ export class AnimatedFactory {
     this.valveOpen.flush()
     this.valveClosed.flush()
     this.tankLevel.flush()
+    this.plate.flush()
+    this.fluidPlate.flush()
     this.bankCharge.flush()
     this.signalRed.flush()
     this.signalGreen.flush()

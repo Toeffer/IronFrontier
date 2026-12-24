@@ -1,9 +1,11 @@
 import { ground } from '../../src/core/terrain-access'
 import { catalog, goal, portTable, recipes, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
-import { fluidPortsOf } from '../../src/data/fluids'
+import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { techs } from '../../src/data/tech'
 import { encode } from '../../src/persistence/schema'
+import { spentStoreLimit } from '../../src/simulation/energy'
 import { SessionWorld } from '../../src/simulation/objectives'
+import { settlementSpec } from '../../src/simulation/settlement'
 import { acceptsSide, directions, outputs, toWorld, type Placement } from '../../src/simulation/world'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 
@@ -70,6 +72,14 @@ export function portLineSave(kind: Kind, rotation: number, view: string) {
   const id = (Object.keys(recipes) as Recipe[]).find((r) => recipes[r].machine === kind)
   if (id && w.setRecipe(building, id) === 'ok') for (const [item, n] of Object.entries(recipes[id].input)) building.input[item as Item] = Math.min(20, n * 4)
   if (id) for (const [fluid, n] of Object.entries(recipes[id].fluidIn)) building.fluid = { ...building.fluid, [fluid]: n * 2 }
+  // Displays at 60 percent, those of the hub at different heights.
+  if (kind === 'tank' || kind === 'fuel_storage') building.fluid = { fuel: 0.6 * fluidLimits.tank }
+  if (kind === 'storage_bank') building.charge = 0.6 * w.energySpec.bank.capacity
+  if (kind === 'spent_fuel_store') building.input.spent_fuel = Math.floor(0.6 * spentStoreLimit)
+  if (kind === 'supply_hub') {
+    building.input = { food: settlementSpec.stock.item, consumer_goods: settlementSpec.stock.item / 4 }
+    building.fluid = { potable_water: settlementSpec.stock.potable_water / 2 }
+  }
   w.inventory = {}
   for (let i = 0; i < 10; i++) w.step()
   problems.push(w.status(building))

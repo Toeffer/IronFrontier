@@ -10,6 +10,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
+import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
 import { catalog, kinds, type Kind } from '../data/catalog'
@@ -175,7 +176,7 @@ export class FactoryView {
     pilot = false,
     private readonly lab = false,
   ) {
-    this.connections = new Connections(scene, pilot)
+    this.connections = new Connections(scene, pilot, lab && pilot && style === 'concept' && land.quality === 'pbr')
     this.decor = new WorkshopDecor(scene, pilot && style === 'concept' && land.quality === 'pbr')
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
@@ -1176,7 +1177,8 @@ export class FactoryView {
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
     if (p.kind === 'miner' && this.pilotMiner) return 'minerPilot'
-    if (this.labKinds.has(p.kind)) return 'lab:' + p.kind
+    const lab = this.labKinds.has(p.kind) ? 'lab:' : ''
+    if (lab && !railKinds.includes(p.kind)) return lab + base
     if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {
       const id = w.at(p.x, p.z)?.id
@@ -1186,14 +1188,21 @@ export class FactoryView {
     const near = (dx: number, dz: number) => railLinks.includes(w?.at(p.x + dx, p.z + dz)?.kind ?? '')
     const alongX = near(1, 0) || near(-1, 0),
       alongZ = near(0, 1) || near(0, -1)
-    return base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
+    return lab + base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
   }
   // The kit model stands until the file is there; then the shown buildings and the preview change over.
   private requestLab(kind: Kind) {
     if (!this.lab || !labModels[kind] || !this.pilotLamps.has(kind) || this.labKinds.has(kind)) return
-    void loadLabModel(this.scene, kind).then((model) => {
-      if (!model || this.scene.isDisposed || this.labKinds.has(kind)) return
-      this.templates.set('lab:' + kind, model.body)
+    // Crossing tracks and the signal, which never turns with its track, have files of their own; the rest is one file, turned.
+    const axes = kind === 'rail_signal' ? (['', 'X', 'C'] as const) : railKinds.includes(kind) ? (['', 'C'] as const) : ([''] as const)
+    void Promise.all(axes.map((axis) => loadLabModel(this.scene, kind, axis))).then((models) => {
+      const model = models[0]
+      if (!model || models.includes(null) || this.scene.isDisposed || this.labKinds.has(kind)) return
+      const add = (variant: string, body: Mesh) => this.templates.set('lab:' + kind + variant, body)
+      axes.forEach((axis, i) => add(axis, models[i]!.body))
+      // A lift the other way round goes down: its low end is at the front.
+      if (bends(kind)) add('L', model.variant(kind === 'lift' ? Matrix.RotationY(Math.PI) : Matrix.Scaling(-1, 1, 1)))
+      else if (axes.length === 2) add('X', model.variant(Matrix.RotationY(Math.PI / 2)))
       this.pilotLamps.set(kind, labModels[kind]!.lamp)
       this.pilotStacks.set(kind, [])
       this.labKinds.set(kind, model)
@@ -1207,7 +1216,7 @@ export class FactoryView {
   private model(p: Placement) {
     this.requestLab(p.kind)
     const lab = this.labKinds.get(p.kind)
-    if (lab) return lab.ghost
+    if (lab?.parts.length) return lab.ghost
     if (p.kind === 'miner' && this.pilotMiner) return this.pilotMiner.ghost
     return this.templates.get(this.modelKey(null, p))!
   }
