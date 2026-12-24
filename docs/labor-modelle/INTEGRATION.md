@@ -1,6 +1,6 @@
 # Labormodelle im Spiel · Vorbereitung
 
-Stand 24.12.2026 · Zweig `design/labor-modelle`, abgezweigt von 0.11.3 (546b3d7). Nichts davon ist auf `main`.
+Stand 24.12.2026 · Zweig `design/labor-modelle`, auf Stand 0.11.5 (c8a79bd). Nichts davon ist auf `main`.
 
 ## Entwurf für D-98 · vorgeschlagen
 
@@ -112,14 +112,14 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 - **Größe der Gebäude:** 33 MB statt 81 MB. Mit vollen Texturen lag die Bildzeit in den ersten Sekunden bei rund 120 ms; halbe Texturen sind in den Nahbildern bei 1280 × 720 nicht davon zu unterscheiden. Höhere Auflösungen sind nicht geprüft.
 - **Laden:** 38 Arten sind nach rund 3 s geladen. Wer sofort weiterspielt, sieht in dieser Zeit Aussetzer bis rund 110 ms, in einem Lauf einmal 200 ms. Nach 4 s im Startmenü war das Laden vor Spielbeginn fertig, und die ersten Sekunden liefen ohne Aussetzer (längstes Bild 29 ms).
 
-## Prüfung im ganzen Spiel, 24.12.2026
+## Prüfung im ganzen Spiel auf Stand 0.11.5, 24.12.2026
 
 | Prüfung | Aufruf | Ergebnis |
 |---|---|---|
-| Spieldurchlauf | `IF_LAB=1 npx playwright test -c playthrough.config.ts --fully-parallel --workers=3` | 4 von 4 bestanden, 17 min, WebGL 2 |
+| Spieldurchlauf | `IF_LAB=1 npx playwright test -c playthrough.config.ts --fully-parallel --workers=3` | 4 von 4 bestanden, 19 min, WebGL 2 |
 | Desktop-Paket | `IF_LAB=1 IF_SIMULATED_MOUSE=1 IRON_FRONTIER_DESKTOP_EXE=<exe> npx playwright test -c desktop.config.ts` | 7 von 7 bestanden, WebGPU |
 | WebGPU-Bilder | `IF_LAB=1 IF_RENDERER=webgpu IF_WORKS=<name> IF_KINDS=…` wie oben | alle 41 Gebäude, Netz und kleine Bauteile ohne Fehlermeldung |
-| Browsertests | `IF_LAB=1 npx playwright test --fully-parallel --workers=3` | alle 133 bestanden, 7 min: 132 im letzten vollen Lauf, der Bildtest der Energiebauten nach einer Testkorrektur einzeln |
+| Browsertests | `IF_LAB=1 npx playwright test --fully-parallel --workers=3` | 137 von 137 bestanden, 9 min |
 
 - Ohne `IF_SIMULATED_MOUSE` scheitern Desktop-Tests wechselnd, mit und ohne Labormodelle: Das Spiel startet nur im Fenster mit Fokus. Mit echter Maus bestanden 3 von 7 mit Labormodellen.
 - Bei den Browsertests schaltet der Testserver (`scripts/serve-test.mjs`) die Labormodelle für jede Seite ein und meldet jede geladene Datei.
