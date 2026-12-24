@@ -12,5 +12,5 @@ export default defineConfig({
     channel: process.env.IRON_FRONTIER_BROWSER === 'chrome' ? 'chrome' : 'msedge',
     viewport: { width: 1280, height: 720 },
   },
-  webServer: { command: 'node scripts/serve-test.mjs', url, reuseExistingServer: false, stdout: process.env.IF_LAB ? 'pipe' : 'ignore' },
+  webServer: { command: 'node scripts/serve-test.mjs', url, reuseExistingServer: false },
 })

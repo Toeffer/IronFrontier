@@ -64,6 +64,19 @@ export function offlineStatus(update: (text: string) => void) {
     update('Onlinebetrieb · Offline-Speicher nicht verfügbar')
     return
   }
+  if (!navigator.serviceWorker.controller) {
+    // First visit: models that arrived before the worker took over are asked for once more, so that it keeps them (D-98).
+    const claimed = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })),
+      asked = new Set<string>()
+    new PerformanceObserver((list) => {
+      for (const { name, workerStart } of list.getEntries() as PerformanceResourceTiming[])
+        // workerStart is 0 for what did not come through the worker.
+        if (!workerStart && name.includes('/models/labor/') && !asked.has(name)) {
+          asked.add(name)
+          void claimed.then(() => fetch(name)).catch(() => undefined)
+        }
+    }).observe({ type: 'resource', buffered: true })
+  }
   navigator.serviceWorker
     .register('./sw.js', { scope: './' })
     .then((reg) => {

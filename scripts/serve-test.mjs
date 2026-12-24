@@ -15,11 +15,10 @@ const mime = {
   '.png': 'image/png',
   '.md': 'text/plain; charset=utf-8',
 }
-// D-98: IF_LAB=1 turns on the models of the design lab for every page, whatever address a test opens.
-const lab = process.env.IF_LAB
-  ? "<script>{const u = new URL(location.href); u.searchParams.set('models', 'labor'); history.replaceState(null, '', u)}</script>"
+// D-98: IF_KIT=1 shows the models from code on every page, whatever address a test opens.
+const kit = process.env.IF_KIT
+  ? "<script>{const u = new URL(location.href); u.searchParams.set('models', 'bausatz'); history.replaceState(null, '', u)}</script>"
   : ''
-const seen = new Set()
 http
   .createServer(async (req, res) => {
     try {
@@ -35,8 +34,7 @@ http
         return
       }
       let data = await readFile(p)
-      if (lab && relative === 'index.html') data = data.toString().replace('<head>', '<head>' + lab)
-      if (lab && relative.startsWith('models/labor/') && seen.size < seen.add(relative).size) console.log('Labormodell ' + seen.size + ': ' + relative)
+      if (kit && relative === 'index.html') data = data.toString().replace('<head>', '<head>' + kit)
       res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' })
       res.end(data)
     } catch {

@@ -152,6 +152,8 @@ export async function game() {
   // D-91: the valley look is the normal one; „Concept Atlas bis 0.10.4“ and Classic stay selectable.
   const style = settings.modelStyle === 'classic' ? 'classic' : 'concept'
   const valley = settings.modelStyle === 'concept' && initialProfile !== 'Low'
+  // D-98: ?models=bausatz keeps the models from code, which otherwise stand in until a file is there or if it is missing.
+  const lab = query.get('models') !== 'bausatz'
   const {
     engine,
     scene,
@@ -166,8 +168,7 @@ export async function game() {
       land.shadow.mapSize = initialGraphics.shadows
     return {
       land,
-      // D-98: models of the design lab, only by address until they are accepted.
-      factory: new FactoryView(s, land, style, valley, query.get('models') === 'labor'),
+      factory: new FactoryView(s, land, style, valley, lab),
       anim: new AnimatedFactory(s, style, valley),
     }
   }, factoryBench)
@@ -196,7 +197,7 @@ export async function game() {
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
   const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr')
-  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', query.get('models') === 'labor')
+  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', lab)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
     (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
     clock = new TickClock(),

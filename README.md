@@ -170,7 +170,7 @@ Das Pausenmenü speichert lokal in IndexedDB. Zusätzlich speichert das Spiel al
 
 Version 0.2.0 lädt bisherige Spielstände. Der nächste Speichervorgang übernimmt sie in Schema 2. Die Auftragsannahme, Lieferungen und Abschlüsse der Folgeaufträge werden automatisch gespeichert.
 
-Nach dem ersten vollständigen Laden meldet der Produktionsbuild **Offline bereit**. Anschließend lässt er sich unter derselben Adresse offline neu öffnen, einschließlich lokaler Spielstände. Der Browser entscheidet, ob er eine App-Installation anbietet. Ein wartendes Update wird beim Schließen und erneuten Öffnen aller Fenster dieser App aktiv. Ohne Service Worker kann man online spielen.
+Nach dem ersten vollständigen Laden meldet der Produktionsbuild **Offline bereit**. Anschließend lässt er sich unter derselben Adresse offline neu öffnen, einschließlich lokaler Spielstände. Die Gebäudemodelle (zusammen 38 MB) lädt der Browser erst, wenn eine Art zum ersten Mal zu sehen ist; danach bleiben sie auch offline erhalten. Bis dahin steht dort ein einfacheres Modell. Der Browser entscheidet, ob er eine App-Installation anbietet. Ein wartendes Update wird beim Schließen und erneuten Öffnen aller Fenster dieser App aktiv. Ohne Service Worker kann man online spielen.
 
 ## Grafik und Diagnose
 Auto versucht zuerst WebGPU und verwendet bei einem Initialisierungsfehler WebGL 2. Unter **Einstellungen** zeigt **Aktive Grafik** die verwendete API und den vom Browser gemeldeten Adapter. Beide APIs können die GPU nutzen. Die Einstellungen bieten drei Grafikprofile, Render-Skalierung, Sichtweite, Schatten, Maus-Empfindlichkeit, Lautstärke und eine optionale FPS-Anzeige. **Speichern und neu starten** wendet eine Rendereränderung an.

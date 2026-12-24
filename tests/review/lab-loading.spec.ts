@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test'
 import type { Kind } from '../../src/data/catalog'
 import { worksSave } from '../fixtures/pilot-works'
 
-// IF_LAB=1: how long the picture stands still while the lab models of a dense factory are loaded (D-98).
-test.skip(!process.env.IF_LAB, 'Nur für die Messung der Labormodelle')
+// IF_LOADING=1: how long the picture stands still while the lab models of a dense factory are loaded (D-98).
+test.skip(!process.env.IF_LOADING, 'Nur für die Messung der Labormodelle')
 test('Laden der Labormodelle', async ({ page }) => {
   await page.addInitScript(() => {
     let locked: Element | null = null
@@ -26,7 +26,7 @@ test('Laden der Labormodelle', async ({ page }) => {
     }
     requestAnimationFrame(tick)
   })
-  await page.goto('./?renderer=webgl2&models=labor')
+  await page.goto('./?renderer=webgl2')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Spielstand importieren', exact: true }).click()
   await (await chooser).setFiles({ name: 'Laden.json', mimeType: 'application/json', buffer: Buffer.from(worksSave('aluminum_plant' as Kind)) })

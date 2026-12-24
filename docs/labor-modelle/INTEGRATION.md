@@ -1,18 +1,8 @@
-# Labormodelle im Spiel · Vorbereitung
+# Labormodelle im Spiel
 
 Stand 24.12.2026 · Zweig `design/labor-modelle`, auf Stand 0.11.5 (c8a79bd). Nichts davon ist auf `main`.
 
-## Entwurf für D-98 · vorgeschlagen
-
-**Anlass.** Der Auftraggeber hat am 24.12.2026 beauftragt, die Gebäude aus dem Designlabor (`IronFrontier_Godot_Lab/designpilot`) für das Spiel vorzubereiten.
-
-**Regel.** Ein Gebäude, kleines Bauteil oder Fahrzeug kann ein Modell aus dem Labor tragen: eine gepackte GLB-Datei (`.glbz`) je Art in `public/models/labor/`. Das Spiel lädt sie, sobald die Art zum ersten Mal zu sehen ist. Bis dahin und bei einem Fehler bleibt das Modell aus dem Code-Bausatz (D-90). Simulation, Kollision, Anschlüsse und Spielstand sind unverändert.
-
-**Geltung.** Bis zur Sichtabnahme nur mit dem Adresszusatz `?models=labor`, Modellstil „Tal (neu)“, Profil Mittel oder Hoch.
-
-**Folge für D-90.** D-90 hat Blender-Modelle je Gebäude wegen der Paketgröße verworfen. Wird D-98 angenommen, ersetzt es diesen Punkt. Die 76 Dateien belegen 38 MB, davon die 26 der kleinen Bauteile rund 3 MB und die 9 von Mast, Bohrturm, Fahrzeugen und Geländer 1,9 MB; D-90 rechnete mit 15 bis 30 MB.
-
-Der Eintrag kommt erst beim Zusammenführen nach `docs/DECISIONS.md`, weil dort D-97 noch in Arbeit ist.
+Regel, Geltung und Laden stehen in [D-98](../DECISIONS.md).
 
 ## Was der Export anpasst
 
@@ -77,7 +67,7 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 - `tests/unit/lab-models.test.ts` prüft für jede Datei Größe, Fernmodell und ob an jedem Anschluss der Porttabelle mittig eine Öffnung sitzt, dazu Bewegungen (Rückkehr in die Ruhestellung, Grundriss), Vorschau, Laden, Wechsel und Ausfall.
 - Kleine Bauteile im Verbund: `IF_KINDS=klein:band,klein:lift,klein:rohr,klein:gleis` und weitere Ansichten aus `tests/fixtures/small-parts.ts`.
 - Masten, Leitungen und Fahrzeuge: `IF_KINDS=netz:mast,netz:leitung,netz:kupplung,netz:lkw,netz:zug` aus `tests/fixtures/network.ts`, dazu `miner:out` und `miner:side`.
-- Bilder: `IF_LAB=1 IF_WORKS=<name> IF_KINDS=smelter:in,smelter:out npx playwright test -c review.config.ts tests/review/works.spec.ts`. `:in`, `:out` und `:side` zeigen das Gebäude allein mit Bändern und Rohren an allen Anschlüssen, `IF_ROTATION` dreht es, `IF_LATER=1` macht zwei Sekunden später ein zweites Bild, `IF_WAIT` verlängert die Wartezeit vor der Messung. `tests/review/lab-loading.spec.ts` misst Aussetzer beim Laden.
+- Bilder: `IF_WORKS=<name> IF_KINDS=smelter:in,smelter:out npx playwright test -c review.config.ts tests/review/works.spec.ts`. `:in`, `:out` und `:side` zeigen das Gebäude allein mit Bändern und Rohren an allen Anschlüssen, `IF_ROTATION` dreht es, `IF_LATER=1` macht zwei Sekunden später ein zweites Bild, `IF_WAIT` verlängert die Wartezeit vor der Messung. `tests/review/lab-loading.spec.ts` misst Aussetzer beim Laden.
 
 ## Messung vom 24.12.2026
 
@@ -116,15 +106,14 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 
 | Prüfung | Aufruf | Ergebnis |
 |---|---|---|
-| Spieldurchlauf | `IF_LAB=1 npx playwright test -c playthrough.config.ts --fully-parallel --workers=3` | 4 von 4 bestanden, 19 min, WebGL 2 |
-| Desktop-Paket | `IF_LAB=1 IF_SIMULATED_MOUSE=1 IRON_FRONTIER_DESKTOP_EXE=<exe> npx playwright test -c desktop.config.ts` | 7 von 7 bestanden, WebGPU |
-| WebGPU-Bilder | `IF_LAB=1 IF_RENDERER=webgpu IF_WORKS=<name> IF_KINDS=…` wie oben | alle 41 Gebäude, Netz und kleine Bauteile ohne Fehlermeldung |
-| Browsertests | `IF_LAB=1 npx playwright test --fully-parallel --workers=3` | 137 von 137 bestanden, 9 min |
+| Spieldurchlauf | `npx playwright test -c playthrough.config.ts --fully-parallel --workers=3` | 4 von 4 bestanden, 19 min, WebGL 2 |
+| Desktop-Paket | `IF_SIMULATED_MOUSE=1 IRON_FRONTIER_DESKTOP_EXE=<exe> npx playwright test -c desktop.config.ts` | 7 von 7 bestanden, WebGPU |
+| WebGPU-Bilder | `IF_RENDERER=webgpu IF_WORKS=<name> IF_KINDS=…` wie oben | alle 41 Gebäude, Netz und kleine Bauteile ohne Fehlermeldung |
+| Browsertests | `npx playwright test --fully-parallel --workers=3` | 138 von 138 bestanden, 9 min |
 
 - Ohne `IF_SIMULATED_MOUSE` scheitern Desktop-Tests wechselnd, mit und ohne Labormodelle: Das Spiel startet nur im Fenster mit Fokus. Mit echter Maus bestanden 3 von 7 mit Labormodellen.
-- Bei den Browsertests schaltet der Testserver (`scripts/serve-test.mjs`) die Labormodelle für jede Seite ein und meldet jede geladene Datei.
+- `IF_KIT=1` prüft stattdessen die Modelle aus dem Code-Bausatz (Adresszusatz `?models=bausatz`). Sie bleiben der Ersatz, bis eine Datei geladen ist oder wenn sie fehlt.
 - Der erste Browserlauf fand einen Fehler im Modell der Stahlbühne: Durch die Fugen im Belag zielte der Spieler auf die Zelle darunter. Ein Blech unter dem Belag schließt sie, `tests/unit/lab-models.test.ts` prüft das.
-- Die Desktop-Hülle öffnet eine feste Adresse. Dort lassen sich die Labormodelle nur im Test einschalten.
 - Bildzeit, Median / p95 in ms, je ein Lauf auf der eingebauten AMD Radeon 610M: Aluminiumwerk WebGPU 14,7 / 29,3, WebGL 2 17,9 / 24,5; LKW WebGPU 13,3 / 25,6, WebGL 2 16,1 / 17,2.
 
 ## Offen bis zur Übernahme
@@ -133,7 +122,5 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 2. **Farbe der Flüssigkeit.** Tank und Rohre zeigen jede Flüssigkeit im selben Blau.
 3. **Leitungen.** Sie sind weiterhin ein Pixel breit.
 4. **Erstes Gebäude einer Art.** Wer im Spiel eine neue Art baut, sieht beim Laden ihres Modells noch einen kurzen Aussetzer und den Wechsel vom Bausatzmodell.
-5. **Offline-Paket.** `scripts/offline.mjs` nimmt jede Datei aus `dist` auf. Nach dem Zusammenführen laden also alle Browser-Spieler die 38 MB, auch ohne eingeschaltete Labormodelle. Vorher entscheiden, ob das so bleiben soll.
-6. **Quellen.** Das Labor ist kein Git-Repository. Vor der Übernahme gehören Skripte und Export nach `art/blender/`.
-7. **Abnahme.** Sichtprüfung der Gebäude 15 bis 42 und der umgebauten Wasserpumpe.
+5. **Quellen.** Das Labor ist kein Git-Repository. Vor der Übernahme gehören Skripte und Export nach `art/blender/`.
 

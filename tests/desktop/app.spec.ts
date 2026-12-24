@@ -15,7 +15,7 @@ const launch = (profile: string) =>
       : { executablePath: electronExe, args: [path.resolve('desktop')] }),
     env: { ...desktopEnv, IRON_FRONTIER_USER_DATA: profile },
   })
-// The shell opens a fixed address, so a run with the lab models (IF_LAB=1) opens it again with the switch.
+// The shell opens a fixed address, so a run with the models from code (IF_KIT=1) opens it again with the switch.
 // IF_SIMULATED_MOUSE=1: the game starts only in the focused window; this runs the checks while someone uses the PC.
 let labFiles = 0
 async function openWindow(app: ElectronApplication) {
@@ -39,7 +39,7 @@ async function openWindow(app: ElectronApplication) {
       }
       document.exitPointerLock = () => set(null)
     })
-  if (lab || simulated) await win.goto('app://game/index.html' + (lab ? '?models=labor' : ''))
+  if (!lab || simulated) await win.goto('app://game/index.html' + (lab ? '' : '?models=bausatz'))
   return win
 }
 async function expectLabModels() {
