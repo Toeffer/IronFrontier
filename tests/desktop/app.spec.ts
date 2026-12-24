@@ -1,7 +1,8 @@
-import { test, expect, _electron as electron } from '@playwright/test'
+import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { readFileSync } from 'node:fs'
+import { lab } from '../fixtures/address'
 import { decode, encode } from '../../src/persistence/schema'
 const electronExe = createRequire(path.resolve('desktop/package.json'))('electron') as string
 const desktopEnv = { ...process.env }
@@ -14,11 +15,43 @@ const launch = (profile: string) =>
       : { executablePath: electronExe, args: [path.resolve('desktop')] }),
     env: { ...desktopEnv, IRON_FRONTIER_USER_DATA: profile },
   })
+// The shell opens a fixed address, so a run with the lab models (IF_LAB=1) opens it again with the switch.
+// IF_SIMULATED_MOUSE=1: the game starts only in the focused window; this runs the checks while someone uses the PC.
+let labFiles = 0
+async function openWindow(app: ElectronApplication) {
+  const win = await app.firstWindow(),
+    simulated = !!process.env.IF_SIMULATED_MOUSE
+  labFiles = 0
+  win.on('response', (r) => {
+    if (r.ok() && r.url().includes('/labor/')) labFiles++
+  })
+  if (simulated)
+    await win.addInitScript(() => {
+      let locked: Element | null = null
+      const set = (next: Element | null) => {
+        locked = next
+        document.dispatchEvent(new Event('pointerlockchange'))
+      }
+      Object.defineProperty(document, 'pointerLockElement', { get: () => locked })
+      document.hasFocus = () => true
+      Element.prototype.requestPointerLock = async function () {
+        set(this)
+      }
+      document.exitPointerLock = () => set(null)
+    })
+  if (lab || simulated) await win.goto('app://game/index.html' + (lab ? '?models=labor' : ''))
+  return win
+}
+async function expectLabModels() {
+  if (!lab) return
+  await expect.poll(() => labFiles, { timeout: 30000 }).toBeGreaterThan(0)
+  console.log('Labormodelle geladen:', labFiles)
+}
 test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spielstand', async () => {
   const testInfo = test.info()
   const profile = testInfo.outputPath('profile')
   const app = await launch(profile)
-  const win = await app.firstWindow()
+  const win = await openWindow(app)
   win.on('dialog', (d) => void d.accept())
   const button = (name: string) => win.getByRole('button', { name, exact: true })
 
@@ -48,7 +81,7 @@ test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spiels
 
   // d) Neustart mit demselben Profil setzt fort
   const again = await launch(profile)
-  const win2 = await again.firstWindow()
+  const win2 = await openWindow(again)
   const continueButton = win2.getByRole('button', { name: 'Fortsetzen', exact: true })
   await expect(continueButton).toBeEnabled({ timeout: 60000 })
   await continueButton.click()
@@ -59,7 +92,7 @@ test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spiels
 test('Desktop-App setzt den Chemieauftrag fort und liefert aus Speziallagern', async ({}, testInfo) => {
   const app = await launch(testInfo.outputPath('profile'))
   try {
-    const win = await app.firstWindow()
+    const win = await openWindow(app)
     win.on('dialog', (dialog) => void dialog.accept())
     const button = (name: string) => win.getByRole('button', { name, exact: true })
     const chooser = win.waitForEvent('filechooser')
@@ -88,7 +121,7 @@ test('Desktop-App setzt den Energieauftrag fort und schließt ihn ab', async ({}
   const save = encode(world, { ...pose, x: 121.5, z: 126, yaw: -Math.PI / 2 })
   const app = await launch(testInfo.outputPath('profile'))
   try {
-    const win = await app.firstWindow()
+    const win = await openWindow(app)
     win.on('dialog', (dialog) => void dialog.accept())
     const chooser = win.waitForEvent('filechooser')
     await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
@@ -111,7 +144,7 @@ test('Desktop-App übernimmt die drei Regionen und speichert das neue Terminalzi
   for (const first of [true, false]) {
     const app = await launch(profile)
     try {
-      const win = await app.firstWindow()
+      const win = await openWindow(app)
       if (first) {
         win.on('dialog', (dialog) => void dialog.accept())
         const chooser = win.waitForEvent('filechooser')
@@ -122,6 +155,7 @@ test('Desktop-App übernimmt die drei Regionen und speichert das neue Terminalzi
       await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
       await expect.poll(() => win.evaluate(() => document.pointerLockElement?.id)).toBe('world')
       await win.keyboard.press('m')
+      await expectLabModels()
       await win.locator('#regional-menu summary').click()
       await expect(win.locator('#regional-menu')).toContainText('2 Fernstrecken')
       await expect(win.locator('#terminal-2')).toHaveValue(first ? '12' : '36')
@@ -143,7 +177,7 @@ test('Desktop-App übernimmt die drei Regionen und speichert das neue Terminalzi
 test('Desktop-App setzt den Planetaren Auftrag aus Schema 23 fort', async ({}, testInfo) => {
   const app = await launch(testInfo.outputPath('profile'))
   try {
-    const win = await app.firstWindow()
+    const win = await openWindow(app)
     win.on('dialog', (dialog) => void dialog.accept())
     const chooser = win.waitForEvent('filechooser')
     await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
@@ -151,6 +185,7 @@ test('Desktop-App setzt den Planetaren Auftrag aus Schema 23 fort', async ({}, t
     await expect(win.locator('.feedback')).toContainText('Import abgeschlossen')
     await win.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(win.locator('#mission')).toContainText('19/20 volle Minuten')
+    await expectLabModels()
     await expect(win.getByRole('heading', { name: 'Planetarer Auftrag abgeschlossen' })).toBeVisible({ timeout: 35000 })
     await win.getByRole('button', { name: 'Weiterspielen' }).click()
     await expect(win.locator('#mission')).toContainText('Planetarer Auftrag abgeschlossen')
@@ -162,7 +197,7 @@ test('Desktop-App setzt den Planetaren Auftrag aus Schema 23 fort', async ({}, t
 test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', async ({}, testInfo) => {
   const app = await launch(testInfo.outputPath('profile'))
   try {
-    const win = await app.firstWindow()
+    const win = await openWindow(app)
     win.on('dialog', (dialog) => void dialog.accept())
     const chooser = win.waitForEvent('filechooser')
     await win.getByRole('button', { name: 'Spielstand importieren', exact: true }).click({ timeout: 60000 })
@@ -180,7 +215,7 @@ test('Desktop-App schließt den Siedlungsauftrag ab und erlaubt freies Spiel', a
 test('Desktop-App speichert beim Schließen des Fensters', async ({}, testInfo) => {
   const profile = testInfo.outputPath('profile')
   const app = await launch(profile)
-  const win = await app.firstWindow()
+  const win = await openWindow(app)
   win.on('dialog', (dialog) => void dialog.accept())
   await win.getByRole('button', { name: 'Neues Spiel', exact: true }).click({ timeout: 60000 })
   await expect(win.locator('#hud')).toBeVisible()
@@ -189,7 +224,7 @@ test('Desktop-App speichert beim Schließen des Fensters', async ({}, testInfo) 
   await closed
   const again = await launch(profile)
   try {
-    const win2 = await again.firstWindow()
+    const win2 = await openWindow(again)
     await expect(win2.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled({ timeout: 60000 })
   } finally {
     await again.close()

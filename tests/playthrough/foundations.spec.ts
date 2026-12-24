@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { address, expectLabModels } from '../fixtures/address'
 import { playerControls } from '../fixtures/player'
 
 test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async ({ page }, info) => {
@@ -8,7 +9,7 @@ test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async 
   const hint = page.locator('#hint')
   const resume = () => button('Zurück ins Spiel').click()
   const key = (k: string) => page.keyboard.press(k)
-  await page.goto('./?renderer=webgl2')
+  await page.goto(address)
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
@@ -104,4 +105,5 @@ test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async 
   }
   await expect(page.locator('#guide-title')).toContainText('Erste Eisenplatte eingelagert', { timeout: 30000 })
   await page.screenshot({ path: info.outputPath('erste-platte.jpg') })
+  await expectLabModels(page)
 })
