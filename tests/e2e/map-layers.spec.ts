@@ -38,7 +38,7 @@ test('Karte: Layer abschalten, Wegpunkt setzen, HUD-Ziel und Spielstand', async 
   await page.getByRole('group', { name: 'Kartenlayer' }).getByLabel('Vorkommen').uncheck()
   await expect(map.locator('[data-layer="deposits"]')).toHaveCount(0)
 
-  // The map is 96 × 96 cells: a click a quarter in from the top left lands near cell 24, 24.
+  // The map is 96 × 96 cells: a click a quarter in from the top left lands near cell 24, 72 (north is up, D-97).
   const box = (await map.boundingBox())!
   await map.click({ position: { x: box.width / 4, y: box.height / 4 } })
   await expect(page.locator('#waypoints')).toContainText('Wegpunkt 1')
@@ -55,7 +55,7 @@ test('Karte: Layer abschalten, Wegpunkt setzen, HUD-Ziel und Spielstand', async 
   const saved = decode(await readFile((await (await download).path())!, 'utf8')).world
   expect(saved.waypoints).toHaveLength(1)
   expect(Math.abs(saved.waypoints[0].x - 24)).toBeLessThanOrEqual(1)
-  expect(Math.abs(saved.waypoints[0].z - 24)).toBeLessThanOrEqual(1)
+  expect(Math.abs(saved.waypoints[0].z - 72)).toBeLessThanOrEqual(1)
 })
 
 // V0.10 G01: Kartenaufdeckung einer neuen Welt (Generator 'world') — unbekannte Flächen liegen unter dem Nebel, die

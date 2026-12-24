@@ -293,6 +293,7 @@ export const coalFan = { x: 0.8, y: 2.02, z: -1.0 }
 // Drive bar height per kind, taken from the model geometry; other kinds use 3.37.
 const armHeight: Partial<Record<Kind, number>> = {
   miner: 2.45,
+  fuel_miner: 2.95,
   constructor: 1.68,
   coke_oven: 1.5,
   steelworks: 2.0,
@@ -319,13 +320,14 @@ export function segmentSpots(charge: number, rotation: number, capacity = bankSp
   return bankSegmentX.slice(0, chargeSegments(charge, capacity)).map((x) => spin(x, bankSegmentZ, rotation))
 }
 // Lamp class of a building, or null for buildings without a lamp.
+const lampKinds = new Set<Kind>(['generator', 'coal_generator', 'reactor', 'valve', 'signal_sensor', 'signal_controller', 'fuel_miner'])
 export function signal(w: Factory, b: Building): Signal | null {
   // A bank draws no power: its lamp runs while the network charges or discharges it, idle otherwise.
   if (b.kind === 'storage_bank') {
     const grid = w.grid(b)
     return grid?.charged || grid?.discharged ? 'work' : 'idle'
   }
-  if (!catalog[b.kind].mw && b.kind !== 'generator' && b.kind !== 'coal_generator' && b.kind !== 'reactor' && b.kind !== 'valve' && b.kind !== 'signal_sensor' && b.kind !== 'signal_controller') return null
+  if (!catalog[b.kind].mw && !lampKinds.has(b.kind)) return null
   const status = w.status(b)
   if (status.startsWith('Abgeworfen')) return 'error'
   if (status.startsWith('Kühlt Reaktor')) return 'work'
@@ -367,6 +369,8 @@ export function signal(w: Factory, b: Building): Signal | null {
     case 'Kein Vorkommen':
     case 'Wartet auf Fluid':
     case 'Fluidausgang blockiert':
+    case 'Lagerstätte erschöpft':
+    case 'Fördergrenze erreicht':
       return 'warn'
     case 'Rezept fehlt':
     case 'Bereit':
@@ -380,6 +384,8 @@ export function signal(w: Factory, b: Building): Signal | null {
 // the roof edge seen from the ground, so these are 0.54 m columns on two corners clear of chimneys and posts.
 // A Map, not an object literal: lampSpot['constructor'] would be Object.prototype.constructor.
 export const lampSpot = new Map<Kind, { x: number; y: number; z: number }>([
+  // On the base slab: the open frame has no roof.
+  ['fuel_miner', { x: 1, y: 0.25, z: 1 }],
   ['farm', { x: 5.12, y: 1.8, z: 5.12 }],
   ['water_treatment', { x: 2.7, y: 1.61, z: 2.65 }],
   ['food_factory', { x: 0.7, y: 3.06, z: 2.5 }],

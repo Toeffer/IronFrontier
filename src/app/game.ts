@@ -6,7 +6,7 @@ import { updateWorkedGround, workedAreas } from '../rendering/groundmap'
 import { AnimatedFactory, signal } from '../rendering/animated'
 import { Sound } from '../audio/sound'
 import { DeckRails } from '../rendering/deck-rails'
-import { freshWarnings, type Spot } from '../audio/machines'
+import { freshWarnings, sounds, type Spot } from '../audio/machines'
 import { truckPose } from '../simulation/truck-pose'
 import { defaultQuickSlots, profiles, readSettings, persistSettings } from './settings'
 import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
@@ -61,7 +61,7 @@ import { setRegionalOrder, terminalCost } from '../simulation/regional'
 import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
-import { statistics, type StatWindow } from '../simulation/statistics'
+import { monitored, statistics, type StatWindow } from '../simulation/statistics'
 import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
 import { alternatives, defaultRecipe, plan, rawForecast, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
@@ -462,7 +462,7 @@ export async function game() {
     menu(
       'complete',
       'Fabrik vollendet',
-      '<p>Alle drei Phasen von V0.3 sind abgeschlossen. An der Station wartet der Chemieauftrag.</p>' +
+      '<p>Alle drei Phasen sind abgeschlossen. An der Station wartet der Chemieauftrag.</p>' +
         summary() +
         button('play', 'Weiterspielen'),
     )
@@ -609,7 +609,7 @@ export async function game() {
   // Grouped warnings of the machines and power plants, shared by the map, the HUD line and the warning call.
   function currentWarnings() {
     return groupWarnings([...world.buildings.values()]
-      .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
+      .filter((b) => monitored(b.kind))
       .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
   }
   function feedback(value: string) {
@@ -634,6 +634,9 @@ export async function game() {
     menuVersion++
     playing = false
     mouseDragging = false
+    // A drag that is still held must not build or demolish behind the menu on release.
+    lineStart = null
+    areaStart = null
     hands.cancel()
     player.reset()
     clock.reset()
@@ -671,7 +674,7 @@ export async function game() {
       'Iron Frontier',
       '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik. Klassik startet mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
-        button('classic', 'Klassik · V0.9') +
+        button('classic', 'Klassik') +
         button('new-world', 'Neue Welt') +
         button('continue', 'Fortsetzen', !slot.raw) +
         button('saves', 'Spielstände', !saves.length) +
@@ -702,6 +705,7 @@ export async function game() {
     slot.raw = null
     slot.unreadable = undefined
     inSession = true
+    setText(el('notice'), '')
     world = next
     player.spec = world.spec
     planResult = null
@@ -804,6 +808,7 @@ export async function game() {
     if (!slot.raw) return
     const state = decode(slot.raw)
     inSession = true
+    setText(el('notice'), '')
     world = state.world
     // V0.10 A10/B06: der Spieler übernimmt die Maße der geladenen Welt (z. B. Testwelt 512 × 512).
     player.spec = world.spec
@@ -968,7 +973,7 @@ export async function game() {
                 return (
                   '<tr>' + cell(String(m.id), true) + cell(catalog[m.kind].label) +
                   cell(m.recipe ? world.recipes[m.recipe].label : deposit ? names[deposit] : '–') +
-                  cell(m.status) + cell(m.powered ? 'ja' : 'nein') +
+                  cell(m.status) + cell(m.powered === null ? '–' : m.powered ? 'ja' : 'nein') +
                   cell(describe(m.input)) +
                   cell([describe(m.output), fluidText(m.fluid)].filter(Boolean).join('<br>')) +
                   cell([
@@ -1128,9 +1133,9 @@ export async function game() {
     logisticsTimer = window.setInterval(refreshLogistics, 500)
   }
   // 0.9.9-C (D-74): a click on the map sets a waypoint on that cell; the newest one is the HUD target.
-  // V0.10 A11: derselbe Kartenpunkt wie in der Darstellung (viewBox in Feldern) → Zelle, nie gespiegelt oder beschnitten.
+  // V0.10 A11: derselbe Kartenpunkt wie in der Darstellung → Zelle; die Gruppe trägt die Drehung nach Norden (D-97).
   function setWaypoint(e: MouseEvent) {
-    const m = el('logistics-map').querySelector('svg')?.getScreenCTM()
+    const m = el('logistics-map').querySelector<SVGGElement>('svg > g')?.getScreenCTM()
     if (!m) return
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()),
       cell = mapCell(world.spec, p.x, p.y)
@@ -2039,12 +2044,12 @@ export async function game() {
           ? '<p class="machine-note">' +
             (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(truck.cost) + '.') +
             '</p>' + routeRows
-          : '<p>Noch keine Strecke ab diesem Depot.</p>') +
+          : '<p>Noch keine Strecke ab diesem ' + (rail ? 'Bahnhof' : 'Depot') + '.</p>') +
         (inbound.length
           ? '<h2>Ankommende Strecken</h2>' +
             inbound
               .map((r) => '<p>Strecke #' + r.id + ' ← ' + regionTable()[regionOf(world.buildings.get(r.source)!.x, world.buildings.get(r.source)!.z, world.spec)].label + ' · ' +
-                world.vehicles.filter((v) => v.route === r.id).length + ' LKW</p>')
+                vehicleCount(rail, world.vehicles.filter((v) => v.route === r.id).length) + '</p>')
               .join('')
           : '') +
         '<h2>Neue Strecke</h2>' +
@@ -2061,7 +2066,7 @@ export async function game() {
             '<label>Takt in s <input type="number" id="route-every" min="6" max="3600" step="1" value="60"></label>' +
             button('route-add/apply', 'Strecke anlegen') +
             '</div>'
-          : '<p>Für eine Strecke fehlt ein zweites Frachtdepot.</p>') +
+          : '<p>Für eine Strecke fehlt ein ' + (rail ? 'zweiter Bahnhof' : 'zweites Frachtdepot') + '.</p>') +
         '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
         items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
         '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="' + capacity + '" step="1" value="' +
@@ -2269,7 +2274,7 @@ export async function game() {
         status +
         ' · ' +
         (grid
-          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + grid.load + ' / ' + watt(grid.capacity)
+          ? (local ? 'Ortsnetz ' : 'Stromnetz ') + grid.id + mastText(b) + ' · ' + watt(grid.load) + ' / ' + watt(grid.capacity)
           : wireable
             ? 'Ohne Leitung'
             : 'Keine Versorgungszone') +
@@ -2771,12 +2776,13 @@ export async function game() {
     for (let dx = -2; dx <= 2; dx++)
       for (let dz = -2; dz <= 2; dz++) {
         const machine = world.at(Math.floor(position.x / world.spec.cellMeters) + dx, Math.floor(position.z / world.spec.cellMeters) + dz)
-        if (!machine?.job || !world.powered(machine)) continue
-        const distance = Math.hypot(machine.x * world.spec.cellMeters + world.spec.cellMeters / 2 - position.x, machine.z * world.spec.cellMeters + world.spec.cellMeters / 2 - position.z)
+        if (!machine || !sounds(machine, signal(world, machine))) continue
+        const centre = centreOf(machine, world.spec),
+          distance = Math.hypot(centre.x - position.x, centre.z - position.z)
         ambientLevel = Math.max(ambientLevel, 1 - distance / 10)
       }
-    sound.ambient(ambientLevel)
     // D-94: a refresh can also run behind an open menu; there nature and machines stay silent.
+    sound.ambient(playing ? ambientLevel : 0)
     if (playing) sound.nature?.update(world.spec, position, anim.night, ambientLevel)
     // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels. Skipped while audio is off
     // (no context yet, e.g. before the first click): two poses per vehicle per frame cost the logistics benchmark ~1 ms.

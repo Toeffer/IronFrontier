@@ -22,7 +22,7 @@ test('Draufsicht zoomt aus und baut mit Figurreichweite und freier Sicht', async
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
-  await button('Klassik · V0.9').click()
+  await button('Klassik').click()
   const before = await pose()
   await zoom(120, '74°')
   await zoom(120, '85°')

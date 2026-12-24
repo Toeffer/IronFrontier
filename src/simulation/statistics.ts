@@ -10,6 +10,10 @@ export type StatWindow = (typeof windows)[number]
 // V0.9 (D-61): region counts the ledger entries and buildings of one region; the regions add up to the whole.
 export type StatFilter = { kind?: Kind; item?: Item; fluid?: Fluid; region?: Region }
 
+// Buildings with a working state: the machine table and every warning list use the same set.
+export const monitored = (kind: Kind) =>
+  (catalog[kind].mw > 0 && kind !== 'research_lab') || ['reactor', 'generator', 'coal_generator', 'fuel_miner'].includes(kind)
+
 // Ledger counts become rates per minute (600 ticks). span is the observed part of the window.
 export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}) {
   const recipes = w.recipes
@@ -106,10 +110,11 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       }
     })
   const machines = building
-    .filter((b) => (catalog[b.kind].mw > 0 && b.kind !== 'research_lab') || b.kind === 'reactor')
+    .filter((b) => monitored(b.kind))
     .filter((b) => {
       if (filter.kind && b.kind !== filter.kind) return false
       if (!filter.item && !filter.fluid) return true
+      if (filter.item && (w.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)) === filter.item) return true
       if (b.kind === 'miner' || b.kind === 'fuel_miner') return Boolean(filter.item && ore(spec, b.x, b.z) === filter.item)
       if (b.kind === 'reactor' && filter.item) return filter.item === 'nuclear_fuel' || filter.item === 'spent_fuel'
       if (filter.fluid && pumpFluid[b.kind] === filter.fluid) return true
@@ -120,7 +125,9 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       kind: b.kind,
       recipe: b.recipe,
       status: w.status(b),
-      powered: b.kind === 'reactor' ? Boolean(w.grid(b)?.ready.includes(b)) : w.powered(b),
+      // null: the Kleinminer runs without electricity.
+      powered: b.kind === 'fuel_miner' ? null : b.kind === 'reactor' ? Boolean(w.grid(b)?.ready.includes(b))
+        : b.kind === 'generator' || b.kind === 'coal_generator' ? w.status(b) === 'Liefert Strom' : w.powered(b),
       input: { ...b.input },
       output: { ...b.output },
       actual: rate(madeBy.get(b.id) ?? 0),

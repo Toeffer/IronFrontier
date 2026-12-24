@@ -16,7 +16,7 @@ test('Grafikreparatur aktiviert ein wartendes Update und sichert die Fabrik', as
   await page.getByLabel('Grafikprofil').selectOption('High')
   await page.getByLabel('Renderer beim Neustart').selectOption('webgpu')
   await button('Zurück').click()
-  await button('Klassik · V0.9').click()
+  await button('Klassik').click()
   await page.keyboard.press('v')
   await page.keyboard.press('2')
   await page.locator('canvas').dispatchEvent('mousemove', { movementX: 0, movementY: -180 })

@@ -43,7 +43,7 @@ test('Strommast mit Versorgungsfläche: der Verbraucher zeigt Stromnetz über Ma
   // The player starts within the 4 m reach of E for the smelter, north of the pole.
   await look(126, 130, 1.2)
   await page.keyboard.press('e')
-  await expect(panel).toContainText('Stromnetz 1 · über Mast 1 · 4 / 40 MW')
+  await expect(panel).toContainText('Stromnetz 1 · über Mast 1 · 4 MW / 40 MW')
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')

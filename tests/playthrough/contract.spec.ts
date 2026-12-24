@@ -7,7 +7,7 @@ test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ pag
   await page.getByRole('button', { name: 'Einstellungen' }).click()
   await page.getByLabel('Diagnose anzeigen').check()
   await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-  await page.getByRole('button', { name: 'Klassik · V0.9' }).click()
+  await page.getByRole('button', { name: 'Klassik', exact: true }).click()
   const hud = page.locator('#hud'),
     hint = page.locator('#hint'),
     notice = page.locator('#notice')

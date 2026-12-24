@@ -1982,3 +1982,15 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Spielstand.** Das Format ist unverändert, alte Stände laden. Stände aus 0.11.3 mit laufendem Förderauftrag in einem reichen Lager oder mit Reglergrenzen über 9.999 kann 0.11.2 ablehnen.
 
 **Status:** umgesetzt. Die Rundung hat der Auftraggeber am 23.12.2026 angenommen und die Behebung aller Punkte beauftragt.
+
+## D-97 Kartenrichtung, Warnungen und Maschinenton · angenommen
+
+**Anlass.** Die Prüfung vom 24.12.2026 fand zwölf Fehler in Karte, Grafik, Ton und Menüs. Der Auftraggeber hat ihre Behebung beauftragt. Drei Korrekturen ändern Regeln der Anzeige.
+
+**Kartenrichtung.** Die Planetenkarte zeigt Norden oben, wie Draufsicht und HUD. Gedreht wird nur das Bild; Zellen, Regionen und gespeicherte Wegpunkte bleiben gleich. **Verworfen:** die Weltachse zu drehen. Sie steckt in jedem Spielstand.
+
+**Warnungen.** Generatoren, Kohlegeneratoren und Kleinminer zählen wie Maschinen und Reaktoren. Maschinenliste, Karte, HUD und Warnton nutzen dieselbe Auswahl (`monitored` in `src/simulation/statistics.ts`). Beim Kleinminer steht unter Strom ein Strich, weil er keinen braucht.
+
+**Maschinenton.** Zu hören ist, was arbeitet: Maschinen mit laufendem Auftrag, dazu Kraftwerke und Pumpen. Der Ton kommt aus der Gebäudemitte. Das Grundbrummen folgt dem Regler „Maschinen“ und ist mit dessen Standardwert etwas leiser als bisher.
+
+**Status:** umgesetzt.

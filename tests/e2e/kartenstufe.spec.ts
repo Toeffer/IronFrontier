@@ -52,7 +52,7 @@ test('H01: G06 auf ' + size.label + ' ' + size.width + ' Ã— ' + size.depth + ' â
   await expect(map).toBeVisible()
   await expect(map).toHaveAttribute('viewBox', '0 0 ' + spec.width + ' ' + spec.depth)
   const box = (await map.boundingBox())!
-  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: (box.height * (far.z + 0.5)) / spec.depth } })
+  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: box.height * (1 - (far.z + 0.5) / spec.depth) } })
   await expect(page.locator('#waypoints li').first()).toContainText('Wegpunkt 1')
   const [, wx, wz] = /(\d+) m, (\d+) m/.exec(await page.locator('#waypoints li').first().innerText()) ?? []
   const goal = { x: Number(wx) / cm, z: Number(wz) / cm },

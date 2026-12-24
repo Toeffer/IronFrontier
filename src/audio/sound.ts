@@ -24,12 +24,10 @@ export class Sound {
           gain = c.createGain(),
           busMachine = c.createGain(),
           busUi = c.createGain(),
-          busAmbient = c.createGain(),
           busNature = c.createGain()
         gain.connect(c.destination)
         busMachine.connect(gain)
         busUi.connect(gain)
-        busAmbient.connect(gain)
         busNature.connect(gain)
         this.context = c
         this.gain = gain
@@ -41,7 +39,7 @@ export class Sound {
         drone.frequency.value = 55
         drone.type = 'triangle'
         hum.gain.value = 0
-        drone.connect(hum).connect(busAmbient)
+        drone.connect(hum).connect(busMachine)
         drone.start()
         this.hum = hum
         this.machines = new MachinePool(c, busMachine, () => this.mute || (typeof document !== 'undefined' && document.hidden))

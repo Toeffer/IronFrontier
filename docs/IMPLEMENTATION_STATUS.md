@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## 0.11.4 · Karte, Ton, Warnungen und Menüs (24.12.2026)
+
+Zwölf Punkte aus der Prüfung von Weltgenerierung, Grafik, Ton und Menüs sind behoben ([D-97](DECISIONS.md), angenommen; [Release Notes](RELEASE_NOTES.md)). Typecheck, Lint, Materialbilanz, Build, Vitest (1.135 bestanden, 22 übersprungen), `test:e2e` 134 von 134, `test:playthrough` 4 von 4 (18,1 min) und `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft. Ein Vitest-Test und vier Edge-Tests überschritten im Gesamtlauf ihre Zeitgrenze, weil nebenher Blender rechnete; einzeln wiederholt bestanden sie. Ein Vergleich mit dem Build 0.11.3 zeigt gleiche Laufzeit. Nicht geprüft: der Klang nach Gehör.
+
 ## 0.11.3 · Spiel- und Logikfehler (23.12.2026)
 
 Acht nachgestellte Fehler und vier kleinere Stellen aus der Prüfung vom 23.12.2026 sind behoben ([D-96](DECISIONS.md), angenommen; [Release Notes](RELEASE_NOTES.md)). Die Tests stehen in `tests/integration/deep-audit.test.ts`; 15 der 16 scheitern mit dem Stand 0.11.2, der sechzehnte ist die Gegenprobe mit normalem Band. Typecheck, Lint, Materialbilanz, Build, Vitest (1.131 bestanden, 22 übersprungen), `test:e2e` 133 von 133, `test:playthrough` 4 von 4 (17,3 min) und `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft.

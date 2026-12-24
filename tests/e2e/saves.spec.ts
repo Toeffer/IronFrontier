@@ -17,7 +17,7 @@ test('Spielstände: anlegen, laden, als neuen Stand speichern, umbenennen, expor
   await button(page, 'Neues Spiel').click()
   expect(await profile(page)).toContain('Industrie')
   await button(page, 'Hauptmenü').click()
-  await button(page, 'Klassik · V0.9').click()
+  await button(page, 'Klassik').click()
   expect(await profile(page)).toContain('Klassik')
   await button(page, 'Hauptmenü').click()
   await expect(page.locator('#panel')).toContainText('Fortsetzen lädt „Klassik“')

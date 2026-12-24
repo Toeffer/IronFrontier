@@ -43,7 +43,7 @@ test('Biomassegenerator ohne Forschung verkabeln, starten und trennen', async ({
   await cable(122)
   await cable(130)
   await page.keyboard.press('e')
-  await expect(panel).toContainText('4 / 15 MW')
+  await expect(panel).toContainText('4 MW / 15 MW')
   await button('Zurück ins Spiel').click()
   await look(126, 122, 1.2)
   await page.screenshot({ path: info.outputPath('biomasse.jpg') })
