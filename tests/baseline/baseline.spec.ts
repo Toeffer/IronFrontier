@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { join } from 'node:path'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import { playerControls } from '../fixtures/player'
+import { playerControls, startFixedMap } from '../fixtures/player'
 import { spawn } from '../../src/core/terrain'
 import { goal } from '../../src/data/catalog'
 import { implemented } from '../../src/data/tech'
@@ -46,7 +46,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 // Foundations new game, as in foundations.spec.ts (the settings detour is left out).
 async function newGame(page: Page) {
   await page.goto('./?renderer=webgl2')
-  await button(page, 'Neues Spiel').click()
+  await startFixedMap(page)
   await page.keyboard.press('Tab')
   await button(page, 'Zurück ins Spiel').click()
 }

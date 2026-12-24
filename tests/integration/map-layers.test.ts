@@ -54,10 +54,13 @@ it('A11: die Karte der 128 × 96-Testwelt hält Ecken und Mitte an ihrem Platz',
   const w = new SessionWorld(false, 'legacy', grid)
   w.guide.enabled = false
   w.researched = ['regional_mapping']
-  w.waypoints.push({ x: 0, z: 0, label: 'NW' }, { x: 64, z: 48, label: 'Mitte' }, { x: 127, z: 95, label: 'SO' })
+  w.waypoints.push({ x: 0, z: 0, label: 'SW' }, { x: 64, z: 48, label: 'Mitte' }, { x: 127, z: 95, label: 'NO' })
   const svg = logisticsMap(w, { x: 0.5, z: 0.5, yaw: 0 }, w.regionsUnlocked)
   expect(svg).toContain('viewBox="0 0 128 96"')
   expect(svg).toContain('<rect width="128" height="96" fill="#2b3134"/>')
+  // D-97: Norden (+z) liegt oben; Beschriftungen sind zurückgedreht.
+  expect(svg).toContain('<g transform="translate(0 96) scale(1 -1)">')
+  expect(svg).not.toMatch(/<text (?!transform="translate\([^)]*\) scale\(1 -1\)")/)
   // Wegpunktmarken in Feldern: cx = x + 0,5, cy = z + 0,5 — nicht vertauscht, nicht verschoben.
   expect(svg).toContain('cx="0.5" cy="0.5"')
   expect(svg).toContain('cx="64.5" cy="48.5"')

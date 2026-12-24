@@ -1,4 +1,6 @@
+import type { WorldSpec } from '../core/world-spec'
 import type { Signal } from '../rendering/animated'
+import { centreOf } from '../simulation/inspector'
 import type { Building } from '../simulation/world'
 
 // D-79 D: 'jam' is a stalled machine, 'truck' and 'train' are moving vehicles.
@@ -6,6 +8,7 @@ export type SoundClass = 'drill' | 'furnace' | 'press' | 'generator' | 'generic'
 
 const classes = new Map<string, SoundClass>([
   ['miner', 'drill'],
+  ['fuel_miner', 'drill'],
   ['water_pump', 'drill'],
   ['oil_pump', 'drill'],
   ['smelter', 'furnace'],
@@ -31,6 +34,8 @@ const fadeSeconds = 0.15
 export function soundClass(kind: string): SoundClass {
   return classes.get(kind) ?? 'generic'
 }
+// Power plants and pumps run without a job; other jobless kinds with a green lamp (valves, homes) stay silent.
+export const sounds = (b: Building, sig: Signal | null) => sig === 'work' && (Boolean(b.job) || classes.has(b.kind))
 // D-79 D: knock times of the jam loop in seconds (3.7 s long), uneven on purpose so it never reads as a working rhythm.
 export const jamKnocks = [0, 1.3, 2.05]
 export const jamLoop = 3.7
@@ -76,7 +81,7 @@ export function voicePan(dx: number, dz: number, yaw: number) {
 export type Spot = { x: number; z: number; cls: SoundClass }
 type Graph = { fade: GainNode; sources: AudioScheduledSourceNode[] }
 type Voice = { spot: Spot | null; cls: SoundClass; graph: Graph | null; level: GainNode; pan: StereoPannerNode }
-type Plant = { sorted(): Building[]; powered(b: Building): boolean }
+type Plant = { sorted(): Building[]; spec: WorldSpec }
 type Point = { x: number; z: number; yaw: number }
 
 // Pooled synthetic loops for the nearest working machines. Renders nothing when no AudioContext exists.
@@ -124,8 +129,7 @@ export class MachinePool {
   private assign(world: Plant, pose: Point, signalOf: (b: Building) => Signal | null, now: number, vehicles: Spot[]) {
     const candidates: Spot[] = [...vehicles]
     for (const b of world.sorted()) {
-      const x = b.x * 4 + 2,
-        z = b.z * 4 + 2
+      const { x, z } = centreOf(b, world.spec)
       if (Math.hypot(x - pose.x, z - pose.z) > reach) {
         this.last.delete(b)
         continue
@@ -139,7 +143,7 @@ export class MachinePool {
         this.beepAt.set(b, now)
         this.powerDown(now)
       }
-      if (sig === 'work' && b.job && world.powered(b)) candidates.push(this.spot(b, x, z, soundClass(b.kind)))
+      if (sounds(b, sig)) candidates.push(this.spot(b, x, z, soundClass(b.kind)))
       // D-79 D: a stalled production machine knocks quietly.
       else if (sig === 'warn' && (b.recipe || classes.has(b.kind))) candidates.push(this.spot(b, x, z, 'jam'))
     }

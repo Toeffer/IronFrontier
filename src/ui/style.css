@@ -498,7 +498,7 @@ pre {
   }
 }
 #panel[data-screen='build'] section {
-  width: min(1080px, 96vw);
+  width: min(1080px, 90vw);
 }
 /* D-78 A: list and detail side by side; the detail stacks under the list in narrow windows. */
 .catalog-body {

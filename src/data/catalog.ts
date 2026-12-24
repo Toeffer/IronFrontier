@@ -272,7 +272,7 @@ export const recipes = {
     { fluidIn: { acid: 5000 } },
   ),
   make_container: recipe('Frachtcontainer bauen', 'assembler', { steel_plate: 4, frame: 1 }, { freight_container: 1 }, 120, 'depots'),
-  make_rail: recipe('Schienen walzen', 'assembler', { steel_beam: 1, cable: 1 }, { rail: 2 }, 60, 'rail_transport'),
+  make_rail: recipe('Schienen walzen', 'assembler', { steel_beam: 1, cable: 1 }, { rail: 2 }, 60, 'freight_vehicles'),
   make_locomotive: recipe(
     'Lokomotive montieren',
     'assembler',

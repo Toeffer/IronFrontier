@@ -37,6 +37,7 @@ const fuelMiner: Draw = (r) => {
   r.box(1.3, 0.4, 0.8, 0, 0.36, -1.0, 'graphite')
   r.stack(0.5, -1.05, 1.3, 2.7, 0.14)
   r.at(-0.78, 0.85, -1.0, 3, () => r.hatch(0.4, 0.35))
+  r.lamp(0.4, 3.2, 0.35)
 }
 
 const waterPump: Draw = (r) => {

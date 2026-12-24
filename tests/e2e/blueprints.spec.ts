@@ -23,7 +23,7 @@ async function stepUntil(page: Page, step: [number, number], text: string) {
 
 async function startWorld(page: Page) {
   await page.goto('./?renderer=webgl2')
-  await page.getByRole('button', { name: 'Klassik · V0.9', exact: true }).click()
+  await page.getByRole('button', { name: 'Klassik', exact: true }).click()
   await expect(page.locator('#hud')).toHaveAttribute('data-view', 'ego')
   await page.keyboard.press('v')
   await expect(page.locator('#hud')).toHaveAttribute('data-view', 'overview')

@@ -5,11 +5,11 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
-**V0.11.3** behebt Spiel- und Logikfehler: Umbau am Gleis blockiert das Speichern nicht mehr, und reiche Lager lohnen sich auch für den Miner I ([Release Notes](docs/RELEASE_NOTES.md)).
+**V0.11.5** startet „Neues Spiel“ auf einer erzeugten Karte mit 4 × 4 km und macht Schienenverkehr und alle folgenden Forschungen erreichbar ([Release Notes](docs/RELEASE_NOTES.md)).
 
 **V0.11.0** zeigt Gebäude, Fahrzeuge und Landschaft in neuem Aussehen; in neu angelegten Welten sind Berge fest, und am See fällt ein Wasserfall ([Release Notes](docs/RELEASE_NOTES.md)).
 
-**V0.10.0 Living World** startet über [Vorschau-V0100.cmd](Vorschau-V0100.cmd) mit einem eigenen Profil in `.local\v0100-spielprofil`. **Neue Welt** im Hauptmenü fragt Kartengröße, Regelprofil und Startwert ab und legt eine Welt mit Hügeln, Fluss, endlichen Lagerstätten und unerkundeten Flächen an. „Neues Spiel“ und „Klassik“ starten weiter auf der bisherigen Karte. Neue Welten lassen sich in 0.9.14 nicht öffnen. Es ist ein lokales Testpaket, die Spielerabnahme steht aus.
+**V0.10.0 Living World** startet über [Vorschau-V0100.cmd](Vorschau-V0100.cmd) mit einem eigenen Profil in `.local\v0100-spielprofil`. **Neue Welt** im Hauptmenü fragt Kartengröße, Regelprofil und Startwert ab und legt eine Welt mit Hügeln, Fluss, endlichen Lagerstätten und unerkundeten Flächen an. Seit V0.11.5 nimmt „Neues Spiel“ die Standardkarte mit Startwert 2. Die bisherige Karte startest du mit „Klassik“ oder unter **Neue Welt → Feste Karte starten**. Neue Welten lassen sich in 0.9.14 nicht öffnen. Es ist ein lokales Testpaket, die Spielerabnahme steht aus.
 
 Seit V0.9.14 fasst ein Spielstand höchstens 4.096 Bauwerke und 4.096 Stromleitungen; die Bauprüfung lehnt jeden weiteren Bau mit Grund und freiem Platz ab, sodass jeder gespeicherte Stand wieder ladbar bleibt. Überlandleitungen zeigen ihre Leistung in der Einheit der Welt, im Industrieprofil also in kW. Regeln und Spielstandformat bleiben wie in 0.9.13.
 
@@ -21,7 +21,7 @@ Seit V0.9.11 zeigt der Baukatalog zu jedem Eintrag eine Grundrissskizze mit Ein-
 
 Seit V0.9.10 startet „Neues Spiel“ mit dem Regelprofil **Industrie**. Ein Eisenbarren ergibt eine Platte oder fünf Stangen. Für einen Stahlträger brauchst du vier Stahlbarren. Von Hand schlägst du mit Hammer und Meißel 12 Erz pro Minute, mit dem Handbohrer aus der Metallwerkbank 24. Der Kleinminer fördert mit Biomasse 30 Erz pro Minute ohne Strom, der Miner 60. Die Einführung zeigt eine Materialcheckliste für das nächste Ziel. Fehlendes Baumaterial kommt aus Lagern und dem neuen Handwagen bis 16 m um die Baustelle. Das Stromnetz rechnet im Industrieprofil in kW: Der Biomassegenerator liefert 250 kW, die erste Eisenlinie braucht 170 kW. Das Pausenmenü zeigt das aktive Profil. Neue Industrie-Spielstände (Schema 25, Inhalt 24) brauchen mindestens V0.9.10. Vorhandene Foundations- und Klassikpartien behalten ihre bisherigen Rezepte, Frachtgrenzen und MW-Werte. Zum Vergleichen stehen die [Industriebilanz](docs/MATERIALBILANZ_INDUSTRIE.md), die [bisherige Bilanz](docs/MATERIALBILANZ.md), der [Balancebericht](docs/BALANCE_REPORT.md) und der [Umsetzungsplan](docs/UMSETZUNGSPLAN.md) bereit. `npm.cmd run balance` erzeugt beide Bilanzen, `npm.cmd run balance -- --check` prüft sie ohne Überschreiben.
 
-Seit V0.9.9 gibt es Blocksignale, mit denen sich mehrere Züge eine Strecke teilen, ein Frachtterminal mit drei Ladeplätzen und Fahrzeuge, die leer ohne Container fahren. Die Planetenkarte (**M**) hat schaltbare Layer, und ein Klick setzt einen Wegpunkt, den das HUD mit Richtung und Entfernung anzeigt. Siedlungen wachsen sichtbar vom Lager über Weiler und Dorf zur Kleinstadt. Seit V0.9.8 gibt es ein zweites Geschoss in den Foundations-Regeln: Stahlbühnen, Treppen und Wände unter **Bauwerk** im Baukatalog, ein Förderlift (**C** macht ihn zum Abwärtslift) und eine Steigleitung für Rohre. Zielt man auf die Oberseite einer Bühne, baut man in Geschoss 1. In der Draufsicht blendet **H** Geschoss 1 aus. Im Konzeptstil haben jetzt alle Gebäude Modelle aus dem Bausatz. In V0.9.7 kamen Materialien mit Struktur und Himmelslicht, Referenzmaschinen mit bewegten Teilen, ein gemalter Boden, Teiche und Maschinengeräusche dazu. Wähle **Neues Spiel** für Handabbau und Kabelstrom oder **Klassik · V0.9** für die bisherigen Regeln. Der Hauptslot wird zwischen den beiden Modi geteilt. Exportiere eine bestehende Partie vor dem Wechsel als JSON. Importierte ältere Spielstände bleiben bei ihren bisherigen Regeln. Bisherige Foundations-Spielstände bleiben bei Schema 25 mit Inhalt 23 und laden weiter ab V0.9.8, mit Blocksignalen oder Frachtterminal ab V0.9.9. Klassik-Spielstände bleiben bei Schema 23.
+Seit V0.9.9 gibt es Blocksignale, mit denen sich mehrere Züge eine Strecke teilen, ein Frachtterminal mit drei Ladeplätzen und Fahrzeuge, die leer ohne Container fahren. Die Planetenkarte (**M**) hat schaltbare Layer, und ein Klick setzt einen Wegpunkt, den das HUD mit Richtung und Entfernung anzeigt. Siedlungen wachsen sichtbar vom Lager über Weiler und Dorf zur Kleinstadt. Seit V0.9.8 gibt es ein zweites Geschoss in den Foundations-Regeln: Stahlbühnen, Treppen und Wände unter **Bauwerk** im Baukatalog, ein Förderlift (**C** macht ihn zum Abwärtslift) und eine Steigleitung für Rohre. Zielt man auf die Oberseite einer Bühne, baut man in Geschoss 1. In der Draufsicht blendet **H** Geschoss 1 aus. Im Konzeptstil haben jetzt alle Gebäude Modelle aus dem Bausatz. In V0.9.7 kamen Materialien mit Struktur und Himmelslicht, Referenzmaschinen mit bewegten Teilen, ein gemalter Boden, Teiche und Maschinengeräusche dazu. Wähle **Neues Spiel** für Handabbau und Kabelstrom oder **Klassik** für die bisherigen Regeln. Der Hauptslot wird zwischen den beiden Modi geteilt. Exportiere eine bestehende Partie vor dem Wechsel als JSON. Importierte ältere Spielstände bleiben bei ihren bisherigen Regeln. Bisherige Foundations-Spielstände bleiben bei Schema 25 mit Inhalt 23 und laden weiter ab V0.9.8, mit Blocksignalen oder Frachtterminal ab V0.9.9. Klassik-Spielstände bleiben bei Schema 23.
 
 Nach einem frischen Checkout im Projektordner `npm.cmd ci` und `npm.cmd run build` sowie in `desktop` einmal `npm.cmd ci` ausführen. Nach Änderungen den Build erneuern.
 
@@ -93,18 +93,18 @@ In der Draufsicht markiert der türkisfarbene Pfeil deine Figur und der gelbe Ri
 
 ### Neues Spiel mit Handabbau
 
-1. Zoome mit dem Mausrad. Laufe um die Station herum zum Eisenflöz im Westen und halte **E** am Erz. Drei Hammerschläge lösen eine Einheit. Halte die Taste für weitere Einheiten gedrückt.
+1. Zoome mit dem Mausrad. Das Eisenflöz liegt rund 20 m südwestlich vom Start, die Einführung zeigt Richtung und Entfernung. Halte **E** am Erz. Drei Hammerschläge lösen eine Einheit. Halte die Taste für weitere Einheiten gedrückt.
 2. Ernte mit **E** einen gelbgrünen Strauch. Öffne mit **Tab** die Feldwerkstatt. Montiere die Klappwerkbank und sammle vier Kalksteine für Feldofen und Meiler. Eine Einheit Biomasse liefert zehn Portionen Holzkohle. Schmilz zwei Eisenbarren und rüste die Werkbank zur Metallwerkbank auf.
-3. Fertige Platten, Stangen und Kupferdraht. Das Kupferflöz liegt östlich der Station. **Bis zu 10 ×** wiederholt einen Arbeitsschritt, solange die Zutaten und der Platz reichen.
+3. Fertige Platten, Stangen und Kupferdraht. Das Kupferflöz liegt gleich hinter der Station. **Bis zu 10 ×** wiederholt einen Arbeitsschritt, solange die Zutaten und der Platz reichen.
 4. Eine kompakte Startlinie führt vom Miner auf Eisenerz über ein gerades Band zum Schmelzer, Konstruktor und Lager. Achte auf die Ausgangsrichtung. Wähle mit **E** die Rezepte **Eisen schmelzen** und **Platten walzen**.
 5. Baue einen Biomassegenerator neben der Linie und fülle ihn mit **E**. Baue über **B** einen Strommast. Wähle **Stromleitung**, klicke den Mast und dann den Generator an. Verbinde auf dieselbe Weise Miner, Schmelzer und Konstruktor einzeln mit dem Mast. Rechtsklick beendet die Verkabelung.
-6. Die erste Linie braucht 13 der 15 MW des Generators. Das Band wird über die versorgte Maschine angetrieben. Bei Stillstand prüfe Brennstoff, Kabel und die Anzeige am Mast. Ein weiterer Mast braucht einen freien Anschluss an beiden Enden.
+6. Die erste Linie braucht 170 der 250 kW des Generators. Das Band wird über die versorgte Maschine angetrieben. Bei Stillstand prüfe Brennstoff, Kabel und die Anzeige am Mast. Ein weiterer Mast braucht einen freien Anschluss an beiden Enden.
 
 ![Handabbau am Eisenflöz](docs/screenshots/v095-handabbau.jpg)
 
 [Biomassegenerator und Kabelrolle](docs/screenshots/v095-biomasse.jpg) · [Erste automatisch eingelagerte Platte](docs/screenshots/v095-erste-platte.jpg)
 
-### Klassik · V0.9
+### Klassik
 
 Die klassische Einführung führt vom Eisenflöz über eine Abrissübung bis zur ersten automatisch eingelagerten Eisenplatte. Die Markierung und das HUD zeigen den nächsten Schritt. Im Pausenmenü kannst du die Einführung ausblenden, fortsetzen oder in einem älteren Spielstand starten. Das Schichtbuch begleitet dich anschließend bis zur Lieferung.
 

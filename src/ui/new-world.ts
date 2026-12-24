@@ -10,6 +10,13 @@ export const newWorldDraft = (): NewWorld => {
   const size = enabledMapSizes()[0]
   return { size: size.id, profile: 'industrial', seed: String(size.seeds[0]) }
 }
+/** „Neues Spiel“ (D-99): Standardkarte mit dem ersten geprüften Startwert. */
+export function newGameSpec(): WorldSpec {
+  const size = enabledMapSizes().find((m) => m.id === 'standard')!,
+    read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(size.seeds[0]) })
+  if ('error' in read) throw Error(read.error)
+  return read.spec
+}
 const count = (n: number) => n.toLocaleString('de-DE')
 
 /** Prüft die Eingaben; `error` nennt Ursache und Abhilfe in Klartext. */
@@ -51,9 +58,11 @@ export function newWorldPanel(d: NewWorld) {
     ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p>' +
     (size.id === 'tutorial'
       ? '<p>Zum Einstieg gedacht: Eisen und Kohle reichen hier nicht für alle Forschungen und Aufträge. Für eine ganze Partie nimm „Standard“.</p>'
-      : '') +
+      : size.id === 'small'
+        ? '<p>Eisen und Kohle sind hier knapp und reichen je nach Startwert nicht für alle Forschungen, Aufträge und Gebäude. Für eine ganze Partie nimm „Standard“.</p>'
+        : '') +
     '<p>Geprüfte Startwerte ' +
     size.seeds.map((s) => '<button data-act="world-seed/' + s + '" aria-label="Startwert ' + s + '">' + s + '</button>').join('') +
-    '</p>'
+    '</p><p>„Feste Karte starten“ nimmt die bisherige Karte mit 384 × 384 m und unbegrenzten Lagerstätten. Nur das Regelprofil gilt dort.</p>'
   )
 }

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 test('Speichern, Export, Fortsetzen und Import behalten den gültigen Slot', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.locator('.feedback')).toContainText('gespeichert')
@@ -34,6 +35,7 @@ test('Gesperrte Datenbank erlaubt neues Spiel und Export', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await expect(page.locator('.feedback')).toContainText('gesperrt')
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.locator('.feedback')).toContainText('Speichern fehlgeschlagen')

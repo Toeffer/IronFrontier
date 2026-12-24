@@ -27,7 +27,7 @@ test('Linie in der Übersicht: ziehen, abbrechen, blockieren und Mitteltaste-Sch
   }
 
   await page.goto('./?renderer=webgl2')
-  await page.getByRole('button', { name: 'Klassik · V0.9' }).click()
+  await page.getByRole('button', { name: 'Klassik', exact: true }).click()
   await page.keyboard.press('v')
   await expect(page.locator('#hud')).toHaveAttribute('data-view', 'overview')
   for (let i = 0; i < 6 && !(await page.locator('#view-angle').innerText()).includes('32 m'); i++) {
@@ -78,6 +78,19 @@ test('Linie in der Übersicht: ziehen, abbrechen, blockieren und Mitteltaste-Sch
   await page.mouse.up({ button: 'right' })
   await expect(hint).not.toContainText('Linie 3 Felder')
   await page.mouse.up({ button: 'left' })
+  await expect(notice).not.toContainText('Linie gebaut')
+
+  // A menu opened during a drag ends it: the release behind the menu builds nothing.
+  await go(startX, -startY)
+  await expect(hint).toContainText('Bereit')
+  await page.mouse.down({ button: 'left' })
+  await aimUntil(/Linie 3 Felder/, 6, 0)
+  await page.keyboard.press('Tab')
+  await expect(page.locator('#panel')).toBeVisible()
+  await page.mouse.up({ button: 'left' })
+  await expect(page.locator('#panel .feedback')).not.toContainText('Linie gebaut')
+  await page.getByRole('button', { name: 'Zurück ins Spiel', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
   await expect(notice).not.toContainText('Linie gebaut')
 
   // A line down into the built belts is blocked: the X and the reason with the cell number, nothing is built.

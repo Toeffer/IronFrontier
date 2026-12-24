@@ -47,8 +47,8 @@ function landRects(spec: WorldSpec) {
   return land
 }
 
-// V0.10 A11: gemeinsame Umrechnung für Darstellung und Klick. Die Karte zeichnet in Feldern (viewBox 0 0 width depth);
-// ein Kartenpunkt (viewBox-Einheiten = Felder) wird mit derselben Grenze zur Zelle — nie gespiegelt, nie beschnitten.
+// V0.10 A11: gemeinsame Umrechnung für Darstellung und Klick. Die Karte zeichnet in Feldern (viewBox 0 0 width depth) in
+// einer Gruppe, die Norden (+z) nach oben dreht (D-97); ein Punkt dieser Gruppe wird mit derselben Grenze zur Zelle.
 export function mapCell(spec: WorldSpec, x: number, z: number): { x: number; z: number } | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null
   const cx = Math.floor(x),
@@ -66,13 +66,16 @@ const allLayers: ReadonlySet<MapLayer> = new Set(mapLayers.map(([k]) => k))
 // The settlement layer reads hubs and populations; World has no settlements, the session world does.
 type MapWorld = World & { settlements?: { hub: number | null; population: number }[] }
 
+// D-97: the map group is flipped so north is up; a label is flipped back at its anchor.
+const label = (x: number, z: number, size: number, fill: string, text: string) =>
+  '<text transform="translate(' + x + ' ' + z + ') scale(1 -1)" font-size="' + size + '" fill="' + fill + '">' + text + '</text>'
+
 // 0.9.9-C (D-74): numbered waypoint marks; the first (active) one is white and larger.
 function waypointMarks(list: readonly Waypoint[]) {
   return list
     .map((p, i) =>
       '<g data-waypoint="' + i + '"><circle cx="' + (p.x + 0.5) + '" cy="' + (p.z + 0.5) + '" r="' + (i ? 0.9 : 1.2) + '" fill="' +
-      (i ? '#ffbd69' : '#ffffff') + '" stroke="#0b1012" stroke-width="0.2"/><text x="' + (p.x + 1.7) + '" y="' + (p.z + 1) +
-      '" font-size="1.6" fill="#ffffff">' + escapeText(p.label) + '</text></g>')
+      (i ? '#ffbd69' : '#ffffff') + '" stroke="#0b1012" stroke-width="0.2"/>' + label(p.x + 1.7, p.z, 1.6, '#ffffff', escapeText(p.label)) + '</g>')
     .join('')
 }
 
@@ -190,7 +193,7 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
         rail = b.kind === 'rail_station'
       depots +=
         '<rect fill="' + (rail ? '#5fb8a8' : '#ffbd69') + '" x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>' +
-        '<text x="' + (b.x + 0.2) + '" y="' + (b.z + 1.2) + '" font-size="1.4" fill="#1b1f22">#' + b.id + '</text>' +
+        label(b.x + 0.2, b.z + size - 1.2, 1.4, '#1b1f22', '#' + b.id) +
         '<circle fill="#1b1f22" cx="' + (a.x + 0.5) + '" cy="' + (a.z + 0.5) + '" r="0.3"/>'
     } else faint += '<rect x="' + b.x + '" y="' + b.z + '" width="' + size + '" height="' + size + '"/>'
   }
@@ -220,7 +223,7 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
   }
   for (const s of w.settlements ?? []) {
     const hub = s.hub === null ? undefined : w.buildings.get(s.hub)
-    if (hub) homes += '<text x="' + hub.x + '" y="' + (hub.z - 0.4) + '" font-size="1.6" fill="#e8e2d0">' + s.population + ' Einw.</text>'
+    if (hub) homes += label(hub.x, hub.z + catalog[hub.kind].size + 0.4, 1.6, '#e8e2d0', s.population + ' Einw.')
   }
   const on = (layer: MapLayer, svg: string) => (layers.has(layer) ? '<g data-layer="' + layer + '">' + svg + '</g>' : '')
   const trucks = w.vehicles
@@ -276,8 +279,8 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     }
     borders +=
       '<rect fill="none" stroke="#e8e2d0" stroke-width="0.4" stroke-dasharray="1 1" ' + box + '/>' +
-      '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 3) + '" font-size="2.6" fill="#e8e2d0">' + g.label + '</text>' +
-      (unlocked.includes(r) ? '' : '<text x="' + (g.x0 + 2) + '" y="' + (g.z0 + 7) + '" font-size="3" fill="#e8e2d0">gesperrt</text>')
+      label(g.x0 + 2, g.z1 - 2, 2.6, '#e8e2d0', g.label) +
+      (unlocked.includes(r) ? '' : label(g.x0 + 2, g.z1 - 6, 3, '#e8e2d0', 'gesperrt'))
   }
   const cables = w.gridLinks.map(({ a, b, enabled }) => {
     const start = w.buildings.get(a)!, end = w.buildings.get(b)!
@@ -293,6 +296,7 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
   return (
     '<svg role="img" aria-label="Planetenkarte" viewBox="0 0 ' + spec.width + ' ' + spec.depth + '" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<g transform="translate(0 ' + spec.depth + ') scale(1 -1)">' +
     '<rect width="' + spec.width + '" height="' + spec.depth + '" fill="#2b3134"/>' +
     '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects(spec) + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
@@ -317,7 +321,7 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
         '" r="0.85" fill="#ffbd69" stroke="#0b1012" stroke-width="0.15"/></g>'
       : '') +
     '<polygon fill="#ffffff" points="' + [tip, left, right].map((q) => q.join(',')).join(' ') + '"/>' +
-    '</svg>'
+    '</g></svg>'
   )
 }
 
@@ -348,7 +352,7 @@ export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: 
             : '<button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button>'
         return (
           '<li data-region="' + r + '"><div><strong>' + table[r].label + '</strong> · ' + state + '</div>' +
-          '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || 'keine') + '</div>' +
+          '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || (spec.generator === 'world' ? 'noch unbekannt' : 'keine')) + '</div>' +
           (open ? '<div data-figure="summary"></div>' : '') +
           (overviews[r].settlement ? '<div data-figure="settlement"></div>' : '') +
           '</li>'

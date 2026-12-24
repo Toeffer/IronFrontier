@@ -243,11 +243,14 @@ it.each([
   ['Kein Brennstoff', 'warn'],
   ['Ohne Leitung', 'warn'],
   ['Ohne Verbraucher', 'warn'],
+  ['Lagerstätte erschöpft', 'warn'],
+  ['Fördergrenze erreicht', 'warn'],
   ['Rezept fehlt', 'idle'],
   ['Bereit', 'idle'],
 ])('ordnet den Status „%s“ der Lampenklasse %s zu', (status, expected) => {
   const w = { status: () => status } as unknown as Factory
   expect(signal(w, { kind: 'smelter' } as unknown as Building)).toBe(expected)
+  expect(signal(w, { kind: 'fuel_miner' } as unknown as Building)).toBe(expected)
 })
 
 it('zeigt die Forschungsstation nur mit laufender Forschung als Arbeit und Strommast ohne Lampe', () => {

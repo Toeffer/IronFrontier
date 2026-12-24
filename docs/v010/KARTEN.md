@@ -88,4 +88,4 @@ kompakteres Format.
 - 5.000 und 10.000 Gebäude sind nicht speicherbar, das Baulimit beträgt 4.096. Gemessen wurden 1.000.
 - Bildraten in dicht bebauten großen Welten sind nicht gemessen; die B09-Szene mit 1.000 Gebäuden auf 512 × 512 gilt als Referenz.
 - Die Planetenkarte hat keinen Zoom. Auf 1.024 deckt ein Bildpunkt zwei bis drei Zellen ab, Wegpunkte landen entsprechend grob.
-- Tutorial reicht nach Rohstoffmenge für die Fabrik bis zu den LKW, nicht für den ganzen Technologiebaum. Startwert 7 auf Klein hat weniger Kohle (5.544) als der ganze Baum braucht (8.958).
+- Tutorial reicht nach Rohstoffmenge für die Fabrik bis zu den LKW, nicht für den ganzen Technologiebaum. Startwert 7 auf Klein hat weniger Kohle (5.544) als der ganze Baum braucht (8.958). Seit 0.11.5 weist „Neue Welt“ bei beiden Größen darauf hin ([D-99](../DECISIONS.md)).

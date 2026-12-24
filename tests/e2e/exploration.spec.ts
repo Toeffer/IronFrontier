@@ -66,7 +66,7 @@ test('Erkundung: fernes Vorkommen mit Scanner und Fahrzeug finden, Probe nehmen,
   const map = page.locator('[aria-label="Planetenkarte"]')
   await expect(map).toBeVisible()
   const box = (await map.boundingBox())!
-  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: (box.height * (far.z + 0.5)) / spec.depth } })
+  await map.click({ position: { x: (box.width * (far.x + 0.5)) / spec.width, y: box.height * (1 - (far.z + 0.5) / spec.depth) } })
   await expect(page.locator('#waypoints li').first()).toContainText('Wegpunkt 1')
   const [, wx, wz] = /(\d+) m, (\d+) m/.exec(await page.locator('#waypoints li').first().innerText()) ?? []
   const target = { x: Number(wx) / cm, z: Number(wz) / cm }

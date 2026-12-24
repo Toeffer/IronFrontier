@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { freshWarnings, jamKnocks, jamLoop, pickVoices, soundClass, voiceGain, voicePan } from '../../src/audio/machines'
+import { freshWarnings, jamKnocks, jamLoop, pickVoices, soundClass, sounds, voiceGain, voicePan } from '../../src/audio/machines'
+import type { Building } from '../../src/simulation/world'
 import { Sound } from '../../src/audio/sound'
 import { readSettings } from '../../src/app/settings'
 
@@ -23,6 +24,15 @@ it('maps the main kinds to their sound class and falls back to generic', () => {
   expect(soundClass('constructor')).toBe('press')
   expect(soundClass('generator')).toBe('generator')
   expect(soundClass('road')).toBe('generic')
+})
+
+it('power plants, pumps and the Kleinminer sound while they work, valves and stalled machines do not', () => {
+  const b = (kind: string, job: unknown = null) => ({ kind, job }) as unknown as Building
+  for (const kind of ['generator', 'coal_generator', 'reactor', 'water_pump', 'oil_pump']) expect(sounds(b(kind), 'work'), kind).toBe(true)
+  expect(sounds(b('fuel_miner', {}), 'work')).toBe(true)
+  expect(sounds(b('valve'), 'work')).toBe(false)
+  expect(sounds(b('smelter', {}), 'error')).toBe(false)
+  expect(soundClass('fuel_miner')).toBe('drill')
 })
 
 it('pickVoices returns at most six voices, nearest first', () => {

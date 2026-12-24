@@ -24,7 +24,7 @@ test('Geführter Einstieg mit Zoom, Abriss, Fortsetzen und erster Lagerplatte', 
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
-  await button('Klassik · V0.9').click()
+  await button('Klassik').click()
   await expect(title).toHaveText('Orientiere dich am Eisenflöz')
   await expect(target).toContainText('Um die Station')
   const before = await pose()

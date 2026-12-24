@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { add, catalog, type Kind } from '../../src/data/catalog'
+import { implemented } from '../../src/data/tech'
 import { SessionWorld } from '../../src/simulation/objectives'
-import { statistics } from '../../src/simulation/statistics'
+import { monitored, statistics } from '../../src/simulation/statistics'
 import type { Building } from '../../src/simulation/world'
 
 const aim = (x: number, z: number) => ({ x, z, range: 0, px: 0, pz: 0 })
@@ -121,4 +122,18 @@ it('bilanziert tatsächliche Förderung, Bestand und das Zeitfenster nach Stroma
   expect(statistics(w, 3000, filter).fluids[0].produced).toBe(48)
   run(w, 3000)
   expect(statistics(w, 3000, filter).fluids).toEqual([])
+})
+
+it('führt Kraftwerke in Maschinenliste und Warnungen und nennt ihren Zustand', () => {
+  const w = line()
+  w.researched = [...implemented]
+  add(w.inventory, catalog.coal_generator.cost)
+  const coal = place(w, 'coal_generator', 27, 36)
+  const rows = statistics(w, 600).machines
+  expect(rows.find((m) => m.kind === 'generator')).toMatchObject({ status: 'Liefert Strom', powered: true })
+  expect(rows.find((m) => m.kind === 'coal_generator')).toMatchObject({ id: coal.id, status: 'Ohne Leitung', powered: false })
+  expect(statistics(w, 600, { item: 'coal' }).machines.map((m) => m.kind)).toEqual(['coal_generator'])
+  expect(monitored('fuel_miner')).toBe(true)
+  expect(monitored('research_lab')).toBe(false)
+  expect(monitored('belt')).toBe(false)
 })

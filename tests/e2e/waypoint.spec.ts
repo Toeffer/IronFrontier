@@ -6,7 +6,7 @@ import { encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 
 // V0.10 G03: Wegpunkt auf einer rechteckigen Karte (128 × 96) finden, markieren, ansteuern, anreisen und entfernen.
-// Die Karte zeichnet im Maß der Welt (viewBox 0 0 128 96): ein Klick im Osten landet bei großer x und kleiner z,
+// Die Karte zeichnet im Maß der Welt (viewBox 0 0 128 96): ein Klick im Osten landet bei großer x, ein Klick unten bei kleiner z (Süden),
 // nicht vertauscht; in der Draufsicht springt die Kamera mit „Ansteuern“ zur Zellmitte des Wegpunkts, in der
 // Ich-Ansicht führt der HUD-Hinweis mit Richtung und Entfernung; „Hinreisen“ in die Ostregion verkürzt den Weg;
 // Löschen räumt Marke, HUD-Hinweis und Kartenmarken weg.
@@ -23,13 +23,13 @@ test('Wegpunkt: rechteckige Karte, Ansteuern in der Draufsicht, Anreisen und Lö
   await (await chooser).setFiles({ name: 'wegpunkt.json', mimeType: 'application/json', buffer: Buffer.from(encode(world, spawnPose(spec))) })
   await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
-  // Karte öffnen und zwei Wegpunkte setzen: zuerst fern im Osten (große x, kleine z), dann im Westen.
+  // Karte öffnen und zwei Wegpunkte setzen: zuerst fern im Osten (große x, kleine z: Norden ist oben), dann im Westen.
   await page.keyboard.press('m')
   const map = page.locator('[aria-label="Planetenkarte"]')
   await expect(map).toBeVisible()
   const box = (await map.boundingBox())!
-  await map.click({ position: { x: box.width * 0.75, y: box.height * 0.25 } })
-  await map.click({ position: { x: box.width * 0.25, y: box.height * 0.25 } })
+  await map.click({ position: { x: box.width * 0.75, y: box.height * 0.75 } })
+  await map.click({ position: { x: box.width * 0.25, y: box.height * 0.75 } })
   await expect(page.locator('#waypoints li')).toHaveCount(2)
   // Der zuletzt gesetzte Wegpunkt steht vorn (aktives Ziel im HUD); der ferne trägt „Ansteuern“.
   await expect(page.locator('#waypoints li').first()).toContainText('Wegpunkt 2')

@@ -2,6 +2,34 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.11.5 · Schienen, Forschung und neue Startkarte · 24.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.139 Vitest-Tests (22 übersprungen), 137 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Schienenverkehr:** Schienen lassen sich ab der Forschung „Frachtfahrzeuge“ walzen. Bisher brauchte „Schienenverkehr“ 40 Schienen, die es erst danach gab. Damit waren elf Forschungen, von der Regionalen Disposition bis zur Planetaren Koordination, nicht erreichbar.
+- **Forschungsstation:** Fehlt eine Ware, die du noch nicht herstellen kannst, nennt die Station die Forschung dafür. Das betrifft „Netzspeicher“ und „Schienenverkehr“.
+- **Neues Spiel:** Es startet auf einer erzeugten Karte mit 4 × 4 km, Hügeln, Fluss und endlichen Lagerstätten. Das Erzeugen dauert einige Sekunden, das Menü zeigt solange „Welt wird erzeugt …“. Gibt der Browser die Maus danach nicht frei, geht es im Pausenmenü mit „Fortsetzen“ weiter.
+- **Feste Karte:** Die bisherige Karte mit unbegrenzten Lagerstätten startest du unter „Neue Welt“ mit **Feste Karte starten**. „Klassik“ läuft weiter dort.
+- **Karte „Klein“:** „Neue Welt“ weist darauf hin, dass Eisen und Kohle knapp sind.
+- **Spielstände:** Das Format ist unverändert, alte Stände laden. Ein Stand, in dem vor „Schienenverkehr“ schon Schienen gewalzt werden, lässt sich in 0.11.4 nicht öffnen.
+
+Regeln in [D-99](DECISIONS.md), vorgeschlagen. Die portable App liegt in `desktop/out/0.11.5/IronFrontier-win32-x64`.
+
+## V0.11.4 · Karte, Ton, Warnungen und Menüs · 24.12.2026
+
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.135 Vitest-Tests (22 übersprungen), 134 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
+- **Planetenkarte:** Norden liegt oben, wie in der Draufsicht. Bisher war die Karte gespiegelt. Klicks und Wegpunkte treffen weiter dieselbe Stelle, gespeicherte Wegpunkte bleiben gültig.
+- **Menüs beim Ziehen:** Öffnest du beim Ziehen einer Linie oder Fläche ein Menü, endet das Ziehen. Beim Loslassen wird dahinter nichts mehr gebaut oder abgerissen.
+- **Warnungen:** Biomasse- und Kohlegeneratoren sowie Kleinminer erscheinen in Warnungen und Maschinenliste.
+- **Lampen:** Der Kleinminer hat eine Statuslampe. Bei erschöpfter Lagerstätte oder erreichter Fördergrenze warnt die Lampe des Miners, statt auszugehen.
+- **Ton:** Kraftwerke, Pumpen und Kleinminer sind im Betrieb zu hören. Das Grundbrummen folgt dem Regler „Maschinen“.
+- **Texte:** Die Last im Stromnetz trägt ihre Einheit. Bahnhöfe nennen Züge und den fehlenden zweiten Bahnhof. Unerkundete Regionen melden „noch unbekannt“. Der Importhinweis endet mit dem Spielstart. Der Startknopf heißt nur noch „Klassik“.
+- **Baukatalog:** Er passt auch in ein 1024 Pixel breites Fenster.
+- **Spielstände:** Das Format ist unverändert.
+
+Regeln in [D-97](DECISIONS.md), angenommen. Die portable App liegt in `desktop/out/0.11.4/IronFrontier-win32-x64`.
+
 ## V0.11.3 · Spiel- und Logikfehler · 23.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.131 Vitest-Tests (22 übersprungen), 133 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
