@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 test('Kontextverlust pausiert das Spiel und lässt Export und Speichern zu', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.evaluate(() => {
     const gl = document.querySelector('canvas')!.getContext('webgl2')!
     gl.getExtension('WEBGL_lose_context')!.loseContext()

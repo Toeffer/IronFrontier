@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { playerControls } from '../fixtures/player'
+import { playerControls, startFixedMap } from '../fixtures/player'
 test('Mausfreigabe, Bewegung und Fokusverlust', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await page.getByRole('button', { name: 'Neues Spiel' }).click()
@@ -18,7 +18,7 @@ test('Ziehen mit der Radtaste bewegt die Figur und Loslassen stoppt', async ({ p
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
-  await button('Neues Spiel').click()
+  await startFixedMap(page)
   const { pose, look } = playerControls(page)
   await look(126, 160, 1.75)
   const before = await pose()

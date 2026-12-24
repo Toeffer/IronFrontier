@@ -73,6 +73,42 @@ test('H02: Neue Welt — Auswahl, Fehler, Abbruch, Start und Fortsetzen', async 
   expect(errors).toEqual([])
 })
 
+// D-99: „Neues Spiel“ erzeugt die geprüfte Standardkarte, die feste Karte bleibt unter „Neue Welt“ wählbar.
+test('D-99: Neues Spiel auf der Standardkarte, feste Karte mit gewähltem Regelprofil', async ({ page }) => {
+  await page.goto('./?renderer=webgl2&graphics=low')
+  await button(page, 'Neues Spiel').click()
+  await playing(page)
+  const fresh = await exported(page)
+  expect(fresh.spec).toMatchObject({ width: 1024, depth: 1024, seed: 2, generator: 'world' })
+  expect(fresh.profile).toBe('industrial')
+  await button(page, 'Hauptmenü').click()
+  await button(page, 'Neue Welt').click()
+  await page.getByLabel('Regelprofil').selectOption('classic')
+  await button(page, 'Feste Karte starten').click()
+  await playing(page)
+  const fixed = await exported(page)
+  expect(fixed.spec).toMatchObject({ width: 96, depth: 96 })
+  expect(fixed.foundations).toBe(false)
+})
+
+// Das Erzeugen dauert Sekunden: Klicks währenddessen zählen nicht, und verfällt die Mausfreigabe, geht es im Pausenmenü weiter.
+test('D-99: Neues Spiel bleibt nach Doppelklick und verweigerter Mausfreigabe spielbar', async ({ page }) => {
+  await page.addInitScript(() => {
+    const lock = HTMLCanvasElement.prototype.requestPointerLock
+    HTMLCanvasElement.prototype.requestPointerLock = function () {
+      HTMLCanvasElement.prototype.requestPointerLock = lock
+      return Promise.reject(new DOMException('abgelaufen', 'NotAllowedError'))
+    }
+  })
+  await page.goto('./?renderer=webgl2&graphics=low')
+  await button(page, 'Neues Spiel').dblclick()
+  await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'pause', { timeout: 15000 })
+  await expect(page.locator('.feedback')).toContainText('Maussteuerung nicht freigegeben')
+  await button(page, 'Fortsetzen').click()
+  await playing(page)
+  expect((await exported(page)).spec).toMatchObject({ width: 1024, seed: 2 })
+})
+
 // H01b/H01c: jede größere Stufe startet im Browser aus dem Menü und bleibt in Ich-Ansicht, Karte und Draufsicht flüssig.
 for (const m of enabledMapSizes().filter((m) => m.id !== 'tutorial'))
   test('H01: ' + m.label + ' ' + m.width + ' × ' + m.depth + ' startet und bleibt bedienbar', async ({ page }, info) => {

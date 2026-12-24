@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { playerControls } from '../fixtures/player'
+import { playerControls, startFixedMap } from '../fixtures/player'
 
-test('Neue Welt startet ohne Bauteile und erlaubt Handabbau und Ernte', async ({ page }, info) => {
+test('Feste Karte startet ohne Bauteile und erlaubt Handabbau und Ernte', async ({ page }, info) => {
   const { walk, look } = playerControls(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.goto('./?renderer=webgl2')
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
-  await button('Neues Spiel').click()
+  await startFixedMap(page)
   await page.keyboard.press('Tab')
   await expect(page.locator('#panel')).toContainText('0 / 500')
   await button('Zurück ins Spiel').click()

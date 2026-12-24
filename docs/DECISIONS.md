@@ -1994,3 +1994,21 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Maschinenton.** Zu hören ist, was arbeitet: Maschinen mit laufendem Auftrag, dazu Kraftwerke und Pumpen. Der Ton kommt aus der Gebäudemitte. Das Grundbrummen folgt dem Regler „Maschinen“ und ist mit dessen Standardwert etwas leiser als bisher.
 
 **Status:** umgesetzt.
+
+## D-99 Schienen, verdeckte Voraussetzungen und Karte für „Neues Spiel“ · vorgeschlagen
+
+D-98 ist für die Labormodelle im Zweig `design/labor-modelle` vergeben.
+
+**Anlass.** Die Prüfung des Spielaufbaus vom 24.12.2026 zeigte, dass elf der 39 Forschungen im normalen Spiel unerreichbar waren. „Schienenverkehr“ kostet 40 Schienen, das Rezept dafür schaltete aber erst „Schienenverkehr“ frei. Der Auftraggeber hat die Behebung vor dem neuen Design beauftragt.
+
+**Schienen.** „Schienen walzen“ gehört jetzt zu „Frachtfahrzeuge“. Kosten und Reihenfolge der Forschungen bleiben gleich. Ein Test geht den Baum in beiden Regelprofilen von den Rohstoffen aus durch und verlangt, dass jede Forschung, jedes Gebäude und jede Ware erreichbar ist. **Verworfen:** Schienen aus den Kosten zu streichen. Das hätte die Forschung deutlich verbilligt.
+
+**Verdeckte Voraussetzungen.** „Netzspeicher“ kostet Batteriezellen und Controller, „Schienenverkehr“ kostet Controller. Die Forschungsstation nennt jetzt neben den eingetragenen Voraussetzungen auch die Forschung, ohne die sich eine fehlende Ware nicht herstellen lässt (`itemTechs` in `src/data/tech.ts`). Liegt die Ware schon im Inventar oder Lager, bleibt die Forschung startbar. Nicht erfasst ist Baumaterial der Maschinen: Dass etwa der Bau eines Stahlwerks Beton verlangt, steht weiter nur im Baukatalog. **Verworfen:** `requires` zu erweitern. Das Laden prüft diese Liste, und ältere Stände mit „Netzspeicher“ ließen sich dann nicht mehr öffnen.
+
+**„Neues Spiel“.** Es startet auf der geprüften Standardkarte (1.024 × 1.024 Zellen, Startwert 2, Industrieprofil) statt auf der festen Karte mit 96 × 96 Zellen. Damit beginnt eine normale Partie in der Landschaft, für die Gebäude und Umgebung gestaltet werden, und die Rohstoffe reichen für den ganzen Baum. Der Startwert ist fest, damit jeder Start geprüft und nachvollziehbar ist; andere Welten gibt es unter „Neue Welt“. Die feste Karte bleibt dort mit dem gewählten Regelprofil und unter „Klassik“ erhalten. Das ersetzt die Regel aus D-85, nach der „Neues Spiel“ auf der bisherigen Karte bleibt. Das Erzeugen dauert auf dem Entwicklungsrechner etwa vier Sekunden, „Fortsetzen“ mit einer erzeugten Standardwelt ebenso lang; das Menü zeigt solange einen Hinweis. Klicks in dieser Zeit zählen nicht. Verweigert der Browser danach die Maus, steht die Partie im Pausenmenü und „Fortsetzen“ startet sie; bisher blieb das Startmenü offen, und die neue Welt war nicht erreichbar.
+
+**Karte „Klein“.** „Neue Welt“ weist wie beim Tutorial darauf hin, dass Eisen und Kohle knapp sind.
+
+**Spielstand.** Das Format ist unverändert, alte Stände laden. Ein Stand, in dem vor „Schienenverkehr“ schon Schienen gewalzt werden, lässt sich in 0.11.4 nicht öffnen.
+
+**Status:** umgesetzt.

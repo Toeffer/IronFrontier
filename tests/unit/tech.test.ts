@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
-import { catalog, recipes, type Tech } from '../../src/data/catalog'
-import { implemented, techs, unlocks } from '../../src/data/tech'
+import { catalog, items, recipes, type Tech } from '../../src/data/catalog'
+import { recipesFor } from '../../src/data/industrial'
+import { implemented, itemTechs, techs, unlocks } from '../../src/data/tech'
 
 const ids: Tech[] = [
   'surveying',
@@ -43,6 +44,39 @@ it('T05 verweist nur auf existierende Voraussetzungen und ist kreisfrei', () => 
       }
   }
   expect(done.size).toBe(ids.length)
+})
+
+// D-99: Schienenverkehr kostete Schienen, deren Rezept er erst freischaltete; elf Forschungen waren damit unerreichbar.
+it.each(['legacy', 'industrial'] as const)('D-99: aus Rohstoffen sind alle Forschungen, Gebäude und Waren erreichbar · %s', (profile) => {
+  const have = new Set<string>([
+    'iron_ore', 'copper_ore', 'coal', 'limestone', 'sulfur', 'salt', 'quartz', 'rare_earth_ore', 'bauxite', 'lithium_ore',
+    'uranium_ore', 'biomass', 'water', 'crude_oil',
+  ])
+  const done = new Set<string>(),
+    built = new Set<string>(),
+    all = (bag: object) => Object.keys(bag).every((k) => have.has(k))
+  // Die Handfertigung am Start liefert, was die ersten Maschinen kosten.
+  for (const item of ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire']) have.add(item)
+  for (let size = -1; size !== have.size + done.size + built.size; ) {
+    size = have.size + done.size + built.size
+    for (const [kind, b] of Object.entries(catalog)) if ((!b.unlock || done.has(b.unlock)) && all(b.cost)) built.add(kind)
+    for (const r of Object.values(recipesFor(profile)))
+      if ((!r.unlock || done.has(r.unlock)) && built.has(r.machine) && all(r.input) && all(r.fluidIn))
+        for (const k of [...Object.keys(r.output), ...Object.keys(r.fluidOut)]) have.add(k)
+    if (built.has('reactor') && have.has('nuclear_fuel')) have.add('spent_fuel')
+    for (const t of implemented) if (techs[t].requires.every((p) => done.has(p)) && all(techs[t].cost)) done.add(t)
+  }
+  expect(implemented.filter((t) => !done.has(t))).toEqual([])
+  expect(Object.keys(catalog).filter((k) => !built.has(k))).toEqual([])
+  expect(items.filter((k) => !have.has(k))).toEqual([])
+})
+
+it('D-99: nennt die Forschung, ohne die eine fehlende Ware nicht herstellbar ist', () => {
+  expect(itemTechs({ battery_cell: 40, controller: 10, aluminum_ingot: 1 }, ['advanced_alloys', 'silicon_processing'])).toEqual([
+    'freight_vehicles', 'programmable_control',
+  ])
+  expect(itemTechs(techs.grid_storage.cost, ['advanced_alloys', 'freight_vehicles', 'programmable_control'])).toEqual([])
+  expect(itemTechs({ iron_plate: 5, iron_ore: 5 }, [])).toEqual([])
 })
 
 it('T05 verlangt für implementierte Knoten nur implementierte Voraussetzungen', () => {

@@ -5,11 +5,11 @@ Ein deutschsprachiges 3D-Fabrikspiel für Maus und Tastatur. Nach der ersten Lie
 
 ## Starten
 
-**V0.11.4** zeigt auf der Planetenkarte Norden oben, macht laufende Kraftwerke und Pumpen hörbar und warnt auch bei Generatoren und Kleinminern ([Release Notes](docs/RELEASE_NOTES.md)).
+**V0.11.5** startet „Neues Spiel“ auf einer erzeugten Karte mit 4 × 4 km und macht Schienenverkehr und alle folgenden Forschungen erreichbar ([Release Notes](docs/RELEASE_NOTES.md)).
 
 **V0.11.0** zeigt Gebäude, Fahrzeuge und Landschaft in neuem Aussehen; in neu angelegten Welten sind Berge fest, und am See fällt ein Wasserfall ([Release Notes](docs/RELEASE_NOTES.md)).
 
-**V0.10.0 Living World** startet über [Vorschau-V0100.cmd](Vorschau-V0100.cmd) mit einem eigenen Profil in `.local\v0100-spielprofil`. **Neue Welt** im Hauptmenü fragt Kartengröße, Regelprofil und Startwert ab und legt eine Welt mit Hügeln, Fluss, endlichen Lagerstätten und unerkundeten Flächen an. „Neues Spiel“ und „Klassik“ starten weiter auf der bisherigen Karte. Neue Welten lassen sich in 0.9.14 nicht öffnen. Es ist ein lokales Testpaket, die Spielerabnahme steht aus.
+**V0.10.0 Living World** startet über [Vorschau-V0100.cmd](Vorschau-V0100.cmd) mit einem eigenen Profil in `.local\v0100-spielprofil`. **Neue Welt** im Hauptmenü fragt Kartengröße, Regelprofil und Startwert ab und legt eine Welt mit Hügeln, Fluss, endlichen Lagerstätten und unerkundeten Flächen an. Seit V0.11.5 nimmt „Neues Spiel“ die Standardkarte mit Startwert 2. Die bisherige Karte startest du mit „Klassik“ oder unter **Neue Welt → Feste Karte starten**. Neue Welten lassen sich in 0.9.14 nicht öffnen. Es ist ein lokales Testpaket, die Spielerabnahme steht aus.
 
 Seit V0.9.14 fasst ein Spielstand höchstens 4.096 Bauwerke und 4.096 Stromleitungen; die Bauprüfung lehnt jeden weiteren Bau mit Grund und freiem Platz ab, sodass jeder gespeicherte Stand wieder ladbar bleibt. Überlandleitungen zeigen ihre Leistung in der Einheit der Welt, im Industrieprofil also in kW. Regeln und Spielstandformat bleiben wie in 0.9.13.
 
@@ -93,12 +93,12 @@ In der Draufsicht markiert der türkisfarbene Pfeil deine Figur und der gelbe Ri
 
 ### Neues Spiel mit Handabbau
 
-1. Zoome mit dem Mausrad. Laufe um die Station herum zum Eisenflöz im Westen und halte **E** am Erz. Drei Hammerschläge lösen eine Einheit. Halte die Taste für weitere Einheiten gedrückt.
+1. Zoome mit dem Mausrad. Das Eisenflöz liegt rund 20 m südwestlich vom Start, die Einführung zeigt Richtung und Entfernung. Halte **E** am Erz. Drei Hammerschläge lösen eine Einheit. Halte die Taste für weitere Einheiten gedrückt.
 2. Ernte mit **E** einen gelbgrünen Strauch. Öffne mit **Tab** die Feldwerkstatt. Montiere die Klappwerkbank und sammle vier Kalksteine für Feldofen und Meiler. Eine Einheit Biomasse liefert zehn Portionen Holzkohle. Schmilz zwei Eisenbarren und rüste die Werkbank zur Metallwerkbank auf.
-3. Fertige Platten, Stangen und Kupferdraht. Das Kupferflöz liegt östlich der Station. **Bis zu 10 ×** wiederholt einen Arbeitsschritt, solange die Zutaten und der Platz reichen.
+3. Fertige Platten, Stangen und Kupferdraht. Das Kupferflöz liegt gleich hinter der Station. **Bis zu 10 ×** wiederholt einen Arbeitsschritt, solange die Zutaten und der Platz reichen.
 4. Eine kompakte Startlinie führt vom Miner auf Eisenerz über ein gerades Band zum Schmelzer, Konstruktor und Lager. Achte auf die Ausgangsrichtung. Wähle mit **E** die Rezepte **Eisen schmelzen** und **Platten walzen**.
 5. Baue einen Biomassegenerator neben der Linie und fülle ihn mit **E**. Baue über **B** einen Strommast. Wähle **Stromleitung**, klicke den Mast und dann den Generator an. Verbinde auf dieselbe Weise Miner, Schmelzer und Konstruktor einzeln mit dem Mast. Rechtsklick beendet die Verkabelung.
-6. Die erste Linie braucht 13 der 15 MW des Generators. Das Band wird über die versorgte Maschine angetrieben. Bei Stillstand prüfe Brennstoff, Kabel und die Anzeige am Mast. Ein weiterer Mast braucht einen freien Anschluss an beiden Enden.
+6. Die erste Linie braucht 170 der 250 kW des Generators. Das Band wird über die versorgte Maschine angetrieben. Bei Stillstand prüfe Brennstoff, Kabel und die Anzeige am Mast. Ein weiterer Mast braucht einen freien Anschluss an beiden Enden.
 
 ![Handabbau am Eisenflöz](docs/screenshots/v095-handabbau.jpg)
 

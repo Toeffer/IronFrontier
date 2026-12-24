@@ -1,5 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 
+// D-99: the fixed 96 × 96 map; the walking routes below use its coordinates.
+export async function startFixedMap(page: Page) {
+  await page.getByRole('button', { name: 'Neue Welt', exact: true }).click()
+  await page.getByRole('button', { name: 'Feste Karte starten', exact: true }).click()
+}
+
 // Use regular pointer-locked movement, reading position from the diagnostic HUD.
 export function playerControls(page: Page) {
   const diag = page.locator('#diag')

@@ -12,7 +12,7 @@ import { defaultQuickSlots, profiles, readSettings, persistSettings } from './se
 import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
 import { MAP_SIZES } from '../data/maps'
 import { settingsPanel, changeSetting } from '../ui/settings'
-import { newWorldDraft, newWorldPanel, readNewWorld } from '../ui/new-world'
+import { newGameSpec, newWorldDraft, newWorldPanel, readNewWorld, type NewWorld } from '../ui/new-world'
 import { escapeHtml, freeName, savedAt, saveFileName, savesPanel } from '../ui/saves'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
@@ -33,7 +33,7 @@ import { areaHint, buildGroup, buildLine, buildOne, buildingName as nameIn, clip
 import { createSaving } from './saving'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { depositAt, ore } from '../core/terrain-access'
-import { flatIndex } from '../core/world-spec'
+import { flatIndex, type WorldSpec } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
@@ -74,7 +74,7 @@ import {
   assignSettlementRoute, emergencySupply, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
-import { electronicsTechs, implemented, techs, unlocks } from '../data/tech'
+import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -672,7 +672,7 @@ export async function game() {
     menu(
       'start',
       'Iron Frontier',
-      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik. Klassik startet mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
+      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik auf einer 4&nbsp;×&nbsp;4&nbsp;km großen Karte. Klassik startet auf der kleinen festen Karte mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
         button('classic', 'Klassik') +
         button('new-world', 'Neue Welt') +
@@ -694,7 +694,7 @@ export async function game() {
     menu(
       'new-world',
       'Neue Welt',
-      newWorldPanel(draft) + button('world-start', 'Welt starten') + button('world-back', 'Zurück'),
+      newWorldPanel(draft) + button('world-start', 'Welt starten') + button('fixed-map', 'Feste Karte starten') + button('world-back', 'Zurück'),
     )
     if (focus) panel.querySelector<HTMLElement>(focus)?.focus()
   }
@@ -712,7 +712,7 @@ export async function game() {
     undo = null
     player.restore()
     factory.sync(world, content.camera)
-    void play()
+    enter()
   }
   function room() {
     if (saves.length < maxSaves) return true
@@ -807,6 +807,10 @@ export async function game() {
   function continueGame() {
     if (!slot.raw) return
     const state = decode(slot.raw)
+    if (state.world.spec.generator === 'world') afterNote('Spielstand wird geladen …', () => resumeGame(state))
+    else resumeGame(state)
+  }
+  function resumeGame(state: ReturnType<typeof decode>) {
     inSession = true
     setText(el('notice'), '')
     world = state.world
@@ -817,7 +821,26 @@ export async function game() {
     demolition = world.guide.enabled && world.guide.practice === 'exit'
     player.restore(state.pose)
     factory.sync(world, content.camera)
+    enter()
+  }
+  /** The browser refuses the mouse some seconds after the click; the pause menu then offers a fresh one. */
+  function enter() {
+    pause()
     void play()
+  }
+  /** A large world blocks for seconds: paint the note first and drop clicks made in the meantime. */
+  let busyUntil = 0
+  function afterNote(note: string, run: () => void) {
+    feedback(note)
+    requestAnimationFrame(() => setTimeout(() => {
+      feedback('')
+      run()
+      busyUntil = performance.now()
+    }))
+  }
+  /** Without a spec the world is the fixed 96 × 96 map. */
+  function newSession(profile: NewWorld['profile'], spec?: WorldSpec) {
+    return profile === 'industrial' ? new SessionWorld(true, 'industrial', spec) : new SessionWorld(false, 'legacy', spec)
   }
   function startWorld() {
     const read = readNewWorld(draft),
@@ -828,8 +851,7 @@ export async function game() {
       seed?.focus()
       return
     }
-    feedback('')
-    if (room()) begin(new SessionWorld(draft.profile === 'industrial', draft.profile === 'industrial' ? 'industrial' : 'legacy', read.spec), 'Neue Welt ' + read.spec.seed)
+    if (room()) begin(newSession(draft.profile, read.spec), 'Neue Welt ' + read.spec.seed)
   }
   function pause() {
     if (playing) slot.autosave()
@@ -1600,8 +1622,9 @@ export async function game() {
         Object.entries(techs)
           .map(([id, t]) => {
             const tech = id as Tech,
-              missing = t.requires.filter((p) => !world.researched.includes(p)).map((p) => techs[p].label),
               shortage = world.researchShortage(tech),
+              open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched)],
+              missing = [...new Set(open)].map((p) => techs[p].label),
               reason = missing.length
                 ? 'Voraussetzung fehlt · ' + missing.join(', ')
                 : world.research
@@ -3057,7 +3080,7 @@ export async function game() {
   panel.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.target as HTMLElement).id === 'world-seed') {
       e.preventDefault()
-      startWorld()
+      afterNote('Welt wird erzeugt …', startWorld)
       return
     }
     if (e.key !== 'Enter' || (e.target as HTMLElement).id !== 'catalog-search') return
@@ -3078,6 +3101,7 @@ export async function game() {
     if (k !== detailKind) renderDetail(k)
   })
   panel.onclick = (e) => {
+    if (e.timeStamp < busyUntil) return
     const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.act
     if (!action || (repairing && action !== 'export')) return
     sound.unlock()
@@ -3145,14 +3169,15 @@ export async function game() {
       return
     }
     if (verb === 'repair-graphics') void repairGraphics()
-    if ((verb === 'new' || verb === 'classic') && room())
-      begin(verb === 'new' ? new SessionWorld(true, 'industrial') : new SessionWorld(), verb === 'new' ? 'Neues Spiel' : 'Klassik')
+    if (verb === 'new' && room()) afterNote('Welt wird erzeugt …', () => begin(newSession('industrial', newGameSpec()), 'Neues Spiel'))
+    if (verb === 'classic' && room()) begin(newSession('classic'), 'Klassik')
+    if (verb === 'fixed-map' && room()) begin(newSession(draft.profile), 'Feste Karte')
     if (verb === 'new-world') newWorldMenu()
     if (verb === 'world-seed') {
       draft.seed = id
       newWorldMenu('[data-act="world-start"]')
     }
-    if (verb === 'world-start') startWorld()
+    if (verb === 'world-start') afterNote('Welt wird erzeugt …', startWorld)
     if (verb === 'world-back') start()
     if (verb === 'trace') {
       const b = world.buildings.get(inspected),

@@ -7,7 +7,7 @@ import { SLOPE_LIMIT, worldBuildable, worldSpawnCell } from '../../src/core/worl
 import type { Kind } from '../../src/data/catalog'
 import { regionOf } from '../../src/data/regions'
 import { enabledMapSizes } from '../../src/data/maps'
-import { newWorldDraft, newWorldPanel, readNewWorld } from '../../src/ui/new-world'
+import { newGameSpec, newWorldDraft, newWorldPanel, readNewWorld } from '../../src/ui/new-world'
 import { decode, encode } from '../../src/persistence/schema'
 import { spawnPose } from '../../src/core/terrain-access'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -27,9 +27,14 @@ it('H02: gleiche Eingaben ergeben dieselbe Welt, ungültige einen klaren Fehler'
   expect(readNewWorld({ ...draft, size: 'large' })).toMatchObject({ error: expect.stringContaining('nicht freigegeben') })
   const html = newWorldPanel({ ...draft, seed: '"><b>' })
   expect(html).not.toMatch(/testflat|large|<b>/)
-  // Nur das Tutorial hat zu wenig Eisen und Kohle für eine ganze Partie.
+  // Tutorial und Klein haben zu wenig Eisen und Kohle für eine ganze Partie; Standard reicht.
   expect(html).toContain('Eisen und Kohle reichen hier nicht')
-  expect(newWorldPanel({ ...draft, size: 'standard' })).not.toContain('reichen hier nicht')
+  expect(newWorldPanel({ ...draft, size: 'small' })).toContain('Eisen und Kohle sind hier knapp')
+  expect(newWorldPanel({ ...draft, size: 'standard' })).not.toContain('Eisen und Kohle')
+})
+
+it('D-99: „Neues Spiel“ beginnt auf der geprüften Standardkarte', () => {
+  expect(newGameSpec()).toMatchObject({ width: 1024, depth: 1024, seed: 2, generator: 'world' })
 })
 
 it('H02: jeder geprüfte Startwert hat Station, alle Rohstoffe und Öl; das Regelprofil bleibt getrennt', () => {

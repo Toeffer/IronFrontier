@@ -86,6 +86,7 @@ test('Spielstände: anlegen, laden, als neuen Stand speichern, umbenennen, expor
 test('Spielstände: volle Plätze verhindern eine neue Partie, die sich nicht speichern ließe', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await button(page, 'Neues Spiel').click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.keyboard.press('Escape')
   await button(page, 'Speichern').click()
   await expect(feedback(page)).toContainText('gespeichert')

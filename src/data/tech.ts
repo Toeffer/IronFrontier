@@ -1,4 +1,4 @@
-import { catalog, recipes, type Bag, type Tech } from './catalog'
+import { catalog, recipes, type Bag, type Item, type Tech } from './catalog'
 
 // ticks = seconds × 10. base_industry is implicit: requires [] means only base_industry.
 export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; ticks: number; extras: string[] }> = {
@@ -259,6 +259,18 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
     ticks: 2400,
     extras: ['Versorgungsübersicht auf der Planetenkarte', 'Pakete am Versorgungshub entladen'],
   },
+}
+
+/**
+ * Unresearched technologies without which none of these items can be made. `requires` cannot name them:
+ * older saves hold grid_storage without them and would stop loading (D-99).
+ */
+export function itemTechs(items: Bag, researched: readonly Tech[]): Tech[] {
+  const open = (Object.keys(items) as Item[]).flatMap((item) => {
+    const made = Object.values(recipes).filter((r) => item in r.output)
+    return made.some((r) => !r.unlock || researched.includes(r.unlock)) ? [] : made.slice(0, 1).map((r) => r.unlock!)
+  })
+  return [...new Set(open)]
 }
 
 export const chemistryTechs: readonly Tech[] = [

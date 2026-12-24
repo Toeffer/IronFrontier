@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { playerControls } from '../fixtures/player'
+import { playerControls, startFixedMap } from '../fixtures/player'
 
 test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async ({ page }, info) => {
   test.setTimeout(1_500_000)
@@ -12,7 +12,7 @@ test('Leere Welt bis zur verkabelten Eisenlinie mit regulären Eingaben', async 
   await button('Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button('Zurück').click()
-  await button('Neues Spiel').click()
+  await startFixedMap(page)
   const start = Date.now()
   await page.mouse.wheel(0, -120)
   await page.mouse.wheel(0, 120)

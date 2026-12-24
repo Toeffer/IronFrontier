@@ -76,6 +76,7 @@ test('Alle Arten sind unter "Alle" erreichbar, mit allen Forschungen freigeschal
 test('Favorit bleibt nach dem Neustart erhalten', async ({ page }) => {
   await page.goto('./?renderer=webgl2')
   await button(page, 'Neues Spiel').click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.keyboard.press('Tab')
   await button(page, 'Zurück ins Spiel').click()
   await openCatalog(page)
@@ -84,6 +85,7 @@ test('Favorit bleibt nach dem Neustart erhalten', async ({ page }) => {
   await expect(page.locator('[data-act="chip/fav"]')).toBeVisible()
   await page.reload()
   await button(page, 'Neues Spiel').click()
+  await expect(page.locator('#hud')).toBeVisible()
   await page.keyboard.press('Tab')
   await button(page, 'Zurück ins Spiel').click()
   await openCatalog(page)
