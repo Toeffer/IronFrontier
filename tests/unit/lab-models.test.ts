@@ -10,7 +10,7 @@ import { catalog, portTable, type Kind } from '../../src/data/catalog'
 import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { AnimatedFactory } from '../../src/rendering/animated'
 import { FactoryView } from '../../src/rendering/factory'
-import { labModels, labPose, litPlate, loadLabModel } from '../../src/rendering/lab-models'
+import { labModels, labPose, labVehicles, litPlate, loadLabModel } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
@@ -18,7 +18,8 @@ import { acceptsSide, directions, outputs, type Building } from '../../src/simul
 const names = Object.keys(labModels) as Kind[],
   // Belts, pipes, tracks and storeys have open ends instead of mouths and are checked on their own.
   small = new Set<Kind>(['belt', 'belt_mk2', 'curve', 'curve_mk2', 'splitter', 'merger', 'lift', 'pipe', 'pipe_curve', 'pipe_tee', 'pipe_riser', 'valve', 'deck', 'stairs', 'wall', 'hand_cart', 'signal_sensor', 'signal_controller', 'road', 'rail_track', 'rail_crossing', 'rail_signal']),
-  labKinds = names.filter((name) => catalog[name] && !small.has(name))
+  // The mast has no ports, lamp or footprint to check; its lines are.
+  labKinds = names.filter((name) => catalog[name] && !small.has(name) && name !== 'power_pole')
 const land = () => ({ quality: 'pbr', shadow: { addShadowCaster: vi.fn(), removeShadowCaster: vi.fn() } }) as unknown as Landscape
 const served = () =>
   vi.fn(async (url: string) => new Response(new Uint8Array(await readFile(new URL('../../public/' + url.slice(2), import.meta.url)))))
@@ -305,6 +306,144 @@ it('zeichnet den Vorrat am Labormodell statt an der alten Stelle', async () => {
     const m = (scene.getMeshByName('Labor-Füllstand') as Mesh).thinInstanceGetWorldMatrices()[0].getTranslation()
     expect(m.x).toBeCloseTo(27 * 4 + 2, 1)
     expect(m.z).toBeGreaterThan(31 * 4 + 2.2)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('führt drei Leiter von den Klemmen des Mastes zu denen des Gebäudes', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      { w, b } = world('smelter'),
+      cam = camera(scene),
+      ends = () => {
+        const p = scene.getMeshByName('Leitungen')!.getVerticesData(VertexBuffer.PositionKind)!
+        return Array.from({ length: p.length / 15 }, (_, i) => [Vector3.FromArray(p, i * 15), Vector3.FromArray(p, i * 15 + 12)])
+      }
+    for (const [x, rotation] of [[31, 1], [35, 3]]) w.index({ ...b, id: w.nextId++, kind: 'power_pole', x, rotation })
+    const poles = w.sorted().filter((q) => q.kind === 'power_pole')
+    w.lines.push([b.id, poles[0].id], [poles[0].id, poles[1].id])
+    view.sync(w, cam)
+    expect(ends()).toHaveLength(2)
+    await vi.waitFor(() => expect(view.labKinds.has('power_pole') && view.labKinds.has('smelter')).toBe(true), 20000)
+    view.sync(w, cam)
+    const lines = ends()
+    expect(lines).toHaveLength(6)
+    // The rotated smelter: head [x, y, z] of the table lies at (z, -x) from its centre.
+    const head = labModels.smelter!.head.map(([x, y, z]) => [27 * 4 + 2 + z, y, 31 * 4 + 2 - x])
+    for (const [from] of lines.slice(0, 3)) expect(head.some((h) => Vector3.Distance(from, Vector3.FromArray(h)) < 0.01)).toBe(true)
+    // Between the masts, which look in opposite directions, every conductor keeps its side.
+    for (const [from, to] of lines.slice(3)) {
+      expect([from.y, to.y]).toEqual([expect.closeTo(6.3, 3), expect.closeTo(6.3, 3)])
+      expect(from.z).toBeCloseTo(to.z, 3)
+    }
+    expect(new Set(lines.slice(3).map(([from]) => from.z.toFixed(2))).size).toBe(3)
+    // The mast of a link between two grids carries the transformer.
+    w.gridLinks.push({ a: poles[0].id, b: poles[1].id, enabled: true })
+    w.revision++
+    view.sync(w, cam)
+    expect((scene.getMeshByName('Maschine ' + poles[0].id) as InstancedMesh).sourceMesh.getBoundingInfo().boundingBox.maximum.z).toBeGreaterThan(0.9)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('kreuzt die Leiter bei keiner Lage und Drehung von Mast und Generator', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      { w, b } = world('generator'),
+      cam = camera(scene),
+      pole: Building = { ...b, id: w.nextId++, kind: 'power_pole', x: 31 }
+    w.index(pole)
+    view.sync(w, cam)
+    await vi.waitFor(() => expect(view.labKinds.has('power_pole') && view.labKinds.has('generator')).toBe(true), 20000)
+    const { attach, syncLines } = view as unknown as { attach(b: Building): Vector3[]; syncLines(w: Factory): void },
+      turn = (a: Vector3, c: Vector3, d: Vector3) => (c.x - a.x) * (d.z - a.z) - (c.z - a.z) * (d.x - a.x)
+    expect(attach.call(view, pole)).toHaveLength(3)
+    view.sync(w, cam)
+    w.lines.push([b.id, pole.id])
+    for (const [dx, dz] of [[4, 0], [4, 4], [0, 4], [-4, 4], [-3, -5], [2, -6]])
+      for (let turns = 0; turns < 16; turns++) {
+        Object.assign(pole, { x: b.x + dx, z: b.z + dz, rotation: turns % 4 })
+        b.rotation = turns >> 2
+        ;(view as unknown as { lineKey: string }).lineKey = ''
+        syncLines.call(view, w)
+        const p = scene.getMeshByName('Leitungen')!.getVerticesData(VertexBuffer.PositionKind)!,
+          lines = [0, 1, 2].map((i) => [Vector3.FromArray(p, i * 15), Vector3.FromArray(p, i * 15 + 12)])
+        for (const [i, k] of [[0, 1], [0, 2], [1, 2]]) {
+          const [[a, c], [d, e]] = [lines[i], lines[k]]
+          expect(turn(a, c, d) * turn(a, c, e) < -0.01 && turn(d, e, a) * turn(d, e, c) < -0.01, [dx, dz, turns, i, k].join()).toBe(false)
+        }
+      }
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('kennt für jedes Gebäude mit Stromverbrauch die Klemmen am Dach', () => {
+  for (const kind of [...names, 'generator', 'coal_generator', 'storage_bank', 'reactor'] as Kind[])
+    if (catalog[kind] && (catalog[kind].mw > 0 || ['generator', 'coal_generator', 'storage_bank', 'reactor'].includes(kind))) expect(labModels[kind]!.head, kind).toHaveLength(3)
+})
+
+it.each([...labVehicles])('%s: steht auf dem Boden und passt in Länge und Spur', async (name) => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const { body, parts } = (await loadLabModel(new Scene(engine), name))!,
+      { minimum, maximum } = body.getBoundingInfo().boundingBox,
+      train = !name.includes('truck')
+    expect(parts).toHaveLength(0)
+    expect(body.getTotalIndices() / 3).toBeLessThanOrEqual(6500)
+    // Trains roll on the rails (0.19 m), the flanges reach a little lower; trucks stand on the ground.
+    expect(minimum.y).toBeCloseTo(train ? 0.16 : 0, 1)
+    // Wagons follow each other every 3.6 m; couplers may touch.
+    expect(maximum.z - minimum.z).toBeLessThan(name.includes('wagon') ? 3.75 : 3.9)
+    expect(Math.max(maximum.x, -minimum.x)).toBeLessThan(1)
+    // Without its containers a wagon is flat; the truck keeps its cab.
+    if (name === 'vehicle_wagon_empty') expect(maximum.y).toBeLessThan(1.3)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('tauscht fahrende LKW nach dem Laden aus und zeigt die Ladung', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const { decode } = await import('../../src/persistence/schema'),
+      { networkSave } = await import('../fixtures/network'),
+      { w } = { w: decode(networkSave('lkw').save).world },
+      scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      cam = camera(scene),
+      sources = () => w.vehicles.flatMap((v) => scene.getMeshesById((v.wagons ? 'Waggon ' : 'LKW ') + v.id)).map((m) => (m as InstancedMesh).sourceMesh.name)
+    cam.position.set(w.sorted()[0].x * 4, 8, w.sorted()[0].z * 4)
+    view.sync(w, cam)
+    view.moveTrucks(w, 0)
+    expect(view.vehicleMeshes).toBe(4)
+    expect(sources().some((name) => name.includes('Labor'))).toBe(false)
+    await Promise.all(labVehicles.map((name) => loadLabModel(scene, name)))
+    await vi.waitFor(() => {
+      view.moveTrucks(w, 0)
+      expect(sources().every((name) => name.includes('Labor'))).toBe(true)
+    })
+    expect(view.vehicleMeshes).toBe(4)
+    expect(sources()).toContain('vehicle_truck Labor')
+    // Wagons standing in their locomotive stay hidden until they trail it.
+    const shown = () => w.vehicles.flatMap((v) => scene.getMeshesById('Waggon ' + v.id)).map((m) => m.isVisible)
+    expect(shown()).toHaveLength(4)
+    expect(shown()).toContain(false)
+    for (let i = 0; i < 4000 && !shown().includes(true); i++) {
+      w.step()
+      view.moveTrucks(w, 0)
+    }
+    expect(shown()).toContain(true)
   } finally {
     engine.dispose()
   }

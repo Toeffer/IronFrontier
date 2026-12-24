@@ -17,10 +17,14 @@ export type LabMotion = { at: V[]; axis: V; path: [number, number, number, numbe
 export type LabShow = { at: V; w: number; h: number; of: number; from: number; to: number; grow: 'x' | 'y' | null }
 
 // Models of the design lab (D-98): one packed GLB per kind, written by the lab's spiel.py and spiel_paket.py together with the table.
-// lamp is the foot of the status lamp. Tracks have files of their own for some axes: the name is the kind and X or C.
-type LabFile = { file: string; lamp: V | null; moving: LabMotion[]; show: LabShow[] }
+// lamp is the foot of the status lamp, head the three terminals of the overhead line.
+// Tracks have files of their own for some axes: the name is the kind and X or C; Grid is the mast that links two grids.
+type LabFile = { file: string; lamp: V | null; moving: LabMotion[]; show: LabShow[]; head: V[] }
 export const labModels = table as unknown as Partial<Record<Kind, LabFile>>
-export type LabName = Kind | `${Kind}${'X' | 'C'}`
+export type LabAxis = '' | 'X' | 'C' | 'Grid'
+export const labVehicles = ['vehicle_truck', 'vehicle_truck_empty', 'vehicle_locomotive', 'vehicle_wagon', 'vehicle_wagon_empty'] as const
+type LabThing = Kind | (typeof labVehicles)[number]
+export type LabName = `${LabThing}${LabAxis}`
 const labFile = (name: LabName) => (table as unknown as Record<string, LabFile>)[name]!
 
 // Centre and size of the lit part of a plate, or null while it is dark. x grows towards -z, from left to right for the viewer.
@@ -116,9 +120,10 @@ export class LabModel {
   }
 }
 
-function prepare(container: AssetContainer, scene: Scene, kind: Kind, name: LabName) {
+function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: LabName) {
   const meshes = container.meshes.filter((m): m is Mesh => m.getTotalIndices() > 0),
-    size = catalog[kind].size,
+    // Vehicles are not in the catalogue and stay within one cell.
+    { size, label } = catalog[kind as Kind] ?? { size: 1, label: name },
     motions = labFile(name).moving,
     created: Mesh[] = [],
     // -2 far model, -1 building, otherwise the number of the moving part
@@ -129,7 +134,7 @@ function prepare(container: AssetContainer, scene: Scene, kind: Kind, name: LabN
     bake = (i: number, name: string) => {
       const parts = meshes.filter((m) => group(m) === i)
       if (!parts.length) throw Error('fehlt: ' + name)
-      const mesh = bakeParts(scene, catalog[kind].label + ' Labor' + name, parts, created)
+      const mesh = bakeParts(scene, label + ' Labor' + name, parts, created)
       mesh.isVisible = mesh.isPickable = false
       mesh.receiveShadows = true
       return mesh
@@ -165,7 +170,7 @@ const pending = new WeakMap<Scene, Map<LabName, Promise<LabModel | null>>>(),
 
 // Loads a kind once per scene, when the first one is shown. Until then, and if it fails, the kit model stays.
 // One after the other, so that a factory with many kinds does not stop the picture.
-export function loadLabModel(scene: Scene, kind: Kind, axis: '' | 'X' | 'C' = '') {
+export function loadLabModel(scene: Scene, kind: LabThing, axis: LabAxis = '') {
   const name = `${kind}${axis}` as LabName,
     loads = pending.get(scene) ?? new Map<LabName, Promise<LabModel | null>>()
   pending.set(scene, loads)

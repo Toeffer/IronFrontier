@@ -798,7 +798,8 @@ export class AnimatedFactory {
           chimneys.push({ x: cx + o.x, y: y + lift, z: cz + o.z })
         }
       if (sig === 'work' && this.night > 0.05) {
-        if (pilot) this.pilotLights.add(b.id)
+        // The lab's drilling tower stands on open ground as well, so its light follows the terrain too.
+        if (pilot || (kit && b.kind === 'miner')) this.pilotLights.add(b.id)
         else this.lightPool(catalog[b.kind].size).put(cx, 0.05, cz)
       }
       if (sig === 'work' && b.job && !pilot && !kit)

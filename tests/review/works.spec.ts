@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import type { Kind } from '../../src/data/catalog'
 import { portLineSave } from '../fixtures/port-line'
+import { networkSave } from '../fixtures/network'
 import { smallPartsSave } from '../fixtures/small-parts'
 import { worksSave } from '../fixtures/pilot-works'
 
@@ -33,8 +34,8 @@ for (const entry of (process.env.IF_KINDS ?? '').split(',')) {
     }, { night: side === 'night', old: side === 'alt' })
     await page.goto('./?renderer=webgl2' + (process.env.IF_LAB ? '&models=labor' : ''))
     // kind:in, kind:out or kind:side, with IF_ROTATION 0 to 3: the building alone with belts and pipes at its ports.
-    // klein:band, klein:rohr ...: the small parts, see the views in small-parts.ts.
-    const line = kind === 'klein' ? smallPartsSave(side) : ['in', 'out', 'side'].includes(side) ? portLineSave(kind as Kind, Number(process.env.IF_ROTATION ?? 0), side) : null
+    // klein:band, klein:rohr ...: the small parts, see the views in small-parts.ts; netz:mast, netz:zug ... in network.ts.
+    const line = kind === 'klein' ? smallPartsSave(side) : kind === 'netz' ? networkSave(side) : ['in', 'out', 'side'].includes(side) ? portLineSave(kind as Kind, Number(process.env.IF_ROTATION ?? 0), side) : null
     if (line?.problems.length) console.log(entry, line.problems.join(', '))
     const save = line?.save ?? worksSave(kind as Kind, side)
     const chooser = page.waitForEvent('filechooser')
