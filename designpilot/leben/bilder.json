@@ -993,12 +993,54 @@ null,
 "lat": 7.0,
 "lon": 46.6,
 "kurs": 50,
-"stunde": 12.4,
+"finster": -0.03,
 "nick": 10,
 "hoehe": 1.8,
 "fov": 68,
 "puls": [
 1.62,
+1
+]
+},
+{
+"id": "puls-wiese",
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 3,
+"stunde": 10,
+"hoehe": 2.4,
+"finster": -0.03,
+"puls": [
+0.66,
+1
+]
+},
+{
+"id": "puls-wald",
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 15,
+"nick": 5,
+"stunde": 10,
+"hoehe": 2.0,
+"finster": -0.03,
+"puls": [
+0.8,
+1
+]
+},
+{
+"id": "puls-front",
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 3,
+"stunde": 10,
+"hoehe": 2.4,
+"finster": -0.03,
+"puls": [
+0.44,
 1
 ]
 },
@@ -1011,7 +1053,7 @@ null,
 "hoehe": 3.4,
 "finster": -0.03,
 "puls": [
-0.72,
+0.93,
 1
 ],
 "fov": 54

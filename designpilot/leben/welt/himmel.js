@@ -37,8 +37,8 @@ vec3 feldort(vec3 p){float r=length(p);vec3 u=p/r;float m=dot(u,MAGN),k=sqrt(R/r
 float gFein=1.;   // how much of the finest strands a step can still resolve
 float wolke(vec3 p,bool fein){float r=length(p)-R;float h=(r-W0)/(W1-W0);if(h<0.||h>1.)return 0.;vec3 q=feldort(p);
   vec3 u=q*vec3(1.,1.,.45)/R;float decke=texture(tWolke,u*1.31+.2).g*.62+texture(tWolke,u*3.1).g*.38;
-  float form=smoothstep(0.,.22,h)*smoothstep(1.,.45,h);
-  float g=texture(tWolke,q*vec3(.0062,.0062,.0005)).r,n=.30*g+.95*texture(tWolke,q*vec3(.0150,.0150,.00032)+.4).r;float d=(n*form-1.+uWolken*smoothstep(.32,.74,decke)*(.34+.76*g));
+  float form=smoothstep(0.,.22,h)*smoothstep(1.,.45,h),ss=smoothstep(.32,.74,decke);if(ss*uWolken*1.1+form<=1.)return 0.;
+  float g=texture(tWolke,q*vec3(.0062,.0062,.0005)).r,n=.30*g+.95*texture(tWolke,q*vec3(.0150,.0150,.00032)+.4).r;float d=(n*form-1.+uWolken*ss*(.34+.76*g));
   if(d<=0.)return 0.;if(fein)d-=(1.-mix(.5,texture(tWolke,q*vec3(.052,.052,.0013)+uZeit*.0006).r,gFein))*.55*(1.-d);return clamp(d*3.6,0.,1.);}
 float streu(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // rgb = light, a = what is left of the view behind
@@ -46,11 +46,11 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   vec2 a=kugel(o,d,R+W1),i=kugel(o,d,R+W0);if(a.y<0.)return vec4(0.,0.,0.,1.);float ro=length(o)-R;float t0,te;
   if(ro<W0){t0=i.y;te=a.y;}else if(ro<W1){t0=0.;te=i.x>0.?i.x:a.y;}else{if(a.x<0.)return vec4(0.,0.,0.,1.);t0=a.x;te=i.x>0.&&i.y>i.x?i.x:a.y;}
   te=min(te,t1);if(te<=t0)return vec4(0.,0.,0.,1.);te=min(te,t0+900.);
-  const int n=44;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
+  float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?44:28;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
   float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
-    float l=0.;for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
+    float l=0.;if(S.x+S.y+S.z>.004)for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;   // no sun, no shadow
     vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.30+.60*h);li*=mix(vec3(.52,.34,.56),vec3(1.12,.80,.62),clamp(exp(-l*.05)*.8+.3*h,0.,1.));
     float e=exp(-w*dt*.075);L+=T*(1.-e)*li;mitte+=t*T*(1.-e);sw+=T*(1.-e);T*=e;}
   if(sw<.001)return vec4(0.,0.,0.,1.);mitte/=sw;vec3 Tl;vec4 il=luft(o,d,s,mitte,Tl);return vec4(L*Tl+il.rgb*(1.-T),T);}`
@@ -60,18 +60,18 @@ Effect.ShadersStore.himmelVertexShader=VERTEX
 Effect.ShadersStore.himmelFragmentShader=`${KOPF}
 float licht(vec3 o,vec3 d,out vec3 c){                         // curtains of polar light
   c=vec3(0.);vec2 a=kugel(o,d,R+470.),b=kugel(o,d,R+640.);if(a.y<0.)return 0.;float s=0.;
-  for(int i=0;i<18;i++){float q=(float(i)+streu(gl_FragCoord.xy))/18.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float mw=abs(dot(u,MAGN)),la=smoothstep(.62,.86,mw)*smoothstep(1.,.93,mw);
+  for(int i=0;i<13;i++){float q=(float(i)+streu(gl_FragCoord.xy))/13.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float mw=abs(dot(u,MAGN)),la=smoothstep(.62,.86,mw)*smoothstep(1.,.93,mw);
     vec3 az=normalize(u-MAGN*dot(u,MAGN));float br=dot(u,MAGN)*7.+.55*vn3(az*2.3+uZeit*.03),band=abs(vn3(az*.9+MAGN*br*1.6+vec3(0.,uZeit*.02,0.))-.5)+.30*abs(vn3(az*5.+MAGN*br*3.+vec3(uZeit*.05,0.,0.))-.5);
-    float v=smoothstep(.15,.0,band)*la*(.35+.65*vn3(az*46.+uZeit*.2))*smoothstep(.25,.6,vn3(az*2.1-uZeit*.013));float h=length(p)-R;h=(h-470.)/170.;c+=v*mix(vec3(.20,.85,.62),vec3(.62,.16,.80),smoothstep(.12,.8,h))*exp(-h*1.6)/18.;}
+    float v=smoothstep(.15,.0,band)*la*(.35+.65*vn3(az*46.+uZeit*.2))*smoothstep(.25,.6,vn3(az*2.1-uZeit*.013));float h=length(p)-R;h=(h-470.)/170.;c+=v*mix(vec3(.20,.85,.62),vec3(.62,.16,.80),smoothstep(.12,.8,h))*exp(-h*1.6)/13.;}
   return 1.;}
 vec3 welle(vec3 o,vec3 d){                                    // the front of the daily wave: a curtain of light from horizon to horizon, rays behind it along the lines of the field
   vec2 a=kugel(o,d,R+130.),b=kugel(o,d,R+470.);if(b.y<0.)return vec3(0.);float von=length(o)<R+130.?a.y:0.;vec3 c=vec3(0.);
   vec3 X=normalize(cross(MAGN,vec3(0.,1.,0.))),Y=cross(MAGN,X);
-  for(int i=0;i<26;i++){float q=(float(i)+streu(gl_FragCoord.xy))/26.;vec3 p=o+d*mix(von,min(b.y,von+1500.),q);float r=length(p);vec3 u=p/r;float w=acos(clamp(dot(u,MAGN),-1.,1.)),az=atan(dot(u,X),dot(u,Y)),h=(r-R-130.)/340.;
+  for(int i=0;i<17;i++){float q=(float(i)+streu(gl_FragCoord.xy))/17.;vec3 p=o+d*mix(von,min(b.y,von+1500.),q);float r=length(p);vec3 u=p/r;float w=acos(clamp(dot(u,MAGN),-1.,1.)),az=atan(dot(u,X),dot(u,Y)),h=(r-R-130.)/340.;
     float falt=.030*(vn3(vec3(cos(az)*9.,sin(az)*9.,uZeit*.12))-.5)+.008*sin(az*60.+uZeit*.9),x=(uPuls.x-w+falt)*R;
     float strahl=vn(vec2(az*340.,uZeit*.7))*.6+vn(vec2(az*1100.,uZeit*1.3+7.))*.4;
     float v=exp(-pow(x/26.,2.))*(.35+.9*strahl)+smoothstep(0.,40.,x)*exp(-x/230.)*.42*smoothstep(.45,.85,strahl);
-    c+=v*mix(vec3(.45,.50,1.25),vec3(1.0,.18,.62),smoothstep(.10,.75,h))*exp(-h*2.6)*smoothstep(0.,.05,h)/26.;}
+    c+=v*mix(vec3(.45,.50,1.25),vec3(1.0,.18,.62),smoothstep(.10,.75,h))*exp(-h*2.6)*smoothstep(0.,.05,h)/17.;}
   return c*uPuls.y*min(b.y-von,1500.)/260.;}
 void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.);float trifft=step(0.,g.x)*step(g.x,g.y);
   if(uTief>.5){gl_FragColor=vec4(uDunst,1.);return;}

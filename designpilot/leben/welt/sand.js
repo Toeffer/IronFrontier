@@ -20,7 +20,7 @@ void main(){float s=vL.x,k=vL.y,ph=vL.w,t=uZeit,d=distance(vP,eye),L=vM.y,a,g=0.
   else{float y=vE*.5+.5,x=s*1.;float st=vn(vec2(x*2.6+ph*20.,y*vM.z*.35-t*2.4))*.6+vn(vec2(x*9.,y*vM.z*.8-t*4.1))*.4;if(vAb>.01){float yy=y*vM.z,fa=vn(vec2(x*7.+ph*9.,yy*.55-t*3.2))*.55+vn(vec2(x*23.,yy*1.3-t*6.5))*.45;g=max(korn(vec2(x*8.,yy*2.6-t*13.)),korn(vec2(x*15.+3.,yy*4.6-t*19.)))*smoothstep(70.,20.,d)*vAb;st=mix(st,fa*1.12+.35*g,vAb);}
     a=smoothstep(.48,.85,st)*mix((1.-y)*(1.-y)*.42*(1.-vSink),.95*(1.-vSink*vSink),vAb)*smoothstep(0.,.1,k)*smoothstep(1.,.9,k);}
   a*=da*smoothstep(0.,.05,k)*smoothstep(1.,.93,k)*smoothstep(.6,3.5,d);if(a<.004)discard;
-  float gl=pow(vn(vec2(vE*31.+ph*50.,(s-t*8.5)*2.7)),5.),mu=max(dot(normalize(vP-eye),uSonne),0.);vec3 c=mix(vec3(.20,.10,.09),vec3(1.02,.58,.24),.34+.45*g+1.8*gl)*(uHell*(.62+1.1*pow(mu,6.))+uGrund*.9);
+  float gl=pow(vn(vec2(vE*31.+ph*50.,(s-t*8.5)*2.7)),5.),mu=max(dot(normalize(vP-eye),uSonne),0.);vec3 c=mix(vec3(.20,.10,.09),vec3(1.02,.58,.24),.34+.45*g+1.8*gl)*(uHell*(.62+1.1*pow(mu,6.))+uGrund*.9)+vec3(1.0,.46,.13)*vAb*(.10+.9*g+1.6*gl);
   float nb=exp(-d*d*uDichte*uDichte);gl_FragColor=vec4(mix(uNebel,c,nb),clamp(a,0.,.92));}`
 
 export class Sand{

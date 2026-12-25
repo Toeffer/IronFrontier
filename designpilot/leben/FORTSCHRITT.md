@@ -162,3 +162,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Erleben: Das Meer ist ein dunkler Spiegel, vom Feld in lange Furchen gekämmt, in denen Wülste wandern. Was darunter lebt, sieht man erst beim Tauchen.
 - Vorher sah man durch flaches Wasser bis zum Boden, dazu rosa Schaum am Ufer. Eine magnetische Flüssigkeit schäumt nicht, der Schaum ist fast weg.
 - Flüsse und Bergsee haben dieselbe Haut. Die gerasterten rosa Punkte im See stehen jetzt in wandernden Gruppen.
+
+### Runde 23, 14:30: Der Feldumschlag als Höhepunkt des Tages
+- Urteil des Kritikers: Küste und Gebirge gewinnen im verdeckten Vergleich 3 von 3 gegen Runde 2. Der Umschlag bekam Idee 8, Bewegung nur 4: Es leuchtete auf, aber kaum etwas bewegte sich.
+- Erleben: Bevor die Welle kommt, hält alles still, auch der Wind verstummt. Dann wirft sie Bäume und Halme um, sie schwingen langsam aus, große langsamer als kleine. Danach leuchtet das Land unter dem dunklen Himmel eine Viertelminute lang aus sich heraus und kühlt von Weißglut über Stroh nach Violett ab. In der Wüste stürzt der Sand als glühender Vorhang.
+- Meer nach dem Rat des Kritikers: Schaum ganz weg, keine Flecken, kein Ausbrennen, Furchen bis zum Horizont.
+- Bildzeit: Die Welle in der Wiese lag bei 11,7 ms. Weniger Schritte für Wolken, Polarlicht und Wellenvorhang bei Dunkelheit, Grasrand 42 statt 46 m: jetzt höchstens 10,8 ms, Grasland abends 8,7 ms.

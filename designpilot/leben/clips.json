@@ -745,12 +745,27 @@ null,
 "lat": 7.0,
 "lon": 46.6,
 "kurs": 50,
-"stunde": 12.4,
+"finster": -0.03,
 "nick": 10,
 "hoehe": 1.8,
 "fov": 68,
 "puls": [
 1.36,
+1
+]
+},
+{
+"id": "clip-pulswiese",
+"dauer": 14,
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 3,
+"stunde": 10,
+"hoehe": 2.4,
+"finster": -0.03,
+"puls": [
+0.36,
 1
 ]
 },
@@ -764,7 +779,7 @@ null,
 "hoehe": 3.4,
 "finster": -0.03,
 "puls": [
-0.52,
+0.7,
 1
 ],
 "fov": 54

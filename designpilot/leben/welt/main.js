@@ -78,7 +78,7 @@ export class Welt{
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
   // The pulse: when the ringed planet covers the sun, a wave of the field runs from the magnetic north pole to the south pole, once a day in about a minute.
-  schlage(t){const f=this.him.finst??0;if(f>.97&&!this.verfinstert)this.pulsT=t;this.verfinstert=f>.5;const x=this.pulsT==null?9:(t-this.pulsT-6)*.052;this.puls[0]=x;this.puls[1]=x>0&&x<3.6?smooth(x,0,.05)*smooth(x,3.6,3.2):0}
+  schlage(t){const f=this.him.finst??0;if(f>.97&&!this.verfinstert)this.pulsT=t;this.verfinstert=f>.5;const x=this.pulsT==null?9:(t-this.pulsT-6)*.052;this.puls[0]=x;this.puls[1]=x>0&&x<3.6?smooth(x,0,.05)*smooth(x,3.6,3.2):0;this.puls[3]=x<3.6?smooth(t-this.pulsT,0,3.5):0}
   // The belt of mountains goes round at walking pace and stands still while the sun is covered.  Whoever stands on it is carried along.
   gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
       if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
@@ -159,7 +159,7 @@ async function start(){
   const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
   window.leben={w,reise,Ort,Vector3,Quaternion,MAG,richtung,REISE,
     async shot(s){                                             // one deterministic picture
-      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
+      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
       await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)w.figurTick(.02)
       this.blick(s,ort);if(s.regen)w.regen.rufe(w.cam.position,w.t,s.regen);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
