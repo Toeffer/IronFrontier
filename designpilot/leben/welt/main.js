@@ -10,6 +10,7 @@ import {Leben,Actor} from './leben.js'
 import {Haende} from './haende.js'
 import {Teilchen,Faelle} from './teilchen.js'
 import {windschatten} from './shader.js'
+import {Glut} from './glut.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
@@ -29,7 +30,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
-    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -77,7 +78,7 @@ export class Welt{
   gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
       if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
     this.dinge.dreheGurt(this.wG??0)}
-  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t)}
+  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight

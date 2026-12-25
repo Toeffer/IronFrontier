@@ -53,3 +53,10 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Drei Ansätze: leuchtende Quarzspitzen (gab es, wirkt wie Erde), Klangsteine, Wismut. Gewählt nach Bildern: Wismut.
 - Neu: eigenes Gelände aus Stufenbergen und Stufengruben, zwei Wuchsformen, dunkle Metallpfützen in der Ebene statt der alten heißen Quellen. Dazwischen bleibt ebene Fläche zum Bauen.
 - Weiter: Glutfeld.
+
+### Runde 7, 11:45: Feuerbögen
+- Erleben: Flüssiges Eisen springt in Reihen von Schlot zu Schlot, immer entlang der Feldlinie, und über dem Krater steht eine Krone aus neun großen Bögen. Wer näher kommt, zu dem neigen sie sich.
+- Drei Ansätze: Steine, die am Curiepunkt in der Luft stehen bleiben; Bögen wie Protuberanzen auf der Sonne; gekämmte Glasfäden. Gewählt: die Bögen. Sie erklären auch die Eisenrippen, denn manche sind unterwegs erstarrt.
+- Neu: 113 Bögen mit Takt (füllen, fließen, abreißen, ruhen), Schlote, erstarrte und gebrochene Bögen, Licht auf dem Boden, Kruste aus Eisenschollen mit warmen Fugen, Struktur auf allen steilen Wänden aus der Nähe.
+- Selbst gesehen: Tag, Abend, Nacht, Bewegungsstreifen über 9 s. Bildzeit 4,5 bis 6,9 ms.
+- Weiter: Eis.

@@ -1,6 +1,6 @@
 """Writes the lists of acceptance pictures (bilder.json) and films (clips.json)."""
 import json
-from math import cos, pi, radians, sin
+from math import asin, atan2, cos, degrees, hypot, pi, radians, sin
 from pathlib import Path
 
 import numpy as np
@@ -151,6 +151,23 @@ w('nadelschwarm', ['nadelschwarm', 0], [0, -70, 5, 5.5, 0], 11)
 p('steg', lat=13.0663, lon=-143.0465, kurs=187.4, nick=8, hoehe=2, t=170, stunde=9.5, fov=62)
 p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, fov=62)
 # ---- the daily eclipse and the wave of the field that follows it
+def bogen(id, k, weit, quer, hoehe, stunde, ziel=.45, **mehr):
+    """View of an arch of the glow field from so many metres beside and along it."""
+    q = W['boegen'][k]
+    a, c = np.array(q[:3]), np.array(q[3:6])
+    m = (a + c) / np.linalg.norm(a + c)
+    f = (c - a) / np.linalg.norm(c - a)
+    d = m + (np.cross(m, f) * weit + f * quer) / R
+    d /= np.linalg.norm(d)
+    e = np.cross((0, 1, 0), d)
+    e /= np.linalg.norm(e)
+    v = m - d
+    p(id, lat=round(degrees(asin(d[1])), 4), lon=round(degrees(atan2(d[0], d[2])), 4), kurs=round(degrees(atan2(v @ e, v @ np.cross(d, e))), 1), nick=round(degrees(atan2(boden(m) + ziel * q[6] - boden(d) - hoehe, hypot(weit, quer))), 1), hoehe=hoehe, stunde=stunde, **mehr)
+
+
+bogen('glut-bogen', 43, 31, 9, 1.9, 15)
+bogen('glut-abend', 56, 50, 14, 1.9, 18.2)
+bogen('glut-starr', 65, 34, 14, 2.2, 16.8)
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.72, 1], fov=54)
 

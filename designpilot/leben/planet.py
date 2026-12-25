@@ -200,7 +200,7 @@ def relief(d, f):
     def vulkan(p, d, L):
         k = away(d, VULKAN) * (1 + .10 * noise(p, 1 / 70, 3, seed=24))
         rill = 1 - np.abs(noise(d / np.maximum(np.linalg.norm(d - vec(VULKAN), axis=1, keepdims=True), .01) * 9, 1.0, 2, seed=25)) * 1.6
-        H = 6 + 150 * (1 - ramp(k, 0, 380)) ** 2.0 - 7 * rill * ramp(k, 40, 90) * ramp(k, 300, 160) + 3 * noise(p, 1 / 28, 4, seed=26)
+        H = 6 + 150 * (1 - ramp(k, 0, 380)) ** 2.0 - np.minimum(7, .030 * k) * rill * ramp(k, 50, 120) * ramp(k, 300, 160) + 3 * noise(p, 1 / 28, 4, seed=26)
         return np.where(k < 60, np.minimum(H, KRATER - 5 + 15 * ramp(k, 24, 36)), H)
     acc += region('glut', vulkan)
 
@@ -622,10 +622,49 @@ def zusammen():
             herden += [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
     say('herds', len(herden))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
-    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, herden=herden, fluss=fl,
+    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=boegen(), herden=herden, fluss=fl,
                    seen={k: dict(d=unit(c), level=l, r=r) for k, (c, l, r) in SEEN.items()}, krater=dict(d=unit(VULKAN), level=KRATER - 1.6, r=36.0),
                    mitte={k: unit(dir_(la, lo)) for k, (la, lo, r) in {**LAND, **SEA}.items()}, fabrik=unit(ORTE['fabrik'][0]), stand=ORTE['fabrik'][3]), open(OUT / 'planet.json', 'w'))
     say('planet.json')
+
+
+def boegen():
+    """Arches of molten iron over the glow field, always along the field: rows of them like over sun spots, one great row over the crater, and black frozen ones between.
+    [start, end, height, half width, phase, lean, kind]; kind 0 = liquid, 1 = frozen, 2 = frozen and broken."""
+    rng, out, orte = np.random.default_rng(78), [], []
+    unit = lambda v: v / np.linalg.norm(v)
+    hoehe = lambda d: float(relief((q := np.array([d], F)), fields(q))[0])
+    fluss = np.concatenate([s['p'] for s in streams().values() if s['hot']])
+
+    def reihe(c, n, lang, abstand, hoch, dick, art, frei=1.5):
+        c = unit(vec(c))
+        f = unit(MAG - c * (c @ MAG)) * (-1 if c @ MAG > 0 else 1)
+        e, ph, got = np.cross(c, f), rng.uniform(), []
+        for i in range(n):
+            u, l = (i - (n - 1) / 2) * abstand, lang * (1 - .45 * abs(2 * i / max(n - 1, 1) - 1) ** 2) * rng.uniform(.9, 1.1)
+            a, b = (unit(c * R + e * (u + rng.uniform(-.6, .6)) + f * l * k) for k in (-.5, .5))
+            ha, hb, H = hoehe(a), hoehe(b), l * hoch * rng.uniform(.88, 1.12)
+            mitte = [hoehe(unit(a * (1 - k) + b * k)) - ha * (1 - k) - hb * k for k in (.2, .35, .5, .65, .8)]
+            if min(ha, hb) < 1.2 or max(mitte) > .45 * H or min(away(fluss, a).min(), away(fluss, b).min()) < frei + 3:
+                continue
+            got.append([*(round(float(q), 6) for q in (*a, *b)), round(H, 2), round(dick * rng.uniform(.8, 1.2) * (l / lang) ** .5, 3), round((ph + i * .012) % 1, 4), round(float(rng.uniform(-.16, .16)), 3), art if art < 2 else int(rng.integers(1, 3))])
+        return got
+    out += reihe(VULKAN, 9, 112, 9.4, .84, 2.1, 0, -99)
+    for _ in range(6000):
+        q = rng.normal(size=3) * 330 / R * rng.uniform(.2, 1)
+        c = unit(vec(dir_(*LAND['glut'][:2])) + q)
+        f = fields(np.array([c], F))
+        k, art = away(c[None], VULKAN)[0], 2 if len(orte) % 3 == 2 else 0
+        if w_(f, 'glut')[0] < .85 or k < 105 or hoehe(c) < 2 or any(away(c[None], o)[0] < 62 for o in orte):
+            continue
+        got = reihe(c, int(rng.integers(3, 7)), rng.uniform(15, 44), rng.uniform(4, 6.5), rng.uniform(.55, .8), rng.uniform(.26, .5), art)
+        if len(got) > 1:
+            orte.append(c)
+            out += got
+        if len(orte) == 26:
+            break
+    say('boegen', len(out), len(orte))
+    return out
 
 
 def karte():
