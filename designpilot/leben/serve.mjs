@@ -52,6 +52,14 @@ async function nadeln(page){
     return[schief,Math.max(...kurse.map(Math.sin))-Math.min(...kurse.map(Math.sin))]})
   ok('Nordlinge zeigen immer entlang der Feldlinie',r[0]<.25&&r[1]>1.5,`höchstens ${(r[0]*57.3).toFixed(0)}° daneben, sie laufen dabei in alle Richtungen`)
 }
+// Sound: audible, never clipped.  The samples are kept in out/ to listen to.
+async function klang(page){
+  const orte={wiese:[{lat:25.1386,lon:-5.8943,kurs:332,hoehe:2,stunde:10}],regen:[{lat:25.1386,lon:-5.8943,kurs:340,hoehe:2,stunde:10,regen:[0,0]}],schlund:[{lat:50.75,lon:-28.6,kurs:150,hoehe:2,stunde:22}],tief:[{lat:-4.3,lon:-80.62,kurs:300,hoehe:5,stunde:11}],puls:[{lat:25.1386,lon:-5.8943,kurs:340,hoehe:2,finster:0,puls:[.32,1]}],drehen:[{lat:25.1386,lon:-5.8943,kurs:332,hoehe:2,stunde:10},.314]},werte=[]
+  for(const[name,[s,dreh]]of Object.entries(orte)){
+    const k=await page.evaluate(async([s,dreh])=>{await window.leben.shot({frames:1,...s});return window.leben.klang(20,dreh)},[s,dreh??0]),n=k[0].length,b=Buffer.alloc(44+n*4);b.write('RIFF');b.writeUInt32LE(36+n*4,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(2,22);b.writeUInt32LE(24000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(4,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*4,40)
+    let e=0,p=0;for(let i=0;i<n;i++)for(const j of[0,1]){const x=k[j][i];b.writeInt16LE(x,44+i*4+j*2);if(i>n/8){e+=x*x;p=Math.max(p,Math.abs(x))}}await writeFile(join(root,'out','klang-'+name+'.wav'),b);werte.push([name,Math.sqrt(e/n/1.75)/32767,p/32767])}
+  ok('Klang ist hörbar und übersteuert nicht',werte.every(([,e,p])=>e>.004&&p<.95),werte.map(([n,e,p])=>`${n} ${(20*Math.log10(e)).toFixed(0)}/${(20*Math.log10(p)).toFixed(0)} dB`).join(', '))
+}
 // Feet must stand still while they carry weight: speed of the lowest foot points compared with the walking speed, on a level place.
 async function feet(page){
   const r=await page.evaluate(async()=>{
@@ -139,9 +147,9 @@ else{
     await page.goto(check?url:url+'?fest=1')
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
-    if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check){
+    if(check&&want.includes('klang')){await klang(page)}else if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check){
       const neben=await Promise.all([0,1,2].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
-      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
+      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])).then(()=>klang(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
       for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const p of neben)await p.close()
       const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}

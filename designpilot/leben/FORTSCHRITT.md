@@ -110,3 +110,16 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Tiere reagieren: Die Herde bleibt stehen und hebt ihre Nadeln in den Regen, Kreisel tanzen, das Eisbuch schließt sich.
 - Bildzeit im Regen: 5,7 bis 9,5 ms. Bilder und Bewegungsstreifen selbst gesehen.
 - Weiter: der Magnetpol als Ort.
+
+### Runde 15, 13:13: Der Magnetpol
+- Erleben: Nachts steht hinter dem Stachelgebirge ein Lichtstrahl. Wer ihm folgt, steht am Rand eines tiefen Schachts, und unten schlägt etwas.
+- Drei Ansätze: ein schwebender Riesenstein, ein See aus magnetischer Flüssigkeit, ein Schacht bis zum Herzen des Feldes. Gewählt: der Schacht. Der Riesenstein ist aus zu vielen Spielen bekannt, die Flüssigkeit gibt es schon im Moor.
+- Neu: Hügel mit Schacht, 83 m tief, ein Weg in drei Windungen, Wände in allen Anlassfarben des Planeten. Unten schwebt eine Kugel aus heißem Eisen, die das Feld des ganzen Planeten im Kleinen trägt. Späne steigen auf. Über dem Rand schweben 42 Lanzen, die sich spreizen wie Haare am Magneten.
+- Von hier geht die tägliche Welle aus: Das kleine Feld zieht sich zusammen, der Strahl flammt auf, die Lanzen überschlagen sich reihum.
+- Bildzeit dort: 4,7 bis 7,8 ms.
+
+### Runde 16, 13:13: Klang
+- Erleben: Man hört, wo Norden ist. Der Grundton besteht aus zwei Stimmen; je weiter man sich vom Magnetpol wegdreht, desto schneller schweben sie gegeneinander.
+- Alles entsteht beim Hören aus Schwingungen und Rauschen, keine Aufnahmen: Wind je Gegend, Brandung, klirrender Eisenregen, Herzschlag am Pol, die Welle, zwölf Tierstimmen. Taste N schaltet aus.
+- Neue Prüfung `node serve.mjs pruefen klang`: sechs Orte, hörbar und nicht übersteuert, −36 bis −23 dB. Nur gemessen und als Spektrum angesehen, nicht mit Ohren gehört.
+- Weiter: volle Prüfung, Übersicht, danach die langweiligste Stelle.

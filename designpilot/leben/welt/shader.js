@@ -114,6 +114,9 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
+  {float kS=length(cross(U,MAGN))*gBasis.x;if(kS<92.&&dot(U,MAGN)>0.){   // the throat at the magnetic pole: the deeper, the hotter it was, every level has kept its temper
+    float h=alt+2.6*(vn3(p*.055)-.5)+.5*(vn3(p*.31)-.5),hl=h*.42+.9*vn(vec2(h*.19,3.)),st=floor(hl),ri=fract(hl),n=vn(vec2(st*3.7,atan(dot(U,MQY),dot(U,MQX))*9.)),innen=smoothstep(90.,70.,kS+9.*(big-.5));
+    vec3 c=anlass(clamp(1.02-h/92.+.10*(n-.5),0.,1.))*(.22+.62*mid)*(.55+.75*n)*mix(.62,1.,smoothstep(0.,.10+.2*n,ri));c=mix(c,vec3(.060,.050,.064)*(.5+mid),smoothstep(76.,87.,alt));surfaceAlbedo=mix(surfaceAlbedo,c,innen*.96);gRough=mix(gRough,.40,innen);}}
   if(gPuls.z>.01){                                             // after a rain of iron: filings lie on the ground, every one along the field, and glint
     float m0=dot(MAGN,U),v=asin(m0)*gBasis.x,l=atan(dot(U,MQY),dot(U,MQX))*gBasis.x*sqrt(max(1.-m0*m0,0.)),nah=1.-smoothstep(12.,46.,dist),a=vn(vec2(v*5.,l*46.)+9.),b=vn(vec2(v*1.1,l*7.)+3.),fl=vn(q*.5+2.);
     float sp=mix(.45,smoothstep(.52,.74,a),nah)*smoothstep(.25,.6,b*.6+fl*.6)*gPuls.z*(1.-wr)*smoothstep(-.05,.2,alt);surfaceAlbedo=mix(surfaceAlbedo,vec3(.045,.040,.060)+vec3(.50,.36,.25)*pow(vn(vec2(v*17.,l*60.)+gBasis.y*.4),7.)*nah*2.,sp*.86);gRough=mix(gRough,.34,sp);}

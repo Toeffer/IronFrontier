@@ -141,8 +141,8 @@ export class Dinge{
   }
   halme(f,a,b){
     const e=this.e,bios=e.p.biome,out={},d=new Vector3(),frei=e.p.fabrikDir;for(const[name,[t,dichte]]of Object.entries(GRAS)){
-      const m=[],c=[];for(let i=0;i<dichte;i++){
-        const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);const g=e.ground(d),q=g[0],z=g[1],w=k=>(q===k?1-g[2]:0)+(z===k?g[2]:0)
+      const m=[],c=[],heiss=Math.cos(78/e.R);for(let i=0;i<dichte;i++){
+        const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);if(Vector3.Dot(d,MAG)>heiss)continue;const g=e.ground(d),q=g[0],z=g[1],w=k=>(q===k?1-g[2]:0)+(z===k?g[2]:0)
         let p=t===0?w(0)*1.25+w(2)*.16:t===1?w(13)*1.1+w(4)*.05+w(3)*.10:w(12)*.8+w(2)*.35+(g[4]<2.6&&g[4]>.1?1:0)*(1-w(10));if(r(3)>p)continue
         const h=e.raw(f,gx,gy);if(h<.3&&t!==2||h<-.12||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
         if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue

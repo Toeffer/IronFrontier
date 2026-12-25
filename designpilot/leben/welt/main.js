@@ -13,6 +13,8 @@ import {windschatten} from './shader.js'
 import {Glut} from './glut.js'
 import {Faeden} from './faeden.js'
 import {Regen} from './regen.js'
+import {Schlund} from './schlund.js'
+import {Klang} from './klang.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
@@ -32,7 +34,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
-    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -80,7 +82,7 @@ export class Welt{
   gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
       if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
     this.dinge.dreheGurt(this.wG??0)}
-  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t)}
+  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
@@ -134,13 +136,14 @@ async function start(){
     if(!fest){
       if(!pause){w.tick(w.t+dt);w.phi-=dt*tag;w.leben.scheuche(w.t,w.cam.position)}
       if(dreh){const k=Math.min(1,dt*2.2);w.phi+=(dreh.phi-w.phi)*k;if(Math.abs(dreh.phi-w.phi)<.002)dreh=null}
-      w.bewege(dt,taste);w.kamera();w.figurTick(dt);w.haende.update(dt);w.licht();w.nach(dt)}
+      w.bewege(dt,taste);w.kamera();w.figurTick(dt);w.haende.update(dt);w.licht();w.nach(dt);w.klang?.update(w.t,pause?0:dt)}
     w.scene.render()})}
   if(!fest){
     const liste=document.querySelector('#reise');for(const r of REISE){const b=document.createElement('button');b.textContent=r[1];b.onclick=()=>{liste.hidden=true;hin(r);canvas.focus()};liste.append(b)}
     const orbit=document.createElement('button');orbit.textContent='Von oben';orbit.onclick=()=>{liste.hidden=true;reise(w.pos.normalizeToNew(),{y:1900,nick:-70,kurs:0});canvas.focus()};liste.append(orbit)
     const zeug=['leer','hammer','bohrer','kabel'];const TAGE=[9.5,13,18.35,23]
-    addEventListener('keydown',e=>{if(e.repeat)return;keys.add(e.code);if(e.code==='Space')e.preventDefault()
+    const ton=()=>w.klang??=new Klang(w);addEventListener('pointerdown',ton);   // browsers allow sound only after a first touch
+    addEventListener('keydown',e=>{if(e.repeat)return;ton();keys.add(e.code);if(e.code==='KeyN')w.klang.an=!w.klang.an;if(e.code==='Space')e.preventDefault()
       if(e.code==='KeyT'){const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi),z=TAGE.find(x=>x>h+.3)??TAGE[0],p=w.him.winkel(u,z);dreh={phi:p-Math.ceil((p-w.phi)/TAU)*TAU}}
       if(e.code==='KeyF'){w.modus=w.modus==='fliegen'?'gehen':'fliegen';w.v=0}
       if(e.code==='KeyH')w.haende.nimm(zeug[(zeug.indexOf(w.haende.was)+1)%4]);if(e.code==='KeyV')w.koerper(((w.dritte??0)+1)%3)
@@ -197,6 +200,9 @@ async function start(){
       await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'
       for(let k=0;k<12;k++){w.tick(t0+T*k/12);if(s.mit&&T>15)this.mitgehen(s,T/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
       const b=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.9})).arrayBuffer());let q='';for(let i=0;i<b.length;i+=8192)q+=String.fromCharCode(...b.subarray(i,i+8192));return{bild:btoa(q),dauer:T,clip:tier?clip:''}},
+    // the sound of a place, computed without a loudspeaker: samples of both sides
+    async klang(sek,dreh=0,rate=24000){const c=new OfflineAudioContext(2,sek*rate,rate),k=new Klang(w,c);let n=0;const schritt=()=>{if(dreh){const u=w.pos.normalizeToNew();w.fwd=w.fwd.scale(Math.cos(dreh*.1)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(dreh*.1)));w.kamera()}w.tick(w.t+.1);k.update(w.t,.1)};k.update(w.t,0)
+      for(let t=.1;t<sek-.05;t+=.1)c.suspend(t).then(()=>{schritt();c.resume()});const b=await c.startRendering();return[0,1].map(i=>Array.from(b.getChannelData(i),x=>Math.round(clamp(x,-1,1)*32767)))},
     speed(n=90){engine.stopRenderLoop();w.scene.render();fertig();const a=performance.now();for(let i=0;i<n;i++){w.tick(w.t+.016);w.licht();w.scene.render()}fertig();return(performance.now()-a)/n}}
 }
 start().catch(e=>{window.lebenFehler=String(e?.stack??e);console.error(e);const s=document.querySelector('#stand');s.hidden=false;s.textContent='Fehler: '+e})

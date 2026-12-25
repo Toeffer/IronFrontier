@@ -627,6 +627,17 @@ null,
 "fov": 56
 },
 {
+"id": "clip-schlund",
+"dauer": 14,
+"lat": 50.75,
+"lon": -28.6,
+"kurs": 150,
+"nick": 8,
+"stunde": 22,
+"hoehe": 2.2,
+"fov": 70
+},
+{
 "id": "clip-regen",
 "dauer": 14,
 "lat": 25.1386,

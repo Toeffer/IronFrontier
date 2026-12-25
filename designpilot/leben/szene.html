@@ -16,6 +16,6 @@ canvas{width:100vw;height:100vh;display:block;outline:none}
 <div id="stand" role="status">Lädt …</div>
 <div id="reise" role="group" aria-label="Reiseziele" hidden></div>
 <div id="ort"></div>
-<div id="hilfe"><span><b>W A S D</b> gehen, schwimmen</span> <span><b>Umschalt</b> schneller</span> <span><b>Leertaste / C</b> hoch, runter</span> <span><b>Klick</b> umsehen, Werkzeug benutzen</span> <span><b>M</b> Reiseziele</span> <span><b>F</b> fliegen</span> <span><b>H</b> Werkzeug wechseln</span> <span><b>V</b> Figur von außen</span> <span><b>T</b> Tageszeit</span> <span><b>K</b> Sternbilder</span> <span><b>L</b> Helmlampe</span> <span><b>P</b> Pause</span> <span><b>I</b> Hilfe aus</span></div>
+<div id="hilfe"><span><b>W A S D</b> gehen, schwimmen</span> <span><b>Umschalt</b> schneller</span> <span><b>Leertaste / C</b> hoch, runter</span> <span><b>Klick</b> umsehen, Werkzeug benutzen</span> <span><b>M</b> Reiseziele</span> <span><b>F</b> fliegen</span> <span><b>H</b> Werkzeug wechseln</span> <span><b>V</b> Figur von außen</span> <span><b>T</b> Tageszeit</span> <span><b>K</b> Sternbilder</span> <span><b>L</b> Helmlampe</span> <span><b>N</b> Ton</span> <span><b>P</b> Pause</span> <span><b>I</b> Hilfe aus</span></div>
 <script>if(new URLSearchParams(location.search).has('fest'))for(const n of document.querySelectorAll('#hilfe,#ort'))n.hidden=true;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){const h=document.querySelector('#hilfe');h.hidden=!h.hidden}})</script>
 <script src="/scene.js"></script></html>

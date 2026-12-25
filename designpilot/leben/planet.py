@@ -49,6 +49,24 @@ def strich(d, f, o=1, s=0, lang=.14):
     return noise(np.stack([np.cos(a) * R * .8, np.sin(a) * R * .8, v * lang], -1), f, o, seed=s)
 
 
+SCHLUND = dict(rand=64, sohle=27, unten=5.0, oben=88, fuss=226)      # the throat at the magnetic north pole: a round shaft with a winding way down
+
+
+def schlund(d, h):
+    """Lays the hill with the throat over the ground h.  Three turns lead from the rim to the floor."""
+    k, g = away(d, MAG), SCHLUND
+    a = np.arctan2(d @ vec(MAG_N), d @ vec(MAG_O)) / tau % 1
+    zug = noise(np.stack([np.cos(a * tau) * 9, np.sin(a * tau) * 9, k * .012], -1), 1, 3, seed=31)      # ribs that run outwards, as filings lie around a pole
+    aussen = 12 + (g['oben'] - 12) * ramp(k, g['fuss'], g['rand'] - 6) ** 1.15 + 5 * zug * ramp(k, 70, 120) * ramp(k, g['fuss'] + 30, 170)
+    w = (g['rand'] - g['sohle']) / 3                           # width of a turn; it falls evenly while it goes round
+    n = (g['rand'] - k) / w - a
+    stufe, rest = np.floor(n), n - np.floor(n)
+    tief = np.clip((stufe + a + ramp(rest, .74, 1.0)) / 3, 0, 1)      # a level way, then the wall down to the next turn
+    innen = g['oben'] + (g['unten'] - g['oben']) * tief + .25 * noise(d * R, 1 / 7, 2, seed=32)
+    innen = np.where(k < g['sohle'] - 1, g['unten'] + .2 * noise(d * R, 1 / 6, 2, seed=33), innen)
+    return np.where(k < g['rand'], innen, h * ramp(k, 150, g['fuss'] + 25) + (aussen - 12 * ramp(k, 150, g['fuss'] + 25)) * ramp(k, g['fuss'] + 40, g['fuss'] - 10))
+
+
 def stacheln(d, pol, weit, hoch, gap, s):
     """Field of spikes around a pole, six neighbours each, as a magnetic liquid grows them."""
     e = vec(MAG_O) * F(1 if pol @ MAG > 0 else -1)
@@ -179,7 +197,7 @@ def relief(d, f):
     acc += region('wald', lambda p, d, L: 9 + 13 * noise(p, 1 / 150, 3, seed=5) + .9 * noise(p, 1 / 20, 3, seed=6))
 
     def berge(p, d, L):
-        return 12 + 5 * noise(p, 1 / 90, 3, seed=8) + .5 * noise(p, 1 / 12, 2, seed=9) + stacheln(d, MAG, 372, 158, 58, 3)
+        return schlund(d, 12 + 5 * noise(p, 1 / 90, 3, seed=8) + .5 * noise(p, 1 / 12, 2, seed=9) + stacheln(d, MAG, 372, 158, 58, 3))
     acc += region('gebirge', berge)
 
     def duenen(p, d, L):                                       # crests lie across the field, with quiet basins between them
@@ -416,6 +434,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
             away_ &= away(d[b, a], c) > r1 + 3
         for c, lev, r1 in SEEN.values():
             away_ &= away(d[b, a], c) > r1 + 2
+        away_ &= away(d[b, a], MAG) > SCHLUND['rand'] + 14     # nothing grows on the hot iron of the throat
         q['ok'] = away_
         q['n'] = lambda freq, o=1, s=0: noise(q['P'], freq, o, seed=s + 200)
         q['w'] = lambda k: q['f'][:, W0 + ID[k]] if k in LAND else q['f'][:, W0 + len(LAND)] if k == 'eis' else q['f'][:, RIFF if k == 'riff' else TIEF]
