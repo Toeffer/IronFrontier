@@ -2,7 +2,7 @@
 
 Stand 25.12.2026. Planet, Landschaft, Pflanzen, Tiere, Himmel und Klang für IronFrontier, gebaut im Designlabor. Am Spiel ist nichts geändert.
 
-- **Zuerst umhergehen:** `Landschaft ansehen.cmd` doppelt anklicken. Die Tasten stehen unten links im Bild, `M` öffnet die Reiseziele. Diese Datei und die Abnahmeseite verraten, was es zu entdecken gibt.
+- **Zuerst umhergehen:** `Landschaft ansehen.cmd` doppelt anklicken. Es öffnet sich ein eigenes Edge-Fenster auf der NVIDIA-Karte. Die Adresse nicht in den normalen Browser kopieren: Der rechnet auf der Prozessorgrafik und schafft nur 2 Bilder je Sekunde. Zum Umsehen einmal ins Bild klicken, Esc gibt die Maus wieder frei. Die Tasten stehen unten links im Bild, `M` öffnet die Reiseziele. Diese Datei und die Abnahmeseite verraten, was es zu entdecken gibt.
 - **Danach abnehmen:** `Abnahme.html` doppelt anklicken, je Vorschlag „Annehmen“ oder „Ändern“ wählen, dann „Ergebnis kopieren“ und in den Chat einfügen.
 - **Leitidee:** `VISION.md`. **Verlauf mit Urteilen und Annahmen:** `FORTSCHRITT.md`.
 - **Frühere Runden:** `runde1/` mit Seite, Bildern und Skripten, `runde2/` mit Bildern und Filmen.
@@ -47,7 +47,7 @@ Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseit
 
 | Teil | Aufgabe |
 |---|---|
-| `welt/` | Viewer: `kugel.js` (Höhen, örtliche Koordinaten), `gelaende.js` (Boden, Wasser), `dinge.js` (Pflanzen, Steine, Inseln), `feldtiere.js`, `feldtiere2.js`, `nadelvolk.js` (Tiere), `leben.js` (Herden und Figur), `shader.js` (Oberflächen), `himmel.js`, `regen.js`, `faeden.js`, `glut.js`, `sand.js`, `schlund.js` (Himmel, Wetter, Orte), `klang.js`, `haende.js`, `teilchen.js`, `main.js` (Steuerung, Reisen, Aufnahmen) |
+| `welt/` | Viewer: `kugel.js` (Höhen, örtliche Koordinaten), `gelaende.js` (Boden, Wasser), `dinge.js` (Pflanzen, Steine, Inseln), `fest.js` (was die Figur aufhält), `feldtiere.js`, `feldtiere2.js`, `nadelvolk.js` (Tiere), `leben.js` (Herden und Figur), `shader.js` (Oberflächen), `himmel.js`, `regen.js`, `faeden.js`, `glut.js`, `sand.js`, `schlund.js` (Himmel, Wetter, Orte), `klang.js`, `haende.js`, `teilchen.js`, `main.js` (Steuerung, Reisen, Aufnahmen) |
 | `planet/` | fertige Planetendaten: sechs Würfelseiten mit Höhe und Boden, Gegenstände, Herden |
 | `modelle/` | Modelle als GLB, dazu Maße als JSON. `<name>_1.glb` und `_2.glb` sind vereinfachte Fassungen für die Ferne |
 | `koerper.py` | gemeinsame Bibliothek der Modelle: Formen, Texturen, Knochen, Export |
@@ -56,7 +56,7 @@ Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseit
 
 | Zweck | Befehl |
 |---|---|
-| Selbsttest: Tasten, Weltumrundung, Steine, Gürtel, Füße, Tierwege, Klang, Bildzeit an allen Orten | `node serve.mjs pruefen` |
+| Selbsttest: Tasten und Maus, Weltumrundung, Hindernisse, Steine, Gürtel, Füße, Tierwege, Klang, Bildzeit an allen Orten | `node serve.mjs pruefen` |
 | Nur Füße und Bodenkontakt, nur Gürtel, nur Klang | `node serve.mjs pruefen fuesse`, `gurt` oder `klang` |
 | Bewegungsstreifen: zwölf Bilder über einen Zyklus oder eine Zeitspanne, nach `out/` | `node serve.mjs gang <Tier oder Bild> <Sekunden>` |
 | Bilder neu | `python bilder.py`, dann `node serve.mjs bilder [Name]` |
@@ -73,7 +73,7 @@ Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseit
 
 ## Gemessen
 
-RTX 5060 Laptop, Edge ohne Fenster, 1.920 × 1.080, Mittel aus 40 Bildern je Ort und Tageszeit. Das gilt für den Planeten allein, ohne Fabrik und Simulation.
+RTX 5060 Laptop, Edge ohne Fenster, 1.920 × 1.080, Mittel aus 40 Bildern je Ort und Tageszeit. Das gilt für den Planeten allein, ohne Fabrik und Simulation. Beim Gehen im sichtbaren Fenster waren es am 25.12.2026 rund 70 Bilder je Sekunde mit einzelnen Aussetzern bis 140 ms, während ein zweiter Planet im normalen Browser die Prozessorgrafik auslastete.
 
 | Ort | Tag / Abend / Nacht, ms je Bild |
 |---|---|

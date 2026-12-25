@@ -1,12 +1,13 @@
 // Serves the living landscape on this computer only.  node serve.mjs            -> opens the browser
 //                                                      node serve.mjs bilder [part of a name ...]   -> pictures of bilder.json
-//                                                      node serve.mjs pruefen                       -> self-check: controls, way around the planet, feet, animals, stones, all places
+//                                                      node serve.mjs pruefen                       -> self-check: controls, way around the planet, solid things, feet, animals, stones, all places
 //                                                      node serve.mjs clips [part of a name ...]    -> short films of clips.json
 //                                                      node serve.mjs gang <animal> [clip ...]      -> twelve pictures over exactly one cycle, fixed camera, as a sheet out/gang-<animal>-<clip>.jpg
 //                                                      node serve.mjs gang <picture> <seconds> [from] -> the same for a place of bilder.json over that many seconds
 import {createRequire} from 'node:module'
 import {createServer} from 'node:http'
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises'
+import {existsSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {join,normalize,extname,sep} from 'node:path'
@@ -14,6 +15,7 @@ import {join,normalize,extname,sep} from 'node:path'
 const root=fileURLToPath(new URL('.',import.meta.url)),lab=join(root,'..','..','babylon'),need=createRequire(join(lab,'package.json'))
 const {build}=createRequire(need.resolve('vite'))('esbuild')
 const bundle=await build({entryPoints:[join(root,'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error'})
+const SCHNELL=['--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']   // draw on the fast graphics card
 const TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webm':'video/webm'}
 const DIRS={modelle:join(root,'modelle'),texturen:join(root,'texturen'),quellen:join(root,'quellen'),planet:join(root,'planet'),spiel:join(root,'..','spiel')}
 // ---------------------------------------------------------------- self-check
@@ -24,16 +26,19 @@ async function controls(page){
   const hold=async(k,ms=600)=>{const a=await da();await page.keyboard.down(k);await page.waitForTimeout(ms);await page.keyboard.up(k);const b=await da();return{a,b,d:minus(b.p,a.p)}},bis=(f,arg)=>page.waitForFunction(f,arg,{timeout:15000}).then(()=>true,()=>false)
   const rechts=a=>kreuz(a.f,a.p).map(v=>v/Math.hypot(...a.p))
   await page.waitForTimeout(1500);const w=await hold('w',1000),d=await hold('d',1000);ok('W geht nach vorn',dot(w.d,w.a.f)>.3);ok('D geht nach rechts',dot(d.d,rechts(d.a))>.3)
-  const maus=async(x,y)=>{const a=await da();await page.evaluate(([x,y])=>{Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>document.querySelector('canvas')});dispatchEvent(new MouseEvent('mousemove',{movementX:x,movementY:y}))},[x,y]);await page.waitForTimeout(100);return[a,await da()]}
+  // the real mouse: a click catches it, then its way turns the view
+  const{width:bx,height:by}=page.viewportSize();let mx=bx/2,my=by/2;await page.mouse.click(mx,my);ok('Klick fängt die Maus',await bis(()=>document.pointerLockElement===document.querySelector('canvas')))
+  const maus=async(x,y)=>{const a=await da();await page.mouse.move(mx+=x,my+=y);await page.waitForTimeout(150);return[a,await da()]}
   const[r0,r1]=await maus(100,0);ok('Maus nach rechts dreht nach rechts',dot(r1.f,rechts(r0))>.1);const[u0,u1]=await maus(0,100);ok('Maus nach unten blickt nach unten',u1.nick<u0.nick-.1)
   const sprung=await page.evaluate(async()=>{const w=window.leben.w,h=()=>w.pos.length()-w.erde.R,a=h();dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));let m=0;for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,60));m=Math.max(m,h()-a)}dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));return m});ok('Leertaste springt',sprung>.4&&sprung<1.6,sprung.toFixed(2)+' m')
   for(const n of['hammer','bohrer','kabel','leer']){await page.keyboard.press('h');ok('Taste H nimmt: '+n,await bis(n=>window.leben.w.haende.was===n,n))}
   await page.keyboard.press('v');ok('Taste V zeigt die Figur',await bis(()=>window.leben.w.figur?.root.isEnabled()));await page.waitForTimeout(300)
-  const stand=await page.evaluate(()=>{const w=window.leben.w,p=w.figur.root.position;return p.length()-w.erde.R-w.erde.height(p.normalizeToNew())});ok('Figur steht auf dem Boden',Math.abs(stand)<.12,stand.toFixed(2)+' m');await page.keyboard.press('v');await page.waitForTimeout(100);await page.keyboard.press('v')
+  const stand=await page.evaluate(()=>{const w=window.leben.w,p=w.figur.root.position;return p.length()-w.erde.R-w.erde.height(p.normalizeToNew())});ok('Figur steht auf dem Boden',Math.abs(stand)<.12,stand.toFixed(2)+' m');await page.keyboard.press('v');await page.waitForTimeout(200)
+  ok('Zweites V zeigt sie aufrecht von vorn',await page.evaluate(()=>{const l=window.leben,w=l.w,q=w.cam.rotationQuaternion,V=l.Vector3,dreh=v=>v.applyRotationQuaternion(q),u=w.pos.normalizeToNew();return V.Dot(dreh(new V(0,0,-1)),w.pos.subtract(w.cam.position).normalize())>.9&&V.Dot(dreh(new V(0,1,0)),u)>.8&&V.Dot(w.cam.position.subtract(w.pos),w.fwd)>1}));await page.keyboard.press('v')
   const phi=(await da()).phi;await page.keyboard.press('t');await page.waitForTimeout(700);ok('Taste T ändert die Tageszeit',Math.abs((await da()).phi-phi)>.2)
   await page.keyboard.press('k');ok('Taste K zeigt die Sternbilder',await page.evaluate(()=>window.leben.w.him.linie===1));await page.keyboard.press('k');await page.keyboard.press('l');ok('Taste L schaltet die Lampe',await bis(()=>window.leben.w.lampe.intensity>20));await page.keyboard.press('l')
   await page.keyboard.press('p');const t=(await da()).t;await page.waitForTimeout(250);ok('Taste P hält die Zeit an',t===(await da()).t);await page.keyboard.press('p')
-  await page.keyboard.press('f');await page.evaluate(()=>{window.unten=window.leben.w.pos.length()});await page.keyboard.down('Space');ok('Taste F fliegt, Leertaste steigt',await bis(()=>window.leben.w.modus==='fliegen'&&window.leben.w.pos.length()>window.unten+2));await page.keyboard.up('Space');await page.keyboard.press('f')
+  await page.keyboard.press('f');await page.evaluate(()=>{window.unten=window.leben.w.pos.length()});await page.keyboard.down('Space');ok('Taste F fliegt, Leertaste steigt',await bis(()=>window.leben.w.modus==='fliegen'&&window.leben.w.pos.length()>window.unten+2));await page.keyboard.up('Space');await page.keyboard.press('v');await page.keyboard.down('w');ok('Im Flug liegt die Figur gestreckt in der Luft, ohne Schwimmzüge',await bis(()=>{const[n,l,s]=window.leben.w.lage??[1,0,0];return n<.05&&l>.95&&s>.9}));await page.keyboard.up('w');await page.keyboard.press('v');await page.keyboard.press('v');await page.keyboard.press('f')
   await page.keyboard.press('m');const riff=page.getByRole('button',{name:'Riff',exact:true});ok('Taste M öffnet die Reiseliste',await riff.isVisible());await riff.click();ok('Reise ins Riff, dort schwimmt man',await bis(()=>window.leben.w.modus==='schwimmen'&&document.querySelector('#stand').hidden))
   const c=await hold('c',900);ok('C taucht ab',c.b.hoch<c.a.hoch-.3)
   // what the animals do about the player: tops come to whoever stands still, the book of ice shuts
@@ -43,6 +48,19 @@ async function controls(page){
   ok('Kreisel kommen zu einem Spieler, der stillsteht',nahe.kreisel<3.2,nahe.kreisel.toFixed(1)+' m');ok('Das Eisbuch schließt sich vor dem Spieler',nahe.blatt[1]>.8,nahe.blatt.map(x=>x.toFixed(2)).join(' -> '))
   const rund=await page.evaluate(()=>{const l=window.leben,w=l.w,V=l.Vector3;w.engine.stopRenderLoop();w.setze({lat:19,lon:-3.6,kurs:70,y:200});const a=w.pos.normalizeToNew(),R=w.erde.R;w.lauf=new V();let s=0,alt=w.pos.clone(),fern=0,naht=0;const taste=(...k)=>k.includes('KeyW')||k.includes('ShiftLeft')?1:0;for(let i=0;i<4000;i++){w.bewege(.05,taste);w.kamera();const q=V.Distance(w.pos,alt);naht=Math.max(naht,q);s+=q;alt=w.pos.clone();const c=V.Dot(a,w.pos.normalizeToNew());fern=Math.min(fern,c);if(fern<-.99&&c>.9999)return{s,naht,U:2*Math.PI*R,da:true}}return{s,naht,fern}})
   ok('Geradeaus geflogen, wieder am Start angekommen',rund.da&&rund.naht<4,rund.da?`${Math.round(rund.s)} m, Umfang am Boden ${Math.round(rund.U)} m`:JSON.stringify(rund))
+}
+// Nobody gets through what looks solid: walks and flies at two of every kind and at the factory; the way of the body must not cross a triangle.
+async function hart(page){
+  const r=await page.evaluate(async()=>{const l=window.leben,w=l.w,D=w.dinge,F=w.fest,V=l.Vector3,out={};w.engine.stopRenderLoop();const vor=(...k)=>k.includes('KeyW')?1:0
+    const quer=({g:{P},m,o:n,I},a,b)=>{const lo=q=>{const x=q.x-m[n+12],y=q.y-m[n+13],z=q.z-m[n+14];return[0,3,6].map(k=>x*I[k]+y*I[k+1]+z*I[k+2])},A=lo(a),B=lo(b),d=B.map((v,k)=>v-A[k]),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],S=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+      for(let t=0;t<P.length;t+=9){const e=[0,1,2].map(k=>P[t+3+k]-P[t+k]),f=[0,1,2].map(k=>P[t+6+k]-P[t+k]),h=X(d,f),q=S(e,h);if(Math.abs(q)<1e-12)continue;const s=[0,1,2].map(k=>A[k]-P[t+k]),u=S(s,h)/q;if(u<0||u>1)continue;const c=X(s,e),v=S(d,c)/q,x=S(f,c)/q;if(v>=0&&u+v<=1&&x>=0&&x<=1)return true}return false}
+    const lauf=(name,o,weg,ding)=>{const u=o.normalizeToNew(),e=V.Cross(u,new V(.3,.5,.8)).normalize(),n=V.Cross(u,e),z=out[name]??=[0,0];for(const[art,w0]of[['gehen',.3],['gehen',3.4],['fliegen',1.9],['fliegen',5]]){
+      const a=e.scale(Math.cos(w0)).add(n.scale(Math.sin(w0)));w.setze({d:o.add(a.scale(weg)).normalize(),hoehe:art==='gehen'?1.75:3});w.modus=art;w.lauf=new V();w.fwd=a.scale(-1);w.kamera();const da=ding();let alt=w.pos.clone(),durch=false
+      for(let i=0;i<(art==='gehen'?weg/2*60:weg/14*60)*1.2;i++){w.bewege(1/60,vor);if(art==='fliegen'||i%3===2){const q=w.pos.normalizeToNew();for(const h of w.modus==='gehen'?[.3,1.3]:[0,.5])durch||=quer(da,alt.subtract(q.scale(h)),w.pos.subtract(q.scale(h)));alt=w.pos.clone()}}z[0]++;if(durch)z[1]++}}
+    for(const name in D.vor){if(!D.hartes(name))continue;const box=await D.art(name);D.arten[name].fertig=box;let n=0;for(let c=5;c<D.mitten.length&&n<2;c+=D.vor[name].n.at(-1)<800?1:13){if(D.vor[name].n[c+1]===D.vor[name].n[c])continue;const z=D.zelle(name,c);if(!(Math.hypot(z.mats[4],z.mats[5],z.mats[6])>.3))continue;n++
+        const o=new V(z.mats[12],z.mats[13],z.mats[14]);lauf(name,o,/rippe|bogen|scheibe1|oelkrone1|segel/.test(name)?15:8,()=>{F.neu=true;F.umgebung(o);const k=F.nah.find(k=>k.m===z.mats&&k.o===0);F.neu=true;return k})}}
+    lauf('fabrik',new l.Ort(w.erde,w.erde.p.fabrikDir).dir(.3,0).scale(w.erde.R+w.erde.p.stand),9,()=>F.haus[0]);return out})
+  const alle=Object.values(r).reduce((a,b)=>a+b[0],0),durch=Object.entries(r).filter(([,q])=>q[1]);ok('Niemand kommt durch Stämme, Steine und Gebäude',alle>100&&!durch.length,`${alle} Versuche an ${Object.keys(r).length} Arten${durch.length?', durch: '+durch.map(([k,q])=>k+' '+q.join('/')).join(', '):''}`)
 }
 // The law of the planet: a needle walker points along the field whichever way it goes.
 async function nadeln(page){
@@ -132,12 +150,18 @@ const server=createServer(async(req,res)=>{
 })
 await new Promise((ok,no)=>server.once('error',no).listen(0,'127.0.0.1',ok))
 const url=`http://127.0.0.1:${server.address().port}/`,[mode,...want]=process.argv.slice(2)
-if(!mode){console.log(url,'\nFenster offen lassen, solange die Landschaft gebraucht wird. Beenden mit Strg+C.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}
+if(mode==='server')console.log(url)
+else if(!mode){
+  // An ordinary browser draws on the slow graphics chip of the processor and cannot be told otherwise by a page.  A window with a profile of its own takes the flag for the fast card even while the browser is running.
+  const E=process.env,exe=[E['ProgramFiles(x86)'],E.ProgramFiles,E.LOCALAPPDATA].filter(Boolean).flatMap(p=>[join(p,'Microsoft/Edge/Application/msedge.exe'),join(p,'Google/Chrome/Application/chrome.exe')]).find(existsSync)
+  console.log(url,'\nFenster offen lassen, solange die Landschaft gebraucht wird. Beenden mit Strg+C.')
+  if(exe)spawn(exe,['--app='+url,'--user-data-dir='+join(root,'out','fenster'),...SCHNELL,'--start-maximized','--no-first-run','--no-default-browser-check'],{stdio:'ignore'})
+  else{console.log('Weder Edge noch Chrome gefunden: Im normalen Browser kann es ruckeln.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}}
 else{
   const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe',gang=mode==='gang'
   const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
   const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
-  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking',...SCHNELL]})
   let bad=0
   const bps=+(process.env.BPS??30)                            // pictures per second of the films; BPS=4 STREIFEN=1 gives a quick look, four stills per film in out/
   try{
@@ -147,9 +171,9 @@ else{
     await page.goto(check?url:url+'?fest=1')
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
-    if(check&&want.includes('klang')){await klang(page)}else if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check){
-      const neben=await Promise.all([0,1,2].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
-      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])).then(()=>klang(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
+    if(check&&want.includes('klang')){await klang(page)}else if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check&&want.includes('hart')){await hart(page)}else if(check){
+      const neben=await Promise.all([0,1,2,3].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
+      const[,,r1,r2]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])).then(()=>klang(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2)),hart(neben[3])]),r=[r1,r2],zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
       for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const p of neben)await p.close()
       const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}

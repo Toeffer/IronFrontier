@@ -394,11 +394,38 @@ def figure(kind):
             p[q + '_2'], p[q + '_3'], p[q + '_4'] = ('turn', rot(X, kn)), ('turn', rot(X, foot) @ rot(Z, s * out * .6)), ('turn', rot(X, max(0, foot) * .25))
             p.update(arm(q, up, fo, (.05 + .4 * rise, 0, .9), .05))
         return p
+    def fly(t):
+        """Lying in the air on a straight line: arms swept back beside the body, legs long, only small corrections."""
+        a = tau * t
+        p = {'becken': ('turn', rot(Z, .03 * sin(a)) @ rot(Y, .05 * sin(a)) @ rot(X, 1.22), V((0, 0, .015 * sin(2 * a)))), 'taille': ('turn', rot(X, -.07)), 'brust': ('turn', rot(Y, -.03 * sin(a)) @ rot(X, -.10 - .015 * sin(2 * a))),
+             'hals': ('turn', rot(X, -.40)), 'kopf': ('turn', rot(Z, .05 * sin(a + .6)) @ rot(X, -.42))}
+        for q in 'lr':
+            s = -1 if q == 'l' else 1
+            w = s * sin(a + .4)
+            p[q + '_1'] = ('turn', rot(Y, -s * .05) @ rot(X, .08 - (.16 if q == 'l' else 0) + .03 * w))
+            p[q + '_2'], p[q + '_3'], p[q + '_4'] = ('turn', rot(X, .42 if q == 'l' else .10)), ('turn', rot(X, .95)), ('turn', rot(X, .15))
+            p.update(arm(q, (.46 + .03 * w, -.22, -.86), (.30 + .03 * w, -.12, -.95), (-.10 + .06 * w, .05, .55), .12, wave=lambda i, w=w: .05 * w * (i - 1.5)))
+        return p
+
+    def hover(t):
+        """Upright in the air without ground under the feet: one knee drawn up, the other leg hangs, open arms keep the balance."""
+        a = tau * t
+        p = trunk(.05 * sin(a), -.08 * sin(a - .4), .10 + .02 * sin(2 * a), .03 * sin(a + .8), 0, .04 * sin(2 * a), .02 * sin(2 * a - 1))
+        for q in 'lr':
+            s = -1 if q == 'l' else 1
+            w = sin(2 * a + (0 if q == 'l' else 1.9))
+            hip, kn, foot = (.62, 1.05, .55) if q == 'l' else (.10, .34, .75)
+            p[q + '_1'] = ('turn', rot(Y, -s * .09) @ rot(X, -hip - .05 * w))
+            p[q + '_2'], p[q + '_3'], p[q + '_4'] = ('turn', rot(X, kn + .07 * w)), ('turn', rot(X, foot)), ('turn', rot(X, .12))
+            p.update(arm(q, (.62 + .04 * w, .10, -.80 + .05 * w), (.50, .48, -.72 + .06 * w), (-.22 + .06 * w, .05, .75), .16, wave=lambda i, w=w: .06 * w))
+        return p
     rig.action('Stehen', 10, stand, step=5)
     rig.action('Gehen', 1.06, walk)
     rig.action('Laufen', .68, run, step=1)
     rig.action('Anzeige', 6, wave)
     rig.action('Schwimmen', 1.7, swim)
+    rig.action('Fliegen', 4, fly, step=3)
+    rig.action('Schweben', 5, hover, step=3)
     return f'figur_{kind}', rig, [o], dict(speed=.80 / (.61 * 1.06), run=1.12 / (.36 * .68), height=1.86)
 
 

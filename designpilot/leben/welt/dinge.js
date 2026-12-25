@@ -123,6 +123,7 @@ export class Dinge{
       for(const[i,p]of L.entries()){ort.dir(p.x,p.z,d);const c=this.e.chart(d,{}),s=p.s??1;setze(m,i*16,this.e,c.f,c.x,c.y,d,this.e.raw(c.f,c.x,c.y)+w[2]*s,p.rot??0,s,s,s,0,0,0,EISEN.test(name)?null:NEIGUNG[name]??KEINE)}
       for(const k of[...q.stufen[L[0].stufe??0],...q.wurf]){k.thinInstanceSetBuffer('matrix',m,16,false);k.thinInstanceSetBuffer('color',t,4,false);k.thinInstanceCount=L.length;k.setEnabled(true)}}
   }
+  hartes(name){return(ART[name]?.[3]??0)>.25||FELS.test(name)||name==='bogenlaeufer'}      // stops whoever walks, swims or flies into it
   // Trunks and rocks around a point, in the coordinates of a place: [x, z, radius]
   hart(ort,reach){const out=[],p=ort.c.scale(this.e.R+ort.height(0,0));for(let c=0;c<this.mitten.length;c++){if(Math.acos(clamp(Vector3.Dot(ort.c,this.mitten[c]),-1,1))*this.e.R>reach+50)continue
       for(const name in this.vor){if(!((ART[name]?.[3]??0)>.3)||this.vor[name].n[c+1]===this.vor[name].n[c])continue;const z=this.zelle(name,c);for(let i=0;i<z.n;i++){const v=T4.set(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(Vector3.Distance(v,p)>reach+8)continue;const l=ort.local(v.normalizeToNew());out.push([l[0],l[1],z.pos[i*4+3]])}}}
@@ -174,7 +175,7 @@ export class Dinge{
     for(let i=0;i<150;i++){const b=liste[i%liste.length],s=.6+2.6*hash(i,1)**2,a=hash(i,2)*TAU,r=(26+30*hash(i,3))*b.s,c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),d=c.scale(R).add(x.scale(Math.cos(a)*r)).add(z.scale(Math.sin(a)*r)).normalize(),q=Quaternion.RotationYawPitchRoll(hash(i,4)*6,hash(i,5)*6,hash(i,6)*6),p=d.scale(R+b.y+(hash(i,7)*46-34)*b.s)
       put('fels_block1_frei',Matrix.Compose(new Vector3(s,s*.9,s*1.1),q,p).asArray(),[.42,.42,.40,7.1/8])}
     this.inseln=[];for(const[name,q]of Object.entries(je)){const box=await this.art(name),n=q.m.length/16
-      this.inseln.push({far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.parent=g;k.setEnabled(false);if(i<2&&/^(schwebe|segel|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
+      this.inseln.push({art:box,far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.parent=g;k.setEnabled(false);if(i<2&&/^(schwebe|segel|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
   }
   inselFuelle(cam,alt){                                        // near islands in full detail, far ones and their trees light
     this.gCam=[cam.clone(),alt];cam=this.gurt?cam.rotateByQuaternionToRef(this.gurt.zurueck,new Vector3()):cam

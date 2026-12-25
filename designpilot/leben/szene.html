@@ -12,10 +12,10 @@ canvas{width:100vw;height:100vh;display:block;outline:none}
 #reise button{font:inherit;font-size:15px;text-align:left;color:#f2f4f3;background:#1a2428;border:1px solid #344248;border-radius:4px;padding:6px 14px;cursor:pointer}
 #reise button:hover{border-color:#ef9c49}#reise button:focus-visible{outline:2px solid #95d8d1;outline-offset:1px}
 </style>
-<canvas tabindex="0" aria-label="Der Planet. Bewegen mit W A S D, umsehen mit der Maus."></canvas>
+<canvas tabindex="0" aria-label="Der Planet. Bewegen mit W A S D, umsehen mit der Maus nach einem Klick."></canvas>
 <div id="stand" role="status">Lädt …</div>
 <div id="reise" role="group" aria-label="Reiseziele" hidden></div>
 <div id="ort"></div>
-<div id="hilfe"><span><b>W A S D</b> gehen, schwimmen</span> <span><b>Umschalt</b> schneller</span> <span><b>Leertaste / C</b> hoch, runter</span> <span><b>Klick</b> umsehen, Werkzeug benutzen</span> <span><b>M</b> Reiseziele</span> <span><b>F</b> fliegen</span> <span><b>H</b> Werkzeug wechseln</span> <span><b>V</b> Figur von außen</span> <span><b>T</b> Tageszeit</span> <span><b>K</b> Sternbilder</span> <span><b>L</b> Helmlampe</span> <span><b>N</b> Ton</span> <span><b>P</b> Pause</span> <span><b>I</b> Hilfe aus</span></div>
+<div id="hilfe"><span><b>W A S D</b> gehen, schwimmen</span> <span><b>Umschalt</b> schneller</span> <span><b>Leertaste / C</b> hoch, runter</span> <span><b>Maus</b> umsehen: einmal ins Bild klicken, Esc gibt sie frei</span> <span><b>Klick</b> Werkzeug benutzen</span> <span><b>M</b> Reiseziele</span> <span><b>F</b> fliegen</span> <span><b>H</b> Werkzeug wechseln</span> <span><b>V</b> Figur von außen</span> <span><b>T</b> Tageszeit</span> <span><b>K</b> Sternbilder</span> <span><b>L</b> Helmlampe</span> <span><b>N</b> Ton</span> <span><b>P</b> Pause</span> <span><b>I</b> Hilfe aus</span></div>
 <script>if(new URLSearchParams(location.search).has('fest'))for(const n of document.querySelectorAll('#hilfe,#ort'))n.hidden=true;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat){const h=document.querySelector('#hilfe');h.hidden=!h.hidden}})</script>
 <script src="/scene.js"></script></html>
