@@ -10,7 +10,7 @@ import flora
 from flora import *
 from flora2 import A, lathe, shade
 
-LAUB, GLUT, RINDE, FILM = range(4)
+LAUB, GLUT, RINDE, FILM, WISMUT = range(5)
 IRON, RUST = (.30, .29, .36), (.62, .42, .34)
 
 
@@ -260,20 +260,81 @@ def perlenstab(g):
     return b, z
 
 
-KINDS3 = {f.__name__: f for f in (filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
+# ---------------------------------------------------------------- bismuth: the field pushes it away, so it grows in the air, in steps, all blocks along the same axes
+def treppe(b, c, h, n, tief, hue):
+    """A block with half sizes h whose six faces sink towards the middle in n steps; vertex colour = (edge, place in the colours of the oxide)."""
+    c = V(c)
+    E = (X, Y, Z)
+    for a in range(3):
+        p, q = (a + 1) % 3, (a + 2) % 3
+        for s in (-1, 1):
+            u, w, o = E[p], E[q], E[a] * s
+            hp, hq, ho = h[p], h[q], h[a]
+            m = min(hp, hq)
+            t = [m * .80 * k / n for k in range(n + 1)]
+            P = lambda k, i, e: c + o * (ho - e) + u * ((hp - t[k]) * (1 if i in (0, 1) else -1)) + w * ((hq - t[k]) * (1 if i in (1, 2) else -1))
+            for k in range(n):
+                f, f2 = (hue + .11 * k) % 1, (hue + .11 * k + .30) % 1
+                for i in range(4):
+                    j = (i + 1) % 4
+                    nn = V((0, 0, 0)) - (u if i == 0 else w if i == 1 else -u if i == 2 else -w)
+                    quad(b, [P(k, i, k * tief), P(k, j, k * tief), P(k + 1, j, k * tief), P(k + 1, i, k * tief)], o, [(0, f), (0, f), (.7, f), (.7, f)], s < 0)
+                    quad(b, [P(k + 1, i, k * tief), P(k + 1, j, k * tief), P(k + 1, j, (k + 1) * tief), P(k + 1, i, (k + 1) * tief)], nn, [(0, f2), (0, f2), (1, f2), (1, f2)], s < 0)
+            quad(b, [P(n, i, n * tief) for i in range(4)], o, [(1, (hue + .11 * n) % 1)] * 4, s < 0)
+
+
+def quad(b, p, n, uv, flip):
+    b.add(p, [n] * 4, [(0, 0)] * 4, [(e, h, 1) for e, h in uv], [(0, 0)] * 4, [(3, 2, 1, 0) if flip else (0, 1, 2, 3)], WISMUT)
+
+
+def haufen(b, g, c, S, zahl, seed, hub):
+    """Blocks that grew out of each other's corners; the whole heap bobs as one."""
+    r = np.random.default_rng(seed)
+    at, c = len(b.v), V(c)
+    K = [(c, V((S * r.uniform(.8, 1.1), S * r.uniform(.8, 1.1), S * r.uniform(.9, 1.35))))]
+    for i in range(zahl):
+        o, h = K[int(r.integers(0, max(1, len(K) * 2 // 3)))]
+        k = r.uniform(.42, .74)
+        d = V([float(r.choice((-1, 1))) for _ in range(3)])
+        e = V((h.x * r.uniform(.8, 1.1), h.y * r.uniform(.8, 1.1), h.z * r.uniform(.8, 1.2))) * k
+        K.append((o + V((d.x * h.x * r.uniform(.6, 1.05), d.y * h.y * r.uniform(.6, 1.05), d.z * h.z * r.uniform(.6, 1.05))), e))
+    n = (5, 3, 1)[g]
+    for i, (o, h) in enumerate(K if g < 2 else K[:max(3, zahl // 2)]):
+        m = min(h.x, h.y, h.z)
+        treppe(b, o, h, max(1, n if m > S * .4 else n - 2), m * .72 / 5 * (5 / max(1, n if m > S * .4 else n - 2)) * .55, r.uniform(0, 1) * .35 + .12 * i)
+    weht(b, at, lambda p, w: (-1 - hub, seed * 1.7))
+
+
+def wismut1(g):
+    b = Builder()
+    haufen(b, g, (0, 0, 4.0), 1.35, 13, 3, .26)
+    for i, (x, y, z, s) in enumerate(((2.9, .8, 1.7, .42), (-2.3, -1.9, 2.2, .50), (-1.2, 2.8, 1.3, .30), (1.4, -2.7, 5.9, .34), (-3.2, 1.0, 5.0, .26), (.6, .4, 8.3, .36))):
+        haufen(b, g, (x, y, z), s, 4 if g == 0 else 2, 11 + i, .34 + .05 * i)
+    return b, 9.
+
+
+def wismut2(g):
+    b = Builder()
+    haufen(b, g, (0, 0, 1.15), .42, 7, 5, .12)
+    for i, (x, y, z, s) in enumerate(((.95, .5, .55, .16), (-.8, -.7, .8, .20), (-.3, .9, 1.9, .13))):
+        haufen(b, g, (x, y, z), s, 3 if g == 0 else 1, 21 + i, .16)
+    return b, 2.3
+
+
+KINDS3 = {f.__name__: f for f in (wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
 
 
 def baue(kind, f):
     leaf, glow = atlas()
     im = {k: bpy.data.images[bpy.data.images.find(n)] for k, n in (('color', 'laub_color.png'), ('normal', 'laub_normal.jpg'))}
-    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True)]
+    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True), bpy.data.materials.new('Wismut')]
     for g in range(3):
         flora.RNG.seed(sum(map(ord, kind)))
         b, H = f(g)
         if g == 1:                                             # light versions carry only the names of the materials
             for m in mats:
                 m.name += '_voll'
-            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film')]
+            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film', 'Wismut')]
         o = b.object(kind.capitalize() + str(g), mats)
         tris = export(kind + ('' if g == 0 else f'_{g}'), [o])
         if g == 0:

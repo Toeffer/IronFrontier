@@ -204,13 +204,30 @@ def relief(d, f):
         return np.where(k < 60, np.minimum(H, KRATER - 5 + 15 * ramp(k, 24, 36)), H)
     acc += region('glut', vulkan)
 
-    def sinter(p, d, L):
-        q = (44 * ramp(away(d, dir_(*LAND['kristall'][:2])), 300, 30) + 7 * noise(p, 1 / 90, 3, seed=28)) / 1.7 + .30 * noise(p, 1 / 13, 2, seed=29)
-        z = np.floor(q)
-        t = 1.7 * (z + ramp(q - z, .72, .97) + .10 * ramp(np.abs(q - z - .97), .05, 0))
-        on = ramp(noise(p, 1 / 170, 2, seed=30), -.22, -.05)
-        return 2 + t * on + (1 - on) * (q * 1.7 + .8 * noise(p, 1 / 20, 3, seed=31))
-    acc += region('kristall', sinter)
+    def wismut(p, d, L):                                       # square spirals in steps, along the axes of the field: mounts and pits; each ledge is one ramp from the foot to the top
+        c = dir_(*LAND['kristall'][:2])                        # squares along the grid of the height map, so their walls are clean
+        A_, B_, C_ = (np.array(q, F) for q in max(FACES, key=lambda f: c @ np.array(f[2], float)))
+        x, y = ((np.arctan(d @ q / np.maximum(d @ C_, .05)) - np.arctan(c @ q / (c @ C_))) * R for q in (A_, B_))
+
+        def spirale(x, y, A, breit, stufe):
+            s = np.mod(np.arctan2(y, x) / tau, 1)
+            q = A - np.maximum(np.abs(x), np.abs(y)) / breit - s
+            z = np.floor(q)
+            return np.maximum(stufe * (z + ramp(q - z, .80, .97) + s), 0) * (q > -1)
+        auf, ab = spirale(x, y, 13, 8.5, 2.7), np.zeros_like(x)
+        G = 104.
+        i0, j0 = np.floor(x / G), np.floor(y / G)
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                i, j = i0 + di, j0 + dj
+                r = [np.modf(np.abs(np.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453))[0] for k in range(5)]
+                X, Y = x - (i + .3 + .4 * r[0]) * G, y - (j + .3 + .4 * r[1]) * G
+                fern = np.maximum(np.abs((i + .5) * G), np.abs((j + .5) * G)) > 150
+                A = np.where(fern, np.floor(2 + 6 * r[2]), 0)
+                h = spirale(X, Y, A, 5. + 3 * r[4], 1.5 + .9 * r[4]) * fern
+                auf, ab = np.maximum(auf, np.where(r[3] < .66, h, 0)), np.maximum(ab, np.where(r[3] >= .66, h, 0))
+        return 11 + auf - np.minimum(ab, 9.5) + .25 * noise(p, 1 / 9, 2, seed=29)
+    acc += region('kristall', wismut)
     acc += region('steinwald', lambda p, d, L: 9 + 10 * noise(p, 1 / 120, 4, seed=35) + .8 * noise(p, 1 / 18, 2, seed=36) - 6 * ramp(noise(p, 1 / 48, 2, seed=37), .32, .52))
 
     def eis(p, d, L):
@@ -328,7 +345,7 @@ def cover(P, f, h, slope, sd, hot):
     add('himmel', ('moos', 1), ('wiese', ramp(a, .02, .35)), ('waldboden', ramp(b, .18, .5)))
     add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
     add('glut', ('lava', 1), ('schlick', .8 * ramp(a, .10, .42)))
-    add('kristall', ('sinter', 1), ('strand', .9 * ramp(n(1 / 90, 3, 63) + .3 * b, .12, .4)))
+    add('kristall', ('sinter', 1), ('kiesel', .8 * ramp(n(1 / 90, 3, 63) + .3 * b, .16, .4) * ramp(np.abs(h - 13.9), 1.2, .5)))
     add('steinwald', ('wiese', 1), ('moos', ramp(b, -.1, .3)), ('geroell', ramp(slope, .5, .85)))
     add('eis', ('schnee', 1), ('eis', ramp(a + .4 * ramp(slope, .3, .8), .12, .30)))
     top = lambda g, m: (w.__imul__((1 - np.clip(m, 0, 1))[..., None]), w[..., G[g]].__iadd__(np.clip(m, 0, 1)))
@@ -462,8 +479,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     p = land * (.012 + .13 * foot + .07 * ramp(B, .25, .5) + .10 * w('gebirge') * ramp(B, -.1, .3) + .16 * shore * ramp(B, -.1, .3)) * (w('eis') < .5) * (w('moor') < .6) * (w('kristall') < .6)
     p = p + (q['L'] < 0) * (q['h'] < -1) * .03 * (1 - w('riff'))
     choose(q, dict(fels_block1=(p * .5, (.3, 1.25)), fels_block2=(p * .5, (.3, 1.25)), obsidian=(land * .10 * w('glut') * ramp(B, -.1, .3), (.6, 1.5)),
-                   eiszacken=(land * .10 * w('eis') * ramp(B, 0, .4), (.6, 1.6)), kristall1=(land * (.26 * w('kristall') * ramp(B, -.05, .3) + .006 * w('himmel')), (.5, 2.0)),
-                   kristall2=(land * .20 * w('kristall') * ramp(B, -.25, .15), (.5, 1.7)), riffblock=(sea(q, -16, -2.6) * .36 * w('riff'), (.6, 1.4))))
+                   eiszacken=(land * .10 * w('eis') * ramp(B, 0, .4), (.6, 1.6)), wismut1=(land * (.075 * w('kristall') * ramp(B, -.05, .3) + .004 * w('himmel')) * (q['g'] < .4), (.45, 1.5)),
+                   wismut2=(land * .30 * w('kristall') * ramp(B, -.25, .15) * (q['g'] < .5), (.6, 1.9)), riffblock=(sea(q, -16, -2.6) * .36 * w('riff'), (.6, 1.4))))
     # big stones, each with its own spacing
     q = sites(17, 3)
     w, n = q['w'], q['n']

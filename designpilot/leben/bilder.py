@@ -38,7 +38,7 @@ def alle(kind):
     return d / np.linalg.norm(d, axis=1, keepdims=True), h, s
 
 
-GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian eiszacken kristall1 kristall2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
+GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian eiszacken wismut1 wismut2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
 
 
 def boden(d):
@@ -99,7 +99,7 @@ LAND = dict(
     himmel=dict(lat=20.3, lon=84.6, kurs=75, nick=16, stunde=10, hoehe=2),
     moor=dict(lat=0, lon=113, kurs=135, nick=-1, stunde=8, hoehe=2.4),
     glut=dict(lat=-29.2, lon=54.8, kurs=140, nick=-4, stunde=16.5, hoehe=14),
-    kristall=dict(lat=-34.505, lon=140.137, auge=[16, 2.2, 14], ziel=[-4, 2, -4], stunde=16),
+    kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
     steinwald=dict(lat=15.0075, lon=-142.1248, kurs=285, nick=6, stunde=9, hoehe=3),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
     riff=dict(lat=-17.088, lon=-32.568, auge=[5, 1.5, -4], ziel=[0, .3, 0], stunde=11, fov=56))
@@ -173,7 +173,7 @@ for id, kind, weit, hoch, ziel, k in (
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
         ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, {}), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
-        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('eiszacken', 'eiszacken', 14, 1.7, 2.6, {}), ('kristall', 'kristall1', 15, 1.8, 3, {}),
+        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('eiszacken', 'eiszacken', 14, 1.7, 2.6, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {}),
         ('obsidian', 'obsidian', 11, 1.9, 1.6, dict(nr=14))):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)
 p('fels-raucher', lat=-37.9954, lon=-78.6242, auge=[5.2, 1.8, 5.6], ziel=[0, 3.2, 0], stunde=11, fov=70, lampe=True)

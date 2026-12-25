@@ -47,3 +47,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Prüfung angepasst, überall strenger: Grenze 11 statt 16,7 ms. Neu geprüft: Gürtel frei über dem Land, Aufstieg, Mitfahrt, Stillstand, Bodenkontakt von Reifling und Stapfer, Unterseiten der Rippen. Entfallen sind nur Prüfungen ersetzter Tiere.
 - Übersicht gegen `VISION.md`: trägt an 9 von 13 Orten. Eis, Glut, Kristall und Riff sehen noch nach Erde aus.
 - Weiter: diese vier Orte nach dem Gesetz neu denken.
+
+### Runde 6, 11:20: Wismut
+- Erleben: Ein Land aus rechteckigen Stufenspiralen, jede Stufe in einer anderen Anlassfarbe, darüber schweben Würfeltürme. Wismut wird vom Feld abgestoßen, also hält es hier nichts am Boden.
+- Drei Ansätze: leuchtende Quarzspitzen (gab es, wirkt wie Erde), Klangsteine, Wismut. Gewählt nach Bildern: Wismut.
+- Neu: eigenes Gelände aus Stufenbergen und Stufengruben, zwei Wuchsformen, dunkle Metallpfützen in der Ebene statt der alten heißen Quellen. Dazwischen bleibt ebene Fläche zum Bauen.
+- Weiter: Glutfeld.
