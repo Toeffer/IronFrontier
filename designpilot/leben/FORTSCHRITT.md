@@ -67,3 +67,10 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Neu: zwei Scheibenformen, Farben dünner Häute je nach Blickwinkel, Labyrinth aus Reif und klarem Eis, das langsam kriecht und bei der Feldwelle umschlägt. Die Ebene bleibt eben und bebaubar.
 - Selbst gesehen: sechs zufällige Standpunkte, Tag und Abend. Bildzeit 4,8 bis 6,4 ms.
 - Weiter: Riff und Meer.
+
+### Runde 9, 12:35: Das eiserne Meer
+- Erleben: Unter Wasser wächst Metall. Silberne Bäume mit Ästen im Winkel von sechzig Grad, an deren Spitzen Funken entlanglaufen, Ketten aus Eisenkugeln, die frei nach oben stehen, und schwarze Tropfen, deren Stacheln in Wellen wachsen und schrumpfen.
+- Drei Ansätze: Metallwuchs, begehbare Luftglocken, umgebaute Korallen. Gewählt: Metallwuchs. Weg sind Tang, Hirn-, Geweih- und Fächerkorallen und Schwämme.
+- Neu: vier Arten, Grund wie verzinktes Blech in Eisen und Kupfer, klareres Wasser (Sicht etwa eineinhalbmal so weit).
+- Bildzeit 5,2 bis 7,2 ms.
+- Weiter: Urteil des Kritikers zu Glut, Eis, Wismut und Riff, danach Übersicht und Prüfung.

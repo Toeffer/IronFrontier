@@ -1,6 +1,6 @@
 """Writes the lists of acceptance pictures (bilder.json) and films (clips.json)."""
 import json
-from math import asin, atan2, cos, degrees, hypot, pi, radians, sin
+from math import cos, pi, radians, sin
 from pathlib import Path
 
 import numpy as np
@@ -98,11 +98,11 @@ LAND = dict(
     kueste=dict(lat=2.5, lon=-10, kurs=200, nick=-3, stunde=10, hoehe=3.4),
     himmel=dict(lat=20.3, lon=84.6, kurs=75, nick=16, stunde=10, hoehe=2),
     moor=dict(lat=0, lon=113, kurs=135, nick=-1, stunde=8, hoehe=2.4),
-    glut=dict(lat=-29.2, lon=54.8, kurs=140, nick=-4, stunde=16.5, hoehe=14),
+    glut=dict(lat=-39.641, lon=54.2906, kurs=66.8, nick=7.6, stunde=15, hoehe=2),
     kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
     steinwald=dict(lat=15.0075, lon=-142.1248, kurs=285, nick=6, stunde=9, hoehe=3),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
-    riff=dict(lat=-17.088, lon=-32.568, auge=[5, 1.5, -4], ziel=[0, .3, 0], stunde=11, fov=56))
+    riff=dict(lat=-11.5739, lon=-34.0809, kurs=250, nick=6, stunde=11, hoehe=2.6, fov=62))
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
@@ -151,23 +151,9 @@ w('nadelschwarm', ['nadelschwarm', 0], [0, -70, 5, 5.5, 0], 11)
 p('steg', lat=13.0663, lon=-143.0465, kurs=187.4, nick=8, hoehe=2, t=170, stunde=9.5, fov=62)
 p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, fov=62)
 # ---- the daily eclipse and the wave of the field that follows it
-def bogen(id, k, weit, quer, hoehe, stunde, ziel=.45, **mehr):
-    """View of an arch of the glow field from so many metres beside and along it."""
-    q = W['boegen'][k]
-    a, c = np.array(q[:3]), np.array(q[3:6])
-    m = (a + c) / np.linalg.norm(a + c)
-    f = (c - a) / np.linalg.norm(c - a)
-    d = m + (np.cross(m, f) * weit + f * quer) / R
-    d /= np.linalg.norm(d)
-    e = np.cross((0, 1, 0), d)
-    e /= np.linalg.norm(e)
-    v = m - d
-    p(id, lat=round(degrees(asin(d[1])), 4), lon=round(degrees(atan2(d[0], d[2])), 4), kurs=round(degrees(atan2(v @ e, v @ np.cross(d, e))), 1), nick=round(degrees(atan2(boden(m) + ziel * q[6] - boden(d) - hoehe, hypot(weit, quer))), 1), hoehe=hoehe, stunde=stunde, **mehr)
 
-
-bogen('glut-bogen', 43, 31, 9, 1.9, 15)
-bogen('glut-abend', 56, 50, 14, 1.9, 18.2)
-bogen('glut-starr', 65, 34, 14, 2.2, 16.8)
+p('glut-bogen', lat=-23.2362, lon=80.9908, kurs=63.5, nick=7, hoehe=1.9, stunde=15, fov=54)
+p('glut-abend', lat=-46.6437, lon=66.8941, kurs=53.6, nick=4.7, hoehe=1.9, stunde=18.2, fov=54)
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.72, 1], fov=54)
 
@@ -184,8 +170,8 @@ p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 for id, kind, weit, hoch, ziel, k in (
         ('ballonbaum', 'ballonbaum', 13, 1.8, 3.4, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, {}), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}), ('pilzgruppe', 'pilzgruppe', 2.0, 1.0, .25, {}),
         ('glutdorn', 'glutdorn', 6.5, 1.5, 1.4, {}), ('frostfeder', 'frostfeder', 6.5, 1.6, 1.5, {}), ('kristallkraut', 'kristallkraut', 1.8, .8, .2, {}),
-        ('tang', 'tang', 7, 2.4, 3.0, dict(stunde=11, fov=50)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('hirnkoralle', 'hirnkoralle', 2.6, 1.0, .3, dict(stunde=11)),
-        ('geweihkoralle', 'geweihkoralle', 2.6, .9, .4, dict(stunde=11)), ('faecherkoralle', 'faecherkoralle', 2.6, .8, .6, dict(stunde=11)), ('roehrenschwamm', 'roehrenschwamm', 2.4, .9, .5, dict(stunde=11)),
+        ('kugelkette', 'kugelkette', 9, 2.4, 4.0, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('stachelball', 'stachelball', 4.5, 1.4, .8, dict(stunde=11)),
+        ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
@@ -218,7 +204,7 @@ film('himmel', 10, lat=24.5, lon=92, y=60, kurs=195, nick=6, stunde=10, fov=56, 
 film('wald', 11, lat=36.3948, lon=36.4298, auge=[1.5, 1.9, 2.6], ziel=[-7.0, 4.4, -12.0], stunde=10, fov=62, bis=dict(auge=[-5.2, 2.0, -7.6], ziel=[-18.0, 4.6, -15.0]))
 film('wald-oben', 9, lat=43.2943, lon=24.3986, kurs=330, nick=-20, stunde=10, y=46, fov=54, bis=dict(y=54, nick=-24, kurs=352))
 film('wind', 9, lat=19.0, lon=-3.6, kurs=30, nick=-2, stunde=10, hoehe=1.5, fov=52)
-film('tang', 9, lat=28.4267, lon=51.3221, auge=[0, 2.4, 0], ziel=[-2.6, 4.2, 9.6], stunde=11, fov=60, bis=dict(auge=[-.8, 2.8, 3.0], ziel=[-2.0, 5.0, 12]))
+film('kugelkette', 9, lat=28.4267, lon=51.3221, auge=[0, 2.4, 0], ziel=[-2.6, 4.2, 9.6], stunde=11, fov=60, bis=dict(auge=[-.8, 2.8, 3.0], ziel=[-2.0, 5.0, 12]))
 film('riff', 8, lat=-17.088, lon=-32.568, auge=[6, 1.8, -5], ziel=[0, .3, 0], stunde=11, fov=56, bis=dict(auge=[2.5, 1.4, -5.5], ziel=[-2, .4, 0]))
 film('haende', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=60, haende='leer', spiel=[[1.6, 9.0, 'KeyW'], [4.8, 8.2, 'ShiftLeft'], [6.4, 6.6, 'Space'], [9.4, 9.6, 'Maus']], maus=[[.3, 1.4, 18, -6], [2.6, 4.0, -22, 4]])
 film('hammer', 6, lat=42.1, lon=-21, kurs=340, nick=-8, stunde=11, fov=60, haende='hammer', spiel=[[.8, 4.2, 'Maus']])

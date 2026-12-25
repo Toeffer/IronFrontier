@@ -65,7 +65,7 @@ export class Welt{
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120:60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
-    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.030,.0135,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht)
+    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht)
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
     const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf):mix(1.10,2.5,h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
@@ -119,7 +119,7 @@ const T=new Vector3(),GURT=.0016
 
 export const REISE=[
   ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
-  ['glut','Glutfelder',-30,61.5,120,2,17.6],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
+  ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
 
 async function start(){

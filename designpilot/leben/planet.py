@@ -449,9 +449,12 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         spulenbaum=(pilze * .46, (.40, 1.65)),
         filmbaum=(hain * .20, (.55, 1.45)), trommelbaum=(hain * .13, (.6, 1.35)),
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
+    q = sites(9.5, 13)
+    w, n = q['w'], q['n']
+    choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) + sea(q, -40, -9) * (w('eis') < .2) * .05, (.45, 1.35))))
     q = sites(3.4, 9)
     w, n = q['w'], q['n']
-    choose(q, dict(tang=(sea(q, -17, -5.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * ramp(n(1 / 60, 3, 1), .10, .24) * (1 - .8 * w('riff')), (.6, 1.3))))
+    choose(q, dict(kugelkette=(sea(q, -17, -5.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * ramp(n(1 / 60, 3, 1), .10, .24) * (1 - .8 * w('riff')), (.6, 1.3))))
     # single trees
     q = sites(6.6, 1)
     w, n = q['w'], q['n']
@@ -520,7 +523,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         flammenaloe=(on * (.016 * w('grasland') + .010 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
         pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
         kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
-        hirnkoralle=(riff * .17, (.4, 1.4)), geweihkoralle=(riff * .42 * ramp(B, -.3, .2), (.5, 1.4)), faecherkoralle=(riff * .36 * ramp(B, .3, -.2), (.5, 1.4)), roehrenschwamm=(riff * .20, (.5, 1.3)),
+        silberfarn2=(riff * .34 * ramp(B, -.3, .2) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) + sea(q, -60, -3) * .012, (.16, 1.0)),
         anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
         leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3), (.6, 1.6))))
