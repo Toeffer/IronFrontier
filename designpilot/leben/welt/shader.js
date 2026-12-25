@@ -121,6 +121,14 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     surfaceAlbedo*=mix(vec3(1.),mix(vec3(.62,.60,.70),vec3(1.22,1.20,1.16),mix(.42,k1,n1)*.8+.2*k2),sand);
     surfaceAlbedo+=vec3(.40,.25,.10)*sand*k2*smoothstep(.36,.70,big+.3*mid)+vec3(.9,.62,.36)*sand*n1*pow(vn(q*67.+3.),14.)*3.;riffel=F*(cos(w1)*.30*n1+cos(w2)*.10)*sand;}
   
+  float st=vStein.a*(1.-W[10]),alt0=smoothstep(-2.,-5.,alt)*smoothstep(.12,.34,st)*(1.-W[12]);
+  if(alt0>.01){                                                // stripes of the sea floor: iron from the times when the field pointed the other way, dark and fluted along it, or pale and fluted across
+    float m0=dot(MAGN,U),v=asin(m0)*gBasis.x,l=atan(dot(U,MQY),dot(U,MQX))*gBasis.x*sqrt(max(1.-m0*m0,0.)),pol=smoothstep(.70,.80,st+.09*(mid-.5)),n1=1.-smoothstep(20.,90.,dist),
+      r1=vn(vec2(l*2.3,v*.13)),r2=vn(vec2(l*.16,v*1.7)),ri=mix(r2,r1,pol),kn=vn(q*7.);
+    vec3 dun=anlass(.98-.5*big-.2*r1)*(.05+.16*r1*r1),hel=mix(vec3(.30,.19,.15),vec3(.66,.56,.50),r2)*(.62+.5*mid);
+    surfaceAlbedo=mix(surfaceAlbedo,mix(hel,dun,pol)*(.75+.35*kn*n1+.25*hoch*.6),alt0*.92);gRough=mix(gRough,mix(.80,.34,pol),alt0);g*=1.-.5*alt0;
+    vec3 e1=normalize(cross(MAGN,U)),e2=cross(U,e1);float n2=(1.-smoothstep(30.,110.,dist))*alt0,w1=l*2.6+2.2*vn(vec2(l*.3,v*.10)),w2=v*1.9+2.6*vn(vec2(l*.12,v*.25));
+    riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));}
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
   {float kS=length(cross(U,MAGN))*gBasis.x;if(kS<92.&&dot(U,MAGN)>0.){   // the throat at the magnetic pole: the deeper, the hotter it was, every level has kept its temper

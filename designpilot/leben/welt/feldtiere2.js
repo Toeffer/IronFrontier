@@ -31,12 +31,13 @@ class Nordling extends Schar2{
   fuss(i,j,S){const L=this.lam[i],u=S/L+GANG[j],k=Math.floor(u+1e-6),f=Math.max(0,u-k),p=this.tritt(i,j,(k-GANG[j]+TRITT/2)*L);if(f<=TRITT)return[p,smooth(f,0,.09)*smooth(TRITT-f,0,.09)]
     const g=(f-TRITT)/(1-TRITT),q=this.tritt(i,j,(k+1-GANG[j]+TRITT/2)*L),e=smooth(g);return[V(mix(p.x,q.x,e),mix(p.y,q.y,e)+.46*this.list[i].a.scale*Math.sin(PI*Math.pow(g,.8)),mix(p.z,q.z,e)),0]}
   update(t){
-    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss(),v=.92,Tw=this.D/v+2.25,Tr=14.5,T=Tw+Tr
+    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss(),v=.92,Tw=this.D/v+2.25,Tr=17.2,T=Tw+Tr,zr=this.uhr(0,z)+this.ph*T,nr=i=>{const r=((zr-i*.7)%T+T)%T-Tw;return smooth(r,12.8,13.4)*smooth(Tr-r,0,.5)}
+    this.nachtruhe=this.dunkel*Math.min(nr(0),nr(this.n-1));this.ruht(0,.97*Math.min(nr(0),nr(this.n-1)))
     for(let i=0;i<this.n;i++){
-      const s=this.list[i].a.scale,q=z+this.ph*T-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
+      const s=this.list[i].a.scale,q=zr-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
       let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55),y=cy+s*(1.70-.42*duck+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55),y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)
@@ -57,7 +58,7 @@ class Kreisel extends Schar2{
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest,da=this.folge('da',cam&&this.still>2.5&&Math.hypot(cam[0],cam[2])<15?1:0,1.6,.5),rg=this.guss(),wir=this.wirbel=(this.wirbel??0)+rg*(this.dt??0)*11
     for(let i=0;i<this.n;i++){
-      const s=this.list[i].a.scale,p=i>>1,T=36+12*this.r(50+p),q=z+this.r(60+p)*T-(i&1)*.8,c=Math.floor(q/T),u=q-c*T,A=T-10
+      const s=this.list[i].a.scale,p=i>>1,T=36+12*this.r(50+p),q=this.uhr(p,z)+this.r(60+p)*T-(i&1)*.8,c=Math.floor(q/T),u=q-c*T,A=T-10;if(!(i&1))this.ruht(p,.92*smooth(u,A+4.1,A+4.8)*smooth(T-1.9-u,0,.6))
       const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da)*(1-rg),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
       const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(.62+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
       let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=2.1+.25*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
@@ -163,7 +164,7 @@ class Blaetterer extends Schar2{
     const r=kugelnetz(l.s,'Ruecken',1,7);r.material=(l.stoffe??={}).ruecken??=(()=>{const q=new PBRMaterial('Ruecken',l.s);q.albedoColor=new Color3(.13,.10,.17);q.metallic=.7;q.roughness=.32;q.backFaceCulling=false;return q})();this.eigen('Ruecken',r,n*7);this.glanz=new Float32Array(n*4);const la=kugelnetz(l.s,'Ladung',1,7),lm=new PBRMaterial('Ladung',l.s);lm.albedoColor=new Color3(0,0,0);lm.roughness=1;lm.metallic=0;lm.alpha=.55;lm.alphaMode=1;la.material=lm;this.eigen('Ladung',la,n*5);const a=kugelnetz(l.s,'Auge',1,8);a.material=augenstoff(l);this.eigen('Auge',a,n*6)}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss()
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,Ts=1.35*Math.sqrt(s),M=7+Math.floor(5*this.r(40+i)),R=9+5*this.r(50+i),T=M*Ts+R,q=z+this.r(60+i)*T,c=Math.floor(q/T),u=q-c*T,m=Math.min(M,Math.floor(u/Ts)),f0=m<M?u/Ts-m:0,f=mix(f0,f0+.5*(f0-.5)*4*f0*(1-f0)*-1,.35),st=c*M+m,ruh=u-M*Ts,weit=this.schrittweite*s
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,Ts=1.35*Math.sqrt(s),M=7+Math.floor(5*this.r(40+i)),R=9+5*this.r(50+i),T=M*Ts+R,q=this.uhr(i,z)+this.r(60+i)*T,c=Math.floor(q/T),u=q-c*T,m=Math.min(M,Math.floor(u/Ts)),f0=m<M?u/Ts-m:0,f=mix(f0,f0+.5*(f0-.5)*4*f0*(1-f0)*-1,.35),st=c*M+m,ruh=u-M*Ts,weit=this.schrittweite*s;this.ruht(i,.985*smooth(ruh,0,.12)*smooth(.5-ruh,0,.12))
       const psi=mix(-HALB,HALB,m<M?f:0),A=this.weg_[i].at(st*weit),B=this.weg_[i].at((st+1)*weit),C=this.weg_[i].at((st-1)*weit),o=this.ort,ya=o.height(A[0],A[1]),yb=o.height(B[0],B[1]),yc=o.height(C[0],C[1]),th=Math.atan2(B[0]-C[0],B[1]-C[1]),fx=Math.sin(th),fz=Math.cos(th),L=SL*s
       // the spine swings over the page that stands; at the change both pages stand
       const k=smooth(f),hh=mix((ya+yc)/2,(ya+yb)/2,m<M?f:0),x=A[0]+fx*L*Math.sin(psi),zz=A[1]+fz*L*Math.sin(psi),y=hh+L*Math.cos(psi)-.02,dx=cam?Math.hypot(cam[0]-x,cam[2]-zz):99

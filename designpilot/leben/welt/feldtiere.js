@@ -19,7 +19,11 @@ export class Schar{
   wesen(n,scale){this.list=Array.from({length:n},(_,i)=>({a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:scale(i),kind:this.kind,pose(){},meshes:[]}}))}
   weg(){for(const m of this.meshes)m.dispose()}
   // own time: stands still while the pulse holds the herd
-  zeit(t){const w=this.fest=griff(this.s=seit(this.l.welt.puls,this.ort.c)),dt=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0;this.tz=dt==null?t:this.tz+dt*(1-w);this.t0=t;return this.tz}
+  zeit(t){const w=this.fest=griff(this.s=seit(this.l.welt.puls,this.ort.c)),dt=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0,h=this.l.welt.him;if(dt==null)this.schlaf=[]
+    this.dunkel=h?smooth(-Vector3.Dot(this.ort.c,h.sonne(this.l.welt.phi)),.02,.16):0;this.dz=(dt??0)*(1-w)*this.dunkel;this.tz=dt==null?t:this.tz+(1-w)*dt;this.t0=t;return this.tz}
+  // at night the one who rests (x: 0 to 1) loses time and so rests longer; a walk once begun is finished at full pace
+  uhr(i,z){return z-(this.schlaf[i]??0)}
+  ruht(i,x){this.schlaf[i]=(this.schlaf[i]??0)+this.dz*x}
   // part k of a kind: place in the patch (y above the sea), axes of the model in the patch (x, y up, z forward), size
   setz(name,k,x,y,z,X,Y,Z,s){const o=this.ort,b=this.teile[name].b,i=k*16;o.turn(x,z,X,A);o.turn(x,z,Y,B);o.turn(x,z,Z,C);o.dir(x,z,D).scaleInPlace(o.R+y)
     b[i]=A.x*s;b[i+1]=A.y*s;b[i+2]=A.z*s;b[i+4]=B.x*s;b[i+5]=B.y*s;b[i+6]=B.z*s;b[i+8]=C.x*s;b[i+9]=C.y*s;b[i+10]=C.z*s;b[i+12]=D.x;b[i+13]=D.y;b[i+14]=D.z;b[i+15]=1}
@@ -44,9 +48,10 @@ export const rampe=(x,T,a,b)=>x<=0?0:x<a?x*x/(2*a):x<T-b?x-a/2:x<T?T-b-a/2+(b-(T
 class Reifling extends Schar{
   constructor(l,H,n){super(l,H,'reifling',{Reif:n,Kern:n});const r=k=>hash(H.h.seed,k);this.n=n;this.wesen(n,i=>i===n-1&&n>2?.52:.86+.26*r(30+i));this.weg_=rundweg(H,H.h.seed,11,1.0);this.r=l.infos.reifling.radius;this.ph=r(3)}
   update(t){
-    const z=this.zeit(t),T=[12.5,2.8,9+4*this.ph,2.2],S=T.reduce((a,b)=>a+b),v=3.5,far=v*(T[0]-1.85),w=this.fest,cam=this.spieler()
+    const z=this.zeit(t),T=[12.5,2.8,9+4*this.ph,2.2],S=T.reduce((a,b)=>a+b),v=3.5,far=v*(T[0]-1.85),w=this.fest,cam=this.spieler(),zr=this.uhr(0,z)+this.ph*S,rast=i=>{const u=((zr-i*.42)%S+S)%S-T[0]-T[1];return smooth(u,.5,2)*smooth(T[2]-u,.5,2)}
+    this.ruht(0,.93*Math.min(rast(0),rast(this.n-1)))
     for(let i=0;i<this.n;i++){
-      const g=this.list[i].a,s=g.scale,R=this.r*s,q=z+this.ph*S-i*.42,c=Math.floor(q/S),u=q-c*S,weg=c*far+v*rampe(u,T[0],1.5,2.2)-i*2.5
+      const g=this.list[i].a,s=g.scale,R=this.r*s,q=zr-i*.42,c=Math.floor(q/S),u=q-c*S,weg=c*far+v*rampe(u,T[0],1.5,2.2)-i*2.5
       const[x,zz,th,k]=this.weg_.at(weg),vv=u<T[0]?v*Math.min(1,u/1.5,(T[0]-u)/2.2):0;let al=PI/2,psi=0,lehne=clamp(Math.atan(vv*vv*k/9.8),-.6,.6)
       const nieder=u<T[0]?0:u<T[0]+T[1]?(u-T[0])/T[1]:u<T[0]+T[1]+T[2]?1:1-(u-T[0]-T[1]-T[2])/T[3]
       if(nieder>0){const e=nieder;al=mix(PI/2,.085,Math.pow(e,1.35));psi=5.2*(Math.pow(1.07-e,-.62)-Math.pow(1.07,-.62))*(e<1?1:1)+(e===1?(u-T[0]-T[1])*.55*smooth(u-T[0]-T[1],0,1)*smooth(T[0]+T[1]+T[2]-u,0,1):0)}
@@ -85,8 +90,8 @@ class Kettling extends Schar{
     w={Q,S,von:S[40],bis:S.at(-1)};this.wege.set(key,w);if(this.wege.size>60)this.wege.delete(this.wege.keys().next().value);return w}
   update(t){
     const z=this.zeit(t),w=this.fest;let gl=0
-    for(let i=0;i<this.n;i++){const st=this.st[i],s=this.list[i].a.scale;let q=z+st.ph+st.vor+1000,c=0
-      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0;st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
+    for(let i=0;i<this.n;i++){const st=this.st[i],s=this.list[i].a.scale;let q=this.uhr(i,z)+st.ph+st.vor+1000,c=0
+      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0;this.ruht(i,.86*smooth(u,2,4)*smooth(steh-u,1,3));st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
       for(let k=0;k<PERLEN.length;k++){const a=Math.max(0,kopf-st.o[k]);let j=st['j'+k]??0;if(!(W.S[j]<=a))j=0;while(j<W.S.length-2&&W.S[j+1]<a)j++;st['j'+k]=j
         const g=(a-W.S[j])/Math.max(1e-6,W.S[j+1]-W.S[j]),P=W.Q[j],R=W.Q[j+1],x=mix(P[0],R[0],g),zz=mix(P[2],R[2],g);let y=mix(P[1],R[1],g)+.045*s*(1+k*.3)*Math.sin(z*.95-k*.75+i);const g0=this.ort.height(x,zz)
         if(w>0)y+=w*(st.o[k]*.55+.10*Math.sin(this.s*16+k))
@@ -110,7 +115,7 @@ class Stapfer extends Schar{
       for(let j=0;j<S;j++){const w=j/SAUM*TAU,co=Math.cos(w)*r*.5,si=Math.sin(w)*r*.5,o=((i*Z+k)*S+j)*3;for(let v=0;v<3;v++)P[o+v]=(b[a+12+v]+c[e+12+v])*.5-(v?v>1?p.z:p.y:p.x)+(b[a+v]+c[e+v])*co+(b[a+8+v]+c[e+8+v])*si}}}
   update(t){
     const z=this.zeit(t),w=this.fest;let r=0,e=0
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.55,zyk=ruhe+n*Ts,q=z+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp((u-j*Ts)/(Ts*.94)),schritt=c*n+j,weit=1.05*s
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.55,zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp((u-j*Ts)/(Ts*.94)),schritt=c*n+j,weit=1.05*s;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(ruhe+u,.3,1.2))
       const a=this.w[i].at(schritt*weit),b=this.w[i].at((schritt+1)*weit),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th=Math.atan2(b[0]-a[0],b[1]-a[1])
       const flug=smooth(f,.02,.46),umzug=smooth(f,.34,.98),atem=.5+.5*Math.sin(z*2.1+i*2),dick=.046*s*(1+(u<0?.45*atem*smooth(-u,0,.8)*smooth(ruhe+u,0,.8):0)+2.2*w*(1+.05*Math.sin(this.s*30)))
       const nA=(RINGE-1)*(1-umzug),hin=f>0,duck=1-.32*Math.exp(-Math.pow((f-.0)/.07,2))*(f>0?1:0)-.20*Math.exp(-Math.pow((f-1)/.08,2))*(f>0?1:0)

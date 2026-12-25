@@ -145,6 +145,39 @@ def away(d, c):
     return R * 2 * np.arcsin(np.clip(np.linalg.norm(d - vec(c), axis=-1) / 2, 0, 1))
 
 
+# ---------------------------------------------------------------- the seam in the floor of the sea
+# Here the floor is torn apart and new iron wells up.  It takes on the direction the field has at that moment: every turn of the field has left one stripe on either side.
+NAHT = [(50, -160), (46, -125), (38, -95), (24, -72), (4, -60), (-14, -52), (-28, -28), (-38, -2), (-46, 38), (-54, 68), (-55, 100), (-52, 126), (-47, 172), (-30, -172), (-12, -167), (6, -171), (24, 176), (40, 164), (50, -172)]
+GRENZEN = np.cumsum(np.r_[9.0, 7 + 36 * np.random.default_rng(5).uniform(size=60) ** 1.6])
+_naht = None
+
+
+def naht(d):
+    """Distance to the seam."""
+    global _naht
+    if _naht is None:
+        p = curve3(NAHT + NAHT[:1], 14)
+        t = np.gradient(p, axis=0)
+        _naht = p.astype(F), (t / np.linalg.norm(t, axis=1, keepdims=True)).astype(F)
+    p, t = _naht
+    q, out = d.reshape(-1, 3).astype(F), np.empty(d.size // 3, F)
+    for i in range(0, len(q), 20000):
+        k = (q[i:i + 20000] @ p.T).argmax(1)
+        e = (q[i:i + 20000] - p[k]) * R
+        along = np.abs((e * t[k]).sum(1))
+        out[i:i + 20000] = np.sqrt(np.maximum((e * e).sum(1) - along ** 2, 0) + np.maximum(along - 9, 0) ** 2)
+    return out.reshape(d.shape[:-1])
+
+
+def streifen(P, x):
+    """Distance to the seam -> warped distance, direction of the iron there (0 or 1, soft), metres to the next border."""
+    x = np.maximum(x + 15 * noise(P, 1 / 75, 3, seed=71) * ramp(x, 4, 40), 0)
+    i = np.searchsorted(GRENZEN, x)
+    g = np.r_[-1e3, GRENZEN, 1e6]
+    rand = np.minimum(x - g[i], g[i + 1] - x)
+    return x, .5 + (i % 2 - .5) * ramp(rand, -.9, 1.1) * -1, rand
+
+
 # ---------------------------------------------------------------- where is what
 def fields(d):
     """Slowly varying: signed distance to the coast and one weight per biome."""
@@ -161,11 +194,13 @@ def fields(d):
     w = np.exp(s - s.max(-1, keepdims=True))
     w = w / w.sum(-1, keepdims=True)
     sea = np.stack([ramp(own[-2], 0, 90), ramp(own[-1], 0, 160)], -1)
-    return np.concatenate([L[..., None], w, sea], -1).astype(F)
+    return np.concatenate([L[..., None], w, sea, naht(d)[..., None]], -1).astype(F)
 
 
 W0 = 1                                                          # first weight in the field stack
 RIFF, TIEF = W0 + len(LAND) + 1, W0 + len(LAND) + 2
+SAUM = TIEF + 1                                                 # distance to the seam
+WEIT = 430                                                      # so far the stripes can be told apart
 w_ = lambda f, k: f[..., W0 + ID[k]] if k != 'eis' else f[..., W0 + len(LAND)]
 VULKAN, KRATER = dir_(-32, 66), 116.0
 # Named places: direction, flat radius, soft radius, height.  Heading 0 looks to the north.
@@ -264,6 +299,10 @@ def relief(d, f):
     t = f[..., TIEF]
     if (t > 0).any():
         floor = mix(floor, -60 + 16 * n(1 / 140, 4, 46) - 26 * np.exp(-(n(1 / 260, 2, 47) / .06) ** 2) + 2 * n(1 / 14, 3, 48), t * ramp(D, 60, 260))
+    m = (f[..., SAUM] < WEIT + 40) & (D > 40)
+    if m.any():                                                # the seam runs along a ridge, in a cleft; the stripes lie at two levels
+        x, pol, _ = streifen(P[m], f[..., SAUM][m])
+        floor[m] += ramp(D[m], 45, 95) * (12 * np.exp(-(x / 105) ** 2) - 10 * ramp(x, 10, 3.5) + 1.5 * pol * ramp(x, WEIT, WEIT - 90))
     h = np.where(L < 0, np.minimum(h, 1.0) + floor, h)
     sued = away(d, -MAG)                                       # the southern crown breaks through the sea
     if (sued < 300).any():
@@ -377,6 +416,7 @@ def cover(P, f, h, slope, sd, hot):
     top('strand', deep * ramp(h, -.5, -2) * (1 - f[..., RIFF]))
     top('riff', deep * f[..., RIFF] * ramp(b, -.35, .05))
     top('schlick', deep * np.maximum(ramp(h + 8 * a, -20, -32), .5 * ramp(a, .1, .4)))
+    top('lava', deep * ramp(h, -3, -6) * ramp(f[..., SAUM], 9, 5))
     bank = ramp(sd + 1.2 * b, 3.4, .8)
     top('kiesel', bank * ~hot)
     top('lava', ramp(sd + 1.5 * b, 9, 2) * hot)
@@ -410,7 +450,10 @@ def seite(face):
     h2 = h[s, s]
     bio = np.where((f2[..., 0] < 42) & (h2 < 2.6) & ~np.isin(bio, (ID['eis'], ID['glut'], ID['moor'])), ID['kueste'], bio)
     bio = np.where(f2[..., 0] < -6, np.where(f2[..., RIFF] > .5, ID['riff'], np.where(f2[..., TIEF] > .5, ID['tief'], ID['see'])), bio)
-    np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.clip(np.round((sd[s, s] + 4) * 6), 0, 255)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
+    x, pol, _ = streifen(P2, f2[..., SAUM])
+    da = ramp(-f2[..., 0], 45, 60) * ramp(x, WEIT, WEIT - 60)
+    fluss = np.where((h2 < -1.5) & (sd[s, s] > 30), 255 * da * np.where(x < 9, 1, .5 + .5 * pol), np.clip(np.round((sd[s, s] + 4) * 6), 0, 255))      # below the sea the channel tells the stripes
+    np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.round(fluss)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
     say('ground', face)
     items(face, d, f, h, slope, gu, gv, sd, hot)
 
@@ -438,6 +481,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
             away_ &= away(d[b, a], c) > r1 + 2
         away_ &= away(d[b, a], MAG) > SCHLUND['rand'] + 14     # nothing grows on the hot iron of the throat
         q['ok'] = away_
+        x, pol, rand = streifen(q['P'], q['f'][:, SAUM])
+        q['x'], q['pol'], q['rand'] = x, np.where((x < WEIT - 30) & (q['L'] < -60), pol * 2 - 1, 0), np.where((x < WEIT - 30) & (q['L'] < -60), rand, 99)
         q['n'] = lambda freq, o=1, s=0: noise(q['P'], freq, o, seed=s + 200)
         q['w'] = lambda k: q['f'][:, W0 + ID[k]] if k in LAND else q['f'][:, W0 + len(LAND)] if k == 'eis' else q['f'][:, RIFF if k == 'riff' else TIEF]
         return q
@@ -472,7 +517,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
     q = sites(9.5, 13)
     w, n = q['w'], q['n']
-    choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) + sea(q, -40, -9) * (w('eis') < .2) * .05, (.45, 1.35))))
+    choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) + sea(q, -60, -9) * (w('eis') < .2) * (.05 + .22 * (q['pol'] < -.5)) * (q['pol'] < .5), (.45, 1.35))))
     q = sites(12.5, 21)                                        # the black pools of the moor stand up in towers
     w, n = q['w'], q['n']
     choose(q, dict(oelkrone1=((q['h'] > -1.5) * (q['h'] < -.42) * w('moor') * .62 * ramp(n(1 / 70, 2, 41), -.35, .10), (.40, 1.55))))
@@ -481,7 +526,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     choose(q, dict(oelkrone2=((q['h'] > -.7) * (q['h'] < -.22) * w('moor') * .40 * ramp(n(1 / 30, 2, 42), -.1, .2), (.45, 1.5))))
     q = sites(3.4, 9)
     w, n = q['w'], q['n']
-    choose(q, dict(kugelkette=(sea(q, -17, -5.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * ramp(n(1 / 60, 3, 1), .10, .24) * (1 - .8 * w('riff')), (.6, 1.3))))
+    choose(q, dict(kugelkette=(sea(q, -34, -9.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * (ramp(n(1 / 60, 3, 1), .10, .24) * (q['pol'] > -.5) + .30 * (q['pol'] > .5)) * (1 - .8 * w('riff')), (.6, 1.3))))
     # single trees
     q = sites(6.6, 1)
     w, n = q['w'], q['n']
@@ -517,7 +562,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     B, ok = n(1 / 70, 2, 7), (q['h'] > .8) & (q['sd'] > 6)
     choose(q, dict(fels_platte=(ok * (q['g'] < .5) * .035 * (w('grasland') + w('gebirge')), (.7, 1.3)),
                    basalt=((q['h'] > -1.2) * (q['h'] < 1.4) * (np.abs(q['L']) < 40) * (w('eis') < .3) * .13 * ramp(B, .1, .3) + ok * .05 * w('glut'), (.7, 1.4)),
-                   raucher=(sea(q, -110, -46) * .16 * w('tief') * ramp(B, .0, .3), (.8, 1.8)),
+                   raucher=(sea(q, -110, -46) * .16 * w('tief') * ramp(B, .0, .3) + sea(q, -110, -8) * .30 * (q['x'] > 10) * (q['x'] < 24) * (q['L'] < -60), (.8, 1.8)),
                    sinterkegel=(ok * .05 * w('kristall') * (q['g'] < .5), (.7, 1.4))))
     # what the field builds: ribs of stone in rows along the magnetic equator, combs of black needles in the sand, a few great nests of loops
     q = sites(8.5, 4)
@@ -550,7 +595,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         silberfarn2=(riff * .34 * ramp(B, -.3, .2) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) + sea(q, -60, -3) * .012, (.16, 1.0)),
         anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
-        leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3), (.6, 1.6))))
+        leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3) + sea(q, -110, -7) * .8 * (np.abs(q['rand']) < 1.9) * ramp(A, -.35, -.1), (.6, 1.6))))
     for kind, parts in found.items():
         a = np.concatenate(parts)
         a = np.minimum(a, 65535).astype(np.uint16)

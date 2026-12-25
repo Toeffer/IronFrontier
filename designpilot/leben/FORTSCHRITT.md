@@ -168,3 +168,12 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Erleben: Bevor die Welle kommt, hält alles still, auch der Wind verstummt. Dann wirft sie Bäume und Halme um, sie schwingen langsam aus, große langsamer als kleine. Danach leuchtet das Land unter dem dunklen Himmel eine Viertelminute lang aus sich heraus und kühlt von Weißglut über Stroh nach Violett ab. In der Wüste stürzt der Sand als glühender Vorhang.
 - Meer nach dem Rat des Kritikers: Schaum ganz weg, keine Flecken, kein Ausbrennen, Furchen bis zum Horizont.
 - Bildzeit: Die Welle in der Wiese lag bei 11,7 ms. Weniger Schritte für Wolken, Polarlicht und Wellenvorhang bei Dunkelheit, Grasrand 42 statt 46 m: jetzt höchstens 10,8 ms, Grasland abends 8,7 ms.
+
+### Runde 24, 14:49: Der Meeresboden erzählt
+- Zwölf zufällige Standorte zeigten: Zwei Drittel des Planeten liegen unter Wasser, und dort war es am langweiligsten.
+- Erleben: Eine glühende Naht zieht um den Planeten. Dort quillt neues Eisen auf. Jeder Feldumschlag hat auf beiden Seiten einen Streifen hinterlassen, dunkel und längs gerieft oder hell und quer gerieft. Wer taucht, liest daran die Vergangenheit ab.
+- Bewuchs folgt den Streifen: Kugelketten auf den dunklen, Silberfarn auf den hellen, nachts leuchten Blüten genau auf den Grenzen.
+- Kugelketten ragten aus flachen Flüssen. Sie wachsen jetzt erst ab 9,5 m Tiefe.
+- Herden haben eine Nachtruhe: Wer ohnehin rastet, rastet nachts drei- bis achtmal so lange, die Nadeltiere senken sich dabei. Begonnene Wege werden in vollem Tempo beendet. Im Bewegungsstreifen über 72 s selbst gesehen.
+- Bewegungsstreifen: Zwischen den zwölf Bildern läuft die Zeit jetzt durch, sonst sieht man Verzögertes nicht.
+- Bildzeit: Naht 7,1 ms, Streifen 5,4 ms, nachts 8,9 ms, Nachtherde 10,4 ms.

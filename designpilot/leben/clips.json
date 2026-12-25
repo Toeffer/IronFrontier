@@ -656,12 +656,12 @@ null,
 {
 "id": "clip-jakob",
 "dauer": 8,
-"lat": -50.7361,
-"lon": 92.2063,
+"lat": -45.3249,
+"lon": 100.2029,
 "auge": [
-5.89,
+5.32,
 1.5,
-2.75
+3.73
 ],
 "ziel": [
 0,
@@ -701,6 +701,17 @@ null,
 "stunde": 22,
 "hoehe": 2.2,
 "fov": 70
+},
+{
+"id": "clip-naht",
+"dauer": 12,
+"lat": -5,
+"lon": -57,
+"kurs": 70,
+"stunde": 11,
+"nick": -2,
+"hoehe": 5,
+"fov": 66
 },
 {
 "id": "clip-regen",
