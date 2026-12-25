@@ -199,3 +199,11 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Schlacke an den Bogenfüßen im Glutfeld waren Würfel, jetzt flache Splitter. Grasbüschel sitzen tiefer im Boden. Drei Sternbilder hießen nach Tieren, die es nicht mehr gibt.
 - Prüfung 15:15: 1 FALSCH, Bogenreiter streiften beim neuen Satz den Hang (behoben).
 - Bildzeit im Wasser: 5,8 bis 9,3 ms.
+
+### Runde 28, 15:41: Kleines Volk in Spielernähe
+- Zwölf zufällige Landstandorte zeigten starke Landschaften, aber auf keinem Bild ein Tier. Die Herden stehen weit auseinander, dazwischen war niemand.
+- Drei Ansätze: Käfer am Boden, Schwebeteilchen um den Spieler, lebende Kompassnadeln. Gewählt: die Nadeln, denn an ihnen liest man überall das Feld ab.
+- Erleben: Reihen unterarmlanger Nadeln stehen im Gelände, jede so geneigt wie das Feld dort. Wer nahe kommt, sieht sie kopfüber davonpurzeln und später zurückkehren. Mit Eisen in der Hand kommen sie von selbst und stellen sich im Kreis darunter auf. Ab und zu läuft ein Purzelbaum durch die Reihe.
+- Verworfen: Nadeln, die auf den Spieler zeigen. Von vorn gesehen verschwinden sie. Sie zeigen jetzt auf das Eisen vor ihm.
+- Annahme: An den Kanten der sechs Würfelseiten lebt niemand (Vereinfachung, nicht zu sehen).
+- Bildzeit: 3,8 bis 6,4 ms, Grasland 9,2 ms.

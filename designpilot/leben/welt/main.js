@@ -16,6 +16,7 @@ import {Regen} from './regen.js'
 import {Schlund} from './schlund.js'
 import {Klang} from './klang.js'
 import {Sand} from './sand.js'
+import {Nadelvolk} from './nadelvolk.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
@@ -35,7 +36,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
-    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.sand=new Sand(this);await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -86,7 +87,7 @@ export class Welt{
   // Iron in the hand of someone who stands still: the sand around them shows their own field.  A step, and it is gone.
   sandfeld(t){const c=this.cam.position,h=this.gel.hand,dt=this.sf?t-this.sf.t:0,ruhig=!this.sf||dt>.6||dt<=0||Vector3.Distance(c,this.sf.c)<.35*dt,iron=/hammer|bohrer/.test(this.haende?.was??''),u=c.normalizeToNew(),b=this.erde.height(u),nah=c.length()-this.erde.R-b<3.2,ziel=iron&&nah&&ruhig?1:0
     h[3]=dt>.6||dt<=0||!this.sf?ziel:clamp(h[3]+(ziel?dt/5:-dt/.7),0,1);if(ziel||h[3]<.01){const f=this.fwd.subtract(u.scale(Vector3.Dot(this.fwd,u)));if(f.lengthSquared()>1e-6)f.normalize();const p=u.scale(this.erde.R+b).addInPlace(f.scale(1.1));h[0]=p.x;h[1]=p.y;h[2]=p.z;const g=this.gel.hand2;[g[0],g[1],g[2]]=[f.x,f.y,f.z]}this.sf={t,c:c.clone()}}
-  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update()}
+  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight

@@ -1939,6 +1939,31 @@ null,
 }
 },
 {
+"id": "volk-eis",
+"lat": -80.68,
+"lon": -93.39,
+"kurs": 0,
+"nick": -20,
+"stunde": 11,
+"fov": 52,
+"leer": true
+},
+{
+"id": "volk-hammer",
+"lat": -1.55,
+"lon": 47.3421,
+"kurs": 0,
+"nick": -30,
+"stunde": 15.5,
+"fov": 72,
+"leer": true,
+"haende": "hammer",
+"griff": {
+"t": 2,
+"takt": 0
+}
+},
+{
 "id": "sand-hammer",
 "lat": -1.3809,
 "lon": 46.9885,
