@@ -74,6 +74,8 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
         e /= np.linalg.norm(e)
         so, u = np.cross(e, c), h[i]
         auge = boden((q := c + (e * v[0] + so * v[1]) / R) / np.linalg.norm(q)) + hoch
+        if (auge - hoch < 0) != (u < 0):                          # one stands in the water, the other does not
+            continue
         if abs(auge - u) > weit * .35 + 2 or any(boden((q := c + (e * v[0] + so * v[1]) * k / R) / np.linalg.norm(q)) > u + (auge - u) * k + .4 - .3 * k for k in (.2, .4, .6, .8, 1.15)):
             continue                                             # the ground is in the way
         if all(c @ q < cos(60 / R) for q in seen):
@@ -190,7 +192,7 @@ p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
-        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, {}), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
+        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
         ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 6.5, 1.5, 1.6, dict(stunde=19.6)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
         ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
         ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
@@ -198,9 +200,9 @@ for id, kind, weit, hoch, ziel, k in (
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
         ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, dict(stunde=10.5)), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
-        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {}),
-        ('obsidian', 'obsidian', 11, 1.9, 1.6, dict(nr=14))):
+        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {})):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)
+p('fels-obsidian', lat=-33.2897, lon=81.8226, auge=[9.97, 1.9, 4.65], ziel=[0, 1.6, 0], stunde=8.8, fov=42)
 p('fels-raucher', lat=-37.9954, lon=-78.6242, auge=[5.2, 1.8, 5.6], ziel=[0, 3.2, 0], stunde=11, fov=70, lampe=True)
 # ---- player
 f = lambda kind, clip, x, z, h, **k: dict(kind=kind, clip=clip, x=x, z=z, heading=h, **k)
@@ -221,8 +223,8 @@ p('hand-schwimmen', lat=-8.813, lon=-34.806, kurs=40, nick=2, stunde=11, hoehe=2
 # ---- films
 film('planet', 11, lat=19.0, lon=-3.6, y=6.5, kurs=66, nick=2, stunde=11, fov=58, bis=dict(y=2300, nick=-86, kurs=66))
 film('sterne', 10, lat=5.8443, lon=39.3303, kurs=75, nick=26, stunde=18.0, hoehe=2, fov=72, phi=-.105, wolken=.2)
-film('fluss', 8, lat=16.0, lon=-.6, kurs=40, nick=-8, stunde=10, hoehe=2.2, fov=52)
-film('brandung', 8, lat=2.5, lon=-10, kurs=230, nick=-6, stunde=17, hoehe=2.2, fov=52)
+film('fluss', 8, lat=42.8642, lon=23.6604, kurs=218, nick=-7, stunde=10, hoehe=2.6, fov=58)
+film('brandung', 8, lat=1.9, lon=-10.2, kurs=215, nick=-9, stunde=10, hoehe=2, fov=56)
 film('wasserfall', 8, lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=40)
 film('lava', 8, lat=-30, lon=61.5, kurs=120, nick=2, stunde=17.6, hoehe=4, fov=54)
 film('himmel', 10, lat=24.5, lon=92, y=60, kurs=195, nick=6, stunde=10, fov=56, bis=dict(y=150, nick=-8, kurs=232))

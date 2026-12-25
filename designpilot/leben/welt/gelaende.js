@@ -53,7 +53,8 @@ export class Gelaende{
     m.material=this.boden;m.receiveShadows=true;m.isPickable=false;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;m.setEnabled(false)
     if(lo<.8){
       const S=new Float32Array(V*V*3),Z=new Float32Array(V*V*2),U=new Float32Array(V*V*3);let any=false
-      for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,o=(j+1)*X+i+1,r=R/(R+HH[o]);for(let a=0;a<3;a++){S[k*3+a]=G[o*3+a]*r;U[k*3+a]=S[k*3+a]/R}const q=(Math.round(clamp((y0+j*st)/2,0,M-1))*M+Math.round(clamp((x0+i*st)/2,0,M-1)))*4;Z[k*2]=-HH[o];Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(HH[o]<.6)any=true}
+      const bach=(this.bach??=Object.values(erde.p.fluss).flatMap(q=>q.p.slice(0,-2).map((d,i)=>[...d,q.level[i]<.6?((q.w[i]+1.6)/R)**2:0]).filter(d=>d[3]))).filter(d=>st<3&&Math.hypot(n.c.x-d[0],n.c.y-d[1],n.c.z-d[2])<(n.rad+8)/R)   // under a river at sea level the sea keeps out of the way
+      for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,o=(j+1)*X+i+1,r=R/(R+HH[o]);for(let a=0;a<3;a++){S[k*3+a]=G[o*3+a]*r;U[k*3+a]=S[k*3+a]/R}const q=(Math.round(clamp((y0+j*st)/2,0,M-1))*M+Math.round(clamp((x0+i*st)/2,0,M-1)))*4;const im=bach.some(d=>(U[k*3]-d[0])**2+(U[k*3+1]-d[1])**2+(U[k*3+2]-d[2])**2<d[3]);if(im)for(let a=0;a<3;a++)S[k*3+a]*=1-1.5/R;Z[k*2]=im?-1:-HH[o];Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(HH[o]<.6)any=true}
       if(any){const q=n.see=new Mesh('See',this.s),d=new VertexData();d.positions=S;d.normals=U;d.indices=INDEX.see;d.applyToMesh(q);q.setVerticesBuffer(new VertexBuffer(eng,Z,'tief',{updatable:false,size:2}));q.material=this.wasser;q.receiveShadows=true;q.isPickable=false;q.alphaIndex=20;q.freezeWorldMatrix();q.setEnabled(false)}
     }
     n.h=(lo+hi)/2;n.hoch=hi;n.tief=lo;n.zeit=performance.now()

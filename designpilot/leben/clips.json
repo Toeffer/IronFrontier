@@ -31,24 +31,24 @@
 {
 "id": "clip-fluss",
 "dauer": 8,
-"lat": 16.0,
-"lon": -0.6,
-"kurs": 40,
-"nick": -8,
+"lat": 42.8642,
+"lon": 23.6604,
+"kurs": 218,
+"nick": -7,
 "stunde": 10,
-"hoehe": 2.2,
-"fov": 52
+"hoehe": 2.6,
+"fov": 58
 },
 {
 "id": "clip-brandung",
 "dauer": 8,
-"lat": 2.5,
-"lon": -10,
-"kurs": 230,
-"nick": -6,
-"stunde": 17,
-"hoehe": 2.2,
-"fov": 52
+"lat": 1.9,
+"lon": -10.2,
+"kurs": 215,
+"nick": -9,
+"stunde": 10,
+"hoehe": 2,
+"fov": 56
 },
 {
 "id": "clip-wasserfall",
