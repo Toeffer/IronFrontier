@@ -22,7 +22,7 @@ export class Gelaende{
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
     const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
-    this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief'])
+    this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:[0,1,0,0]},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:[1,4.5,0,0]},['lauf','weg']);this.fluesse()
   }
   nass(name,code,u,a){const m=new PBRMaterial(name,this.s);m.metallic=0;m.roughness=.05;m.alpha=.98;m.transparencyMode=2;m.backFaceCulling=false;m.indexOfRefraction=name==='Lava'?1.33:2.1;m.useRadianceOverAlpha=false;m.useSpecularOverAlpha=true;new Plugin(m,name==='See'?'See':'Strom',u,{},code,a);return m}

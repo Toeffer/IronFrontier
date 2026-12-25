@@ -207,3 +207,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Verworfen: Nadeln, die auf den Spieler zeigen. Von vorn gesehen verschwinden sie. Sie zeigen jetzt auf das Eisen vor ihm.
 - Annahme: An den Kanten der sechs Würfelseiten lebt niemand (Vereinfachung, nicht zu sehen).
 - Bildzeit: 3,8 bis 6,4 ms, Grasland 9,2 ms.
+
+### Runde 29, 15:53: Die See steht in Kämmen
+- Zwölf neue Zufallsorte: Das Lichtnetz am Meeresgrund sah aus wie im Schwimmbad, und die See war aus Schwimmerhöhe ein Rauschen mit harten beigen Flecken.
+- Erleben: Unter Wasser liegt das Licht in langen Strängen, die zu den Polen zeigen. Wer den Strängen folgt, findet den Weg. An der Oberfläche schwimmt man zwischen weinroten Kämmen mit jadegrünen Säumen.
+- Vier Ursachen gefunden und behoben: Ferne Wellen wurden über nahe gezeichnet. Spiegelungen zeigten unter den Horizont. Die Neigung kam aus dem groben Netz und verrauschte so weit vom Nullpunkt, sie wird jetzt aus den Wellen berechnet. Das Lichtnetz kannte das Feld nicht.
+- Bildzeit im und am Meer: 5,4 bis 8,4 ms.
