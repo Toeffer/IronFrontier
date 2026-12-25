@@ -1,43 +1,53 @@
-# Lebender Planet: Vorschläge zur Abnahme, Runde 2
+# Lebender Planet: Vorschläge zur Abnahme, Runde 3
 
-Stand 25.12.2026. Planet, Landschaft, Pflanzen, Tiere und Spielfigur für IronFrontier, gebaut im Designlabor. Am Spiel ist nichts geändert.
+Stand 25.12.2026. Planet, Landschaft, Pflanzen, Tiere, Himmel und Klang für IronFrontier, gebaut im Designlabor. Am Spiel ist nichts geändert.
 
-- **Abnahme:** `Abnahme.html` doppelt anklicken, je Vorschlag „Annehmen“ oder „Ändern“ wählen, dann „Ergebnis kopieren“ und in den Chat einfügen.
-- **Umhergehen:** `Landschaft ansehen.cmd` doppelt anklicken. Die Tasten stehen unten links im Bild, `M` öffnet die Reiseziele.
-- **Runde 1:** Seite, Bilder und Skripte liegen in `runde1/`.
+- **Zuerst umhergehen:** `Landschaft ansehen.cmd` doppelt anklicken. Die Tasten stehen unten links im Bild, `M` öffnet die Reiseziele. Diese Datei und die Abnahmeseite verraten, was es zu entdecken gibt.
+- **Danach abnehmen:** `Abnahme.html` doppelt anklicken, je Vorschlag „Annehmen“ oder „Ändern“ wählen, dann „Ergebnis kopieren“ und in den Chat einfügen.
+- **Leitidee:** `VISION.md`. **Verlauf mit Urteilen und Annahmen:** `FORTSCHRITT.md`.
+- **Frühere Runden:** `runde1/` mit Seite, Bildern und Skripten, `runde2/` mit Bildern und Filmen.
 
-## Nachbesserung vom 25.12.2026
+## Was neu ist
 
-| Rückmeldung | Änderung |
+Der Planet ist ein lebender Magnet. Alles folgt seinem Feld, statt Holz und Grün gibt es Eisen in Anlassfarben. Die Kugel, ihre Größe und die dreizehn Gebiete stammen aus Runde 2, ihr Aussehen ist neu.
+
+| Bereich | Inhalt |
 |---|---|
-| Moorspringer gleitet | Bewegt sich nur noch in Sprüngen. Der Körper kommt nur zwischen Abstoß und Auffangen voran, die Füße am Boden stehen still (`weg` in `fauna2.py` und `leben.js`, gleiche Regel) |
-| Riffwanderer tritt durch seine Beine | Beine gefächert, Schritt 0,32 statt 0,46 m, Reihenfolge von hinten nach vorn. Auch Moosrücken, Kullerling und Schlackenkrebs hatten den Fehler |
-| Tentakel und Barthaare starr | Wellen laufen im Takt des Schirms bis in die Spitzen (`WELLE`, `BARTELN` in `shader.js`), Barthaare bis 3,6 m lang |
-| Pflanzen starr | Böen als breite Fronten, wiegende Stämme, flatternde Blätter, Strömung unter Wasser, Schatten bewegen sich mit (`WEHEN` in `shader.js`, Stärken in `BIEGE` in `dinge.js`) |
-| Einzelne Bäume statt Wald | Bäume im Wald alle 4,8 m, 19.200 statt 7.900 Federtürme. Auch Pilzwald, Ballonbäume, Haine im Grasland und Tangwälder sind dichter |
-
-Der Gratläufer rutschte beim Springen über den Boden, das ist ebenfalls behoben.
-
-## Inhalt
-
-| Bereich | Vorschläge |
-|---|---|
-| Planet | Kugel mit 1.304 m Radius und 8.193 m Umfang, 13 Lebensräume, Höhen von −102 bis +140 m, eigene Drehung mit Tag und Nacht |
-| Himmel | 9 Sternbilder, Milchstraße, Ringplanet, 2 Monde, Polarlicht, Wolken, die man von oben und unten sieht |
-| Schwebende Berge | 34 Inseln mit Bewuchs, Ranken und Wasserfällen, begehbar |
-| Wasser | Flüsse mit Strömung, Brandung, Wasserfälle, Unterwasserwelt mit Riff und Tiefsee, Lava |
-| Felsen | 10 neue Formen, jede in ihrem Gebiet |
-| Pflanzen | 12 Arten aus Runde 1, 15 neue |
-| Tiere | 7 überarbeitete Arten, 8 neue |
-| Figur | neue Hände mit Knochen, neue Bewegungen, Schwimmen, Anzug A (weiß, rostrot) und B (orange) |
+| Landschaften | alle 13 neu gestaltet, am stärksten Gebirge, Kristallfelder, Polareis, Glutfelder, Moor, Wüste und Riff |
+| Himmel und Tageslauf | jadegrüner Himmel, gekämmte Wolken, täglicher Feldumschlag, wandernder Eisenregen, Feldlinien bei Nacht, Schacht am Magnetpol |
+| Schwebende Berge | ziehen als Gürtel um den Planeten, an einem Grat kann man aufsteigen und mitfahren |
+| Wasser | See in Kämmen, Meeresboden mit glühender Naht und Streifen, Riff als Irrgarten |
+| Tiere | 15 neue Arten mit Ruhezeiten und Reaktionen auf Spieler, Licht und Wetter. Die 15 Arten aus Runde 2 sind entfernt |
+| Pflanzen | 19 Arten auf der Abnahmeseite, drei davon reagieren auf den Spieler |
+| Klang | im Browser erzeugt: Grundton des Feldes, Pflanzen, Wetter |
+| Figur | unverändert aus Runde 2 |
 
 Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseite.
+
+## Was nicht gelungen ist
+
+- **Das Schlussurteil des Kritikers ist gemischt.** Idee 8, Fremdheit 7, Überraschung 7, aber Ausführung 5, Zusammenhalt 6, Stimmung 6. Bewegung 6, nur nach Standbildern und deshalb vorläufig. Repariert nach dem Urteil und vom Kritiker bestätigt: Rauschen an Felswänden und knickende Bögen beim Puls.
+- **Eisplatten:** Ihr Fuß endet weiter in einer geraden Schnittkante, das ist laut Kritiker der schlimmste verbliebene Fehler. Die schwarzen Flecken dort sind weg. Reifhügel als Übergang habe ich gebaut und verworfen, sie sahen aus wie Papierkappen. Große Platten können außerdem in einen tief hängenden schwebenden Berg ragen.
+- **Harte Kanten am Boden:** Seegras und die Bogenfüße an der Küste stecken im Boden, wirken aber abgeschnitten.
+- **Der Ton ist nur gemessen, nicht gehört.** Pegel und Tonhöhen stimmen, ob er gut klingt, kannst nur du beurteilen.
+- **Bewegungen sind an Bildfolgen und Messungen geprüft,** nicht mit der Hand gespielt. Ob sich etwas zäh oder hektisch anfühlt, merkst du erst beim Gehen.
+- **Der Planet von außen überzeugt nicht.** Die Wolken stehen wie Borsten ab, und der Gürtel der schwebenden Berge ist aus dem All kaum zu erkennen. Auch vom Boden wirken die Wolken wie wiederholte Pinselstriche. Ein Versuch mit mehr Abwechslung brachte zu wenig.
+- **Manche Nächte sind zu dunkel,** vor allem im Riff, im Wald und in der Wüste. In der Wüstennacht stehen die schwebenden Berge als flache helle Umrisse vor den Sternen.
+- **Lava:** Ihre Ufer sind kantig. Wo sie das Wasser erreicht, endet sie hart, ohne Dampf und ohne Erstarren.
+- **Der Waldfluss** trägt zwei auffällig regelmäßige Reihen kleiner Kämme und wölbt sich in Kurven zu stark.
+- **Gegen die eigene Leitidee:** Die Teller des Tontellers und viele untere Blätter im Wald wirken grünlich. Magentafarbene Abende sieht man deutlich nur an der Küste.
+- **Noch zu bekannt:** Die schwebenden Berge mit Wasserfällen erinnern an einen berühmten Film, der Ringplanet an Saturn. Seeigel, Korallen und Seegras sind Erdformen in anderer Farbe, ebenso Basaltsäulen und Wismutwürfel.
+- **Gegenlicht brennt aus.** Am Meer, im Moor und auf den Glutplatten werden große Flächen fast weiß.
+- **Wenig Luft im Grasland:** 9 bis 11 ms je Bild, je nach Messung. Bei 60 Bildern je Sekunde bleiben für Fabrik und Simulation rund 6 ms.
+- **Hände und Figur** sind bis auf neue Reaktionen des Sandes und der Tiere unverändert aus Runde 2.
+- **Schwebende Berge ziehen über gebaute Anlagen hinweg.** Sie bleiben über dem Land, werfen aber Schatten.
+- **Aufräumen fehlt teilweise:** Code und Skripte der alten Tiere aus Runde 2 liegen noch in `leben.js` und `fauna*.py`, ihre Modelle sind gelöscht.
 
 ## Aufbau
 
 | Teil | Aufgabe |
 |---|---|
-| `welt/` | Viewer: `kugel.js` (Höhen, örtliche Koordinaten), `gelaende.js` (Boden, Wasser), `dinge.js` (Pflanzen, Steine, Inseln), `leben.js` (Tiere), `haende.js`, `himmel.js`, `teilchen.js`, `main.js` (Steuerung, Reisen, Aufnahmen) |
+| `welt/` | Viewer: `kugel.js` (Höhen, örtliche Koordinaten), `gelaende.js` (Boden, Wasser), `dinge.js` (Pflanzen, Steine, Inseln), `feldtiere.js`, `feldtiere2.js`, `nadelvolk.js` (Tiere), `leben.js` (Herden und Figur), `shader.js` (Oberflächen), `himmel.js`, `regen.js`, `faeden.js`, `glut.js`, `sand.js`, `schlund.js` (Himmel, Wetter, Orte), `klang.js`, `haende.js`, `teilchen.js`, `main.js` (Steuerung, Reisen, Aufnahmen) |
 | `planet/` | fertige Planetendaten: sechs Würfelseiten mit Höhe und Boden, Gegenstände, Herden |
 | `modelle/` | Modelle als GLB, dazu Maße als JSON. `<name>_1.glb` und `_2.glb` sind vereinfachte Fassungen für die Ferne |
 | `koerper.py` | gemeinsame Bibliothek der Modelle: Formen, Texturen, Knochen, Export |
@@ -46,15 +56,16 @@ Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseit
 
 | Zweck | Befehl |
 |---|---|
-| Selbsttest: Tasten, Weltumrundung, Steine, Füße, Tierwege, Bildzeit an allen Orten | `node serve.mjs pruefen` |
-| Nur Bewegungen: Wellen der Tentakel und Barthaare, Rutschen der Füße, Abstand der Beine, Sprung des Moorspringers | `node serve.mjs pruefen fuesse` |
+| Selbsttest: Tasten, Weltumrundung, Steine, Gürtel, Füße, Tierwege, Klang, Bildzeit an allen Orten | `node serve.mjs pruefen` |
+| Nur Füße und Bodenkontakt, nur Gürtel, nur Klang | `node serve.mjs pruefen fuesse`, `gurt` oder `klang` |
+| Bewegungsstreifen: zwölf Bilder über einen Zyklus oder eine Zeitspanne, nach `out/` | `node serve.mjs gang <Tier oder Bild> <Sekunden>` |
 | Bilder neu | `python bilder.py`, dann `node serve.mjs bilder [Name]` |
 | Filme neu | `python bilder.py`, dann `node serve.mjs clips [Name]` |
 | Bilder in drei Browsern gleichzeitig, mit Übersichtsblatt `out/blatt.jpg` | `bash blatt.sh bilder 400 4 <Name> …` |
 | Filme grob ansehen, vier Standbilder je Film in `out/` | `BPS=4 STREIFEN=1 bash blatt.sh clips 1 1 clip-<Name> …` |
 | Bildzeit messen | `node serve.mjs bilder tempo <Name>` |
-| Planet neu berechnen (rund 2 Minuten) | `bash planet.sh`, danach `python bilder.py`, weil sich Standorte verschieben |
-| Modell neu bauen | `N=4 bash alle.sh fauna.py kullerling moosruecken`, ebenso `fauna2.py`, `flora.py`, `flora2.py`, `land.py`, `figur.py` |
+| Planet neu berechnen (rund 3 Minuten) | `bash planet.sh`, danach `python bilder.py`, weil sich Standorte verschieben |
+| Modell neu bauen | `N=4 bash alle.sh fauna4.py angler nordling`, ebenso `flora3.py`, `flora4.py`, `land.py`, `figur.py` |
 | Arme und Werkzeuge neu bauen (Arme rund 5 Minuten) | `N=2 bash alle.sh hand.py arm_r arm_l` |
 | Vereinfachte Fassungen großer Steine und Inseln | `bash leise.sh stufen.py -- <name> …` nach jeder Änderung am Modell |
 
@@ -66,25 +77,25 @@ RTX 5060 Laptop, Edge ohne Fenster, 1.920 × 1.080, Mittel aus 40 Bildern je Ort
 
 | Ort | Tag / Abend / Nacht, ms je Bild |
 |---|---|
-| Grasland | 12,0 / 8,6 / 10,5 |
-| Wald | 14,8 / 13,0 / 14,0 |
-| Gebirge | 7,3 / 6,9 / 6,9 |
-| Wüste | 7,6 / 6,5 / 6,3 |
-| Küste | 8,9 / 9,3 / 8,6 |
-| Schwebende Berge | 10,0 / 9,6 / 11,9 |
-| Nebelmoor | 9,4 / 8,5 / 9,1 |
-| Glutfelder | 5,8 / 6,2 / 6,0 |
-| Kristallfelder | 6,2 / 7,0 / 7,7 |
-| Steinwald | 9,0 / 8,9 / 9,4 |
-| Polareis | 7,4 / 8,3 / 8,6 |
-| Korallenriff | 10,1 / 9,5 / 9,4 |
-| Tiefsee | 7,5 / 8,1 / 7,8 |
+| Grasland | 10,9 / 9,1 / 8,7 |
+| Wald | 8,7 / 8,5 / 8,5 |
+| Gebirge | 8,1 / 7,8 / 7,6 |
+| Wüste | 8,0 / 6,6 / 7,2 |
+| Küste | 6,3 / 6,2 / 6,2 |
+| Schwebende Berge | 8,9 / 9,1 / 8,6 |
+| Schwarzes Moor | 7,6 / 7,5 / 7,3 |
+| Glutfelder | 6,9 / 6,6 / 6,5 |
+| Kristallfelder | 6,6 / 7,5 / 7,1 |
+| Steinwald | 9,3 / 9,1 / 9,5 |
+| Polareis | 7,9 / 8,3 / 7,7 |
+| Riff | 8,1 / 8,1 / 7,9 |
+| Tiefsee | 10,4 / 7,5 / 7,1 |
 
-Selbsttest am 25.12.2026: 86 von 86 Prüfungen bestanden. Im dichten Wald bleiben bis 16,7 ms (60 Bilder je Sekunde) nur gut 2 ms für Fabrik und Simulation.
+Selbsttest am 25.12.2026: 73 von 73 Prüfungen bestanden. Die Werte schwanken von Messung zu Messung um etwa 1 ms, die ersten Bilder an einem Ort dauern länger. Die Grenze liegt bei 11 ms, damit neben dem Planeten Platz für Fabrik und Simulation bleibt.
 
 ## Herkunft
 
-Formen, Bewegungen, Planet und Sternbilder sind selbst erzeugt. Bodenbilder stammen von Poly Haven (CC0). Namen, Autoren und Adressen stehen in `quellen/quellen.json`.
+Formen, Bewegungen, Planet, Sternbilder und Klänge sind selbst erzeugt. Bodenbilder stammen von Poly Haven (CC0). Namen, Autoren und Adressen stehen in `quellen/quellen.json`.
 
 ## Für den Einbau ins Spiel zu klären
 
@@ -94,5 +105,6 @@ Formen, Bewegungen, Planet und Sternbilder sind selbst erzeugt. Bodenbilder stam
 - **Speicher:** Texturen stecken jetzt in jeder Modelldatei. Für das Spiel sollten Pflanzen sich ein gemeinsames Blattbild teilen.
 - **Fernfassungen** gibt es nur für große Steine und Inseln, noch nicht für Tiere und Figur.
 - **Tiere** gehen feste Wege. Gebauten Anlagen weichen sie noch nicht aus.
-- **Geräusche** der Tiere, des Wassers und der neuen Gebiete fehlen.
+- **Klang** entsteht im Browser und ist noch nicht mit den Geräuschen des Spiels abgestimmt.
+- **Bauen und bewegte Berge:** Der Gürtel der schwebenden Berge zieht über gebaute Anlagen hinweg. Er bleibt über dem Land, wirft aber Schatten.
 - **Messung** im Spiel mit großer Fabrik steht aus.

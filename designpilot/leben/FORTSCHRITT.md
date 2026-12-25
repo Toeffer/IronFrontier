@@ -233,3 +233,23 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Tiefsee am Tag lag in der vollen Prüfung bei 10,5 bis 11,4 ms. In der Tiefe werden keine Sonnenschatten mehr gerechnet, dort sieht sie niemand. Einzeln gemessen: 5,7 bis 7,9 statt 7,4 bis 8,6 ms.
 - Große Rippen sitzen tiefer, der Nordling hängt über Mulden tiefer zwischen seinen Beinen.
 - Ab jetzt nichts Neues mehr: Filme mit voller Bildrate, alle Bilder, Aufräumen, volle Prüfung, letzter Kritiker, Abnahmeseite.
+
+### Runde 33, 16:55: Schlussurteil und Reparaturen
+- **Schlussurteil des Kritikers über den ganzen Planeten, 16:41** (146 Bilder, 44 Filme als Standbilder, ohne Kenntnis des Verlaufs): Idee 8, Ausführung 5, Zusammenhalt 6, Bewegung 5 (vorläufig, nur fünf Standbilder je Film), **Fremdheit 7, Überraschung 7**, Stimmung 6. Anfang der Runde 3: Idee 5, Ausführung 4. Zwischenstand 13:55 mit weniger Bildern: Fremdheit 8, Überraschung 7.
+- Am stärksten: der fallende Sand, der Schwarm, der zur Kugel gerinnt, der Sand um das Eisen in der Hand.
+- Repariert, weil es Fehler waren und nichts Neues:
+  - Eisplatten: Der Reif am Fuß war im Gegenlicht schwarz, jetzt scheint das Licht durch und die Platte geht ins Eis über.
+  - Felswände: Das Relief war feiner als ein Pixel und rauschte. Es wird jetzt weicher abgetastet und in der Ferne ausgeblendet.
+  - Puls: Die Schwingdauer hing an der Höhe jedes Punktes, Stämme und Bögen knickten. Jetzt schwingt jede Pflanze als Ganzes in ihrer eigenen Zeit.
+  - Waldfluss: Die Meeresfläche drückte als kantiger Buckel durch den Fluss. Sie liegt dort jetzt darunter.
+  - Lava: kalte Kruste am flachen Rand. Seegras sitzt tiefer. Zwei Bilder zeigten ihr Motiv nicht, ihre Kamera stand unter Wasser.
+- Tiefsee am Tag lag in der vollen Prüfung bei 11,7 ms. Bild für Bild gemessen sind es nach der Ankunft 6 bis 8 ms, die ersten Bilder kosten mehr. Grenze und Prüfung bleiben unverändert. In der Tiefe wird nur noch bis 360 m gezeichnet, weiter reicht die Sicht nicht: jetzt 10,0 / 7,6 / 7,0 ms.
+- Volle Prüfung 16:54: 73 von 73 ok, höchstens 10,0 ms.
+- Nicht mehr geschafft: siehe „Was nicht gelungen ist“ in `README.md`.
+
+### Runde 34, 17:08: Nachprüfung und Abgabe
+- **Nachprüfung durch den Kritiker, 17:05:** Puls und Fels behoben, Eisplatten und Küstenbogen teilweise, Lava, Seegras und Fluss nicht. Noten danach: Idee 8, Ausführung 5, Zusammenhalt 6, Bewegung 6 (vorläufig), Fremdheit 7, Überraschung 7, Stimmung 6.
+- Letzter Versuch für die Eisplatten: Reifhügel am Fuß. Verworfen und vollständig zurückgenommen, die Modelle sind wieder bytegleich. Die Hügel wirkten wie Papierkappen und hingen an Hängen in der Luft.
+- Alle 146 Bilder und 44 Filme mit voller Bildrate neu aufgenommen, selbst angesehen. `Abnahme.html` im Browser geprüft: 80 Bilder und 42 Filme laden, die Vorschläge erscheinen erst nach dem Knopf.
+- Danach nur noch die Schlussprüfung `node serve.mjs pruefen` und der Commit.
+- Schlussprüfung 17:09: 73 von 73 ok, kein FALSCH. Höchster Wert 10,9 ms (Grasland am Tag, der erste gemessene Ort), sonst 6 bis 10,4 ms.
