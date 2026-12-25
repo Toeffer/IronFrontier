@@ -1,0 +1,30 @@
+{
+ "kind": "signal_sensor",
+ "part": "signal_sensor",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  0,
+  2.8,
+  -0.1
+ ],
+ "triangles": {
+  "signal_sensor": 3998,
+  "signal_sensor_Lamp.001": 666,
+  "signal_sensor_Far": 370
+ },
+ "before": 7284,
+ "low": [
+  -0.4,
+  -0.4,
+  -0.02
+ ],
+ "high": [
+  0.4,
+  0.35,
+  3.3
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 537800
+}

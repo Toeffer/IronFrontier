@@ -1,0 +1,12 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>IronFrontier · Lebende Landschaft</title>
+<style>
+html,body{margin:0;height:100%;background:#151a1c;overflow:hidden;font:500 14px/1.5 "Segoe UI",system-ui,sans-serif;color:#eef1ee}
+canvas{width:100vw;height:100vh;display:block;outline:none}
+#hilfe,#stand{position:fixed;background:#151a1cd9;padding:.55rem .8rem;border-radius:6px}
+#hilfe{left:16px;bottom:16px}#hilfe b{font-weight:650;color:#fff}#stand{left:50%;top:50%;transform:translate(-50%,-50%);font-size:16px}
+</style>
+<canvas tabindex="0" aria-label="Landschaft. Bewegen mit W A S D, umsehen mit der Maus."></canvas>
+<div id="stand" role="status">Lädt …</div>
+<div id="hilfe"><b>W A S D</b> gehen · <b>Umschalt</b> schneller · <b>Klick</b> umsehen · <b>1–5</b> Landschaft · <b>T</b> Tag/Abend · <b>H</b> Hände · <b>C</b> Blickpunkt · <b>P</b> Pause</div>
+<script>if(new URLSearchParams(location.search).has('fest'))document.querySelector('#hilfe').hidden=true</script>
+<script src="/scene.js"></script></html>

@@ -1,0 +1,25 @@
+{
+ "kind": "belt",
+ "part": "belt",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "belt": 1764,
+  "belt_Far": 206
+ },
+ "before": 4904,
+ "low": [
+  -0.62,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  0.62,
+  2.0,
+  0.7
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 271356
+}

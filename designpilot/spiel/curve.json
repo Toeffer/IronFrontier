@@ -1,0 +1,25 @@
+{
+ "kind": "curve",
+ "part": "curve",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "curve": 2400,
+  "curve_Far": 228
+ },
+ "before": 4248,
+ "low": [
+  -2.01,
+  -0.6,
+  -0.01
+ ],
+ "high": [
+  0.6,
+  2.01,
+  0.7
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 344176
+}

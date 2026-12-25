@@ -1,0 +1,46 @@
+{
+ "kind": "silicon_furnace",
+ "part": "Siliziumofen",
+ "cells": 2,
+ "depth": 1,
+ "lamp": [
+  3.485,
+  4.702,
+  1.2
+ ],
+ "triangles": {
+  "Siliziumofen": 23975,
+  "Siliziumofen_Lamp.001": 1044,
+  "Siliziumofen_Far": 2595
+ },
+ "before": 65943,
+ "low": [
+  -3.97,
+  -3.89,
+  -0.08
+ ],
+ "high": [
+  3.89,
+  3.96,
+  5.23
+ ],
+ "moving": [],
+ "bytes": 2607312,
+ "head": [
+  [
+   3.174,
+   4.935,
+   1.2
+  ],
+  [
+   3.485,
+   4.935,
+   1.2
+  ],
+  [
+   3.795,
+   4.935,
+   1.2
+  ]
+ ]
+}

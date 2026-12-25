@@ -1,0 +1,26 @@
+{
+ "kind": "deck_rail",
+ "part": "deck_rail",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "deck_rail": 376,
+  "deck_rail_Far": 64
+ },
+ "before": 376,
+ "low": [
+  -2.02,
+  -0.06,
+  0.0
+ ],
+ "high": [
+  2.02,
+  0.06,
+  1.13
+ ],
+ "moving": [],
+ "head": [],
+ "show": [],
+ "bytes": 82852
+}

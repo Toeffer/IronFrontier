@@ -1,0 +1,26 @@
+{
+ "kind": "splitter",
+ "part": "splitter",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "splitter": 4944,
+  "splitter_Lamp.001": 356,
+  "splitter_Far": 435
+ },
+ "before": 12648,
+ "low": [
+  -2.0,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  2.0,
+  2.0,
+  2.11
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 573080
+}

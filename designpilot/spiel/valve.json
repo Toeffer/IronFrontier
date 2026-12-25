@@ -1,0 +1,44 @@
+{
+ "kind": "valve",
+ "part": "valve",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  0.3,
+  1.28,
+  0.3
+ ],
+ "triangles": {
+  "valve": 3500,
+  "valve_Lamp.001": 582,
+  "valve_Far": 322
+ },
+ "before": 7408,
+ "low": [
+  -0.41,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  0.63,
+  2.0,
+  2.13
+ ],
+ "moving": [],
+ "show": [
+  {
+   "at": [
+    0,
+    2.2,
+    0
+   ],
+   "w": 0.2,
+   "h": 0.13,
+   "of": 0,
+   "grow": null,
+   "from": 0,
+   "to": 1
+  }
+ ],
+ "bytes": 458964
+}

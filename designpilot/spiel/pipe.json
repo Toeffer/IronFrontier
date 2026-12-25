@@ -1,0 +1,27 @@
+{
+ "kind": "pipe",
+ "part": "pipe",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "pipe": 1600,
+  "pipe_Lamp.001": 210,
+  "pipe_Glass": 56,
+  "pipe_Far": 154
+ },
+ "before": 3840,
+ "low": [
+  -0.29,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  0.29,
+  2.0,
+  1.19
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 269544
+}

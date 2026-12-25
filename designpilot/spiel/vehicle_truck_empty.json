@@ -1,0 +1,112 @@
+{
+ "kind": "vehicle_truck_empty",
+ "part": "vehicle_truck_empty",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "vehicle_truck_empty": 2204,
+  "vehicle_truck_empty_Lamp.001": 156,
+  "vehicle_truck_empty_Move0": 1306,
+  "vehicle_truck_empty_Move1": 1306,
+  "vehicle_truck_empty_Far": 962
+ },
+ "before": 11468,
+ "low": [
+  -0.84,
+  -1.83,
+  0.53
+ ],
+ "high": [
+  0.84,
+  1.8,
+  2.35
+ ],
+ "moving": [
+  {
+   "at": [
+    [
+     -0.68,
+     0.46,
+     1.16
+    ],
+    [
+     -0.68,
+     0.46,
+     -0.7
+    ],
+    [
+     -0.68,
+     0.46,
+     -1.47
+    ]
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "period": 2.185,
+   "path": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0.0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     6.2832
+    ]
+   ]
+  },
+  {
+   "at": [
+    [
+     0.68,
+     0.46,
+     1.16
+    ],
+    [
+     0.68,
+     0.46,
+     -0.7
+    ],
+    [
+     0.68,
+     0.46,
+     -1.47
+    ]
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "period": 2.185,
+   "path": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0.0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     6.2832
+    ]
+   ]
+  }
+ ],
+ "head": [],
+ "show": [],
+ "bytes": 563236
+}

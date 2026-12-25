@@ -1,0 +1,26 @@
+{
+ "kind": "pipe_tee",
+ "part": "pipe_tee",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "pipe_tee": 2200,
+  "pipe_tee_Lamp.001": 366,
+  "pipe_tee_Far": 212
+ },
+ "before": 6196,
+ "low": [
+  -2.0,
+  -0.33,
+  -0.01
+ ],
+ "high": [
+  2.0,
+  2.0,
+  1.31
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 375272
+}

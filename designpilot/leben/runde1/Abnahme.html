@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IronFrontier · Abnahme Landschaft, Pflanzen, Tiere und Figur</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--ground:#101618;--raise:#1a2428;--brand:#ef9c49;--sea:#95d8d1}
+html{scroll-behavior:smooth;scroll-padding-top:76px;scrollbar-color:#46575e var(--ground)}
+body{margin:0;color:var(--ink);background:var(--ground);font:16px/1.55 "Segoe UI",system-ui,sans-serif;padding-bottom:96px}
+::selection{background:var(--brand);color:#111819}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+main,.top>div,.fuss>div{width:min(1360px,94%);margin:0 auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3.6vw,46px);font-weight:560;letter-spacing:-.03em;line-height:1.12;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,34px);font-weight:560;letter-spacing:-.025em}
+h3{font-size:20px;font-weight:620;letter-spacing:-.01em}
+.dim{color:var(--dim)}
+.top{position:sticky;top:0;z-index:5;background:var(--ground);border-bottom:1px solid var(--stroke)}
+.top>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;flex-wrap:wrap}
+.top nav{display:flex;gap:22px;flex-wrap:wrap}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:#fff}
+.top a{color:var(--ink);text-decoration:none;font-weight:550;padding:6px 0;border-bottom:2px solid transparent}.top a:hover{border-color:var(--brand)}
+.kopf{padding:36px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px 48px}
+.kopf h1{grid-column:1/-1}.kopf p{max-width:72ch}
+section{padding-top:48px}
+section>p{max-width:72ch;margin:8px 0 24px}
+article{padding-bottom:8px}
+.bild{position:relative;display:block;background:var(--raise);aspect-ratio:16/9;overflow:hidden;border-radius:4px}
+.bild img,.bild video{width:100%;height:100%;object-fit:cover;display:block}
+.text{display:grid;gap:4px;padding:14px 0 0}
+.text p{max-width:70ch}
+.fakt{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.wahl{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+button,.urteil label{font:inherit;font-size:15px;font-weight:550;cursor:pointer;color:var(--ink);background:var(--raise);border:1px solid var(--stroke);border-radius:4px;padding:7px 13px;transition:background-color .15s,border-color .15s}
+button:hover,.urteil label:hover{border-color:var(--brand)}
+button[aria-pressed=true]{background:#2c3a40;border-color:var(--sea)}
+.urteil{border:0;padding:0;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.urteil input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.urteil label:has(:focus-visible){outline:2px solid var(--sea);outline-offset:3px}
+.urteil label:has(:checked){background:var(--sea);border-color:var(--sea);color:#0e1618}
+.urteil label.aendern:has(:checked){background:var(--brand);border-color:var(--brand);color:#111819}
+.urteil textarea{flex:1 1 220px;min-height:38px;height:38px;resize:vertical;font:inherit;font-size:15px;color:var(--ink);background:var(--ground);border:1px solid var(--stroke);border-radius:4px;padding:6px 10px;caret-color:var(--brand)}
+.urteil textarea::placeholder{color:#93a3a6}
+.land article{margin-bottom:56px}
+.tier article{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0 20px;margin-bottom:56px}
+.tier .klein{display:grid;gap:12px;align-content:start}
+.tier .text,.tier .urteil{grid-column:1/-1}
+.flora .liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:44px 24px}
+.figur .paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.figur .drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.figur article{margin-bottom:56px}
+figure{margin:0}figcaption{padding-top:8px;font-size:14px;color:var(--dim)}
+.fuss{position:fixed;inset:auto 0 0;background:var(--raise);border-top:1px solid var(--stroke);z-index:5}
+.fuss>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.fuss button{background:var(--brand);color:#111819;border-color:var(--brand)}.fuss button:hover{background:#ffb163}
+.fuss button.leise{background:none;color:var(--ink);border-color:var(--stroke)}
+.fuss span{font-variant-numeric:tabular-nums}
+kbd{font:inherit;font-weight:600}
+@media(max-width:820px){.tier article,.figur .paar,.figur .drei{grid-template-columns:1fr}.top nav{gap:14px}html{scroll-padding-top:110px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div><nav aria-label="Bereiche"><a href="#land">Landschaft</a><a href="#pflanzen">Pflanzen</a><a href="#tiere">Tiere</a><a href="#figur">Figur</a></nav><span class="dim" id="stand" role="status"></span></div></div>
+<main>
+<div class="kopf">
+<h1>Landschaft, Pflanzen, Tiere und Spielfigur</h1>
+<p>Alle Bilder und Filme stammen aus Babylon, also aus derselben Technik wie das Spiel. Sie zeigen Szenen aus dem Labor. Am Spiel selbst ist noch nichts geändert.</p>
+<p>Zum Umhergehen: <b>Landschaft ansehen.cmd</b> in diesem Ordner doppelt anklicken. Mit <kbd>1</kbd> bis <kbd>5</kbd> wechselst du die Landschaft, mit <kbd>T</kbd> zwischen Tag und Abend, mit <kbd>H</kbd> die Werkzeuge. Geh nah an einen Kullerling heran, dann rollt er sich ein und kullert davon.</p>
+</div>
+<section id="land" class="land"><h2>Landschaft</h2><p class="dim">Fünf Lebensräume mit eigenem Boden, eigenen Felsen und eigenem Bewuchs. Am Himmel stehen ein Ringplanet und ein kleiner Mond. Am Abend leuchten Pflanzen und Tiere.</p><div class="liste"></div></section>
+<section id="pflanzen" class="flora"><h2>Pflanzen</h2><p class="dim">Alle Arten sind neu entworfen und bewegen sich im Wind. Das Niederwald-Holz gibt es wie im Spiel in drei Stufen.</p><div class="liste"></div></section>
+<section id="tiere" class="tier"><h2>Tiere</h2><p class="dim">Alle Tiere sind friedlich und gehören erkennbar zusammen: vier kleine dunkle Augen, Hornplatten und leuchtende Punkte an den Flanken. Sie laufen eigene Wege, weichen Hindernissen aus und machen Pausen.</p><div class="liste"></div></section>
+<section id="figur" class="figur"><h2>Spielfigur</h2><p class="dim">Der Anzug nutzt dieselben Farben und Formen wie die Maschinen: weiße Schalen, dunkler Stoff, Rostrot und der grüne Lichtring.</p><div class="liste"></div></section>
+</main>
+<div class="fuss"><div><span id="zahl" aria-live="polite"></span><div class="wahl" style="margin:0"><button class="leise" id="rest">Alle offenen annehmen</button><button id="kopie">Ergebnis kopieren</button></div></div></div>
+<script>
+const B='abnahme/',DE=n=>n.toLocaleString('de-DE')
+const LAND=[
+ ['grasland','Grasland','Weite Wiesen mit Blüten, ein flacher Fluss und rote Schichtfelsen. Die Laborgebäude zeigen die Größenverhältnisse.',{weite:'Überblick',herde:'Herde',linie:'Fabriklinie'}],
+ ['wald','Wald','Bachtal mit Federtürmen, Kelchbäumen und leuchtendem Farn. Hier wächst auch der Niederwald.',{weite:'Überblick',boden:'Waldboden',kelche:'Kelchbaum'}],
+ ['gebirge','Gebirge','Hochtal mit Felsbogen, Basaltsäulen, Bergsee und schneebedeckten Gipfeln in der Ferne.',{weite:'Überblick',rudel:'Gratläufer',see:'Bergsee'}],
+ ['wueste','Wüste','Rote Felsbögen und Türme, Sand mit Geröll und dicke Tonnenbäume, die Wasser speichern.',{weite:'Überblick',pflug:'Dünenpflug',tonnen:'Tonnenbäume'}],
+ ['kueste','Küste','Inseln aus Basalt, Brandung am Strand und Stelzwurze mit Wurzeln im flachen Wasser.',{weite:'Überblick',stelzer:'Uferstelzer',schilf:'Laternenschilf'}]]
+const FLORA=[
+ ['schirmkrone','Schirmkrone','Schattenbaum im Grasland mit flachen Blattschirmen.',6.6,7260],['kelchbaum','Kelchbaum','Trägt große Kelche, die Regen auffangen.',5.2,18280],
+ ['federturm','Federturm','Höchster Baum. Seine Fruchtknoten leuchten in der Dämmerung.',12.6,7940],['windfaecher','Windfächer','Vom Wind geformter Bergbaum mit rostroten Fächern.',3.4,5016],
+ ['tonnenbaum','Tonnenbaum','Speichert Wasser im gerippten Stamm.',4.6,9568],['stelzwurz','Stelzwurz','Steht auf hohen Wurzeln an der Küste.',5.6,8522],
+ ['niederwald','Rutenholz','Das Holz des Niederwalds: geschnitten, nachgewachsen und erntereif mit goldenen Quasten.',3.1,3900],['flammenaloe','Flammenaloe','Rote Rosette mit langen Blütenstielen.',1.1,990],
+ ['leuchtfarn','Leuchtfarn','Farn mit leuchtenden Sporenkapseln.',.95,2656],['laternenschilf','Laternenschilf','Schilf mit leuchtenden Köpfen an Ufern.',2.4,2088],
+ ['polsterstern','Polsterstern','Bunte Moospolster mit kleinen Blüten.',.28,1700],['graeser','Gräser','Wiesengras, Trockengras und Ufergras.',.7,140]]
+const FAUNA=[
+ ['moosruecken','Moosrücken','Sechsbeiniger Weidegänger, auf dessen Rückenplatten Moos wächst. Zieht in kleinen Herden mit Jungtier durch das Grasland.','2,6 m hoch',14982,'herde',['tier-moosruecken','tier-moosruecken-kopf']],
+ ['kullerling','Kullerling','Kleiner Wühler, der im Boden schnuppert. Bei Gefahr rollt er sich ein und kullert davon.','30 cm hoch',8992,'kullerling',['tier-kullerling','tier-kullerling-kugel']],
+ ['gratlaeufer','Gratläufer','Flinker Springer im Gebirge mit rotem Rückenkamm. Einer hält Ausschau, während die anderen umherziehen.','1,9 m hoch',13000,'gratlaeufer',['tier-gratlaeufer','tier-gratlaeufer-kopf']],
+ ['uferstelzer','Uferstelzer','Watet auf drei Stelzen durch flaches Wasser und fischt mit feinen Fäden.','2,9 m hoch',14000,'uferstelzer',['tier-uferstelzer','land-kueste-stelzer-tag']],
+ ['segelrochen','Segelrochen','Großer Gleiter, der in lockeren Gruppen über offenes Land und die Küste zieht.','etwa 3,5 m Spannweite',12000,'segelrochen',['tier-segelrochen','land-kueste-weite-abend']],
+ ['duenenpflug','Dünenpflug','Gleitet flach durch den Sand und stellt zum Wärmen seine roten Segel auf.','95 cm hoch',13971,'duenenpflug',['tier-duenenpflug','land-wueste-pflug-tag']],
+ ['glimmer','Glimmer','Leuchtendes Insekt. Schwärme tanzen abends über Bach und Farn.','10 cm groß',1398,'wald-abend',['tier-glimmer','tier-glimmer-schwarm']]]
+const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild}
+const bild=(f,alt)=>`<a class="bild" href="${B+f}.jpg" target="_blank" title="In voller Größe öffnen"><img loading="lazy" src="${B+f}.jpg" alt="${alt}"></a>`
+const film=(f,alt)=>`<div class="bild"><video muted loop playsinline controls preload="metadata" aria-label="${alt}" src="${B}clip-${f}.webm"></video></div>`
+const urteil=(id,name,wahl=[['ja','Annehmen']])=>`<fieldset class="urteil" data-id="${id}" data-name="${name}"><legend class="fakt" style="float:left;padding:0 8px 0 0">${name}:</legend>${wahl.map(([v,t])=>`<label><input type="radio" name="${id}" value="${v}" data-text="${t}">${t}</label>`).join('')}<label class="aendern"><input type="radio" name="${id}" value="nein" data-text="Ändern">Ändern</label><textarea aria-label="Anmerkung zu ${name}" placeholder="Anmerkung"></textarea></fieldset>`
+const into=(s,h)=>document.querySelector(s+' .liste').append(el(h))
+for(const[id,name,text,sicht]of LAND){
+  into('#land',`<article>${bild(`land-${id}-weite-tag`,name+' am Tag')}<div class="wahl" role="group" aria-label="Ansicht ${name}">${[['weite-tag','Tag'],['weite-abend','Abend'],...Object.entries(sicht).filter(([k])=>k!=='weite').map(([k,v])=>[k+'-tag',v])].map(([k,v],i)=>`<button data-bild="land-${id}-${k}" aria-pressed="${!i}">${v}</button>`).join('')}</div><div class="text"><h3>${name}</h3><p>${text}</p></div>${urteil('land-'+id,name)}</article>`)}
+into('#land',`<article><div class="text"><h3>Himmel mit Ringplanet und Mond</h3><p>Der Planet ist in Grasland, Wüste und Gebirge gut zu sehen. Er macht auf den ersten Blick klar, dass die Kolonie nicht auf der Erde steht.</p></div>${urteil('himmel','Himmel')}</article>`)
+for(const[id,name,text,h,n]of FLORA)into('#pflanzen',`<article>${bild('pflanze-'+id,name)}<div class="text"><h3>${name}</h3><p>${text}</p><p class="fakt">bis ${DE(h)} m hoch · ${DE(n)} Dreiecke</p></div>${urteil('pflanze-'+id,name)}</article>`)
+for(const[id,name,text,h,n,clip,b]of FAUNA)into('#tiere',`<article>${film(clip,name+' in Bewegung')}<div class="klein">${b.map((q,i)=>bild(q,name+', Bild '+(i+1))).join('')}</div><div class="text"><h3>${name}</h3><p>${text}</p><p class="fakt">${h} · ${DE(n)} Dreiecke</p></div>${urteil('tier-'+id,name)}</article>`)
+into('#figur',`<article><div class="paar"><figure>${bild('figur-a','Anzug in Weiß und Rostrot, von vorn und hinten')}<figcaption>A · Weiß mit Rostrot, passend zu den Maschinen (Empfehlung)</figcaption></figure><figure>${bild('figur-b','Anzug in Signalorange, von vorn und hinten')}<figcaption>B · Signalorange, auf Entfernung besser zu sehen</figcaption></figure></div><div class="text"><h3>Schutzanzug</h3><p>Helm mit breitem Visier und zwei Lampen, Rucksack mit Lichtring, Werkzeuggürtel. Die Figur steht, geht, läuft und kann etwas anzeigen.</p><p class="fakt">1,86 m groß · 23.992 Dreiecke</p></div>${urteil('figur','Schutzanzug',[['a','A annehmen'],['b','B annehmen']])}</article>`)
+into('#figur',`<article><div class="paar"><figure>${film('figur','Figur geht, läuft und zeigt')}<figcaption>Gehen, Laufen, Anzeigen</figcaption></figure><figure>${bild('figur-nah','Helm und Oberkörper aus der Nähe')}<figcaption>Helm und Brustplatte</figcaption></figure></div><div class="text"><h3>Bewegung</h3><p>Schrittlänge und Geschwindigkeit sind aufeinander abgestimmt.</p></div>${urteil('figur-bewegung','Bewegung')}</article>`)
+into('#figur',`<article>${bild('hand-bohrer','Blick aus den Augen der Figur mit Handbohrer')}<div class="drei">${bild('hand-bohren','Hammer und Meißel')}${bild('hand-kabel','Kabelrolle und Stecker')}${bild('hand-abend','Handbohrer am Abend im Wald')}</div><div class="text"><h3>Handschuhe und Werkzeuge</h3><p>Die Sicht im Spiel: Handbohrer, Hammer mit Meißel, Kabelrolle mit Stecker. Haltung und Lage der Hände stammen aus dem Spiel.</p></div>${urteil('haende','Handschuhe und Werkzeuge')}</article>`)
+
+// decisions, kept in this browser
+const KEY='ironfrontier-leben-abnahme',all=[...document.querySelectorAll('.urteil')]
+let save={};try{save=JSON.parse(localStorage.getItem(KEY))??{}}catch{}
+for(const f of all){const s=save[f.dataset.id];if(!s)continue;const r=f.querySelector(`input[value="${s.v}"]`);if(r)r.checked=true;f.querySelector('textarea').value=s.t??''}
+const read=()=>all.map(f=>({id:f.dataset.id,name:f.dataset.name,r:f.querySelector('input:checked'),t:f.querySelector('textarea').value.trim()}))
+function update(){const l=read(),n=l.filter(q=>q.r).length
+  document.querySelector('#zahl').textContent=n===l.length?`Alle ${n} Vorschläge entschieden. Jetzt das Ergebnis kopieren und in den Chat einfügen.`:`${n} von ${l.length} Vorschlägen entschieden`
+  try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(l.map(q=>[q.id,{v:q.r?.value,t:q.t}]))))}catch{}}
+document.addEventListener('input',update);update()
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bild]');if(!b)return
+  const a=b.closest('article').querySelector('.bild');a.href=B+b.dataset.bild+'.jpg';a.firstChild.src=a.href;a.firstChild.alt=b.closest('article').querySelector('h3').textContent+', '+b.textContent
+  for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q===b)})
+document.querySelector('#rest').onclick=()=>{for(const f of all)if(!f.querySelector('input:checked')&&!f.querySelector('textarea').value.trim())f.querySelector('input').checked=true;update()}
+document.querySelector('#kopie').onclick=async e=>{
+  const l=read(),row=q=>`- ${q.name}: ${q.r?q.r.dataset.text:'offen'}${q.t?' – '+q.t.replace(/\s+/g,' '):''}`,text='Abnahme Landschaft, Pflanzen, Tiere und Figur\n'+l.map(row).join('\n')
+  let ok=true;try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
+  document.querySelector('#stand').textContent=ok?'Kopiert. Im Chat mit Strg+V einfügen.':'Kopieren nicht möglich. Bitte die Entscheidungen im Chat nennen.'
+  window.ergebnis=text}
+// films run while they are visible
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const io=new IntersectionObserver(l=>{for(const{target:v,isIntersecting:i}of l)i?v.play().catch(()=>{}):v.pause()},{threshold:.35});for(const v of document.querySelectorAll('video'))io.observe(v)}
+</script>
+</body>
+</html>

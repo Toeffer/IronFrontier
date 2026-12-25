@@ -1,0 +1,26 @@
+{
+ "kind": "curve_mk2",
+ "part": "curve_mk2",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "curve_mk2": 3000,
+  "curve_mk2_Lamp.001": 280,
+  "curve_mk2_Far": 284
+ },
+ "before": 5596,
+ "low": [
+  -2.01,
+  -0.6,
+  -0.01
+ ],
+ "high": [
+  0.6,
+  2.01,
+  0.71
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 431004
+}

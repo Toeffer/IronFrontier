@@ -1,0 +1,43 @@
+{
+ "kind": "power_pole",
+ "part": "power_pole",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "power_pole": 4500,
+  "power_pole_Lamp.001": 124,
+  "power_pole_Far": 537
+ },
+ "before": 14996,
+ "low": [
+  -1.17,
+  -0.66,
+  -0.02
+ ],
+ "high": [
+  1.17,
+  0.66,
+  6.5
+ ],
+ "moving": [],
+ "head": [
+  [
+   -0.95,
+   6.3,
+   -0.0
+  ],
+  [
+   0.0,
+   6.3,
+   -0.0
+  ],
+  [
+   0.95,
+   6.3,
+   -0.0
+  ]
+ ],
+ "show": [],
+ "bytes": 558984
+}

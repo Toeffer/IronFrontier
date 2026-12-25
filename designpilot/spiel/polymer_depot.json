@@ -1,0 +1,30 @@
+{
+ "kind": "polymer_depot",
+ "part": "Polymerlager",
+ "cells": 1,
+ "depth": 0.975,
+ "lamp": [
+  0.441,
+  3.879,
+  0.029
+ ],
+ "triangles": {
+  "Polymerlager": 14000,
+  "Polymerlager_Lamp.001": 296,
+  "Polymerlager_Far": 1131
+ },
+ "before": 29158,
+ "low": [
+  -1.97,
+  -1.89,
+  -0.08
+ ],
+ "high": [
+  1.89,
+  1.96,
+  3.88
+ ],
+ "moving": [],
+ "bytes": 1100688,
+ "head": []
+}

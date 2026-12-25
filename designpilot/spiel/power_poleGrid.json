@@ -1,0 +1,43 @@
+{
+ "kind": "power_poleGrid",
+ "part": "power_poleGrid",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "power_poleGrid": 6000,
+  "power_poleGrid_Lamp.001": 168,
+  "power_poleGrid_Far": 611
+ },
+ "before": 20212,
+ "low": [
+  -1.17,
+  -0.98,
+  -0.02
+ ],
+ "high": [
+  1.17,
+  0.66,
+  6.5
+ ],
+ "moving": [],
+ "head": [
+  [
+   -0.95,
+   6.3,
+   -0.0
+  ],
+  [
+   0.0,
+   6.3,
+   -0.0
+  ],
+  [
+   0.95,
+   6.3,
+   -0.0
+  ]
+ ],
+ "show": [],
+ "bytes": 678996
+}

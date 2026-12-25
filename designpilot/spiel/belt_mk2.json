@@ -1,0 +1,26 @@
+{
+ "kind": "belt_mk2",
+ "part": "belt_mk2",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "belt_mk2": 2200,
+  "belt_mk2_Lamp.001": 24,
+  "belt_mk2_Far": 316
+ },
+ "before": 7404,
+ "low": [
+  -0.62,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  0.62,
+  2.0,
+  0.7
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 350396
+}

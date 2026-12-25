@@ -1,0 +1,25 @@
+{
+ "kind": "stairs",
+ "part": "stairs",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "stairs": 2596,
+  "stairs_Far": 463
+ },
+ "before": 9488,
+ "low": [
+  -1.05,
+  -2.04,
+  -0.01
+ ],
+ "high": [
+  1.05,
+  2.09,
+  5.05
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 405592
+}

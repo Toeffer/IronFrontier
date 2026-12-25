@@ -1,0 +1,208 @@
+[
+{
+"id": "clip-herde",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+-7.5,
+2.3,
+16.0
+],
+"target": [
+-13.5,
+1.6,
+3
+],
+"bis": {
+"eye": [
+-9.0,
+2.1,
+14.0
+],
+"target": [
+-13.5,
+1.5,
+3
+]
+},
+"fov": 44,
+"t": 14,
+"dauer": 8
+},
+{
+"id": "clip-kullerling",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+8.3,
+2.0,
+12.4
+],
+"target": [
+8.5,
+1.05,
+7.4
+],
+"fov": 42,
+"t": 1.5,
+"dauer": 12
+},
+{
+"id": "clip-gratlaeufer",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+-4.0,
+2.1,
+14.0
+],
+"target": [
+0.6,
+1.5,
+5
+],
+"bis": {
+"eye": [
+-2.6,
+2.1,
+13.6
+],
+"target": [
+1.6,
+1.5,
+5
+]
+},
+"fov": 46,
+"t": 0,
+"dauer": 8
+},
+{
+"id": "clip-uferstelzer",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+-3.4,
+1.7,
+5.4
+],
+"target": [
+-8.6,
+1.6,
+-3.5
+],
+"fov": 46,
+"t": 0,
+"dauer": 8
+},
+{
+"id": "clip-duenenpflug",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+-2.5,
+2.0,
+13.5
+],
+"target": [
+-1.0,
+0.8,
+3
+],
+"fov": 46,
+"t": 0,
+"dauer": 8
+},
+{
+"id": "clip-segelrochen",
+"szene": "kueste",
+"zeit": "abend",
+"eye": [
+-2,
+2.4,
+16
+],
+"target": [
+-7,
+8.5,
+-26
+],
+"fov": 40,
+"t": 4,
+"dauer": 8
+},
+{
+"id": "clip-wald-abend",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+4.2,
+2.6,
+16.5
+],
+"target": [
+3.2,
+1.7,
+4
+],
+"bis": {
+"eye": [
+4.6,
+2.2,
+13.8
+],
+"target": [
+3.6,
+1.6,
+2
+]
+},
+"fov": 48,
+"t": 0,
+"dauer": 8
+},
+{
+"id": "clip-figur",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+6.4,
+2.0,
+13.4
+],
+"target": [
+7.2,
+1.75,
+6.5
+],
+"fov": 40,
+"t": 0,
+"dauer": 6,
+"leer": true,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Gehen",
+"x": 1.0,
+"z": 8.2,
+"heading": 1.571,
+"walk": true
+},
+{
+"kind": "figur_b",
+"clip": "Laufen",
+"x": -9.5,
+"z": 6.4,
+"heading": 1.571,
+"walk": true
+},
+{
+"kind": "figur_a",
+"clip": "Anzeige",
+"x": 9.6,
+"z": 7.6,
+"heading": -0.8
+}
+]
+}
+]

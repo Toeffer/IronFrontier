@@ -1,0 +1,64 @@
+{
+ "kind": "fuel_miner",
+ "part": "Kleinminer",
+ "cells": 1,
+ "depth": 0.964,
+ "lamp": [
+  1.417,
+  2.87,
+  -0.95
+ ],
+ "triangles": {
+  "Kleinminer": 13072,
+  "Kleinminer_Lamp.001": 1764,
+  "Kleinminer_Glass": 188,
+  "Kleinminer_Move0": 928,
+  "Kleinminer_Far": 1155
+ },
+ "before": 22556,
+ "low": [
+  -1.97,
+  -1.89,
+  -0.08
+ ],
+ "high": [
+  1.89,
+  1.96,
+  3.3
+ ],
+ "moving": [
+  {
+   "at": [
+    [
+     1.0797,
+     0.455,
+     -0.95
+    ]
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "period": 12,
+   "path": [
+    [
+     0,
+     0.0,
+     0,
+     0,
+     0.0
+    ],
+    [
+     1,
+     0.0,
+     0,
+     0,
+     6.2832
+    ]
+   ]
+  }
+ ],
+ "bytes": 1276240,
+ "head": []
+}

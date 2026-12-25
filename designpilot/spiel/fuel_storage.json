@@ -1,0 +1,45 @@
+{
+ "kind": "fuel_storage",
+ "part": "Brennstoff",
+ "cells": 1,
+ "depth": 0.945,
+ "lamp": [
+  0.198,
+  3.324,
+  -0.67
+ ],
+ "triangles": {
+  "Brennstoff": 13999,
+  "Brennstoff_Lamp.001": 568,
+  "Brennstoff_Far": 1117
+ },
+ "before": 21509,
+ "low": [
+  -1.97,
+  -1.89,
+  -0.07
+ ],
+ "high": [
+  1.89,
+  1.89,
+  3.51
+ ],
+ "moving": [],
+ "show": [
+  {
+   "at": [
+    0.406,
+    2.29,
+    0
+   ],
+   "w": 1.2,
+   "h": 0.14,
+   "of": 0,
+   "grow": "x",
+   "from": 0,
+   "to": 1
+  }
+ ],
+ "bytes": 1091032,
+ "head": []
+}

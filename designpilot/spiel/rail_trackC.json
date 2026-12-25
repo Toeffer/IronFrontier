@@ -1,0 +1,25 @@
+{
+ "kind": "rail_trackC",
+ "part": "rail_trackC",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "rail_trackC": 744,
+  "rail_trackC_Far": 74
+ },
+ "before": 744,
+ "low": [
+  -2.0,
+  -2.0,
+  0.0
+ ],
+ "high": [
+  2.0,
+  2.0,
+  0.19
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 114932
+}

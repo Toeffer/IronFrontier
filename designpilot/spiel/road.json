@@ -1,0 +1,26 @@
+{
+ "kind": "road",
+ "part": "road",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "road": 684,
+  "road_Lamp.001": 96,
+  "road_Far": 60
+ },
+ "before": 684,
+ "low": [
+  -2.0,
+  -2.0,
+  -0.02
+ ],
+ "high": [
+  2.0,
+  2.0,
+  0.11
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 117224
+}

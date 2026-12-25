@@ -1,0 +1,25 @@
+{
+ "kind": "rail_crossingC",
+ "part": "rail_crossingC",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "rail_crossingC": 900,
+  "rail_crossingC_Far": 45
+ },
+ "before": 1096,
+ "low": [
+  -2.0,
+  -2.0,
+  -0.02
+ ],
+ "high": [
+  2.0,
+  2.0,
+  0.13
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 135056
+}

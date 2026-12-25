@@ -1,0 +1,26 @@
+{
+ "kind": "pipe_curve",
+ "part": "pipe_curve",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "pipe_curve": 1600,
+  "pipe_curve_Lamp.001": 266,
+  "pipe_curve_Far": 146
+ },
+ "before": 3460,
+ "low": [
+  -2.0,
+  -0.29,
+  -0.01
+ ],
+ "high": [
+  0.29,
+  2.0,
+  1.19
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 243088
+}

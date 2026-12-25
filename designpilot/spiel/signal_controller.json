@@ -1,0 +1,30 @@
+{
+ "kind": "signal_controller",
+ "part": "signal_controller",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  -0.05,
+  2.08,
+  0.1
+ ],
+ "triangles": {
+  "signal_controller": 3992,
+  "signal_controller_Lamp.001": 666,
+  "signal_controller_Far": 359
+ },
+ "before": 7676,
+ "low": [
+  -0.85,
+  -0.8,
+  0.0
+ ],
+ "high": [
+  0.85,
+  0.5,
+  3.25
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 505668
+}

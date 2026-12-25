@@ -1,0 +1,27 @@
+{
+ "kind": "lift",
+ "part": "lift",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "lift": 6248,
+  "lift_Lamp.001": 276,
+  "lift_Glass": 72,
+  "lift_Far": 835
+ },
+ "before": 41476,
+ "low": [
+  -1.25,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  1.25,
+  2.0,
+  8.39
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 728696
+}

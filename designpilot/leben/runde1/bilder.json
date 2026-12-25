@@ -1,0 +1,1211 @@
+[
+{
+"id": "land-grasland-weite-tag",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+-3.5,
+4.4,
+26
+],
+"target": [
+1.5,
+2.6,
+-14
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "land-grasland-weite-abend",
+"szene": "grasland",
+"zeit": "abend",
+"eye": [
+-3.5,
+4.4,
+26
+],
+"target": [
+1.5,
+2.6,
+-14
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "land-grasland-herde-tag",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+-5.5,
+2.0,
+17.5
+],
+"target": [
+-12.5,
+1.5,
+3
+],
+"fov": 44,
+"t": 6
+},
+{
+"id": "land-grasland-linie-tag",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+2.5,
+2.4,
+14.5
+],
+"target": [
+12,
+2.1,
+1
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "land-wald-weite-tag",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+0.6,
+2.5,
+21
+],
+"target": [
+0.4,
+3.3,
+-8
+],
+"fov": 52,
+"t": 6
+},
+{
+"id": "land-wald-weite-abend",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+0.6,
+2.5,
+21
+],
+"target": [
+0.4,
+3.3,
+-8
+],
+"fov": 52,
+"t": 6
+},
+{
+"id": "land-wald-boden-tag",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+-0.4,
+0.95,
+13.2
+],
+"target": [
+2.4,
+0.55,
+7.6
+],
+"fov": 44,
+"t": 6
+},
+{
+"id": "land-wald-kelche-tag",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+-3.6,
+1.7,
+6.5
+],
+"target": [
+3.6,
+3.3,
+-5
+],
+"fov": 52,
+"t": 6
+},
+{
+"id": "land-gebirge-weite-tag",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+-1.5,
+3.4,
+23
+],
+"target": [
+1.6,
+4.6,
+-16
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-gebirge-weite-abend",
+"szene": "gebirge",
+"zeit": "abend",
+"eye": [
+-1.5,
+3.4,
+23
+],
+"target": [
+1.6,
+4.6,
+-16
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-gebirge-rudel-tag",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+-5.2,
+1.75,
+10.2
+],
+"target": [
+-1.2,
+1.75,
+1.2
+],
+"fov": 42,
+"t": 3
+},
+{
+"id": "land-gebirge-see-tag",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+-2.5,
+2.2,
+-3.5
+],
+"target": [
+16.5,
+1.5,
+-14
+],
+"fov": 48,
+"t": 6
+},
+{
+"id": "land-wueste-weite-tag",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+0.8,
+3.1,
+21
+],
+"target": [
+-1.0,
+3.7,
+-14
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-wueste-weite-abend",
+"szene": "wueste",
+"zeit": "abend",
+"eye": [
+0.8,
+3.1,
+21
+],
+"target": [
+-1.0,
+3.7,
+-14
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-wueste-pflug-tag",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+-4.6,
+1.35,
+12.0
+],
+"target": [
+-0.9,
+0.45,
+6.3
+],
+"fov": 44,
+"t": 6
+},
+{
+"id": "land-wueste-tonnen-tag",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+3.2,
+1.7,
+7.6
+],
+"target": [
+9.5,
+2.3,
+-3.5
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "land-kueste-weite-tag",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+2.0,
+3.0,
+20
+],
+"target": [
+-4.6,
+2.2,
+-12
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-kueste-weite-abend",
+"szene": "kueste",
+"zeit": "abend",
+"eye": [
+2.0,
+3.0,
+20
+],
+"target": [
+-4.6,
+2.2,
+-12
+],
+"fov": 50,
+"t": 6
+},
+{
+"id": "land-kueste-stelzer-tag",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+-1.2,
+1.25,
+8.6
+],
+"target": [
+-7.0,
+1.75,
+-2.0
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "land-kueste-schilf-tag",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+3.6,
+1.35,
+9.5
+],
+"target": [
+1.0,
+1.1,
+-6
+],
+"fov": 48,
+"t": 6
+},
+{
+"id": "tier-moosruecken",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 36,
+"t": 0,
+"extra": [
+{
+"kind": "moosruecken",
+"clip": "Gehen",
+"x": -3,
+"z": 11.5,
+"heading": -0.95,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-8,
+5,
+8.6,
+1.35
+]
+},
+{
+"id": "tier-moosruecken-kopf",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 30,
+"t": 0,
+"extra": [
+{
+"kind": "moosruecken",
+"clip": "Gehen",
+"x": -3,
+"z": 11.5,
+"heading": -1.15,
+"phase": 0.1
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-24,
+3,
+6.4,
+1.35
+]
+},
+{
+"id": "tier-kullerling",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "kullerling",
+"clip": "Schnuppern",
+"x": 7,
+"z": 7.6,
+"heading": -0.8,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-6,
+14,
+1.35,
+0.13
+]
+},
+{
+"id": "tier-kullerling-kugel",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "kullerling_kugel",
+"clip": null,
+"x": 7,
+"z": 7.6,
+"heading": -0.8,
+"lift": 0.165
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-6,
+14,
+1.35,
+0.0
+]
+},
+{
+"id": "tier-gratlaeufer",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "gratlaeufer",
+"clip": "Gehen",
+"x": -1.0,
+"z": 12.6,
+"heading": -0.9,
+"phase": 0.1
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-8,
+4,
+5.6,
+1.0
+]
+},
+{
+"id": "tier-gratlaeufer-kopf",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "gratlaeufer",
+"clip": "Gehen",
+"x": -1.0,
+"z": 12.6,
+"heading": -1.0,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-4,
+1,
+2.9,
+1.42
+]
+},
+{
+"id": "tier-uferstelzer",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "uferstelzer",
+"clip": "Fischen",
+"x": -7.2,
+"z": -1.5,
+"heading": 0.5,
+"phase": 0.1
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+16,
+3,
+7.4,
+1.45
+]
+},
+{
+"id": "tier-segelrochen",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "segelrochen",
+"clip": "Gleiten",
+"x": -7,
+"z": 0,
+"heading": 0.9,
+"phase": 0.2,
+"lift": 7
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+6,
+-10,
+7.5,
+0.1
+]
+},
+{
+"id": "tier-duenenpflug",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "duenenpflug",
+"clip": "Waermen",
+"x": -3,
+"z": 11.0,
+"heading": -0.75,
+"phase": 0.5
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+-6,
+13,
+4.9,
+0.3
+]
+},
+{
+"id": "tier-glimmer",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 0,
+"extra": [
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 5.5,
+"z": 11,
+"heading": -0.4,
+"phase": 0.2,
+"lift": 1.2
+}
+],
+"leer": true,
+"folge": -1,
+"fest": true,
+"von": [
+10,
+14,
+0.62,
+0
+]
+},
+{
+"id": "tier-glimmer-schwarm",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+6.5,
+2.2,
+14
+],
+"target": [
+3,
+1.1,
+4
+],
+"fov": 40,
+"t": 3
+},
+{
+"id": "pflanze-schirmkrone",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "schirmkrone",
+"nr": 4,
+"von": [
+-10,
+2,
+15,
+3.4
+]
+},
+{
+"id": "pflanze-kelchbaum",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "kelchbaum",
+"nr": 0,
+"von": [
+20,
+2,
+13,
+3.0
+]
+},
+{
+"id": "pflanze-federturm",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "federturm",
+"nr": 174,
+"von": [
+0,
+0,
+19,
+5.4
+]
+},
+{
+"id": "pflanze-windfaecher",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "windfaecher",
+"nr": 1,
+"von": [
+-14,
+3,
+8.5,
+2.1
+]
+},
+{
+"id": "pflanze-tonnenbaum",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "tonnenbaum",
+"nr": 0,
+"von": [
+20,
+3,
+9,
+1.8
+]
+},
+{
+"id": "pflanze-stelzwurz",
+"szene": "kueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "stelzwurz",
+"nr": 0,
+"von": [
+20,
+3,
+13,
+2.6
+]
+},
+{
+"id": "pflanze-flammenaloe",
+"szene": "wueste",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "flammenaloe",
+"nr": 16,
+"von": [
+-10,
+9,
+3.0,
+0.45
+]
+},
+{
+"id": "pflanze-leuchtfarn",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "leuchtfarn",
+"nr": 75,
+"von": [
+10,
+14,
+3.0,
+0.35
+]
+},
+{
+"id": "pflanze-polsterstern",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+0,
+3,
+10
+],
+"target": [
+0,
+1,
+0
+],
+"fov": 34,
+"t": 6,
+"pflanze": "polsterstern",
+"nr": 50,
+"von": [
+-15,
+16,
+2.6,
+0.12
+]
+},
+{
+"id": "pflanze-laternenschilf",
+"szene": "kueste",
+"zeit": "abend",
+"eye": [
+4.6,
+1.9,
+10.6
+],
+"target": [
+-0.2,
+0.9,
+2.0
+],
+"fov": 40,
+"t": 6
+},
+{
+"id": "pflanze-graeser",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+-4.2,
+1.25,
+17.2
+],
+"target": [
+-5.0,
+1.02,
+14.2
+],
+"fov": 46,
+"t": 6
+},
+{
+"id": "pflanze-niederwald",
+"szene": "wald",
+"zeit": "tag",
+"eye": [
+4.4,
+2.0,
+12.6
+],
+"target": [
+11.0,
+1.5,
+6.0
+],
+"fov": 44,
+"t": 6
+},
+{
+"id": "figur-a",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+6.6,
+2.1,
+12.8
+],
+"target": [
+7.3,
+1.85,
+6
+],
+"fov": 34,
+"t": 1,
+"leer": true,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": 6.4,
+"z": 7.6,
+"heading": -0.25
+},
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": 8.1,
+"z": 7.6,
+"heading": 2.6,
+"phase": 0.3
+}
+]
+},
+{
+"id": "figur-b",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+6.6,
+2.1,
+12.8
+],
+"target": [
+7.3,
+1.85,
+6
+],
+"fov": 34,
+"t": 1,
+"leer": true,
+"extra": [
+{
+"kind": "figur_b",
+"clip": "Stehen",
+"x": 6.4,
+"z": 7.6,
+"heading": -0.25
+},
+{
+"kind": "figur_b",
+"clip": "Stehen",
+"x": 8.1,
+"z": 7.6,
+"heading": 2.6,
+"phase": 0.3
+}
+]
+},
+{
+"id": "figur-nah",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+5.9,
+2.65,
+9.7
+],
+"target": [
+6.42,
+2.45,
+7.6
+],
+"fov": 30,
+"t": 1,
+"leer": true,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": 6.4,
+"z": 7.6,
+"heading": -0.35
+}
+]
+},
+{
+"id": "figur-gang",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+5.4,
+2.2,
+13.2
+],
+"target": [
+7.6,
+1.65,
+6.5
+],
+"fov": 40,
+"t": 0.35,
+"leer": true,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Gehen",
+"x": 4.6,
+"z": 7.4,
+"heading": 1.0
+},
+{
+"kind": "figur_b",
+"clip": "Laufen",
+"x": 7.4,
+"z": 6.8,
+"heading": 1.0
+},
+{
+"kind": "figur_a",
+"clip": "Anzeige",
+"x": 9.6,
+"z": 7.8,
+"heading": -0.9
+}
+]
+},
+{
+"id": "hand-bohren",
+"szene": "gebirge",
+"zeit": "tag",
+"eye": [
+-4.0,
+0,
+13.2
+],
+"target": [
+-5.2,
+1.6,
+9.2
+],
+"fov": 64,
+"t": 6,
+"ground": 1.75,
+"haende": "bohren"
+},
+{
+"id": "hand-bohrer",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+8.4,
+0,
+7.4
+],
+"target": [
+10.2,
+2.0,
+1.2
+],
+"fov": 64,
+"t": 6,
+"ground": 1.75,
+"haende": "leer"
+},
+{
+"id": "hand-kabel",
+"szene": "grasland",
+"zeit": "tag",
+"eye": [
+4.0,
+0,
+3.8
+],
+"target": [
+6.3,
+3.0,
+-4.0
+],
+"fov": 64,
+"t": 6,
+"ground": 1.75,
+"haende": "kabel"
+},
+{
+"id": "hand-abend",
+"szene": "wald",
+"zeit": "abend",
+"eye": [
+4.6,
+0,
+13.0
+],
+"target": [
+6.5,
+1.8,
+4.0
+],
+"fov": 64,
+"t": 6,
+"ground": 1.75,
+"haende": "leer"
+}
+]

@@ -1,0 +1,26 @@
+{
+ "kind": "pipe_riser",
+ "part": "pipe_riser",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "pipe_riser": 2980,
+  "pipe_riser_Lamp.001": 500,
+  "pipe_riser_Far": 341
+ },
+ "before": 10332,
+ "low": [
+  -0.3,
+  -0.75,
+  -0.01
+ ],
+ "high": [
+  0.3,
+  2.0,
+  5.18
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 382592
+}

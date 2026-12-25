@@ -1,0 +1,26 @@
+{
+ "kind": "wall",
+ "part": "wall",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "wall": 1800,
+  "wall_Lamp.001": 48,
+  "wall_Far": 324
+ },
+ "before": 6492,
+ "low": [
+  -2.0,
+  -0.25,
+  0.0
+ ],
+ "high": [
+  2.0,
+  0.25,
+  3.99
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 275700
+}

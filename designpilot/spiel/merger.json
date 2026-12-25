@@ -1,0 +1,26 @@
+{
+ "kind": "merger",
+ "part": "merger",
+ "cells": 1,
+ "depth": 1,
+ "lamp": null,
+ "triangles": {
+  "merger": 4944,
+  "merger_Lamp.001": 72,
+  "merger_Far": 462
+ },
+ "before": 12932,
+ "low": [
+  -2.0,
+  -2.0,
+  -0.01
+ ],
+ "high": [
+  2.0,
+  2.0,
+  2.22
+ ],
+ "moving": [],
+ "show": [],
+ "bytes": 547324
+}
