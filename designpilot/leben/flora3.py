@@ -3,6 +3,7 @@
 flora3.py -- <kind>     Model axes: z up, x along the field.  Second UV set: (sway, phase); negative sway has a meaning of its own, see WEHEN in welt/shader.js:
 -1 .. -50 floats up and down along the stem by that many metres, -100 - a swings around the stem by a radians."""
 import sys
+import math
 from math import exp, sqrt
 from pathlib import Path
 
@@ -443,6 +444,43 @@ def stachelball(g):
     return b, 2.3
 
 
+def oelkrone(g, R, H, a, n):
+    """The black liquid of the moor stands up in the field: a tall spike in the middle, lower ones around it in a hexagon, all with wide smooth feet.  Origin on the pool; sway -300 - k = share k of the height."""
+    b = Builder()
+    r = np.random.default_rng(n)
+    S, K = (16, 9, 5)[g], (9, 6, 4)[g]
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            x, y = a * (i + j / 2), a * j * .866
+            d = sqrt(x * x + y * y)
+            if d > R or (g == 2 and d > R * .62):
+                continue
+            h = H * math.exp(-(d / (R * .46)) ** 2) * r.uniform(.82, 1.12) + .06 * H
+            w0 = a * (.60 + .16 * math.exp(-(d / (R * .4)) ** 2))
+            x, y = x + a * .10 * r.uniform(-1, 1), y + a * .10 * r.uniform(-1, 1)
+            v, nn, w = [], [], []
+            for q in range(K + 1):
+                t = q / K
+                rad = w0 * ((1 - t) ** 1.9 * .86 + .14 * (1 - t) ** .5)                # a wide foot, then slender, rounded at the tip
+                z = h * t ** 1.25 - .10 * a * (q == 0)
+                steig = .15 + 1.6 * (1 - t) ** 2 if q < K else 6
+                for s in range(S):
+                    c, e = cos(s * tau / S), sin(s * tau / S)
+                    v.append(V((x * (1 + .10 * t * h / H) + c * rad, y * (1 + .10 * t * h / H) + e * rad, z)))
+                    nn.append(V((c, e, steig * (.55 if q else 2.5))).normalized())
+                    w.append((-300 - t, d / R * 2.6 + .35 * r.random() * 0 + i * .37))
+            b.add(v, nn, [(0, 0)] * len(v), [(.020, .016, .030)] * len(v), w, [(q * S + s, q * S + (s + 1) % S, q * S + S + (s + 1) % S, q * S + S + s) for q in range(K) for s in range(S)], OEL)
+    return b, H
+
+
+def oelkrone1(g):
+    return oelkrone(g, 5.2, 7.0, 1.55, 4)
+
+
+def oelkrone2(g):
+    return oelkrone(g, 1.9, 1.7, .62, 4)
+
+
 def kugelkette(g):
     """Chains of iron beads that stand up from the ground, each bead held by the one below."""
     b = Builder()
@@ -470,7 +508,7 @@ def kugelkette(g):
     return b, 11.
 
 
-KINDS3 = {f.__name__: f for f in (silberfarn1, silberfarn2, stachelball, kugelkette, scheibe1, scheibe2, wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
+KINDS3 = {f.__name__: f for f in (oelkrone1, oelkrone2, silberfarn1, silberfarn2, stachelball, kugelkette, scheibe1, scheibe2, wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
 
 
 def baue(kind, f):

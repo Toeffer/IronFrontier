@@ -81,3 +81,17 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Versucht und verworfen: Reifwülste am Fuß der Scheiben, sie sahen aus wie Betonklötze. Es blieb der Reifsaum.
 - Neue Messung `node serve.mjs bilder tempo teuer <Bild>` zeigt, was wie viel Bildzeit kostet. Schwebende Berge: weniger Gras, mehr Moosflächen.
 - Weiter: Übersicht des ganzen Planeten, langweiligste Stelle suchen.
+
+### Runde 11, 12:46: Neue Tiere
+- Befund der Übersicht: Alle Tiere aus Runde 2 außer Reifling, Kettling, Stapfer, Strähne und den Schwärmen sind umgebaute Erdtiere (Eber, Gürteltier, Wal, Krabbe, Schildkröte, Qualle, Stelzvogel, Mammut). Sie widersprechen dem Gesetz des Planeten. Sie fallen weg.
+- Erleben: Eine Herde läuft kreuz und quer über die Wiese, und trotzdem zeigen alle Körper in dieselbe Richtung.
+- Neu, jedes mit eigenem Verhalten: Nordling (Grasland), Kreisel (Wald), Sandschreiber (Wüste), Angler (Küste), Eisbuch (Polareis), Bogenreiter (Glutfeld), Ringauge (schwebende Berge), Tiefenreif (Tiefsee). Sie bestehen aus losen Teilen, die das Feld zusammenhält, und sind ohne Knochengerüst berechnet.
+- Alle reagieren auf den Spieler, manche erst, wenn er stillsteht. Alle reagieren auf die Feldwelle.
+- Selbst gesehen: Einzelbilder und Bewegungsstreifen über 20 bis 44 s. Der erste Bogenreiter sah aus wie ein Käfer und wurde zu zwölf Platten um einen Feuerkern umgebaut.
+- **Prüfungen angepasst, nicht abgeschwächt:** Die Tests auf Kullerling, Quallenwellen und Beine der alten Arten sind weg, weil es diese Tiere nicht mehr gibt. Neu geprüft wird: Nordlinge zeigen immer entlang der Feldlinie, ihre Füße und die Seiten des Eisbuchs rutschen nicht, Kreisel kommen zu einem stillstehenden Spieler, das Eisbuch schließt sich. Bogenreiter dürfen schneller sein (4,2 statt 3,2 m in 0,2 s), weil sie mit dem Metall fliegen.
+
+### Runde 12, 12:46: Das schwarze Moor
+- Erleben: Am Rand eines schwarzen Beckens stehen Türme aus Flüssigkeit, höher als ein Haus. Sie atmen langsam und neigen sich zu dir.
+- Drei Ansätze: Türme aus magnetischer Flüssigkeit, Vorhänge aus Eisennebel, ein Wald aus Kugelketten. Gewählt: die Türme.
+- Neu: zwei Größen von Türmen, schwarzes Wasser mit Ölfilm, um jedes Becken Ringe in Anlassfarben. Weg sind Pilze und türkises Gras am Ufer. Flüsse sind jetzt weindunkel wie das Meer.
+- Weiter: Urteil des Kritikers abwarten, dann die Nacht.

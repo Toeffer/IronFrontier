@@ -36,37 +36,38 @@ async function controls(page){
   await page.keyboard.press('f');await page.evaluate(()=>{window.unten=window.leben.w.pos.length()});await page.keyboard.down('Space');ok('Taste F fliegt, Leertaste steigt',await bis(()=>window.leben.w.modus==='fliegen'&&window.leben.w.pos.length()>window.unten+2));await page.keyboard.up('Space');await page.keyboard.press('f')
   await page.keyboard.press('m');const riff=page.getByRole('button',{name:'Korallenriff'});ok('Taste M öffnet die Reiseliste',await riff.isVisible());await riff.click();ok('Reise ins Riff, dort schwimmt man',await bis(()=>window.leben.w.modus==='schwimmen'&&document.querySelector('#stand').hidden))
   const c=await hold('c',900);ok('C taucht ab',c.b.hoch<c.a.hoch-.3)
-  const roll=await page.evaluate(async()=>{const l=window.leben,w=l.w,h=w.erde.p.herden.find(h=>h.kind==='kullerling'),d=new l.Vector3(...h.d);await l.reise(d,{hoehe:1.75});let a;for(let i=0;i<100&&!(a=w.leben.aktiv.get(h)?.list.find(a=>a.ball&&a.s.mode==='weide'&&a.now));i++)await new Promise(r=>setTimeout(r,50))
-    const[x,z]=a.now;w.pos.copyFrom(a.ort.point(x+1.4,a.ort.height(x,z)+1.75,z+1));let ball=false,weit=0;for(let i=0;i<150&&!(ball&&weit>1);i++){await new Promise(r=>setTimeout(r,100));ball||=a.ball.meshes.some(m=>m.isVisible);const l=a.ort.local(a.ball.root.position.normalizeToNew());if(ball)weit=Math.hypot(l[0]-x,l[1]-z)}return{ball,weit}});ok('Kullerling rollt vor dem Spieler weg',roll.ball&&roll.weit>1)
+  // what the animals do about the player: tops come to whoever stands still, the book of ice shuts
+  const nahe=await page.evaluate(async()=>{const l=window.leben,w=l.w,out={},warte=s=>new Promise(r=>setTimeout(r,s*1000)),hin=async kind=>{const h=w.erde.p.herden.find(h=>h.kind===kind);await l.reise(new l.Vector3(...h.d),{hoehe:1.75});let H;for(let i=0;i<100&&!(H=w.leben.aktiv.get(h));i++)await warte(.05);await warte(.4);return H.list[0]}
+    const k=await hin('kreisel'),p=k.list[0].a.lokal;w.pos.copyFrom(k.ort.point(p[0]+6,k.ort.height(p[0]+6,p[2])+1.75,p[2]));let weit=99;for(let i=0;i<140&&weit>3.2;i++){await warte(.1);const c=k.spieler(),q=k.list[0].a.lokal;weit=Math.hypot(q[0]-c[0],q[2]-c[2])}out.kreisel=weit
+    const b=await hin('blaetterer');await warte(.6);const v=b.g.zu0??0,q=b.list[0].a.lokal;w.pos.copyFrom(b.ort.point(q[0]+2.5,b.ort.height(q[0]+2.5,q[2])+1.75,q[2]));await warte(1.8);out.blatt=[v,b.g.zu0];return out})
+  ok('Kreisel kommen zu einem Spieler, der stillsteht',nahe.kreisel<3.2,nahe.kreisel.toFixed(1)+' m');ok('Das Eisbuch schließt sich vor dem Spieler',nahe.blatt[1]>.8,nahe.blatt.map(x=>x.toFixed(2)).join(' -> '))
   const rund=await page.evaluate(()=>{const l=window.leben,w=l.w,V=l.Vector3;w.engine.stopRenderLoop();w.setze({lat:19,lon:-3.6,kurs:70,y:200});const a=w.pos.normalizeToNew(),R=w.erde.R;w.lauf=new V();let s=0,alt=w.pos.clone(),fern=0,naht=0;const taste=(...k)=>k.includes('KeyW')||k.includes('ShiftLeft')?1:0;for(let i=0;i<4000;i++){w.bewege(.05,taste);w.kamera();const q=V.Distance(w.pos,alt);naht=Math.max(naht,q);s+=q;alt=w.pos.clone();const c=V.Dot(a,w.pos.normalizeToNew());fern=Math.min(fern,c);if(fern<-.99&&c>.9999)return{s,naht,U:2*Math.PI*R,da:true}}return{s,naht,fern}})
   ok('Geradeaus geflogen, wieder am Start angekommen',rund.da&&rund.naht<4,rund.da?`${Math.round(rund.s)} m, Umfang am Boden ${Math.round(rund.U)} m`:JSON.stringify(rund))
 }
-// Arms and barbels: the same pose at another beat has to look different, or the wave stands still.
-async function wellen(page){
-  const alle=JSON.parse(await readFile(join(root,'bilder.json'),'utf8'))
-  for(const kind of['wolkenqualle','leuchtqualle','tiefensaenger']){
-    const[ruhe,takt]=await page.evaluate(async s=>{
-      await window.leben.shot(s);const w=window.leben.w,a=w.leben.extra[0],e=w.engine,b=a.takt[0];e.stopRenderLoop()
-      const bild=async x=>{a.takt[0]=x;w.scene.render();return new Uint8Array((await e.readPixels(0,0,e.getRenderWidth(),e.getRenderHeight())).buffer)}
-      const p=await bild(b),q=await bild(b),r=await bild(b+.35),n=(x,y)=>{let k=0;for(let i=0;i<x.length;i+=4)if(Math.abs(x[i]-y[i])+Math.abs(x[i+1]-y[i+1])+Math.abs(x[i+2]-y[i+2])>40)k++;return k/x.length*400}
-      return[n(p,q),n(p,r)]},alle.find(q=>q.id==='tier-'+kind))
-    ok('Welle '+kind,takt>.3&&takt>ruhe*5,`${takt.toFixed(2)} % der Bildpunkte ändern sich mit dem Takt, ohne Takt ${ruhe.toFixed(2)} %`)}
+// The law of the planet: a needle walker points along the field whichever way it goes.
+async function nadeln(page){
+  const r=await page.evaluate(async()=>{const l=window.leben,w=l.w;w.engine.stopRenderLoop();let schief=0,kurse=[];for(const h of w.erde.p.herden.filter(h=>h.kind==='nordling').slice(0,6)){const H=await w.leben.herde(h),a=H.list[0];a.spieler=()=>null
+      for(let t=0;t<120;t+=.5){a.update(t);for(const[i,q]of a.list.entries()){const m=a.teile.Nadel.b,z=new l.Vector3(m[i*16+8],m[i*16+9],m[i*16+10]),u=q.a.root.position.normalizeToNew(),M=l.MAG,f=u.scale(l.Vector3.Dot(M,u)).subtract(M).scale(l.Vector3.Dot(u,M)<0?-1:1),v=z.subtract(u.scale(l.Vector3.Dot(z,u)));schief=Math.max(schief,Math.acos(Math.min(1,Math.abs(l.Vector3.Dot(v.normalize(),f.normalize())))));kurse.push(q.a.kurs)}}
+      w.leben.los(H)}
+    return[schief,Math.max(...kurse.map(Math.sin))-Math.min(...kurse.map(Math.sin))]})
+  ok('Nordlinge zeigen immer entlang der Feldlinie',r[0]<.25&&r[1]>1.5,`höchstens ${(r[0]*57.3).toFixed(0)}° daneben, sie laufen dabei in alle Richtungen`)
 }
 // Feet must stand still while they carry weight: speed of the lowest foot points compared with the walking speed, on a level place.
 async function feet(page){
   const r=await page.evaluate(async()=>{
     const l=window.leben,w=l.w,out={},d=new l.Vector3(...w.erde.p.fabrik),ort=new l.Ort(w.erde,d);ort.height=()=>10;w.engine.stopRenderLoop()
-    for(const[kind,clip]of['moosruecken','kullerling','uferstelzer','firnruecken','schlackenkrebs','riffwanderer'].map(k=>[k,'Gehen']).concat([['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']])){
+    for(const[kind,clip]of[['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']]){
       const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:clip==='Springen'?a.info.leap:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
       const wege=feet.map(()=>[]);for(let t=0;t<a.info.clips[clip]*2;t+=d){a.update(t);for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition(),q=ort.local(p.normalizeToNew());wege[i].push([q[0],p.length(),q[1]])}}
       for(const p of wege){const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));for(let i=1;i<p.length;i++)if(p[i][1]<lo+.04*(hi-lo)&&p[i-1][1]<lo+.04*(hi-lo))slip.push(Math.hypot(p[i][0]-p[i-1][0],p[i][2]-p[i-1][2])/d/v)}
       let nah=9;for(let i=0;i<feet.length;i++)for(let j=0;j<i;j++){const e=wege[i].map((p,t)=>Math.hypot(p[0]-wege[j][t][0],p[2]-wege[j][t][2]));nah=Math.min(nah,Math.min(...e)/(e.reduce((x,y)=>x+y)/e.length))}
       slip.sort((x,y)=>x-y);out[kind+' '+clip]=[feet.length,+slip[slip.length>>1]?.toFixed(2),nah]}
-    // Animals without legs in their real way of moving, on level ground: what touches the ground stands still.  Hoop: the lowest point of the rim while it rolls.  Coil: every ring that lies.
-    for(const kind of['reifling','stapfer']){const H=await w.leben.herde(w.erde.p.herden.find(q=>q.kind===kind)),a=H.list[0],d=1/120,rutsch=[],V=l.Vector3,R=w.erde.R;let weg=0,alt=null,ort0=null;H.ort.height=()=>10;a.s=-1
+    // Animals without legs in their real way of moving, on level ground: what touches the ground stands still.  Hoop: the lowest point of the rim while it rolls.  Coil: every ring that lies.  Needle walker: the lower ends of its legs.  Book of ice: the outer edge of the page that stands.
+    for(const kind of['reifling','stapfer','nordling','blaetterer']){const H=await w.leben.herde(w.erde.p.herden.find(q=>q.kind===kind)),a=H.list[0],d=1/120,rutsch=[],V=l.Vector3,R=w.erde.R;let weg=0,alt=null,ort0=null;H.ort.height=()=>10;a.s=-1
       const punkte=t=>{a.update(t);if(kind==='reifling'){const b=a.teile.Reif.b,q=[];for(let k=0;k<72;k++){const c=Math.cos(k*Math.PI/36)*.9,s=Math.sin(k*Math.PI/36)*.9;q.push([b[4]*c+b[8]*s+b[12],b[5]*c+b[9]*s+b[13],b[6]*c+b[10]*s+b[14]])}return q}
+        if(kind==='nordling'||kind==='blaetterer'){const b=a.teile[kind==='nordling'?'Unter':'Seite'].b,h=kind==='nordling'?-.63:1.62,q=[];for(let k=0;k<(kind==='nordling'?4:11);k++)q.push([12,13,14].map((o,j)=>b[k*16+o]+b[k*16+4+j]*h));return q}
         const q=[];for(let k=0;k<20;k++){const[b,o]=a.M[k]??a.M[0];q.push([b[o+12],b[o+13],b[o+14]])}return q}
-      for(let t=20;t<50;t+=d){const q=punkte(t),r=a.list[0].a.root.position.clone(),lo=Math.min(...q.map(p=>Math.hypot(...p)));if(alt){for(const[k,p]of q.entries()){const y=Math.hypot(...p);if(kind==='reifling'?y<lo+.0005&&V.Distance(r,ort0)/d>2:y<R+10.05)rutsch.push(Math.hypot(p[0]-alt[k][0],p[1]-alt[k][1],p[2]-alt[k][2])/d)}weg+=V.Distance(r,ort0)}alt=q;ort0=r}
+      for(let t=20;t<50;t+=d){const q=punkte(t),r=a.list[0].a.root.position.clone(),lo=Math.min(...q.map(p=>Math.hypot(...p)));if(alt){for(const[k,p]of q.entries()){const y=Math.hypot(...p);if(kind==='reifling'?y<lo+.0005&&V.Distance(r,ort0)/d>2:y<R+10+({nordling:.035,blaetterer:.02}[kind]??.05))rutsch.push(Math.hypot(p[0]-alt[k][0],p[1]-alt[k][1],p[2]-alt[k][2])/d)}weg+=V.Distance(r,ort0)}alt=q;ort0=r}
       rutsch.sort((x,y)=>x-y);const v=rutsch[rutsch.length*.9|0]??9;out[kind+' Bodenkontakt']=[weg>4?1:0,v/(kind==='reifling'?3.5:1),1,`${weg.toFixed(1)} m in 30 s, am Boden höchstens ${v.toFixed(2)} m/s`];w.leben.los(H)}
     w.leben.leer();return out})
   for(const[k,[n,s,nah,text]]of Object.entries(r)){ok('Füße '+k,n&&s<.2,text??`${n} Füße, Rutschen ${s}`);if(!text&&!/^figur/.test(k)&&!/Springen/.test(k))ok('Abstand '+k,nah>.5,`Nachbarfüße kommen sich höchstens auf ${Math.round(100*nah)} % ihres mittleren Abstands nahe`)}
@@ -78,10 +79,10 @@ async function animals(page,teil,teile){
     for(const[n,h]of w.erde.p.herden.entries()){if(n%teile!==teil)continue
       const H=await L.herde(h),alle=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]);let schlecht=null;zahl[h.kind]=(zahl[h.kind]??0)+alle.length
       for(const a of H.list)a.update(0);for(const a of alle){a.pose=()=>{};if(a.ball)a.ball.pose=()=>{}}   // the poses were tried once, now only the ways
-      const nass=/^(nadel|leucht|tiefen|riff)/.test(h.kind),luft=/^(straehne|wolken)/.test(h.kind),schwebt=/^(spanschwarm|kettling)$/.test(h.kind),frei=nass&&h.kind!=='riffwanderer'||luft||schwebt,flach={uferstelzer:-1.3,stapfer:-.7}[h.kind]??-.12,letzte=new Map()
+      const nass=/^(nadel|tiefen)/.test(h.kind),luft=/^(straehne|ringauge|angler)/.test(h.kind),schwebt=/^(spanschwarm|kettling|kreisel|bogenreiter)$/.test(h.kind),frei=nass||luft||schwebt,flach={stapfer:-.7}[h.kind]??-.12,sprung=h.kind==='bogenreiter'?4.2:3.2,letzte=new Map()
       for(let t=0;t<120&&!schlecht;t+=.2){for(const a of H.list)a.update(t);for(const[i,a]of alle.entries()){
         const p=(a.ball?.meshes[0].isVisible?a.ball:a).root.position,y=p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
-        if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(schwebt?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>3.2)schlecht='springt im Weg'+wo
+        if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(schwebt?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>sprung)schlecht='springt im Weg'+wo
         letzte.set(i,p.clone())}}
       if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H)}
     return{out,zahl}},[teil,teile])
@@ -138,9 +139,9 @@ else{
     await page.goto(check?url:url+'?fest=1')
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
-    if(check&&want.includes('fuesse')){await wellen(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check){
+    if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check){
       const neben=await Promise.all([0,1,2].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
-      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>wellen(neben[0])).then(()=>gurt(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
+      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
       for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const p of neben)await p.close()
       const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}

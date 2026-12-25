@@ -118,7 +118,7 @@ export class Welt{
 const T=new Vector3(),GURT=.0016
 
 export const REISE=[
-  ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
+  ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',-3.742,122.309,283,2,9],
   ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
 
@@ -193,7 +193,7 @@ async function start(){
         w.fabrikNode.setEnabled(false)   // walkers go on the level place of the factory, where nothing stands in the way
         const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
       await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'
-      for(let k=0;k<12;k++){w.tick(t0+T*k/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
+      for(let k=0;k<12;k++){w.tick(t0+T*k/12);if(s.mit&&T>15)this.mitgehen(s,T/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
       const b=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.9})).arrayBuffer());let q='';for(let i=0;i<b.length;i+=8192)q+=String.fromCharCode(...b.subarray(i,i+8192));return{bild:btoa(q),dauer:T,clip:tier?clip:''}},
     speed(n=90){engine.stopRenderLoop();w.scene.render();fertig();const a=performance.now();for(let i=0;i<n;i++){w.tick(w.t+.016);w.licht();w.scene.render()}fertig();return(performance.now()-a)/n}}
 }

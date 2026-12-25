@@ -2,7 +2,9 @@
 import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
 import {Ort,clamp,smooth,hash,json,TAU} from './kugel.js'
 import {Plugin,HAUT,WELLE,BARTELN} from './shader.js'
-import {FELDTIERE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
+import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
+import {NEUE} from './feldtiere2.js'
+const FELDTIERE={...ALTE,...NEUE}
 const IDLE={moosruecken:'Grasen',kullerling:'Schnuppern',gratlaeufer:'Umsehen',uferstelzer:'Fischen',duenenpflug:'Waermen',firnruecken:'Scharren',schlackenkrebs:'Kosten',moorspringer:'Lauern',riffwanderer:'Kosten'}
 const WALK={moorspringer:'Springen',duenenpflug:'Gleiten',segelrochen:'Fliegen',glimmer:'Flattern'}
 export const LEN={moosruecken:2.4,kullerling:.5,gratlaeufer:1.3,uferstelzer:.9,duenenpflug:1.6,figur_a:.3,figur_b:.3,firnruecken:2.0,schlackenkrebs:1.0,moorspringer:.8,riffwanderer:1.6}
@@ -178,7 +180,7 @@ export class Leben{
     this.boxen[kind]=box;if(kind==='kullerling')await this.art('kullerling_kugel')})()}
   schattenwurf(a,an=true){for(const m of[...a.meshes,...(a.ball?.meshes??[])])an?this.schatten.addShadowCaster(m,false):this.schatten.removeShadowCaster(m,false)}
   async herde(h){                                              // turns a herd of the map into animals with their own ways
-    await this.art(h.kind);const ort=new Ort(this.e,new Vector3(...h.d),h.dreh??hash(h.seed,1)*TAU),r=k=>hash(h.seed,k),y=ort.height(0,0),H={h,ort,y,hart:/^(segel|glimmer|splitter|leucht|wolken|tiefen|straehne|spansch|nadelsch)/.test(h.kind)?[]:this.d.hart(ort,h.kind==='kullerling'?10:h.kind==='reifling'?28:20),loops:[],streams:[],list:[]}
+    await this.art(h.kind);const ort=new Ort(this.e,new Vector3(...h.d),h.dreh??hash(h.seed,1)*TAU),r=k=>hash(h.seed,k),y=ort.height(0,0),H={h,ort,y,hart:/^(segel|glimmer|splitter|leucht|wolken|tiefen|straehne|spansch|nadelsch|ringauge|angler)/.test(h.kind)?[]:this.d.hart(ort,h.kind==='kullerling'?10:h.kind==='reifling'?28:20),loops:[],streams:[],list:[]}
     for(const f of Object.values(this.e.p.fluss))f.p.forEach((p,i)=>{const d=new Vector3(...p);if(Vector3.Distance(d,ort.c)*this.e.R<36)H.streams.push([...ort.local(d),f.w[i]+.8])})
     const add=(kind,o)=>{const a=new Animal(this,{kind,...o},H);if(a.eng)a.weg();else H.list.push(a)}   // no room for a clear way: this one stays at home
     if(FELDTIERE[h.kind])H.list.push(FELDTIERE[h.kind](this,H))
@@ -195,10 +197,10 @@ export class Leben{
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
-    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='wolkenqualle'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(({glimmer:60,kullerling:75,splitterfisch:60,leuchtqualle:90,segelrochen:230,tiefensaenger:170,wolkenqualle:260,moosruecken:200,straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:110})[h.kind]??150)
+    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(({glimmer:60,kullerling:75,splitterfisch:60,leuchtqualle:90,segelrochen:230,tiefensaenger:170,wolkenqualle:260,moosruecken:200,straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:110,nordling:210,kreisel:75,tiefenreif:120,ringauge:240,angler:150,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
       else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
-      const H=this.aktiv.get(h),an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|wolken)/.test(h.kind)?110:75);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
+      const H=this.aktiv.get(h),an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge)/.test(h.kind)?110:75);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
     if(warten)await Promise.all(jobs)
   }
   los(H){for(const a of H.list){this.schattenwurf(a,false);a.weg()}}

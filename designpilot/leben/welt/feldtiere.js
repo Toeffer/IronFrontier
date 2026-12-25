@@ -7,9 +7,9 @@ import {Plugin,SCHWARM,BAND} from './shader.js'
 const V=(x,y,z)=>new Vector3(x,y,z),UP=V(0,1,0),A=V(0,0,0),B=V(0,0,0),C=V(0,0,0),D=V(0,0,0),PI=Math.PI
 // Seconds since the front of the pulse went by here (negative: not yet), and how strongly it still holds everything
 export const seit=(puls,d)=>puls[1]<=0?-1:(puls[0]-Math.acos(clamp(Vector3.Dot(d,MAG),-1,1)))/.052
-const griff=s=>s<0?0:smooth(s,0,.35)*(1-smooth(s,5.5,8))
+export const griff=s=>s<0?0:smooth(s,0,.35)*(1-smooth(s,5.5,8))
 
-class Schar{
+export class Schar{
   constructor(l,H,kind,zahl){                                  // zahl: part -> how many
     this.l=l;this.H=H;this.ort=H.ort;this.kind=kind;this.teile={};this.meshes=[];this.t0=null;this.tz=0
     for(const[name,n]of Object.entries(zahl)){const src=l.boxen[kind].meshes.find(m=>m.getTotalVertices()&&(m.name===name||m.parent?.name===name||m.name.startsWith(name+'_')));if(!src)throw new Error(kind+': Teil '+name+' fehlt')
@@ -28,9 +28,9 @@ class Schar{
   spieler(){const c=this.l.s.activeCamera?.position;if(!c)return null;const[x,z]=this.ort.local(c.normalizeToNew());return[x,c.length()-this.ort.R,z]}
 }
 // A closed way over open ground: returns at(metres) -> [x, z, heading, curvature] and its length
-function rundweg(H,seed,r0,frei,nass=.3){
+export function rundweg(H,seed,r0,frei,nass=.3,ox=0,oz=0){
   const o=H.ort;let best=null
-  for(let n=0;n<44;n++){const r=k=>hash(seed,n,k),R=r0*(.75+.6*r(1))*(1-n*.012),a2=.32*r(2),a3=.16*r(3),p2=r(4)*TAU,p3=r(5)*TAU,cx=(r(6)-.5)*n*.5,cz=(r(7)-.5)*n*.5,N=96,P=[]
+  for(let n=0;n<44;n++){const r=k=>hash(seed,n,k),R=r0*(.75+.6*r(1))*(1-n*.012),a2=.32*r(2),a3=.16*r(3),p2=r(4)*TAU,p3=r(5)*TAU,cx=ox+(r(6)-.5)*n*.5,cz=oz+(r(7)-.5)*n*.5,N=96,P=[]
     let bad=n*.03;for(let i=0;i<N;i++){const a=i/N*TAU,q=R*(1+a2*Math.sin(2*a+p2)+a3*Math.sin(3*a+p3)),x=cx+q*Math.cos(a),z=cz+q*Math.sin(a),h=o.height(x,z);P.push([x,z]);if(h<nass)bad+=1;if(Math.hypot(o.height(x+.8,z)-h,o.height(x,z+.8)-h)/.8>.55)bad+=.6
       for(const[u,v,w]of H.hart)if(Math.hypot(x-u,z-v)<w+frei)bad+=1;for(const l of H.streams)if(Math.hypot(x-l[0],z-l[1])<l[2]+.4)bad+=1}
     if(!best||bad<best.bad)best={bad,P};if(best.bad<.6)break}
@@ -38,7 +38,7 @@ function rundweg(H,seed,r0,frei,nass=.3){
   const punkt=s=>{s=((s%G)+G)%G;let i=Math.min(N-1,s/G*N|0);while(L[i]>s)i--;while(L[i+1]<s)i++;const f=(s-L[i])/(L[i+1]-L[i]),p=k=>P[(k+N)%N],g=k=>{const a=p(i-1)[k],b=p(i)[k],c=p(i+1)[k],d=p(i+2)[k];return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))};return[g(0),g(1)]}
   return{bad:best.bad,G,at(s){const[x,z]=punkt(s),[a,b]=punkt(s+.35),[c,d]=punkt(s-.35),th=Math.atan2(a-c,b-d),[e,f]=punkt(s+.9),h2=Math.atan2(e-a,f-b);let k=h2-th;k=Math.atan2(Math.sin(k),Math.cos(k))/.8;return[x,z,th,k]}}
 }
-const rampe=(x,T,a,b)=>x<=0?0:x<a?x*x/(2*a):x<T-b?x-a/2:x<T?T-b-a/2+(b-(T-x)**2/b)/2:T-a/2-b/2   // way at unit speed with soft start and stop
+export const rampe=(x,T,a,b)=>x<=0?0:x<a?x*x/(2*a):x<T-b?x-a/2:x<T?T-b-a/2+(b-(T-x)**2/b)/2:T-a/2-b/2   // way at unit speed with soft start and stop
 
 // ---------------------------------------------------------------- the hoop: rolls in a line, settles like a coin, grazes lying flat
 class Reifling extends Schar{
@@ -183,7 +183,7 @@ class Schwarm{
 export const FELDTIERE={
   reifling:(l,H)=>new Reifling(l,H,Math.min(9,H.h.n)),kettling:(l,H)=>new Kettling(l,H,Math.min(6,H.h.n)),stapfer:(l,H)=>new Stapfer(l,H,Math.min(5,H.h.n)),
   straehne:(l,H)=>new Straehne(l,H,Math.min(7,H.h.n)),spanschwarm:(l,H)=>new Schwarm(l,H,'spanschwarm',1300),nadelschwarm:(l,H)=>new Schwarm(l,H,'nadelschwarm',420)}
-export const OHNE_MODELL=/^(straehne|spanschwarm|nadelschwarm)$/
+export const OHNE_MODELL=/^(straehne|spanschwarm|nadelschwarm|sandschreiber|blaetterer)$/
 
 // one splinter: a slim double cone with two fins, along +x
 export function splitter(scene,basis,nass){

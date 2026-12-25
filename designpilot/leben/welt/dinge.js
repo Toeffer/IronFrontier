@@ -6,7 +6,7 @@ import {STEIN} from './gelaende.js'
 
 // range in metres, reach of the full model, lift (negative = sunk), radius for walking, how the thing leans on the ground (0 upright, 1 with the slope)
 const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,42,-.15,.6],spulenbaum:[460,46,-.1,1.1],nadelwaage:[460,46,-.1,.5],perlenstab:[460,46,-.1,.6],bogenlaeufer:[560,50,-.1,0],schirmkrone:[430,60,-.1,1.0],kelchbaum:[380,20,-.1,1.0],federturm:[460,33,-.2,.7],ballonbaum:[300,22,-.15,.7],riesenpilz:[380,44,-.15,.9],tonnenbaum:[380,70,-.1,1.0],windfaecher:[380,60,-.1,.6],stelzwurz:[380,60,-.25,1.6],
-  rutenholz0:[120,50,-.05,.4],rutenholz1:[140,50,-.05,.4],rutenholz2:[180,50,-.05,.4],glutdorn:[260,60,-.1,.4],frostfeder:[260,60,-.05,.4],kugelkette:[120,11,-.2,.1],silberfarn1:[150,26,-.2,.3],silberfarn2:[70,9,-.05,0],stachelball:[90,12,.18,.8],
+  rutenholz0:[120,50,-.05,.4],rutenholz1:[140,50,-.05,.4],rutenholz2:[180,50,-.05,.4],glutdorn:[260,60,-.1,.4],frostfeder:[260,60,-.05,.4],kugelkette:[120,11,-.2,.1],silberfarn1:[150,26,-.2,.3],silberfarn2:[70,9,-.05,0],stachelball:[90,12,.18,.8],oelkrone1:[520,42,.30,3.4],oelkrone2:[170,16,.10,1.0],
   fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],obsidian:[260,260,-1.75,.9],scheibe1:[760,60,-.1,0],scheibe2:[240,30,-.05,0],wismut1:[620,60,.15,1.5],wismut2:[320,34,.05,.5],riffblock:[80,80,-.8,1.5],karst1:[620,75,-1,3.6],karst2:[620,75,-1,3.2],
   fels_platte:[300,60,-.5,3.6],pilzfels:[520,75,-.4,1.6],basalt:[420,420,-.7,3.8],raucher:[110,110,-.4,1.2],sinterkegel:[260,60,-.2,1.6],rippe1:[900,85,-.9,0],rippe2:[700,70,-.7,0],feldbogen:[1800,170,-.8,0],spangrat:[420,60,-.2,1.5],fels_nadel:[800,95,-.6,2.6],fels_bogen:[800,95,-.6,0],fels_wand:[800,75,-1.4,0],schwebe1:[3200,190,0,0],schwebe2:[3200,190,0,0],schwebe3:[3200,190,0,0],fels_block1_frei:[1200,45,0,0],leuchtfarn_weit:[330,45,0,0],gras_wiese_weit:[200,200,0,0],haengeranke:[900,70,0,0],
   laternenschilf:[95,95,0,0],leuchtfarn:[62,26,-.03,0],polsterstern:[62,62,-.05,0],flammenaloe:[90,90,-.02,0],pilzgruppe:[62,62,-.03,0],kristallkraut:[70,70,-.03,0],anemone:[50,50,-.02,0],seegras:[46,46,-.03,0],leuchtlilie:[75,75,-.03,0]}
@@ -14,13 +14,13 @@ const NEIGT=/^(polster|kristallkraut|leuchtfarn|gras|riffblock|fels_platte|pilzg
 const FUSS={rippe1:5.6,rippe2:3.8,obsidian:2.2,spangrat:4.2}      // ground that must carry the stone, where that is more than its radius for walking
 const EISEN=/^(rippe|spangrat|feldbogen)/                      // stone that follows the field: always in line with it
 // share of the angle of the field that a stem takes on, the most it leans in radians, and how far it may turn out of the line of the field (nothing: as it likes)
-const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],scheibe1:[.55,.40,.10],scheibe2:[.8,.6,.10],wismut1:[0,0],wismut2:[0,0],silberfarn1:[.35,.3,.3],silberfarn2:[.35,.3,.5],stachelball:[1,1.35],kugelkette:[.7,.62],basalt:[.6,.5,.4],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
-const EIGEN=/^(scheibe[12]|silberfarn[12]|stachelball|kugelkette|bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab|wismut[12])/                      // plants that bring their own light versions
+const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],scheibe1:[.55,.40,.10],scheibe2:[.8,.6,.10],wismut1:[0,0],wismut2:[0,0],silberfarn1:[.35,.3,.3],silberfarn2:[.35,.3,.5],stachelball:[1,1.35],oelkrone1:[.35,.22],oelkrone2:[.3,.12],kugelkette:[.7,.62],basalt:[.6,.5,.4],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
+const EIGEN=/^(oelkrone[12]|scheibe[12]|silberfarn[12]|stachelball|kugelkette|bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab|wismut[12])/                      // plants that bring their own light versions
 const GRUND=/^kristall[12]/,STUFEN=/^(rippe|spangrat|feldbogen|karst|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
 const RIFF=/^anemone/,EINS=[1,1,1],EIGENTON={seegras:[2.1,.50,.85]},KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
-const SCHATTEN=/^(bogen|film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen|wismut1|silberfarn1|stachelball|kugelkette)/
+const SCHATTEN=/^(bogen|film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen|wismut1|silberfarn1|stachelball|kugelkette|oelkrone)/
 // How far a stem leans in a gust or in the current, as a share of its height; the rest follows from the height
-const BIEGE={kelchbaum:.014,riesenpilz:.012,tonnenbaum:.007,stelzwurz:.014,ballonbaum:.05,frostfeder:.03,haengeranke:.22,kugelkette:.13,silberfarn1:.004,silberfarn2:.004,stachelball:0,seegras:.34,leuchtlilie:.15,anemone:.10,gras_wiese:.30,gras_trocken:.30,gras_ufer:.26,laternenschilf:.16}
+const BIEGE={kelchbaum:.014,riesenpilz:.012,tonnenbaum:.007,stelzwurz:.014,ballonbaum:.05,frostfeder:.03,haengeranke:.22,kugelkette:.13,silberfarn1:.004,silberfarn2:.004,stachelball:0,oelkrone1:0,oelkrone2:0,seegras:.34,leuchtlilie:.15,anemone:.10,gras_wiese:.30,gras_trocken:.30,gras_ufer:.26,laternenschilf:.16}
 const GRAS={gras_wiese:[0,250],gras_trocken:[1,150],gras_ufer:[2,90]},FELD=8,GRASWEIT=46
 
 export class Dinge{
@@ -58,7 +58,7 @@ export class Dinge{
     const windig=m=>{const uv=m.getVerticesData('uv2');if(!uv||fels)return
         const P=m.getVerticesData('position'),n=uv.length/2,w=new Float32Array(n*4);for(let i=0;i<n;i++){w[i*4]=uv[i*2]<0?uv[i*2]:uv[i*2]*schwung;w[i*4+1]=uv[i*2+1]*2.4;w[i*4+2]=biegt*Math.pow(Math.abs(P[i*3+1])/H,1.6);w[i*4+3]=takt}
         m.setVerticesData('wind',w,false,4)
-        if(!m.material.windy){m.material.windy=true;const u=[0,m.material.name==='Silber'?6:nass?2:m.material.name==='Film'?3:m.material.name==='Wismut'?4:m.material.name==='Eishaut'?5:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},WIND,['wind'])}}
+        if(!m.material.windy){m.material.windy=true;const u=[0,m.material.name==='Silber'?6:m.material.name==='Oel'?7:nass?2:m.material.name==='Film'?3:m.material.name==='Wismut'?4:m.material.name==='Eishaut'?5:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},WIND,['wind'])}}
     for(const m of netze){
       windig(m)
       this.s.addMesh(m);q.stufen[0].push(m)
@@ -140,11 +140,11 @@ export class Dinge{
     return offen
   }
   halme(f,a,b){
-    const e=this.e,out={},d=new Vector3(),frei=e.p.fabrikDir;for(const[name,[t,dichte]]of Object.entries(GRAS)){
+    const e=this.e,bios=e.p.biome,out={},d=new Vector3(),frei=e.p.fabrikDir;for(const[name,[t,dichte]]of Object.entries(GRAS)){
       const m=[],c=[];for(let i=0;i<dichte;i++){
         const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);const g=e.ground(d),q=g[0],z=g[1],w=k=>(q===k?1-g[2]:0)+(z===k?g[2]:0)
         let p=t===0?w(0)*1.25+w(2)*.16:t===1?w(13)*1.1+w(4)*.05+w(3)*.10:w(12)*.8+w(2)*.35+(g[4]<2.6&&g[4]>.1?1:0)*(1-w(10));if(r(3)>p)continue
-        const h=e.raw(f,gx,gy);if(h<.3&&t!==2||h<-.12)continue
+        const h=e.raw(f,gx,gy);if(h<.3&&t!==2||h<-.12||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
         if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue
         const sc=(t===0?.40:.34)+.62*r(4),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.03,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,k*.92,1)}
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}

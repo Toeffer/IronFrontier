@@ -389,41 +389,6 @@
 ]
 },
 {
-"id": "clip-moosruecken",
-"dauer": 9,
-"herde": [
-"moosruecken",
-1
-],
-"t": 11.3,
-"mit": [
-1,
--40,
-9,
-7.6,
-1.2
-],
-"stunde": 9.5,
-"fov": 44
-},
-{
-"id": "clip-kullerling",
-"dauer": 10,
-"herde": [
-"kullerling",
-28
-],
-"mit": [
-1,
--55,
-42,
-2.4,
-0.1
-],
-"stunde": 9.5,
-"fov": 44
-},
-{
 "id": "clip-reifling",
 "dauer": 14,
 "herde": [
@@ -526,6 +491,142 @@ null,
 "fov": 46
 },
 {
+"id": "clip-nordling",
+"dauer": 12,
+"herde": [
+"nordling",
+1
+],
+"mit": [
+1,
+60,
+5,
+16,
+0.1
+],
+"stunde": 9.5,
+"fov": 44
+},
+{
+"id": "clip-kreisel",
+"dauer": 12,
+"herde": [
+"kreisel",
+3
+],
+"mit": [
+0,
+-50,
+22,
+3.4,
+-0.1
+],
+"stunde": 9.5,
+"fov": 44
+},
+{
+"id": "clip-sandschreiber",
+"dauer": 10,
+"herde": [
+"sandschreiber",
+1
+],
+"mit": [
+null,
+-130,
+24,
+9,
+0.2
+],
+"stunde": 9.5,
+"fov": 44
+},
+{
+"id": "clip-angler",
+"dauer": 14,
+"herde": [
+"angler",
+2
+],
+"mit": [
+0,
+100,
+-6,
+12,
+-2.4
+],
+"stunde": 10,
+"fov": 46
+},
+{
+"id": "clip-blaetterer",
+"dauer": 12,
+"herde": [
+"blaetterer",
+1
+],
+"mit": [
+0,
+-60,
+8,
+7.0,
+-0.3
+],
+"stunde": 11,
+"fov": 44
+},
+{
+"id": "clip-bogenreiter",
+"dauer": 14,
+"herde": [
+"bogenreiter",
+1
+],
+"mit": [
+null,
+-40,
+10,
+16,
+3
+],
+"stunde": 15,
+"fov": 50
+},
+{
+"id": "clip-ringauge",
+"dauer": 12,
+"herde": [
+"ringauge",
+1
+],
+"mit": [
+null,
+-30,
+-12,
+12,
+0
+],
+"stunde": 10,
+"fov": 46
+},
+{
+"id": "clip-tiefenreif",
+"dauer": 12,
+"herde": [
+"tiefenreif",
+2
+],
+"mit": [
+null,
+-48,
+4,
+15,
+-0.3
+],
+"stunde": 11,
+"fov": 56
+},
+{
 "id": "clip-puls",
 "dauer": 14,
 "lat": 2.5,
@@ -539,144 +640,5 @@ null,
 1
 ],
 "fov": 54
-},
-{
-"id": "clip-uferstelzer",
-"dauer": 8,
-"herde": [
-"uferstelzer",
-4
-],
-"mit": [
-0,
-100,
-6,
-8,
-1.4
-],
-"stunde": 16,
-"fov": 46
-},
-{
-"id": "clip-duenenpflug",
-"dauer": 8,
-"herde": [
-"duenenpflug",
-3
-],
-"mit": [
-0,
--42,
-16,
-5.6,
-0.3
-],
-"stunde": 9.5,
-"fov": 44
-},
-{
-"id": "clip-firnruecken",
-"dauer": 8,
-"herde": [
-"firnruecken",
-2
-],
-"mit": [
-0,
--45,
-7,
-6.6,
-0.9
-],
-"stunde": 11,
-"fov": 44
-},
-{
-"id": "clip-schlackenkrebs",
-"dauer": 8,
-"herde": [
-"schlackenkrebs",
-4
-],
-"t": 2,
-"mit": [
-0,
--40,
-17,
-3.4,
-0.25
-],
-"stunde": 9.5,
-"fov": 44
-},
-{
-"id": "clip-wolkenqualle",
-"dauer": 8,
-"herde": [
-"wolkenqualle",
-0
-],
-"mit": [
-0,
--30,
--10,
-14,
--1.4
-],
-"stunde": 10,
-"fov": 46
-},
-{
-"id": "clip-leuchtqualle",
-"dauer": 8,
-"herde": [
-"leuchtqualle",
-2
-],
-"mit": [
-0,
--30,
-4,
-2.5,
--0.25
-],
-"stunde": 11,
-"fov": 46,
-"lampe": false
-},
-{
-"id": "clip-riffwanderer",
-"dauer": 8,
-"herde": [
-"riffwanderer",
-6
-],
-"t": 11.7,
-"mit": [
-0,
-65,
-22,
-4.4,
-0.35
-],
-"stunde": 11,
-"fov": 46
-},
-{
-"id": "clip-tiefensaenger",
-"dauer": 9,
-"herde": [
-"tiefensaenger",
-0
-],
-"mit": [
-0,
--48,
-4,
-14,
--1.2
-],
-"stunde": 11,
-"fov": 46
 }
 ]

@@ -195,7 +195,7 @@ def relief(d, f):
         k = away(d, dir_(*LAND['himmel'][:2])) + 30 * noise(p, 1 / 80, 3, seed=17)
         return 7 + 10 * noise(p, 1 / 110, 4, seed=16) + 1.1 * noise(p, 1 / 17, 2, seed=18) - 22 * ramp(k, 135, 70) + 12 * ramp(np.abs(k - 175), 60, 0)
     acc += region('himmel', garten)
-    acc += region('moor', lambda p, d, L: -2.35 + 1.9 * noise(p, 1 / 36, 3, seed=21) + .8 * noise(p, 1 / 11, 2, seed=22))
+    acc += region('moor', lambda p, d, L: -2.60 + 2.0 * noise(p, 1 / 36, 3, seed=21) + .7 * noise(p, 1 / 11, 2, seed=22))
 
     def vulkan(p, d, L):
         k = away(d, VULKAN) * (1 + .10 * noise(p, 1 / 70, 3, seed=24))
@@ -343,7 +343,7 @@ def cover(P, f, h, slope, sd, hot):
     add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('kiesel', ramp(slope, .28, .55)), ('lava', ramp(slope, .85, 1.3)))
     add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
     add('himmel', ('moos', 1), ('wiese', ramp(a, .12, .42)), ('waldboden', ramp(b, .18, .5)))
-    add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
+    add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, 1.0, 1.7)))
     add('glut', ('lava', 1), ('schlick', .8 * ramp(a, .10, .42)))
     add('kristall', ('sinter', 1), ('kiesel', .8 * ramp(n(1 / 90, 3, 63) + .3 * b, .16, .4) * ramp(np.abs(h - 13.9), 1.2, .5)))
     add('steinwald', ('wiese', 1), ('moos', ramp(b, -.1, .3)), ('geroell', ramp(slope, .5, .85)))
@@ -444,7 +444,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     hain = dry(q, .6, .55) * w('grasland') * ramp(n(1 / 52, 3, 36), .24, .36) * ramp(q['L'], 40, 90)
     choose(q, dict(
         ringbaum=(wald * (.70 - .30 * ramp(B, .1, .4)) + himmel * .12, (.55, 1.55)),
-        kelchbaum=(wald * (.04 + .18 * ramp(B, .1, .4)) + himmel * .10 * ramp(B, .0, -.3) + pilze * .08, (.7, 1.35)),
+        kelchbaum=(wald * (.04 + .18 * ramp(B, .1, .4)) + himmel * .10 * ramp(B, .0, -.3), (.7, 1.35)),
         ballonbaum=(himmel * .42 * ramp(B, -.12, .22), (.55, 1.45)),
         spulenbaum=(pilze * .46, (.40, 1.65)),
         filmbaum=(hain * .20, (.55, 1.45)), trommelbaum=(hain * .13, (.6, 1.35)),
@@ -452,6 +452,12 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     q = sites(9.5, 13)
     w, n = q['w'], q['n']
     choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) + sea(q, -40, -9) * (w('eis') < .2) * .05, (.45, 1.35))))
+    q = sites(12.5, 21)                                        # the black pools of the moor stand up in towers
+    w, n = q['w'], q['n']
+    choose(q, dict(oelkrone1=((q['h'] > -1.5) * (q['h'] < -.42) * w('moor') * .62 * ramp(n(1 / 70, 2, 41), -.35, .10), (.40, 1.55))))
+    q = sites(4.2, 22)
+    w, n = q['w'], q['n']
+    choose(q, dict(oelkrone2=((q['h'] > -.7) * (q['h'] < -.22) * w('moor') * .40 * ramp(n(1 / 30, 2, 42), -.1, .2), (.45, 1.5))))
     q = sites(3.4, 9)
     w, n = q['w'], q['n']
     choose(q, dict(kugelkette=(sea(q, -17, -5.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * ramp(n(1 / 60, 3, 1), .10, .24) * (1 - .8 * w('riff')), (.6, 1.3))))
@@ -461,7 +467,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     A, B, on = n(1 / 60, 3, 1), n(1 / 28, 2, 2), dry(q)
     warm = (w('eis') < .2) & (w('glut') < .2)
     choose(q, dict(
-        kelchbaum=(on * (.015 * w('grasland') + .03 * w('himmel') + .03 * w('moor')), (.7, 1.35)),
+        kelchbaum=(on * (.015 * w('grasland') + .03 * w('himmel')), (.7, 1.35)),
         filmbaum=(on * (.030 * w('grasland') * ramp(B, .05, .35) + .05 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.55, 1.45)),
         trommelbaum=(on * (.012 * w('grasland') * ramp(B, .05, .35) + .09 * w('steinwald') * ramp(B, .2, -.1)) * ramp(q['L'], 40, 90), (.6, 1.35)),
         ballonbaum=(on * .05 * w('himmel'), (.55, 1.45)),
@@ -521,7 +527,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         leuchtfarn=(dry(q, .15, 1.05) * (.62 * w('wald') * ramp(A, -.40, .10) + (.40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25)), (.55, 1.6)),
         polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
         flammenaloe=(on * (.016 * w('grasland') + .010 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
-        pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
+        pilzgruppe=((q['h'] > .05) * (.09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
         kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
         silberfarn2=(riff * .34 * ramp(B, -.3, .2) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) + sea(q, -60, -3) * .012, (.16, 1.0)),
         anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
@@ -587,9 +593,9 @@ def zusammen():
     unit = lambda v: [round(float(q), 6) for q in v / np.linalg.norm(v)]
     schwebe = [dict(d=unit(c), y=round(float(y), 1), s=round(float(s), 3), m=m, rot=round(float(q), 4)) for c, p, s, y, m, q in berge]
     # Herds: places where a kind likes to live.
-    want = dict(moosruecken=('grasland', 24, 4), kullerling=('wald', 26, 3), kettling=('gebirge', 26, 4), reifling=('grasland', 22, 6), duenenpflug=('wueste', 18, 2), uferstelzer=('kueste', 26, 2), straehne=(None, 60, 5), spanschwarm=('wald', 22, 1),
-                firnruecken=('eis', 20, 3), schlackenkrebs=('glut', 18, 3), stapfer=('moor', 24, 4), wolkenqualle=('himmel', 26, 4), nadelschwarm=('riff', 26, 1), riffwanderer=('riff', 16, 2), leuchtqualle=('tief', 24, 7), tiefensaenger=('tief', 5, 2))
-    more = dict(spanschwarm=('moor', 16, 1), spanschwarm2=('wueste', 12, 1), reifling=('steinwald', 12, 5), stapfer=('steinwald', 8, 3), nadelschwarm=('see', 22, 1), leuchtqualle=('see', 14, 5), moosruecken=('steinwald', 6, 3), wolkenqualle=('steinwald', 8, 3), spanschwarm3=('himmel', 14, 1), spanschwarm4=('grasland', 10, 1))
+    want = dict(nordling=('grasland', 24, 4), kreisel=('wald', 26, 4), kettling=('gebirge', 26, 4), reifling=('grasland', 22, 6), sandschreiber=('wueste', 18, 2), angler=('kueste', 26, 3), straehne=(None, 60, 5), spanschwarm=('wald', 22, 1),
+                blaetterer=('eis', 20, 3), bogenreiter=('glut', 18, 6), stapfer=('moor', 24, 4), ringauge=('himmel', 26, 2), nadelschwarm=('riff', 26, 1), tiefenreif=('tief', 14, 1))
+    more = dict(spanschwarm=('moor', 16, 1), spanschwarm2=('wueste', 12, 1), reifling=('steinwald', 12, 5), stapfer=('steinwald', 8, 3), nadelschwarm=('see', 22, 1), nordling=('steinwald', 6, 3), ringauge=('steinwald', 8, 2), spanschwarm3=('himmel', 14, 1), spanschwarm4=('grasland', 10, 1))
     herden = []
     for group in (want, more):
         for kind, (where, count, size) in group.items():
@@ -623,9 +629,25 @@ def zusammen():
                 if len(got) >= count:
                     break
             herden += [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
-    say('herds', len(herden))
+    bo, frei = boegen(), []
+    def rauh(b):                                               # how rough the way home is between the two vents
+        p, q = vec(b[:3]), vec(b[3:6])
+        c = np.cross(p, q)
+        c /= np.linalg.norm(c)
+        d = np.array([p * (1 - k) + q * k + c * s / R for k in (-.15, 0, .15, .3, .45, .6, .75, .9, 1.05) for s in (-3.5, 0, 3.5)], F)
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        return float(np.std(relief(d, fields(d))))
+    for b in sorted((b for b in bo if not b[10] and 5.5 < b[6] < 33), key=rauh):      # the riders live at arches of middle size on even ground
+        m = unit(vec(b[:3]) + vec(b[3:6]))
+        if all(away(vec(m), vec(q[0])) > 30 for q in frei):
+            frei.append((m, b))
+    reiter = [h for h in herden if h['kind'] == 'bogenreiter']
+    for h, (m, b) in zip(reiter, frei):
+        h.update(d=m, y=round(float(relief(vec(m)[None].astype(F), fields(vec(m)[None].astype(F)))[0]), 2))
+    herden = [h for h in herden if h not in reiter[len(frei):]]
+    say('herds', len(herden), 'riders', len(frei))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
-    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=boegen(), herden=herden, fluss=fl,
+    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=bo, herden=herden, fluss=fl,
                    seen={k: dict(d=unit(c), level=l, r=r) for k, (c, l, r) in SEEN.items()}, krater=dict(d=unit(VULKAN), level=KRATER - 1.6, r=36.0),
                    mitte={k: unit(dir_(la, lo)) for k, (la, lo, r) in {**LAND, **SEA}.items()}, fabrik=unit(ORTE['fabrik'][0]), stand=ORTE['fabrik'][3]), open(OUT / 'planet.json', 'w'))
     say('planet.json')

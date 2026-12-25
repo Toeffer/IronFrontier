@@ -19,7 +19,6 @@ def film(id, dauer=8, **k):
 
 # ---- where things stand (planet/gegenstaende.bin): a big, free one of a kind and the side with a clear view
 W = json.loads((here / 'planet/planet.json').read_text())
-TIEFE = next(i for i, h in enumerate([h for h in W['herden'] if h['kind'] == 'leuchtqualle']) if h['y'] < -57)      # a herd with enough water below it
 RAW, CELLS, R = (here / 'planet/gegenstaende.bin').read_bytes(), W['cells'], W['R']
 HOEHE = [np.fromfile(here / f'planet/hoehe_{i}.bin', '<u2').reshape(W['N'], W['N']) for i in range(6)]
 
@@ -97,7 +96,7 @@ LAND = dict(
     wueste=dict(lat=-1.3809, lon=46.9885, kurs=130, nick=3, stunde=16.5, hoehe=2.4),
     kueste=dict(lat=2.5, lon=-10, kurs=200, nick=-3, stunde=10, hoehe=3.4),
     himmel=dict(lat=20.3, lon=84.6, kurs=75, nick=16, stunde=10, hoehe=2),
-    moor=dict(lat=0, lon=113, kurs=135, nick=-1, stunde=8, hoehe=2.4),
+    moor=dict(lat=-3.70, lon=122.15, kurs=283, nick=4, stunde=9, hoehe=2),
     glut=dict(lat=-39.641, lon=54.2906, kurs=66.8, nick=7.6, stunde=15, hoehe=2),
     kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
     steinwald=dict(lat=15.0075, lon=-142.1248, kurs=285, nick=6, stunde=9, hoehe=3),
@@ -108,8 +107,8 @@ for n, k in LAND.items():
     p(f'land-{n}-tag', **k)
     p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 18.25))
     p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=20, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
-p('land-tief-tag', herde=['leuchtqualle', TIEFE], auge=[13, -47, 13, 1], ziel=[0, -45, 0, 1], stunde=11, fov=54, extra=[dict(kind='tiefensaenger', clip='Schwimmen', x=0, z=0, y=-45, heading=2.2)])
-p('land-tief-quallen', herde=['leuchtqualle', TIEFE], mit=[4, -30, 2, 2.7, -.2], stunde=11, fov=54, lampe=False)
+p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
+p('land-tief-lichter', herde=['tiefenreif', 1], mit=[0, -28, 6, 8, 0], stunde=11, fov=62, lampe=False)
 p('land-tief-grund', lat=-37.9954, lon=-78.6242, auge=[8, 3.2, 8.6], ziel=[0, 3.6, 0], stunde=11, fov=62, lampe=True)
 # ---- animals alone: place (herd), clip, heading, camera [angle from the front, elevation, distance, height of the aim]
 def t(id, kind, herd, clip, heading, von, stunde=9.5, x=0, z=0, **k):
@@ -117,26 +116,6 @@ def t(id, kind, herd, clip, heading, von, stunde=9.5, x=0, z=0, **k):
     p('tier-' + id, herde=[k.pop('ort', kind), herd], extra=[dict(kind=kind, clip=clip, x=x, z=z, heading=heading, **e)], leer=True, folge=-1, von=von, stunde=stunde, t=0, **dict(dict(fov=34), **k))
 
 
-t('moosruecken', 'moosruecken', 2, 'Gehen', 1.2, [-34, 5, 7.6, 1.3], phase=.2)
-t('moosruecken-kopf', 'moosruecken', 2, 'Grasen', 1.2, [-30, 6, 4.0, .8, 1.3], phase=.0)
-t('kullerling', 'kullerling', 28, 'Schnuppern', 1.2, [-34, 16, 1.25, .14], phase=.3, x=1.4, z=.8)
-t('kullerling-kugel', 'kullerling_kugel', 28, None, 1.2, [-34, 14, 1.25, .0], ort='kullerling', lift=.165, x=1.4, z=.8)
-t('uferstelzer', 'uferstelzer', 4, 'Fischen', 1.2, [-30, 3, 7.0, 1.5], phase=.1)
-t('uferstelzer-kopf', 'uferstelzer', 4, 'Gehen', 1.2, [-20, 3, 3.6, 2.1], phase=.3)
-t('duenenpflug', 'duenenpflug', 3, 'Waermen', 1.2, [-36, 13, 4.9, .35], phase=.5)
-t('duenenpflug-kopf', 'duenenpflug', 3, 'Gleiten', 1.2, [-14, 26, 2.6, .2, .9], phase=.2)
-t('firnruecken', 'firnruecken', 2, 'Gehen', 1.2, [-36, 5, 5.4, .95], phase=.2, stunde=11)
-t('firnruecken-kopf', 'firnruecken', 2, 'Scharren', 1.2, [-24, 6, 2.6, .8, 1.0], phase=.3, stunde=11)
-t('schlackenkrebs', 'schlackenkrebs', 4, 'Gehen', 1.2, [-32, 14, 2.5, .3], phase=.2)
-t('schlackenkrebs-nacht', 'schlackenkrebs', 4, 'Kosten', 1.2, [-20, 12, 2.2, .3], phase=.3, stunde=19.5)
-t('wolkenqualle', 'wolkenqualle', 0, 'Pulsen', 1.2, [-120, -6, 11.5, -1.4], phase=.2, lift=24)
-t('wolkenqualle-abend', 'wolkenqualle', 0, 'Pulsen', 1.2, [-120, -24, 8.5, -1.0], phase=.6, lift=24, stunde=18.7)
-t('riffwanderer', 'riffwanderer', 2, 'Gehen', 1.2, [-62, 12, 4.3, .5], phase=.2, stunde=11)
-t('riffwanderer-kopf', 'riffwanderer', 2, 'Kosten', 1.2, [-42, 5, 2.3, .35, .75], phase=.3, stunde=11)
-t('leuchtqualle', 'leuchtqualle', TIEFE, 'Pulsen', 1.2, [-30, 4, 2.4, -.25], phase=.2, y=-47, stunde=11, lampe=False)
-t('leuchtqualle-unten', 'leuchtqualle', TIEFE, 'Pulsen', 1.2, [-30, -38, 1.7, -.25], phase=.6, y=-46, stunde=11, lampe=False)
-t('tiefensaenger', 'tiefensaenger', 0, 'Schwimmen', 1.2, [-42, 6, 15.5, -1.1], phase=.95, y=-25, stunde=11)
-t('tiefensaenger-kopf', 'tiefensaenger', 0, 'Schwimmen', 1.2, [-38, 2, 8.5, -.4, 4], phase=.6, y=-24, stunde=11, lampe=True)
 # ---- animals held together by the field: the camera goes along with one of the herd
 def w(id, herd, mit, stunde=9.5, **k): p('tier-' + id, herde=herd, mit=mit, stunde=stunde, **dict(dict(fov=40), **k))
 w('reifling', ['reifling', 0], [0, -48, 14, 6.0, .1])
@@ -147,6 +126,17 @@ w('stapfer', ['stapfer', 0], [0, 80, 8, 3.6, .55], 15)
 w('straehne', ['straehne', 3], [0, -60, -14, 12, 0], 16.5)
 w('spanschwarm', ['spanschwarm', 24], [0, 40, -4, 9, .3], 16.5, t=9)
 w('nadelschwarm', ['nadelschwarm', 0], [0, -70, 5, 5.5, 0], 11)
+w('nordling', ['nordling', 1], [1, 60, 5, 15, .1])
+w('nordling-kopf', ['nordling', 1], [1, 75, -4, 6.5, .1])
+w('kreisel', ['kreisel', 3], [0, -50, 10, 2.9, 0])
+w('sandschreiber', ['sandschreiber', 1], [0, -130, 26, 8.0, .2])
+w('angler', ['angler', 2], [0, 100, -6, 11, -2.2], 10)
+w('blaetterer', ['blaetterer', 1], [0, -60, 6, 5.4, -.3], 11)
+w('bogenreiter', ['bogenreiter', 1], [0, -40, 14, 3.4, .1], 15)
+w('bogenreiter-flug', ['bogenreiter', 1], [None, 70, 6, 24, 5], 15, fov=54)
+w('ringauge', ['ringauge', 1], [0, -30, -12, 9, 0], 10)
+w('ringauge-abend', ['ringauge', 1], [0, 40, -16, 7, 0], 18.2)
+w('tiefenreif', ['tiefenreif', 2], [0, -48, 4, 12, -.3], 11, fov=56)
 # ---- the ridge at the way of the belt, and a small mountain that lands there
 p('steg', lat=13.0663, lon=-143.0465, kurs=187.4, nick=8, hoehe=2, t=170, stunde=9.5, fov=62)
 p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, fov=62)
@@ -212,22 +202,20 @@ film('bohrer', 6, lat=5.8443, lon=39.3303, kurs=75, nick=-4, stunde=16.6, fov=60
 film('kabel', 6, lat=19.0, lon=-3.6, kurs=70, nick=-4, stunde=10, fov=60, haende='kabel', spiel=[[1.0, 1.2, 'Maus'], [2.2, 4.6, 'KeyW']])
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
-film('moosruecken', 9, herde=['moosruecken', 1], t=11.3, mit=[1, -40, 9, 7.6, 1.2], stunde=9.5, fov=44)
-film('kullerling', 10, herde=['kullerling', 28], mit=[1, -55, 42, 2.4, .1], stunde=9.5, fov=44)
 film('reifling', 14, herde=['reifling', 0], mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
 film('kettling', 12, herde=['kettling', 0], mit=[0, -50, 6, 8.0, -.9], stunde=15, fov=44)
 film('stapfer', 10, herde=['stapfer', 0], mit=[0, 80, 8, 4.4, .55], stunde=15, fov=44)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -14, 18, 0], stunde=16.5, fov=50)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
 film('nadelschwarm', 8, herde=['nadelschwarm', 0], mit=[0, -70, 5, 5.5, 0], stunde=11, fov=46)
+film('nordling', 12, herde=['nordling', 1], mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
+film('kreisel', 12, herde=['kreisel', 3], mit=[0, -50, 22, 3.4, -.1], stunde=9.5, fov=44)
+film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
+film('angler', 14, herde=['angler', 2], mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
+film('blaetterer', 12, herde=['blaetterer', 1], mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
+film('bogenreiter', 14, herde=['bogenreiter', 1], mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
+film('ringauge', 12, herde=['ringauge', 1], mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
+film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
 film('puls', 14, lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.52, 1], fov=54)
-film('uferstelzer', 8, herde=['uferstelzer', 4], mit=[0, 100, 6, 8, 1.4], stunde=16, fov=46)
-film('duenenpflug', 8, herde=['duenenpflug', 3], mit=[0, -42, 16, 5.6, .3], stunde=9.5, fov=44)
-film('firnruecken', 8, herde=['firnruecken', 2], mit=[0, -45, 7, 6.6, .9], stunde=11, fov=44)
-film('schlackenkrebs', 8, herde=['schlackenkrebs', 4], t=2, mit=[0, -40, 17, 3.4, .25], stunde=9.5, fov=44)
-film('wolkenqualle', 8, herde=['wolkenqualle', 0], mit=[0, -30, -10, 14, -1.4], stunde=10, fov=46)
-film('leuchtqualle', 8, herde=['leuchtqualle', TIEFE], mit=[0, -30, 4, 2.5, -.25], stunde=11, fov=46, lampe=False)
-film('riffwanderer', 8, herde=['riffwanderer', 6], t=11.7, mit=[0, 65, 22, 4.4, .35], stunde=11, fov=46)
-film('tiefensaenger', 9, herde=['tiefensaenger', 0], mit=[0, -48, 4, 14, -1.2], stunde=11, fov=46)
 json.dump(B, open(here / 'bilder.json', 'w'), indent=0)
 json.dump(C, open(here / 'clips.json', 'w'), indent=0)
