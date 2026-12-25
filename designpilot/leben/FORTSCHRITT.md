@@ -253,3 +253,34 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Alle 146 Bilder und 44 Filme mit voller Bildrate neu aufgenommen, selbst angesehen. `Abnahme.html` im Browser geprüft: 80 Bilder und 42 Filme laden, die Vorschläge erscheinen erst nach dem Knopf.
 - Danach nur noch die Schlussprüfung `node serve.mjs pruefen` und der Commit.
 - Schlussprüfung 17:09: 73 von 73 ok, kein FALSCH. Höchster Wert 10,9 ms (Grasland am Tag, der erste gemessene Ort), sonst 6 bis 10,4 ms.
+
+## Nachbesserung nach der Abnahme, 25.12.2026 ab 21:20
+
+Der Auftrag: sieben Vorschläge mit „Ändern“ und zusätzlich alles, was am Ende selbst als offen genannt war. Alles andere ist angenommen, beim Anzug Fassung A.
+
+**Aus der Abnahme**
+- Schwebende Berge: Die Pflanzen hingen mit ihrer Windphase an der Weltposition. Weil der Berg fährt, zitterten sie. Die Phase kommt jetzt aus dem Platz auf dem Berg, dazu streichen sie langsam gegen die Fahrtrichtung.
+- Glutfelder: Zwei Drittel der Bögen fließen und glühen immer, statt an manchen Orten nur erstarrte zu zeigen.
+- Flüsse, Wasserfälle, Lava: Strömung aus zwei Schichten, die sich ablösen und jedes Mal mit neuen Zahlen wiederkommen, dazu Schwälle, Wirbel, Böen und Eisenregen. Lava mit Schollen, kalten Ufern, Kissenlava und Dampf am Meer. Das Lavaband hat dreimal so viele Querschnitte, vorher überbrückte es Mulden am Steilhang als Scherbe.
+- Stapfer, Strähne: Bewegung neu geschrieben.
+- Sandschreiber: Spur als eigene Textur, 66 m im Quadrat, verweht mit der Zeit und bei Eisenregen fünfmal so schnell.
+- Bogenreiter: Der Strahl wandert um die Öffnung, Spritzer kühlen ab und bauen Türme. Kraterfüße folgen jetzt dem Hang, vorher standen sie talseitig in der Luft.
+
+**Aus der eigenen Mängelliste**
+- Tiere sind fest, außer Strähne, Schwärmen und Sandschreiber. Eisplatten bleiben unter den Bergen und haben Splitter am Fuß. Bogenfüße, Seegras, Stachelball, Tonteller und Basalt überarbeitet.
+- Wolken, Nachbarplanet, Dunstschleier des Gürtels, Abende und Nächte neu. Spiegelungen auf Boden, Meer und Flüssen brennen nicht mehr aus.
+- Grasland: Die Wolken rechnen ihre großen Formen für den Weg zur Sonne nicht mehr neu. 10,8 auf 9,1 ms, im Bild kein Unterschied. Gras jenseits von 18 m hat ein Drittel weniger, dafür breitere Halme.
+- Aufgeräumt: Tiercode und Skripte aus Runde 2, Anzug B.
+- Gürtel und Fabrik: Der Gürtel liegt zwischen 11° Süd und 6° Nord der magnetischen Breite, die Fabrik weit außerhalb. Kein Fehler, sondern eine Entscheidung für das Spiel.
+
+**Prüfungen geändert**
+- „Niemand kommt durch …“ umfasst jetzt auch acht Tierarten, dafür heißt sie anders. Die erste Fassung übersprang zwei Arten still und lief an drei weiteren vorbei. Jetzt müssen alle acht vorkommen. Gegenprobe mit ausgeschalteten Hindernissen: alle acht melden „durch“. Neu: „Eisplatten bleiben unter den Bergen“.
+- Die Prüfung des Kreisels wartet 16 s Spielzeit statt einer festen echten Zeit. Unter Last lief das Spiel langsamer, und die Prüfung schlug fehl, obwohl das Tier sich richtig verhielt. Der geforderte Weg ist gleich geblieben.
+- Füße von Anzug B entfallen mit dem Modell.
+- Bildaufnahme: Fehlt nach 60 s noch ein Teil, bricht sie mit seinem Namen ab. Vorher entstanden unter Last zwei Bilder ohne Boden, ohne Meldung.
+
+**Gegen Ende gefunden und behoben**
+- Codeprüfung durch einen eigenen Agenten: Spritzer entstehen erst, wenn jemand in die Nähe kommt (vorher rund 790.000 Punkte beim Start), keine Potenzen negativer Zahlen mehr in den Shadern, Reste alter Tiere entfernt.
+- Bilder: Der Glanz der Lavabögen hing in Aufnahmen vom vorigen Bild ab. Alle Bilder danach neu aufgenommen.
+- Selbsttest: Die neue Strähne war in engen Kurven außen schneller als 16 m/s. Tempo gedämpft, jetzt rund 13 m/s, höchstens 15.
+- Schlussprüfung 22:42: 77 von 77 ok, kein FALSCH. Höchster Wert 10,4 ms (Grasland am Abend), sonst 5,6 bis 9,8 ms.

@@ -1,6 +1,6 @@
 // More animals of the field: a compass needle on legs, tops, hoops of the deep, rings that look, anglers of the surf, a crown under the sand, a book of ice, riders of the fire arches.
 // Same rule as in feldtiere.js: every place is a function of the herd's own time; only what the player causes is remembered (class Schar2).
-import {Vector3,Mesh,VertexData,PBRMaterial,Color3} from '@babylonjs/core'
+import {Vector3,Mesh,VertexData,PBRMaterial,Color3,RawTexture,Texture,Engine} from '@babylonjs/core'
 import {clamp,smooth,mix,hash,TAU,feld} from './kugel.js'
 import {Schar,rundweg,rampe} from './feldtiere.js'
 import {Plugin,SEITE} from './shader.js'
@@ -144,7 +144,7 @@ class Sandschreiber extends Schar2{
     for(let j=0;j<4;j++)for(let i=0;i<k;i++){const a=j*(k+1)+i;I.push(a,a+k+1,a+1,a+1,a+k+1,a+k+2)}
     const m=new Mesh('Spitze',l.s),d=new VertexData();d.positions=P;d.normals=N;d.indices=I;d.colors=F;d.applyToMesh(m);m.material=(l.stoffe??={}).spitze??=(()=>{const q=new PBRMaterial('Spitze',l.s);q.metallic=.75;q.roughness=.30;q.backFaceCulling=false;return q})();this.eigen('Spitze',m,KRONE+SPUR)}
   schritt(z){const T=26,q=z+this.r(3)*T,c=Math.floor(q/T),u=q-c*T;return(c*(T-7)+rampe(u,T-4,2,4))*1.15}          // wanders, waits, wanders on
-  spur(S){const[x,z,th]=this.weg_.at(S),q=1.0*Math.sin(S*1.15)+.5*Math.sin(S*.53+2);return[x+Math.cos(th)*q,z-Math.sin(th)*q]}
+  spur(S){const[x,z,th]=this.weg_.at(S),q=1.05*Math.sin(S*.66)+.45*Math.sin(S*.31+2);return[x+Math.cos(th)*q,z-Math.sin(th)*q]}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest,S=this.schritt(z),[px,pz]=this.spur(S),d=cam?Math.hypot(cam[0]-px,cam[2]-pz):99,o=this.ort,boden=cam?cam[1]-o.height(cam[0],cam[2])<2.6:false
     // it dives when somebody comes near.  Whoever then stands still finds it around their own feet.
@@ -155,7 +155,17 @@ class Sandschreiber extends Schar2{
       this.setz('Spitze',k,x,o.height(x,zz)-.03-0,zz,X.scale(B),Y.scale(H),Z.scale(B),1)}
     const DS=.125,n0=Math.floor(S/DS);for(let k=0;k<SPUR;k++){const n=n0-k,s=n*DS,al=S-s,[x0,z0]=this.spur(s),[x1,z1]=this.spur(s+.2),L=Math.hypot(x1-x0,z1-z0)||1,q=(this.r(n&1023,3)-.5)*.62*(1+.4*Math.sin(n*.31)),x=x0+(z1-z0)/L*q,zz=z0-(x1-x0)/L*q,H=(.42*Math.exp(-al/5.5)*smooth(al,.0,.8)*smooth(SPUR*DS-al,0,3)*(.35+1.3*this.r(n&1023,4)**2))*(this.modus?0:.25+.75*auf)*stark+.0005,Y=V(fx*.35-(x1-x0)/L*.25,1,fz*.35-(z1-z0)/L*.25).normalize(),[X,,Z]=achsen(quer(quer(Y,V(1,0,.02)),Y).normalize(),Y),B=.05*Math.min(1,H*5)
       this.setz('Spitze',KRONE+k,x,o.height(x,zz)-.03,zz,X.scale(B),Y.scale(H),Z.scale(B),1)}
-    this.merke(0,cx,o.height(cx,cz),cz,Math.atan2(this.spur(S+.3)[0]-px,this.spur(S+.3)[1]-pz));this.fertig()}
+    this.merke(0,cx,o.height(cx,cz),cz,Math.atan2(this.spur(S+.3)[0]-px,this.spur(S+.3)[1]-pz));this.fertig();this.schreibe(z,d,this.modus?0:auf)}
+  // Its writing stays in the sand: a square of ground that remembers how far beside the way, how far along it and when.  Wind fills it, iron rain five times as fast.
+  schreibe(z,fern,auf){
+    const g=this.l.welt.gel,N=400,W=66,dt=this.dt;if(!this.tafel){this.D=new Float32Array(N*N*4);this.tafel=new RawTexture(this.D,N,N,Engine.TEXTUREFORMAT_RGBA,this.l.s,false,false,Texture.BILINEAR_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.tafel.wrapU=this.tafel.wrapV=Texture.CLAMP_ADDRESSMODE}
+    const D=this.D,strich=(a,b,uhr)=>{const s0=this.schritt(a),s1=this.schritt(b);if(s1-s0<1e-4)return;const[x0,y0]=this.spur(s0),[x1,y1]=this.spur(s1),ux=x1-x0,uy=y1-y0,L2=ux*ux+uy*uy,L=Math.sqrt(L2),p=v=>(v/W+.5)*N-.5,i0=Math.max(0,Math.ceil(p(Math.min(x0,x1)-1.5))),i1=Math.min(N-1,Math.floor(p(Math.max(x0,x1)+1.5))),j0=Math.max(0,Math.ceil(p(Math.min(y0,y1)-1.5))),j1=Math.min(N-1,Math.floor(p(Math.max(y0,y1)+1.5)))
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=((i+.5)/N-.5)*W-x0,y=((j+.5)/N-.5)*W-y0,q=(x*ux+y*uy)/L2,quer=(x*uy-y*ux)/L;if(q<-1.2||q>1||Math.abs(quer)>1.5)continue;const o=(j*N+i)*4;D[o]=quer;D[o+1]=s0+q*(s1-s0);D[o+2]=uhr;D[o+3]=1}}
+    let neu=false;if(dt==null){D.fill(0);this.alt=z;for(let a=200;a>0;a-=.16)strich(z-a,z-a+.16,z-a);this.zL=z;neu=true}
+    else{this.alt+=dt*(1+4*this.guss());if(this.schritt(z)-this.schritt(this.zL)>.22){if(auf>.4)strich(this.zL,z,this.alt);this.zL=z;neu=auf>.4}}
+    if(neu)this.tafel.update(D);this.fern=fern
+    if(!g.spurVon||g.spurVon===this||fern<g.spurVon.fern){g.spurVon=this;g.bilder.tSpur=this.tafel;const o=this.ort,R=o.R+this.H.y;g.spurOrt.splice(0,4,o.c.x*R,o.c.y*R,o.c.z*R,this.alt);g.spurX.splice(0,4,o.e.x,o.e.y,o.e.z,1/W);g.spurZ.splice(0,4,o.s.x,o.s.y,o.s.z,1/N)}}
+  weg(){super.weg();const g=this.l.welt.gel;if(g.spurVon===this){g.spurVon=null;g.bilder.tSpur=g.leer;g.spurX[3]=0}this.tafel?.dispose()}
 }
 
 // ---------------------------------------------------------------- the book of ice: walks by turning its pages, spreads them in the light, and shuts when somebody comes: then it is one more pane among the others

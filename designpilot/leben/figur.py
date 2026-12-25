@@ -8,10 +8,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
 from koerper import *
-from fauna import GLOW, X, Y, Z, legs_pose, leg_bones, rot, spots
+from fauna import GLOW, X, Y, Z, leg_bones, rot
 
-PALETTE = {'a': dict(schale='#d6d8d2', akzent='#9a2f1f', stoff='#2f363a', gurt='#4b4a41'),
-           'b': dict(schale='#cf7a2c', akzent='#e6e2d6', stoff='#28363a', gurt='#3a3f3c')}
+PALETTE = {'a': dict(schale='#d6d8d2', akzent='#9a2f1f', stoff='#2f363a', gurt='#4b4a41')}
 N3 = lambda *a: np.array(a, float)
 
 

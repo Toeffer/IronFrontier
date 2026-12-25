@@ -46,7 +46,7 @@ export class Welt{
       const box=await LoadAssetContainerAsync('/spiel/'+k+'.glb',this.scene),e=box.instantiateModelsToScene(n=>n,false,{doNotInstantiate:true}),r=new TransformNode(k,this.scene);r.parent=node;for(const q of e.rootNodes)q.parent=r
       r.position.set(x,0,z);if(k==='belt')r.rotation.y=Math.PI/2
       for(const q of r.getChildMeshes(false)){if(q.name.includes('_Far')){q.setEnabled(false);continue}q.receiveShadows=true;q.isPickable=false;this.fabrikNetze.push(q);this.schatten.addShadowCaster(q,false);if(q.material?.emissiveTexture||q.name.includes('Lamp'))q.material.emissiveIntensity=1.6}}
-    this.fabrikNode=node;this.fest=new Fest(this.dinge);this.fest.haeuser(node,this.fabrikNetze)
+    this.fabrikNode=node;this.fest=new Fest(this.dinge,this.leben);this.fest.haeuser(node,this.fabrikNetze)
   }
   // Puts the player somewhere: direction, compass course, pitch, height above the ground (or absolute altitude y).
   setze({lat,lon,d,kurs=0,nick=0,hoehe=1.75,y}){
@@ -67,7 +67,7 @@ export class Welt{
   licht(sofort){                                               // sun, haze, exposure for where the camera is
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
-    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.034+.190*dk,.010+.062*dk,.026+.050*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
+    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.034+.190*dk,.010+.062*dk,.026+.050*dk].map(x=>x*(.17+.83*wd)*(.34+.66*dk))
     h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)*(1-.5*rg)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
@@ -75,9 +75,9 @@ export class Welt{
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120:60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)
-    const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
-    this.gel.seeArt[2]=tief?1:0;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
-    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf):mix(1.10,2.5,h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
+    const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
+    this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+1.5*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
@@ -90,10 +90,10 @@ export class Welt{
   // Iron in the hand of someone who stands still: the sand around them shows their own field.  A step, and it is gone.
   sandfeld(t){const c=this.cam.position,h=this.gel.hand,dt=this.sf?t-this.sf.t:0,ruhig=!this.sf||dt>.6||dt<=0||Vector3.Distance(c,this.sf.c)<.35*dt,iron=/hammer|bohrer/.test(this.haende?.was??''),u=c.normalizeToNew(),b=this.erde.height(u),nah=c.length()-this.erde.R-b<3.2,ziel=iron&&nah&&ruhig?1:0
     h[3]=dt>.6||dt<=0||!this.sf?ziel:clamp(h[3]+(ziel?dt/5:-dt/.7),0,1);if(ziel||h[3]<.01){const f=this.fwd.subtract(u.scale(Vector3.Dot(this.fwd,u)));if(f.lengthSquared()>1e-6)f.normalize();const p=u.scale(this.erde.R+b).addInPlace(f.scale(1.1));h[0]=p.x;h[1]=p.y;h[2]=p.z;const g=this.gel.hand2;[g[0],g[1],g[2]]=[f.x,f.y,f.z]}this.sf={t,c:c.clone()}}
-  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t)}
+  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
-  async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
+  async bereit(s=15){const warten=()=>this.scene.meshes.find(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight
   async nach(dt){                                              // small steps every frame while walking
     const c=this.cam.position;if(!this.wahl||Vector3.DistanceSquared(this.wahl,c)>1.5||this.gel.schlange.length){this.wahl=c.clone();this.gel.waehle(c)}
     this.gel.arbeite(3);if(!this.letzte||Vector3.DistanceSquared(this.letzte,c)>64){this.letzte=c.clone();this.dinge.sammle(c);this.leben.sammle(c)}
@@ -116,7 +116,7 @@ export class Welt{
   }
   // Trunks, rocks and buildings: the body goes its way in steps shorter than it is thick and is pushed out of everything solid.  True when it stands on something.
   stosse(von,u){
-    const p=this.pos,F=this.fest,m=this.modus==='gehen';F.umgebung(p);if(!F.nah.length)return false
+    const p=this.pos,F=this.fest,m=this.modus==='gehen';F.umgebung(p);if(!F.nah.length&&!F.leb.length)return false
     const weg=p.subtract(von),n=Math.max(1,Math.ceil(weg.length()/.2)),koerper=q=>{let t=null;for(const h of m?[1.37,.8,.25]:[.6,.1]){const k=F.stoss(T.copyFrom(u).scaleInPlace(-h).addInPlace(q),.33);if(k&&k.tiefe>(t?.tiefe??.002))t=k}return t}
     const ab=(q,r,k)=>{q.addInPlace(r.scale(k));const l=Vector3.Dot(this.lauf,r);if(l<0)this.lauf.subtractInPlace(r.scale(l))};let auf=false,steig=0;p.copyFrom(von)
     for(let i=0;i<n;i++){
@@ -157,7 +157,7 @@ async function start(){
   const hin=([,,lat,lon,kurs,nick,stunde,mehr])=>{const d=richtung(lat,lon);dreh=null;w.phi=w.him.winkel(d,stunde);return reise(d,{kurs,nick,...mehr})}   // arrives by daylight
   function lauf(){engine.stopRenderLoop();last=performance.now();engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now
     if(!fest){
-      if(!pause){w.tick(w.t+dt);w.phi-=dt*tag;w.leben.scheuche(w.t,w.cam.position)}
+      if(!pause){w.tick(w.t+dt);w.phi-=dt*tag}
       if(dreh){const k=Math.min(1,dt*2.2);w.phi+=(dreh.phi-w.phi)*k;if(Math.abs(dreh.phi-w.phi)<.002)dreh=null}
       w.bewege(dt,taste);w.kamera();w.figurTick(dt);w.haende.update(dt);w.licht();w.nach(dt);w.klang?.update(w.t,pause?0:dt)}
     w.scene.render()})}
@@ -187,14 +187,14 @@ async function start(){
       this.blick(s,ort);if(s.regen)w.regen.rufe(w.cam.position,w.t,s.regen);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
       if(s.pflanzen)await w.dinge.stell(ort,s.pflanzen);
       w.tick(w.t);w.haende.update(.016,s.griff);
-      await w.bereit();w.licht(true);w.scene.render();await w.bereit();for(let i=0;i<(s.frames??8);i++){   // again: the first render can switch lights on, which asks for new programs
+      await w.bereit(60);w.licht(true);w.tick(w.t);w.scene.render();const fehlt=await w.bereit(60);if(fehlt)throw new Error('nicht fertig geladen: '+fehlt);for(let i=0;i<(s.frames??8);i++){   // again: the first render can switch lights on, which asks for new programs; and what glows must know the light of this place, not of the last one
         w.licht(true);w.scene.render();await new Promise(requestAnimationFrame)}
       w.gel.fein=2.3;return{bio:w.bio,h:w.erde.height(w.cam.position.normalizeToNew()),kern:w.scene.getActiveMeshes().length}},
     platz:s=>s.herde?new Vector3(...w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]].d):richtung(s.lat,s.lon),   // a place by its angles or by its herd
     // the camera walks along with one animal of the herd (or with its middle): mit: [number or null, angle from its front, elevation, distance, height of the aim]
     mitgehen(s,dt){
       const[i,az,el,r,up=.5]=s.mit,H=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]),o=H.ort,l=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]),L=i==null?l:[l[i]]
-      const m=[0,1,2].map(j=>L.reduce((n,a)=>n+(a.ball?.meshes[0].isVisible?a.ball:a).lokal[j],0)/L.length),e=el*RAD
+      const m=[0,1,2].map(j=>L.reduce((n,a)=>n+a.lokal[j],0)/L.length),e=el*RAD
       if(!dt)this.geht={p:m,th:L[0].kurs+az*RAD};const g=this.geht,k=1-Math.exp(-dt*2.6);g.p=g.p.map((v,j)=>v+(m[j]-v)*k)
       const[x,y,z]=g.p,a=x+Math.sin(g.th)*Math.cos(e)*r,b=z+Math.cos(g.th)*Math.cos(e)*r;w.ziel(o.point(a,Math.max(y+up+Math.sin(e)*r,o.height(a,b)+.3),b),o.point(x,y+up,z))},
     blick(s,ort){
@@ -217,7 +217,7 @@ async function start(){
     async gang(was,clip){
       let s=was,T=+clip,t0=s.t??6;const tier=typeof was==='string'
       if(tier){await w.leben.art(was);const i=w.leben.infos[was];clip??=['Gehen','Rollen','Gleiten','Schwimmen','Fliegen','Pulsen','Flattern'].find(c=>i.clips[c])??Object.keys(i.clips)[0];T=i.clips[clip];t0=0
-        const v=({Laufen:i.run,Springen:i.leap,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=i.height??1,r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??(/^(segelrochen|wolkenqualle|glimmer)$/.test(was)?8+h:0),nass=/^(splitter|leucht|tiefen)/.test(was)
+        const v=({Laufen:i.run,Springen:i.leap,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=i.height??1,r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??0,nass=/^tiefen/.test(was)
         w.fabrikNode.setEnabled(false)   // walkers go on the level place of the factory, where nothing stands in the way
         const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
       await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'

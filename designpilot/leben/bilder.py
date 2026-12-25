@@ -23,6 +23,9 @@ RAW, CELLS, R = (here / 'planet/gegenstaende.bin').read_bytes(), W['cells'], W['
 HOEHE = [np.fromfile(here / f'planet/hoehe_{i}.bin', '<u2').reshape(W['N'], W['N']) for i in range(6)]
 
 
+MAG = np.array((cos(radians(50)) * sin(radians(-28)), sin(radians(50)), cos(radians(50)) * cos(radians(-28))))      # magnetic north, as in kugel.js
+
+
 def alle(kind):
     q, n = W['items'][kind], 6 * CELLS ** 2
     o = np.frombuffer(RAW, '<u4', n + 1, q['at'])
@@ -54,7 +57,7 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
     best = []
     for i in np.argsort(-s)[:500]:
         c = d[i]
-        if abs(c[1]) > .97 or nass is not None and (h[i] < 0) != nass:
+        if abs(c[1]) > .97 or nass is not None and (h[i] < 0) != nass or kind == 'scheibe1' and abs(c @ MAG) < .35:   # no mountain in front of the panes
             continue
         e = np.cross((0, 1, 0), c)
         e /= np.linalg.norm(e)
@@ -208,9 +211,8 @@ p('fels-raucher', lat=-37.9954, lon=-78.6242, auge=[5.2, 1.8, 5.6], ziel=[0, 3.2
 f = lambda kind, clip, x, z, h, **k: dict(kind=kind, clip=clip, x=x, z=z, heading=h, **k)
 F = dict(lat=19.0, lon=-3.6, leer=True)
 p('figur-a', **F, stunde=10, extra=[f('figur_a', 'Stehen', -.75, 0, .75), f('figur_a', 'Stehen', .75, -.2, 3.6, phase=.3)], auge=[1.8, 1.5, 4.0], ziel=[0, .98, 0], fov=32, t=1)
-p('figur-b', **F, stunde=10, extra=[f('figur_b', 'Stehen', -.75, 0, .75), f('figur_b', 'Stehen', .75, -.2, 3.6, phase=.3)], auge=[1.8, 1.5, 4.0], ziel=[0, .98, 0], fov=32, t=1)
 p('figur-nah', **F, stunde=10, extra=[f('figur_a', 'Stehen', 0, 0, .5)], auge=[.95, 1.62, 1.6], ziel=[0, 1.42, 0], fov=34, t=1)
-p('figur-gang', **F, stunde=10, extra=[f('figur_a', 'Gehen', -1.6, 0, 1.0, phase=.1), f('figur_a', 'Laufen', 0, -.2, 1.0, phase=.15), f('figur_b', 'Anzeige', 1.6, 0, .4, phase=.4)], auge=[1.6, 1.4, 4.6], ziel=[0, .95, 0], fov=32, t=.4)
+p('figur-gang', **F, stunde=10, extra=[f('figur_a', 'Gehen', -1.6, 0, 1.0, phase=.1), f('figur_a', 'Laufen', 0, -.2, 1.0, phase=.15), f('figur_a', 'Anzeige', 1.6, 0, .4, phase=.4)], auge=[1.6, 1.4, 4.6], ziel=[0, .95, 0], fov=32, t=.4)
 H = dict(lat=19.0, lon=-3.6, kurs=70, nick=-3, stunde=10, leer=True, fov=60)
 p('hand-ruhe', **H, haende='leer', griff=dict(t=3))
 p('hand-hammer', lat=42.1, lon=-21, kurs=340, nick=-6, stunde=11, leer=True, fov=60, haende='hammer', griff=dict(t=2, takt=.46))

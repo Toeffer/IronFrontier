@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from koerper import *
-from fauna import adern, eyes, horn, put, skin, spots
+from fauna import eyes, horn, put, skin
 
 STAHL, KUPFER, STROH, PURPUR, VIOLETT, BLAU = (hexrgb(h) for h in ('#2b2a34', '#a8602c', '#d9b26a', '#7a2436', '#4a3078', '#3d6b93'))
 

@@ -3,6 +3,7 @@ import {Vector3} from '@babylonjs/core'
 import {clamp} from './kugel.js'
 
 const WEICH=/^(Laub|Glut|Blitz)$/,DUENN=/^(Film|Eishaut)$/              // leaves and lights give way; a skin has no inside and stops from both sides
+const SANFT=/^(straehne|spanschwarm|nadelschwarm|sandschreiber)$/          // ribbons, clouds and what dives into the sand are no obstacle
 const DIN=(i,j,k)=>i+512+(j+512)*1024+(k+512)*1048576
 
 // The triangles of a model in a grid, so that a ball only asks the few around it.  rein: matrix into the coordinates of the model
@@ -26,11 +27,19 @@ function gitter(netze,rein){
 }
 
 export class Fest{
-  constructor(dinge){this.d=dinge;this.netze=new Map();this.nah=[];this.haus=[];this.an=new Vector3();this.anG=new Vector3()}
+  constructor(dinge,leben){this.d=dinge;this.l=leben;this.leb=[];this.netze=new Map();this.nah=[];this.haus=[];this.an=new Vector3();this.anG=new Vector3()}
   haeuser(node,netze){const M=node.computeWorldMatrix(true);this.haus.push(ding(gitter(netze,M.clone().invert()),M.m,0))}
   netz(q){let g=this.netze.get(q.name);if(!g)this.netze.set(q.name,g=gitter(q.stufen[0].reduce((n,m)=>n+m.getTotalIndices()/3,0)>12000&&q.stufen[1].length?q.stufen[1]:q.stufen[0]));return g}
+  // Animals are solid too, and they move: asked anew for every step.
+  tiere(p){
+    const L=this.leb=[];for(const H of this.l?.aktiv.values()??[])for(const a of H?.list??[]){if(!a.teile||SANFT.test(a.kind))continue
+      for(const[name,q]of Object.entries(a.teile)){const b=q.b;let g=null;for(let o=0;o<q.n*16;o+=16){const d=Math.hypot(b[o+12]-p.x,b[o+13]-p.y,b[o+14]-p.z);if(d>30)continue
+          if(!g){const k=a.kind+' '+name;g=this.netze.get(k);if(!g)this.netze.set(k,g=gitter([q.m]))}
+          if(d<g.r*Math.max(Math.hypot(b[o],b[o+1],b[o+2]),Math.hypot(b[o+4],b[o+5],b[o+6]),Math.hypot(b[o+8],b[o+9],b[o+10]))+3)L.push(ding(g,b,o))}}}
+  }
   // Everything solid within eight metres; asked again after five metres of way, also of the way the belt makes.
   umgebung(p){
+    this.tiere(p)
     const D=this.d,R=D.e.R,pg=p.rotateByQuaternionToRef(D.gurt.zurueck,new Vector3());if(!this.neu&&Vector3.DistanceSquared(p,this.an)<25&&Vector3.DistanceSquared(pg,this.anG)<25)return
     this.an.copyFrom(p);this.anG.copyFrom(pg);this.neu=false;this.nah=[...this.haus];const u=p.normalizeToNew(),dazu=(g,m,o,q,gurt)=>{if(Math.hypot(m[o+12]-q.x,m[o+13]-q.y,m[o+14]-q.z)<g.r*Math.max(Math.hypot(m[o],m[o+1],m[o+2]),Math.hypot(m[o+4],m[o+5],m[o+6]),Math.hypot(m[o+8],m[o+9],m[o+10]))+8)this.nah.push(ding(g,m,o,gurt))}
     for(let c=0;c<D.mitten.length;c++){const w=Math.acos(clamp(Vector3.Dot(u,D.mitten[c]),-1,1))*R;if(w>130)continue
@@ -41,7 +50,7 @@ export class Fest{
   // The deepest touch of a ball: how deep, and the way out.
   stoss(c,r){
     let tiefe=0,nx=0,ny=0,nz=0,gurt=false;const G=c.rotateByQuaternionToRef(this.d.gurt.zurueck,CG)
-    for(const{g,m,o,I,S,r:weit,gurt:b}of this.nah){
+    for(const L of[this.nah,this.leb])for(const{g,m,o,I,S,r:weit,gurt:b}of L){
       const p=b?G:c,dx=p.x-m[o+12],dy=p.y-m[o+13],dz=p.z-m[o+14];if(dx*dx+dy*dy+dz*dz>(weit+r)**2)continue
       const x=dx*I[0]+dy*I[1]+dz*I[2],y=dx*I[3]+dy*I[4]+dz*I[5],z=dx*I[6]+dy*I[7]+dz*I[8],w=g.g,P=g.P
       for(let i=Math.floor((x-r*S[0])/w);i<=(x+r*S[0])/w;i++)for(let j=Math.floor((y-r*S[1])/w);j<=(y+r*S[1])/w;j++)for(let k=Math.floor((z-r*S[2])/w);k<=(z+r*S[2])/w;k++){

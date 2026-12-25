@@ -105,7 +105,7 @@ class Kettling extends Schar{
 }
 
 // ---------------------------------------------------------------- the coil: loose rings that walk end over end
-const RINGE=20,SAUM=16,TAILLE=Array.from({length:20},(_,k)=>{const m=Math.sin(PI*k/19);return(1.20-.56*m)*(1+.09*(k%3-1)*m)})   // two broad ends, each of them foot and head in turn, and a slim waist between
+const RINGE=20,SAUM=16,TAILLE=Array.from({length:20},(_,k)=>{const m=Math.sin(PI*k/19);return(1.20-.56*m)*(1+.09*(Math.min(k,19-k)%3-1)*m)})   // two broad ends, each of them foot and head in turn, and a slim waist between
 class Stapfer extends Schar{
   constructor(l,H,n){super(l,H,'stapfer',{Ring:n*(RINGE-2),Ende:n*2});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.6:.85+.4*hash(H.h.seed,i,3));this.ph=Array.from({length:n},(_,i)=>hash(H.h.seed,i,5));const f=new Vector3();feld(this.ort.c,f);this.feld_=[Vector3.Dot(f,this.ort.e),Vector3.Dot(f,this.ort.s)];this.w=this.ph.map((p,i)=>rundweg(H,H.h.seed+i*13,5+3*p,.5,-.05))
     const Z=RINGE*2-1,S=SAUM+1,I=[],F=[];for(let i=0;i<n;i++)for(let k=0;k<Z;k++)for(let j=0;j<S;j++){const q=(i*Z+k)*S+j;F.push(.12+.8*k/Z,.5+.36*(k%2?0:1),hash(H.h.seed,i,9),1);if(k<Z-1&&j<SAUM)I.push(q,q+1,q+S,q+1,q+S+1,q+S)}
@@ -113,27 +113,22 @@ class Stapfer extends Schar{
   // the skin follows the matrices of the rings; between two rings it folds inwards, less the more it is stretched
   balg(i){const Z=RINGE*2-1,S=SAUM+1,p=this.haut.position,P=this.P;for(let k=0;k<Z;k++){const[b,a]=this.M[k>>1],[c,e]=this.M[Math.min(RINGE-1,(k>>1)+(k&1))],q=(r,o,w)=>r[o+w],dx=b[a+12]-c[e+12],dy=b[a+13]-c[e+13],dz=b[a+14]-c[e+14],s=Math.hypot(b[a],b[a+1],b[a+2]),r=.335-(k&1?.16*Math.exp(-Math.hypot(dx,dy,dz)/s*3.2):0)
       for(let j=0;j<S;j++){const w=j/SAUM*TAU,co=Math.cos(w)*r*.5,si=Math.sin(w)*r*.5,o=((i*Z+k)*S+j)*3;for(let v=0;v<3;v++)P[o+v]=(b[a+12+v]+c[e+12+v])*.5-(v?v>1?p.z:p.y:p.x)+(b[a+v]+c[e+v])*co+(b[a+8+v]+c[e+8+v])*si}}}
+  // One stride: the rings leave the old stack one after the other from the top, all along the same arch, and pile up at the new place.  Which end is up changes with every stride, and every ring keeps its place in the body.
   update(t){
-    const z=this.zeit(t),w=this.fest,cam=this.spieler();let r=0,e=0
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.55,zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp((u-j*Ts)/(Ts*.94)),schritt=c*n+j,weit=1.05*s;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(ruhe+u,.3,1.2))
-      const a=this.w[i].at(schritt*weit),b=this.w[i].at((schritt+1)*weit),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th=Math.atan2(b[0]-a[0],b[1]-a[1])
-      const flug=smooth(f,.02,.46),umzug=smooth(f,.34,.98),atem=.5+.5*Math.sin(z*2.1+i*2),dick=.046*s*(1+(u<0?.45*atem*smooth(-u,0,.8)*smooth(ruhe+u,0,.8):0)+2.2*w*(1+.05*Math.sin(this.s*30)))
+    const z=this.zeit(t),w=this.fest,cam=this.spieler(),K=RINGE-1,p=this.p_??=Array.from({length:RINGE},()=>V(0,0,0));let r=0,e=0
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.7*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp(u/Ts-j),nr=c*n+j,weit=1.05*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
+      const W=k=>this.w[i].at(k*weit),v=W(nr-1),a=W(nr),b=W(nr+1),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th0=Math.atan2(a[0]-v[0],a[1]-v[1]),th1=Math.atan2(b[0]-a[0],b[1]-a[1]),dth=Math.atan2(Math.sin(th1-th0),Math.cos(th1-th0)),th=th0+dth*(u<0?smooth(seit_,.8,2.4):j?smooth(f,.05,.7):1)
+      // weight: it crouches before the leap, gives way when the last ring lands, and swings out
+      const last=u<0?Math.exp(-((u/.20)**2))+Math.exp(-seit_*3.4)*Math.cos(seit_*12):Math.exp(-((f*Ts/.20)**2))+Math.exp(-(((1-f)*Ts/.20)**2)),atem=.5+.5*Math.sin(z*2.1+i*2),still=u<0?smooth(-u,0,.8)*smooth(seit_,0,.8):0,dick=.046*s*(1+.45*atem*still-.30*last+2.2*w*(1+.05*Math.sin(this.s*30)))
       // at rest it cranes up like a periscope, leans along the field or towards whoever comes near; at night it sinks into a heap
-      const auf=u<0?smooth(-u,0,1.1)*smooth(ruhe+u,0,1.3):0,wach=auf*(1-this.dunkel)*(1-w),hoch=1+1.25*wach-.30*auf*this.dunkel,dx=cam?cam[0]-a[0]:9,dz=cam?cam[2]-a[1]:9,dc=Math.hypot(dx,dz)||1,nah=1-smooth(dc,4,9),lx=s*wach*(mix(.55*this.feld_[0],.8*dx/dc,nah)+.30*Math.sin(z*.9+i*2)+.12*Math.sin(z*2.3)),lz=s*wach*(mix(.55*this.feld_[1],.8*dz/dc,nah)+.30*Math.cos(z*.7+i))
-      const nA=(RINGE-1)*(1-umzug),hin=f>0,duck=1-.32*Math.exp(-Math.pow((f-.0)/.07,2))*(f>0?1:0)-.20*Math.exp(-Math.pow((f-1)/.08,2))*(f>0?1:0)
-      const hA=nA*dick*duck,top=(RINGE-1)*dick
-      // free end: from the top of the old stack in a high arc down to the new place
-      const ex=mix(a[0],b[0],smooth(flug,.05,.95)),ez=mix(a[1],b[1],smooth(flug,.05,.95)),ey=mix(ya+top*duck,yb,flug*flug)+Math.sin(PI*flug)*.95*s,nB=(RINGE-1)*umzug*.9,hB=Math.max(0,nB)*dick*duck
-      const wende=(c*n+j)%2
-      for(let k=0;k<RINGE;k++){let x,y,zz,T
-        if(!hin||k<nA*(1-.72*flug*(1-umzug))){const g=k/(RINGE-1);x=a[0]+lx*g*g;zz=a[1]+lz*g*g;y=ya+k*dick*duck*hoch;T=V(2*lx*g,(RINGE-1)*dick*hoch,2*lz*g).normalize()}
-        else{const kA=nA*(1-.72*flug*(1-umzug)),g=clamp((k-kA)/Math.max(.6,RINGE-1-kA)),gB=umzug>0?1-nB/Math.max(.6,RINGE-1-kA):1
-          if(g>=gB){x=b[0];zz=b[1];y=yb+(RINGE-1-k)*dick*duck;T=V(0,-1,0)}
-          else{const v=g/gB,y0=ya+kA*dick*duck,y1=(umzug>0?yb+hB:ey),bg=(1-Math.cos(PI*v))/2*mix(.5,1,flug)+(1-mix(.5,1,flug))*v,H1=(.35+.75*Math.sin(PI*Math.min(1,flug*.5+umzug*.5)))*s;x=mix(a[0],ex,bg);zz=mix(a[1],ez,bg);y=mix(y0,y1,v)+Math.sin(PI*v)*H1*flug
-            const dv=.02,bz=(1-Math.cos(PI*(v+dv)))/2*mix(.5,1,flug)+(1-mix(.5,1,flug))*(v+dv);T=V((ex-a[0])*(bz-bg),(y1-y0)*dv+(Math.sin(PI*(v+dv))-Math.sin(PI*v))*H1*flug+1e-4,(ez-a[1])*(bz-bg)).normalize()}}
-        const kk=k,end=kk===0||kk===RINGE-1;if(end&&k===0)T=T.scale(-1)   // the eyes look outwards at both ends
-        const S=V(Math.cos(th),0,-Math.sin(th)),Z=Vector3.Cross(S,T).normalize(),X=Vector3.Cross(T,Z);this.M[k]=end?[this.teile.Ende.b,e*16]:[this.teile.Ring.b,r*16];end?this.setz('Ende',e++,x,y+.04*s,zz,X,T,Z,s*TAILLE[k]):this.setz('Ring',r++,x,y+.04*s,zz,X,T,Z,s*TAILLE[k])
-        if(!k)this.merke(i,x,y+.04,zz,th,y)}
+      const auf=u<0?smooth(-u,0,1.3)*smooth(seit_,.1,1.8):0,wach=auf*(1-this.dunkel)*(1-w),hoch=1+1.25*wach-.30*auf*this.dunkel,dx=cam?cam[0]-a[0]:9,dz=cam?cam[2]-a[1]:9,dc=Math.hypot(dx,dz)||1,nah=1-smooth(dc,4,9),lx=s*wach*(mix(.55*this.feld_[0],.8*dx/dc,nah)+.30*Math.sin(z*.9+i*2)+.12*Math.sin(z*2.3)),lz=s*wach*(mix(.55*this.feld_[1],.8*dz/dc,nah)+.30*Math.cos(z*.7+i))
+      const zuf=hash(this.H.h.seed+i,nr,7),gipfel=(1.42+.35*zuf)*s-.5*K*dick,schwung=(zuf-.5)*.34*s,fx=Math.sin(th1),fz=Math.cos(th1),VOR=.44
+      for(let k=0;k<RINGE;k++){const g=k/K,tau=clamp((f-VOR*(1-g))/(1-VOR)),h=tau*tau*(3-2*tau),wi=PI*h,bo=Math.sin(wi),x=.5-.5*Math.cos(wi)
+        p[k].set(mix(a[0],b[0],x)+lx*g*g+fz*bo*schwung,mix(ya+k*dick*hoch,yb+(K-k)*dick,h)+bo*gipfel,mix(a[1],b[1],x)+lz*g*g-fx*bo*schwung)}
+      const um=((nr%2)+2)%2,mx=[0,0];for(const v of p){mx[0]+=v.x/RINGE;mx[1]+=v.z/RINGE}
+      for(let k=0;k<RINGE;k++){let T=p[Math.min(K,k+1)].subtract(p[Math.max(0,k-1)]).normalize();const kb=um?K-k:k,end=kb===0||kb===K;if(um)T.scaleInPlace(-1);if(kb===0)T.scaleInPlace(-1)   // the eyes look outwards at both ends
+        const S=V(Math.cos(th),0,-Math.sin(th)),Z=Vector3.Cross(S,T).normalize(),X=Vector3.Cross(T,Z);this.M[kb]=end?[this.teile.Ende.b,e*16]:[this.teile.Ring.b,r*16];end?this.setz('Ende',e++,p[k].x,p[k].y+.04*s,p[k].z,X,T,Z,s*TAILLE[k]):this.setz('Ring',r++,p[k].x,p[k].y+.04*s,p[k].z,X,T,Z,s*TAILLE[k])}
+      const g0=this.ort.height(...mx);this.merke(i,mx[0],g0+.04,mx[1],th,g0+.04)
       this.balg(i)}
     VertexData.ComputeNormals(this.P,this.I,this.N);this.haut.updateVerticesData('position',this.P);this.haut.updateVerticesData('normal',this.N);this.fertig()}
 }
@@ -142,7 +137,7 @@ class Stapfer extends Schar{
 const LANG=52,QUER=9
 class Straehne{
   constructor(l,H,n){this.l=l;this.H=H;this.ort=H.ort;this.kind='straehne';this.n=n;const s=H.h.seed;this.r=k=>hash(s,k)
-    const o=this.ort,f=new Vector3();feld(o.c,f);this.F=Math.atan2(Vector3.Dot(f,o.e),Vector3.Dot(f,o.s));this.gross=38+26*this.r(1);this.T=this.gross*(.72+.14*this.r(2));this.ph=this.r(3)*TAU
+    const o=this.ort,f=new Vector3();feld(o.c,f);this.F=Math.atan2(Vector3.Dot(f,o.e),Vector3.Dot(f,o.s));this.gross=38+26*this.r(1);this.T=this.gross*(.80+.14*this.r(2));this.ph=this.r(3)*TAU
     this.hoch=[];for(let i=0;i<64;i++){const[x,z]=this.kreis(i/64*TAU);let m=0;for(let a=-9;a<=9;a+=4.5)for(let b=-9;b<=9;b+=4.5)m=Math.max(m,o.height(x+a,z+b));this.hoch.push(m)}
     for(let k=0;k<6;k++)this.hoch=this.hoch.map((h,i)=>Math.max(h,(this.hoch[(i+63)%64]+h+this.hoch[(i+1)%64])/3))
     this.list=Array.from({length:n},(_,i)=>({a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:.75+.5*this.r(20+i),kind:this.kind,pose(){},meshes:[]}}))
@@ -154,15 +149,18 @@ class Straehne{
   weg(){for(const m of this.meshes)m.dispose()}
   mitte(t){const a=t/this.T*TAU+this.ph,[x,z]=this.kreis(a),f=((a/TAU*64)%64+64)%64,i=f|0,h=mix(this.hoch[i],this.hoch[(i+1)%64],f-i);return[x,Math.max(0,h)+12+4*Math.sin(a*1.5+this.ph)+(this.auf??0),z]}
   update(t){
-    const o=this.ort,s=seit(this.l.welt.puls,o.c),w=griff(s),p=this.m.position,nacht=0;this.auf=w*3
-    for(let i=0;i<this.n;i++){const g=this.list[i].a,L=15*g.scale,br=.60*g.scale,v=this.gross*4.6/this.T,at=u=>{const[x,y,z]=this.mitte(u-i*.55),[x2,,z2]=this.mitte(u-i*.55+.2),l=1/Math.max(.01,Math.hypot(x2-x,z2-z)),r=((i+1>>1)*(i&1?1:-1))*2.3+1.1*Math.sin(u*.31+i*2);return[x+(z2-z)*l*r,y+1.5*Math.sin(u*.37+i*1.7)-.25*Math.abs(r),z-(x2-x)*l*r]}
-      let vor=null
+    const o=this.ort,s=seit(this.l.welt.puls,o.c),w=griff(s),p=this.m.position,ruhig=1-w;this.auf=w*3
+    for(let i=0;i<this.n;i++){const g=this.list[i].a,L=15*g.scale,br=.60*g.scale,v=this.gross*4.6/this.T,z=k=>this.r(40+i*11+k)*TAU
+      // What the head does travels down the body and is never done twice: beats of changing pace, then long glides, each side on its own, now and then a whole turn about itself
+      const eile=u=>u+.5*Math.sin(u*.31+z(0))+.9*Math.sin(u*.127+z(1)),kraft=(u,k)=>smooth(.42+.42*Math.sin(u*.29+z(2+k))+.34*Math.sin(u*.71+z(3+k)),.12,.95),phase=(u,k)=>4.6*u+3.1*Math.sin(u*.41+z(4+k))+1.7*Math.sin(u*.97+z(5+k)),P=19+13*this.r(90+i),rolle=u=>{const x=u/P+z(9),n=Math.floor(x);return TAU*(hash(this.H.h.seed+i,n,3)>.35?1:0)*(hash(this.H.h.seed+i,n,4)>.5?1:-1)*smooth((x-n)*P,0,2.6)}
+      const at=u0=>{const u=eile(u0),[x,y,z_]=this.mitte(u-i*.55),[x2,,z2]=this.mitte(u-i*.55+.2),l=1/Math.max(.01,Math.hypot(x2-x,z2-z_)),r=((i+1>>1)*(i&1?1:-1))*2.3+1.1*Math.sin(u*.31+i*2);return[x+(z2-z_)*l*r,y+1.5*Math.sin(u*.37+i*1.7)-.25*Math.abs(r),z_-(x2-x)*l*r]}
       for(let j=0;j<LANG;j++){const q=Math.pow(j/(LANG-1),1.55),tu=t-q*L/v,c=at(tu),e=at(tu+.06),T=V(e[0]-c[0],e[1]-c[1],e[2]-c[2]).normalize(),S=Vector3.Cross(UP,T).normalize(),H=Vector3.Cross(T,S)
-        const dreh=.55*Math.sin(tu*.7+i*1.9)*(1-w)+w*PI/2*(1-q*.3)+.22*Math.sin(t*2.2-q*7),X=S.scale(Math.cos(dreh)).add(H.scale(Math.sin(dreh))),Y=Vector3.Cross(T,X)
+        const tb=t-q*2.9,K=kraft(tb,0)*ruhig,ph=phase(tb,0)*.55,hub=g.scale*(.10+1.05*Math.pow(q,1.3))*K*.62*Math.sin(ph),seitw=g.scale*.55*Math.pow(q,1.6)*(1-.5*K)*Math.sin(phase(tb,3)*.31);c[1]+=hub+S.y*seitw;c[0]+=S.x*seitw;c[2]+=S.z*seitw
+        const dreh=(.50*Math.sin(tu*.53+i*1.9)+.30*Math.sin(tu*1.31+z(6))+rolle(tb))*ruhig+w*PI/2*(1-q*.3)+.30*K*q*Math.cos(ph),X=S.scale(Math.cos(dreh)).add(H.scale(Math.sin(dreh))),Y=Vector3.Cross(T,X),kl=kraft(tb,1),kr=kraft(tb,4),pl=phase(tb,1),pr=phase(tb,2)
         const lapp=.95*g.scale*Math.exp(-((q/.030)**2)),breit=br*(1.05*Math.exp(-(((q-.030)/.030)**2))+smooth(q,.03,.22)*Math.pow(1-q,.75)*1.15+.05)*(.55+.45*smooth(q,0,.02)),wog=.24*g.scale*(.25+.75*smooth(q,0,.25))
         const u=o.dir(c[0],c[2],A);const ex=o.turn(c[0],c[2],X,B).clone(),ey=o.turn(c[0],c[2],Y,C).clone(),ez=o.turn(c[0],c[2],T,D).clone(),R=o.R+c[1]
         o.dir(c[0],c[2],A);const px=A.x*R-p.x,py=A.y*R-p.y,pz=A.z*R-p.z
-        for(let k=0;k<QUER;k++){const f=k/(QUER-1)*2-1,rand=f*f,h=wog*rand*Math.sin(q*26*g.scale-t*5.2+(f>0?.6:0)+i)-.10*breit*rand,n=(i*LANG*QUER+j*QUER+k)*3,vz=lapp*(Math.pow(Math.abs(f),1.6)-.25)
+        for(let k=0;k<QUER;k++){const f=k/(QUER-1)*2-1,rand=f*f,h=wog*rand*(f>0?(.18+1.15*kr)*Math.sin(pr):(.18+1.15*kl)*Math.sin(pl))-(.10+.12*(1-K))*breit*rand,n=(i*LANG*QUER+j*QUER+k)*3,vz=lapp*(Math.pow(Math.abs(f),1.6)-.25)
           this.P[n]=px+ex.x*f*breit+ey.x*h+ez.x*vz;this.P[n+1]=py+ex.y*f*breit+ey.y*h+ez.y*vz;this.P[n+2]=pz+ex.z*f*breit+ey.z*h+ez.z*vz}
         if(!j){const a=g;a.lokal=c;a.kurs=Math.atan2(T.x,T.z);a.root.position.set(px+p.x,py+p.y,pz+p.z)}
         if(j===5)for(const f of[-1,1]){const k=(i*2+(f>0?1:0))*16,d=.085*g.scale,b=this.ab;b.fill(0,k,k+16);b[k]=b[k+5]=b[k+10]=d;b[k+15]=1;b[k+12]=px+p.x+ex.x*f*breit*.70+ey.x*.03;b[k+13]=py+p.y+ex.y*f*breit*.70+ey.y*.03;b[k+14]=pz+p.z+ex.z*f*breit*.70+ey.z*.03}}}

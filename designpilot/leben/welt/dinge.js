@@ -43,7 +43,7 @@ export class Dinge{
       if(m.name==='Eishaut'){m.metallic=.9;m.roughness=.16;m.directIntensity=.3;m.backFaceCulling=false;m.twoSidedLighting=true;m.transparencyMode=2;m.alpha=.99}
       if(m.name==='Silber'){m.metallic=/^silber/.test(name)?.25:.9;m.roughness=.30}
       if(m.name==='Oel'){m.metallic=.65;m.roughness=.13}
-      if(m.name==='Teller'){m.metallic=.75;m.roughness=.34;m.backFaceCulling=true}
+      if(m.name==='Teller'){m.metallic=.55;m.roughness=.46;m.backFaceCulling=true}
       if(m.name==='Blitz'){m.metallic=0;m.roughness=1;m.backFaceCulling=false}
       if(/^kristall[12]/.test(name)){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.85;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1);m.albedoColor=new Color3(1.7,1.75,1.8);m.roughness=.55}   // light passes through ice and crystal
       if(m.emissiveTexture||m.name==='Glut'||m.name==='Leuchten')this.glueht.push([m,m.emissiveColor.multiply(m.name==='Glut'||m.name==='Leuchten'?new Color3(2.1,.72,1.55):Color3.White()).scale(/^kristall[12]/.test(name)?.38:1)])
@@ -55,7 +55,7 @@ export class Dinge{
     const fels=FELS.test(name),q={name,fels,stufen:[[],[],[]],wurf:[],zahl:[0,0,0],werte:ART[name]??[60,60,0,0],puffer:[]}
     const lod=q.werte[0]>q.werte[1],eigen=EIGEN.test(name),fern=lod&&(eigen||STUFEN.test(name))?await Promise.all([1,2].map(i=>LoadAssetContainerAsync(`/modelle/${name.replace(/_(frei|weit)$/,'')}_${i}.glb`,this.s))):[]   // everything is loaded before the first mesh enters the scene
     if(fels)for(const m of box.materials){m.albedoColor=new Color3(1,1,1);m.specularIntensity=.5;new Plugin(m,'Fels',{fBasis:this.zeit,fArt:[EISEN.test(name)?.05:/^(basalt|obsidian|karst|raucher|riff|sinter)/.test(name)?.12:name.startsWith('schwebe')?.35:.8,name.startsWith('schwebe')?1:0,0,0]},{tFels:this.felsBild},ROCK)}
-    const netze=box.meshes.filter(m=>m.getTotalVertices());let H=.1,weit=.02;for(const m of netze){m.setParent(null);m.bakeCurrentTransformIntoVertices();const P=m.getVerticesData('position'),W=m.getVerticesData('uv2');for(let i=1;i<P.length;i+=3)H=Math.max(H,Math.abs(P[i]));for(let i=0;W&&i<W.length;i+=2)weit=Math.max(weit,W[i])}
+    const netze=box.meshes.filter(m=>m.getTotalVertices());let H=.1,weit=.02;for(const m of netze){m.setParent(null);m.bakeCurrentTransformIntoVertices();const P=m.getVerticesData('position'),W=m.getVerticesData('uv2');if(name==='basalt')faecher(m,P);for(let i=1;i<P.length;i+=3)H=Math.max(H,Math.abs(P[i]));for(let i=0;W&&i<W.length;i+=2)weit=Math.max(weit,W[i])}
     const art=name.replace(/_(weit|frei)$/,''),biegt=(BIEGE[art]??(H>3?.022:H>1?.07:.16))*H,schwung=(nass?.06+.08*H:.05+.03*H)/weit,takt=nass?-1:clamp(3.6/Math.sqrt(H),1,4)   // tall trees rock slowly, herbs quickly
     const windig=m=>{const uv=m.getVerticesData('uv2');if(!uv||fels)return
         const P=m.getVerticesData('position'),n=uv.length/2,w=new Float32Array(n*4);for(let i=0;i<n;i++){w[i*4]=uv[i*2]<0?uv[i*2]:uv[i*2]*schwung;w[i*4+1]=uv[i*2+1]*2.4;w[i*4+2]=biegt*Math.pow(Math.abs(P[i*3+1])/H,1.6);w[i*4+3]=takt}
@@ -74,6 +74,8 @@ export class Dinge{
     for(const m of box.materials)if(!this.s.materials.includes(m))this.s.addMaterial(m)
     for(const t of box.textures)if(!this.s.textures.includes(t))this.s.addTexture(t)
     return q})()}
+  // How low the mountains of the belt hang over a place, whenever they come by
+  unten(d){const R=this.e.R,b=d=>Math.asin(clamp(Vector3.Dot(d,MAG),-1,1)),w=b(d);this.tiefen??=this.e.p.schwebe.map(q=>[b(new Vector3(...q.d)),q.y-[0,58,38,74][q.m]*q.s,(26*q.s+9)/R]);let y=1e9;for(const[m,h,r]of this.tiefen)if(Math.abs(m-w)<r&&h<y)y=h;return y}
   // Matrices of one storage cell (64 m) of a kind.
   zelle(name,c){
     const key=name+c;let z=this.zellen.get(key);if(z)return z
@@ -83,6 +85,7 @@ export class Dinge{
       const o=(a+i)*3,gx=v.a[o]/65535*N,gy=v.a[o+1]/65535*N,sr=v.a[o+2],s0=v.s[0]+(v.s[1]-v.s[0])*Math.pow((sr>>8)/255,1.4),rot=name.startsWith('wismut')?0:(sr&255)/255*TAU      // bismuth keeps to the grid of its terraces
       e.dir(f,gx,gy,d);let h=e.raw(f,gx,gy);const r1=hash(o,1),r2=hash(o,2),r3=hash(o,3),gr=e.ground(d),bio=e.p.biome[gr[3]]
       const fuss=FUSS[name]??w[3],reach=(fels||GRUND.test(name))&&fuss?Math.max(.8,fuss*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(EISEN.test(name)?.42:block?.58:name.startsWith('karst')?1.15:.75))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
+      if(name==='scheibe1'&&s)s=Math.min(s,Math.max(0,(this.unten(d)-h-3)/18.5))   // no pane reaches into a mountain that passes over it
       const y=h+w[2]*s*(block?0:1)-(block?(name==='fels_block2'?.60:.36)*s:0),x=block?s*(.85+.5*r1):s,yy=block?s*(.7+.4*r2):name==='fels_wand'?s*(.8+.5*r2):s,zz=block?s*(.9+.3*r3):s
       setze(mats,i*16,e,f,gx,gy,d,y,rot,x,yy,zz,neigt?1:block?.8:0,block?(r2-.5)*1.4:0,0,lehnt)
       pos[i*4]=mats[i*16+12];pos[i*4+1]=mats[i*16+13];pos[i*4+2]=mats[i*16+14];pos[i*4+3]=w[3]*s
@@ -135,7 +138,7 @@ export class Dinge{
     want.sort((a,b)=>a[3]-b[3]);const da=[],keys=new Set();let offen=false
     for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z){if(performance.now()-t0>ms){offen=true;continue}z=this.halme(f,a,b);this.gras.set(k,z)}z.r=r;da.push(z)}
     const sig=[...keys].join()+da.length,weit=r=>r*FELD>18;if(sig!==this.grasSig){this.grasSig=sig
-      for(const name of arten){const q=await this.art(name);if(!q.stufen[1].length)for(const m of q.stufen[0]){const l=leichter(m,name+'1',.42,this.s);l.receiveShadows=true;l.isPickable=false;l.alwaysSelectAsActiveMesh=true;q.stufen[1].push(l)}   // beyond 18 m fewer, wider blades
+      for(const name of arten){const q=await this.art(name);if(!q.stufen[1].length)for(const m of q.stufen[0]){const l=leichter(m,name+'1',.30,this.s);l.receiveShadows=true;l.isPickable=false;l.alwaysSelectAsActiveMesh=true;q.stufen[1].push(l)}   // beyond 18 m fewer, wider blades
         for(const st of[0,1]){const L=da.filter(z=>weit(z.r)===(st>0));let n=0;for(const z of L)n+=z[name].length/16;const p=q.puffer[st]&&q.puffer[st].m.length>=n*16?q.puffer[st]:q.puffer[st]={m:new Float32Array(Math.ceil(n*1.3+64)*16),t:new Float32Array(Math.ceil(n*1.3+64)*4),neu:true};let o=0
           for(const z of L){p.m.set(z[name],o*16);p.t.set(z[name+'t'],o*4);o+=z[name].length/16}
           for(const m of q.stufen[st]){if(p.neu){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(n){m.thinInstanceCount=n;m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=n;m.setEnabled(n>0)}p.neu=false}}}
@@ -205,6 +208,10 @@ function setze(m,o,e,f,gx,gy,d,y,rot,sx,sy,sz,tilt,kipp,limit,lehnt){
   if(kipp){const p=Math.cos(kipp),q=Math.sin(kipp),nx=ux*p+zx*q,ny=uy*p+zy*q,nz=uz*p+zz*q;zx=zx*p-ux*q;zy=zy*p-uy*q;zz=zz*p-uz*q;ux=nx;uy=ny;uz=nz}
   m[o]=xx*sx;m[o+1]=xy*sx;m[o+2]=xz*sx;m[o+4]=ux*sy;m[o+5]=uy*sy;m[o+6]=uz*sy;m[o+8]=zx*sz;m[o+9]=zy*sz;m[o+10]=zz*sz;m[o+12]=d.x*(R+y);m[o+13]=d.y*(R+y);m[o+14]=d.z*(R+y);m[o+15]=1;return true
 }
+// Columns that grew in the field: from the foot they part and lean over to both sides, like filings on a pole
+function faecher(m,P){
+  for(let i=0;i<P.length;i+=3){const y=Math.max(0,P[i+1]),z=P[i+2],x=P[i],a=clamp(z*.26,-.9,.9)*Math.min(1.25,y*.30)+.10*Math.sin(x*1.3+z*.7)*y*.3,r=y;P[i+1]=P[i+1]<0?P[i+1]:r*Math.cos(a)*(1+.10*Math.cos(z*1.7));P[i+2]=z+r*Math.sin(a);P[i]=x*(1+.05*y)}
+  m.setVerticesData('position',P);const N=[];VertexData.ComputeNormals(P,m.getIndices(),N);const alt=m.getVerticesData('normal');for(let i=0;i<N.length;i+=3)if(N[i]*alt[i]+N[i+1]*alt[i+1]+N[i+2]*alt[i+2]<0){N[i]*=-1;N[i+1]*=-1;N[i+2]*=-1}m.setVerticesData('normal',N)}
 // Light copy: of leaves every n-th loose piece stays and grows, bark is snapped to a coarse grid.
 function leichter(m,name,anteil,scene){
   const P=m.getVerticesData('position'),N=m.getVerticesData('normal'),U=m.getVerticesData('uv'),C=m.getVerticesData('color'),W=m.getVerticesData('wind'),I=m.getIndices(),n=P.length/3,blatt=m.material.name==='Laub'||m.material.name==='Glut'

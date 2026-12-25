@@ -1663,8 +1663,8 @@ null,
 },
 {
 "id": "fels-spiegel",
-"lat": 33.0769,
-"lon": 167.5118,
+"lat": 65.8338,
+"lon": -140.2757,
 "auge": [
 30.81,
 1.9,
@@ -1801,42 +1801,6 @@ null,
 "t": 1
 },
 {
-"id": "figur-b",
-"lat": 19.0,
-"lon": -3.6,
-"leer": true,
-"stunde": 10,
-"extra": [
-{
-"kind": "figur_b",
-"clip": "Stehen",
-"x": -0.75,
-"z": 0,
-"heading": 0.75
-},
-{
-"kind": "figur_b",
-"clip": "Stehen",
-"x": 0.75,
-"z": -0.2,
-"heading": 3.6,
-"phase": 0.3
-}
-],
-"auge": [
-1.8,
-1.5,
-4.0
-],
-"ziel": [
-0,
-0.98,
-0
-],
-"fov": 32,
-"t": 1
-},
-{
 "id": "figur-nah",
 "lat": 19.0,
 "lon": -3.6,
@@ -1888,7 +1852,7 @@ null,
 "phase": 0.15
 },
 {
-"kind": "figur_b",
+"kind": "figur_a",
 "clip": "Anzeige",
 "x": 1.6,
 "z": 0,

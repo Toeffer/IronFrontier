@@ -43,7 +43,7 @@ async function controls(page){
   const c=await hold('c',900);ok('C taucht ab',c.b.hoch<c.a.hoch-.3)
   // what the animals do about the player: tops come to whoever stands still, the book of ice shuts
   const nahe=await page.evaluate(async()=>{const l=window.leben,w=l.w,out={},warte=s=>new Promise(r=>setTimeout(r,s*1000)),hin=async kind=>{const h=w.erde.p.herden.find(h=>h.kind===kind);await l.reise(new l.Vector3(...h.d),{hoehe:1.75});let H;for(let i=0;i<100&&!(H=w.leben.aktiv.get(h));i++)await warte(.05);await warte(.4);return H.list[0]}
-    const k=await hin('kreisel'),p=k.list[0].a.lokal;w.pos.copyFrom(k.ort.point(p[0]+6,k.ort.height(p[0]+6,p[2])+1.75,p[2]));let weit=99;for(let i=0;i<140&&weit>3.2;i++){await warte(.1);const c=k.spieler(),q=k.list[0].a.lokal;weit=Math.hypot(q[0]-c[0],q[2]-c[2])}out.kreisel=weit
+    const k=await hin('kreisel'),p=k.list[0].a.lokal;w.pos.copyFrom(k.ort.point(p[0]+6,k.ort.height(p[0]+6,p[2])+1.75,p[2]));let weit=99;for(const t0=w.t,r0=performance.now();w.t-t0<16&&performance.now()-r0<90e3&&weit>3.2;){await warte(.1);const c=k.spieler(),q=k.list[0].a.lokal;weit=Math.hypot(q[0]-c[0],q[2]-c[2])}out.kreisel=weit
     const b=await hin('blaetterer');await warte(.6);const v=b.g.zu0??0,q=b.list[0].a.lokal;w.pos.copyFrom(b.ort.point(q[0]+2.5,b.ort.height(q[0]+2.5,q[2])+1.75,q[2]));await warte(1.8);out.blatt=[v,b.g.zu0];return out})
   ok('Kreisel kommen zu einem Spieler, der stillsteht',nahe.kreisel<3.2,nahe.kreisel.toFixed(1)+' m');ok('Das Eisbuch schließt sich vor dem Spieler',nahe.blatt[1]>.8,nahe.blatt.map(x=>x.toFixed(2)).join(' -> '))
   const rund=await page.evaluate(()=>{const l=window.leben,w=l.w,V=l.Vector3;w.engine.stopRenderLoop();w.setze({lat:19,lon:-3.6,kurs:70,y:200});const a=w.pos.normalizeToNew(),R=w.erde.R;w.lauf=new V();let s=0,alt=w.pos.clone(),fern=0,naht=0;const taste=(...k)=>k.includes('KeyW')||k.includes('ShiftLeft')?1:0;for(let i=0;i<4000;i++){w.bewege(.05,taste);w.kamera();const q=V.Distance(w.pos,alt);naht=Math.max(naht,q);s+=q;alt=w.pos.clone();const c=V.Dot(a,w.pos.normalizeToNew());fern=Math.min(fern,c);if(fern<-.99&&c>.9999)return{s,naht,U:2*Math.PI*R,da:true}}return{s,naht,fern}})
@@ -54,13 +54,17 @@ async function hart(page){
   const r=await page.evaluate(async()=>{const l=window.leben,w=l.w,D=w.dinge,F=w.fest,V=l.Vector3,out={};w.engine.stopRenderLoop();const vor=(...k)=>k.includes('KeyW')?1:0
     const quer=({g:{P},m,o:n,I},a,b)=>{const lo=q=>{const x=q.x-m[n+12],y=q.y-m[n+13],z=q.z-m[n+14];return[0,3,6].map(k=>x*I[k]+y*I[k+1]+z*I[k+2])},A=lo(a),B=lo(b),d=B.map((v,k)=>v-A[k]),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],S=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
       for(let t=0;t<P.length;t+=9){const e=[0,1,2].map(k=>P[t+3+k]-P[t+k]),f=[0,1,2].map(k=>P[t+6+k]-P[t+k]),h=X(d,f),q=S(e,h);if(Math.abs(q)<1e-12)continue;const s=[0,1,2].map(k=>A[k]-P[t+k]),u=S(s,h)/q;if(u<0||u>1)continue;const c=X(s,e),v=S(d,c)/q,x=S(f,c)/q;if(v>=0&&u+v<=1&&x>=0&&x<=1)return true}return false}
-    const lauf=(name,o,weg,ding)=>{const u=o.normalizeToNew(),e=V.Cross(u,new V(.3,.5,.8)).normalize(),n=V.Cross(u,e),z=out[name]??=[0,0];for(const[art,w0]of[['gehen',.3],['gehen',3.4],['fliegen',1.9],['fliegen',5]]){
-      const a=e.scale(Math.cos(w0)).add(n.scale(Math.sin(w0)));w.setze({d:o.add(a.scale(weg)).normalize(),hoehe:art==='gehen'?1.75:3});w.modus=art;w.lauf=new V();w.fwd=a.scale(-1);w.kamera();const da=ding();let alt=w.pos.clone(),durch=false
-      for(let i=0;i<(art==='gehen'?weg/2*60:weg/14*60)*1.2;i++){w.bewege(1/60,vor);if(art==='fliegen'||i%3===2){const q=w.pos.normalizeToNew();for(const h of w.modus==='gehen'?[.3,1.3]:[0,.5])durch||=quer(da,alt.subtract(q.scale(h)),w.pos.subtract(q.scale(h)));alt=w.pos.clone()}}z[0]++;if(durch)z[1]++}}
+    const lauf=(name,o,weg,ding,hoch=3)=>{const u=o.normalizeToNew(),e=V.Cross(u,new V(.3,.5,.8)).normalize(),n=V.Cross(u,e),z=out[name]??=[0,0];for(const[art,w0]of[['gehen',.3],['gehen',3.4],['fliegen',1.9],['fliegen',5]]){
+      const a=e.scale(Math.cos(w0)).add(n.scale(Math.sin(w0)));w.setze({d:o.add(a.scale(weg)).normalize(),hoehe:art==='gehen'?1.75:hoch});w.modus=art;w.lauf=new V();w.fwd=a.scale(-1);w.kamera();const da=[ding()].flat();let alt=w.pos.clone(),durch=false
+      for(let i=0;i<(art==='gehen'?weg/2*60:weg/14*60)*1.2;i++){w.bewege(1/60,vor);if(art==='fliegen'||i%3===2){const q=w.pos.normalizeToNew();for(const h of w.modus==='gehen'?[.3,1.3]:[0,.5])durch||=da.some(k=>quer(k,alt.subtract(q.scale(h)),w.pos.subtract(q.scale(h))));alt=w.pos.clone()}}z[0]++;if(durch)z[1]++}}
     for(const name in D.vor){if(!D.hartes(name))continue;const box=await D.art(name);D.arten[name].fertig=box;let n=0;for(let c=5;c<D.mitten.length&&n<2;c+=D.vor[name].n.at(-1)<800?1:13){if(D.vor[name].n[c+1]===D.vor[name].n[c])continue;const z=D.zelle(name,c);if(!(Math.hypot(z.mats[4],z.mats[5],z.mats[6])>.3))continue;n++
         const o=new V(z.mats[12],z.mats[13],z.mats[14]);lauf(name,o,/rippe|bogen|scheibe1|oelkrone1|segel/.test(name)?15:8,()=>{F.neu=true;F.umgebung(o);const k=F.nah.find(k=>k.m===z.mats&&k.o===0);F.neu=true;return k})}}
+    for(const kind of['reifling','kettling','stapfer','nordling','kreisel','angler','blaetterer','tiefenreif']){const h=w.erde.p.herden.find(q=>q.kind===kind),H=h&&await w.leben.herde(h);if(!H)continue;w.leben.aktiv.set(h,H);const a=H.list[0];a.spieler=()=>null;a.update(0);a.update(.1)   // they stand still for this, and the player runs into them
+      // at the biggest part within reach of somebody on foot; what floats higher is flown at
+      const teile=Object.values(a.teile).flatMap(q=>Array.from({length:q.n},(_,i)=>{const b=q.b,v=new V(...b.slice(i*16+12,i*16+15));return{b,i,v,y:v.length()-w.erde.R-w.erde.height(v.normalizeToNew()),r:q.m.getBoundingInfo().boundingSphere.radius*Math.hypot(...b.slice(i*16+4,i*16+7))}})).sort((x,y)=>y.r-x.r),t=teile.find(t=>t.y>.2&&t.y<2)??teile[0]
+      F.neu=true;lauf('Tier '+kind,t.v,6,()=>{F.neu=true;F.umgebung(t.v);return F.leb.slice()},Math.max(1,t.y+.25));w.leben.los(H);w.leben.aktiv.delete(h)}
     lauf('fabrik',new l.Ort(w.erde,w.erde.p.fabrikDir).dir(.3,0).scale(w.erde.R+w.erde.p.stand),9,()=>F.haus[0]);return out})
-  const alle=Object.values(r).reduce((a,b)=>a+b[0],0),durch=Object.entries(r).filter(([,q])=>q[1]);ok('Niemand kommt durch Stämme, Steine und Gebäude',alle>100&&!durch.length,`${alle} Versuche an ${Object.keys(r).length} Arten${durch.length?', durch: '+durch.map(([k,q])=>k+' '+q.join('/')).join(', '):''}`)
+  const alle=Object.values(r).reduce((a,b)=>a+b[0],0),durch=Object.entries(r).filter(([,q])=>q[1]);const tiere=Object.keys(r).filter(k=>k.startsWith('Tier ')).length;ok('Niemand kommt durch Stämme, Steine, Tiere und Gebäude',alle>100&&tiere===8&&!durch.length,`${alle} Versuche an ${Object.keys(r).length} Arten, davon ${tiere} Tiere${durch.length?', durch: '+durch.map(([k,q])=>k+' '+q.join('/')).join(', '):''}`)
 }
 // The law of the planet: a needle walker points along the field whichever way it goes.
 async function nadeln(page){
@@ -82,7 +86,7 @@ async function klang(page){
 async function feet(page){
   const r=await page.evaluate(async()=>{
     const l=window.leben,w=l.w,out={},d=new l.Vector3(...w.erde.p.fabrik),ort=new l.Ort(w.erde,d);ort.height=()=>10;w.engine.stopRenderLoop()
-    for(const[kind,clip]of[['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']]){
+    for(const[kind,clip]of[['figur_a','Gehen'],['figur_a','Laufen']]){
       const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:clip==='Springen'?a.info.leap:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
       const wege=feet.map(()=>[]);for(let t=0;t<a.info.clips[clip]*2;t+=d){a.update(t);for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition(),q=ort.local(p.normalizeToNew());wege[i].push([q[0],p.length(),q[1]])}}
       for(const p of wege){const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));for(let i=1;i<p.length;i++)if(p[i][1]<lo+.04*(hi-lo)&&p[i-1][1]<lo+.04*(hi-lo))slip.push(Math.hypot(p[i][0]-p[i-1][0],p[i][2]-p[i-1][2])/d/v)}
@@ -104,10 +108,10 @@ async function animals(page,teil,teile){
     const w=window.leben.w,L=w.leben,out=[],zahl={};w.engine.stopRenderLoop()
     for(const[n,h]of w.erde.p.herden.entries()){if(n%teile!==teil)continue
       const H=await L.herde(h),alle=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]);let schlecht=null;zahl[h.kind]=(zahl[h.kind]??0)+alle.length
-      for(const a of H.list)a.update(0);for(const a of alle){a.pose=()=>{};if(a.ball)a.ball.pose=()=>{}}   // the poses were tried once, now only the ways
+      for(const a of H.list)a.update(0);for(const a of alle)a.pose=()=>{}   // the poses were tried once, now only the ways
       const nass=/^(nadel|tiefen)/.test(h.kind),luft=/^(straehne|ringauge|angler)/.test(h.kind),schwebt=/^(spanschwarm|kettling|kreisel|bogenreiter)$/.test(h.kind),frei=nass||luft||schwebt,flach={stapfer:-.7}[h.kind]??-.12,sprung=h.kind==='bogenreiter'?4.2:3.2,letzte=new Map()
       for(let t=0;t<120&&!schlecht;t+=.2){for(const a of H.list)a.update(t);for(const[i,a]of alle.entries()){
-        const p=(a.ball?.meshes[0].isVisible?a.ball:a).root.position,y=frei&&a.lokal?a.lokal[1]:p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
+        const p=a.root.position,y=frei&&a.lokal?a.lokal[1]:p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
         if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(h.kind==='bogenreiter'?-.6:schwebt?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>sprung)schlecht='springt im Weg'+wo
         letzte.set(i,p.clone())}}
       if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H)}
@@ -118,11 +122,13 @@ async function animals(page,teil,teile){
 async function gurt(page){
   const r=await page.evaluate(async()=>{const l=window.leben,w=l.w,R=w.erde.R,V=l.Vector3,D=w.dinge,E=w.erde,S=E.p.steg,S0=E.p.schwebe;w.engine.stopRenderLoop();const u=new V();let eng=1e9;const mag=l.MAG
     for(const[n,b]of S0.entries()){const s=b.s,tief=[0,58,38,74][b.m]*s,c=new V(...b.d);if(n>=S0.length-7&&n>S0.length-7)continue;for(let a=0;a<2*Math.PI;a+=.004){const q=l.Quaternion.RotationAxis(mag,a);c.rotateByQuaternionToRef(q,u);eng=Math.min(eng,b.y-tief-E.height(u))}}
+    // no pane of ice stands so high that a mountain would run into it
+    const Bm=S0.map(b=>[Math.asin(V.Dot(new V(...b.d),mag)),b.y-[0,58,38,74][b.m]*b.s,24*b.s]);let platte=1e9;for(let c=0;c<D.mitten.length;c++){if(!D.vor.scheibe1||D.vor.scheibe1.n[c+1]===D.vor.scheibe1.n[c])continue;const z=D.zelle('scheibe1',c),M=z.mats;for(let o=0;o<M.length;o+=16){const p=new V(M[o+12]+M[o+4]*17.5,M[o+13]+M[o+5]*17.5,M[o+14]+M[o+6]*17.5),y=p.length()-R,m=Math.asin(V.Dot(p.normalizeToNew(),mag));for(const[q,h,r]of Bm)if(Math.abs(q-m)*R<r)platte=Math.min(platte,h-y)}}
     // walks from the ridge over the edge at the moment the small mountain is there
     const da=S.ankunft;let stufe=0,auf=false;D.dreheGurt(da);const k=new V(...S.kante),z=new V(...S.ziel);let y=0,wege=[];const quer=V.Cross(mag,k).normalize();for(let j=-10;j<=10;j++){let y1=E.height(k),st=0;const zug=[];for(let i=0;i<=80;i++){V.LerpToRef(k,z,i/80,u);u.addInPlace(quer.scale(j*.5/R)).normalize();const p=u.scale(R+y1+1.75),h=E.floor(p);st=Math.max(st,Math.abs(h-y1));y1=h;zug.push(+h.toFixed(1))}wege.push([st,E.auf,y1,zug,j])}wege.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);[stufe,auf,y]=wege[0];z.addInPlace(quer.scale(wege[0][4]*.5/R)).normalize()
     w.setze({d:z.clone(),y:y+1.75,kurs:0,nick:0});w.modus='gehen';w.festerPuls=false;w.wG=da;w.tG=100;w.him.finst=0;w.v=0;w.lauf=new V();const p0=w.pos.clone();let oben=true;for(let i=1;i<=1200;i++){w.gurt(100+i/60);w.bewege(1/60,()=>0);oben&&=E.auf}
-    const weit=V.Distance(p0,w.pos),fuss=w.pos.length()-R-1.75;w.him.finst=1;const vor=w.wG;w.gurt(130);w.gurt(130.5);return{eng,stufe,auf,oben,weit,fuss,zug:wege[0][3].filter((_,i)=>i%4===0).join(' '),steht:w.wG===vor}})
-  ok('Gürtel frei über dem Land',r.eng>2,`engste Stelle ${r.eng.toFixed(1)} m`);ok('Vom Steg auf den kleinen Berg',r.auf&&r.stufe<1.1,`höchste Stufe ${r.stufe.toFixed(2)} m, Höhen ${r.zug}`)
+    const weit=V.Distance(p0,w.pos),fuss=w.pos.length()-R-1.75;w.him.finst=1;const vor=w.wG;w.gurt(130);w.gurt(130.5);return{eng,platte,stufe,auf,oben,weit,fuss,zug:wege[0][3].filter((_,i)=>i%4===0).join(' '),steht:w.wG===vor}})
+  ok('Gürtel frei über dem Land',r.eng>2,`engste Stelle ${r.eng.toFixed(1)} m`);ok('Eisplatten bleiben unter den Bergen',r.platte>1,`engste Stelle ${r.platte.toFixed(1)} m`);ok('Vom Steg auf den kleinen Berg',r.auf&&r.stufe<1.1,`höchste Stufe ${r.stufe.toFixed(2)} m, Höhen ${r.zug}`)
   ok('Der Berg nimmt den Spieler mit',r.oben&&r.weit>30,`${r.weit.toFixed(0)} m in 20 s, Füße auf ${r.fuss.toFixed(1)} m`);ok('Der Gürtel steht in der Finsternis',r.steht)
 }
 // No stone may show its underside: the ground at its rim has to lie above its lower edge.

@@ -250,6 +250,16 @@ def bogenlaeufer(g):
                 d = V((cos(a), sin(a), 0))
                 p = at(f_)
                 tube(b, [p + Z * .50, p + d * .34 + Z * .22, p + d * .80 - Z * .10], [r * .8, r * .5, r * .12], 4, IRON, mat=RINDE, tip=RUST)
+            S, p, ring = (18, 9)[g], at(f_), ((.92, .85), (1.15, .50), (1.8, .22), (2.9, .04), (4.3, -.16), (5.6, -.95))   # the foot spreads into the ground: iron that ran down and set
+            v, nn, c = [], [], []
+            for j, (q, h) in enumerate(ring):
+                for k in range(S):
+                    a = k * tau / S
+                    q_ = r * q * (1 + min(1, j * .3) * (.26 * cos(4 * a + i + f_) + .16 * cos(7 * a + 2 * i)))
+                    v.append((p.x + cos(a) * q_, p.y + sin(a) * q_, h * (.6 + 2.2 * r) + .02 * sin(5 * a + j)))
+                    nn.append(V((cos(a) * (1 - j / 7), sin(a) * (1 - j / 7), .25 + j * .16)).normalized())
+                    c.append(tuple(np.array(IRON) * (1 - j / 5) + np.array(RUST) * (j / 5)))
+            b.add(v, nn, [uvin('halm', .3 * cos(k * tau / S * 2), .1 + .16 * j) for j in range(6) for k in range(S)], c, [(0, 0)] * len(v), [((j + 1) * S + k, (j + 1) * S + (k + 1) % S, j * S + (k + 1) % S, j * S + k) for j in range(5) for k in range(S)], RINDE)
         x += B
     return b, 6.4
 
@@ -360,6 +370,25 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
             c.append((min(1., min(q, 1 - q) * 2 * min(1, (e - a) / (1.2 * B)) + 0 * t, (1 - t) * 1.6), (seed * .37) % 1, t))
             w.append((.05 * t * t, ph))
     b.add(v, [(0, -1, 0)] * len(v), [(0, 0)] * len(v), c, w, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(n) for i in range(m)], EISHAUT)
+    if g == 2:
+        return
+    # the pane breaks out of a crowd of splinters: short thick crystals, frosted where they leave the ground, most of them along its foot
+    S, k = (6, 4)[g], (H / 12) ** .6
+    for i in range((13, 6)[g]):
+        q = r.uniform(-1, 1)
+        L = k * r.uniform(.45, 1.9) * (1.25 - .75 * abs(q)) * (1, 1.3)[g]
+        d = V((q * .75 + r.uniform(-.25, .25), r.uniform(-.75, .75), 1)).normalized()
+        e, dick = d.cross(X).normalized(), L * r.uniform(.10, .19)
+        f, p = d.cross(e), V((y0 + q * B * .55, x + r.uniform(-.30, .30) * k, -.35 * L))
+        v, nn, c, w = [], [], [], []
+        for t, u_ in ((0, .85), (.55, 1.), (.86, .62), (1, .03)):
+            for j in range(S):
+                a = (e * cos(j * tau / S) * .55 + f * sin(j * tau / S)) * dick * u_ * (1 + .25 * r.uniform(-1, 1) * (t > .5))
+                v.append(p + d * L * t + a)
+                nn.append((a.normalized() + d * .3).normalized())
+                c.append((.12 + .5 * (j % 2), (seed * .37 + i * .13) % 1, .04 + .24 * t))
+                w.append((0, ph))
+        b.add(v, nn, [(0, 0)] * len(v), c, w, [(h * S + j, h * S + (j + 1) % S, h * S + S + (j + 1) % S, h * S + S + j) for h in range(3) for j in range(S)], EISHAUT)
 
 
 def scheibe1(g):
@@ -444,10 +473,11 @@ def stachelball(g):
     n, S = (110, 60, 26)[g], (7, 5, 3)[g]
     M = Z * 1.0
     r0 = 2.05 / sqrt(n)
-    lathe(b, (0, 0, 0), Z, [(sin(pi * q / 8) * .985, 1 - cos(pi * q / 8) * .985) for q in range(9)], (.035, .030, .055), (.035, .030, .055), n=(18, 12, 8)[g], repeat=1, sway=(0, 0), mat=OEL)
+    lathe(b, (0, 0, 0), Z, [(sin(pi * q / 8) * .985 * .86, 1 - cos(pi * q / 8) * .985 * 1.16) for q in range(9)], (.035, .030, .055), (.035, .030, .055), n=(18, 12, 8)[g], repeat=1, sway=(0, 0), mat=OEL)
     for i in range(n):
         z = 1 - 2 * (i + .5) / n
         a = i * 2.399963
+        pol = .10 + 1.15 * min(1, max(0, (abs(z) - .30) / .45)) ** 1.5      # the field draws it out into a spindle: two crowns of spikes at its poles, a bare waist between them
         d = V((sqrt(1 - z * z) * cos(a), sqrt(1 - z * z) * sin(a), z))
         e = d.orthogonal().normalized()
         f = d.cross(e)
@@ -455,9 +485,10 @@ def stachelball(g):
         for q, h, k in ((1.02, .97, 0.), (.50, 1.05, .10), (.16, 1.17, .45), (.0, 1.30, 1.)):
             for j in range(S):
                 t = e * cos(j * tau / S) + f * sin(j * tau / S)
-                v.append(M + (d + t * r0 * q).normalized() * h)
-                nn.append((d * (1.1 if q > .9 else .35) + t).normalized())
-                w.append((-200 - k, i * .3))
+                o = (d + t * r0 * q).normalized() * (.97 + (h - .97) * pol)
+                v.append(M + V((o.x * .86, o.y * .86, o.z * 1.16)))
+                nn.append((d * (1.1 if q > .9 else 1.4 - 1.05 * pol) + t).normalized())
+                w.append((-200 - k * pol, i * .3))
         b.add(v, nn, [(0, 0)] * len(v), [(.035, .030, .055)] * len(v), w, [(k * S + j, k * S + (j + 1) % S, k * S + S + (j + 1) % S, k * S + S + j) for k in range(3) for j in range(S)], OEL)
     return b, 2.3
 

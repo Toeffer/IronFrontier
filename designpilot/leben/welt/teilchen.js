@@ -1,29 +1,37 @@
 // Waterfalls, mist, steam, smoke and everything that drifts in the air or the water.  All positions are pure functions of the time.
 import {Vector3,Effect,ShaderMaterial,Mesh,VertexData,VertexBuffer,Constants} from '@babylonjs/core'
-import {clamp,smooth,hash,TAU} from './kugel.js'
+import {clamp,smooth,hash,TAU,MAG} from './kugel.js'
 import {NOISE} from './shader.js'
 
 const KOPF=`precision highp float;uniform mat4 viewProjection,world;uniform vec3 eye;uniform float uZeit;`
 const LICHT=`uniform vec3 uSonne,uHell,uGrund,uNebel;uniform float uDichte;
 vec3 dunst(vec3 c,float d){float f=exp(-d*d*uDichte*uDichte);return mix(uNebel,c,f);}`
-Effect.ShadersStore.fallVertexShader=`${KOPF}attribute vec3 position;attribute vec4 weg;attribute vec3 seite;varying vec4 vW;varying vec3 vP;
-void main(){float t=uZeit,y=weg.y;vec3 p=position+seite*(.05+.012*y)*weg.x*(.6+.4*sin(y*.35-t*4.+weg.w*9.))+seite*.02*y*sin(y*.11-t*1.3+weg.w*20.)*.35;vW=weg;p=(world*vec4(p,1.)).xyz;vP=p;gl_Position=viewProjection*vec4(p,1.);}`
-Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP;${NOISE}${LICHT}
-void main(){float x=vW.x,y=vW.y,q=vW.z,t=uZeit;                 // across -1..1, metres below the edge, share of the whole fall
-  float v=sqrt(1.+y*.9)*3.2;                                   // the pattern stretches as the water gets faster
-  vec2 s=vec2(x*2.6+vW.w*37.,sqrt(y+1.)*2.4-t*2.1);
-  float n=fbm2(s*vec2(1.6,.9))*.55+fbm2(s*vec2(4.7,1.7)+7.)*.45,z=vn(s*vec2(9.,3.));
-  float rand=1.-smoothstep(.45,1.,abs(x)+.35*(n-.5)),dicht=mix(1.,.40,smoothstep(.05,.9,q));
-  float a=smoothstep(1.-dicht,1.45-dicht*.8,n+.25*z)*rand*(1.-smoothstep(.72,1.,q))*smoothstep(0.,.4,y+.2);
-  vec3 c=mix(vec3(.42,.62,.66),vec3(.93,.97,1.),smoothstep(.35,.75,n+.3*z));c*=uHell;float d=distance(vP,eye);
-  a*=smoothstep(.6,2.5,d);gl_FragColor=vec4(dunst(c,d),clamp(a,0.,1.)*.92);}`
+// Iron water falls along the lines of the field: it leaves the edge, stretches, parts in the air and swings out to both poles until it is mist.
+// weg = (across -1..1, share of the way, +1 or -1: which pole, number of the fall), zug = (which way it leaves the edge, half width).  Everything asks when this water left the edge, so nothing has to be repeated.
+Effect.ShadersStore.fallVertexShader=`${KOPF}uniform vec3 uFeld;attribute vec3 position;attribute vec4 weg;attribute vec3 zug;attribute vec2 mass;varying vec4 vW;varying vec3 vP;varying vec2 vT;${NOISE}
+void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y;vec3 U=normalize(position),M=normalize(uFeld-U*dot(uFeld,U)),Q=cross(U,M);
+  float y=L*.80*(1.-pow(1.-s,1.7)),tau=(sqrt(2.+12.*y)-1.42)/6.,T=t-tau;                // seconds since it left the edge, and when that was
+  float boe=vn(vec2(t*.23-y*.012,n))-.5,boe2=vn(vec2(t*.61-y*.03,n+7.))-.5,lippe=vn(vec2(T*.55,n+3.))-.5,schw=vn(vec2(T*.33,n+17.));
+  vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.75+.6*schw))+Q*(lippe*b*.9*min(1.,y*.2)+(boe*.10+boe2*.035)*y)+Q*y*y*.0022;
+  p+=M*weg.z*(L*.62*pow(s,2.5)*(.80+.55*vn(vec2(T*.21,n+weg.z*5.)))+b*.32*smoothstep(0.,.25,s))+U*(vn(vec2(T*.8,n+weg.z))-.5)*L*.10*s*s;
+  vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize(-U*(1.-s)+M*weg.z*(.15+1.6*s*s)),q=normalize(cross(z,(world*vec4(lauf,0.)).xyz));
+  p=(world*vec4(p,1.)).xyz+q*weg.x*b*(.42+.9*s+.25*schw);vW=vec4(weg.x,y,s,n+weg.z*3.);vT=vec2(T,tau);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP;varying vec2 vT;${NOISE}${LICHT}
+void main(){float x=vW.x,y=vW.y,s=vW.z,n=vW.w,T=vT.x,tau=vT.y;
+  float menge=.52+.75*vn(vec2(T*.37,n))+.35*(vn(vec2(T*1.3,n+5.))-.5),X=x*1.5+.5*(vn(vec2(T*.9,n+9.))-.5);   // it comes in gushes
+  float a1=fbm2(vec2(X*2.3+n,T*2.6)),a2=fbm2(vec2(X*6.1-n+.8*a1,T*5.2+tau*.9)),fein=fbm2(vec2(X*9.+n+2.*a2,(uZeit-tau*1.9)*3.1));     // strands leave the edge with it, fine spray falls more slowly than the water
+  float k=mix(.62*a1+.38*a2,.35*a1+.65*fein,smoothstep(.15,.8,s)),d0=mix(.16,.52,smoothstep(.0,.85,s))+.20*(1.-menge);
+  float rand=1.-smoothstep(.35,1.,abs(x)+.55*(a1-.5)),a=smoothstep(d0,d0+.26,k)*rand*(1.-smoothstep(.55,1.,s))*smoothstep(0.,.5,y+.1)*min(1.,menge);
+  vec3 c=mix(vec3(.40,.60,.65),vec3(.95,.98,1.),smoothstep(.36,.66,k+.12*s));c*=uHell;float d=distance(vP,eye);
+  a*=smoothstep(.6,2.5,d);gl_FragColor=vec4(dunst(c,d),clamp(a,0.,1.)*mix(.94,.6,s));}`
 // Soft puffs: mist at the foot of a fall, steam, smoke of the vents, smoke over the crater.
-Effect.ShadersStore.wolkeVertexShader=`${KOPF}uniform vec3 uWind;attribute vec3 position;attribute vec4 art,saat;attribute vec3 oben;attribute vec2 uv;varying vec2 vU;varying vec4 vF;varying vec3 vP;
-void main(){vec3 ob=mat3(world)*oben,po=(world*vec4(position,1.)).xyz;float q=fract(saat.x+uZeit*art.z);float w=saat.y*6.2832,r=art.y*(.35+1.5*q);
+Effect.ShadersStore.wolkeVertexShader=`${KOPF}uniform vec3 uWind;attribute vec3 position;attribute vec4 art,saat;attribute vec3 oben;attribute vec2 uv;varying vec2 vU;varying vec4 vF;varying vec3 vP;${NOISE}
+void main(){vec3 ob=mat3(world)*oben,po=(world*vec4(position,1.)).xyz;float lz=saat.x+uZeit*art.z,q=fract(lz),nr=floor(lz),z1=h21(vec2(nr+saat.y*57.,saat.w*91.)),z2=h21(vec2(nr*1.7+saat.w*43.,saat.y*77.)),z3=h21(vec2(nr*2.3+saat.z*31.,saat.y*19.)),boe=.45+1.1*vn(vec2(uZeit*.19-q*art.x*.01,dot(po,vec3(.011))));
+  float w=z1*6.2832,r=art.y*(.35+1.5*q)*(.65+.7*z3);   // every puff is a new one
   vec3 a=normalize(cross(ob,vec3(.31,.80,.52))),b=cross(ob,a);
-  vec3 p=po+ob*art.x*q+(a*cos(w)+b*sin(w))*art.y*(.25+art.w*q)*saat.z+uWind*q*q*art.x*.35;
-  vec3 z=normalize(p-eye),x=normalize(cross(z,ob)),y=cross(x,z);float k=saat.w*6.2832+uZeit*.12*(saat.z-.5);vec2 e=uv*2.-1.;e=vec2(e.x*cos(k)-e.y*sin(k),e.x*sin(k)+e.y*cos(k));
-  p+=(x*e.x+y*e.y)*r;vU=uv*2.-1.;vF=vec4(q,saat.w,saat.x,0.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+  vec3 p=po+ob*art.x*q*(.6+.8*z2)+(a*cos(w)+b*sin(w))*art.y*(.25+art.w*q)*z2+uWind*q*q*art.x*.35*boe;
+  vec3 z=normalize(p-eye),x=normalize(cross(z,ob)),y=cross(x,z);float k=z3*6.2832+uZeit*.12*(saat.z-.5);vec2 e=uv*2.-1.;e=vec2(e.x*cos(k)-e.y*sin(k),e.x*sin(k)+e.y*cos(k));
+  p+=(x*e.x+y*e.y)*r;vU=uv*2.-1.;vF=vec4(q,z3,saat.x,0.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
 Effect.ShadersStore.wolkeFragmentShader=`precision highp float;uniform vec3 eye;uniform float uZeit;uniform vec4 uTon;varying vec2 vU;varying vec4 vF;varying vec3 vP;${NOISE}${LICHT}
 void main(){float r=length(vU);if(r>1.)discard;float n=fbm2(vU*1.7+vF.y*31.+vec2(0.,-uZeit*.10));float a=smoothstep(1.,.15,r+.7*(n-.5))*smoothstep(0.,.14,vF.x)*pow(1.-vF.x,1.3)*uTon.a;
   float d=distance(vP,eye);a*=smoothstep(.8,4.,d);vec3 c=uTon.rgb*mix(uHell,uGrund,.45*(1.-n)*step(0.,-vU.y+.4));gl_FragColor=vec4(dunst(c,d),a);}`
@@ -40,15 +48,14 @@ export const ecken=[[0,0],[1,0],[1,1],[0,1]]
 
 export class Faelle{
   constructor(w){
-    this.w=w;const s=w.scene,R=w.erde.R,P=[],W=[],S=[],I=[];this.fuss=[]
+    this.w=w;const s=w.scene,R=w.erde.R,P=[],W=[],S=[],G=[],I=[];this.fuss=[]
     for(const[n,f]of w.dinge.faelle.entries()){
-      const L=Math.min(f.tief,34+38*hash(n,3)),frei=true,seite=Vector3.Cross(f.up,f.out).normalize();
-      for(let k=0;k<2;k++){const o=P.length/3,A=7,B=30,q=k?f.out.scale(.8).add(seite.scale(.5)).normalize():seite
-        for(let j=0;j<=B;j++){const y=L*(j/B)**1.5,aus=1.5*Math.min(1,Math.sqrt(y)*.35)*f.w*.5,b=f.w*(.55+.010*y)*(k?.75:1)
-          for(let i=0;i<A;i++){const x=i/(A-1)*2-1,p=f.p.add(f.up.scale(-y+.15)).add(f.out.scale(aus)).add(q.scale(x*b));P.push(p.x,p.y,p.z);W.push(x,y,frei?j/B:j/B*.70,hash(n,k));S.push(q.x,q.y,q.z);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}}}
-      this.fuss.push({p:f.p.add(f.up.scale(-L*(frei?.8:.985))).add(f.out.scale(.7*f.w)),oben:f.up,h:frei?6:5,g:2.2+f.w*1.1,v:.16,weit:1.5,art:4},{p:f.p.add(f.up.scale(-L*.5)).add(f.out.scale(.7*f.w)),oben:f.up,h:-L*.35,g:1.3+f.w*.6,v:.10,weit:.6,art:4})}
+      const L=Math.min(f.tief,34+38*hash(n,3)),m=MAG.subtract(f.up.scale(Vector3.Dot(MAG,f.up))).normalize()
+      for(const pol of[1,-1]){const o=P.length/3,A=7,B=40
+        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const p=f.p.add(f.up.scale(.15));P.push(p.x,p.y,p.z);W.push(i/(A-1)*2-1,(j/B)**1.25,pol,hash(n,1));S.push(f.out.x,f.out.y,f.out.z);G.push(L,f.w*.62);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}
+        this.fuss.push({p:f.p.add(f.up.scale(-L*.76)).add(m.scale(pol*L*.42)),oben:f.up.scale(-.35).add(m.scale(pol)).normalize(),h:L*.30,g:1.9+f.w*1.0,v:.13,weit:1.3,art:4})}}
     if(!P.length)return
-    this.netz=netz(s,'Wasserfall',P,I,{weg:[W,4],seite:[S,3]});this.mat=this.netz.material=mat(s,'fall',['position','weg','seite'],[]);this.netz.alphaIndex=30;this.netz.parent=w.dinge.gurt
+    this.netz=netz(s,'Wasserfall',P,I,{weg:[W,4],zug:[S,3],mass:[G,2]});this.mat=this.netz.material=mat(s,'fall',['position','weg','zug','mass'],['uFeld']);this.netz.alphaIndex=30;this.netz.parent=w.dinge.gurt
   }
   update(){}
 }
@@ -81,6 +88,7 @@ export class Teilchen{
     {const g=w.dinge.gurt,k=g?c.rotateByQuaternionToRef(g.zurueck,new Vector3()):c;for(const f of w.faelle?.fuss??[])if(Vector3.DistanceSquared(f.p,k)<330**2)q.push({...f,n:7})}
     for(const[name,art,h,g,v,weit,n,top]of[['sinterkegel',1,9,1.5,.10,.5,8,2.5],['raucher',2,11,.9,.13,.35,9,6.2]])for(const[k,z]of w.dinge.zellen)if(k.startsWith(name))for(let i=0;i<z.n;i++){const p=new Vector3(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(!nah(p,art===2?90:220))continue;const o=p.normalizeToNew(),s=Math.hypot(z.mats[i*16+4],z.mats[i*16+5],z.mats[i*16+6]);q.push({p:p.add(o.scale(top*s)),oben:o,h:h*s,g:g*s,v,weit,art,n})}
     const kr=E.p.krater,kd=new Vector3(...kr.d),kp=kd.scale(R+kr.level);if(nah(kp,900))q.push({p:kp,oben:kd,h:170,g:26,v:.028,weit:.9,art:3,n:26})
+    for(const M of w.glut?.muendung??[])for(const[i,d]of M.entries()){const p=d.scale(R+.2);if(nah(p,320))q.push({p,oben:d,h:i?9:24,g:i?1.6:4.2,v:i?.13:.06,weit:i?.7:1.2,art:1,n:i?9:26})}   // the sea boils where lava runs into it
     this.schnellen??=Object.values(E.p.fluss).filter(f=>!f.hot).flatMap(f=>f.p.map((p,i)=>[p,f.level[i],i?(f.level[i-1]-f.level[i])/(Vector3.Distance(new Vector3(...p),new Vector3(...f.p[i-1]))*R):0,f.w[i]])).filter(x=>x[2]>.45)
     for(const[d,y,st,b]of this.schnellen){const o=new Vector3(...d),p=o.scale(R+y);if(nah(p,120))q.push({p,oben:o,h:1.6+st,g:.8+.5*b,v:.35,weit:.9,art:0,n:3})}
     for(const m of this.dampf)m?.dispose()
@@ -92,7 +100,7 @@ export class Teilchen{
     const gw=w.dinge.gurt?.w??0;if(!this.ort||Vector3.DistanceSquared(this.ort,c)>900||Math.abs(gw-(this.gw??0))>.03||this.zahl!==w.dinge.zellen.size){this.ort=c.clone();this.gw=gw;this.zahl=w.dinge.zellen.size;this.suche(c)}
     const up=c.normalizeToNew(),e=Vector3.Cross(up,new Vector3(.31,.80,.52)).normalize(),k=h.staerke*.16*Math.max(.25,h.mu)+.30*h.nacht*.2,hell=h.himmelLicht.map((v,i)=>v*.85+h.sonnenfarbe[i]*k),grund=h.himmelLicht.map(v=>v*.55),nebel=(w.tief?w.wasser:h.dunst)??h.dunst
     const alle=m=>{m.setFloat('uZeit',t);m.setVector3('eye',c);m.setVector3('uHell',new Vector3(...hell));m.setVector3('uGrund',new Vector3(...grund));m.setVector3('uNebel',new Vector3(...nebel));m.setFloat('uDichte',s.fogDensity);m.setMatrix('viewProjection',s.getTransformMatrix())}
-    this.alle=alle;if(w.faelle?.mat)alle(w.faelle.mat)
+    this.alle=alle;if(w.faelle?.mat){alle(w.faelle.mat);w.faelle.mat.setVector3('uFeld',MAG)}
     this.dmat.forEach((m,i)=>{alle(m);m.setVector4('uTon',{x:this.ton[i][0],y:this.ton[i][1],z:this.ton[i][2],w:this.ton[i][3]});m.setVector3('uWind',i===2?Vector3.Zero():e)})
     const alt=c.length()-w.erde.R,list=alt>140&&w.bio!=='himmel'?[]:w.tief?['plankton','blasen']:LUFT[w.bio]??[],px=s.getEngine().getRenderHeight()/s.getEngine().getRenderWidth(),n=w.tief?smooth(alt,-6,-24):h.nacht
     this.schicht.forEach((q,i)=>{const f=FLUG[list[i]];q.setEnabled(!!f);if(!f)return;const m=q.material;alle(m);const d=e.scale(f.w).add(up.scale(f.h));m.setVector3('uTrift',d);m.setVector3('uOben',up);m.setVector4('uArt',{x:f.a[0],y:f.a[1],z:f.a[2],w:f.a[3]});m.setFloat('uPx',px)

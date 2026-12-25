@@ -1,5 +1,5 @@
 // Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
-import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
+import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
 import {clamp,smooth,TAU} from './kugel.js'
 import {Plugin,GROUND,SEA,STROM,BILDER} from './shader.js'
 const Q=32,V=Q+1,TOP=7
@@ -18,12 +18,12 @@ const INDEX=(()=>{                                             // patch plus a s
 const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new Float32Array(16),D=new Vector3()
 
 export class Gelaende{
-  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
+  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer};new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},this.bilder,GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
-    this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:[0,1,0,0]},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:[1,4.5,0,0]},['lauf','weg']);this.fluesse()
+    this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:this.stromArt},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.lavaArt},['lauf','weg']);this.glutsee=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.seeGlut},['lauf','weg']);this.fluesse()
   }
   nass(name,code,u,a){const m=new PBRMaterial(name,this.s);m.metallic=0;m.roughness=.05;m.alpha=.98;m.transparencyMode=2;m.backFaceCulling=false;m.indexOfRefraction=name==='Lava'?1.33:2.1;m.useRadianceOverAlpha=false;m.useSpecularOverAlpha=true;new Plugin(m,name==='See'?'See':'Strom',u,{},code,a);return m}
   // Highest ground of every patch, for a horizon that is exact: a patch is hidden once the ball of the sea covers its highest point.
@@ -83,21 +83,23 @@ export class Gelaende{
   alles(cam,zoom){for(let i=0;i<14&&this.waehle(cam,null,zoom);i++)this.arbeite(1e5)}
   fluesse(){
     const erde=this.e,R=erde.R
-    const band=(name,p,level,w,hot)=>{                         // cross-section of nine points that follows the bends
-      const n=p.length,A=9,P=[],N=[],T=[],L=[],I=[];let s=0
+    const band=(name,p0,l0,w0,hot)=>{                         // cross-sections that follow the bends, four for every point of the map; lava lies close on rough slopes and needs more
+      const F=hot?12:4,p=[],level=[],w=[],P=[],N=[],T=[],L=[],I=[],A=hot?17:13,q0=i=>p0[clamp(i,0,p0.length-1)];for(let i=0;i<p0.length;i++)for(let k=0;k<(i<p0.length-1?F:1);k++){const f=k/F;p.push(Vector3.CatmullRom(q0(i-1),q0(i),q0(i+1),q0(i+2),f).normalize());level.push(l0[i]+((l0[i+1]??l0[i])-l0[i])*f);w.push(w0[i]+((w0[i+1]??w0[i])-w0[i])*f)}
+      const n=p.length,bahn=new Float32Array(A);let s=0,alt=null
       for(let i=0;i<n;i++){
-        const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],d=p[i],t=b.subtract(a),l=t.length();t.scaleInPlace(1/l);const q=Vector3.Cross(d,t).normalize(),fall=(level[Math.max(0,i-1)]-level[Math.min(n-1,i+1)])/(l*R)
-        if(i)s+=Vector3.Distance(p[i],p[i-1])*R;const no=d.add(t.scale(fall)).normalize()
-        for(let k=0;k<A;k++){const x=(k/(A-1)*2-1)*(w[i]+2.2),u=d.add(q.scale(x/R)).normalize(),y=level[i];P.push(u.x*(R+y),u.y*(R+y),u.z*(R+y));N.push(no.x,no.y,no.z);T.push(x,s);const mitte=1-Math.min(1,(x/(w[i]+.5))**2)
-          L.push(y-erde.height(u),(.7+2.6*Math.sqrt(Math.max(0,fall)))*(.35+.65*mitte)*(hot?.6:1),clamp(fall),0)}
+        const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],d=p[i],t=b.subtract(a),l=t.length();t.scaleInPlace(1/l);const q=Vector3.Cross(d,t).normalize(),i0=Math.max(0,i-F),i1=Math.min(n-1,i+F),fall=(level[i0]-level[i1])/(Vector3.Distance(p[i1],p[i0])*R),ds=i?Vector3.Distance(p[i],p[i-1])*R:0,kurve=alt?Vector3.Dot(q.subtract(alt),t)/Math.max(ds,.01):0;alt=q
+        s+=ds;const no=d.add(t.scale(fall)).normalize()
+        for(let k=0;k<A;k++){const r=k/(A-1)*2-1,x=r*(w[i]+(hot?1.2:2.2)),u=d.add(q.scale(x/R)).normalize(),mitte=1-Math.min(1,(x/(w[i]+.5))**2),y0=level[i]+(hot?.55*mitte-.12:0),y=hot?Math.min(y0,erde.height(u)+.30+1.5*mitte):y0,nk=hot?no.add(q.scale(1.1*x/(w[i]+.5)**2)).normalize():no;P.push(u.x*(R+y),u.y*(R+y),u.z*(R+y));N.push(nk.x,nk.y,nk.z)
+          bahn[k]+=ds*(1+x*kurve)-(i?(bahn[k]-s+ds)*ds/22:0);T.push(x,bahn[k])   // every lane has its own length in a bend, or the pattern would be drawn out on the outside
+          L.push(y-erde.height(u),(.7+2.6*Math.sqrt(Math.max(0,fall)))*(.35+.65*mitte)*(hot?.6:1),clamp(fall),w[i])}
         if(i)for(let k=0;k<A-1;k++){const o=(i-1)*A+k;I.push(o,o+1,o+A,o+1,o+A+1,o+A)}}
       const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}))
       m.material=hot?this.lava:this.strom;m.receiveShadows=!hot;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix();return m}
     for(const[k,f]of Object.entries(erde.p.fluss))band(k,f.p.map(a=>new Vector3(...a)),f.level,f.w,f.hot)
     const teich=(name,d,level,r,hot)=>{                         // lake: rings around the middle; the current circles slowly
       const c=new Vector3(...d),e=Vector3.Cross(new Vector3(0,1,0),c).normalize(),s=Vector3.Cross(e,c),P=[],N=[],T=[],L=[],I=[],A=48,B=16
-      for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const a=i/A*TAU,q=r*j/B,x=Math.cos(a)*q,z=Math.sin(a)*q,u=c.add(e.scale(x/R)).add(s.scale(z/R)).normalize();P.push(u.x*(R+level),u.y*(R+level),u.z*(R+level));N.push(u.x,u.y,u.z);T.push(x*(hot?.35:.45),z*(hot?.35:.9));L.push(level-erde.height(u),hot?.35:.5,0,0);if(j<B&&i<A){const o=j*(A+1)+i;I.push(o,o+A+1,o+1,o+1,o+A+1,o+A+2)}}
-      const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}));m.material=hot?this.lava:this.strom;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix()}
+      for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const a=i/A*TAU,q=r*j/B,x=Math.cos(a)*q,z=Math.sin(a)*q,u=c.add(e.scale(x/R)).add(s.scale(z/R)).normalize();P.push(u.x*(R+level),u.y*(R+level),u.z*(R+level));N.push(u.x,u.y,u.z);T.push(x*(hot?.35:.45),z*(hot?.35:.9));L.push(level-erde.height(u),hot?.35:.5,0,hot?r*.35:r*.45);if(j<B&&i<A){const o=j*(A+1)+i;I.push(o,o+A+1,o+1,o+1,o+A+1,o+A+2)}}
+      const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}));m.material=hot?this.glutsee:this.strom;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix()}
     for(const[k,q]of Object.entries(erde.p.seen))teich(k,q.d,q.level,q.r*1.6,false)
     teich('Krater',erde.p.krater.d,erde.p.krater.level,erde.p.krater.r,true)
   }
