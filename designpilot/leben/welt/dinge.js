@@ -35,7 +35,7 @@ export class Dinge{
         if(m.name==='Laub'){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.50;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,.80);m.specularIntensity=.12}
       }
       if(/^(eiszacken|kristall[12])/.test(name)){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.85;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1);m.albedoColor=new Color3(1.7,1.75,1.8);m.roughness=.55}   // light passes through ice and crystal
-      if(m.emissiveTexture||m.name==='Glut'||m.name==='Leuchten')this.glueht.push([m,m.emissiveColor.scale(/^kristall[12]/.test(name)?.38:1)])
+      if(m.emissiveTexture||m.name==='Glut'||m.name==='Leuchten')this.glueht.push([m,m.emissiveColor.multiply(m.name==='Glut'||m.name==='Leuchten'?new Color3(2.1,.72,1.55):Color3.White()).scale(/^kristall[12]/.test(name)?.38:1)])
     }
     return box})()}
   // Registers a kind: three levels of detail as thin instances.
@@ -50,7 +50,7 @@ export class Dinge{
       const uv=m.getVerticesData('uv2')
       if(uv&&!fels){const P=m.getVerticesData('position'),n=uv.length/2,w=new Float32Array(n*4);for(let i=0;i<n;i++){w[i*4]=uv[i*2]*schwung;w[i*4+1]=uv[i*2+1]*2.4;w[i*4+2]=biegt*Math.pow(Math.abs(P[i*3+1])/H,1.6);w[i*4+3]=takt}
         m.setVerticesData('wind',w,false,4)
-        if(!m.material.windy){m.material.windy=true;const u=[0,0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge},{},WIND,['wind'])}}
+        if(!m.material.windy){m.material.windy=true;const u=[0,nass?2:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge},{},WIND,['wind'])}}
       this.s.addMesh(m);q.stufen[0].push(m)
       if(lod&&STUFEN.test(name))continue
       if(lod){q.stufen[1].push(leichter(m,name+'1',m.material.name==='Laub'||m.material.name==='Glut'?.16:.30,this.s));q.stufen[2].push(leichter(m,name+'2',m.material.name==='Laub'||m.material.name==='Glut'?.022:.75,this.s))}

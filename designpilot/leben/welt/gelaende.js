@@ -97,4 +97,4 @@ export class Gelaende{
   }
 }
 import {hex} from './kugel.js'
-export const STEIN=Object.fromEntries(Object.entries({grasland:'#9a6f52',wald:'#7c7a70',gebirge:'#83817d',wueste:'#a8663f',himmel:'#7b7f74',moor:'#5f5b50',glut:'#38302e',kristall:'#c9bdac',steinwald:'#b9b5a6',eis:'#8fa6b4',kueste:'#77736c',riff:'#8a7a70',tief:'#4d5358',see:'#6c6a66'}).map(([k,v])=>[k,hex(v)]))
+export const STEIN=Object.fromEntries(Object.entries({grasland:'#4d454b',wald:'#48454f',gebirge:'#3f434f',wueste:'#30323c',himmel:'#554b54',moor:'#3f3843',glut:'#28262c',kristall:'#b5a4a0',steinwald:'#5f4c48',eis:'#918a78',kueste:'#4f484d',riff:'#5c4246',tief:'#322d38',see:'#443d46'}).map(([k,v])=>[k,hex(v)]))

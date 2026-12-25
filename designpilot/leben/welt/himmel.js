@@ -4,7 +4,7 @@ import {clamp,smooth,richtung,hash,TAU,bytes} from './kugel.js'
 import {NOISE} from './shader.js'
 
 // Optical depths are lifted because the horizon of a small planet is short.
-const LUFT=[.075,.170,.400],DUNST=.050,HOCH=74,DECK=74*5.2
+const LUFT=[.085,.300,.235],DUNST=.050,HOCH=74,DECK=74*5.2
 const SUN=[21,20,18.6]
 const AIR=`
 const vec3 BR=vec3(${LUFT.map(x=>(x/HOCH).toFixed(7)).join(',')});const float BM=${(DUNST/26).toFixed(7)},HR=${HOCH.toFixed(1)},HM=26.;
@@ -156,10 +156,10 @@ export class Himmel{
     const dawn=Math.exp(-Math.pow((mu-.02)/.16,2)),day=smooth(mu,-.12,.35)
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
-    this.himmelLicht=L(L([.030,.050,.098],[.26,.37,.55],day),[.36,.27,.34],dawn*.55)
-    this.dunst=L(L([.014,.024,.050],[.50,.62,.74],day),[.62,.40,.30],dawn*.62)
-    this.boden=L([.009,.013,.022],[.13,.125,.09],day)
-    this.sonnenfarbe=L([1,.34,.12],[1,.94,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)
+    this.himmelLicht=L(L([.046,.050,.104],[.28,.43,.40],day),[.46,.24,.40],dawn*.55)
+    this.dunst=L(L([.024,.022,.052],[.60,.72,.62],day),[.74,.34,.48],dawn*.62)
+    this.boden=L([.012,.012,.022],[.13,.105,.10],day)
+    this.sonnenfarbe=L([1,.32,.46],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)
     if(o.farbe)this.dunst=L(this.dunst,o.farbe.map(c=>c*(this.dunst[0]+this.dunst[1]+this.dunst[2])/1.6),o.anteil)
     const c=Math.cos(phi),q=Math.sin(phi),stern=[c,0,q,0,0,1,0,0,-q,0,c,0,0,0,0,1],back=[c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]
     const ma=phi*.93+1.1,mond=new Vector3(.94*Math.sin(-ma),.30,.94*Math.cos(-ma)).normalize();this.mondA=mond

@@ -13,7 +13,7 @@ import {windschatten} from './shader.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
-const DUNST={wald:[.0030],himmel:[.0016,[.62,.80,.80],.25],moor:[.0085,[.70,.74,.58],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.95,.72,.50],.4],eis:[.0030,[.80,.88,.98],.4],kristall:[.0026,[.94,.86,.80],.35],gebirge:[.0016],kueste:[.0022]}
+const DUNST={wald:[.0030,[.78,.66,.62],.3],himmel:[.0016,[.74,.72,.70],.25],moor:[.0085,[.62,.62,.78],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.66,.80,.84],.4],eis:[.0030,[.94,.86,.66],.4],kristall:[.0026,[.90,.80,.84],.35],gebirge:[.0016],kueste:[.0022]}
 
 export class Welt{
   constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.dunst=[.003,1,1,1,0]}
@@ -58,11 +58,11 @@ export class Welt{
   licht(sofort){                                               // sun, haze, exposure for where the camera is
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
-    const ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.010+.022*dk,.028+.150*dk,.050+.170*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
+    const ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.034+.190*dk,.010+.062*dk,.026+.050*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
     h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??(bio==='wueste'?.45:bio==='moor'?1.15:1),farbe:this.dunst.slice(1,4),anteil:this.dunst[4]*(1-smooth(alt,80,240))})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
-    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)}else{L.diffuse.set(.45,.62,1);L.intensity=.95*smooth(hoch,-.02,.2)*h.nacht}
-    const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*(.20+.62*dampf**4),L.diffuse.g*.85,L.diffuse.b*.95);L.intensity*=dampf*.8}
+    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
+    const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120:60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.030,.0135,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht)
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
@@ -74,7 +74,7 @@ export class Welt{
   tick(t){this.t=t;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
-  async bereit(){for(let i=0;i<450&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
+  async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
   async nach(dt){                                              // small steps every frame while walking
     const c=this.cam.position;if(!this.wahl||Vector3.DistanceSquared(this.wahl,c)>1.5||this.gel.schlange.length){this.wahl=c.clone();this.gel.waehle(c)}
     this.gel.arbeite(3);if(!this.letzte||Vector3.DistanceSquared(this.letzte,c)>64){this.letzte=c.clone();this.dinge.sammle(c);this.leben.sammle(c)}
@@ -177,6 +177,16 @@ async function start(){
       else if(s.mit)this.mitgehen(s,dt)
       else{const e=smooth(k),m=(a,b)=>a.map((v,i)=>v+((b[i]??v)-v)*e);if(s.bis?.y!=null){w.setze({...s,y:s.y*(s.bis.y/s.y)**e,nick:mix(s.nick,s.bis.nick,e),kurs:mix(s.kurs,s.bis.kurs??s.kurs,e)});w.kamera()}else if(s.auge)this.blick(s.bis?{...s,auge:m(s.auge,s.bis.auge),ziel:m(s.ziel,s.bis.ziel)}:s,new Ort(w.erde,this.platz(s)));w.haende.update(dt,s.griff)}
       const c=w.cam.position;if(Vector3.Distance(c,w.letzte)>Math.max(4,(c.length()-w.erde.R)*.03))await w.alles();w.licht(!!s.bis||!!s.phi);w.scene.render();fertig()},
+    // Twelve pictures over exactly one cycle with a camera that stands still: of one animal and clip, or of a place over some seconds.
+    async gang(was,clip){
+      let s=was,T=+clip,t0=s.t??6;const tier=typeof was==='string'
+      if(tier){await w.leben.art(was);const i=w.leben.infos[was];clip??=['Gehen','Rollen','Gleiten','Schwimmen','Fliegen','Pulsen','Flattern'].find(c=>i.clips[c])??Object.keys(i.clips)[0];T=i.clips[clip];t0=0
+        const v=({Laufen:i.run,Springen:i.leap,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=i.height??1,r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??(/^(segelrochen|wolkenqualle|glimmer)$/.test(was)?8+h:0),nass=/^(splitter|leucht|tiefen)/.test(was)
+        w.fabrikNode.setEnabled(false)   // walkers go on the level place of the factory, where nothing stands in the way
+        const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
+      await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'
+      for(let k=0;k<12;k++){w.tick(t0+T*k/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
+      const b=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.9})).arrayBuffer());let q='';for(let i=0;i<b.length;i+=8192)q+=String.fromCharCode(...b.subarray(i,i+8192));return{bild:btoa(q),dauer:T,clip:tier?clip:''}},
     speed(n=90){engine.stopRenderLoop();w.scene.render();fertig();const a=performance.now();for(let i=0;i<n;i++){w.tick(w.t+.016);w.licht();w.scene.render()}fertig();return(performance.now()-a)/n}}
 }
 start().catch(e=>{window.lebenFehler=String(e?.stack??e);console.error(e);const s=document.querySelector('#stand');s.hidden=false;s.textContent='Fehler: '+e})

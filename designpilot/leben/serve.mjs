@@ -2,6 +2,8 @@
 //                                                      node serve.mjs bilder [part of a name ...]   -> pictures of bilder.json
 //                                                      node serve.mjs pruefen                       -> self-check: controls, way around the planet, feet, animals, stones, all places
 //                                                      node serve.mjs clips [part of a name ...]    -> short films of clips.json
+//                                                      node serve.mjs gang <animal> [clip ...]      -> twelve pictures over exactly one cycle, fixed camera, as a sheet out/gang-<animal>-<clip>.jpg
+//                                                      node serve.mjs gang <picture> <seconds>      -> the same for a place of bilder.json over that many seconds
 import {createRequire} from 'node:module'
 import {createServer} from 'node:http'
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises'
@@ -112,8 +114,8 @@ await new Promise((ok,no)=>server.once('error',no).listen(0,'127.0.0.1',ok))
 const url=`http://127.0.0.1:${server.address().port}/`,[mode,...want]=process.argv.slice(2)
 if(!mode){console.log(url,'\nFenster offen lassen, solange die Landschaft gebraucht wird. Beenden mit Strg+C.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}
 else{
-  const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe'
-  const list=check?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
+  const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe',gang=mode==='gang'
+  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
   const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
   const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
   let bad=0
@@ -131,6 +133,8 @@ else{
       for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const p of neben)await p.close()
       const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<16.7,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}
+    if(gang){const[was,...mehr]=want,orte=JSON.parse(await readFile(join(root,'bilder.json'),'utf8')),ort=orte.find(q=>q.id===was),jobs=ort?[[ort,+mehr[0]||6]]:(mehr.length?mehr:[undefined]).map(c=>[was,c])
+      for(const[a,b]of jobs){const r=await page.evaluate(([a,b])=>window.leben.gang(a,b),[a,b]),ziel=join(root,'out',`gang-${was}${r.clip?'-'+r.clip:''}.jpg`);await writeFile(ziel,Buffer.from(r.bild,'base64'));console.log(ziel,r.dauer.toFixed(2)+' s',errors.length?'FEHLER '+[...new Set(errors)].slice(0,3).join(' | '):'')}}
     for(const s of list){
       const t0=Date.now();await page.evaluate(s=>window.leben.shot(s),s)
       if(clips){
@@ -144,7 +148,7 @@ else{
         p.stdin.end();await new Promise((ok,no)=>p.on('close',c=>c?no(new Error('ffmpeg '+c)):ok()))
       }else await page.locator('canvas').screenshot({path:join(out,s.id+'.jpg'),type:'jpeg',quality:90})
       const ms=want.includes('tempo')||s.tempo?await page.evaluate(()=>window.leben.speed()):null
-      console.log(s.id,((Date.now()-t0)/1000).toFixed(1)+' s',ms?ms.toFixed(1)+' ms je Bild':'',errors.length?'FEHLER '+[...new Set(errors)].slice(0,3).join(' | '):'');bad+=errors.length;errors=[]
+      console.log(s.id,((Date.now()-t0)/1000).toFixed(1)+' s',ms?ms.toFixed(1)+' ms je Bild':'',errors.length?'FEHLER '+[...new Set(errors)].sort((a,b)=>/ERROR:|Offending/.test(b)-/ERROR:|Offending/.test(a)).slice(0,3).join(' | '):'');bad+=errors.length;errors=[]
     }
   }finally{await browser.close();server.close()}
   if(bad)process.exitCode=1
