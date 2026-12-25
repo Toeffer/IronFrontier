@@ -197,7 +197,7 @@ for id, kind, weit, hoch, ziel, k in (
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
-        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, {}), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
+        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, dict(stunde=10.5)), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
         ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {}),
         ('obsidian', 'obsidian', 11, 1.9, 1.6, dict(nr=14))):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)

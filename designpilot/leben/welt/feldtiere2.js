@@ -37,7 +37,7 @@ class Nordling extends Schar2{
       const s=this.list[i].a.scale,q=zr-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
       let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}cy=mix(cy,this.ort.height(x0,z0),.4)
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55),y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)

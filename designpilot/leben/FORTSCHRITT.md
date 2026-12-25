@@ -227,3 +227,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Erleben: Man geht über eckige Ringe aus Anlassfarben, jeder um einen eigenen Keim gewachsen, dazwischen rissige, matte Stellen. Aus der Höhe bleibt das große Quadrat lesbar.
 - Erste Fassung verworfen: aus der Luft ein bunter Flickenteppich. Jetzt größere Felder, engere Farbsprünge, in der Ferne ruhig.
 - Bildzeit: 7,0 bis 7,9 ms.
+
+### Runde 32, 16:19: Letzte Mängel, Beginn des Abschlusses
+- Wolken abwechslungsreicher gemacht und wieder zurückgenommen: kaum zu sehen, kostete 0,3 ms.
+- Tiefsee am Tag lag in der vollen Prüfung bei 10,5 bis 11,4 ms. In der Tiefe werden keine Sonnenschatten mehr gerechnet, dort sieht sie niemand. Einzeln gemessen: 5,7 bis 7,9 statt 7,4 bis 8,6 ms.
+- Große Rippen sitzen tiefer, der Nordling hängt über Mulden tiefer zwischen seinen Beinen.
+- Ab jetzt nichts Neues mehr: Filme mit voller Bildrate, alle Bilder, Aufräumen, volle Prüfung, letzter Kritiker, Abnahmeseite.
