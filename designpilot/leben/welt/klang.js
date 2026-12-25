@@ -39,6 +39,12 @@ export class Klang{
     const front=(w.puls[0]-Math.acos(clamp(m,-1,1)))*R,nah=puls>0?Math.exp(-Math.abs(front)/(front<0?170:420)):0;S(this.wellenton.gain,.34*nah,.25);for(const[i,o]of this.wo.entries())S(o.frequency,[70,70.6,105][i]*(1+.5*clamp(1+front/600,0,1.4)),.3);S(this.welle.f.frequency,500+2600*nah,.2);S(this.welle.g.gain,.30*nah*nah,.2)
     // the heart below the magnetic pole
     const d=Vector3.Distance(p,MAG.scale(R+17)),x=Math.floor(t*.42-.10)+(((t*.42-.10)%1+1)%1>.24?.5:0);if(x!==this.schlagT){if(this.schlagT>=0&&d<420){const v=.55*Math.pow(1-d/420,2.2);this.ton([58,1,.9,.55,-.45],x%1?v*.7:v,0,0,.5);this.ton([116,1,1.2,.28,-.5],v*.35,0,0,.5)}this.schlagT=x}
+    // plants that sound: strings answer steps, sparks buzz upwards, plates hold one tone until their figure changes
+    if(t-(this.tp??-9)>.3){this.tp=t;let best={};for(const[key,z]of w.dinge.zellen){const n=/^(harfe|jakob|tonteller)/.exec(key)?.[1];if(!n)continue;for(let i=0;i<z.n;i++){const x=z.pos[i*4]-p.x,y=z.pos[i*4+1]-p.y,q=z.pos[i*4+2]-p.z,l=Math.hypot(x,y,q);if(l<(best[n]?.[0]??26))best[n]=[l,x,y,q,Math.round(z.pos[i*4]*7)]}}
+      const re=w.cam.getDirection(new Vector3(1,0,0)),pan=b=>clamp((b[1]*re.x+b[2]*re.y+b[3]*re.z)/Math.max(b[0],2),-1,1),TON=[0,3,5,7,10,12,15,17],h=best.harfe,j=best.jakob,k=best.tonteller
+      if(h&&Math.random()<(h[0]<6?.25+.35*w.tempo:.05))this.ton([196*2**(TON[Math.floor(Math.random()*8)]/12),1.005,.35,1.6+Math.random(),-.004],.11*Math.pow(1-h[0]/26,1.5),pan(h),Math.random()*.2,.5)
+      if(j&&Math.random()<.16)this.ton([96,.5,7,1.1,1.3],.05*Math.pow(1-j[0]/26,1.6),pan(j),0,Math.random())
+      if(k&&k[0]<14&&t-(this.tt??-9)>2.2){this.tt=t;const n=hash(k[4],Math.floor(t/11));this.ton([330*2**(Math.floor(n*17)/12),2.01,.15,3.2,0],.045*(1-k[0]/14),pan(k),0,.5)}}
     // animals nearby speak now and then, each kind in its own way
     for(const[key,H]of w.leben.aktiv){const a=H?.list?.[0],q=RUF[key.kind],o=(a?.list?.[0]?.a??a)?.root?.position;if(!q||!o)continue;const e=Vector3.Distance(o,p);if(e>75)continue;const wann=this.naechst.get(key);if(wann==null){this.naechst.set(key,t+q[6]*(.2+.8*Math.random()));continue}if(t<wann)continue;this.naechst.set(key,t+q[6]*(.7+.9*Math.random()))
       const re=w.cam.getDirection(new Vector3(1,0,0)),v=.16*Math.pow(1-e/75,1.6),pan=clamp(Vector3.Dot(o.subtract(p).normalize(),re)*.9,-1,1);for(let i=0,s=0;i<q[5];i++){this.ton(q,v*(1-.09*i),pan,s,hash(i,Math.round(t)));s+=q[3]*(.55+.5*Math.random())}}

@@ -123,3 +123,13 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Alles entsteht beim Hören aus Schwingungen und Rauschen, keine Aufnahmen: Wind je Gegend, Brandung, klirrender Eisenregen, Herzschlag am Pol, die Welle, zwölf Tierstimmen. Taste N schaltet aus.
 - Neue Prüfung `node serve.mjs pruefen klang`: sechs Orte, hörbar und nicht übersteuert, −36 bis −23 dB. Nur gemessen und als Spektrum angesehen, nicht mit Ohren gehört.
 - Weiter: volle Prüfung, Übersicht, danach die langweiligste Stelle.
+
+### Runde 17, 13:35: Pflanzen, die etwas tun
+- Volle Prüfung um 13:16: 67 ok, 6 FALSCH. Vier davon prüften bei den neuen Tieren die falsche Höhe (die des Bodens unter ihnen statt des Körpers), jetzt wird die Körperhöhe geprüft. Echt waren: eine Steinrippe mit freier Unterseite (tiefer gesetzt), Wald nachts 11,1 ms.
+- Erleben: Beim Gehen klingen Saiten, Funken klettern zwischen Hörnern, Staub zeichnet Figuren auf summende Teller und tanzt zur nächsten.
+- Neu: Harfe (Hufeisen mit Drähten entlang des eigenen Feldes), Hörnerpaar (Lichtbogen), Tonteller (Klangfiguren), Segel (Metallhaut an Leinen), Uhrfeder (zieht sich auf und schnappt). Weg: Kelchbaum, Glutdorn, Frostfeder, Ballonbaum, Leuchtfarn, Pilzgruppe, Flammenaloe, Kristallkraut.
+
+### Runde 18, 13:35: Der Wald
+- Befund: Die Ringbäume lasen sich aus der Ferne als Herbsttannen und kosteten 3,3 ms.
+- Drei Ansätze: Saturnringe um einen Mast, sich drehende Propeller, ein einzelner großer Reif. Gewählt: Saturnringe, aber der Stamm endet in der Luft, und die Krone schwebt darüber. Dasselbe Bild wie der Ringplanet am Himmel.
+- Bilder vorher und nachher selbst verglichen: Der neue Wald ist auf einen Blick fremd.

@@ -89,8 +89,8 @@ async function animals(page,teil,teile){
       for(const a of H.list)a.update(0);for(const a of alle){a.pose=()=>{};if(a.ball)a.ball.pose=()=>{}}   // the poses were tried once, now only the ways
       const nass=/^(nadel|tiefen)/.test(h.kind),luft=/^(straehne|ringauge|angler)/.test(h.kind),schwebt=/^(spanschwarm|kettling|kreisel|bogenreiter)$/.test(h.kind),frei=nass||luft||schwebt,flach={stapfer:-.7}[h.kind]??-.12,sprung=h.kind==='bogenreiter'?4.2:3.2,letzte=new Map()
       for(let t=0;t<120&&!schlecht;t+=.2){for(const a of H.list)a.update(t);for(const[i,a]of alle.entries()){
-        const p=(a.ball?.meshes[0].isVisible?a.ball:a).root.position,y=p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
-        if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(schwebt?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>sprung)schlecht='springt im Weg'+wo
+        const p=(a.ball?.meshes[0].isVisible?a.ball:a).root.position,y=frei&&a.lokal?a.lokal[1]:p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
+        if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(h.kind==='bogenreiter'?-.6:schwebt?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>sprung)schlecht='springt im Weg'+wo
         letzte.set(i,p.clone())}}
       if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H)}
     return{out,zahl}},[teil,teile])

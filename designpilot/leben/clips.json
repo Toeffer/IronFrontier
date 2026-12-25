@@ -627,6 +627,71 @@ null,
 "fov": 56
 },
 {
+"id": "clip-harfe",
+"dauer": 8,
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 0,
+"nick": 3,
+"stunde": 17.5,
+"hoehe": 1.9,
+"fov": 54,
+"pflanzen": [
+{
+"name": "harfe",
+"x": 0,
+"z": -9,
+"s": 0.9,
+"rot": 0
+},
+{
+"name": "harfe",
+"x": -9,
+"z": -19,
+"s": 1.2,
+"rot": 0.6
+}
+]
+},
+{
+"id": "clip-jakob",
+"dauer": 8,
+"lat": -50.7361,
+"lon": 92.2063,
+"auge": [
+5.89,
+1.5,
+2.75
+],
+"ziel": [
+0,
+1.6,
+0
+],
+"stunde": 19.6,
+"fov": 42
+},
+{
+"id": "clip-tonteller",
+"dauer": 14,
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 0,
+"nick": -22,
+"stunde": 10,
+"hoehe": 1.9,
+"fov": 54,
+"pflanzen": [
+{
+"name": "tonteller",
+"x": 0,
+"z": -3,
+"s": 1,
+"rot": 0
+}
+]
+},
+{
 "id": "clip-schlund",
 "dauer": 14,
 "lat": 50.75,

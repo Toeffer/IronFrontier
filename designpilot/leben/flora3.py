@@ -108,28 +108,45 @@ def trommelbaum(g):
 
 # ---------------------------------------------------------------- forest: rings of foliage float around an iron stem, as ring magnets do on a rod
 def ringbaum(g):
+    """The trunk ends in the middle of the air.  Above it a spindle floats and carries rings, like the planet in the sky."""
     b = Builder()
-    H = 13.5
-    bend = lambda t: V((.35 * sin(t * 2.6), .22 * sin(t * 4 + 1), H * t - .3))
-    m = (11, 6, 3)[g]
-    stamm(b, [bend(t) for t in np.linspace(0, 1, m)], list(np.linspace(.34, .045, m)), (9, 6, 4)[g], 6 if g < 2 else 0, 1.5, (0, 0))
-    rings = [(.24, 2.55), (.345, 2.95), (.46, 2.35), (.58, 1.95), (.71, 1.45), (.84, 1.0), (.96, .52)]
-    for i, (t, R) in enumerate(rings):
-        c, at = bend(t), len(b.v)
-        ax = V((.10 * sin(i * 2.1), .10 * cos(i * 1.7), 1)).normalized()
-        a0 = ax.orthogonal().normalized()
-        b0 = ax.cross(a0)
-        n = max(9, int((30, 13, 7)[g] * (.45 + .55 * R / 2.9)))
-        warm = .75 + .06 * i
+    m = (10, 5, 3)[g]
+    pts = [V((.18 * sin(t * 2.6), .12 * sin(t * 4 + 1), 5.6 * t - .3)) for t in np.linspace(0, 1, m)]
+    stamm(b, pts, [.42 * (1 - t) ** 1.6 + .16 + .16 * max(0, t - .8) * 5 * (t > .8) for t in np.linspace(0, 1, m)], (10, 6, 4)[g], 6 if g < 2 else 0, 1.5, (0, 0))
+    top = pts[-1]
+    for i in range((9, 5, 0)[g]):                              # prongs that hold nothing
+        a = i * tau / (9, 5)[min(g, 1)]
+        d = V((cos(a), sin(a), 0))
+        tube(b, [top + d * .22 - Z * .10, top + d * .52 + Z * .22, top + d * .46 + Z * .80], [.085, .055, .006], (5, 3)[min(g, 1)], IRON, mat=RINDE, tip=RUST)
+    # the floating crown: a spindle, pitted like a cone
+    at = len(b.v)
+    k, n = (12, 7, 4)[g], (15, 8, 4)[g]
+    z0, L = 6.35, 6.9
+    lathe(b, (top.x, top.y, z0), Z, [((.40 * sin(pi * t) ** .75 * (1 - .45 * t) + .012) * (1 + (.12 * sin(t * 46) if g == 0 else 0)), L * t) for t in np.linspace(0, 1, n + 1)], (.34, .31, .40), (.75, .55, .45), 'ader', k, 6, mat=RINDE)
+    weht(b, at, lambda p, w: (-1 - .16, 0))
+    for i, (z, R, kipp) in enumerate([(3.7, 1.25, .10), (7.75, 1.75, .13), (9.0, 2.75, .10), (10.2, 3.35, .07), (11.45, 1.95, .12), (12.35, 1.0, .15)]):
+        if g == 2 and i in (0, 5):
+            continue
+        at = len(b.v)
+        c = V((top.x * min(1, z / 5.6), top.y * min(1, z / 5.6), z))
+        ax = V((kipp * sin(i * 2.1), kipp * cos(i * 1.7), 1)).normalized()
+        U = ax.orthogonal().normalized()
+        W = ax.cross(U)
+        N = (int(20 + 7 * R), int(10 + 3 * R), 11)[g]
+        q = lambda a, r, h: c + (U * cos(a) + W * sin(a)) * r + ax * h
+        A_ = np.linspace(0, tau, N + 1)
+        rand = lambda a: R * (1 + .035 * sin(5 * a + i) + .020 * sin(9 * a + 2 * i))
+        rim = [q(a, rand(a), R * (.05 * sin(3 * a + i * 2) - .06)) for a in A_]
+        core = [q(a, R * .46, R * .03 * sin(3 * a + i * 2)) for a in A_]
+        haut(b, rim, core, (4, 2, 1)[g], .05 * R, 0, 0, t0=.02, t1=.98)
         if g < 2:
-            reif(b, c, a0, b0, R * .36, R * .36, .075 * (.5 + R / 5), (22, 10)[g], (6, 4)[g])
-        for row in range((2, 1, 1)[g]):
-            for k in range(n):
-                a = (k + .5 * row) * tau / n
-                d = a0 * cos(a) + b0 * sin(a)
-                L = R * (.70 if row == 0 else .52) * (1 if g else u(.90, 1.08))
-                card(b, c + d * R * .33 + ax * (.10 * row), d + ax * (.16 + .34 * row), L, tau * R * .80 / n * (1.35, 1.35, 1.2)[g], ('feder', 'feder', 'halm')[g], ax + d * .2, shade(A((.40, .42, .40)) * warm, .9, 1.1), 0, 0, .22 + .10 * row, (3, 2, 1)[g], shade(A((.95, .95, .95)) * warm, .9, 1.1))
-        weht(b, at, lambda p, w: (-1 - (.10 + .035 * i), i * 1.1 + .7 * ((V(p) - c).length / R)))
+            tube(b, core, [(.045, .055)[g]] * (N + 1), (5, 3)[g], IRON, mat=RINDE, tip=IRON)
+        if g == 0:
+            tube(b, rim, [.028] * (N + 1), 4, IRON, mat=RINDE, tip=IRON)
+            for j in range(int(5 + 3 * R)):                    # veins under the skin
+                a = (j + .3 * sin(j * 5)) * tau / int(5 + 3 * R)
+                tube(b, [q(a, R * .46, -.02), q(a + .10, R * .76, -.03 - .02 * R), q(a + .05, rand(a + .05) * 1.05, R * (.05 * sin(3 * a + i * 2) - .06))], [.030, .020, .006], 3, IRON, mat=RINDE, tip=RUST)
+        weht(b, at, lambda p, w: (-1 - (.12 + .035 * i) * (z > 5 or .4), i * 1.1))
     return b, 13.4
 
 
@@ -514,14 +531,14 @@ KINDS3 = {f.__name__: f for f in (oelkrone1, oelkrone2, silberfarn1, silberfarn2
 def baue(kind, f):
     leaf, glow = atlas()
     im = {k: bpy.data.images[bpy.data.images.find(n)] for k, n in (('color', 'laub_color.png'), ('normal', 'laub_normal.jpg'))}
-    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True), bpy.data.materials.new('Wismut'), bpy.data.materials.new('Eishaut'), bpy.data.materials.new('Silber'), bpy.data.materials.new('Oel')]
+    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True), bpy.data.materials.new('Wismut'), bpy.data.materials.new('Eishaut'), *(bpy.data.materials.new(n) for n in ('Silber', 'Oel', 'Blitz', 'Teller'))]
     for g in range(3):
         flora.RNG.seed(sum(map(ord, kind)))
         b, H = f(g)
         if g == 1:                                             # light versions carry only the names of the materials
             for m in mats:
                 m.name += '_voll'
-            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film', 'Wismut', 'Eishaut', 'Silber', 'Oel')]
+            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film', 'Wismut', 'Eishaut', 'Silber', 'Oel', 'Blitz', 'Teller')]
         o = b.object(kind.capitalize() + str(g), mats)
         tris = export(kind + ('' if g == 0 else f'_{g}'), [o])
         if g == 0:

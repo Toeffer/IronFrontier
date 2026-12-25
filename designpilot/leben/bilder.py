@@ -37,7 +37,7 @@ def alle(kind):
     return d / np.linalg.norm(d, axis=1, keepdims=True), h, s
 
 
-GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian scheibe1 wismut1 wismut2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
+GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum harfe filmbaum trommelbaum segel spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz jakob tonteller fels_block1 fels_block2 obsidian scheibe1 wismut1 wismut2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
 
 
 def boden(d):
@@ -171,8 +171,8 @@ p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
-        ('ballonbaum', 'ballonbaum', 13, 1.8, 3.4, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, {}), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}), ('pilzgruppe', 'pilzgruppe', 2.0, 1.0, .25, {}),
-        ('glutdorn', 'glutdorn', 6.5, 1.5, 1.4, {}), ('frostfeder', 'frostfeder', 6.5, 1.6, 1.5, {}), ('kristallkraut', 'kristallkraut', 1.8, .8, .2, {}),
+        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, {}), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
+        ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 6.5, 1.5, 1.6, dict(stunde=19.6)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
         ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
         ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
@@ -229,6 +229,10 @@ film('blaetterer', 12, herde=['blaetterer', 1], mit=[0, -60, 8, 7.0, -.3], stund
 film('bogenreiter', 14, herde=['bogenreiter', 1], mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
 film('ringauge', 12, herde=['ringauge', 1], mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
+VORN = dict(LAND['grasland'], kurs=0, nick=3, fov=54, hoehe=1.9)
+film('harfe', 8, **dict(VORN, stunde=17.5, pflanzen=[dict(name='harfe', x=0, z=-9, s=.9, rot=0), dict(name='harfe', x=-9, z=-19, s=1.2, rot=.6)]))
+film('jakob', 8, **{k: v for k, v in next(b for b in B if b['id'] == 'pflanze-jakob').items() if k != 'id'})
+film('tonteller', 14, **dict(VORN, nick=-22, pflanzen=[dict(name='tonteller', x=0, z=-3, s=1, rot=0)]))
 film('schlund', 14, lat=50.75, lon=-28.6, kurs=150, nick=8, stunde=22, hoehe=2.2, fov=70)
 film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))
 film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))

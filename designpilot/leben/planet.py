@@ -463,8 +463,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     hain = dry(q, .6, .55) * w('grasland') * ramp(n(1 / 52, 3, 36), .24, .36) * ramp(q['L'], 40, 90)
     choose(q, dict(
         ringbaum=(wald * (.70 - .30 * ramp(B, .1, .4)) + himmel * .12, (.55, 1.55)),
-        kelchbaum=(wald * (.04 + .18 * ramp(B, .1, .4)) + himmel * .10 * ramp(B, .0, -.3), (.7, 1.35)),
-        ballonbaum=(himmel * .42 * ramp(B, -.12, .22), (.55, 1.45)),
+        harfe=(wald * (.03 + .12 * ramp(B, .1, .4)) + himmel * .10 * ramp(B, .0, -.3), (.55, 1.25)),
+        segel=(himmel * .30 * ramp(B, -.12, .22), (.5, 1.4)),
         spulenbaum=(pilze * .46, (.40, 1.65)),
         filmbaum=(hain * .20, (.55, 1.45)), trommelbaum=(hain * .13, (.6, 1.35)),
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
@@ -486,17 +486,17 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     A, B, on = n(1 / 60, 3, 1), n(1 / 28, 2, 2), dry(q)
     warm = (w('eis') < .2) & (w('glut') < .2)
     choose(q, dict(
-        kelchbaum=(on * (.015 * w('grasland') + .03 * w('himmel')), (.7, 1.35)),
+        harfe=(on * (.016 * w('grasland') + .03 * w('himmel')), (.55, 1.4)),
         filmbaum=(on * (.030 * w('grasland') * ramp(B, .05, .35) + .05 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.55, 1.45)),
         trommelbaum=(on * (.012 * w('grasland') * ramp(B, .05, .35) + .09 * w('steinwald') * ramp(B, .2, -.1)) * ramp(q['L'], 40, 90), (.6, 1.35)),
-        ballonbaum=(on * .05 * w('himmel'), (.55, 1.45)),
+        segel=(on * .04 * w('himmel'), (.5, 1.4)),
         spulenbaum=((q['h'] > .05) * (q['g'] < .6) * (.05 * w('moor') + .03 * w('himmel')), (.40, 1.65)),
         nadelwaage=(on * .13 * w('wueste') * ramp(B, -.05, .25), (.6, 1.5)),
         perlenstab=(dry(q, .35, .85) * .22 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2), (.5, 1.5)),
         bogenlaeufer=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, -.05, .2) * .34 + .05 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.45, 1.5)),
         rutenholz2=(on * .02 * w('grasland') * ramp(B, .3, .5), (.7, 1.1)),
-        glutdorn=(on * .16 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
-        frostfeder=(on * .12 * w('eis') * ramp(B, 0, .35), (.7, 1.4))))
+        jakob=(on * .13 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
+        tonteller=(on * (.10 * w('eis') * ramp(B, 0, .35) + .03 * w('kristall') * ramp(B, .1, -.2)), (.6, 1.15))))
     # boulders at the foot of slopes and scattered
     q = sites(6.0, 2)
     w, n = q['w'], q['n']
@@ -543,11 +543,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     reed = ((q['h'] > -.65) & (q['h'] < .02) & (q['L'] < 60) & (w('eis') < .2) & (w('glut') < .2) & (w('kristall') < .4)) * ramp(A, .05, .25) + ((q['sd'] > -1.6) & (q['sd'] < 1.0) & ~q['hot'] & (q['h'] > 1)) * ramp(A, -.1, .2) * .7
     choose(q, dict(
         laternenschilf=(reed * .75, (.55, 1.1)),
-        leuchtfarn=(dry(q, .15, 1.05) * (.62 * w('wald') * ramp(A, -.40, .10) + (.40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25)), (.55, 1.6)),
+        uhrfeder=(dry(q, .15, 1.05) * (.34 * w('wald') * ramp(A, -.40, .10) + (.30 * w('himmel') + .15 * w('moor')) * ramp(A, -.15, .25) + .015 * w('grasland') + .012 * w('gebirge') + .02 * w('steinwald')), (.55, 1.9)),
         polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
-        flammenaloe=(on * (.016 * w('grasland') + .010 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
-        pilzgruppe=((q['h'] > .05) * (.09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
-        kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
         silberfarn2=(riff * .34 * ramp(B, -.3, .2) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) + sea(q, -60, -3) * .012, (.16, 1.0)),
         anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),

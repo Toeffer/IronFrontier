@@ -192,6 +192,7 @@ ROCK.fragment.CUSTOM_FRAGMENT_DEFINITIONS+='uniform sampler2D tFels;'
 const WEHEN=PULS+`
 attribute vec4 wind;
 const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
+float aufzug(float t,float e,float pk){float T=7.+.9*e,p=fract(t/T+e),x=(p-.80)*T;return(x<0.?.46*smoothstep(0.,.80,p):.46*exp(-x*1.7)*cos(x*16.))+.5*pk;}   // how far a clock spring is wound
 vec3 wehen(mat4 W,vec3 pu,vec3 p,float t,vec4 P){                // wind.x below zero: floats along the stem, or swings around it
   vec3 o=W[3].xyz;float s=length(W[1].xyz),y=pu.y;
   vec3 U=normalize(o),E=normalize(WEHT-U*dot(WEHT,U)),S=cross(U,E),d;
@@ -206,6 +207,9 @@ vec3 wehen(mat4 W,vec3 pu,vec3 p,float t,vec4 P){                // wind.x below
     d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wx;
   }
   if(pk!=0.)d+=(U*dot(U,MAGN)-MAGN)*pk*(wind.z*6.+wx*1.6);
+  if(wind.x<-550.){float a=aufzug(t,e,pk),w=(1.-wind.y/2.4)*a,c=cos(w),q=sin(w);vec2 r=pu.xy-vec2(0.,-600.-wind.x);return mat3(W)*vec3(mat2(c,q,-q,c)*r/(1.+a)-r,0.);}
+  if(wind.x<-450.){float a=-500.-wind.x,z=fract(t*.071+e*.159+wind.y*.043);return normalize(S+E*.35+U*.2*sin(wind.y))*a*s*.6*sin(t*(31.+4.*sin(wind.y*3.)))*(.10+exp(-z*7.)+1.5*max(pk,0.));}   // strings: now and then one is plucked by the wind and rings out
+  if(wind.x<-350.)return-mat3(W)*pu;                            // sparks get their place in WIND and throw no shadow
   if(wind.x<-250.){float k=-300.-wind.x,z=.5+.5*sin(t*.42+e-wind.y),m=.42+.68*z*z*(.8+.2*sin(t*.23+e*2.))+.9*max(pk,0.);return W[1].xyz*max(y,0.)*(m-1.)+(E*sin(t*.6+e+wind.y)+S*cos(t*.47+e))*.05*k*k*s*(1.+m);}   // towers of black liquid breathe, from the middle outwards
   if(wind.x<-150.){vec3 n=normalize(pu-vec3(0.,1.,0.));float z=.5+.5*sin(t*1.1-abs(n.y)*7.+dot(n,vec3(1.1,0.,1.7))+e*2.),pol=smoothstep(.25,.95,abs(n.y));return mat3(W)*n*((-200.-wind.x)*(mix(-.30,.30,smoothstep(.2,.6,abs(n.y)))+pol*(.5+.7*z*z)+1.1*max(pk,0.))+.45*pol*pol)+mat3(W)*vec3(0.,.06*sin(t*.7+e),0.);}   // spikes of a drop rise and fall in waves
   if(wind.x<-50.){float a=(-wind.x-100.)*(.65*sin(t*.55+e)+.35*sin(t*1.27+e*2.))+pk*2.4,c=cos(a)-1.,q=sin(a);d+=mat3(W)*vec3(pu.x*c+pu.z*q,0.,pu.z*c-pu.x*q)/s;}
@@ -230,13 +234,25 @@ export const WIND={vertex:{
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
   {vec3 o=finalWorld[3].xyz;vWarm=waerme(o)+.16*(fract(sin(dot(o,vec3(3.17,7.91,5.33)))*1731.7)-.5)+.05*sin(wind.y*3.);worldPos.xyz+=wehen(finalWorld,positionUpdated,position,wt.x,wPuls);vWeg=wind.y+13.*fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453);vPuls=pulslicht(normalize(o),wPuls)*smoothstep(.0,2.2,abs(positionUpdated.y)*length(finalWorld[1].xyz));
   if(wind.x>0.&&wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3);}   // leaves in front of the eyes bend aside
-  if(wind.x<-250.){vec3 v=wEye.xyz-worldPos.xyz;float l=length(v),k=clamp(-300.-wind.x,0.,1.);v-=normalize(o)*dot(v,normalize(o));worldPos.xyz+=v/max(l,.5)*sqrt(k)*.36*max(positionUpdated.y,0.)*smoothstep(17.,5.,l)*length(finalWorld[1].xyz);}   // and bow to whoever stands at the pool
+  if(wind.x<-550.){float w=(1.-wind.y/2.4)*aufzug(wt.x,fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,pulsen(normalize(o),wPuls)),c=cos(w),q=sin(w);vec3 n=normalUpdated;n.xy=mat2(c,q,-q,c)*n.xy;vNormalW=normalize(mat3(finalWorld)*n);}
+  else if(wind.x<-450.){vec3 v=worldPos.xyz-wEye.xyz;float k=smoothstep(6.,2.,length(v-normalize(o)*dot(v,normalize(o))));worldPos.xyz+=normalize(cross(normalize(o),v))*(-500.-wind.x)*k*.5*sin(wt.x*(31.+4.*sin(wind.y*3.))+wind.y)*(.4+.6*sin(wt.x*1.7+wind.y*2.));}   // and they answer whoever walks between the poles
+#ifdef VERTEXCOLOR
+  if(wind.x<-350.&&wind.x>-450.){                              // a spark climbs between two horns and tears at the top
+    float g=1.-wind.y/2.4,nr=floor(g*.1),yi=g-nr*10.-2.,s=color.r,tu=color.g*6.2832-3.1416,x0=color.b*4.-2.,e=fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453),z=-400.-wind.x,q=wt.x/(1.7+.9*fract(e*7.+nr*.37))+e*9.+nr*.61,n=floor(q),f=fract(q)*1.3-z*.35,u=positionUpdated.x,h=pow(clamp(f,0.,1.),1.4),sp=.09+.62*pow(h,1.9),zt=floor(wt.x*22.);
+    float an=step(0.,f)*step(f,1.)*step(.12,fract(sin(n*12.9+e*78.+nr*3.)*4375.5)),k=1.-u*u;vec2 j=(vec2(vn(vec2(u*2.6+zt*3.1,nr+zt*.7)),vn(vec2(u*2.6+zt*5.3,9.+zt)))-.5)*.8+.28*(vec2(vn(vec2(u*9.+zt,3.)),vn(vec2(u*9.-zt,5.)))-.5);
+    float a=u*sp,b=j.x*k*(.10+.45*h),c=cos(tu),d=sin(tu),dick=max(1.,distance(o,wEye.xyz)*.11);vec3 P=vec3(x0+(a*c-b*d)*s,(.42+2.5*h+k*(.05+.55*h)+j.y*k*(.08+.35*h))*s,-(yi+(a*d+b*c)*s))+vec3(0.,positionUpdated.yz)*dick*(.6+.8*s);
+    worldPos=finalWorld*vec4(an>.5?P:vec3(x0,-.2,-yi),1.);vWarm=.6+.5*fract(zt*.37);}
+#endif
+  if(wind.x<-250.&&wind.x>-350.){vec3 v=wEye.xyz-worldPos.xyz;float l=length(v),k=clamp(-300.-wind.x,0.,1.);v-=normalize(o)*dot(v,normalize(o));worldPos.xyz+=v/max(l,.5)*sqrt(k)*.36*max(positionUpdated.y,0.)*smoothstep(17.,5.,l)*length(finalWorld[1].xyz);}   // and bow to whoever stands at the pool
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`   // plants shrink into the ground at the edge of their range instead of popping
 },fragment:{                                                   // wt.y: 0 = bark, 1 = leaf, 2 = keeps its own colour
-  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+'\nvarying float vWarm,vPuls,vWeg;float gEis=-1.,gReif=0.;',
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+`
+varying float vWarm,vPuls,vWeg;float gEis=-1.,gReif=0.;
+float figur(vec2 q,float n){float a=fract(sin(n*91.7)*4375.5),b=fract(sin(n*37.3+2.)*7575.5),i=1.+floor(a*3.),j=i+1.+floor(b*3.),p=3.14159;   // figures of a humming plate
+  if(fract(a*7.)<.6)return abs(cos(i*p*q.x)*cos(j*p*q.y)+(fract(b*5.)<.5?-1.:1.)*cos(j*p*q.x)*cos(i*p*q.y));float r=length(q),w=atan(q.y,q.x);return abs(cos((j+1.)*w)*smoothstep(0.,.5,r)*.9+cos(p*(i+.6)*r)*1.1);}`,
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness=mix(metallicRoughness,vec2(0.,.8),gReif);',
   CUSTOM_FRAGMENT_UPDATE_ALPHA:'if(gEis>=0.)alpha=gEis;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:MATT+'if(wt.y>5.5&&wt.y<6.5){float z=fract(vWeg*.021-wt.x*.11);finalEmissive+=vec3(.45,.62,1.30)*(smoothstep(.965,.985,z)*smoothstep(1.,.985,z))*1.6+surfaceAlbedo*vec3(.30,.18,.22)*.5;}if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+2.6*pow(vn3(vPositionW*6.+vec3(0.,wt.x*9.,0.)),5.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:MATT+'if(wt.y>7.5&&wt.y<8.5)finalEmissive=vec3(3.4,2.5,8.5)*vWarm;if(wt.y>5.5&&wt.y<6.5){float z=fract(vWeg*.021-wt.x*.11);finalEmissive+=vec3(.45,.62,1.30)*(smoothstep(.965,.985,z)*smoothstep(1.,.985,z))*1.6+surfaceAlbedo*vec3(.30,.18,.22)*.5;}if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+2.6*pow(vn3(vPositionW*6.+vec3(0.,wt.x*9.,0.)),5.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));
   if(wt.y<.5)surfaceAlbedo=mix(vec3(.62,.60,.74),vec3(1.15,.66,.50),smoothstep(.42,.62,vn3(vPositionW*.9)))*l*1.1;
   else if(wt.y<1.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));surfaceAlbedo=anlass(vWarm+.55*(l-.16)-.26*(1.-k)*(1.-k))*(.30+4.2*l);}
@@ -244,7 +260,12 @@ export const WIND={vertex:{
   else if(wt.y>2.5&&wt.y<3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),t=1.-fract(vMainUV1.y*4.);   // a skin runs through all the colours of heated steel, from the rim inwards
     surfaceAlbedo=anlass(.10+.55*t+.42*(vWarm-.35)+.10*(vn3(vPositionW*1.7)-.5)-.30*(1.-k)*(1.-k))*(.35+3.4*l);}
 #endif
-  if(wt.y>6.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),d=1.7*(1.-k)+.9*fbm3(vPositionW*.9+vec3(0.,wt.x*.05,0.));surfaceAlbedo=mix(surfaceAlbedo,(.5+.5*cos(6.2832*(d*vec3(1.,1.18,1.42)+vec3(.05,.30,.55))))*vec3(.62,.40,.70),.55*smoothstep(.72,.10,k)*smoothstep(.35,.62,fbm3(vPositionW*.55+3.)));}   // a film of petrol on the black liquid
+  if(wt.y>8.5){                                                // a plate that hums: dust gathers along the lines that stand still. After a while the tone changes and it dances to a new figure
+    vec2 q=(vColor.rg-.5)*2.;float z=wt.x/11.+fract(vWeg*.731)*9.,n=floor(z),f=fract(z),um=smoothstep(.86,.97,f),tanz=smoothstep(.80,.86,f)*smoothstep(1.,.95,f),r=length(q),l=mix(figur(q,n+floor(vWeg*7.)),figur(q,n+1.+floor(vWeg*7.)),um);
+    float korn=vn3(vec3(q*46.,3.)),st=mix(smoothstep(.34,.10,l+.16*(korn-.5)),smoothstep(.50,.72,vn3(vec3(q*30.,wt.x*7.))+.10*korn),tanz)*step(.5,vColor.b)*smoothstep(1.,.93,r);
+    vec3 pl=anlass(.98-.95*r*r+.18*(vWarm-.4)+.05*(korn-.5))*(.46+.20*korn)*mix(.22,1.,vColor.b);gReif=st;surfaceAlbedo=mix(pl,vec3(.80,.83,.90)*(.75+.35*korn),st);}
+  else if(wt.y>7.5)surfaceAlbedo=vec3(0.);
+  else if(wt.y>6.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),d=1.7*(1.-k)+.9*fbm3(vPositionW*.9+vec3(0.,wt.x*.05,0.));surfaceAlbedo=mix(surfaceAlbedo,(.5+.5*cos(6.2832*(d*vec3(1.,1.18,1.42)+vec3(.05,.30,.55))))*vec3(.62,.40,.70),.55*smoothstep(.72,.10,k)*smoothstep(.35,.62,fbm3(vPositionW*.55+3.)));}   // a film of petrol on the black liquid
   else if(wt.y>5.5)surfaceAlbedo=surfaceAlbedo*(.75+.5*vn3(vPositionW*5.));
   else if(wt.y>4.5){${EISHAUT('wt.x')}}
   else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r;    // every step of the bismuth wears one colour of the oxide, and it shifts with the angle of view
