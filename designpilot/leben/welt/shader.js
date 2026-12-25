@@ -2,7 +2,7 @@
 import {MaterialPluginBase,ShaderStore} from '@babylonjs/core'
 import '@babylonjs/core/Shaders/shadowMap.vertex'
 import '@babylonjs/core/Shaders/shadowMap.fragment'
-import {hex} from './kugel.js'
+import {hex,MAG} from './kugel.js'
 export const NOISE=`
 float h21(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n)*(1./4294967295.);}
 float h31(vec3 p){uvec3 q=uvec3(ivec3(p))*uvec3(1597334673u,3812015801u,2798796415u);uint n=(q.x^q.y^q.z)*1597334673u;n^=n>>15;return float(n)*(1./4294967295.);}
@@ -15,7 +15,7 @@ float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.13+7.1)*.29+vn3(p*4.31+3.7)*.16;}`
 export const ANLASS=`
 vec3 anlass(float h){h=clamp(h,0.,1.);const vec3 F[7]=vec3[7](vec3(.74,.58,.29),vec3(.60,.33,.09),vec3(.40,.115,.065),vec3(.235,.050,.165),vec3(.095,.070,.330),vec3(.075,.215,.430),vec3(.33,.50,.55));
   float x=h*6.;int i=int(min(x,5.));float f=x-float(i);return mix(F[i],F[i+1],f*f*(3.-2.*f));}
-float waerme(vec3 p){float r=length(p);return .99-1.02*abs(p.y)/r-max(r-1304.,0.)*.0024+.30*(vn3(p*.011)-.5)+.12*(vn3(p*.05+7.)-.5);}`
+float waerme(vec3 p){float r=length(p);return 1.02-.95*abs(p.y)/r-max(r-1304.,0.)*.0024+.30*(vn3(p*.011)-.5)+.12*(vn3(p*.05+7.)-.5);}`
 // Light that waves throw on everything under water.
 export const CAUSTIC=`
 float kaustik(vec3 p,vec3 u,float t){vec3 q=p*.55+u*t*.02;float a=vn3(q+vec3(t*.21,t*.13,0.)),b=vn3(q*1.7-vec3(0.,t*.27,t*.17));return pow(1.-abs(a-b)*1.9,7.);}
@@ -45,7 +45,7 @@ export class Plugin extends MaterialPluginBase{
 
 // name, picture, metres per tile, colour, roughness
 export const BODEN=[['wiese','leafy_grass',2.6,'#66605a',.82],['waldboden','forest_ground_04',3.4,'#4a4048',.90],['moos','brown_mud_leaves_01',3.2,'#544a52',.85],['erde','gravelly_sand',2.8,'#4c3f40',.90],
-  ['wsand','coast_sand_rocks_02',3.6,'#7d97ad',.80],['strand','coast_sand_rocks_02',3.4,'#4a434c',.70],['geroell','rocky_gravel',3.0,'#544f57',.85],['kiesel','dry_river_pebbles',2.4,'#5c5358',.70],
+  ['wsand','coast_sand_rocks_02',3.6,'#43506c',.60],['strand','coast_sand_rocks_02',3.4,'#4a434c',.70],['geroell','rocky_gravel',3.0,'#544f57',.85],['kiesel','dry_river_pebbles',2.4,'#5c5358',.70],
   ['schnee','snow_02',4.5,'#ece3cc',.62],['eis','snow_02',7.0,'#cdb98a',.16],['lava','rocky_gravel',4.2,'#29262b',.80],['sinter','mossy_rock',3.6,'#c9b7b4',.55],
   ['moor','brown_mud_leaves_01',3.0,'#322d3a',.45],['alm','forest_ground_04',3.4,'#5c5560',.88],['riff','mossy_rock',2.8,'#8a6a6c',.80],['schlick','gravelly_sand',3.2,'#4a444c',.85]]
 export const BILDER=[...new Set(BODEN.map(b=>b[1])),'cliff_side']
@@ -58,6 +58,7 @@ export const GROUND={vertex:{
   CUSTOM_VERTEX_MAIN_END:'vW0=w0;vW1=w1;vW2=w2;vW3=w3;vStein=stein;vKarte=karte;'
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:`uniform highp sampler2DArray tFarbe,tNormal;varying vec4 vW0,vW1,vW2,vW3,vStein;varying vec2 vKarte;${NOISE}${CAUSTIC}${ANLASS}
+const vec3 MAGB=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});
 const float LEBT[16]=float[16](.80,.45,.85,.10,0.,0.,0.,0.,0.,0.,0.,0.,.45,.80,0.,0.);
 const vec4 TON[16]=vec4[16](${table});const vec2 ART[16]=vec2[16](${extra});const float FELS=${BILDER.length-1}.;
 vec3 gN,gGlut;float gRough;
@@ -77,9 +78,9 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   int i0=0,i1=1,i2=2;float a0=-1.,a1=-1.,a2=-1.;
   for(int i=0;i<16;i++){float v=W[i];if(v>a0){a2=a1;i2=i1;a1=a0;i1=i0;a0=v;i0=i;}else if(v>a1){a2=a1;i2=i1;a1=v;i1=i;}else if(v>a2){a2=v;i2=i;}}
   float big=fbm2(q*.035),mid=fbm2(q*.21+9.);
-  float steil=length(N-U*dot(N,U))/max(dot(N,U),.05),wr=smoothstep(.62,1.02,steil+.35*(mid-.5))*(1.-.5*W[8]);
+  float steil=length(N-U*dot(N,U))/max(dot(N,U),.05),wr=smoothstep(.62,1.02,steil+.35*(mid-.5))*(1.-.5*W[8])*(1.-.92*W[4]);
   vec3 bunt=anlass(waerme(p)+.10*(mid-.5))*.62;
-  Lay A=lay(ART[i0].x,TON[i0].w,mix(TON[i0].rgb,bunt,LEBT[i0]),q,dx,dy,nah,.5),C=A,D=A;
+  Lay A=lay(ART[i0].x,TON[i0].w,mix(TON[i0].rgb,bunt,LEBT[i0]),q,dx,dy,nah,i0==4?.05:.5),C=A,D=A;
   if(a1>.01)C=lay(ART[i1].x,TON[i1].w,mix(TON[i1].rgb,bunt,LEBT[i1]),q,dx,dy,nah,.5);
   if(a2>.01)D=lay(ART[i2].x,TON[i2].w,mix(TON[i2].rgb,bunt,LEBT[i2]),q,dx,dy,nah,.5);
   vec3 h=vec3(a0,a1,a2)+.55*(vec3(A.h,C.h,D.h)-1.)*smoothstep(vec3(0.),vec3(.25),vec3(a0,a1,a2));h*=step(.01,vec3(a0,a1,a2));
@@ -87,17 +88,22 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   surfaceAlbedo=A.c*h.x+C.c*h.y+D.c*h.z;gRough=ART[i0].y*h.x+ART[i1].y*h.y+ART[i2].y*h.z;
   vec2 g=A.n*h.x+C.n*h.y+D.n*h.z;float hoch=A.h*h.x+C.h*h.y+D.h*h.z;vec3 fn=vec3(0.);
   if(wr>.001){                                                 // rock on steep ground, projected from the side
-    vec3 k=abs(vec3(dot(N,T),dot(N,B),dot(N,U)));k=pow(k,vec3(4.));k/=k.x+k.y+k.z;
-    vec2 a=vec2(q.y,alt),b=vec2(q.x,alt),ax=vec2(dx.y,dFdx(alt)),ay=vec2(dy.y,dFdy(alt)),bx=vec2(dx.x,dFdx(alt)),by=vec2(dy.x,dFdy(alt));
-    Lay Ka=lay(FELS,6.,vStein.rgb,a,ax,ay,nah,.3),Kb=lay(FELS,6.,vStein.rgb,b,bx,by,nah,.3),Kc=lay(FELS,6.,vStein.rgb,q,dx,dy,nah,.3);
-    vec3 cr=Ka.c*k.x+Kb.c*k.y+Kc.c*k.z;float hr=Ka.h*k.x+Kb.h*k.y+Kc.h*k.z;
-    cr*=.62+.76*fbm2(vec2(alt*.42+2.2*big,mid*2.));
+    // iron walls: flutes run down the slope, the high tips are tempered like a blade
+    vec3 E0=normalize(cross(vec3(.36,.8,-.48),U)),fl=vec3(dot(N,E0),dot(N,cross(U,E0)),0.);fl/=max(length(fl),.05);float rille=fbm3(vec3(fl.xy*2.6,alt*.030+.6*big));
+    float korn=vn3(p*.83),fk=vn3(p*3.7),nr=1.-smoothstep(12.,70.,dist),hr=.62*rille+.26*korn+.07*fk*nr;
+    vec3 cr=vStein.rgb*(.30+1.5*hr)*mix(vec3(1.),vec3(1.22,.92,.78),smoothstep(.55,.75,vn3(p*vec3(.21))));float spitz=smoothstep(28.,115.,alt+18.*(big-.5));
+    cr=mix(cr,anlass(.98-.85*spitz+.35*(rille-.5))*(.30+.55*rille),.62*spitz);
     float f=clamp(wr*1.4-.2+.5*(hr-hoch)*wr*(1.-wr)*4.,0.,1.);
-    surfaceAlbedo=mix(surfaceAlbedo,cr,f);gRough=mix(gRough,.90,f);g*=1.-f;hoch=mix(hoch,hr,f);fn=f*(U*(Ka.n.y*k.x+Kb.n.y*k.y)+B*Ka.n.x*k.x+T*Kb.n.x*k.y+(T*Kc.n.x+B*Kc.n.y)*k.z);}
+    surfaceAlbedo=mix(surfaceAlbedo,cr,f);gRough=mix(gRough,mix(.62,.30,spitz),f);g*=1.-f;hoch=mix(hoch,hr,f);vec3 r1=cross(py,N),r2=cross(N,px);float det=dot(px,r1);fn=-f*sign(det)*(dFdx(hr)*r1+dFdy(hr)*r2)/max(abs(det),1e-9)*.9;fn/=max(1.,length(fn)/.9);}
   surfaceAlbedo*=(.74+.52*big)*(.86+.28*mid);
+  float sand=W[4]*(1.-wr);vec3 riffel=vec3(0.);
+  if(sand>.02){                                                // iron sand: ripples across the field, crests of bright dust
+    vec3 F=normalize(MAGB-U*dot(MAGB,U));float v=asin(dot(MAGB,U))*gBasis.x,o=2.6*fbm2(q*.045)+.5*fbm2(q*.33),w1=v*4.4+o*7.,w2=v*.62+o*3.1,n1=1.-smoothstep(16.,60.,dist),k1=pow(.5+.5*sin(w1),2.),k2=pow(.5+.5*sin(w2),3.);
+    surfaceAlbedo*=mix(vec3(1.),mix(vec3(.62,.60,.70),vec3(1.22,1.20,1.16),mix(.42,k1,n1)*.8+.2*k2),sand);
+    surfaceAlbedo+=vec3(.36,.235,.085)*sand*k2*smoothstep(.42,.72,big+.3*mid);riffel=F*(cos(w1)*.30*n1+cos(w2)*.10)*sand;}
   surfaceAlbedo=mix(surfaceAlbedo,surfaceAlbedo*vec3(1.35,.98,.95),W[14]*smoothstep(.40,.65,fbm2(q*.11+3.)));
   float fein=1.-smoothstep(60.,240.,dist);
-  gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn));gGlut=vec3(0.);
+  gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
   // hot springs: the flat steps hold shallow turquoise water
   float becken=W[11]*smoothstep(.10,.04,steil)*smoothstep(.40,.55,fbm2(q*.045+5.));
   if(becken>.01){float t=gBasis.y,r0=fbm2(q*1.7+t*.25),rx=fbm2(q*1.7+vec2(.12,0.)+t*.25),ry=fbm2(q*1.7+vec2(0.,.12)+t*.25);
@@ -145,43 +151,57 @@ ROCK.fragment.CUSTOM_FRAGMENT_DEFINITIONS+='uniform sampler2D tFels;'
 
 // Wind on land, current under water.  Every vertex carries wind = (metres its leaf may swing, phase, metres the stem leans here, pace; pace below 0 = under water).
 // Gusts travel over the land as fronts about 28 m wide, so a meadow or a forest moves in waves and not all at once.  The shadows use the same function.
-const WEHEN=`attribute vec4 wind;
+// The pulse of the field: a wave that runs from the magnetic north pole to the south pole.  P = [angle of the front from the north pole, strength]
+const PULS=`
+const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});
+float pulsen(vec3 U,vec4 P){if(P.y<=0.)return 0.;float q=(P.x-acos(clamp(dot(U,MAGN),-1.,1.)))*1304.;return P.y*(q<0.?exp(q/16.):exp(-q/210.)*cos(q*.050));}
+float pulslicht(vec3 U,vec4 P){if(P.y<=0.)return 0.;float q=(P.x-acos(clamp(dot(U,MAGN),-1.,1.)))*1304.;return P.y*(q<0.?exp(q/9.):exp(-q/75.));}
+`
+const WEHEN=PULS+`
+attribute vec4 wind;
 const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
-vec3 wehen(vec3 o,float s,float y,vec3 p,float t){
+vec3 wehen(mat4 W,vec3 pu,vec3 p,float t,vec4 P){                // wind.x below zero: floats along the stem, or swings around it
+  vec3 o=W[3].xyz;float s=length(W[1].xyz),y=pu.y;
   vec3 U=normalize(o),E=normalize(WEHT-U*dot(WEHT,U)),S=cross(U,E),d;
-  float h=dot(o,WEHT),q=dot(o,QUER),e=fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,w=wind.w;
+  float h=dot(o,WEHT),q=dot(o,QUER),e=fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,w=wind.w,pk=pulsen(U,P),wx=max(wind.x,0.);
   if(w>0.){
     float f=h*.22-t*1.5+1.3*sin(q*.11+t*.13),g=.5+.5*sin(f);g=.14+.86*g*g*(.62+.38*sin(f*.37+1.));
     float r=t*w+e,a=t*w*1.7+wind.y+e;
     d=(E*(g+.30*sin(r)*(.35+g))+S*.34*sin(r*.73+2.)*(.3+g))*wind.z
-     +(E*(.55*g+.55*sin(a))+U*.50*sin(a*1.37+1.)+S*.45*cos(a*1.13)+(U*.22+S*.16)*sin(a*3.7+dot(p,vec3(7.,5.,9.))))*wind.x*(.25+.75*g);
+     +(E*(.55*g+.55*sin(a))+U*.50*sin(a*1.37+1.)+S*.45*cos(a*1.13)+(U*.22+S*.16)*sin(a*3.7+dot(p,vec3(7.,5.,9.))))*wx*(.25+.75*g);
   }else{
     float f=t*.85-h*.15,z=abs(y),a=t*1.15+wind.y+e*.3-z*1.2;
-    d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wind.x;
+    d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wx;
   }
+  if(pk!=0.)d+=(U*dot(U,MAGN)-MAGN)*pk*(wind.z*6.+wx*1.6);
+  if(wind.x<-50.){float a=(-wind.x-100.)*(.65*sin(t*.55+e)+.35*sin(t*1.27+e*2.))+pk*2.4,c=cos(a)-1.,q=sin(a);d+=mat3(W)*vec3(pu.x*c+pu.z*q,0.,pu.z*c-pu.x*q)/s;}
+  else if(wind.x<0.)d+=W[1].xyz/s*(-1.-wind.x)*(sin(t*.95+wind.y+e)+3.*pk);
   float l=max(abs(y),.05);d-=U*sign(y)*min(dot(d,d)/(2.*l),.45*l);   // a bent stem does not grow longer
   return d*s;}`
 export const WIND={vertex:{
-  CUSTOM_VERTEX_DEFINITIONS:NOISE+ANLASS+'\n'+WEHEN+'\nvarying float vWarm;',
-  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*1.7+wind.y;normalUpdated=normalize(normalUpdated+min(.30,wind.x*1.6)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',   // leaves glint as they turn
+  CUSTOM_VERTEX_DEFINITIONS:NOISE+ANLASS+'\n'+WEHEN+'\nvarying float vWarm,vPuls;',
+  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*1.7+wind.y;normalUpdated=normalize(normalUpdated+clamp(wind.x*1.6,0.,.30)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',   // leaves glint as they turn
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
-  {vec3 o=finalWorld[3].xyz;vWarm=waerme(o)+.16*(fract(sin(dot(o,vec3(3.17,7.91,5.33)))*1731.7)-.5)+.05*sin(wind.y*3.);worldPos.xyz+=wehen(o,length(finalWorld[1].xyz),positionUpdated.y,position,wt.x);
+  {vec3 o=finalWorld[3].xyz;vWarm=waerme(o)+.16*(fract(sin(dot(o,vec3(3.17,7.91,5.33)))*1731.7)-.5)+.05*sin(wind.y*3.);worldPos.xyz+=wehen(finalWorld,positionUpdated,position,wt.x,wPuls);vPuls=pulslicht(normalize(o),wPuls)*smoothstep(.0,2.2,abs(positionUpdated.y)*length(finalWorld[1].xyz));
   if(wind.x>0.&&wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3);}   // leaves in front of the eyes bend aside
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`   // plants shrink into the ground at the edge of their range instead of popping
 },fragment:{                                                   // wt.y: 0 = bark, 1 = leaf, 2 = keeps its own colour
-  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+'\nvarying float vWarm;',
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+'\nvarying float vWarm,vPuls;',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.25+3.*pow(vn3(vPositionW*5.+vec3(0.,wt.x*9.,0.)),4.));',
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));
   if(wt.y<.5)surfaceAlbedo=mix(vec3(.62,.60,.74),vec3(1.15,.66,.50),smoothstep(.42,.62,vn3(vPositionW*.9)))*l*1.1;
-  else if(wt.y<1.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));surfaceAlbedo=anlass(vWarm+.55*(l-.16)-.26*(1.-k)*(1.-k))*(.30+4.2*l);}}`
+  else if(wt.y<1.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));surfaceAlbedo=anlass(vWarm+.55*(l-.16)-.26*(1.-k)*(1.-k))*(.30+4.2*l);}
+  else if(wt.y>2.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),t=1.-fract(vMainUV1.y*4.);   // a skin runs through all the colours of heated steel, from the rim inwards
+    surfaceAlbedo=anlass(.10+.55*t+.42*(vWarm-.35)+.10*(vn3(vPositionW*1.7)-.5)-.30*(1.-k)*(1.-k))*(.35+3.4*l);}}`
 }}
 // The shadow of a moving tree moves with it: Babylon's own shadow program plus the wind.
-export function windschatten(schatten,zeit){
+export function windschatten(schatten,zeit,puls){
   const V=ShaderStore.ShadersStore,zeile='vec4 worldPos=finalWorld*vec4(positionUpdated,1.0);'
   if(!V.shadowMapVertexShader.includes(zeile))throw new Error('Babylon hat den Schatten-Shader geändert')
-  V.windSchattenVertexShader=V.shadowMapVertexShader.replace('#define CUSTOM_VERTEX_DEFINITIONS',WEHEN+'\nuniform float windZeit;').replace(zeile,zeile+'if(wind.w!=0.&&wind.x+wind.z!=0.)worldPos.xyz+=wehen(finalWorld[3].xyz,length(finalWorld[1].xyz),positionUpdated.y,position,windZeit);')
+  V.windSchattenVertexShader=V.shadowMapVertexShader.replace('#define CUSTOM_VERTEX_DEFINITIONS',WEHEN+'\nuniform float windZeit;uniform vec4 windPuls;').replace(zeile,zeile+'if(wind.w!=0.&&wind.x+wind.z!=0.)worldPos.xyz+=wehen(finalWorld,positionUpdated,position,windZeit,windPuls);')
   V.windSchattenPixelShader=V.shadowMapPixelShader
-  schatten.customShaderOptions={shaderName:'windSchatten',attributes:['wind'],uniforms:['windZeit']}
-  schatten.onBeforeShadowMapRenderObservable.add(e=>e.setFloat('windZeit',zeit()))
+  schatten.customShaderOptions={shaderName:'windSchatten',attributes:['wind'],uniforms:['windZeit','windPuls']}
+  schatten.onBeforeShadowMapRenderObservable.add(e=>{e.setFloat('windZeit',zeit());e.setFloat4('windPuls',...puls)})
 }
 // Arms and threads of the jellies: a wave runs from the bell to the tips with every beat.  wTakt = (beats so far); wForm = (height of the rim, radius of the bell, strength)
 export const WELLE={vertex:{CUSTOM_VERTEX_UPDATE_POSITION:`

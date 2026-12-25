@@ -18,7 +18,7 @@ HMIN, HSTEP = -110.0, .006
 OUT = HERE / 'planet'
 FACES = [((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
          ((1, 0, 0), (0, 0, 1), (0, -1, 0)), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((0, 1, 0), (1, 0, 0), (0, 0, -1))]
-LAND = dict(grasland=(18, 0, 430), wald=(40, 26, 420), gebirge=(46, -24, 430), wueste=(4, 36, 460), himmel=(24, 92, 440), moor=(0, 114, 385), glut=(-32, 66, 350),
+LAND = dict(grasland=(18, 0, 430), wald=(40, 26, 420), gebirge=(50, -28, 400), wueste=(4, 36, 460), himmel=(24, 92, 440), moor=(0, 114, 385), glut=(-32, 66, 350),
             kristall=(-22, 142, 395), steinwald=(10, -138, 430))
 SEA = dict(riff=(-10, -36, 330), tief=(-24, -84, 520))
 BIO = [*LAND, 'eis', 'kueste', *SEA, 'see']                    # index = number in the ground map
@@ -32,7 +32,43 @@ def dir_(lat, lon):
     return np.array((cos(a) * sin(o), sin(a), cos(a) * cos(o)))
 
 
+# ---------------------------------------------------------------- the field: a bar magnet, tilted against the axis of rotation.  Everything here obeys it.
+MAG = dir_(50, -28)                                            # magnetic north, middle of the crown
+MAG_O = np.cross((0, 1, 0), MAG) / np.linalg.norm(np.cross((0, 1, 0), MAG))
+MAG_N = np.cross(MAG, MAG_O)
 
+
+def magnetisch(d):
+    """Metres north of the magnetic equator, and the angle around the magnetic axis."""
+    return R * np.arcsin(np.clip(d @ vec(MAG), -1, 1)), np.arctan2(d @ vec(MAG_N), d @ vec(MAG_O))
+
+
+def strich(d, f, o=1, s=0, lang=.14):
+    """Noise combed along the lines of the field, like iron filings."""
+    v, a = magnetisch(d)
+    return noise(np.stack([np.cos(a) * R * .8, np.sin(a) * R * .8, v * lang], -1), f, o, seed=s)
+
+
+def stacheln(d, pol, weit, hoch, gap, s):
+    """Field of spikes around a pole, six neighbours each, as a magnetic liquid grows them."""
+    e = vec(MAG_O) * F(1 if pol @ MAG > 0 else -1)
+    x, y, k = d @ e * R, d @ vec(np.cross(pol, e)) * R, away(d, pol)
+    x, y = x + 5 * noise(d * R, 1 / 60, 2, seed=s), y + 5 * noise(d * R, 1 / 60, 2, seed=s + 1)
+    b = y / (gap * .8660254)
+    j0 = np.round(b)
+    out = np.zeros_like(x)
+    for dj in (-1, 0, 1):
+        j = j0 + dj
+        i0 = np.round(x / gap - .5 * (j % 2))
+        for di in (-1, 0, 1):
+            i = i0 + di
+            cx, cy = (i + .5 * (j % 2)) * gap, j * gap * .8660254
+            z = np.sin(i * 127.1 + j * 311.7 + s) * 43758.5453
+            z = z - np.floor(z)
+            H = hoch * np.clip(1 - np.hypot(cx, cy) / weit, 0, 1) ** 1.25 * (.62 + .55 * z)
+            r = np.hypot(x - cx, y - cy) / (gap * .60)
+            out = np.maximum(out, H * (np.clip(1 - r, 0, 1) ** 1.9 * .82 + .18 * np.exp(-(r / .16) ** 2)))
+    return out * ramp(k, weit, weit * .8)
 
 
 def grid(face, n):
@@ -111,23 +147,20 @@ def relief(d, f):
             return w_(f, k) * q
         return 0
 
-    def mesa(p, freq, s, steps):
-        t = noise(p, freq, 3, seed=s) + .05 * noise(p, 1 / 26, 3, seed=s + 1)
-        return sum(H * ramp(t, a, a + .045) for H, a in steps)
-    acc += region('grasland', lambda p, d, L: 2.5 + 5 * noise(p, 1 / 130, 3, seed=2) + .45 * noise(p, 1 / 15, 2, seed=3) + mesa(p, 1 / 200, 11, ((22, .25), (9, .42))))
+    acc += region('grasland', lambda p, d, L: 2.5 + 5 * noise(p, 1 / 130, 3, seed=2) + .45 * noise(p, 1 / 15, 2, seed=3) + 5.5 * ramp(strich(d, 1 / 85, 3, 11), -.05, .22))
     acc += region('wald', lambda p, d, L: 9 + 13 * noise(p, 1 / 150, 3, seed=5) + .9 * noise(p, 1 / 20, 3, seed=6))
 
     def berge(p, d, L):
-        r = np.clip(1 - 1.9 * np.abs(noise(p, 1 / 330, 5, seed=8)), 0, 1) ** 2.1
-        return 12 + 118 * r * ramp(L, 20, 220) + 2.2 * noise(p, 1 / 24, 4, seed=9)
+        return 12 + 5 * noise(p, 1 / 90, 3, seed=8) + .5 * noise(p, 1 / 12, 2, seed=9) + stacheln(d, MAG, 372, 158, 58, 3)
     acc += region('gebirge', berge)
 
-    def duenen(p, d, L):
-        a = (p[:, 0] * .30 + p[:, 1] * .25 + p[:, 2] * -.90) * .046 + 1.1 * noise(p, 1 / 95, 2, seed=12)
+    def duenen(p, d, L):                                       # crests lie across the field, with quiet basins between them
+        v, _ = magnetisch(d)
+        a = v / 58 + .85 * noise(p, 1 / 150, 2, seed=12) + .10 * noise(p, 1 / 30, 2, seed=16)
         q = a % 1
-        dune = np.where(q < .72, ramp(q, 0, .72), ramp(q, 1, .72))
-        t = noise(p, 1 / 230, 3, seed=14) + .05 * noise(p, 1 / 26, 3, seed=15)
-        return 3 + 4.4 * dune * (.7 + .8 * noise(p, 1 / 80, 2, seed=13)).clip(.1, 1.4) * ramp(t, .30, .16) + 27 * ramp(t, .26, .30) + 12 * ramp(t, .40, .435)
+        dune = np.where(q < .74, ramp(q, 0, .74) ** 1.3, ramp(q, 1, .74))
+        ruhig = ramp(noise(p, 1 / 210, 3, seed=14), .02, .26)
+        return 4 + 13 * dune * (.75 + .9 * noise(p, 1 / 110, 2, seed=13)).clip(.12, 1.5) * (1 - ruhig) + .5 * noise(p, 1 / 22, 2, seed=15)
     acc += region('wueste', duenen)
 
     def garten(p, d, L):
@@ -167,6 +200,9 @@ def relief(d, f):
     if (t > 0).any():
         floor = mix(floor, -60 + 16 * n(1 / 140, 4, 46) - 26 * np.exp(-(n(1 / 260, 2, 47) / .06) ** 2) + 2 * n(1 / 14, 3, 48), t * ramp(D, 60, 260))
     h = np.where(L < 0, np.minimum(h, 1.0) + floor, h)
+    sued = away(d, -MAG)                                       # the southern crown breaks through the sea
+    if (sued < 300).any():
+        h = np.where(L < 0, h + stacheln(d, -MAG, 290, 128, 50, 9) * ramp(-L, 5, 60) + 12 * ramp(sued, 300, 60) * ramp(-L, 20, 90), h)
     for c, r1, r2, lev in ORTE.values():
         k = ramp(away(d, c) + 6 * n(1 / 30, 2, 50), r2, r1)
         h = h * (1 - k) + lev * k
@@ -244,7 +280,8 @@ def cover(P, f, h, slope, sd, hot):
     """Weights of the sixteen grounds."""
     n = lambda freq, o=1, s=0: noise(P, freq, o, seed=s)
     L = f[..., 0]
-    a, b = n(1 / 17, 4, 60), n(1 / 9, 3, 61)
+    a, b, z = n(1 / 17, 4, 60), n(1 / 9, 3, 61), strich(P / R, 1 / 13, 4, 64)
+    a = .45 * a + .75 * z
     w = np.zeros((*h.shape, 16), F)
 
     def add(k, *mixes):
@@ -257,7 +294,7 @@ def cover(P, f, h, slope, sd, hot):
         w[...] += q * w_(f, k)[..., None]
     add('grasland', ('wiese', 1), ('erde', .85 * ramp(a, .16, .48)), ('geroell', ramp(slope, .5, .8)))
     add('wald', ('moos', 1), ('waldboden', ramp(b, .0, .40)), ('geroell', ramp(slope, .7, 1)))
-    add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('schnee', ramp(h + 22 * n(1 / 60, 3, 62), 62, 78) * ramp(slope, 1.5, .8)))
+    add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('lava', ramp(slope, .55, 1.0)))
     add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
     add('himmel', ('moos', 1), ('wiese', ramp(a, .02, .35)), ('waldboden', ramp(b, .18, .5)))
     add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
@@ -360,11 +397,11 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     pilze = (q['h'] > .05) * (q['g'] < .8) * w('moor') * ramp(n(1 / 44, 3, 35), .02, .20)
     hain = dry(q, .6, .55) * w('grasland') * ramp(n(1 / 52, 3, 36), .24, .36) * ramp(q['L'], 40, 90)
     choose(q, dict(
-        federturm=(wald * (.78 - .30 * ramp(B, .1, .4)) + himmel * .12, (.78, 1.95)),
+        ringbaum=(wald * (.70 - .30 * ramp(B, .1, .4)) + himmel * .12, (.55, 1.55)),
         kelchbaum=(wald * (.10 + .22 * ramp(B, .1, .4)) + himmel * .14 + pilze * .08, (.7, 1.35)),
         ballonbaum=(himmel * .42, (.55, 1.45)),
-        riesenpilz=(pilze * .62, (.45, 1.6)),
-        schirmkrone=(hain * .42, (.7, 1.3)),
+        spulenbaum=(pilze * .46, (.40, 1.65)),
+        filmbaum=(hain * .20, (.55, 1.45)), trommelbaum=(hain * .13, (.6, 1.35)),
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
     q = sites(3.4, 9)
     w, n = q['w'], q['n']
@@ -376,11 +413,12 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     warm = (w('eis') < .2) & (w('glut') < .2)
     choose(q, dict(
         kelchbaum=(on * (.015 * w('grasland') + .03 * w('himmel') + .03 * w('moor')), (.7, 1.35)),
-        schirmkrone=(on * (.06 * w('grasland') * ramp(B, .05, .35) + .16 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.7, 1.3)),
+        filmbaum=(on * (.030 * w('grasland') * ramp(B, .05, .35) + .05 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.55, 1.45)),
+        trommelbaum=(on * (.012 * w('grasland') * ramp(B, .05, .35) + .09 * w('steinwald') * ramp(B, .2, -.1)) * ramp(q['L'], 40, 90), (.6, 1.35)),
         ballonbaum=(on * .05 * w('himmel'), (.55, 1.45)),
-        riesenpilz=((q['h'] > .05) * (q['g'] < .6) * (.06 * w('moor') + .04 * w('himmel')), (.45, 1.6)),
-        tonnenbaum=(on * .09 * w('wueste') * ramp(B, 0, .3), (.6, 1.2)),
-        windfaecher=(dry(q, .35, .85) * (.20 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2) + .10 * w('steinwald')), (.9, 1.5)),
+        spulenbaum=((q['h'] > .05) * (q['g'] < .6) * (.05 * w('moor') + .03 * w('himmel')), (.40, 1.65)),
+        nadelwaage=(on * .13 * w('wueste') * ramp(B, -.05, .25), (.6, 1.5)),
+        perlenstab=(dry(q, .35, .85) * .22 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2), (.5, 1.5)),
         stelzwurz=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, .02, .3) * .5 + .10 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.7, 1.15)),
         rutenholz2=(on * .02 * w('grasland') * ramp(B, .3, .5), (.7, 1.1)),
         glutdorn=(on * .16 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
@@ -401,21 +439,27 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     q = sites(17, 3)
     w, n = q['w'], q['n']
     B, ok = n(1 / 70, 2, 7), (q['h'] > .8) & (q['sd'] > 6)
-    choose(q, dict(karst1=(ok * .42 * w('steinwald') * ramp(B, -.15, .15), (.6, 1.45)), karst2=(ok * .36 * w('steinwald') * ramp(B, -.15, .15), (.6, 1.45)),
-                   fels_platte=(ok * (q['g'] < .5) * .035 * (w('grasland') + w('gebirge') + w('wueste')), (.7, 1.3)), pilzfels=(ok * (q['g'] < .5) * .09 * w('wueste') * ramp(B, 0, .3), (.7, 1.5)),
+    choose(q, dict(fels_platte=(ok * (q['g'] < .5) * .035 * (w('grasland') + w('gebirge')), (.7, 1.3)),
                    basalt=((q['h'] > -1.2) * (q['h'] < 1.4) * (np.abs(q['L']) < 40) * (w('eis') < .3) * .13 * ramp(B, .1, .3) + ok * .05 * w('glut'), (.7, 1.4)),
                    raucher=(sea(q, -110, -46) * .16 * w('tief') * ramp(B, .0, .3), (.8, 1.8)),
                    sinterkegel=(ok * .05 * w('kristall') * (q['g'] < .5), (.7, 1.4))))
-    q = sites(64, 4)
+    # what the field builds: ribs of stone in rows along the magnetic equator, combs of black needles in the sand, a few great nests of loops
+    q = sites(8.5, 4)
     w = q['w']
-    ok = (q['h'] > 1) & (q['sd'] > 14) & (q['g'] < .6)
-    choose(q, dict(fels_nadel=(ok * (.16 * w('wueste') + .08 * w('gebirge') + .05 * w('grasland')), (1.0, 1.9)), fels_bogen=(ok * .14 * w('wueste') + sea(q, -9, -1.5) * (q['L'] > -130) * .10 * (w('eis') < .2), (1.0, 1.9))))
-    # rock walls lean on the edges of the table mountains
-    q = sites(12.5, 5)
+    v, lam = magnetisch(q['P'] / R)
+    reihe = np.abs((v / 46 + .5) % 1 - .5) * 46
+    ok = (q['h'] > .8) & (q['sd'] > 9) & (q['g'] < .6)
+    choose(q, dict(rippe1=(ok * w('steinwald') * (reihe < 2.6) * .95 * ramp(np.sin(np.floor(v / 46 + .5) * 2.4 + lam * 21), -.35, .1), (.55, 1.25)),
+                   rippe2=(ok * (.030 * w('steinwald') + .008 * w('himmel') + .004 * w('moor')), (.4, .9))))
+    q = sites(7.0, 5)
     w = q['w']
-    p = (q['g'] > 1.05) * (q['g'] < 4) * (w('grasland') + w('wueste') > .7) * (q['sd'] > 8) * .85
-    up = np.arctan2(q['gu'], q['gv'])                          # chart angle of the way up
-    choose(q, dict(fels_wand=(p, (.95, 1.5))), up)
+    kamm = strich(q['P'] / R, 1 / 26, 2, 71, .10)
+    ok = (q['h'] > .8) & (q['sd'] > 5) & (q['g'] < .8)
+    choose(q, dict(spangrat=(ok * .55 * w('wueste') * ramp(np.abs(kamm - .22), .055, .02) * ramp(q['n'](1 / 90, 2, 21), -.25, .1), (.55, 1.5))))
+    q = sites(150, 7)
+    w = q['w']
+    ok = (q['h'] > 1.5) & (q['sd'] > 40) & (q['g'] < .25) & (q['L'] > 40)
+    choose(q, dict(feldbogen=(ok * (.10 * w('grasland') + .22 * w('wueste') + .30 * w('steinwald') + .12 * w('himmel') + .16 * w('moor') + .16 * w('eis')) * (away(q['P'] / R, dir_(19.6, -2.0)) > 110), (.55, 1.15))))
     # undergrowth
     q = sites(2.5, 6)
     w, n = q['w'], q['n']
@@ -427,7 +471,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         laternenschilf=(reed * .75, (.55, 1.1)),
         leuchtfarn=(dry(q, .15, 1.05) * (.62 * w('wald') * ramp(A, -.40, .10) + (.40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25)), (.55, 1.6)),
         polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
-        flammenaloe=(on * (.016 * w('grasland') + .035 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
+        flammenaloe=(on * (.016 * w('grasland') + .010 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
         pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
         kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
         hirnkoralle=(riff * .17, (.4, 1.4)), geweihkoralle=(riff * .42 * ramp(B, -.3, .2), (.5, 1.4)), faecherkoralle=(riff * .36 * ramp(B, .3, -.2), (.5, 1.4)), roehrenschwamm=(riff * .20, (.5, 1.3)),
@@ -458,24 +502,23 @@ def zusammen():
         at += len(blob[-3]) + len(blob[-2]) + pad
     (OUT / 'gegenstaende.bin').write_bytes(b''.join(blob))
     say({k: v['count'] for k, v in kinds.items()})
-    # Floating mountains: the big ones over the lagoon, smaller ones around them.
-    c = dir_(*LAND['himmel'][:2])
-    e = np.cross((0, 1, 0), c)
-    e /= np.linalg.norm(e)
-    no = np.cross(c, e)
+    # Floating mountains: a belt around the whole planet, exactly over the magnetic equator, with swarms and gaps.
     berge = []
-    for i in range(4000):
-        big = len(berge) < 9
-        r, a = (rng.uniform(60, 215) if big else rng.uniform(40, 400)), rng.uniform(0, tau)
-        s = rng.uniform(.85, 1.35) if big else rng.uniform(.28, .75)
-        y = rng.uniform(62, 128) if big else rng.uniform(34, 165)
-        p = np.array((r * cos(a), y, r * sin(a)))
-        if all(np.linalg.norm((p - q[0]) * (1, .55, 1)) > 34 * (s + q[1]) for q in berge):
-            berge.append((p, s, 1 + int(rng.integers(3)), rng.uniform(0, tau)))
-        if len(berge) == 34:
+    for i in range(30000):
+        big = len(berge) < 64
+        a, s = rng.uniform(0, tau), rng.uniform(.70, 1.35) if big else rng.uniform(.22, .62)
+        if noise(np.array([[cos(a), sin(a), 0]], F), 2.2, 2, seed=91)[0] < rng.uniform(-.5, .25):
+            continue
+        v, y = rng.normal(0, 52 if big else 78), rng.uniform(66, 128) if big else rng.uniform(48, 170)
+        c = MAG_O * cos(a) + MAG_N * sin(a) + MAG * v / R
+        c /= np.linalg.norm(c)
+        p = c * (R + y)
+        if all(np.linalg.norm(p - q[1]) > 31 * (s + q[2]) for q in berge):
+            berge.append((c, p, s, y, 1 + int(rng.integers(3)), rng.uniform(0, tau)))
+        if len(berge) == 170:
             break
     unit = lambda v: [round(float(q), 6) for q in v / np.linalg.norm(v)]
-    schwebe = [dict(d=unit(c + e * p[0] / R + no * p[2] / R), y=round(float(p[1]), 1), s=round(float(s), 3), m=m, rot=round(float(q), 3)) for p, s, m, q in berge]
+    schwebe = [dict(d=unit(c), y=round(float(y), 1), s=round(float(s), 3), m=m, rot=round(float(q), 3)) for c, p, s, y, m, q in berge]
     # Herds: places where a kind likes to live.
     want = dict(moosruecken=('grasland', 24, 4), kullerling=('wald', 26, 3), gratlaeufer=('gebirge', 24, 5), duenenpflug=('wueste', 18, 2), uferstelzer=('kueste', 26, 2), segelrochen=(None, 60, 5), glimmer=('wald', 26, 24),
                 firnruecken=('eis', 20, 3), schlackenkrebs=('glut', 18, 3), moorspringer=('moor', 20, 4), wolkenqualle=('himmel', 26, 4), splitterfisch=('riff', 26, 40), riffwanderer=('riff', 16, 2), leuchtqualle=('tief', 24, 7), tiefensaenger=('tief', 5, 2))

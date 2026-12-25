@@ -19,7 +19,7 @@ for kind in sys.argv[sys.argv.index('--') + 1:]:
             bpy.ops.mesh.faces_shade_smooth()
             bpy.ops.object.mode_set(mode='OBJECT')
             m = o.modifiers.new('weniger', 'DECIMATE')
-            m.ratio = share
+            m.ratio = max(share, min(1, (900, 260)[level - 1] / max(1, len(o.data.polygons))))
             bpy.ops.object.modifier_apply(modifier=m.name)
         bpy.ops.export_scene.gltf(filepath=str(M / f'{kind}_{level}.glb'), export_format='GLB', export_materials='NONE', export_animations=False, export_apply=True)
         print('ok', kind, level, sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'))

@@ -25,7 +25,7 @@ export class Welt{
     const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
     const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
     const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=4;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
-    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
+    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.dinge.puls);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
@@ -150,6 +150,7 @@ async function start(){
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
       await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)w.figurTick(.02)
       this.blick(s,ort);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
+      if(s.pflanzen)await w.dinge.stell(ort,s.pflanzen);if(s.puls)w.dinge.puls.splice(0,2,...s.puls);else w.dinge.puls[1]=0
       w.tick(w.t);w.haende.update(.016,s.griff);
       await w.bereit();w.licht(true);w.scene.render();await w.bereit();for(let i=0;i<(s.frames??8);i++){   // again: the first render can switch lights on, which asks for new programs
         w.licht(true);w.scene.render();await new Promise(requestAnimationFrame)}

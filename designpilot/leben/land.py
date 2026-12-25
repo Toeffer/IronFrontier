@@ -39,6 +39,111 @@ def solid(c, half, r):
     return f
 
 
+def strang(V, C, pts, dick, breit, quer, n=7, seed=0, rau=.10):
+    """Sweeps an ellipse along a line: dick across the plane of the line (axis quer), breit within it."""
+    pts, q = np.asarray(pts, float), np.asarray(quer, float)
+    t = np.gradient(pts, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    q = q - t * (t @ q)[:, None]
+    q /= np.linalg.norm(q, axis=1, keepdims=True)
+    b = np.cross(t, q)
+    at, m = len(V), len(pts)
+    w = np.arange(n) * tau / n
+    r = 1 + rau * noise((pts[:, None] + q[:, None] * np.cos(w)[None, :, None] * 2 + b[:, None] * np.sin(w)[None, :, None] * 2).reshape(-1, 3).astype(F), .55, 3, seed=seed).reshape(m, n) * 2
+    ring = pts[:, None] + (q[:, None] * (np.cos(w) * np.asarray(dick)[:, None])[..., None] + b[:, None] * (np.sin(w) * np.asarray(breit)[:, None])[..., None]) * r[..., None]
+    V += [tuple(p) for p in ring.reshape(-1, 3)]
+    C += [(at + i * n + k, at + i * n + (k + 1) % n, at + (i + 1) * n + (k + 1) % n, at + (i + 1) * n + k) for i in range(m - 1) for k in range(n)]
+    V += [tuple(pts[0]), tuple(pts[-1])]
+    C += [(at + (k + 1) % n, at + k, at + m * n) for k in range(n)] + [(at + (m - 1) * n + k, at + (m - 1) * n + (k + 1) % n, at + m * n + 1) for k in range(n)]
+    return t, q, b
+
+
+def nadel(V, C, fuss, spitze, r, n=4):
+    """A single crystal needle."""
+    a, b = np.asarray(fuss, float), np.asarray(spitze, float)
+    x = b - a
+    q = np.cross(x, (.31, .92, .2))
+    strang(V, C, [a, a + x * .55, a + x * .985], np.array((1, .72, .06)) * r, np.array((1, .72, .06)) * r, q, n, rau=0)
+
+
+def feldstein(name):
+    """Iron stone that has grown along the lines of the field; x points to the magnetic north."""
+    rng = np.random.default_rng(sum(map(ord, name)))
+    V, C = [], []
+    if name == 'feldbogen':                                    # the loops around a lodestone, 40 m high
+        for tilt, hs in ((0, (9, 17, 27, 40)), (.62, (12, 21, 31)), (-.62, (10, 19, 29)), (1.12, (13, 22)), (-1.12, (14, 21))):
+            for S in hs:
+                S *= rng.uniform(.93, 1.07)
+                w = np.linspace(.20, pi - .20, int(16 + S * .7))
+                roll = tilt + rng.uniform(-.05, .05)
+                x, z = S * np.sin(w) ** 2 * np.cos(w), S * np.sin(w) ** 3
+                p = np.stack([x, -sin(roll) * z, cos(roll) * z + .15], 1)
+                d = (.16 + .013 * S) * (1 + .9 * np.abs(np.cos(w)) ** 5)
+                t, q, b = strang(V, C, p, d, d * 1.5, (0, cos(roll), sin(roll)), 7, int(S * 9), .14)
+                for i in range(3, len(p) - 3):
+                    if S > 15 and rng.uniform() < .55:
+                        out = b[i] * np.sign(b[i] @ (p[i] - (0, 0, S * .4)))
+                        nadel(V, C, p[i], p[i] + out * rng.uniform(.8, 2.4) + t[i] * rng.uniform(-.5, .5), .11)
+        for i in range(70):                                    # the stone itself wears a coat of needles
+            a, e = rng.uniform(0, tau), rng.uniform(.1, 1.5)
+            o = np.array((cos(a) * cos(e), sin(a) * cos(e), sin(e)))
+            nadel(V, C, o * .6 + (0, 0, .2), o * rng.uniform(2.2, 3.6) * (1 + .5 * abs(o[0])) + (0, 0, .2), .30, 5)
+    elif name.startswith('rippe'):
+        parts = [(13.5, 19.0, 0, 1, 0)] if name == 'rippe1' else [(9.5, 13.0, .0, .36, 0), (9.0, 12.0, .67, 1, .3)]
+        for a, H, u, v, y0 in parts:
+            w = np.linspace(-.30, pi + .30, 46)
+            w = w[(w >= u * pi - (.3 if u == 0 else 0)) & (w <= v * pi + (.3 if v == 1 else 0))]
+            up = np.clip(np.sin(w), 0, 1)
+            p = np.stack([a * np.sign(np.cos(w)) * np.abs(np.cos(w)) ** .86, y0 + .5 * noise(np.stack([w * 2, w * 0, w * 0 + a], -1).astype(F), 1, 2), np.where(np.sin(w) < 0, 20 * np.sin(w), H * up ** .80)], 1)
+            end = np.ones(len(w))
+            if name == 'rippe2':
+                k = np.linspace(0, 1, len(w)) if u == 0 else np.linspace(1, 0, len(w))
+                end = np.clip((1 - k) * 2.4, .05, 1)
+            t, q, b = strang(V, C, p, (.30 + .34 * (1 - up)) * end, (.62 + .85 * (1 - up) ** 1.5) * end, (0, 1, 0), 9, int(a * 7), .13)
+            for i in range(4, len(p) - 4):                     # spines on the back
+                if up[i] < .25:
+                    continue
+                out = b[i] * np.sign(b[i] @ (p[i] - (0, 0, H * .3)))
+                for y in (-.12, .12):
+                    if rng.uniform() < .8:
+                        nadel(V, C, p[i], p[i] + (out * rng.uniform(1.1, 2.9) + t[i] * np.sign(t[i][0] * p[i][0]) * .7 + np.array((0, y * 4, 0))) * (.4 + .6 * end[i]), .13)
+    else:                                                      # spangrat: filings standing on the hidden poles of a ledge
+        for c, L, m in ((-2.7, 2.9, 40), (.1, 4.6, 60), (2.9, 3.4, 44)):
+            for i in range(m):
+                a = rng.normal(0, .62)
+                o = np.array((sin(a), rng.normal(0, .20), cos(a)))
+                f = np.array((c + a * .9, rng.normal(0, .22), -1.2))
+                nadel(V, C, f, f + o * (1.2 / max(o[2], .45) + L * rng.uniform(.35, 1.0) * np.exp(-a * a * .9)), rng.uniform(.10, .21), 4)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, v)) for v in V], [], C)
+    me.validate()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    unwrap(o, 50, .0015)
+    me.shade_smooth()
+    bpy.ops.object.shade_smooth_by_angle(angle=radians(42))
+    scan = linear(load(Q / 'cliff_side_d.jpg'))
+    scan = (scan.mean(-1, keepdims=True) / scan.mean()).repeat(3, 2)
+    top = float(np.max([v[2] for v in V]))
+
+    def paint(P, N, i):
+        t = triplanar(scan, P, N, 2.2)[:, 0]
+        n = noise(P, .5, 4)
+        z = np.clip(P[:, 2] / top, 0, 1)
+        c = mix(hexrgb('#26262d'), hexrgb('#4b4855'), np.clip(.5 + .9 * n, 0, 1))
+        c = mix(c, hexrgb('#6a4a86'), .55 * ramp(z + .35 * n, .35, .8))           # temper colours where the lightning goes in
+        c = mix(c, hexrgb('#c08a4a'), .7 * ramp(z + .30 * n, .80, 1.05))
+        c = mix(c, hexrgb('#7c4a34'), .5 * ramp(n - 1.2 * z, .02, .4))
+        return dict(color=c * (.45 + .55 * t)[:, None], rough=.42 + .25 * np.clip(n + .4, 0, 1), metal=.35 + 0 * n, height=.03 * t)
+    bake(o, paint, 2048 if name != 'spangrat' else 1024)
+    t = export(name, [o])
+    lo, hi = np.min(o.bound_box, 0), np.max(o.bound_box, 0)
+    say(name, t, [round(float(q), 2) for q in hi - lo])
+    (HERE / 'modelle' / (name + '.json')).write_text(json.dumps(dict(tris=t, size=[round(float(q), 2) for q in hi - lo])))
+
+
 def rock(name):
     seed = sum(map(ord, name)) % 97
     verts = tone = None
@@ -669,6 +774,8 @@ if __name__ == '__main__':
     clean()
     if what.startswith(('fels', 'basalt', 'karst', 'schwebe', 'kristall', 'obsidian', 'eiszacken', 'pilzfels', 'raucher', 'riffblock', 'sinterkegel')):
         rock(what)
+    elif what.startswith(('rippe', 'spangrat', 'feldbogen')):
+        feldstein(what)
     elif what.startswith('himmel'):
         sky(what)
     else:

@@ -1,0 +1,255 @@
+"""Plants of the compass planet: what grows here is held, lined up or lifted by the field.  Each kind is built in three levels of detail.
+
+flora3.py -- <kind>     Model axes: z up, x along the field.  Second UV set: (sway, phase); negative sway has a meaning of its own, see WEHEN in welt/shader.js:
+-1 .. -50 floats up and down along the stem by that many metres, -100 - a swings around the stem by a radians."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import flora
+from flora import *
+from flora2 import A, lathe, shade
+
+LAUB, GLUT, RINDE, FILM = range(4)
+IRON, RUST = (.30, .29, .36), (.62, .42, .34)
+
+
+def weht(b, at, f):
+    """Rewrites the wind weights of everything added since `at`: f(point, old) -> (sway, phase)."""
+    for i in range(at, len(b.v)):
+        b.w[i] = f(b.v[i], b.w[i])
+
+
+def reif(b, c, U, W, ru, rv, r, n, sides, sway=(0, 0), phase=0, tint=IRON, tip=RUST, von=0., bis=1.):
+    pts = [V(c) + V(U) * ru * cos(tau * t) + V(W) * rv * sin(tau * t) for t in np.linspace(von, bis, n + 1)]
+    tube(b, pts, [r * (1 + .25 * sin(7 * i)) if 0 < i < n else r for i in range(n + 1)], sides, tint, sway=sway, phase=phase, mat=RINDE, tip=tip)
+
+
+def haut(b, rim, core, rings, bulge, sway, phase, tint=(.62, .62, .62), t0=0., t1=1.):
+    """Thin skin between two lines with the same number of points; the colour bands follow the distance from the rim."""
+    n = len(rim) - 1
+    rim, core = [V(p) for p in rim], [V(p) for p in core]
+    m = V((0, 0, 0))
+    for i in range(n):
+        m += (rim[i] - core[i]).cross(rim[i + 1] - core[i])
+    m = m.normalized() if m.length > 1e-6 else Y
+    v, nn, uv, c, w = [], [], [], [], []
+    for j in range(rings + 1):
+        t = j / rings
+        for i in range(n + 1):
+            belly = sin(pi * t) if t1 < 1 or core[0] != core[n // 2] else 1 - (1 - t) ** 2
+            v.append(rim[i] * (1 - t) + core[i] * t + m * bulge * belly)
+            nn.append(m + (core[i] - rim[i]) * -.10 * bulge)
+            uv.append(uvin('ader', abs((i * 8 / n) % 4 - 2) - 1, t0 + (t1 - t0) * t))
+            c.append(tuple(A(tint) * (.85 + .3 * t)))
+            w.append((sway * belly, phase + i * .35))
+    b.add(v, nn, uv, c, w, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(rings) for i in range(n)], FILM)
+
+
+def stamm(b, pts, radii, sides, foot=5, reach=1.0, sway=(0, .05), k0=0):
+    tube(b, pts, radii, sides, IRON, sway=sway, mat=RINDE, tip=RUST)
+    for i in range(foot):
+        a = i * tau / foot + k0
+        d = V((cos(a), sin(a), 0))
+        p = V(pts[0])
+        tube(b, [p + d * radii[0] * .3 + Z * reach * .62, p + d * reach * .42 + Z * reach * .30, p + d * reach - Z * .12], [radii[0] * .55, radii[0] * .42, radii[0] * .10], max(4, sides - 3), IRON, mat=RINDE, tip=RUST)
+
+
+# ---------------------------------------------------------------- grassland: skins stretched between the lines of the field
+def filmbaum(g):
+    """Butterfly of nested field lines around a short stem, skins between them."""
+    b = Builder()
+    n = (26, 14, 8)[g]
+    c = V((0, 0, 3.0))
+    stamm(b, [(0, 0, -.3), (.05, 0, .8), (-.06, .02, 1.9), (0, 0, 3.0), (.02, 0, 3.9)], [.30, .21, .17, .20, .05], (9, 6, 4)[g], 5 if g < 2 else 0)
+    for side, sizes, yaw in ((1, (1.5, 2.7, 3.9, 5.0), .10), (-1, (1.3, 2.3, 3.4, 4.3), -.16)):
+        U = V((side * cos(yaw), sin(yaw), 0))
+        old = None
+        for i, S in enumerate(sizes):
+            w = np.linspace(.16, pi - .16, n + 1)
+            drop = V((0, 0, 1)) * -.02 * S * S
+            line = [c + U * S * sin(t) ** 3 + Z * S * 1.12 * sin(t) ** 2 * cos(t) + drop * sin(t) + V((0, 1, 0)) * .05 * S * sin(2 * t + i) for t in w]
+            ph = i * .5 + side
+            tube(b, line, [.040 + .012 * S * (1 - .6 * sin(t)) for t in w], (6, 4, 3)[g], IRON, sway=(.02 * i, .02 * i), phase=ph, mat=RINDE, tip=RUST)
+            if i == 0:
+                haut(b, line, [c + U * .25] * (n + 1), (3, 2, 1)[g], .10, .10, ph, t0=.75)
+            elif i != 2 or side > 0:
+                haut(b, line, old, (4, 2, 1)[g], .16 * (-1) ** i, .16, ph, t0=.0 + .22 * (3 - i), t1=.22 * (4 - i))
+            old = line
+            if g == 0:
+                for k in range(3, n - 2, 2):
+                    d = (line[k] - c).normalized()
+                    tube(b, [line[k], line[k] + d * u(.16, .42)], [.020, .002], 4, IRON, mat=RINDE, tip=(.9, .7, .45), sway=(.02 * i, .02 * i), phase=ph)
+    return b, 5.4
+
+
+def trommelbaum(g):
+    """A bowed stem that carries drum skins, the largest in the middle."""
+    b = Builder()
+    n = (26, 14, 8)[g]
+    at = lambda t: V((2.3 * sin(t * 2.0) - .9 * t, .12 * sin(t * 5), -.3 + 6.4 * t - 1.0 * t ** 3))
+    stamm(b, [at(t) for t in np.linspace(0, 1, (12, 7, 4)[g])], list(np.linspace(.32, .05, (12, 7, 4)[g])), (9, 6, 4)[g], 5 if g < 2 else 0)
+    for i, (t, R, a, yaw) in enumerate(((.34, 1.15, -1, .5), (.46, 1.75, 1, -.25), (.62, 1.55, -1, .2), (.76, 1.15, 1, -.4), (.88, .80, -1, .3), (.98, .55, 1, 0))):
+        p = at(t)
+        U = V((cos(yaw), sin(yaw), 0))
+        c = p + U * a * R * .82 + Z * R * .45
+        W = (Z + U * -a * .25).normalized()
+        reif(b, c, U * -a, W, R, R * 1.12, .055, n, (6, 4, 3)[g], (.03, .03), i * .9)
+        rim = [c + U * -a * R * cos(q) + W * R * 1.12 * sin(q) for q in np.linspace(0, tau, n + 1)]
+        haut(b, rim, [c] * (n + 1), (4, 2, 1)[g], .22 * R, .22, i * .9)
+        if g == 0:
+            for k in range(0, n, 2):
+                d = (rim[k] - c).normalized()
+                tube(b, [rim[k], rim[k] + d * u(.10, .30)], [.018, .002], 4, IRON, mat=RINDE, tip=(.9, .7, .45), sway=(.03, .03), phase=i * .9)
+    return b, 6.6
+
+
+# ---------------------------------------------------------------- forest: rings of foliage float around an iron stem, as ring magnets do on a rod
+def ringbaum(g):
+    b = Builder()
+    H = 13.5
+    bend = lambda t: V((.35 * sin(t * 2.6), .22 * sin(t * 4 + 1), H * t - .3))
+    m = (11, 6, 3)[g]
+    stamm(b, [bend(t) for t in np.linspace(0, 1, m)], list(np.linspace(.34, .045, m)), (9, 6, 4)[g], 6 if g < 2 else 0, 1.5, (0, 0))
+    rings = [(.24, 2.55), (.345, 2.95), (.46, 2.35), (.58, 1.95), (.71, 1.45), (.84, 1.0), (.96, .52)]
+    for i, (t, R) in enumerate(rings):
+        c, at = bend(t), len(b.v)
+        ax = V((.10 * sin(i * 2.1), .10 * cos(i * 1.7), 1)).normalized()
+        a0 = ax.orthogonal().normalized()
+        b0 = ax.cross(a0)
+        n = max(9, int((30, 13, 7)[g] * (.45 + .55 * R / 2.9)))
+        warm = .75 + .06 * i
+        if g < 2:
+            reif(b, c, a0, b0, R * .36, R * .36, .075 * (.5 + R / 5), (22, 10)[g], (6, 4)[g])
+        for row in range((2, 1, 1)[g]):
+            for k in range(n):
+                a = (k + .5 * row) * tau / n
+                d = a0 * cos(a) + b0 * sin(a)
+                L = R * (.70 if row == 0 else .52) * (1 if g else u(.90, 1.08))
+                card(b, c + d * R * .33 + ax * (.10 * row), d + ax * (.16 + .34 * row), L, tau * R * .80 / n * (1.35, 1.35, 1.2)[g], ('feder', 'feder', 'halm')[g], ax + d * .2, shade(A((.40, .42, .40)) * warm, .9, 1.1), 0, 0, .22 + .10 * row, (3, 2, 1)[g], shade(A((.95, .95, .95)) * warm, .9, 1.1))
+        weht(b, at, lambda p, w: (-1 - (.10 + .035 * i), i * 1.1 + .7 * ((V(p) - c).length / R)))
+    return b, 13.4
+
+
+# ---------------------------------------------------------------- bog: a coil that swings like a spring and keeps its seed afloat in the middle
+def spulenbaum(g):
+    b = Builder()
+    H, turns = 4.6, 4.6
+    n = (92, 46, 26)[g]
+    r = lambda t: 1.25 * (1 - .45 * t) * min(1, .35 + t * 6)
+    at = lambda t: V((r(t) * cos(tau * turns * t), r(t) * sin(tau * turns * t), -.25 + (H + .25) * t ** .92))
+    a0 = len(b.v)
+    tube(b, [at(i / n) for i in range(n + 1)], [.155 * (1 - .68 * i / n) for i in range(n + 1)], (8, 5, 3)[g], IRON, mat=RINDE, tip=RUST)
+    step = (1, 1, 1)[g]
+    for i in range(3, n, step):
+        t = i / n
+        p, q = at(t), V((cos(tau * turns * t), sin(tau * turns * t), 0))
+        L = (.62 + .30 * sin(t * 40)) * (1 - .35 * t)
+        wide = r(t) * tau * turns / n * 1.25
+        card(b, p + Z * .02, q * .55 - Z, L, wide, 'band' if g < 2 else 'halm', q, shade((.42, .42, .46)), 0, 0, .05, (3, 2, 1)[g], shade((.95, .92, .98)))
+        if g == 0 and i % 2:
+            card(b, p, q + Z * .5, .34, .20, 'schmal', Z - q * .3, shade((.6, .6, .62)), 0, 0, .3, 2, shade((1, 1, 1)))
+    weht(b, a0, lambda p, w: (-1 - .30 * max(0, p[2] / H) ** 1.2, 0))
+    a1 = len(b.v)                                              # the seed: no stalk, only the field holds it
+    c = V((0, 0, 2.35))
+    k = (18, 10, 6)[g]
+    lathe(b, c - Z * .62, Z, [(.02, 0), (.20, .16), (.34, .42), (.38, .66), (.30, .92), (.14, 1.14), (.02, 1.24)], (.5, .5, .5), (.95, .9, .9), 'ader', k, 4, mat=FILM)
+    if g < 2:
+        for i in range((9, 5)[g]):
+            q = i * tau / (9, 5)[g]
+            card(b, c + V((cos(q), sin(q), 0)) * .30 - Z * .1, (cos(q), sin(q), -.5), .55, .22, 'feder', V((0, 0, 1)), (.5, .5, .5), 0, 0, .3, 2, (1, 1, 1))
+        bulb(b, c - Z * .70, .075, (.30, 1.0, .72), 0, 0, 1.5, GLUT, 6)
+    weht(b, a1, lambda p, w: (-1.42, 2.2))
+    return b, 4.7
+
+
+# ---------------------------------------------------------------- desert: compass needles that store water, all pointing the same way
+def nadelwaage(g):
+    b = Builder()
+    n = (16, 9, 5)[g]
+    top = V((0, 0, 1.72))
+    stamm(b, [(0, 0, -.2), (.03, 0, .5), (-.02, .01, 1.1), (0, 0, 1.70)], [.17, .10, .075, .05], (8, 6, 4)[g], 6 if g < 2 else 0, .85, (0, 0))
+    a0 = len(b.v)
+    tilt = .50
+    ax = V((cos(tilt), 0, sin(tilt)))
+    sd = V((0, 1, 0))
+    up = ax.cross(sd) * -1
+    m = (18, 10, 5)[g]
+    v, nn, uv, c = [], [], [], []
+    L = 2.25
+    for j in range(m + 1):
+        t = j / m
+        x = 2 * t - 1
+        fat = max(.004, (1 - abs(x) ** 1.35)) ** .85
+        for k in range(n + 1):
+            a = k * tau / n
+            rib = 1 + .10 * cos(4 * a * 2)
+            q = sd * cos(a) * .40 * fat * rib + up * sin(a) * .27 * fat * rib
+            v.append(top + Z * .20 + ax * L * x + q)
+            nn.append(sd * cos(a) + up * sin(a) * 1.4 + ax * x * .3)
+            uv.append(uvin('ader', abs((k * 8 / n) % 4 - 2) - 1, t))
+            c.append(tuple(A((.62, .62, .62)) * (.8 + .3 * abs(x))))
+    b.add(v, nn, uv, c, [(0, 0)] * len(v), [(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k) for j in range(m) for k in range(n)], FILM)
+    if g < 2:
+        for j in range((15, 7)[g]):                            # a comb of bristles along the back, breath holes and roots hanging from the belly
+            x = -.8 + 1.6 * j / ((15, 7)[g] - 1)
+            p = top + Z * .20 + ax * L * x
+            f = (1 - abs(x) ** 1.35) ** .85
+            blade(b, p + up * .25 * f, up + ax * x * 1.2, .34 + .5 * f, .07, (.45, .42, .5), (1, .95, .9), 0, 0, .1, (4, 2)[g], .3)
+            if g == 0 and j % 2 == 0:
+                tube(b, [p - up * .24 * f, p - up * .24 * f - Z * u(.2, .5), p - up * .24 * f - Z * u(.6, .9)], [.014, .009, .003], 4, IRON, mat=RINDE, tip=RUST)
+    weht(b, a0, lambda p, w: (-100.16, 0))
+    return b, 3.0
+
+
+# ---------------------------------------------------------------- mountains: beads that float above each other over a stump, where the field is strongest
+def perlenstab(g):
+    b = Builder()
+    k = (16, 9, 6)[g]
+    stamm(b, [(0, 0, -.25), (.02, 0, .25), (0, 0, .62)], [.36, .27, .36], (10, 7, 5)[g], 7 if g < 2 else 0, .95, (0, 0))
+    lathe(b, (0, 0, .50), Z, [(.34, 0), (.52, .16), (.58, .30), (.44, .26), (.10, .12)], (.5, .5, .5), (.9, .9, .9), 'ader', k, 4, mat=FILM)
+    if g < 2:
+        for i in range((14, 7)[g]):
+            a = i * tau / (14, 7)[g]
+            blade(b, (cos(a) * .42, sin(a) * .42, .60), (cos(a), sin(a), 1.1), .55, .13, (.42, .42, .42), (1, 1, 1), .05, i, .25, (4, 2)[g], .4)
+    z = .98
+    for i, R in enumerate((.50, .43, .36, .30, .24, .18, .12)):
+        z += R
+        at, c = len(b.v), V((.04 * sin(i * 2), .04 * cos(i * 3), z))
+        m = (9, 6, 4)[g]
+        lathe(b, c - Z * R * .86, Z, [(max(.01, R * sin(pi * j / m)), R * .86 * (1 - cos(pi * j / m))) for j in range(m + 1)], (.55, .55, .55), (.8, .8, .8), 'ader', k, 4, mat=FILM)
+        if g < 2 and i < 5:
+            for j in range((12, 6)[g]):                        # stubble around the waist
+                a = j * tau / (12, 6)[g] + i
+                d = V((cos(a), sin(a), 0))
+                blade(b, c + d * R * .95, d + Z * .25, R * .55, R * .16, (.4, .4, .4), (1, 1, 1), 0, 0, 0, (2, 1)[g], .3)
+        weht(b, at, lambda p, w: (-1 - .035 * (i + 1), 6.0 - i * .75))
+        z += R + .13 + .055 * i
+    return b, z
+
+
+KINDS3 = {f.__name__: f for f in (filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab)}
+
+
+def baue(kind, f):
+    leaf, glow = atlas()
+    im = {k: bpy.data.images[bpy.data.images.find(n)] for k, n in (('color', 'laub_color.png'), ('normal', 'laub_normal.jpg'))}
+    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True)]
+    for g in range(3):
+        flora.RNG.seed(sum(map(ord, kind)))
+        b, H = f(g)
+        if g == 1:                                             # light versions carry only the names of the materials
+            for m in mats:
+                m.name += '_voll'
+            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film')]
+        o = b.object(kind.capitalize() + str(g), mats)
+        tris = export(kind + ('' if g == 0 else f'_{g}'), [o])
+        if g == 0:
+            (HERE / 'modelle' / (kind + '.json')).write_text(json.dumps(dict(tris=tris, height=H)))
+        bpy.data.objects.remove(o)
+
+
+if __name__ == '__main__':
+    clean()
+    for kind in sys.argv[sys.argv.index('--') + 1:]:
+        baue(kind, KINDS3[kind])

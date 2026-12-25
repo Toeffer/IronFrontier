@@ -37,7 +37,7 @@ def alle(kind):
     return d / np.linalg.norm(d, axis=1, keepdims=True), h, s
 
 
-GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'federturm kelchbaum schirmkrone ballonbaum riesenpilz tonnenbaum windfaecher stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian eiszacken kristall1 kristall2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
+GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian eiszacken kristall1 kristall2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
 
 
 def boden(d):
@@ -90,10 +90,10 @@ def ding(id, kind, weit, hoch, ziel, nr=0, stunde=None, nass=None, **k):
 
 # ---- landscapes: place, course, pitch, height, hour of the day
 LAND = dict(
-    grasland=dict(lat=19.0, lon=-3.6, kurs=66, nick=4, stunde=10, hoehe=2.4),
+    grasland=dict(lat=25.1386, lon=-5.8943, kurs=340, nick=3, stunde=10, hoehe=2.4),
     wald=dict(lat=43.2943, lon=24.3986, kurs=15, nick=5, stunde=10, hoehe=2.0),
     gebirge=dict(lat=42.1, lon=-21, kurs=340, nick=6, stunde=11, hoehe=6),
-    wueste=dict(lat=5.8443, lon=39.3303, kurs=75, nick=2, stunde=16.8, hoehe=3),
+    wueste=dict(lat=-1.3809, lon=46.9885, kurs=130, nick=3, stunde=16.5, hoehe=2.4),
     kueste=dict(lat=2.5, lon=-10, kurs=200, nick=-3, stunde=10, hoehe=3.4),
     himmel=dict(lat=20.3, lon=84.6, kurs=75, nick=16, stunde=10, hoehe=2),
     moor=dict(lat=0, lon=113, kurs=135, nick=-1, stunde=8, hoehe=2.4),
@@ -159,14 +159,14 @@ p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
-        ('ballonbaum', 'ballonbaum', 13, 1.8, 3.4, {}), ('riesenpilz', 'riesenpilz', 11, 1.7, 2.6, {}), ('pilzgruppe', 'pilzgruppe', 2.0, 1.0, .25, {}),
+        ('ballonbaum', 'ballonbaum', 13, 1.8, 3.4, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}), ('pilzgruppe', 'pilzgruppe', 2.0, 1.0, .25, {}),
         ('glutdorn', 'glutdorn', 6.5, 1.5, 1.4, {}), ('frostfeder', 'frostfeder', 6.5, 1.6, 1.5, {}), ('kristallkraut', 'kristallkraut', 1.8, .8, .2, {}),
         ('tang', 'tang', 7, 2.4, 3.0, dict(stunde=11, fov=50)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('hirnkoralle', 'hirnkoralle', 2.6, 1.0, .3, dict(stunde=11)),
         ('geweihkoralle', 'geweihkoralle', 2.6, .9, .4, dict(stunde=11)), ('faecherkoralle', 'faecherkoralle', 2.6, .8, .6, dict(stunde=11)), ('roehrenschwamm', 'roehrenschwamm', 2.4, .9, .5, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
-        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('pilzfels', 'pilzfels', 15, 1.8, 3.2, {}), ('nadel', 'fels_nadel', 34, 3, 8, dict(nr=1)), ('bogen', 'fels_bogen', 34, 2, 6, dict(nass=False, nr=1)), ('karst', 'karst1', 38, 3, 9, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
+        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, {}), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
         ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('eiszacken', 'eiszacken', 14, 1.7, 2.6, {}), ('kristall', 'kristall1', 15, 1.8, 3, {}),
         ('obsidian', 'obsidian', 11, 1.9, 1.6, dict(nr=14))):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)

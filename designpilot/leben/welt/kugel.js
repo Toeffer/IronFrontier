@@ -10,6 +10,12 @@ export const hash=(a,b=0,c=0)=>{let n=Math.imul(a|0,374761393)^Math.imul(b|0,668
 export const richtung=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new Vector3(Math.cos(a)*Math.sin(o),Math.sin(a),Math.cos(a)*Math.cos(o))}
 export const hex=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4})
 
+// The planet is a magnet.  Whatever grows follows its field: upright at the magnetic poles, leaning towards the magnetic equator, bent into arches there.
+export const MAG=richtung(50,-28)
+export function feld(d,out){                                   // out: direction towards the magnetic equator along the ground; returns [height above the magnetic equator as a sine, angle of the field from the vertical]
+  const s=d.x*MAG.x+d.y*MAG.y+d.z*MAG.z,v=s<0?1:-1;out.set((MAG.x-d.x*s)*v,(MAG.y-d.y*s)*v,(MAG.z-d.z*s)*v).normalize();return[s,Math.atan2(Math.sqrt(1-s*s),2*Math.abs(s))]
+}
+
 export class Erde{
   async load(){
     const p=this.p=await json('/planet/planet.json')
