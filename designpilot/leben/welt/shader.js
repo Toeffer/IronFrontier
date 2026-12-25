@@ -92,9 +92,15 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   float big=fbm2(q*.035),mid=fbm2(q*.21+9.);
   float steil=length(N-U*dot(N,U))/max(dot(N,U),.05),wr=smoothstep(.62,1.02,steil+.35*(mid-.5))*(1.-.5*W[8])*(1.-.92*W[4]);
   vec3 bunt=anlass(waerme(p)+.10*(mid-.5))*.62,treppe=mix(vec3(.060,.050,.075)*(.6+.8*mid),anlass(abs(fract(alt*.083+.766+.05*big)*2.-1.)*.95)*(.55+.35*mid),smoothstep(.6,1.6,abs(alt-13.7)));   // terraces of bismuth: one colour for every ledge
-  Lay A=lay(ART[i0].x,TON[i0].w,i0==11?treppe:mix(TON[i0].rgb,bunt,LEBT[i0]),q,dx,dy,nah,i0==4?.05:.5),C=A,D=A;
-  if(a1>.01)C=lay(ART[i1].x,TON[i1].w,i1==11?treppe:mix(TON[i1].rgb,bunt,LEBT[i1]),q,dx,dy,nah,.5);
-  if(a2>.01)D=lay(ART[i2].x,TON[i2].w,i2==11?treppe:mix(TON[i2].rgb,bunt,LEBT[i2]),q,dx,dy,nah,.5);
+  vec3 tritt=treppe;float ritz=0.;
+  if(W[11]>.02){vec2 z=q/14.,id=floor(z),f0=z-id;if(h21(id+3.)>.45){z*=2.;id=floor(z)+57.;f0=fract(z);if(h21(id+9.)>.62){z*=2.;id=floor(z)+131.;f0=fract(z);}}
+    vec2 c0=vec2(.5)+.22*(vec2(h21(id),h21(id+17.))-.5),d0=abs(f0-c0)/mix(1.-c0,c0,step(f0,c0));float ring=max(d0.x,d0.y)*(5.+floor(h21(id+5.)*3.)),k0=floor(ring),nah0=1.-smoothstep(45.,140.,dist);   // the face of a ledge grew in square steps round many centres, like every crystal of this metal
+    ritz=(1.-smoothstep(.0,.16,fract(ring))*smoothstep(1.,.93,fract(ring)))*nah0;
+    tritt=mix(treppe,anlass(abs(fract(alt*.083+.766+.05*big+.050*k0+.07*h21(id+29.))*2.-1.)*.95)*(.34+.42*mid),mix(.30,.85,nah0)*step(.38,h21(id+41.))*smoothstep(.6,1.6,abs(alt-13.7)))*(1.-.55*ritz)*mix(.62,1.,nah0);
+    float schutt=smoothstep(.53,.63,fbm2(q*.13+3.)+.30*(mid-.5)+.10*(vn(q*2.3)-.5));tritt=mix(tritt,vec3(.075,.062,.090)*(.45+1.1*vn(q*3.1)),schutt*.9);ritz*=1.-schutt;}
+  Lay A=lay(ART[i0].x,TON[i0].w,i0==11?tritt:mix(TON[i0].rgb,bunt,LEBT[i0]),q,dx,dy,nah,i0==4?.05:.5),C=A,D=A;
+  if(a1>.01)C=lay(ART[i1].x,TON[i1].w,i1==11?tritt:mix(TON[i1].rgb,bunt,LEBT[i1]),q,dx,dy,nah,.5);
+  if(a2>.01)D=lay(ART[i2].x,TON[i2].w,i2==11?tritt:mix(TON[i2].rgb,bunt,LEBT[i2]),q,dx,dy,nah,.5);
   vec3 h=vec3(a0,a1,a2)+.55*(vec3(A.h,C.h,D.h)-1.)*smoothstep(vec3(0.),vec3(.25),vec3(a0,a1,a2));h*=step(.01,vec3(a0,a1,a2));
   float m=max(h.x,max(h.y,h.z))-.22;h=max(h-m,0.);h/=h.x+h.y+h.z;
   surfaceAlbedo=A.c*h.x+C.c*h.y+D.c*h.z;gRough=ART[i0].y*h.x+ART[i1].y*h.y+ART[i2].y*h.z;

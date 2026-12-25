@@ -221,3 +221,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - In flachen Flüssen ist das Wasser jetzt ruhig, Kämme gibt es erst ab gut einem Meter Tiefe. Die Bögen an der Küste stehen mit beiden Füßen im Boden.
 - Volle Prüfung 16:01: 4 FALSCH, alle durch den neuen Meeresboden (große Rippen, Nordling, Bogenreiter, Tiefenreif). Behoben, neue volle Prüfung folgt am Ende. Die Fußprüfung ist ohne FALSCH.
 - Laut Kritiker am schwächsten: die Kristallfelder mit harten Farbbahnen, danach die Wolken aus dem All.
+
+### Runde 31, 16:07: Die Terrassen sind gewachsen, nicht gestrichen
+- Drei Ansätze gegen die einfarbigen Bahnen: Geröll, flüssiges Metall in den Mulden, Wachstumsstufen. Gewählt: Stufen, denn so wächst dieses Metall wirklich, dazu Verwitterung.
+- Erleben: Man geht über eckige Ringe aus Anlassfarben, jeder um einen eigenen Keim gewachsen, dazwischen rissige, matte Stellen. Aus der Höhe bleibt das große Quadrat lesbar.
+- Erste Fassung verworfen: aus der Luft ein bunter Flickenteppich. Jetzt größere Felder, engere Farbsprünge, in der Ferne ruhig.
+- Bildzeit: 7,0 bis 7,9 ms.
