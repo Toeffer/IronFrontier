@@ -18,14 +18,18 @@ const INDEX=(()=>{                                             // patch plus a s
 const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new Float32Array(16),D=new Vector3()
 
 export class Gelaende{
-  constructor(scene,erde){this.s=scene;this.e=erde;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.seeArt=[1,.93,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
+  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.seeArt=[1,.93,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
-    this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt},['tief'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
+    this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief'])
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:[0,1,0,0]},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:[1,4.5,0,0]},['lauf','weg']);this.fluesse()
   }
-  nass(name,code,u,a){const m=new PBRMaterial(name,this.s);m.metallic=0;m.roughness=.05;m.alpha=.98;m.transparencyMode=2;m.backFaceCulling=false;m.indexOfRefraction=1.33;m.useRadianceOverAlpha=false;m.useSpecularOverAlpha=true;new Plugin(m,name==='See'?'See':'Strom',u,{},code,a);return m}
+  nass(name,code,u,a){const m=new PBRMaterial(name,this.s);m.metallic=0;m.roughness=.05;m.alpha=.98;m.transparencyMode=2;m.backFaceCulling=false;m.indexOfRefraction=name==='Lava'?1.33:2.1;m.useRadianceOverAlpha=false;m.useSpecularOverAlpha=true;new Plugin(m,name==='See'?'See':'Strom',u,{},code,a);return m}
+  // Highest ground of every patch, for a horizon that is exact: a patch is hidden once the ball of the sea covers its highest point.
+  gipfel(){const N=this.e.N-1,L=5,n=1<<L,s=N/n;this.hoechst=this.e.h.map(h=>{const a=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){let m=0;for(let y=j*s;y<=(j+1)*s;y++)for(let x=i*s;x<=(i+1)*s;x++){const v=h[y*(N+1)+x];if(v>m)m=v}a[j*n+i]=m*this.e.p.hstep+this.e.p.hmin}
+      const P=[];P[L]=a;for(let l=L-1;l>=0;l--){const k=1<<l,b=P[l]=new Float32Array(k*k),u=P[l+1];for(let j=0;j<k;j++)for(let i=0;i<k;i++)b[j*k+i]=Math.max(u[j*2*k*2+i*2],u[j*2*k*2+i*2+1],u[(j*2+1)*k*2+i*2],u[(j*2+1)*k*2+i*2+1])}return P})}
+  sicht(n){return n.sicht??=Math.acos(this.e.R/(this.e.R+1+Math.max(0,this.hoechst[n.f][Math.min(5,n.l)][(n.j>>Math.max(0,n.l-5))*(1<<Math.min(5,n.l))+(n.i>>Math.max(0,n.l-5))])))}
   knot(f,l,i,j){const k=f+'/'+l+'/'+i+'/'+j;let n=this.knoten.get(k);if(n)return n;const size=(this.e.N-1)>>l,c=this.e.dir(f,(i+.5)*size,(j+.5)*size,new Vector3())
     n={f,l,i,j,size,c,h:l>2?this.e.height(c):0,rad:size*.78,land:null,see:null};this.knoten.set(k,n);return n}
   kinder(n){return n.kids??=[0,1,2,3].map(q=>this.knot(n.f,n.l+1,n.i*2+(q&1),n.j*2+(q>>1)))}
@@ -56,9 +60,10 @@ export class Gelaende{
   }
   // Chooses patches: detail falls with the distance, nothing beyond the horizon.
   waehle(cam,blick,zoom=1){
-    const R=this.e.R,rc=cam.length(),u=cam.scale(1/rc),hor=Math.acos(clamp(R*.985/rc,-1,1)),show=this.show??=new Set(),next=new Set(),need=[]
+    if(!this.hoechst)this.gipfel()
+    const R=this.e.R,rc=cam.length(),u=cam.scale(1/rc),hor=Math.acos(clamp(R/rc,-1,1))+(rc<R+.5?.35:.004),show=this.show??=new Set(),next=new Set(),need=[]
     const go=n=>{
-      const ang=Math.acos(clamp(Vector3.Dot(u,n.c),-1,1)),half=n.rad/R;if(ang-half>hor+.50)return true
+      const ang=Math.acos(clamp(Vector3.Dot(u,n.c),-1,1)),half=n.rad/R;if(ang-half>hor+this.sicht(n))return true;n.nass=ang-half<hor+.02
       const x=n.c.x*(R+n.h)-cam.x,y=n.c.y*(R+n.h)-cam.y,z=n.c.z*(R+n.h)-cam.z,dist=Math.max(0,Math.hypot(x,y,z)-n.rad)
       if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom)){
         const kids=this.kinder(n);let ok=true;for(const k of kids)if(!k.land){need.push([dist,k]);ok=false}
@@ -68,7 +73,7 @@ export class Gelaende{
       next.add(n);return true}
     for(const w of this.wurzeln)go(w)
     for(const n of show)if(!next.has(n)){n.land.setEnabled(false);n.see?.setEnabled(false)}
-    for(const n of next)if(!show.has(n)){n.land.setEnabled(true);n.see?.setEnabled(true);n.zeit=performance.now()}
+    for(const n of next){if(!show.has(n)){n.land.setEnabled(true);n.zeit=performance.now()}n.see?.setEnabled(n.nass)}
     this.show=next;need.sort((a,b)=>a[0]-b[0]);this.schlange=need;return need.length
   }
   arbeite(ms){const t=performance.now();let k=0;while(this.schlange.length&&performance.now()-t<ms){const n=this.schlange.shift()[1];if(!n.land){this.bau(n);k++}}
@@ -97,4 +102,4 @@ export class Gelaende{
   }
 }
 import {hex} from './kugel.js'
-export const STEIN=Object.fromEntries(Object.entries({grasland:'#4d454b',wald:'#48454f',gebirge:'#3f434f',wueste:'#30323c',himmel:'#554b54',moor:'#3f3843',glut:'#28262c',kristall:'#b5a4a0',steinwald:'#5f4c48',eis:'#918a78',kueste:'#4f484d',riff:'#5c4246',tief:'#322d38',see:'#443d46'}).map(([k,v])=>[k,hex(v)]))
+export const STEIN=Object.fromEntries(Object.entries({grasland:'#4d454b',wald:'#48454f',gebirge:'#3f434f',wueste:'#30323c',himmel:'#554b54',moor:'#3f3843',glut:'#28262c',kristall:'#b5a4a0',steinwald:'#36343f',eis:'#918a78',kueste:'#4f484d',riff:'#5c4246',tief:'#322d38',see:'#443d46'}).map(([k,v])=>[k,hex(v)]))

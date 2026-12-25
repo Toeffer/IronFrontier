@@ -1,29 +1,30 @@
 // Plants, rocks and floating mountains: only what is near the camera is drawn, far trees use light versions made here from the full model.
-import {Vector3,Quaternion,Matrix,Mesh,VertexData,VertexBuffer,LoadAssetContainerAsync,Color3,Texture} from '@babylonjs/core'
-import {clamp,smooth,hash,bytes,json,TAU,feld} from './kugel.js'
+import {Vector3,Quaternion,Matrix,Mesh,VertexData,VertexBuffer,LoadAssetContainerAsync,Color3,Texture,TransformNode} from '@babylonjs/core'
+import {clamp,smooth,hash,bytes,json,TAU,feld,MAG} from './kugel.js'
 import {Plugin,ROCK,WIND} from './shader.js'
 import {STEIN} from './gelaende.js'
 
 // range in metres, reach of the full model, lift (negative = sunk), radius for walking, how the thing leans on the ground (0 upright, 1 with the slope)
-const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,42,-.15,.6],spulenbaum:[460,46,-.1,1.1],nadelwaage:[460,46,-.1,.5],perlenstab:[460,46,-.1,.6],schirmkrone:[430,60,-.1,1.0],kelchbaum:[420,30,-.1,1.0],federturm:[460,33,-.2,.7],ballonbaum:[430,44,-.15,.7],riesenpilz:[380,44,-.15,.9],tonnenbaum:[380,70,-.1,1.0],windfaecher:[380,60,-.1,.6],stelzwurz:[380,60,-.25,1.6],
+const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,42,-.15,.6],spulenbaum:[460,46,-.1,1.1],nadelwaage:[460,46,-.1,.5],perlenstab:[460,46,-.1,.6],bogenlaeufer:[560,50,-.1,0],schirmkrone:[430,60,-.1,1.0],kelchbaum:[380,20,-.1,1.0],federturm:[460,33,-.2,.7],ballonbaum:[300,22,-.15,.7],riesenpilz:[380,44,-.15,.9],tonnenbaum:[380,70,-.1,1.0],windfaecher:[380,60,-.1,.6],stelzwurz:[380,60,-.25,1.6],
   rutenholz0:[120,50,-.05,.4],rutenholz1:[140,50,-.05,.4],rutenholz2:[180,50,-.05,.4],glutdorn:[260,60,-.1,.4],frostfeder:[260,60,-.05,.4],tang:[120,24,-.2,.1],
   fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],obsidian:[260,260,-1.75,.9],eiszacken:[320,60,-.3,1.2],kristall1:[340,340,-.2,1.4],kristall2:[300,300,-.2,1.2],riffblock:[80,80,-.8,1.5],karst1:[620,75,-1,3.6],karst2:[620,75,-1,3.2],
   fels_platte:[300,60,-.5,3.6],pilzfels:[520,75,-.4,1.6],basalt:[420,420,-.7,3.8],raucher:[110,110,-.4,1.2],sinterkegel:[260,60,-.2,1.6],rippe1:[900,85,-.9,0],rippe2:[700,70,-.7,0],feldbogen:[1800,170,-.8,0],spangrat:[420,60,-.2,1.5],fels_nadel:[800,95,-.6,2.6],fels_bogen:[800,95,-.6,0],fels_wand:[800,75,-1.4,0],schwebe1:[3200,190,0,0],schwebe2:[3200,190,0,0],schwebe3:[3200,190,0,0],fels_block1_frei:[1200,45,0,0],leuchtfarn_weit:[330,45,0,0],gras_wiese_weit:[200,200,0,0],haengeranke:[900,70,0,0],
   laternenschilf:[95,95,0,0],leuchtfarn:[62,26,-.03,0],polsterstern:[62,62,-.05,0],flammenaloe:[90,90,-.02,0],pilzgruppe:[62,62,-.03,0],kristallkraut:[70,70,-.03,0],hirnkoralle:[60,60,-.06,0],geweihkoralle:[60,60,-.04,0],faecherkoralle:[60,60,-.04,0],roehrenschwamm:[60,60,-.05,0],anemone:[50,50,-.02,0],seegras:[46,46,-.03,0],leuchtlilie:[75,75,-.03,0]}
 const NEIGT=/^(polster|kristallkraut|leuchtfarn|gras|hirn|riffblock|fels_platte|pilzgruppe)/,FELS=/^(fels|rippe|spangrat|feldbogen|basalt|karst|obsidian|pilzfels|raucher|riffblock|sinterkegel|schwebe)/,NASS=/^(tang|seegras|anemone|geweih|faecher|roehren|leuchtlilie|hirn)/
+const FUSS={rippe1:4.6,rippe2:3.6,spangrat:4.2,eiszacken:2.6}      // ground that must carry the stone, where that is more than its radius for walking
 const EISEN=/^(rippe|spangrat|feldbogen)/                      // stone that follows the field: always in line with it
 // share of the angle of the field that a stem takes on, the most it leans in radians, and how far it may turn out of the line of the field (nothing: as it likes)
-const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],eiszacken:[.9,.8],kristall1:[1,.8],kristall2:[.7,.6],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
-const EIGEN=/^(filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab)/                      // plants that bring their own light versions
+const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],eiszacken:[.9,.8],kristall1:[1,.8],kristall2:[.7,.6],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
+const EIGEN=/^(bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab)/                      // plants that bring their own light versions
 const GRUND=/^(eiszacken|kristall[12])/,STUFEN=/^(rippe|spangrat|feldbogen|karst|eiszacken|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
 const RIFF=/^(hirn|geweih|faecher)koralle|^roehren|^anemone/,EINS=[1,1,1],KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
-const SCHATTEN=/^(film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen)/
+const SCHATTEN=/^(bogen|film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen)/
 // How far a stem leans in a gust or in the current, as a share of its height; the rest follows from the height
 const BIEGE={kelchbaum:.014,riesenpilz:.012,tonnenbaum:.007,stelzwurz:.014,ballonbaum:.05,frostfeder:.03,haengeranke:.22,tang:.17,seegras:.34,leuchtlilie:.15,faecherkoralle:.12,anemone:.10,roehrenschwamm:.05,geweihkoralle:.05,hirnkoralle:0,gras_wiese:.30,gras_trocken:.30,gras_ufer:.26,laternenschilf:.16}
 const GRAS={gras_wiese:[0,250],gras_trocken:[1,150],gras_ufer:[2,90]},FELD=8,GRASWEIT=46
 
 export class Dinge{
-  constructor(scene,erde){this.s=scene;this.e=erde;this.modelle={};this.arten={};this.winds=[];this.glueht=[];this.gemeinsam={};this.zeit=[erde.R,0,0,0];this.puls=[0,0,0,0];this.auge=[0,0,0,0];this.zellen=new Map();this.gras=new Map();this.werfer=[];this.unter=0}
+  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.modelle={};this.arten={};this.winds=[];this.glueht=[];this.gemeinsam={};this.zeit=[erde.R,0,0,0];this.puls=puls;this.auge=[0,0,0,0];this.zellen=new Map();this.gras=new Map();this.werfer=[];this.unter=0}
   async load(){const b=this.daten=await bytes('/planet/gegenstaende.bin');this.vor={};const n=6*this.e.p.cells**2
     for(const[k,q]of Object.entries(this.e.p.items))this.vor[k]={n:new Uint32Array(b,q.at,n+1),a:new Uint16Array(b,q.at+(n+1)*4,q.count*3),s:q.scale}
     const C=this.e.p.cells,w=(this.e.N-1)/C;this.mitten=[];for(let f=0;f<6;f++)for(let j=0;j<C;j++)for(let i=0;i<C;i++)this.mitten.push(this.e.dir(f,(i+.5)*w,(j+.5)*w,new Vector3()))
@@ -58,7 +59,7 @@ export class Dinge{
       windig(m)
       this.s.addMesh(m);q.stufen[0].push(m)
       if(fern.length)continue
-      if(lod){q.stufen[1].push(leichter(m,name+'1',m.material.name==='Laub'||m.material.name==='Glut'?.16:.30,this.s));q.stufen[2].push(leichter(m,name+'2',m.material.name==='Laub'||m.material.name==='Glut'?.022:.75,this.s))}
+      if(lod){q.stufen[1].push(leichter(m,name+'1',m.material.name==='Laub'||m.material.name==='Glut'?.16:.30,this.s));q.stufen[2].push(leichter(m,name+'2',m.material.name==='Laub'||m.material.name==='Glut'?.018:1.4,this.s))}
     }
     for(const[i,b]of fern.entries())for(const m of b.meshes)if(m.getTotalVertices()){m.setParent(null);m.bakeCurrentTransformIntoVertices();m.material=q.stufen[0].find(k=>k.material.name===m.material?.name)?.material??q.stufen[0][0].material;if(eigen)windig(m);this.s.addMesh(m);q.stufen[i+1].push(m)}
     for(const[i,l]of q.stufen.entries())for(const m of l){m.receiveShadows=i<2;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.setEnabled(false);if(!SCHATTEN.test(name))continue
@@ -75,7 +76,7 @@ export class Dinge{
     for(let i=0;i<n;i++){
       const o=(a+i)*3,gx=v.a[o]/65535*N,gy=v.a[o+1]/65535*N,sr=v.a[o+2],s0=v.s[0]+(v.s[1]-v.s[0])*Math.pow((sr>>8)/255,1.4),rot=(sr&255)/255*TAU
       e.dir(f,gx,gy,d);let h=e.raw(f,gx,gy);const r1=hash(o,1),r2=hash(o,2),r3=hash(o,3),gr=e.ground(d),bio=e.p.biome[gr[3]]
-      const reach=(fels||GRUND.test(name))&&w[3]?Math.max(.8,w[3]*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(block?.58:name.startsWith('karst')?1.15:.75))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
+      const fuss=FUSS[name]??w[3],reach=(fels||GRUND.test(name))&&fuss?Math.max(.8,fuss*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(EISEN.test(name)?.42:block?.58:name.startsWith('karst')?1.15:.75))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
       const y=h+w[2]*s*(block?0:1)-(block?(name==='fels_block2'?.60:.36)*s:0),x=block?s*(.85+.5*r1):s,yy=block?s*(.7+.4*r2):name==='fels_wand'?s*(.8+.5*r2):s,zz=block?s*(.9+.3*r3):s
       setze(mats,i*16,e,f,gx,gy,d,y,rot,x,yy,zz,neigt?1:block?.8:0,block?(r2-.5)*1.4:0,0,lehnt)
       pos[i*4]=mats[i*16+12];pos[i*4+1]=mats[i*16+13];pos[i*4+2]=mats[i*16+14];pos[i*4+3]=w[3]*s
@@ -125,11 +126,12 @@ export class Dinge{
     const e=this.e,N=e.N-1,alt=cam.length()-e.R,c=e.chart(cam.normalizeToNew()),arten=Object.keys(GRAS);if(!this.grasda){this.grasda=true;for(const k of arten)(await this.art(k)).fertig=1}
     const t0=performance.now(),want=[],n=N/FELD;if(alt<60)for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=Math.floor(c.x/FELD)+i,b=Math.floor(c.y/FELD)+j;if(a<0||b<0||a>=n||b>=n){const d=e.dir(c.f,clamp((a+.5)*FELD,-60,N+60),(b+.5)*FELD,new Vector3()),q=e.chart(d,{});want.push([q.f,Math.floor(q.x/FELD),Math.floor(q.y/FELD),Math.hypot(i,j)]);continue}want.push([c.f,a,b,Math.hypot(i,j)])}
     want.sort((a,b)=>a[3]-b[3]);const da=[],keys=new Set();let offen=false
-    for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z){if(performance.now()-t0>ms){offen=true;continue}z=this.halme(f,a,b);this.gras.set(k,z)}da.push(z)}
-    const sig=[...keys].join()+da.length;if(sig!==this.grasSig){this.grasSig=sig
-      for(const name of arten){const q=await this.art(name);let n=0;for(const z of da)n+=z[name].length/16;const p=q.puffer[0]&&q.puffer[0].m.length>=n*16?q.puffer[0]:q.puffer[0]={m:new Float32Array(Math.ceil(n*1.3+64)*16),t:new Float32Array(Math.ceil(n*1.3+64)*4),neu:true};let o=0
-        for(const z of da){p.m.set(z[name],o*16);p.t.set(z[name+'t'],o*4);o+=z[name].length/16}
-        for(const m of q.stufen[0]){if(p.neu){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(n){m.thinInstanceCount=n;m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=n;m.setEnabled(n>0)}p.neu=false}}
+    for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z){if(performance.now()-t0>ms){offen=true;continue}z=this.halme(f,a,b);this.gras.set(k,z)}z.r=r;da.push(z)}
+    const sig=[...keys].join()+da.length,weit=r=>r*FELD>18;if(sig!==this.grasSig){this.grasSig=sig
+      for(const name of arten){const q=await this.art(name);if(!q.stufen[1].length)for(const m of q.stufen[0]){const l=leichter(m,name+'1',.42,this.s);l.receiveShadows=true;l.isPickable=false;l.alwaysSelectAsActiveMesh=true;q.stufen[1].push(l)}   // beyond 18 m fewer, wider blades
+        for(const st of[0,1]){const L=da.filter(z=>weit(z.r)===(st>0));let n=0;for(const z of L)n+=z[name].length/16;const p=q.puffer[st]&&q.puffer[st].m.length>=n*16?q.puffer[st]:q.puffer[st]={m:new Float32Array(Math.ceil(n*1.3+64)*16),t:new Float32Array(Math.ceil(n*1.3+64)*4),neu:true};let o=0
+          for(const z of L){p.m.set(z[name],o*16);p.t.set(z[name+'t'],o*4);o+=z[name].length/16}
+          for(const m of q.stufen[st]){if(p.neu){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(n){m.thinInstanceCount=n;m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=n;m.setEnabled(n>0)}p.neu=false}}}
     if(this.gras.size>900)for(const k of this.gras.keys())if(!keys.has(k)){this.gras.delete(k);if(this.gras.size<500)break}
     return offen
   }
@@ -144,7 +146,11 @@ export class Dinge{
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}
     return out}
   // The floating mountains with everything that grows, hangs and falls on them.
+  // The belt is one body that turns around the magnetic axis at walking pace; here its angle.
+  dreheGurt(w){const g=this.gurt;if(!g||g.w===w)return;g.w=w;Quaternion.RotationAxisToRef(MAG,w,g.rotationQuaternion);g.rotationQuaternion.conjugateToRef(g.zurueck)
+    if(this.gCam&&Math.abs(w-(g.fuell??9))*this.e.R>9){g.fuell=w;this.inselFuelle(...this.gCam)}}
   async schweben(){
+    const g=this.gurt=new TransformNode('Gurt',this.s);g.rotationQuaternion=Quaternion.Identity();g.zurueck=Quaternion.Identity();g.w=0;this.e.gurt=p=>p.rotateByQuaternionToRef(g.zurueck,GP)
     const e=this.e,R=e.R,liste=e.p.schwebe,infos=await Promise.all([1,2,3].map(i=>json(`/modelle/schwebe${i}.json`).catch(()=>null))),je={},put=(name,m,t)=>{const q=je[name]??={m:[],t:[]};q.m.push(...m);q.t.push(...t)};this.faelle=[];if(infos.includes(null))return
     for(const[n,b]of liste.entries()){
       const info=infos[b.m-1],c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),co=Math.cos(b.rot),si=Math.sin(b.rot),s=b.s,ex=x.scale(co).add(z.scale(-si)),ez=x.scale(si).add(z.scale(co)),o=c.scale(R+b.y)
@@ -153,18 +159,19 @@ export class Dinge{
       const g=info.top,topAt=(px,pz)=>{const i=(px/g.step+g.n/2),j=(pz/g.step+g.n/2);if(i<0||j<0||i>=g.n-1||j>=g.n-1)return null;const a=i|0,b=j|0,u=i-a,v=j-b,h=[g.h[b*g.n+a],g.h[b*g.n+a+1],g.h[(b+1)*g.n+a],g.h[(b+1)*g.n+a+1]];if(h.some(q=>q==null))return null;return(h[0]*(1-u)+h[1]*u)*(1-v)+(h[2]*(1-u)+h[3]*u)*v}
       e.inseln.push({top:p=>{const dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,px=(dx*ex.x+dy*ex.y+dz*ex.z)/s,pz=(dx*ez.x+dy*ez.y+dz*ez.z)/s;if(Math.abs(px)>40||Math.abs(pz)>40)return null;const h=topAt(px,pz);return h==null?null:welt(px,h,pz).length()-R},o,s,welt,topAt,info})
       const steh=(name,px,py,pz,sc,rot,hang)=>{const p=welt(px,py,pz),a=Math.cos(rot)*sc,q=Math.sin(rot)*sc,u=c,y=hang?-1:1;put(name,[ex.x*a-ez.x*q,ex.y*a-ez.y*q,ex.z*a-ez.z*q,0,u.x*sc,u.y*sc,u.z*sc,0,ex.x*q+ez.x*a,ex.y*q+ez.y*a,ex.z*q+ez.z*a,0,p.x,p.y,p.z,1],[k,k,k*.95,1])}
-      const area=Math.round(34*s*s+6);for(let i=0,got=0;i<area*7&&got<area;i++){const a=hash(n,i,3)*TAU,r=Math.sqrt(hash(n,i,4))*30,px=Math.cos(a)*r,pz=Math.sin(a)*r,h=topAt(px,pz);if(h==null)continue;const h2=topAt(px+1.5,pz),h3=topAt(px,pz+1.5);if(h2==null||h3==null||Math.hypot(h2-h,h3-h)>1.6)continue;got++
+      const klein=n>=liste.length-7,area=klein?5:Math.round(34*s*s+6);for(let i=0,got=0;i<area*7&&got<area;i++){const a=hash(n,i,3)*TAU,r=Math.sqrt(hash(n,i,4))*30,px=Math.cos(a)*r,pz=Math.sin(a)*r,h=topAt(px,pz);if(h==null)continue;const h2=topAt(px+1.5,pz),h3=topAt(px,pz+1.5);if(h2==null||h3==null||Math.hypot(h2-h,h3-h)>1.6)continue;got++
         const w=hash(n,i,5);steh(w<.42?'ballonbaum':w<.55?'kelchbaum':'leuchtfarn_weit',px,h-.12/s,pz,(w<.55?.62+.55*hash(n,i,6):.9+.8*hash(n,i,6)),hash(n,i,7)*TAU)
         for(let j=0;j<4;j++){const qx=px+(hash(n,i,20+j)-.5)*7,qz=pz+(hash(n,i,30+j)-.5)*7,qh=topAt(qx,qz);if(qh!=null)steh(j<2?'leuchtfarn_weit':'gras_wiese_weit',qx,qh-.04/s,qz,.8+.9*hash(n,i,40+j),hash(n,i,50+j)*TAU)}}
       for(const[i,p]of info.rand.entries()){if(hash(n,i,9)<.25)continue;steh('haengeranke',p[0],p[1],p[2],(.8+1.3*hash(n,i,10))*Math.max(.7,Math.sqrt(s)),hash(n,i,11)*TAU)}
-      if(s>.5)for(const p of info.fall.slice(0,s>.8?2:1))this.faelle.push({p:welt(...p),up:c,out:ex.scale(p[0]).add(ez.scale(p[2])).normalize(),w:1.1+1.5*s})
+      if(s>.5)for(const p of info.fall.slice(0,s>.8?2:1))this.faelle.push({tief:b.y-34,p:welt(...p),up:c,out:ex.scale(p[0]).add(ez.scale(p[2])).normalize(),w:1.1+1.5*s})
     }
     for(let i=0;i<150;i++){const b=liste[i%liste.length],s=.6+2.6*hash(i,1)**2,a=hash(i,2)*TAU,r=(26+30*hash(i,3))*b.s,c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),d=c.scale(R).add(x.scale(Math.cos(a)*r)).add(z.scale(Math.sin(a)*r)).normalize(),q=Quaternion.RotationYawPitchRoll(hash(i,4)*6,hash(i,5)*6,hash(i,6)*6),p=d.scale(R+b.y+(hash(i,7)*46-34)*b.s)
       put('fels_block1_frei',Matrix.Compose(new Vector3(s,s*.9,s*1.1),q,p).asArray(),[.42,.42,.40,7.1/8])}
     this.inseln=[];for(const[name,q]of Object.entries(je)){const box=await this.art(name),n=q.m.length/16
-      this.inseln.push({far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.setEnabled(false);if(i<2&&/^(schwebe|ballon|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
+      this.inseln.push({far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.parent=g;k.setEnabled(false);if(i<2&&/^(schwebe|ballon|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
   }
   inselFuelle(cam,alt){                                        // near islands in full detail, far ones and their trees light
+    this.gCam=[cam.clone(),alt];cam=this.gurt?cam.rotateByQuaternionToRef(this.gurt.zurueck,new Vector3()):cam
     for(const q of this.inseln??[]){const zahl=[0,0,0],far=alt>250?q.far:Math.min(q.far,1300)
       for(let i=0;i<q.n;i++){const d=Math.hypot(q.m[i*16+12]-cam.x,q.m[i*16+13]-cam.y,q.m[i*16+14]-cam.z);if(d>far)continue;const s=d<q.nah?0:d<q.nah*2.7?1:2,p=q.stufen[s],o=zahl[s]++;p.m.set(q.m.subarray(i*16,i*16+16),o*16);p.t.set(q.t.subarray(i*4,i*4+4),o*4)}
       for(const[i,p]of q.stufen.entries())if(p)for(const m of p.netze){if(!p.da){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(zahl[i]){m.thinInstanceCount=zahl[i];m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=zahl[i];m.setEnabled(zahl[i]>0)}
@@ -173,7 +180,7 @@ export class Dinge{
 }
 const DECKEN={grasland:1,wald:2,gebirge:1,wueste:3,himmel:7,moor:2,glut:5,kristall:0,steinwald:1,eis:4,kueste:2,riff:6}
 const kurz=(d,c,R)=>{const e=Vector3.Cross(new Vector3(0,1,0),c).normalize();return Vector3.Dot(d,Vector3.Cross(e,c))*R}
-const T4=new Vector3(),TF=new Vector3(),A1=new Vector3(),A2=new Vector3()
+const GP=new Vector3(),T4=new Vector3(),TF=new Vector3(),A1=new Vector3(),A2=new Vector3()
 // Writes a matrix that stands on the ground; tilt 0 = upright, 1 = with the slope.  Returns false when the slope is steeper than the limit.
 // lehnt: [share, most] of the field a stem follows; null = stone of the field, whose x-axis lies along the field instead.
 function setze(m,o,e,f,gx,gy,d,y,rot,sx,sy,sz,tilt,kipp,limit,lehnt){

@@ -1,7 +1,8 @@
 // Animals and the figure.  Every pose is a pure function of the time; paths are drawn on a flat patch around the herd and laid onto the sphere.
-import {Vector3,Quaternion,Matrix,TransformNode,Color3} from '@babylonjs/core'
+import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
 import {Ort,clamp,smooth,hash,json,TAU} from './kugel.js'
 import {Plugin,HAUT,WELLE,BARTELN} from './shader.js'
+import {FELDTIERE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
 const IDLE={moosruecken:'Grasen',kullerling:'Schnuppern',gratlaeufer:'Umsehen',uferstelzer:'Fischen',duenenpflug:'Waermen',firnruecken:'Scharren',schlackenkrebs:'Kosten',moorspringer:'Lauern',riffwanderer:'Kosten'}
 const WALK={moorspringer:'Springen',duenenpflug:'Gleiten',segelrochen:'Fliegen',glimmer:'Flattern'}
 export const LEN={moosruecken:2.4,kullerling:.5,gratlaeufer:1.3,uferstelzer:.9,duenenpflug:1.6,figur_a:.3,figur_b:.3,firnruecken:2.0,schlackenkrebs:1.0,moorspringer:.8,riffwanderer:1.6}
@@ -165,7 +166,11 @@ class Schule{                                                  // fish: one path
 
 export class Leben{
   constructor(scene,erde,dinge,schatten){this.s=scene;this.e=erde;this.d=dinge;this.schatten=schatten;this.boxen={};this.infos={};this.aktiv=new Map();this.extra=[];this.zeit=dinge.zeit}
-  async art(kind){return this.boxen['_'+kind]??=(async()=>{const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
+  // the splinter mesh is copied for every swarm; ribbons wear the skin of the film plant
+  span(nass){const k=nass?'n':'l',m=(this.spane??={})[k]??=splitter(this.s,this.zeit,nass);m.setEnabled(false);const c=m.clone('Schwarm');c.makeGeometryUnique();c.setEnabled(true);return c}
+  async art(kind){return this.boxen['_'+kind]??=(async()=>{
+    if(OHNE_MODELL.test(kind)){this.infos[kind]={clips:{}};if(kind==='straehne'){this.film??=bandhaut(this.s,this.zeit);const a=this.auge=new PBRMaterial('Auge',this.s);a.albedoColor=new Color3(.01,.01,.012);a.metallic=0;a.roughness=.06}return}
+    const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&kind!=='glimmer'&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;const n=NARBE[kind]??NARBE[kind.replace('_kugel','')]??[80,.4,.4];new Plugin(m,'Haut',{hArt:[...n,0],hBasis:this.zeit},{},HAUT)}
     const weich=WEICH[kind];if(weich)for(const m of box.materials)if(kind!=='tiefensaenger'||m.name.startsWith('Haar'))new Plugin(m,'Welle',{wForm:weich,wTakt:[0,0,0,0]},{},kind==='tiefensaenger'?BARTELN:WELLE)
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
@@ -173,15 +178,16 @@ export class Leben{
     this.boxen[kind]=box;if(kind==='kullerling')await this.art('kullerling_kugel')})()}
   schattenwurf(a,an=true){for(const m of[...a.meshes,...(a.ball?.meshes??[])])an?this.schatten.addShadowCaster(m,false):this.schatten.removeShadowCaster(m,false)}
   async herde(h){                                              // turns a herd of the map into animals with their own ways
-    await this.art(h.kind);const ort=new Ort(this.e,new Vector3(...h.d),h.dreh??hash(h.seed,1)*TAU),r=k=>hash(h.seed,k),y=ort.height(0,0),H={h,ort,y,hart:/^(segel|glimmer|splitter|leucht|wolken|tiefen)/.test(h.kind)?[]:this.d.hart(ort,h.kind==='kullerling'?10:20),loops:[],streams:[],list:[]}
+    await this.art(h.kind);const ort=new Ort(this.e,new Vector3(...h.d),h.dreh??hash(h.seed,1)*TAU),r=k=>hash(h.seed,k),y=ort.height(0,0),H={h,ort,y,hart:/^(segel|glimmer|splitter|leucht|wolken|tiefen|straehne|spansch|nadelsch)/.test(h.kind)?[]:this.d.hart(ort,h.kind==='kullerling'?10:h.kind==='reifling'?28:20),loops:[],streams:[],list:[]}
     for(const f of Object.values(this.e.p.fluss))f.p.forEach((p,i)=>{const d=new Vector3(...p);if(Vector3.Distance(d,ort.c)*this.e.R<36)H.streams.push([...ort.local(d),f.w[i]+.8])})
     const add=(kind,o)=>{const a=new Animal(this,{kind,...o},H);if(a.eng)a.weg();else H.list.push(a)}   // no room for a clear way: this one stays at home
-    if(h.kind==='glimmer')H.list.push(new Swarm(this,{kind:'glimmer',x:0,z:0,count:Math.min(40,h.n),height:1.5,radius:9,seed:h.seed},H))
+    if(FELDTIERE[h.kind])H.list.push(FELDTIERE[h.kind](this,H))
+    else if(h.kind==='glimmer')H.list.push(new Swarm(this,{kind:'glimmer',x:0,z:0,count:Math.min(40,h.n),height:1.5,radius:9,seed:h.seed},H))
     else if(h.kind==='splitterfisch')H.list.push(new Schule(this,{kind:h.kind,x:0,z:0,count:Math.min(46,h.n),height:Math.max(y+2.2,Math.min(-1.6,y*.55)),radius:9,breite:1.5,seed:h.seed},H))
     else for(let i=0;i<h.n;i++){
       const a=i*2.4+r(10+i),q=i?2.5+3.4*Math.sqrt(i)*(h.kind==='kullerling'?.7:1.5):0,x=Math.cos(a)*q,z=Math.sin(a)*q,jung=i===h.n-1&&h.n>2,sc=(jung?.58:.90+.24*r(30+i)),o={x,z,scale:sc,phase:r(50+i),heading:r(70+i)*TAU}
       if(h.kind==='segelrochen')add(h.kind,{...o,x:x*2,z:z*2,mode:'flug',scale:.95+.3*r(30+i),height:(h.hoch??11)+7*r(90+i),radius:(h.weit??20)+9*r(110+i)})
-      else if(h.kind==='wolkenqualle')add(h.kind,{...o,x:x*3,z:z*3,mode:'treiben',height:y+12+34*r(90+i),hub:5,radius:12})
+      else if(h.kind==='wolkenqualle')add(h.kind,{...o,x:x*3,z:z*3,mode:'treiben',height:Math.max(...Array.from({length:17},(_,k)=>ort.height(x*3+(k%4-1.5)*8,z*3+((k>>2)-1.5)*8)),y)+12+34*r(90+i),hub:5,radius:12})
       else if(h.kind==='leuchtqualle')add(h.kind,{...o,mode:'treiben',scale:.6+.9*r(30+i),height:mitteTief(y,r(90+i)),hub:Math.min(3,-y*.12),radius:5})
       else if(h.kind==='tiefensaenger')add(h.kind,{...o,mode:'ziehen',scale:jung?.5:1,height:Math.max(y+13,-34-8*r(90+i)),radius:46+18*i,phase:.08*i+r(1)})
       else add(h.kind,{...o,mode:h.kind==='kullerling'&&i===1?'rolle':h.kind==='gratlaeufer'&&i%4===3?'sprung':h.modus??(h.kind==='uferstelzer'&&i%2?'steht':'weide'),radius:({moosruecken:5,kullerling:1.7,gratlaeufer:6,uferstelzer:6,duenenpflug:5,firnruecken:5,schlackenkrebs:3,moorspringer:5,riffwanderer:4})[h.kind]??4})}
@@ -189,10 +195,10 @@ export class Leben{
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
-    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='wolkenqualle'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(({glimmer:60,kullerling:75,splitterfisch:60,leuchtqualle:90,segelrochen:230,tiefensaenger:170,wolkenqualle:260,moosruecken:200})[h.kind]??150)
+    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='wolkenqualle'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(({glimmer:60,kullerling:75,splitterfisch:60,leuchtqualle:90,segelrochen:230,tiefensaenger:170,wolkenqualle:260,moosruecken:200,straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:110})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
       else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
-      const H=this.aktiv.get(h),an=d<(/^(segel|tiefen)/.test(h.kind)?200:140);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows end at 130 m
+      const H=this.aktiv.get(h),an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|wolken)/.test(h.kind)?110:75);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
     if(warten)await Promise.all(jobs)
   }
   los(H){for(const a of H.list){this.schattenwurf(a,false);a.weg()}}

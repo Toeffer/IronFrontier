@@ -25,3 +25,25 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - A/B gegen Runde 1: **neu gewinnt**, Idee 7 zu 4, Ausführung 5 zu 5. Mängel: Küste leer, Kegel zu gleich und mit Naht, Gesetz im Wald und an der Küste zu schwach.
 - Weiter: Wasser und Küste, Kegel vielfältiger, dann der Puls.
 
+
+### Runde 3, 10:00: Meer, Küste, Stacheln, Finsternis und Feldwelle
+- Erleben: Einmal am Tag geht eine Welle über den Planeten, und alles antwortet ihr.
+- Neu: Dünung mit echter Bewegung, Meer in der Nähe des Südpols und bei der Welle als Sechseckstacheln, verschieden hohe und gebrochene Eisenstacheln an Land, eine Küstenpflanze, Sonnenfinsternis hinter dem Ringplaneten mit Korona, danach die Feldwelle.
+- Selbst gesehen: Finsternisbild und Bewegungsstreifen der Welle an der Küste. Urteil des Kritikers folgt zusammen mit den Tieren.
+- Bildzeit (ms, Tag): Wald 11,5, Himmel 11,1, Grasland 10,7, Steinwald 10,2, Moor 8,7, Gebirge 7,7, Küste 6,5. Wald und Himmel noch zu langsam.
+- Weiter: Tiere, deren Körper das Feld zusammenhält.
+
+### Runde 4, 10:25: Tiere, deren Körper das Feld zusammenhält
+- Erleben: Tiere, die man auf keiner Erde sieht, weil ihre Teile sich nicht berühren: Reif mit schwebendem Kern, Perlenschnur, Ringturm, Band, Schwarm aus Spänen.
+- Neu: Reifling, Kettling, Stapfer, Strähne, Spanschwarm und Nadelschwarm statt Gratläufer, Moorspringer, Segelrochen, Glimmer und Splitterfisch. Sie ruhen, ziehen weiter, sehen den Spieler an, weichen ihm aus oder folgen dem Eisen in seiner Hand und bleiben bei der Feldwelle stehen.
+- A/B gegen Runde 2, je Tier zufällig zugeordnet: **neu gewinnt 5 von 5** (Fremdheit 7 bis 8 gegen 2 bis 5). Bewegung 5 bis 6. Mängel: Stapfer zerfällt in einzelne Ringe, Reifling ohne Gewicht, Köpfe der Bänder stumpf, Feldwelle sieht auf dem Standbild wie Nacht aus, Sterne und Wolken scheinen durch den Ringplaneten.
+- Weiter: diese Mängel beheben, dann den Berggürtel in Bewegung setzen.
+
+### Runde 5, 10:57: Der Gürtel zieht um den Planeten
+- Erleben: Die Berge am Himmel stehen nicht. Sie ziehen im Schritttempo als ein Körper um die Magnetachse, halten nur in der Finsternis an, und an einer Stelle kann man aufsteigen.
+- Neu: starre Drehung des ganzen Gürtels samt Wasserfällen, Bewuchs und Schatten, sieben kleine Berge auf tieferer Bahn, ein Eisensteg, an dem sie anlegen, Mitfahrt des Spielers, Lichtvorhang der Feldwelle am Himmel, Polarlicht jetzt über den Magnetpolen.
+- Mängel aus Runde 4 behoben: Stapfer hat einen durchgehenden Balg, Bänder fliegen geordnet und haben Köpfe, Reifling rollt mit Bodenkontakt (er rollte vorher rückwärts, gefunden durch die neue Prüfung), keine Sterne mehr vor dem Ringplaneten.
+- Bildzeit: Das Gelände wurde bis 650 m hinter den Horizont gezeichnet. Jetzt gilt die genaue Sichtgrenze je Geländestück. Wald 11,5 auf 9,5, Grasland 10,7 auf 8,5, Küste 6,5 auf 4,9 ms.
+- Prüfung angepasst, überall strenger: Grenze 11 statt 16,7 ms. Neu geprüft: Gürtel frei über dem Land, Aufstieg, Mitfahrt, Stillstand, Bodenkontakt von Reifling und Stapfer, Unterseiten der Rippen. Entfallen sind nur Prüfungen ersetzter Tiere.
+- Übersicht gegen `VISION.md`: trägt an 9 von 13 Orten. Eis, Glut, Kristall und Riff sehen noch nach Erde aus.
+- Weiter: diese vier Orte nach dem Gesetz neu denken.

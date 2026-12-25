@@ -424,21 +424,121 @@
 "fov": 44
 },
 {
-"id": "clip-gratlaeufer",
-"dauer": 8,
+"id": "clip-reifling",
+"dauer": 14,
 "herde": [
-"gratlaeufer",
+"reifling",
 0
 ],
 "mit": [
 0,
--55,
-7,
-5.6,
-1.0
+-48,
+14,
+7.0,
+0.1
+],
+"stunde": 9.5,
+"fov": 44
+},
+{
+"id": "clip-kettling",
+"dauer": 12,
+"herde": [
+"kettling",
+0
+],
+"mit": [
+0,
+-50,
+6,
+8.0,
+-0.9
 ],
 "stunde": 15,
 "fov": 44
+},
+{
+"id": "clip-stapfer",
+"dauer": 10,
+"herde": [
+"stapfer",
+0
+],
+"mit": [
+0,
+80,
+8,
+4.4,
+0.55
+],
+"stunde": 15,
+"fov": 44
+},
+{
+"id": "clip-straehne",
+"dauer": 10,
+"herde": [
+"straehne",
+3
+],
+"mit": [
+null,
+-60,
+-14,
+18,
+0
+],
+"stunde": 16.5,
+"fov": 50
+},
+{
+"id": "clip-spanschwarm",
+"dauer": 12,
+"herde": [
+"spanschwarm",
+24
+],
+"mit": [
+0,
+40,
+-4,
+11,
+0.3
+],
+"stunde": 16.5,
+"fov": 46
+},
+{
+"id": "clip-nadelschwarm",
+"dauer": 8,
+"herde": [
+"nadelschwarm",
+0
+],
+"mit": [
+0,
+-70,
+5,
+5.5,
+0
+],
+"stunde": 11,
+"fov": 46
+},
+{
+"id": "clip-puls",
+"dauer": 14,
+"lat": 2.5,
+"lon": -10,
+"kurs": 200,
+"nick": -3,
+"hoehe": 3.4,
+"finster": -0.03,
+"puls": [
+0.52,
+1
+],
+"fov": 54
 },
 {
 "id": "clip-uferstelzer",
@@ -458,23 +558,6 @@
 "fov": 46
 },
 {
-"id": "clip-segelrochen",
-"dauer": 8,
-"herde": [
-"segelrochen",
-9
-],
-"mit": [
-0,
--60,
--16,
-9,
-0
-],
-"stunde": 16.5,
-"fov": 50
-},
-{
 "id": "clip-duenenpflug",
 "dauer": 8,
 "herde": [
@@ -489,23 +572,6 @@
 0.3
 ],
 "stunde": 9.5,
-"fov": 44
-},
-{
-"id": "clip-glimmer",
-"dauer": 8,
-"herde": [
-"glimmer",
-30
-],
-"mit": [
-0,
--40,
-12,
-1.05,
-0
-],
-"stunde": 18.45,
 "fov": 44
 },
 {
@@ -544,24 +610,6 @@
 "fov": 44
 },
 {
-"id": "clip-moorspringer",
-"dauer": 6.5,
-"herde": [
-"moorspringer",
-10
-],
-"t": 8.6,
-"mit": [
-0,
--60,
-12,
-4.0,
-0.6
-],
-"stunde": 15,
-"fov": 46
-},
-{
 "id": "clip-wolkenqualle",
 "dauer": 8,
 "herde": [
@@ -583,7 +631,7 @@
 "dauer": 8,
 "herde": [
 "leuchtqualle",
-0
+2
 ],
 "mit": [
 0,
@@ -610,23 +658,6 @@
 22,
 4.4,
 0.35
-],
-"stunde": 11,
-"fov": 46
-},
-{
-"id": "clip-splitterfisch",
-"dauer": 8,
-"herde": [
-"splitterfisch",
-0
-],
-"mit": [
-null,
--70,
-6,
-3.9,
-0
 ],
 "stunde": 11,
 "fov": 46

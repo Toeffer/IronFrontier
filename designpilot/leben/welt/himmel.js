@@ -1,6 +1,6 @@
 // Sky: air by single scattering around the real sphere, clouds, ringed planet, moons, stars with their own constellations, polar light.
 import {Vector3,Color3,Effect,ShaderMaterial,MeshBuilder,Mesh,VertexData,VertexBuffer,RawTexture3D,Texture,Engine,ReflectionProbe,Constants,Matrix,SphericalPolynomial} from '@babylonjs/core'
-import {clamp,smooth,richtung,hash,TAU,bytes} from './kugel.js'
+import {clamp,smooth,richtung,hash,TAU,bytes,MAG} from './kugel.js'
 import {NOISE} from './shader.js'
 
 // Optical depths are lifted because the horizon of a small planet is short.
@@ -26,6 +26,7 @@ vec4 luft(vec3 o,vec3 d,vec3 s,float t1,out vec3 T){
     vec2 r=dichte(p)*dt;od+=r*.5;vec2 w=weg(p,s);float hell=tagt(p,s);vec3 Tp=hell*exp(-(BR*(od.x+w.x)+BM*1.1*(od.y+w.y)));
     vec3 Ta=hell*exp(-(BR*od.x+BM*1.1*od.y));
     L+=Tp*(BR*r.x*pr+BM*r.y*pm);A+=Ta*(BR*r.x+BM*r.y)*exp(-BR*w.x*.35)*.030;od+=r*.5;}
+  L*=1.-.975*uFinst;A*=1.-.90*uFinst;A+=uFinst*(1.-exp(-od.x*.003))*vec3(.0030,.0013,.0046)*(.45+1.6*pow(max(mu,0.),5.));
   T=exp(-(BR*od.x+BM*1.1*od.y));return vec4((L+A)*vec3(${SUN.join(',')}),1.);}`
 const CLOUD=`
 uniform highp sampler3D tWolke;
@@ -45,30 +46,41 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float l=0.;for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;
-    float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
+    float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
     vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.42+.62*h);
     float e=exp(-w*dt*.075);L+=T*(1.-e)*li;mitte+=t*T*(1.-e);sw+=T*(1.-e);T*=e;}
   if(sw<.001)return vec4(0.,0.,0.,1.);mitte/=sw;vec3 Tl;vec4 il=luft(o,d,s,mitte,Tl);return vec4(L*Tl+il.rgb*(1.-T),T);}`
-const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uZeit,uWolken,uNacht,uTief,uModus,uPol;${NOISE}${AIR}${CLOUD}`
+const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing;uniform vec2 uPuls;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')});${NOISE}${AIR}${CLOUD}`
 const VERTEX='precision highp float;attribute vec3 position;uniform mat4 viewProjection;uniform vec3 eye;varying vec3 vD;void main(){vD=position;vec4 q=viewProjection*vec4(eye+position*200.,1.);gl_Position=vec4(q.xy,q.w*.9999995,q.w);}'
 Effect.ShadersStore.himmelVertexShader=VERTEX
 Effect.ShadersStore.himmelFragmentShader=`${KOPF}
 float licht(vec3 o,vec3 d,out vec3 c){                         // curtains of polar light
   c=vec3(0.);vec2 a=kugel(o,d,R+470.),b=kugel(o,d,R+640.);if(a.y<0.)return 0.;float s=0.;
-  for(int i=0;i<18;i++){float q=(float(i)+streu(gl_FragCoord.xy))/18.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float la=smoothstep(.62,.80,abs(u.y))*smoothstep(.99,.93,abs(u.y));
+  for(int i=0;i<18;i++){float q=(float(i)+streu(gl_FragCoord.xy))/18.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float mw=abs(dot(u,MAGN)),la=smoothstep(.66,.84,mw)*smoothstep(.995,.95,mw);
     float band=abs(vn3(u*vec3(7.,2.,7.)+vec3(0.,uZeit*.02,0.))-.5)+.5*abs(vn3(u*vec3(17.,3.,17.)+vec3(uZeit*.05,0.,0.))-.5);
-    float v=smoothstep(.10,.0,band)*la*(.5+.5*vn3(u*vec3(90.,4.,90.)+uZeit*.2));float h=length(p)-R;h=(h-470.)/170.;c+=v*mix(vec3(.10,.95,.45),vec3(.55,.18,.85),smoothstep(.25,.9,h))*exp(-h*1.6)/18.;}
+    float v=smoothstep(.10,.0,band)*la*(.5+.5*vn3(u*vec3(90.,4.,90.)+uZeit*.2));float h=length(p)-R;h=(h-470.)/170.;c+=v*mix(vec3(.20,.85,.62),vec3(.62,.16,.80),smoothstep(.12,.8,h))*exp(-h*1.6)/18.;}
   return 1.;}
+vec3 welle(vec3 o,vec3 d){                                    // the front of the daily wave: a curtain of light from horizon to horizon, rays behind it along the lines of the field
+  vec2 a=kugel(o,d,R+130.),b=kugel(o,d,R+470.);if(b.y<0.)return vec3(0.);float von=length(o)<R+130.?a.y:0.;vec3 c=vec3(0.);
+  vec3 X=normalize(cross(MAGN,vec3(0.,1.,0.))),Y=cross(MAGN,X);
+  for(int i=0;i<26;i++){float q=(float(i)+streu(gl_FragCoord.xy))/26.;vec3 p=o+d*mix(von,min(b.y,von+1500.),q);float r=length(p);vec3 u=p/r;float w=acos(clamp(dot(u,MAGN),-1.,1.)),az=atan(dot(u,X),dot(u,Y)),h=(r-R-130.)/340.;
+    float falt=.030*(vn3(vec3(cos(az)*9.,sin(az)*9.,uZeit*.12))-.5)+.008*sin(az*60.+uZeit*.9),x=(uPuls.x-w+falt)*R;
+    float strahl=vn(vec2(az*340.,uZeit*.7))*.6+vn(vec2(az*1100.,uZeit*1.3+7.))*.4;
+    float v=exp(-pow(x/26.,2.))*(.35+.9*strahl)+smoothstep(0.,40.,x)*exp(-x/230.)*.42*smoothstep(.45,.85,strahl);
+    c+=v*mix(vec3(.45,.50,1.25),vec3(1.0,.18,.62),smoothstep(.10,.75,h))*exp(-h*2.6)*smoothstep(0.,.05,h)/26.;}
+  return c*uPuls.y*min(b.y-von,1500.)/260.;}
 void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.);float trifft=step(0.,g.x)*step(g.x,g.y);
   if(uTief>.5){gl_FragColor=vec4(uDunst,1.);return;}
   if(uModus>.5){                                               // from above: air and clouds over the disc of the planet
     if(trifft<.5)discard;float k=smoothstep(240.,900.,alt);vec3 T;vec4 l=luft(o,d,uSonne,g.x,T);vec4 w=wolken(o,d,uSonne,g.x,uHimmel);
-    l.rgb*=.27;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.),1.-ts*w.a);return;}
+    l.rgb*=.13;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.),1.-ts*w.a);return;}
   vec3 T;vec4 l=luft(o,d,uSonne,trifft>.5?g.x:1e6,T);vec3 c=l.rgb;float a=dot(T,vec3(.25,.45,.30));
   if(uPol*uNacht>.01){vec3 q;licht(o,d,q);c+=q*5.*uNacht*uPol*a;}
-  float mu=dot(d,uSonne);c+=vec3(${SUN.join(',')})*T*(smoothstep(.99955,.99985,mu)*3.+.02*pow(max(mu,0.),900.));
+  if(uPuls.y>.01&&trifft<.5)c+=welle(o,d)*a*1.5;
+  float mu=dot(d,uSonne),rw=acos(clamp(dot(d,uRing),-1.,1.)),frei=smoothstep(.1545,.1565,rw);c+=vec3(${SUN.join(',')})*T*(smoothstep(.99955,.99985,mu)*3.*frei+.02*pow(max(mu,0.),900.)*(1.-uFinst));
+  if(uFinst>.01){c*=1.-.93*uFinst*(1.-frei);float r=max(rw-.155,0.);c+=T*uFinst*frei*vec3(3.4,1.5,2.2)*(exp(-r*160.)+.16*exp(-r*22.))*(.12+pow(max(mu,0.),40.));}
   vec4 w=alt<W1+40.||trifft<.5?wolken(o,d,uSonne,1e6,uHimmel):vec4(0.,0.,0.,1.);c=c*w.a+w.rgb;a*=w.a;
-  float up=dot(d,normalize(o)),tal=-sqrt(max(alt,0.)*2./R);float rand=smoothstep(tal+.085,tal-.01,up)*(1.-smoothstep(120.,300.,alt));
+  c*=1.-.62*smoothstep(300.,1300.,alt);float up=dot(d,normalize(o)),tal=-sqrt(max(alt,0.)*2./R);float rand=smoothstep(tal+.085,tal-.01,up)*(1.-smoothstep(120.,300.,alt));
   c=mix(c,uDunst,rand);a*=1.-rand;gl_FragColor=vec4(c,1.-a*(1.-trifft));}`
 // Beyond the air: band of the galaxy, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
@@ -95,9 +107,9 @@ void main(){vec3 d=normalize(vD),s=(uStern*vec4(d,0.)).xyz;
   k=kreis(d,uMondA,.030,N,q);if(k>0.)c=mix(c,vec3(.80,.78,.74)*(clamp(dot(N,uSonne)*1.3,0.,1.)*(.55+.75*fbm3(N*5.))+.004)*S,k);
   k=kreis(d,uMondB,.082,N,q);if(k>0.){float t=fbm3(N*3.+7.),z=fbm3(N*9.);c=mix(c,mix(vec3(.72,.36,.24),vec3(.95,.74,.58),smoothstep(.35,.65,t*.7+z*.3))*(clamp(dot(N,uSonne)*1.25,0.,1.)*(.7+.5*z)+.004)*S,k);}
   gl_FragColor=vec4(c,1.);}`
-Effect.ShadersStore.sterneVertexShader=`precision highp float;attribute vec3 position;attribute vec2 uv;attribute vec4 color;uniform mat4 viewProjection,uStern;uniform vec3 eye;uniform vec2 uPx;uniform float uZeit,uLinie;varying vec2 vU;varying vec4 vC;
+Effect.ShadersStore.sterneVertexShader=`precision highp float;attribute vec3 position;attribute vec2 uv;attribute vec4 color;uniform mat4 viewProjection,uStern;uniform vec3 eye;uniform vec3 uRing;uniform vec2 uPx;uniform float uZeit,uLinie;varying vec2 vU;varying vec4 vC;
 void main(){vec3 d=(uStern*vec4(position,0.)).xyz;vec4 q=viewProjection*vec4(eye+d*200.,1.);float s=color.a;q.xy+=(uv*2.-1.)*uPx*s*q.w;gl_Position=vec4(q.xy,q.w*.9999999,q.w);vU=uv*2.-1.;
-  vC=vec4(color.rgb*(.75+.25*sin(uZeit*(2.+3.*fract(position.x*91.))+position.y*400.)),1.);}`
+  vC=vec4(color.rgb*(.75+.25*sin(uZeit*(2.+3.*fract(position.x*91.))+position.y*400.))*smoothstep(.155,.158,acos(clamp(dot(normalize(d),uRing),-1.,1.))),1.);}`
 Effect.ShadersStore.sterneFragmentShader='precision highp float;varying vec2 vU;varying vec4 vC;void main(){float r=dot(vU,vU);gl_FragColor=vec4(vC.rgb*(exp(-r*7.)*1.6+exp(-r*2.2)*.25)*step(r,1.),1.);}'
 Effect.ShadersStore.linieVertexShader='precision highp float;attribute vec3 position;uniform mat4 viewProjection,uStern;uniform vec3 eye;void main(){vec3 d=(uStern*vec4(position,0.)).xyz;vec4 q=viewProjection*vec4(eye+d*200.,1.);gl_Position=vec4(q.xy,q.w*.9999999,q.w);}'
 Effect.ShadersStore.linieFragmentShader='precision highp float;uniform float uLinie;void main(){gl_FragColor=vec4(vec3(.30,.62,.72)*uLinie,1.);}'
@@ -120,7 +132,7 @@ export class Himmel{
   async load(){
     const scene=this.s,data=new Uint8Array(await bytes('/planet/wolke.bin')),n=96
     this.vol=new RawTexture3D(data,n,n,n,Constants.TEXTUREFORMAT_RG,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE);this.vol.wrapU=this.vol.wrapV=this.vol.wrapR=Texture.WRAP_ADDRESSMODE
-    const u=['viewProjection','eye','uSonne','uHimmel','uDunst','uZeit','uWolken','uNacht','uTief','uModus','uPol','uRing','uMondA','uMondB','uStern','uPx','uLinie'],mats=this.mats=[]
+    const u=['viewProjection','eye','uSonne','uHimmel','uDunst','uZeit','uWolken','uNacht','uTief','uModus','uPol','uFinst','uPuls','uRing','uMondA','uMondB','uStern','uPx','uLinie'],mats=this.mats=[]
     const mat=(name,attributes,samplers,mode,index,mesh)=>{const m=new ShaderMaterial(name,scene,name,{attributes,uniforms:u,samplers,needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=mode;m.alpha=.999
       if(samplers.length)m.setTexture('tWolke',this.vol);mesh.material=m;mesh.alwaysSelectAsActiveMesh=true;mesh.isPickable=false;mesh.alphaIndex=index;mats.push(m);mesh.onBeforeRenderObservable.add(()=>m.setVector3('eye',scene.activeCamera?.globalPosition??scene._mirroredCameraPosition??this.auge));return m}
     const dome=n=>MeshBuilder.CreateBox(n,{size:2},scene)
@@ -153,20 +165,20 @@ export class Himmel{
   update(cam,t,phi,o){                                          // o: tief (under water), wolken, dunst override
     const up=cam.normalizeToNew(),s=this.sonne(phi),mu=Vector3.Dot(up,s),alt=cam.length()-1304
     this.auge=cam;this.mu=mu;this.s_=s;this.nacht=smooth(mu,.02,-.18);this.wolken=(o.wolken??1)*(1-.22*smooth(alt,350,900))
-    const dawn=Math.exp(-Math.pow((mu-.02)/.16,2)),day=smooth(mu,-.12,.35)
+    const winkel=Math.acos(clamp(Vector3.Dot(s,this.ring),-1,1)),f=this.finst=1-smooth(winkel,.126,.184),dawn=Math.exp(-Math.pow((mu-.02)/.16,2))*(1-f),day=smooth(mu,-.12,.35)*(1-.93*f)   // f: how far the ringed planet covers the sun
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
     this.himmelLicht=L(L([.046,.050,.104],[.28,.43,.40],day),[.46,.24,.40],dawn*.55)
     this.dunst=L(L([.024,.022,.052],[.60,.72,.62],day),[.74,.34,.48],dawn*.62)
     this.boden=L([.012,.012,.022],[.13,.105,.10],day)
-    this.sonnenfarbe=L([1,.32,.46],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)
+    this.sonnenfarbe=L([1,.32,.46],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
     if(o.farbe)this.dunst=L(this.dunst,o.farbe.map(c=>c*(this.dunst[0]+this.dunst[1]+this.dunst[2])/1.6),o.anteil)
     const c=Math.cos(phi),q=Math.sin(phi),stern=[c,0,q,0,0,1,0,0,-q,0,c,0,0,0,0,1],back=[c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]
     const ma=phi*.93+1.1,mond=new Vector3(.94*Math.sin(-ma),.30,.94*Math.cos(-ma)).normalize();this.mondA=mond
     const px=this.e.getRenderHeight(),as=this.e.getRenderWidth()/px
     for(const[i,m]of this.mats.entries()){
       m.setVector3('uSonne',s);m.setVector3('uHimmel',new Vector3(...this.himmelLicht));m.setVector3('uDunst',new Vector3(...(o.tief?o.wasser:this.dunst)));m.setFloat('uZeit',t);m.setFloat('uWolken',this.wolken);m.setFloat('uNacht',i?this.nacht:Math.max(this.nacht,smooth(alt,150,600)));m.setFloat('uTief',o.tief?1:0)
-      m.setFloat('uModus',i===4?1:0);m.setFloat('uPol',smooth(Math.abs(up.y),.45,.75));m.setVector3('uRing',this.ring);m.setVector3('uMondA',mond);m.setVector3('uMondB',this.mondB);m.setMatrix('uStern',MAT(i===0?back:stern));m.setVector2('uPx',{x:1.05/px/as*1.6,y:1.05/px*1.6});m.setFloat('uLinie',this.linie*(.15+.85*this.nacht))}
+      m.setFloat('uModus',i===4?1:0);m.setFloat('uFinst',f);m.setVector2('uPuls',{x:o.puls?.[0]??0,y:o.tief?0:o.puls?.[1]??0});m.setFloat('uPol',smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70));m.setVector3('uRing',this.ring);m.setVector3('uMondA',mond);m.setVector3('uMondB',this.mondB);m.setMatrix('uStern',MAT(i===0?back:stern));m.setVector2('uPx',{x:1.05/px/as*1.6,y:1.05/px*1.6});m.setFloat('uLinie',this.linie*(.15+.85*this.nacht))}
     this.decke.setEnabled(alt>170);this.linien.setEnabled(this.linie>.01&&!o.tief);this.raum.setEnabled(!o.tief);this.sterne.setEnabled(!o.tief&&(this.nacht>.01||alt>200))
     // Ambient light as a smooth function of the direction: sky above, ground below, a little more towards the sun.
     const S=o.tief?o.wasser.map(x=>x*1.6):this.himmelLicht,G=o.tief?o.wasser.map(x=>x*.5):this.boden,p=new SphericalPolynomial()

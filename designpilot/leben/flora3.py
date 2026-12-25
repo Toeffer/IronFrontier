@@ -202,6 +202,38 @@ def nadelwaage(g):
     return b, 3.0
 
 
+# ---------------------------------------------------------------- shore: walks along the water in leaps, every arch strikes root and sends out the next; strings hang in it like in a harp
+def bogenlaeufer(g):
+    b = Builder()
+    n = (20, 11, 6)[g]
+    x = -6.2
+    for i, (B, H) in enumerate(((3.0, 2.3), (4.6, 4.4), (5.4, 6.2), (3.6, 3.1), (1.9, 1.3))):
+        y0, y1 = .35 * sin(i * 2.3), .35 * sin(i * 2.3 + 2.3)
+        at = lambda t: V((x + B * t, y0 + (y1 - y0) * t + .10 * B * sin(pi * t) * (-1) ** i, H * sin(pi * t) ** .72 - .35 * (1 - sin(pi * t)) ** 3))
+        r = .05 + .028 * H
+        tube(b, [at(t) for t in np.linspace(0, 1, n + 1)], [r * (.62 + .75 * abs(2 * t - 1) ** 1.6) for t in np.linspace(0, 1, n + 1)], (8, 5, 3)[g], IRON, sway=(0, 0), mat=RINDE, tip=RUST)
+        m = max(3, int(B * (3.4, 1.5, .8)[g]))
+        for k in range(1, m):
+            t = k / m
+            p = at(t)
+            low = p.z * (.30 + .22 * sin(i + k * 1.3) ** 2)
+            q = V((p.x, p.y, low))
+            if g < 2:
+                tube(b, [p, (p + q) * .5, q], [.012, .009, .010], 3, IRON, mat=RINDE, tip=RUST, sway=(0, .10), phase=k * .5)
+            L = min(.95, .22 * H + .18) * (1 if g else u(.8, 1.15))
+            card(b, q + Z * L * .55, (0, 0, -1), L, L * (.62, .8, 1.3)[g], 'breit2' if g < 2 else 'halm', Y, shade((.45, .45, .48), .85, 1.1), .16, k * .5, 0, (2, 1, 1)[g], shade((1, .96, .98), .9, 1.1))
+            if g == 0 and k % 2:
+                card(b, p + Z * r, (.3 * (-1) ** k, .2, 1), .50, .22, 'feder', Y, shade((.5, .5, .5)), .08, k, .1, 2, (1, 1, 1))
+        for f_ in ((0, 1) if g < 2 else ()):                   # roots where an arch touches down
+            for k in range((5, 3)[g]):
+                a = k * tau / (5, 3)[g] + i
+                d = V((cos(a), sin(a), 0))
+                p = at(f_)
+                tube(b, [p + Z * .50, p + d * .34 + Z * .22, p + d * .80 - Z * .10], [r * .8, r * .5, r * .12], 4, IRON, mat=RINDE, tip=RUST)
+        x += B
+    return b, 6.4
+
+
 # ---------------------------------------------------------------- mountains: beads that float above each other over a stump, where the field is strongest
 def perlenstab(g):
     b = Builder()
@@ -228,7 +260,7 @@ def perlenstab(g):
     return b, z
 
 
-KINDS3 = {f.__name__: f for f in (filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab)}
+KINDS3 = {f.__name__: f for f in (filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
 
 
 def baue(kind, f):

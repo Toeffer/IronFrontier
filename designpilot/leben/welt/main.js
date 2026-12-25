@@ -2,7 +2,7 @@
 import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
   LoadAssetContainerAsync,TransformNode,MeshBuilder,PBRMaterial} from '@babylonjs/core'
 import '@babylonjs/loaders/glTF'
-import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU} from './kugel.js'
+import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU,MAG} from './kugel.js'
 import {Gelaende} from './gelaende.js'
 import {Himmel} from './himmel.js'
 import {Dinge} from './dinge.js'
@@ -16,16 +16,16 @@ const RAD=Math.PI/180
 const DUNST={wald:[.0030,[.78,.66,.62],.3],himmel:[.0016,[.74,.72,.70],.25],moor:[.0085,[.62,.62,.78],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.66,.80,.84],.4],eis:[.0030,[.94,.86,.66],.4],kristall:[.0026,[.90,.80,.84],.35],gebirge:[.0016],kueste:[.0022]}
 
 export class Welt{
-  constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.dunst=[.003,1,1,1,0]}
+  constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.puls=[0,0,0,0];this.dunst=[.003,1,1,1,0]}
   async load(sage){
     const e=this.engine,s=this.scene=new Scene(e);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
     const cam=this.cam=new FreeCamera('Kamera',new Vector3(0,0,1400),s);cam.minZ=.08;cam.maxZ=5200;cam.inputs.clear();cam.rotationQuaternion=new Quaternion();cam.updateUpVectorFromRotation=true
     sage?.('Lädt den Planeten …');const erde=this.erde=await new Erde().load();erde.p.fabrikDir=new Vector3(...erde.p.fabrik)
-    this.gel=new Gelaende(s,erde);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
+    this.gel=new Gelaende(s,erde,this.puls);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
     const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
     const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
     const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=4;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
-    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.dinge.puls);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
+    this.dinge=new Dinge(s,erde,this.puls);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.puls);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.leben.welt=this;this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
@@ -59,7 +59,7 @@ export class Welt{
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
     const ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.034+.190*dk,.010+.062*dk,.026+.050*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
-    h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??(bio==='wueste'?.45:bio==='moor'?1.15:1),farbe:this.dunst.slice(1,4),anteil:this.dunst[4]*(1-smooth(alt,80,240))})
+    h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??(bio==='wueste'?.45:bio==='moor'?1.15:1),farbe:this.dunst.slice(1,4),anteil:this.dunst[4]*(1-smooth(alt,80,240)),puls:this.puls})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
@@ -71,7 +71,13 @@ export class Welt{
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
-  tick(t){this.t=t;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t)}
+  // The pulse: when the ringed planet covers the sun, a wave of the field runs from the magnetic north pole to the south pole, once a day in about a minute.
+  schlage(t){const f=this.him.finst??0;if(f>.97&&!this.verfinstert)this.pulsT=t;this.verfinstert=f>.5;const x=this.pulsT==null?9:(t-this.pulsT-6)*.052;this.puls[0]=x;this.puls[1]=x>0&&x<3.6?smooth(x,0,.05)*smooth(x,3.6,3.2):0}
+  // The belt of mountains goes round at walking pace and stands still while the sun is covered.  Whoever stands on it is carried along.
+  gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
+      if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
+    this.dinge.dreheGurt(this.wG??0)}
+  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
@@ -108,7 +114,7 @@ export class Welt{
     const L=this.lauf??Vector3.Zero(),dir=v>.4?L.normalizeToNew():this.fwd;this.figR??=this.fwd.clone();Vector3.LerpToRef(this.figR,dir,Math.min(1,dt*7),this.figR);const q=new Vector3(Vector3.Dot(this.figR,o.e),n*Vector3.Dot(this.figR,u),Vector3.Dot(this.figR,o.s)).normalize()
     const up=n>.5&&v>.5?new Vector3(-q.x*.0,1,-q.z*.0):Vector3.Up();f.place(0,alt+n*.75,0,q,up)}
 }
-const T=new Vector3()
+const T=new Vector3(),GURT=.0016
 
 export const REISE=[
   ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
@@ -144,13 +150,13 @@ async function start(){
   }
   addEventListener('resize',()=>engine.resize())
   const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
-  window.leben={w,reise,Ort,Vector3,richtung,REISE,
+  window.leben={w,reise,Ort,Vector3,Quaternion,MAG,richtung,REISE,
     async shot(s){                                             // one deterministic picture
-      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=w.him.winkel(d,s.stunde??10);w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
+      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=0;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
       await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)w.figurTick(.02)
       this.blick(s,ort);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
-      if(s.pflanzen)await w.dinge.stell(ort,s.pflanzen);if(s.puls)w.dinge.puls.splice(0,2,...s.puls);else w.dinge.puls[1]=0
+      if(s.pflanzen)await w.dinge.stell(ort,s.pflanzen);
       w.tick(w.t);w.haende.update(.016,s.griff);
       await w.bereit();w.licht(true);w.scene.render();await w.bereit();for(let i=0;i<(s.frames??8);i++){   // again: the first render can switch lights on, which asks for new programs
         w.licht(true);w.scene.render();await new Promise(requestAnimationFrame)}

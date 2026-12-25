@@ -65,9 +65,12 @@ def stacheln(d, pol, weit, hoch, gap, s):
             cx, cy = (i + .5 * (j % 2)) * gap, j * gap * .8660254
             z = np.sin(i * 127.1 + j * 311.7 + s) * 43758.5453
             z = z - np.floor(z)
-            H = hoch * np.clip(1 - np.hypot(cx, cy) / weit, 0, 1) ** 1.25 * (.62 + .55 * z)
-            r = np.hypot(x - cx, y - cy) / (gap * .60)
-            out = np.maximum(out, H * (np.clip(1 - r, 0, 1) ** 1.9 * .82 + .18 * np.exp(-(r / .16) ** 2)))
+            z2 = z * 91.7 - np.floor(z * 91.7)
+            H = hoch * np.clip(1 - np.hypot(cx, cy) / weit, 0, 1) ** 1.25 * (.26 + 1.0 * z ** .8)
+            form = lambda ox: (lambda r: np.clip(1 - r, 0, 1) ** 1.9 * .82 + .18 * np.exp(-(r / .16) ** 2))(np.hypot(x - cx - ox * np.cos(z2 * 40), y - cy - ox * np.sin(z2 * 40)) / (gap * (.46 + .20 * z2)))
+            q = H * form((form(0) ** 1.4) * gap * .34 * (z2 > .45))               # some bow towards a neighbour
+            stumpf = H * (.30 + .35 * z) + 3.5 * noise(d * R, 1 / 7, 3, seed=s + 2) + .10 * (x - cx)
+            out = np.maximum(out, np.where(z2 < .24, np.minimum(q, stumpf), q))   # some are broken
     return out * ramp(k, weit, weit * .8)
 
 
@@ -90,6 +93,31 @@ def finer(a, n):
         p, q = a[i], a[i + 1]
         return p + .5 * f * (q - lo + f * (2 * lo - 5 * p + 4 * q - hi + f * (3 * (p - q) + hi - lo)))
     return one(one(a).swapaxes(0, 1)).swapaxes(0, 1).astype(F)
+
+
+# The belt turns around the magnetic axis.  At one place a ridge of iron ends right beside its way, worn off by it: small mountains pass here at the height of the edge.
+STEG = dict(a=2.70, v=-190.0, hoch=46.0, s=.40, m=2)
+
+
+def faehre():
+    """Of the small mountain: how far it reaches towards the ridge, and how high its rim is there."""
+    g = json.loads((Path(__file__).parent / 'modelle' / f"schwebe{STEG['m']}.json").read_text())['top']
+    n, st = g['n'], g['step']
+    p = [((i - n / 2) * st, (j - n / 2) * st, g['h'][j * n + i]) for j in range(n) for i in range(n) if g['h'][j * n + i] is not None]
+    weit = float(np.median([max(z for x, z, _ in p if x == q) for q in range(-8, 9)])) - 4.5       # the rim brushes over the edge
+    rand = [h for x, z, h in p if z > weit - 7 and abs(x) < 9]
+    return weit * STEG['s'], float(np.percentile(rand, 85)) * STEG['s']
+
+
+def steg(d, h):
+    v, a = magnetisch(d)
+    w = -(v - STEG['v']) - faehre()[0] - .5
+    u = (np.mod(a - STEG['a'] + pi, tau) - pi) * R
+    if not ((np.abs(u) < 120) & (w > -5) & (w < 240)).any():
+        return h
+    ziel = STEG['hoch'] * ramp(w, 205, 13) ** 1.1 + 1.3 * noise(d * R, 1 / 14, 2, seed=61) * ramp(w, 8, 30)
+    q = ramp(np.abs(u) + 7 * noise(d * R, 1 / 26, 3, seed=62), 24 + .10 * w, 11 + .06 * w) * ramp(w, -1.6, 1.6)
+    return h + np.maximum(ziel - h, 0) * q
 
 
 def away(d, c):
@@ -203,6 +231,7 @@ def relief(d, f):
     sued = away(d, -MAG)                                       # the southern crown breaks through the sea
     if (sued < 300).any():
         h = np.where(L < 0, h + stacheln(d, -MAG, 290, 128, 50, 9) * ramp(-L, 5, 60) + 12 * ramp(sued, 300, 60) * ramp(-L, 20, 90), h)
+    h = steg(d, h)
     for c, r1, r2, lev in ORTE.values():
         k = ramp(away(d, c) + 6 * n(1 / 30, 2, 50), r2, r1)
         h = h * (1 - k) + lev * k
@@ -294,7 +323,7 @@ def cover(P, f, h, slope, sd, hot):
         w[...] += q * w_(f, k)[..., None]
     add('grasland', ('wiese', 1), ('erde', .85 * ramp(a, .16, .48)), ('geroell', ramp(slope, .5, .8)))
     add('wald', ('moos', 1), ('waldboden', ramp(b, .0, .40)), ('geroell', ramp(slope, .7, 1)))
-    add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('lava', ramp(slope, .55, 1.0)))
+    add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('kiesel', ramp(slope, .28, .55)), ('lava', ramp(slope, .85, 1.3)))
     add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
     add('himmel', ('moos', 1), ('wiese', ramp(a, .02, .35)), ('waldboden', ramp(b, .18, .5)))
     add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
@@ -398,8 +427,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     hain = dry(q, .6, .55) * w('grasland') * ramp(n(1 / 52, 3, 36), .24, .36) * ramp(q['L'], 40, 90)
     choose(q, dict(
         ringbaum=(wald * (.70 - .30 * ramp(B, .1, .4)) + himmel * .12, (.55, 1.55)),
-        kelchbaum=(wald * (.10 + .22 * ramp(B, .1, .4)) + himmel * .14 + pilze * .08, (.7, 1.35)),
-        ballonbaum=(himmel * .42, (.55, 1.45)),
+        kelchbaum=(wald * (.04 + .18 * ramp(B, .1, .4)) + himmel * .10 * ramp(B, .0, -.3) + pilze * .08, (.7, 1.35)),
+        ballonbaum=(himmel * .42 * ramp(B, -.12, .22), (.55, 1.45)),
         spulenbaum=(pilze * .46, (.40, 1.65)),
         filmbaum=(hain * .20, (.55, 1.45)), trommelbaum=(hain * .13, (.6, 1.35)),
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
@@ -419,7 +448,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         spulenbaum=((q['h'] > .05) * (q['g'] < .6) * (.05 * w('moor') + .03 * w('himmel')), (.40, 1.65)),
         nadelwaage=(on * .13 * w('wueste') * ramp(B, -.05, .25), (.6, 1.5)),
         perlenstab=(dry(q, .35, .85) * .22 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2), (.5, 1.5)),
-        stelzwurz=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, .02, .3) * .5 + .10 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.7, 1.15)),
+        bogenlaeufer=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, -.05, .2) * .34 + .05 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.45, 1.5)),
         rutenholz2=(on * .02 * w('grasland') * ramp(B, .3, .5), (.7, 1.1)),
         glutdorn=(on * .16 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
         frostfeder=(on * .12 * w('eis') * ramp(B, 0, .35), (.7, 1.4))))
@@ -517,16 +546,34 @@ def zusammen():
             berge.append((c, p, s, y, 1 + int(rng.integers(3)), rng.uniform(0, tau)))
         if len(berge) == 170:
             break
+    # The belt moves: every mountain must clear all the land on its circle (30 m at most), and near the ridge its plateau too.
+    tief = {1: 58, 2: 38, 3: 74}
+    hoch = lambda c, s, y, m: max(y, 36 + tief[m] * s, STEG['hoch'] + 16 + tief[m] * s if float(np.arcsin(c @ MAG)) * R < STEG['v'] + 45 + 30 * s else 0)
+    berge = [(c, p, s, hoch(c, s, y, m), m, q) for c, p, s, y, m, q in berge]
+    weit, rand = faehre()
+    for i in range(7):                                         # the small ones come by about every nine minutes
+        a, phi = STEG['a'] - .30 + i * tau / 7, STEG['v'] / R
+        c = (MAG_O * cos(a) + MAG_N * sin(a)) * cos(phi) + MAG * sin(phi)
+        x = np.cross((0, 1, 0), c)
+        x /= np.linalg.norm(x)
+        z, e = np.cross(x, c), np.cross(c, MAG)                # ez must look away from the magnetic north pole
+        e /= np.linalg.norm(e)
+        q = np.arctan2(-(e @ z), e @ x)
+        if (x * np.sin(q) + z * np.cos(q)) @ MAG > 0:
+            q += pi
+        berge.append((c, c, STEG['s'], STEG['hoch'] + .15 - rand, STEG['m'], q))
+    ort = lambda v: ((MAG_O * cos(STEG['a']) + MAG_N * sin(STEG['a'])) * cos(v / R) + MAG * sin(v / R)).tolist()
+    steg_ = dict(kante=ort(STEG['v'] - weit - 3), ziel=ort(STEG['v'] - 2), ankunft=.30)
     unit = lambda v: [round(float(q), 6) for q in v / np.linalg.norm(v)]
-    schwebe = [dict(d=unit(c), y=round(float(y), 1), s=round(float(s), 3), m=m, rot=round(float(q), 3)) for c, p, s, y, m, q in berge]
+    schwebe = [dict(d=unit(c), y=round(float(y), 1), s=round(float(s), 3), m=m, rot=round(float(q), 4)) for c, p, s, y, m, q in berge]
     # Herds: places where a kind likes to live.
-    want = dict(moosruecken=('grasland', 24, 4), kullerling=('wald', 26, 3), gratlaeufer=('gebirge', 24, 5), duenenpflug=('wueste', 18, 2), uferstelzer=('kueste', 26, 2), segelrochen=(None, 60, 5), glimmer=('wald', 26, 24),
-                firnruecken=('eis', 20, 3), schlackenkrebs=('glut', 18, 3), moorspringer=('moor', 20, 4), wolkenqualle=('himmel', 26, 4), splitterfisch=('riff', 26, 40), riffwanderer=('riff', 16, 2), leuchtqualle=('tief', 24, 7), tiefensaenger=('tief', 5, 2))
-    more = dict(kullerling=('grasland', 14, 2), glimmer=('moor', 18, 24), gratlaeufer=('steinwald', 14, 4), splitterfisch=('see', 22, 40), leuchtqualle=('see', 14, 5), moosruecken=('steinwald', 6, 3), wolkenqualle=('steinwald', 8, 3), glimmer2=('himmel', 18, 24))
+    want = dict(moosruecken=('grasland', 24, 4), kullerling=('wald', 26, 3), kettling=('gebirge', 26, 4), reifling=('grasland', 22, 6), duenenpflug=('wueste', 18, 2), uferstelzer=('kueste', 26, 2), straehne=(None, 60, 5), spanschwarm=('wald', 22, 1),
+                firnruecken=('eis', 20, 3), schlackenkrebs=('glut', 18, 3), stapfer=('moor', 24, 4), wolkenqualle=('himmel', 26, 4), nadelschwarm=('riff', 26, 1), riffwanderer=('riff', 16, 2), leuchtqualle=('tief', 24, 7), tiefensaenger=('tief', 5, 2))
+    more = dict(spanschwarm=('moor', 16, 1), spanschwarm2=('wueste', 12, 1), reifling=('steinwald', 12, 5), stapfer=('steinwald', 8, 3), nadelschwarm=('see', 22, 1), leuchtqualle=('see', 14, 5), moosruecken=('steinwald', 6, 3), wolkenqualle=('steinwald', 8, 3), spanschwarm3=('himmel', 14, 1), spanschwarm4=('grasland', 10, 1))
     herden = []
     for group in (want, more):
         for kind, (where, count, size) in group.items():
-            kind = kind.rstrip('2')
+            kind = kind.rstrip('234')
             got = []
             for _ in range(40):
                 d = rng.normal(size=(3000, 3))
@@ -558,7 +605,7 @@ def zusammen():
             herden += [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
     say('herds', len(herden))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
-    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, herden=herden, fluss=fl,
+    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, herden=herden, fluss=fl,
                    seen={k: dict(d=unit(c), level=l, r=r) for k, (c, l, r) in SEEN.items()}, krater=dict(d=unit(VULKAN), level=KRATER - 1.6, r=36.0),
                    mitte={k: unit(dir_(la, lo)) for k, (la, lo, r) in {**LAND, **SEA}.items()}, fabrik=unit(ORTE['fabrik'][0]), stand=ORTE['fabrik'][3]), open(OUT / 'planet.json', 'w'))
     say('planet.json')

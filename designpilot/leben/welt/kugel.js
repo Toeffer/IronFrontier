@@ -48,7 +48,7 @@ export class Erde{
   // Highest thing to stand on below a height: the ground or the top of a floating mountain.
   floor(p){
     const r=p.length(),d=UP.copyFrom(p).scaleInPlace(1/r);let h=this.height(d)
-    for(const b of this.inseln){const y=b.top(p);if(y!=null&&y>h&&y<r-this.R+1.2)h=y}
+    this.auf=false;const q=this.gurt?this.gurt(p):p;for(const b of this.inseln){const y=b.top(q);if(y!=null&&y>h&&y<r-this.R+1.2){h=y;this.auf=true}}
     return h
   }
 }
