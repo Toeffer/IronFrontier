@@ -38,7 +38,7 @@ def alle(kind):
     return d / np.linalg.norm(d, axis=1, keepdims=True), h, s
 
 
-GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian eiszacken wismut1 wismut2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
+GROSS = np.concatenate([alle(k)[0] for k in W['items'] if k in 'ringbaum kelchbaum filmbaum trommelbaum ballonbaum spulenbaum nadelwaage perlenstab bogenlaeufer stelzwurz glutdorn frostfeder fels_block1 fels_block2 obsidian scheibe1 wismut1 wismut2 riffblock karst1 karst2 fels_platte pilzfels basalt raucher sinterkegel fels_nadel fels_wand tang'.split()])
 
 
 def boden(d):
@@ -190,7 +190,7 @@ for id, kind, weit, hoch, ziel, k in (
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
         ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, {}), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
-        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('eiszacken', 'eiszacken', 14, 1.7, 2.6, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {}),
+        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {}),
         ('obsidian', 'obsidian', 11, 1.9, 1.6, dict(nr=14))):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)
 p('fels-raucher', lat=-37.9954, lon=-78.6242, auge=[5.2, 1.8, 5.6], ziel=[0, 3.2, 0], stunde=11, fov=70, lampe=True)

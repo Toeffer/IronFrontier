@@ -7,16 +7,16 @@ import {STEIN} from './gelaende.js'
 // range in metres, reach of the full model, lift (negative = sunk), radius for walking, how the thing leans on the ground (0 upright, 1 with the slope)
 const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,42,-.15,.6],spulenbaum:[460,46,-.1,1.1],nadelwaage:[460,46,-.1,.5],perlenstab:[460,46,-.1,.6],bogenlaeufer:[560,50,-.1,0],schirmkrone:[430,60,-.1,1.0],kelchbaum:[380,20,-.1,1.0],federturm:[460,33,-.2,.7],ballonbaum:[300,22,-.15,.7],riesenpilz:[380,44,-.15,.9],tonnenbaum:[380,70,-.1,1.0],windfaecher:[380,60,-.1,.6],stelzwurz:[380,60,-.25,1.6],
   rutenholz0:[120,50,-.05,.4],rutenholz1:[140,50,-.05,.4],rutenholz2:[180,50,-.05,.4],glutdorn:[260,60,-.1,.4],frostfeder:[260,60,-.05,.4],tang:[120,24,-.2,.1],
-  fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],obsidian:[260,260,-1.75,.9],eiszacken:[320,60,-.3,1.2],wismut1:[620,60,.15,1.5],wismut2:[320,34,.05,.5],riffblock:[80,80,-.8,1.5],karst1:[620,75,-1,3.6],karst2:[620,75,-1,3.2],
+  fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],obsidian:[260,260,-1.75,.9],scheibe1:[760,60,-.1,0],scheibe2:[240,30,-.05,0],wismut1:[620,60,.15,1.5],wismut2:[320,34,.05,.5],riffblock:[80,80,-.8,1.5],karst1:[620,75,-1,3.6],karst2:[620,75,-1,3.2],
   fels_platte:[300,60,-.5,3.6],pilzfels:[520,75,-.4,1.6],basalt:[420,420,-.7,3.8],raucher:[110,110,-.4,1.2],sinterkegel:[260,60,-.2,1.6],rippe1:[900,85,-.9,0],rippe2:[700,70,-.7,0],feldbogen:[1800,170,-.8,0],spangrat:[420,60,-.2,1.5],fels_nadel:[800,95,-.6,2.6],fels_bogen:[800,95,-.6,0],fels_wand:[800,75,-1.4,0],schwebe1:[3200,190,0,0],schwebe2:[3200,190,0,0],schwebe3:[3200,190,0,0],fels_block1_frei:[1200,45,0,0],leuchtfarn_weit:[330,45,0,0],gras_wiese_weit:[200,200,0,0],haengeranke:[900,70,0,0],
   laternenschilf:[95,95,0,0],leuchtfarn:[62,26,-.03,0],polsterstern:[62,62,-.05,0],flammenaloe:[90,90,-.02,0],pilzgruppe:[62,62,-.03,0],kristallkraut:[70,70,-.03,0],hirnkoralle:[60,60,-.06,0],geweihkoralle:[60,60,-.04,0],faecherkoralle:[60,60,-.04,0],roehrenschwamm:[60,60,-.05,0],anemone:[50,50,-.02,0],seegras:[46,46,-.03,0],leuchtlilie:[75,75,-.03,0]}
 const NEIGT=/^(polster|kristallkraut|leuchtfarn|gras|hirn|riffblock|fels_platte|pilzgruppe)/,FELS=/^(fels|rippe|spangrat|feldbogen|basalt|karst|obsidian|pilzfels|raucher|riffblock|sinterkegel|schwebe)/,NASS=/^(tang|seegras|anemone|geweih|faecher|roehren|leuchtlilie|hirn)/
-const FUSS={rippe1:4.6,rippe2:3.6,spangrat:4.2,eiszacken:2.6}      // ground that must carry the stone, where that is more than its radius for walking
+const FUSS={rippe1:4.6,rippe2:3.6,spangrat:4.2}      // ground that must carry the stone, where that is more than its radius for walking
 const EISEN=/^(rippe|spangrat|feldbogen)/                      // stone that follows the field: always in line with it
 // share of the angle of the field that a stem takes on, the most it leans in radians, and how far it may turn out of the line of the field (nothing: as it likes)
-const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],eiszacken:[.9,.8],wismut1:[0,0],wismut2:[0,0],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
-const EIGEN=/^(bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab|wismut[12])/                      // plants that bring their own light versions
-const GRUND=/^(eiszacken|kristall[12])/,STUFEN=/^(rippe|spangrat|feldbogen|karst|eiszacken|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
+const NEIGUNG={filmbaum:[.55,.5,1.1],trommelbaum:[.55,.5,1.1],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[1,1.05],gras_trocken:[1,1.05],gras_ufer:[.9,.9],laternenschilf:[.9,.8],leuchtfarn:[.5,.5],flammenaloe:[.8,.7],glutdorn:[.8,.7],frostfeder:[.9,.7],scheibe1:[.55,.40,.10],scheibe2:[.8,.6,.10],wismut1:[0,0],wismut2:[0,0],kristallkraut:[.8,.7],pilzgruppe:[.7,.5],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
+const EIGEN=/^(scheibe[12]|bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab|wismut[12])/                      // plants that bring their own light versions
+const GRUND=/^kristall[12]/,STUFEN=/^(rippe|spangrat|feldbogen|karst|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
 const RIFF=/^(hirn|geweih|faecher)koralle|^roehren|^anemone/,EINS=[1,1,1],KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
 const SCHATTEN=/^(bogen|film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen)/
 // How far a stem leans in a gust or in the current, as a share of its height; the rest follows from the height
@@ -40,7 +40,8 @@ export class Dinge{
         if(m.name==='Laub'||m.name==='Film'){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.50;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,.80);m.specularIntensity=.12}
       }
       if(m.name==='Wismut'){m.metallic=.72;m.roughness=.36;m.specularIntensity=.7;m.backFaceCulling=true}
-      if(/^(eiszacken|kristall[12])/.test(name)){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.85;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1);m.albedoColor=new Color3(1.7,1.75,1.8);m.roughness=.55}   // light passes through ice and crystal
+      if(m.name==='Eishaut'){m.metallic=.9;m.roughness=.16;m.directIntensity=.3;m.backFaceCulling=false;m.twoSidedLighting=true;m.transparencyMode=2;m.alpha=.99}
+      if(/^kristall[12]/.test(name)){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.85;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1);m.albedoColor=new Color3(1.7,1.75,1.8);m.roughness=.55}   // light passes through ice and crystal
       if(m.emissiveTexture||m.name==='Glut'||m.name==='Leuchten')this.glueht.push([m,m.emissiveColor.multiply(m.name==='Glut'||m.name==='Leuchten'?new Color3(2.1,.72,1.55):Color3.White()).scale(/^kristall[12]/.test(name)?.38:1)])
     }
     return box})()}
@@ -55,7 +56,7 @@ export class Dinge{
     const windig=m=>{const uv=m.getVerticesData('uv2');if(!uv||fels)return
         const P=m.getVerticesData('position'),n=uv.length/2,w=new Float32Array(n*4);for(let i=0;i<n;i++){w[i*4]=uv[i*2]<0?uv[i*2]:uv[i*2]*schwung;w[i*4+1]=uv[i*2+1]*2.4;w[i*4+2]=biegt*Math.pow(Math.abs(P[i*3+1])/H,1.6);w[i*4+3]=takt}
         m.setVerticesData('wind',w,false,4)
-        if(!m.material.windy){m.material.windy=true;const u=[0,nass?2:m.material.name==='Film'?3:m.material.name==='Wismut'?4:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},WIND,['wind'])}}
+        if(!m.material.windy){m.material.windy=true;const u=[0,nass?2:m.material.name==='Film'?3:m.material.name==='Wismut'?4:m.material.name==='Eishaut'?5:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},WIND,['wind'])}}
     for(const m of netze){
       windig(m)
       this.s.addMesh(m);q.stufen[0].push(m)

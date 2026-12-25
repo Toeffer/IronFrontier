@@ -100,6 +100,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     vec3 cr=vStein.rgb*(.30+1.5*hr)*mix(vec3(1.),vec3(1.22,.92,.78),smoothstep(.55,.75,vn3(p*vec3(.21))));float spitz=smoothstep(28.,115.,alt+18.*(big-.5))*(1.-.9*smoothstep(.05,.4,W[10]));
     float zeile=abs(fract(alt*1.7)*2.-1.);cr=mix(cr,treppe*(.35+.75*smoothstep(.12,.38,zeile))*(.8+.4*korn),W[11]);hr=mix(hr,.5*smoothstep(.05,.4,zeile)+.1*korn,W[11]*nr);
     cr=mix(cr,anlass(.98-.85*spitz+.35*(rille-.5))*(.30+.55*rille),.62*spitz);
+    cr=mix(cr,mix(vec3(.05,.075,.12),vec3(.30,.38,.46),smoothstep(.35,.8,rille+.3*(korn-.5))),smoothstep(.05,.4,W[8]+W[9]));   // walls of blue ice
     if(nr>.01){vec3 k=pow(abs(N),vec3(4.));k/=k.x+k.y+k.z;float c=0.;if(k.x>.05)c+=texture(tFarbe,vec3(p.zy*.23,FELS)).g*k.x;if(k.y>.05)c+=texture(tFarbe,vec3(p.xz*.23,FELS)).g*k.y;if(k.z>.05)c+=texture(tFarbe,vec3(p.xy*.23,FELS)).g*k.z;   // broken iron up close, no satin
       cr*=mix(1.,.42+2.1*c,nr*(1.-.6*W[11]));hr+=(c-.27)*.5*nr*(1.-.7*W[11]);spitz*=1.-.6*nr;}
     float f=clamp(wr*1.4-.2+.5*(hr-hoch)*wr*(1.-wr)*4.,0.,1.);
@@ -131,7 +132,14 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   if(saum>.01)gGlut+=gBasis.w*vec3(1.6,.20,.015)*saum*smoothstep(.50,.72,fbm2(q*.045+vec2(gBasis.y*.012,0.)))*(.7+.3*sin(gBasis.y*.8+q.y*.2));
   float nass=max(smoothstep(.34,.04,alt+.22*(mid-.5)+.10*(1.-hoch)),vStein.a*(1.-W[10]))*(1.-W[8]);
   surfaceAlbedo*=mix(1.,.46,nass*(1.-.7*W[5]*smoothstep(0.,-.6,alt)));gRough=mix(gRough,.30,nass*.85);
-  float eis=W[9]*h.x*step(9.-float(i0),.5)*step(float(i0)-9.,.5);
+  // frozen oxygen is magnetic: the plain falls into domains, bright hoar and dark clear ice, in a slowly creeping maze
+  float eisig=clamp((W[8]+W[9])*1.4-.2,0.,1.)*(1.-wr);
+  if(eisig>.01){vec2 wq=q+vec2(fbm2(q*.05),fbm2(q*.05+9.))*9.;float f=0.,c0=0.,s0=0.,tt=gBasis.y*.05;vec2 gr=vec2(0.);for(int i=0;i<7;i++){float a=float(i)*.4488+.2,ph=float(i*i)*1.7+tt*(float(i)-3.)*.6;vec2 di=vec2(cos(a),sin(a))*1.05;float x=dot(wq,di)+ph;f+=cos(x);gr-=sin(x)*di;}
+    float pw=pulsen(U,gPuls),kante=(f+3.*pw)/max(length(gr),.35),br=max(fwidth(kante),.05),fern=smoothstep(900.,260.,dist),hell=smoothstep(-br,br,kante),wand=exp(-pow(kante/.13,2.))*smoothstep(160.,30.,dist);
+    vec3 klar=mix(vec3(.030,.050,.085),vec3(.10,.17,.24),smoothstep(.35,.75,fbm2(q*.31+3.)))+vec3(.10,.12,.14)*smoothstep(.06,.0,abs(fbm2(q*.9)-.5));
+    surfaceAlbedo=mix(surfaceAlbedo,mix(klar,vec3(.56,.60,.68)*(.75+.5*hoch*.6),mix(.62,hell,fern))+vec3(.25,.22,.12)*wand,eisig);gRough=mix(gRough,mix(.10,.62,hell),eisig*fern);
+    vec2 gn=normalize(gr+1e-4)*exp(-pow((kante-.12)/.16,2.))*.55*smoothstep(90.,20.,dist);gN=normalize(gN*mix(vec3(1.),vec3(1.),eisig)-(T*gn.x+B*gn.y)*eisig);}
+  float eis=0.;
   surfaceAlbedo=mix(surfaceAlbedo,surfaceAlbedo*vec3(1.05,.92,.70)*(.7+.6*fbm2(q*.3)),eis);
   float pl=pulslicht(U,gPuls);
   if(pl>.01){float ph=atan(dot(p,normalize(cross(MAGN,vec3(0.,1.,0.)))),dot(p,normalize(cross(MAGN,cross(MAGN,vec3(0.,1.,0.))))));   // sparks run along the lines of the field
@@ -202,8 +210,9 @@ export const WIND={vertex:{
   if(wind.x>0.&&wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3);}   // leaves in front of the eyes bend aside
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`   // plants shrink into the ground at the edge of their range instead of popping
 },fragment:{                                                   // wt.y: 0 = bark, 1 = leaf, 2 = keeps its own colour
-  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+'\nvarying float vWarm,vPuls;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+2.6*pow(vn3(vPositionW*6.+vec3(0.,wt.x*9.,0.)),5.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+'\nvarying float vWarm,vPuls;float gEis=-1.;',
+  CUSTOM_FRAGMENT_UPDATE_ALPHA:'if(gEis>=0.)alpha=gEis;',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'if(gEis>=0.){finalRadianceScaled/=1.+.75*max(finalRadianceScaled.r,max(finalRadianceScaled.g,finalRadianceScaled.b));finalSpecularScaled/=1.+.75*finalSpecularScaled.g;}if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+2.6*pow(vn3(vPositionW*6.+vec3(0.,wt.x*9.,0.)),5.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));
   if(wt.y<.5)surfaceAlbedo=mix(vec3(.62,.60,.74),vec3(1.15,.66,.50),smoothstep(.42,.62,vn3(vPositionW*.9)))*l*1.1;
   else if(wt.y<1.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));surfaceAlbedo=anlass(vWarm+.55*(l-.16)-.26*(1.-k)*(1.-k))*(.30+4.2*l);}
@@ -211,7 +220,9 @@ export const WIND={vertex:{
   else if(wt.y>2.5&&wt.y<3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),t=1.-fract(vMainUV1.y*4.);   // a skin runs through all the colours of heated steel, from the rim inwards
     surfaceAlbedo=anlass(.10+.55*t+.42*(vWarm-.35)+.10*(vn3(vPositionW*1.7)-.5)-.30*(1.-k)*(1.-k))*(.35+3.4*l);}
 #endif
-  if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r;    // every step of the bismuth wears one colour of the oxide, and it shifts with the angle of view
+  if(wt.y>4.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r,d=e*(1.5+vColor.g)+.55*fbm3(vPositionW*vec3(.35))+.05*sin(wt.x*.6+vColor.g*20.)-.45*(1.-k)+2.*vPuls;   // a pane of ice: colours of a thin skin, in rings from the rim inwards, clear in the middle
+    vec3 f=.5+.5*cos(6.2832*(d*vec3(1.,1.16,1.38)+vec3(.02,.12,.30)));float reif=smoothstep(.34,.10,vColor.b+.16*(fbm3(vPositionW*2.3)-.5));surfaceAlbedo=mix(mix(vec3(.80,.86,.92),f*vec3(1.,.86,1.),.52)*.95,vec3(.62,.66,.74),reif);gEis=clamp(.85*reif+.16+.75*pow(1.-k,2.5)+.75*smoothstep(.12,.0,e)+.16*smoothstep(.35,1.,sin(d*18.)),0.,.96);}
+  else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r;    // every step of the bismuth wears one colour of the oxide, and it shifts with the angle of view
     float t=abs(fract(vColor.g*.5+.5*vWarm)*2.-1.);surfaceAlbedo=anlass(t*.95+.06*(vn3(vPositionW*3.)-.5)-.34*(1.-k)*(1.-k))*(.74+.60*smoothstep(.10,.0,e))*(.80+.35*vn3(vPositionW*vec3(1.9)));}}`
 }}
 // The shadow of a moving tree moves with it: Babylon's own shadow program plus the wind.

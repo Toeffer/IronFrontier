@@ -3,6 +3,7 @@
 flora3.py -- <kind>     Model axes: z up, x along the field.  Second UV set: (sway, phase); negative sway has a meaning of its own, see WEHEN in welt/shader.js:
 -1 .. -50 floats up and down along the stem by that many metres, -100 - a swings around the stem by a radians."""
 import sys
+from math import exp
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -10,7 +11,7 @@ import flora
 from flora import *
 from flora2 import A, lathe, shade
 
-LAUB, GLUT, RINDE, FILM, WISMUT = range(5)
+LAUB, GLUT, RINDE, FILM, WISMUT, EISHAUT = range(6)
 IRON, RUST = (.30, .29, .36), (.62, .42, .34)
 
 
@@ -321,20 +322,55 @@ def wismut2(g):
     return b, 2.3
 
 
-KINDS3 = {f.__name__: f for f in (wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
+# ---------------------------------------------------------------- polar ice: frozen oxygen is magnetic, it grows in thin panes that all stand in the line of the field
+def scheibe(b, g, x, y0, H, B, lean, seed, ph):
+    """One pane in the plane of the field.  Vertex colour = (way from the rim inwards, one number per pane, height)."""
+    r = np.random.default_rng(seed)
+    n, m = ((22, 7), (12, 5), (6, 3))[g]
+    z1, z2, z3, sp = r.uniform(.25, .5), r.uniform(.6, .85), r.uniform(.8, 1.5), r.uniform(0, 1)
+    kerbe = lambda t: 1 - .20 * exp(-((t - z1) / .035) ** 2) - .26 * exp(-((t - z2) / .03) ** 2)
+    v, c, w = [], [], []
+    for j in range(n + 1):
+        t = j / n
+        hw = B * (.30 + .95 * t ** z3) * max(0., 1 - t) ** .55
+        mitte = y0 + lean * H * t ** 1.7
+        a, e = mitte - hw * (1.05 if sp > .5 else kerbe(t)), mitte + hw * (kerbe(t) if sp > .5 else 1.05)
+        for i in range(m + 1):
+            q = i / m
+            v.append((a + (e - a) * q, x + .10 * sin(3 * t + ph) + .05 * sin(5 * q + ph), -1.8 + (H + 1.8) * t))
+            c.append((min(1., min(q, 1 - q) * 2 * min(1, (e - a) / (1.2 * B)) + 0 * t, (1 - t) * 1.6), (seed * .37) % 1, t))
+            w.append((.05 * t * t, ph))
+    b.add(v, [(0, -1, 0)] * len(v), [(0, 0)] * len(v), c, w, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(n) for i in range(m)], EISHAUT)
+
+
+def scheibe1(g):
+    b = Builder()
+    for i, (x, y, H, B, l) in enumerate(((-4.6, .6, 6.5, 1.5, .10), (-3.0, -.5, 10.5, 2.3, .16), (-1.5, .8, 15.0, 3.0, .22), (.1, -.2, 12.0, 2.5, .15), (1.5, 1.0, 17.5, 3.3, .26), (3.1, -.4, 9.0, 2.1, .13), (4.7, .3, 5.0, 1.3, .08))):
+        scheibe(b, g, x, y, H, B, l, 31 + i, i * 1.3)
+    return b, 17.
+
+
+def scheibe2(g):
+    b = Builder()
+    for i, (x, y, H, B, l) in enumerate(((-1.0, .1, 1.5, .5, .12), (-.5, -.2, 2.6, .75, .20), (0., .2, 2.0, .62, .16), (.42, -.1, 3.1, .82, .24), (.95, .1, 1.2, .45, .10))):
+        scheibe(b, min(2, g + 1), x, y, H, B, l, 51 + i, i * 1.1)
+    return b, 3.
+
+
+KINDS3 = {f.__name__: f for f in (scheibe1, scheibe2, wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
 
 
 def baue(kind, f):
     leaf, glow = atlas()
     im = {k: bpy.data.images[bpy.data.images.find(n)] for k, n in (('color', 'laub_color.png'), ('normal', 'laub_normal.jpg'))}
-    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True), bpy.data.materials.new('Wismut')]
+    mats = [leaf, glow, material('Rinde', dict(im, rough=.62), None, True), material('Film', dict(im, rough=.30), None, True), bpy.data.materials.new('Wismut'), bpy.data.materials.new('Eishaut')]
     for g in range(3):
         flora.RNG.seed(sum(map(ord, kind)))
         b, H = f(g)
         if g == 1:                                             # light versions carry only the names of the materials
             for m in mats:
                 m.name += '_voll'
-            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film', 'Wismut')]
+            mats = [bpy.data.materials.new(n) for n in ('Laub', 'Glut', 'Rinde', 'Film', 'Wismut', 'Eishaut')]
         o = b.object(kind.capitalize() + str(g), mats)
         tris = export(kind + ('' if g == 0 else f'_{g}'), [o])
         if g == 0:

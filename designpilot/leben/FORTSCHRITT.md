@@ -60,3 +60,10 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Neu: 113 Bögen mit Takt (füllen, fließen, abreißen, ruhen), Schlote, erstarrte und gebrochene Bögen, Licht auf dem Boden, Kruste aus Eisenschollen mit warmen Fugen, Struktur auf allen steilen Wänden aus der Nähe.
 - Selbst gesehen: Tag, Abend, Nacht, Bewegungsstreifen über 9 s. Bildzeit 4,5 bis 6,9 ms.
 - Weiter: Eis.
+
+### Runde 8, 12:00: Eis aus Sauerstoff
+- Erleben: Das Eis ist magnetisch. Es wächst in hauchdünnen Scheiben, die alle gleich stehen. Von der Kante her ist die Ebene fast leer, von der Seite steht man vor einem Wald aus schillernden Spiegeln.
+- Drei Ansätze: Spiegelscheiben, Labyrinth aus magnetischen Bezirken, mehr Eiszacken. Umgesetzt: die ersten beiden zusammen, die Eiszacken sind weg.
+- Neu: zwei Scheibenformen, Farben dünner Häute je nach Blickwinkel, Labyrinth aus Reif und klarem Eis, das langsam kriecht und bei der Feldwelle umschlägt. Die Ebene bleibt eben und bebaubar.
+- Selbst gesehen: sechs zufällige Standpunkte, Tag und Abend. Bildzeit 4,8 bis 6,4 ms.
+- Weiter: Riff und Meer.
