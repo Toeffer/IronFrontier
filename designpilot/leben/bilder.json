@@ -759,6 +759,103 @@ null,
 "fov": 54
 },
 {
+"id": "faeden-kueste",
+"lat": 2.5,
+"lon": -10,
+"kurs": 200,
+"nick": 16,
+"stunde": 22.5,
+"hoehe": 3.4,
+"fov": 74
+},
+{
+"id": "faeden-wueste",
+"lat": -1.3809,
+"lon": 46.9885,
+"kurs": 130,
+"nick": 20,
+"stunde": 22.5,
+"hoehe": 2.4,
+"fov": 74
+},
+{
+"id": "regen-wiese",
+"lat": 24.6,
+"lon": -7.5,
+"kurs": 300,
+"nick": 6,
+"stunde": 14,
+"hoehe": 2.4,
+"fov": 64,
+"regen": [
+0,
+0
+]
+},
+{
+"id": "regen-eis",
+"lat": 74,
+"lon": 40,
+"kurs": 120,
+"nick": 8,
+"stunde": 15.5,
+"hoehe": 2.4,
+"fov": 64,
+"regen": [
+0,
+0
+]
+},
+{
+"id": "regen-fern",
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 10,
+"stunde": 16.5,
+"hoehe": 10,
+"fov": 70,
+"regen": [
+0.32,
+-0.05
+]
+},
+{
+"id": "regen-herde",
+"herde": [
+"nordling",
+1
+],
+"mit": [
+1,
+60,
+5,
+17,
+1.2
+],
+"stunde": 10,
+"fov": 50,
+"t": 45,
+"regen": [
+0,
+0
+]
+},
+{
+"id": "regen-nacht",
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 9,
+"stunde": 21.5,
+"hoehe": 2.4,
+"fov": 60,
+"regen": [
+0,
+0
+]
+},
+{
 "id": "finsternis",
 "lat": 25.1386,
 "lon": -5.8943,

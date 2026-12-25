@@ -16,6 +16,7 @@ class Schar2 extends Schar{
     this.c0=c;const h=this.l.welt.haende;this.eisen=!!h?.was&&h.was!=='leer';return c}
   // follows a wish with the given seconds; in a single picture it is there at once
   folge(name,ziel,auf,ab=auf){const a=this.g[name];if(a==null||this.dt==null)return this.g[name]=ziel;const T=ziel>a?auf:ab;return this.g[name]=a+(ziel-a)*(1-Math.exp(-this.dt/T))}
+  guss(){return smooth(this.folge('guss',this.l.welt.regen?.k??0,3,6))}                       // how hard the iron rains
   knochen(name,k,o,u,s,v){const Y=o.subtract(u).normalize(),X=quer(Y,v).normalize();this.setz(name,k,(o.x+u.x)/2,(o.y+u.y)/2,(o.z+u.z)/2,X,Y,quer(X,Y),s)}
 }
 // knee of a leg of two bones, bent towards v
@@ -30,11 +31,11 @@ class Nordling extends Schar2{
   fuss(i,j,S){const L=this.lam[i],u=S/L+GANG[j],k=Math.floor(u+1e-6),f=Math.max(0,u-k),p=this.tritt(i,j,(k-GANG[j]+TRITT/2)*L);if(f<=TRITT)return[p,smooth(f,0,.09)*smooth(TRITT-f,0,.09)]
     const g=(f-TRITT)/(1-TRITT),q=this.tritt(i,j,(k+1-GANG[j]+TRITT/2)*L),e=smooth(g);return[V(mix(p.x,q.x,e),mix(p.y,q.y,e)+.46*this.list[i].a.scale*Math.sin(PI*Math.pow(g,.8)),mix(p.z,q.z,e)),0]}
   update(t){
-    const z=this.zeit(t),cam=this.schau(t),w=this.fest,v=.92,Tw=this.D/v+2.25,Tr=14.5,T=Tw+Tr
+    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss(),v=.92,Tw=this.D/v+2.25,Tr=14.5,T=Tw+Tr
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,q=z+this.ph*T-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
       let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}
-      const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),d1=dip(.8,5.2)*(1-w),d2=dip(7.2,11.4)*(1-w),duck=Math.max(d1,d2),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
+      const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
       const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55),y=cy+s*(1.70-.42*duck+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
@@ -54,14 +55,14 @@ class Nordling extends Schar2{
 class Kreisel extends Schar2{
   constructor(l,H,n){super(l,H,'kreisel',{Leib:n,Kragen:n});this.n=n;this.wesen(n,i=>.92+.42*this.r(30+i));this.wege=Array.from({length:n+1>>1},(_,p)=>rundweg(H,H.h.seed+p*17,3.6+1.2*this.r(5+p),1.1,.3,n>2?6.5*Math.sin(p*TAU/3):0,n>2?6.5*Math.cos(p*TAU/3):0))}
   update(t){
-    const z=this.zeit(t),cam=this.schau(t),w=this.fest,da=this.folge('da',cam&&this.still>2.5&&Math.hypot(cam[0],cam[2])<15?1:0,1.6,.5)
+    const z=this.zeit(t),cam=this.schau(t),w=this.fest,da=this.folge('da',cam&&this.still>2.5&&Math.hypot(cam[0],cam[2])<15?1:0,1.6,.5),rg=this.guss(),wir=this.wirbel=(this.wirbel??0)+rg*(this.dt??0)*11
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,p=i>>1,T=36+12*this.r(50+p),q=z+this.r(60+p)*T-(i&1)*.8,c=Math.floor(q/T),u=q-c*T,A=T-10
-      const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
+      const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da)*(1-rg),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
       const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(.62+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
       let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=2.1+.25*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
-      const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.17+.05*Math.sin(z*2.4+i*1.9)+da*.45+.9*w)*s
-      const spin=dreh+w*this.s*22,[X0,,Z0]=achsen(quer(quer(Y,V(1,0,.01)),Y).normalize(),Y),X=X0.scale(Math.cos(spin)).add(Z0.scale(Math.sin(spin)));this.setz('Leib',i,x,y,zz,X,Y,quer(X,Y),s)
+      const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.17+.05*Math.sin(z*2.4+i*1.9)+da*.45+.9*w+rg*(.55+.4*Math.sin(z*1.1+i*2.1)))*s
+      const spin=dreh+wir+w*this.s*22,[X0,,Z0]=achsen(quer(quer(Y,V(1,0,.01)),Y).normalize(),Y),X=X0.scale(Math.cos(spin)).add(Z0.scale(Math.sin(spin)));this.setz('Leib',i,x,y,zz,X,Y,quer(X,Y),s)
       let blick=wo+PI/2+.4*Math.sin(z*.7+i);if(cam){const dx=cam[0]-x,dz=cam[2]-zz;blick+=um(Math.atan2(dx,dz)-blick)*(1-smooth(Math.hypot(dx,dz),6,11))}
       const f=V(Math.sin(blick),0,Math.cos(blick)),[kx,ky,kz]=achsen(quer(quer(Y,f),Y).normalize(),Y);this.setz('Kragen',i,x,y,zz,kx,ky,kz,s)
       this.merke(i,x,y,zz,blick,b)}
@@ -99,13 +100,13 @@ class Ringauge extends Schar2{
     this.bahn=this.list.map((_,i)=>{const P=[],R=7+9*this.r(40+i),cx=(this.r(41,i)-.5)*22,cz=(this.r(42,i)-.5)*22;for(let k=0;k<48;k++){const a=k/48*TAU,x=cx+R*Math.sin(a),z=cz+R*Math.cos(a)*(.6+.5*this.r(43,i));let h=0;for(const[u,v]of[[0,0],[4,0],[-4,0],[0,4],[0,-4]])h=Math.max(h,o.height(x+u,z+v));P.push([x,h,z])}for(let q=0;q<12;q++){const y=P.map(p=>p[1]);P.forEach((p,k)=>p[1]=Math.max(p[1],(y[(k+47)%48]+y[k]+y[(k+1)%48])/3))}return P})}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,B=this.bahn[i],f=((z*.011+this.r(44,i))*48%48+48)%48,k=f|0,g=f-k,a=B[k],b=B[(k+1)%48];let x=mix(a[0],b[0],g),zz=mix(a[2],b[2],g),y=mix(a[1],b[1],g)+7.5*(1+.5*this.r(45,i))+1.1*Math.sin(z*.27+i*2)
-      const d=cam?Math.hypot(cam[0]-x,cam[1]-y,cam[2]-zz):99,wil=smooth(Math.sin(z*.21+i*2.6),.55,.80),nah=this.folge('nah'+i,d<34?1:0,2.2,3),zu=this.folge('zu'+i,d<34&&this.still>2?1:0,5,3.5)
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,B=this.bahn[i],f=((z*.011+this.r(44,i))*48%48+48)%48,k=f|0,g=f-k,a=B[k],b=B[(k+1)%48];let x=mix(a[0],b[0],g),zz=mix(a[2],b[2],g),y=mix(a[1],b[1],g)+(10+3.4*i)*(1+.25*this.r(45,i))+1.1*Math.sin(z*.27+i*2)
+      const d=cam?Math.hypot(cam[0]-x,cam[1]-y,cam[2]-zz):99,wil=smooth(Math.sin(z*.21+i*2.6),.55,.80),nah=this.folge('nah'+i,d<34&&Math.sin(z*.31+i*1.9)>-.35?1:0,1.6,2.4),zu=this.folge('zu'+i,d<34&&this.still>2?1:0,5,3.5)
       if(cam&&zu>0){const R=6.0+1.8*i,a=Math.atan2(x-cam[0],zz-cam[2])+.10*Math.sin(z*.3+i)+(i&1?1:-1)*.62*Math.min(i,1)*zu,X=cam[0]+Math.sin(a)*R,Z=cam[2]+Math.cos(a)*R;x=mix(x,X,zu*.8);zz=mix(zz,Z,zu*.8);y=mix(y,Math.max(cam[1]+1.6+.5*i,this.ort.height(X,Z)+2.6*s),zu*.8)}
       const offen=Math.max(nah,wil)*(1-w),T=V(0,0,0);if(cam&&nah>=wil*.5)T.set(cam[0]-x,cam[1]-y,cam[2]-zz);else T.set(Math.sin(this.F+PI),.9,Math.cos(this.F+PI));T.normalize()   // else it looks up at the ring planet's side of the sky
-      for(let j=0;j<4;j++){const r=1-.16*j,p1=z*(.31+.13*j)*(j&1?-1:1)+this.r(60+j,i)*TAU,p2=z*(.23+.07*j)+this.r(70+j,i)*TAU,frei=V(Math.sin(p1)*Math.cos(p2*.7),Math.sin(p2),Math.cos(p1)*Math.cos(p2*.7)).normalize(),e=smooth(clamp(offen*1.6-j*.15));let N=Vector3.Lerp(frei,T,e);if(N.lengthSquared()<1e-3)N=T;N.normalize();if(w>0)N=Vector3.Lerp(N,V(Math.sin(this.F),.4,Math.cos(this.F)).normalize(),w).normalize()
-        const[X0,Y0]=achsen(N),dr=z*(.5+.2*j)*(j&1?-1:1)*(1+0*e)+w*this.s*(3+j),X=X0.scale(Math.cos(dr)).add(Y0.scale(Math.sin(dr))),v=(j*.62-.55)*e*s
-        this.setz(RINGE4[j],i,x+T.x*v,y+T.y*v,zz+T.z*v,X,quer(N,X),N,s)}
+      for(let j=0;j<4;j++){const r=1-.16*j,p1=z*(.31+.13*j)*(j&1?-1:1)+this.r(60+j,i)*TAU,p2=z*(.23+.07*j)+this.r(70+j,i)*TAU,frei=V(Math.sin(p1)*Math.cos(p2*.7),Math.sin(p2),Math.cos(p1)*Math.cos(p2*.7)).normalize(),e=smooth(clamp(offen*1.75-j*.25)),puls=1+.035*Math.sin(z*2.1-j*1.3)*(.4+offen);let N=Vector3.Lerp(frei,T,e);if(N.lengthSquared()<1e-3)N=T;N.normalize();if(w>0)N=Vector3.Lerp(N,V(Math.sin(this.F),.4,Math.cos(this.F)).normalize(),w).normalize()
+        const[X0,Y0]=achsen(N),dr=z*(.5+.2*j)*(j&1?-1:1)*(1+0*e)+w*this.s*(3+j),X=X0.scale(Math.cos(dr)).add(Y0.scale(Math.sin(dr))),v=(j*.62-.55)*e*s,ob=.07+.05*this.r(46+j,i)
+        this.setz(RINGE4[j],i,x+T.x*v,y+T.y*v,zz+T.z*v,X.scale(puls*(1+ob)),quer(N,X).scale(puls*(1-ob)),N.scale(1+.9*this.r(50+j,i)),s)}
       const bl=Vector3.Lerp(V(Math.sin(z*.4+i),.3*Math.sin(z*.31),Math.cos(z*.4+i)),T,smooth(offen,.05,.6)).normalize(),[kx,ky,kz]=achsen(bl);this.setz('Kern',i,x,y,zz,kx,ky,kz,s*(1+.10*offen))
       this.merke(i,x,y,zz,Math.atan2(T.x,T.z))}
     this.fertig()}
@@ -146,33 +147,35 @@ class Sandschreiber extends Schar2{
     const nah=boden&&d<7.5,wartet=boden&&d<26&&this.still>4.5,ziel=this.modus?wartet?1:0:nah||wartet?0:1,auf=this.folge('auf',ziel,this.modus?1.5:1.1,.28);if(auf<.03&&this.dt!=null){if(!this.modus&&wartet){this.modus=1;this.mx=cam[0];this.mz=cam[2]}else if(this.modus&&!wartet)this.modus=0}
     const cx=this.modus?this.mx:px,cz=this.modus?this.mz:pz,fx=Math.sin(this.F),fz=Math.cos(this.F),stark=1+.9*w
     for(let k=0;k<KRONE;k++){const q=(k+.5)/KRONE,a=k*2.39996+(this.modus?z*.35:z*.25);let r,h,aus;if(this.modus){r=1.15+.95*q;h=.95*Math.sin(PI*Math.min(1,.12+q))*(1+.35*Math.sin(a*3-z*3));aus=.55-.9*q}else{r=1.22*Math.sqrt(q);h=1.30*Math.pow(1-q,.85)+.16;aus=.95*Math.sqrt(q)}
-      const x=cx+Math.sin(a)*r,zz=cz+Math.cos(a)*r,welle=.80+.26*Math.sin(z*2.6-r*4.2+.7*Math.sin(a*2)),H=Math.max(.001,h*welle*auf*stark*(.8+.4*this.r(k,7))),b=.075+.055*(1-q),Y=V(Math.sin(a)*aus+fx*.22,1,Math.cos(a)*aus+fz*.22).normalize(),[X,,Z]=achsen(quer(quer(Y,V(1,0,.02)),Y).normalize(),Y),B=b*Math.min(1,.25+H*2)
-      this.setz('Spitze',k,x,o.height(x,zz)-.03-(auf<.02?.4:0),zz,X.scale(B),Y.scale(H),Z.scale(B),1)}
-    const DS=.125,n0=Math.floor(S/DS);for(let k=0;k<SPUR;k++){const n=n0-k,s=n*DS,al=S-s,[x0,z0]=this.spur(s),[x1,z1]=this.spur(s+.2),L=Math.hypot(x1-x0,z1-z0)||1,q=(((n%5)+5)%5-2)*.115*(1+.5*this.r(n&1023,3)),x=x0+(z1-z0)/L*q,zz=z0-(x1-x0)/L*q,H=(.42*Math.exp(-al/5.5)*smooth(al,.0,.8)*smooth(SPUR*DS-al,0,3)*(.7+.6*this.r(n&1023,4)))*(this.modus?0:.25+.75*auf)*stark+.0005,Y=V(fx*.35-(x1-x0)/L*.25,1,fz*.35-(z1-z0)/L*.25).normalize(),[X,,Z]=achsen(quer(quer(Y,V(1,0,.02)),Y).normalize(),Y),B=.05*Math.min(1,H*5)
+      const x=cx+Math.sin(a)*r,zz=cz+Math.cos(a)*r,welle=.80+.26*Math.sin(z*2.6-r*4.2+.7*Math.sin(a*2)),da=smooth(auf*1.7-q*.7),H=Math.max(.001,h*welle*da*stark*(.55+.8*this.r(k,7)**1.5)+.10*(1-da)*(this.modus?0:1)*Math.exp(-(((r-.55-.65*((z*1.1)%1))/.16)**2))),b=.075+.055*(1-q),Y=V(Math.sin(a)*aus+fx*.22,1,Math.cos(a)*aus+fz*.22).normalize(),[X,,Z]=achsen(quer(quer(Y,V(1,0,.02)),Y).normalize(),Y),B=b*Math.min(1,.25+H*2)
+      this.setz('Spitze',k,x,o.height(x,zz)-.03-0,zz,X.scale(B),Y.scale(H),Z.scale(B),1)}
+    const DS=.125,n0=Math.floor(S/DS);for(let k=0;k<SPUR;k++){const n=n0-k,s=n*DS,al=S-s,[x0,z0]=this.spur(s),[x1,z1]=this.spur(s+.2),L=Math.hypot(x1-x0,z1-z0)||1,q=(this.r(n&1023,3)-.5)*.62*(1+.4*Math.sin(n*.31)),x=x0+(z1-z0)/L*q,zz=z0-(x1-x0)/L*q,H=(.42*Math.exp(-al/5.5)*smooth(al,.0,.8)*smooth(SPUR*DS-al,0,3)*(.35+1.3*this.r(n&1023,4)**2))*(this.modus?0:.25+.75*auf)*stark+.0005,Y=V(fx*.35-(x1-x0)/L*.25,1,fz*.35-(z1-z0)/L*.25).normalize(),[X,,Z]=achsen(quer(quer(Y,V(1,0,.02)),Y).normalize(),Y),B=.05*Math.min(1,H*5)
       this.setz('Spitze',KRONE+k,x,o.height(x,zz)-.03,zz,X.scale(B),Y.scale(H),Z.scale(B),1)}
     this.merke(0,cx,o.height(cx,cz),cz,Math.atan2(this.spur(S+.3)[0]-px,this.spur(S+.3)[1]-pz));this.fertig()}
 }
 
 // ---------------------------------------------------------------- the book of ice: walks by turning its pages, spreads them in the light, and shuts when somebody comes: then it is one more pane among the others
 const SEITEN=11,HALB=.40,SL=1.62
-const seitennetz=s=>{const P=[],N=[],F=[],I=[],a=12,b=14,br=v=>.34+.36*smooth(v,0,.55)-.10*Math.pow(v,6);for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const v=j/b,u=i/a*2-1,w=br(v),y=v*SL*(1-.05*u*u*v),rand=Math.min((1-Math.abs(u))*w,(1-v)*SL,v*SL+.12);P.push(u*w,y,.015*Math.sin(u*5+v*7));N.push(0,0,1);F.push(Math.min(1,rand*1.6),.5,.9,1);if(i&&j){const q=j*(a+1)+i,o=q-a-1;I.push(o-1,o,q-1,o,q,q-1)}}const m=new Mesh('Seite',s),d=new VertexData();d.positions=P;d.normals=N;d.indices=I;d.colors=F;d.applyToMesh(m);return m}
+const seitennetz=s=>{const P=[],N=[],F=[],I=[],a=12,b=14,br=v=>.34+.36*smooth(v,0,.55)-.10*Math.pow(v,6);for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const v=j/b,u=i/a*2-1,w=br(v),y=v*SL*(1-.05*u*u*v),rand=Math.min((1-Math.abs(u))*w,(1-v)*SL,v*SL+.12);P.push(u*w,y,.045*Math.sin(u*2.6+v*3.4)*v);N.push(0,0,1);F.push(Math.min(1,rand*1.6),.5,.9,1);if(i&&j){const q=j*(a+1)+i,o=q-a-1;I.push(o-1,o,q-1,o,q,q-1)}}const m=new Mesh('Seite',s),d=new VertexData();d.positions=P;d.normals=N;d.indices=I;d.colors=F;d.applyToMesh(m);return m}
 class Blaetterer extends Schar2{
   constructor(l,H,n){super(l,H,'blaetterer',{});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.62:.95+.35*this.r(30+i));this.schrittweite=2*SL*Math.sin(HALB);this.weg_=this.list.map((_,i)=>rundweg(H,H.h.seed+i*29,4.6+1.6*this.r(20+i),1.4,.3,n>1?10.5*Math.sin(i/n*TAU):0,n>1?10.5*Math.cos(i/n*TAU):0))
     const m=seitennetz(l.s);m.hasVertexAlpha=false;m.material=(l.stoffe??={}).seite??=(()=>{const q=new PBRMaterial('Eisseite',l.s);q.metallic=.9;q.roughness=.16;q.directIntensity=.3;q.backFaceCulling=false;q.twoSidedLighting=true;q.transparencyMode=2;q.alpha=.99;new Plugin(q,'Seite',{sTakt:l.zeit,sPuls:l.welt.puls},{},SEITE);return q})();this.eigen('Seite',m,n*SEITEN)
-    const r=kugelnetz(l.s,'Ruecken',1,7);r.material=(l.stoffe??={}).ruecken??=(()=>{const q=new PBRMaterial('Ruecken',l.s);q.albedoColor=new Color3(.13,.10,.17);q.metallic=.7;q.roughness=.32;q.backFaceCulling=false;return q})();this.eigen('Ruecken',r,n*7);const a=kugelnetz(l.s,'Auge',1,8);a.material=augenstoff(l);this.eigen('Auge',a,n*6)}
+    const r=kugelnetz(l.s,'Ruecken',1,7);r.material=(l.stoffe??={}).ruecken??=(()=>{const q=new PBRMaterial('Ruecken',l.s);q.albedoColor=new Color3(.13,.10,.17);q.metallic=.7;q.roughness=.32;q.backFaceCulling=false;return q})();this.eigen('Ruecken',r,n*7);this.glanz=new Float32Array(n*4);const la=kugelnetz(l.s,'Ladung',1,7),lm=new PBRMaterial('Ladung',l.s);lm.albedoColor=new Color3(0,0,0);lm.roughness=1;lm.metallic=0;lm.alpha=.55;lm.alphaMode=1;la.material=lm;this.eigen('Ladung',la,n*5);const a=kugelnetz(l.s,'Auge',1,8);a.material=augenstoff(l);this.eigen('Auge',a,n*6)}
   update(t){
-    const z=this.zeit(t),cam=this.schau(t),w=this.fest
+    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss()
     for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,Ts=1.35*Math.sqrt(s),M=7+Math.floor(5*this.r(40+i)),R=9+5*this.r(50+i),T=M*Ts+R,q=z+this.r(60+i)*T,c=Math.floor(q/T),u=q-c*T,m=Math.min(M,Math.floor(u/Ts)),f0=m<M?u/Ts-m:0,f=mix(f0,f0+.5*(f0-.5)*4*f0*(1-f0)*-1,.35),st=c*M+m,ruh=u-M*Ts,weit=this.schrittweite*s
       const psi=mix(-HALB,HALB,m<M?f:0),A=this.weg_[i].at(st*weit),B=this.weg_[i].at((st+1)*weit),C=this.weg_[i].at((st-1)*weit),o=this.ort,ya=o.height(A[0],A[1]),yb=o.height(B[0],B[1]),yc=o.height(C[0],C[1]),th=Math.atan2(B[0]-C[0],B[1]-C[1]),fx=Math.sin(th),fz=Math.cos(th),L=SL*s
       // the spine swings over the page that stands; at the change both pages stand
       const k=smooth(f),hh=mix((ya+yc)/2,(ya+yb)/2,m<M?f:0),x=A[0]+fx*L*Math.sin(psi),zz=A[1]+fz*L*Math.sin(psi),y=hh+L*Math.cos(psi)-.02,dx=cam?Math.hypot(cam[0]-x,cam[2]-zz):99
-      const zu=this.folge('zu'+i,dx<5.5?1:0,.35,2.2),pracht=(ruh>0?smooth(ruh,.4,2.6)*smooth(R-ruh,.2,1.6):0)*(1-zu),quer_=V(fz,0,-fx)
-      for(let j=0;j<SEITEN;j++){let a=((st-j)%SEITEN+SEITEN)%SEITEN+f*(m<M?1:0),win;if(a<1)win=-psi*1;else{const g=(a-1)/(SEITEN-1),v=2*g-1,eng=.5+.5*Math.sign(v)*Math.pow(Math.abs(v),mix(2.1,.92,pracht)),e=mix(eng,.5+.035*v,zu*smooth(1-Math.abs(v),.0,.25)),wog=.05*Math.sin(z*1.4-j*.7)*(.35+.65*pracht)*(1-Math.abs(v))+w*.25*Math.sin(this.s*8-j*.8)*(1-Math.abs(v));win=-HALB-(TAU-2*HALB)*(e+wog*.3)}
-        const D=V(fx*Math.sin(win),-Math.cos(win),fz*Math.sin(win)),N=quer(quer_,D);this.setz('Seite',i*SEITEN+j,x,y,zz,quer_,D,N,s)}
+      const zu=this.folge('zu'+i,dx<5.5?1:.85*rg,.35,2.2),blitz=ruh>0?Math.exp(-(((ruh-R+1.5)/.38)**2)):0,laden=ruh>0?smooth(ruh,2.5,R-1.6)*(1-smooth(ruh,R-1.5,R-.6)):0,pracht=(ruh>0?smooth(ruh,.4,2.6)*smooth(R-ruh,.2,1.6):0)*(1-zu),quer_=V(fz,0,-fx)
+      for(let j=0;j<SEITEN;j++){let a=((st-j)%SEITEN+SEITEN)%SEITEN+f*(m<M?1:0),win;if(a<1)win=-psi*1;else{const g=(a-1)/(SEITEN-1),v=2*g-1,eng=.5+.5*Math.sign(v)*Math.pow(Math.abs(v),mix(2.1,.92,pracht)),e=mix(eng,.5+.035*v,zu*smooth(1-Math.abs(v),.0,.25)),wog=.05*Math.sin(z*1.4-j*.7)*(.35+.65*pracht)*(1-Math.abs(v))+w*.25*Math.sin(this.s*8-j*.8)*(1-Math.abs(v))+.03*laden*Math.sin(z*17+j*2.1)*(1-Math.abs(v));win=-HALB-(TAU-2*HALB)*(e+wog*.3)}
+        const D=V(fx*Math.sin(win),-Math.cos(win),fz*Math.sin(win)),N=quer(quer_,D);this.setz('Seite',i*SEITEN+j,x,y,zz,quer_.scale(1+.10*blitz),D.scale(1+.10*blitz*(a>=1)),N,s)}
       for(let j=0;j<7;j++){const e=(j-3)/3,g=(.055+.040*(1-e*e)+(Math.abs(e)===1?.045:0))*s;this.setz('Ruecken',i*7+j,x+quer_.x*e*.40*s,y,zz+quer_.z*e*.40*s,quer_.scale(g*1.9),UP.scale(g),V(fx,0,fz).scale(g),1)}
       for(let j=0;j<6;j++){const e=j<3?-1:1,a=(j%3-1)*1.15+th*0,g=.050*s,v=V(quer_.x*e*.36+fx*Math.sin(a)*.0,0,0);this.setz('Auge',i*6+j,x+(quer_.x*e*.50+fx*Math.sin(a)*.085)*s,y+.075*Math.cos(a)*s,zz+(quer_.z*e*.50+fz*Math.sin(a)*.085)*s,quer_,UP,V(fx,0,fz),g)}
-      this.merke(i,x,y,zz,th,ya)}
-    this.fertig()}
+      this.glanz[i*4]=blitz;this.glanz[i*4+1]=laden;this.merke(i,x,y,zz,th,ya)}
+    // the light of the charge sits in the spine; one glowing pearl for each of them
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,[x,y,zz]=this.list[i].a.lokal,k=this.glanz[i*4+1]*.5+this.glanz[i*4]*1.3,g=.02+.085*k;for(let j=0;j<5;j++){const o=(i*7+j+1)*16,b=this.teile.Ruecken.b,q=(i*5+j)*16,c=this.teile.Ladung.b;c.set(b.subarray(o,o+16),q);for(let n=0;n<12;n++)if(n%4<3)c[q+n]*=1.02+.5*k}}
+    this.teile.Ladung.m.thinInstanceBufferUpdated('matrix');const m=Math.max(...this.list.map((_,i)=>this.glanz[i*4+1]*.35+this.glanz[i*4]*2.4));this.teile.Ladung.m.setEnabled(m>.02);this.teile.Ladung.m.material.emissiveColor.set(1.5*m,.75*m,2.6*m);this.fertig()}
 }
 
 // ---------------------------------------------------------------- the riders of the fire arches: twelve plates around a drop of fire.  They wait at the vent, ride the metal over the arch with their plates spread, fall out glowing, close and roll home while they cool

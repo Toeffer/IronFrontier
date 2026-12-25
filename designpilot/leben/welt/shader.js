@@ -18,7 +18,7 @@ vec3 anlass(float h){h=clamp(h,0.,1.);const vec3 F[7]=vec3[7](vec3(.74,.58,.29),
 float waerme(vec3 p){float r=length(p);return 1.02-.95*abs(p.y)/r-max(r-1304.,0.)*.0024+.30*(vn3(p*.011)-.5)+.12*(vn3(p*.05+7.)-.5);}`
 // The pulse of the field: a wave that runs from the magnetic north pole to the south pole.  P = [angle of the front from the north pole, strength]
 const PULS=`
-const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});
+const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);
 float pulsen(vec3 U,vec4 P){if(P.y<=0.)return 0.;float q=(P.x-acos(clamp(dot(U,MAGN),-1.,1.)))*1304.;return P.y*(q<0.?exp(q/16.):exp(-q/210.)*cos(q*.050));}
 float pulslicht(vec3 U,vec4 P){if(P.y<=0.)return 0.;float q=(P.x-acos(clamp(dot(U,MAGN),-1.,1.)))*1304.;return P.y*(q<0.?exp(q/9.):exp(-q/75.));}
 `
@@ -114,6 +114,9 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
+  if(gPuls.z>.01){                                             // after a rain of iron: filings lie on the ground, every one along the field, and glint
+    float m0=dot(MAGN,U),v=asin(m0)*gBasis.x,l=atan(dot(U,MQY),dot(U,MQX))*gBasis.x*sqrt(max(1.-m0*m0,0.)),nah=1.-smoothstep(12.,46.,dist),a=vn(vec2(v*5.,l*46.)+9.),b=vn(vec2(v*1.1,l*7.)+3.),fl=vn(q*.5+2.);
+    float sp=mix(.45,smoothstep(.52,.74,a),nah)*smoothstep(.25,.6,b*.6+fl*.6)*gPuls.z*(1.-wr)*smoothstep(-.05,.2,alt);surfaceAlbedo=mix(surfaceAlbedo,vec3(.045,.040,.060)+vec3(.50,.36,.25)*pow(vn(vec2(v*17.,l*60.)+gBasis.y*.4),7.)*nah*2.,sp*.86);gRough=mix(gRough,.34,sp);}
   // liquid metal lies in the plain between the mounts, a dark mirror
   float becken=W[11]*smoothstep(.10,.04,steil)*smoothstep(.56,.575,fbm2(q*.045+5.))*smoothstep(.8,.5,abs(alt-13.8));
   if(becken>.01){float t=gBasis.y,r0=fbm2(q*1.7+t*.25),rx=fbm2(q*1.7+vec2(.12,0.)+t*.25),ry=fbm2(q*1.7+vec2(0.,.12)+t*.25);

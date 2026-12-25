@@ -144,6 +144,14 @@ p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, f
 
 p('glut-bogen', lat=-23.2362, lon=80.9908, kurs=63.5, nick=7, hoehe=1.9, stunde=15, fov=54)
 p('glut-abend', lat=-46.6437, lon=66.8941, kurs=53.6, nick=4.7, hoehe=1.9, stunde=18.2, fov=54)
+p('faeden-kueste', **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
+p('faeden-wueste', **dict(LAND['wueste'], stunde=22.5, nick=20, fov=74))
+WIESE = dict(LAND['grasland'], fov=64)
+p('regen-wiese', **dict(WIESE, lat=24.6, lon=-7.5, kurs=300, nick=6, stunde=14, regen=[0, 0]))
+p('regen-eis', **dict(LAND['eis'], fov=64, nick=8, stunde=15.5, regen=[0, 0]))
+p('regen-fern', **dict(WIESE, nick=10, hoehe=10, stunde=16.5, fov=70, regen=[.32, -.05]))
+p('regen-herde', herde=['nordling', 1], mit=[1, 60, 5, 17, 1.2], stunde=10, fov=50, t=45, regen=[0, 0])
+p('regen-nacht', **dict(WIESE, nick=9, stunde=21.5, fov=60, regen=[0, 0]))
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.72, 1], fov=54)
 
@@ -216,6 +224,8 @@ film('blaetterer', 12, herde=['blaetterer', 1], mit=[0, -60, 8, 7.0, -.3], stund
 film('bogenreiter', 14, herde=['bogenreiter', 1], mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
 film('ringauge', 12, herde=['ringauge', 1], mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
+film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))
+film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
 film('puls', 14, lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.52, 1], fov=54)
 json.dump(B, open(here / 'bilder.json', 'w'), indent=0)
 json.dump(C, open(here / 'clips.json', 'w'), indent=0)

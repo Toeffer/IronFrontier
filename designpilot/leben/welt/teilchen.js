@@ -34,9 +34,9 @@ void main(){float L=uArt.x,t=uZeit;vec3 w=position*L+uTrift*(t+saat.y*7.)*(.6+.8
   vA=smoothstep(L*.5,L*.30,d)*smoothstep(.35,1.2,d)*step(saat.w,uArt.z);vS=saat.x;vU=uv*2.-1.;q.xy+=vU*vec2(uPx,1.)*max(s,.0011*q.w)*(vA>0.?1.:0.);vA*=min(1.,s/(.0011*q.w));gl_Position=q;}`
 Effect.ShadersStore.flugFragmentShader=`precision highp float;uniform vec4 uFarbe;uniform float uZeit;varying vec2 vU;varying float vA,vS;void main(){float r=dot(vU,vU);if(r>1.||vA<=0.)discard;float f=uFarbe.a>1.?.45+.55*sin(uZeit*(2.+3.*vS)+vS*50.):1.;gl_FragColor=vec4(uFarbe.rgb*f,vA*(1.-r)*min(uFarbe.a,1.));}`
 
-const netz=(scene,name,P,I,a)=>{const m=new Mesh(name,scene),v=new VertexData();v.positions=P;v.indices=I;v.applyToMesh(m);for(const[k,[d,n]]of Object.entries(a))m.setVerticesBuffer(new VertexBuffer(scene.getEngine(),d instanceof Float32Array?d:new Float32Array(d),k,{updatable:false,size:n}));m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.doNotSyncBoundingInfo=true;return m}
-const mat=(scene,art,attributes,uniforms,mode=Constants.ALPHA_COMBINE)=>{const m=new ShaderMaterial(art,scene,art,{attributes,uniforms:['viewProjection','world','eye','uZeit','uSonne','uHell','uGrund','uNebel','uDichte',...uniforms],needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=mode;m.alpha=.999;return m}
-const ecken=[[0,0],[1,0],[1,1],[0,1]]
+export const netz=(scene,name,P,I,a)=>{const m=new Mesh(name,scene),v=new VertexData();v.positions=P;v.indices=I;v.applyToMesh(m);for(const[k,[d,n]]of Object.entries(a))m.setVerticesBuffer(new VertexBuffer(scene.getEngine(),d instanceof Float32Array?d:new Float32Array(d),k,{updatable:false,size:n}));m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.doNotSyncBoundingInfo=true;return m}
+export const mat=(scene,art,attributes,uniforms,mode=Constants.ALPHA_COMBINE)=>{const m=new ShaderMaterial(art,scene,art,{attributes,uniforms:['viewProjection','world','eye','uZeit','uSonne','uHell','uGrund','uNebel','uDichte',...uniforms],needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=mode;m.alpha=.999;return m}
+export const ecken=[[0,0],[1,0],[1,1],[0,1]]
 
 export class Faelle{
   constructor(w){
@@ -92,7 +92,7 @@ export class Teilchen{
     const gw=w.dinge.gurt?.w??0;if(!this.ort||Vector3.DistanceSquared(this.ort,c)>900||Math.abs(gw-(this.gw??0))>.03||this.zahl!==w.dinge.zellen.size){this.ort=c.clone();this.gw=gw;this.zahl=w.dinge.zellen.size;this.suche(c)}
     const up=c.normalizeToNew(),e=Vector3.Cross(up,new Vector3(.31,.80,.52)).normalize(),k=h.staerke*.16*Math.max(.25,h.mu)+.30*h.nacht*.2,hell=h.himmelLicht.map((v,i)=>v*.85+h.sonnenfarbe[i]*k),grund=h.himmelLicht.map(v=>v*.55),nebel=(w.tief?w.wasser:h.dunst)??h.dunst
     const alle=m=>{m.setFloat('uZeit',t);m.setVector3('eye',c);m.setVector3('uHell',new Vector3(...hell));m.setVector3('uGrund',new Vector3(...grund));m.setVector3('uNebel',new Vector3(...nebel));m.setFloat('uDichte',s.fogDensity);m.setMatrix('viewProjection',s.getTransformMatrix())}
-    if(w.faelle?.mat)alle(w.faelle.mat)
+    this.alle=alle;if(w.faelle?.mat)alle(w.faelle.mat)
     this.dmat.forEach((m,i)=>{alle(m);m.setVector4('uTon',{x:this.ton[i][0],y:this.ton[i][1],z:this.ton[i][2],w:this.ton[i][3]});m.setVector3('uWind',i===2?Vector3.Zero():e)})
     const alt=c.length()-w.erde.R,list=alt>140&&w.bio!=='himmel'?[]:w.tief?['plankton','blasen']:LUFT[w.bio]??[],px=s.getEngine().getRenderHeight()/s.getEngine().getRenderWidth(),n=w.tief?smooth(alt,-6,-24):h.nacht
     this.schicht.forEach((q,i)=>{const f=FLUG[list[i]];q.setEnabled(!!f);if(!f)return;const m=q.material;alle(m);const d=e.scale(f.w).add(up.scale(f.h));m.setVector3('uTrift',d);m.setVector3('uOben',up);m.setVector4('uArt',{x:f.a[0],y:f.a[1],z:f.a[2],w:f.a[3]});m.setFloat('uPx',px)

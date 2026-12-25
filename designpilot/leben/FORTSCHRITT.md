@@ -95,3 +95,18 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Drei Ansätze: Türme aus magnetischer Flüssigkeit, Vorhänge aus Eisennebel, ein Wald aus Kugelketten. Gewählt: die Türme.
 - Neu: zwei Größen von Türmen, schwarzes Wasser mit Ölfilm, um jedes Becken Ringe in Anlassfarben. Weg sind Pilze und türkises Gras am Ufer. Flüsse sind jetzt weindunkel wie das Meer.
 - Weiter: Urteil des Kritikers abwarten, dann die Nacht.
+
+### Runde 13, 12:53: Die Nacht zeigt das Feld
+- Erleben: Nach Sonnenuntergang werden die Feldlinien sichtbar, als dünne geflochtene Bögen über den ganzen Himmel. Wo sie aufkommen, glüht der Boden.
+- Urteil des Kritikers zu Runde 11 und 12 (A/B, zufällig zugeordnet): In 9 von 9 Vergleichen gewinnt der neue Stand, meist 8/6/8 für Idee, Ausführung und Fremdheit. Bewegung 3 bis 7. Schwach waren Ringauge, Eisbuch und Sandschreiber.
+- Daraufhin umgebaut: Ringauge schaut eine Weile und öffnet sich wie ein Fernrohr, das Eisbuch lädt sich im Licht, der Sandschreiber taucht an den Füßen auf.
+- Polarlicht hängt jetzt als lange Vorhänge um den Magnetpol. Vom Orbit sieht man den ganzen Käfig aus Feldlinien.
+- Weiter: Wetter nach demselben Gesetz.
+
+### Runde 14, 13:01: Eisenregen
+- Erleben: Dunkle Schleier ziehen über das Land. Eisenspäne fallen nicht senkrecht, sondern entlang der Feldlinien: am Magnetpol fast senkrecht, weiter weg schräg, am magnetischen Äquator kehren sie über dem Boden um. Darum ist die Wüste trocken.
+- Drei Ansätze: Eisenregen, Funkensturm, Magnetnebel. Gewählt: der Regen, weil man das Gesetz des Planeten daran ablesen kann, ohne dass es jemand erklärt.
+- 15 Schauer wandern um den Planeten, von weitem als gebogene Vorhänge zu sehen. Unter einem Schauer wird es dunkel, alle Strähnen laufen am Himmel auf einen Fluchtpunkt zu. Danach liegen Späne am Boden, jeder entlang des Feldes, und verschwinden langsam.
+- Tiere reagieren: Die Herde bleibt stehen und hebt ihre Nadeln in den Regen, Kreisel tanzen, das Eisbuch schließt sich.
+- Bildzeit im Regen: 5,7 bis 9,5 ms. Bilder und Bewegungsstreifen selbst gesehen.
+- Weiter: der Magnetpol als Ort.
