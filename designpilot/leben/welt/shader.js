@@ -349,8 +349,8 @@ vec4 welle(vec3 p,vec3 d,float k,float a,float t){float f=dot(p,d)*k-t*sqrt(9.8*
   float amp=nah*vOffen*mix(.22,1.,smoothstep(.3,5.,tief.x));
   float brand=vOffen*smoothstep(2.2,.5,tief.x)*smoothstep(-.4,.25,tief.x)*pow(.5+.5*sin(tief.x*2.6+t*.85+.8*sin(dot(vRuh,vec3(.06,.05,.07)))),3.)*.30*nah;
   float pol=acos(clamp(-dot(U,MAGN),-1.,1.))*1304.,pk=pulsen(U,mPuls),st=vOffen*smoothstep(.4,5.,tief.x)*nah;
-  float ho=(2.7*smoothstep(560.,140.,pol)*(.75+.25*sin(t*.4+pol*.02))+2.0*max(pk,0.))*st+1.15*smoothstep(13.,4.5,distance(worldPos.xyz,mEye.xyz))*smoothstep(.12,.7,tief.x)*step(.05,abs(length(mEye.xyz)-1304.));vStach=ho>.01?stach(vRuh,t)*ho:0.;vLicht=pulslicht(U,mPuls);
-  worldPos.xyz+=s.xyz*amp*.8+U*(s.w*amp+brand+.07*sin(t*.45)*nah+vStach-ho*.25+pk*st*.9+furche(vRuh,t).x*1.75*vOffen*smoothstep(.1,1.5,tief.x)*(1.-smoothstep(22.,64.,distance(worldPos.xyz,mEye.xyz)))*(1.-clamp(vLicht*2.,0.,1.)));vHub=s.w*amp*2.2+brand;vHoch=ho;}`
+  float ho=(2.7*smoothstep(560.,140.,pol)*(.75+.25*sin(t*.4+pol*.02))+2.0*max(pk,0.))*st+1.15*smoothstep(13.,4.5,distance(worldPos.xyz,mEye.xyz))*smoothstep(.12,.7,tief.x)*mix(.22,1.,smoothstep(1.2,4.,tief.x))*step(.05,abs(length(mEye.xyz)-1304.));vStach=ho>.01?stach(vRuh,t)*ho:0.;vLicht=pulslicht(U,mPuls);
+  worldPos.xyz+=s.xyz*amp*.8+U*(s.w*amp+brand+.07*sin(t*.45)*nah+vStach-ho*.25+pk*st*.9+furche(vRuh,t).x*1.75*vOffen*smoothstep(.8,4.5,tief.x)*(1.-smoothstep(22.,64.,distance(worldPos.xyz,mEye.xyz)))*(1.-clamp(vLicht*2.,0.,1.)));vHub=s.w*amp*2.2+brand;vHoch=ho;}`
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${PULS}${FURCHE}
 varying float vTief;varying float vOffen;varying vec3 vRuh;varying float vHub,vStach,vHoch,vLicht;vec3 wN,wGlow;float wRough,wMoor=0.,wF=0.;
@@ -365,7 +365,7 @@ float kraus(vec3 p,vec3 a,float t,float f){return vn3(p*.8+a*t*.9)*.50+vn3(p*1.9
   if(vHoch>.02){float s0=stach(p,t);g+=(a*(stach(p+a*.06,t)-s0)+b*(stach(p+b*.06,t)-s0))/.06*vHoch;}
   g-=U*dot(g,U);
   float amp=.17*boe/(1.+dist*.018)*(.25+.75*vOffen);
-  vec2 fu=furche(p,t);float fk=vOffen*smoothstep(.1,1.5,vTief);vec3 ost=normalize(cross(MAGN,U));
+  vec2 fu=furche(p,t);float fk=vOffen*smoothstep(.8,4.5,vTief);vec3 ost=normalize(cross(MAGN,U));
   wN=normalize(U-g-ost*fu.y*1.75*fk*(1.-.75*smoothstep(260.,900.,dist))-(a*(rx-r0)+b*(rz-r0))/e*amp);wRough=.04+.09*smoothstep(20.,260.,dist)+.22*smoothstep(3.,60.,dist)*(1.-vOffen);
   float d=max(vTief+vHub,0.);float see=1.-exp(-d*9.);
   vec3 flach=vec3(.040,.005,.013),dunkel=vec3(.012,.002,.010);surfaceAlbedo=mix(flach,dunkel,1.-exp(-d*.16));
@@ -378,7 +378,7 @@ float kraus(vec3 p,vec3 a,float t,float f){return vn3(p*.8+a*t*.9)*.50+vn3(p*1.9
   wGlow=vLicht>.01?vec3(.42,.30,1.25)*vLicht*(.05+1.6*smoothstep(.5,1.9,vStach)):vec3(0.);
   if(mArt.z>.5){vec3 V=normalize(vPositionW-vEyePosition.xyz);float ct=abs(dot(V,normalize(U-ost*fu.y*.55*fk+(a*(rx-r0)+b*(rz-r0))/e*.05))),win=smoothstep(.70,.86,ct),rand=smoothstep(.64,.75,ct)*smoothstep(.88,.78,ct);   // from below: overhead a round window to the jade sky, cut into slits by the ridges, beyond it the mirror of the deep
     wN=-wN;alpha=.93;surfaceAlbedo=mix(vec3(.16,.030,.045),vec3(.02,.03,.03),win);wGlow+=mBasis.z*(vec3(.020,.098,.078)*win*(.20+.9*max(-fu.x+.3,0.)+1.1*pow(fbm3(p*.30+a*t*.10),2.)*2.2)+vec3(.085,.105,.075)*rand);}}`,
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled*=mix(mix(vec3(1.7,.34,.60),vec3(1.02,.74,.80),smoothstep(0.,.35,wF)),vec3(.72,.66,.80),wMoor);finalSpecularScaled*=mix(vec3(.55,.20,.30),vec3(1.),wMoor);',   // a metal in the liquid tints every reflection
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled*=mix(mix(vec3(1.25,.24,.43),vec3(1.02,.74,.80),smoothstep(0.,.35,wF)),vec3(.72,.66,.80),wMoor);finalSpecularScaled*=mix(vec3(.55,.20,.30),vec3(1.),wMoor);',   // a metal in the liquid tints every reflection
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;'
 }}

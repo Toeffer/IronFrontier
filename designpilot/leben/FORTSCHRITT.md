@@ -213,3 +213,11 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Erleben: Unter Wasser liegt das Licht in langen Strängen, die zu den Polen zeigen. Wer den Strängen folgt, findet den Weg. An der Oberfläche schwimmt man zwischen weinroten Kämmen mit jadegrünen Säumen.
 - Vier Ursachen gefunden und behoben: Ferne Wellen wurden über nahe gezeichnet. Spiegelungen zeigten unter den Horizont. Die Neigung kam aus dem groben Netz und verrauschte so weit vom Nullpunkt, sie wird jetzt aus den Wellen berechnet. Das Lichtnetz kannte das Feld nicht.
 - Bildzeit im und am Meer: 5,4 bis 8,4 ms.
+
+### Runde 30, 16:03: Rundumblick nach fünf Runden
+- Verdeckter Vergleich alt gegen neu: Lichtstränge am Grund und die gekämmte See gewinnen 3 von 3. Das kleine Volk: Idee 7, Ausführung 4, es sah aus wie gesteckte Markierungen.
+- Kleines Volk umgebaut: Kopf, Fühler und Beine, unregelmäßige Reihen, seltener. Einzelne drehen sich weg und pendeln zurück wie eine Kompassnadel.
+- Ankunftsorte Steinwald und Kristallfelder verlegt: Dort stand man nach dem letzten Umbau in einer Pflanze oder auf leerem Kies.
+- In flachen Flüssen ist das Wasser jetzt ruhig, Kämme gibt es erst ab gut einem Meter Tiefe. Die Bögen an der Küste stehen mit beiden Füßen im Boden.
+- Volle Prüfung 16:01: 4 FALSCH, alle durch den neuen Meeresboden (große Rippen, Nordling, Bogenreiter, Tiefenreif). Behoben, neue volle Prüfung folgt am Ende. Die Fußprüfung ist ohne FALSCH.
+- Laut Kritiker am schwächsten: die Kristallfelder mit harten Farbbahnen, danach die Wolken aus dem All.

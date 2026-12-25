@@ -99,7 +99,7 @@ LAND = dict(
     moor=dict(lat=-3.70, lon=122.15, kurs=283, nick=4, stunde=9, hoehe=2),
     glut=dict(lat=-39.641, lon=54.2906, kurs=66.8, nick=7.6, stunde=15, hoehe=2),
     kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
-    steinwald=dict(lat=15.0075, lon=-142.1248, kurs=285, nick=6, stunde=9, hoehe=3),
+    steinwald=dict(lat=14.5075, lon=-142.6248, kurs=120, nick=6, stunde=9, hoehe=2.4),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
     riff=dict(lat=-11.58, lon=-32.632, kurs=220, nick=-12, stunde=11, hoehe=8.6, fov=66))
 for n, k in LAND.items():

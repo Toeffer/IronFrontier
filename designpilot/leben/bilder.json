@@ -272,32 +272,32 @@
 {
 "id": "land-steinwald-tag",
 "fov": 54,
-"lat": 15.0075,
-"lon": -142.1248,
-"kurs": 285,
+"lat": 14.5075,
+"lon": -142.6248,
+"kurs": 120,
 "nick": 6,
 "stunde": 9,
-"hoehe": 3
+"hoehe": 2.4
 },
 {
 "id": "land-steinwald-abend",
 "fov": 54,
-"lat": 15.0075,
-"lon": -142.1248,
-"kurs": 285,
+"lat": 14.5075,
+"lon": -142.6248,
+"kurs": 120,
 "nick": 6,
 "stunde": 18.25,
-"hoehe": 3
+"hoehe": 2.4
 },
 {
 "id": "land-steinwald-nacht",
 "fov": 54,
-"lat": 15.0075,
-"lon": -142.1248,
-"kurs": 285,
+"lat": 14.5075,
+"lon": -142.6248,
+"kurs": 120,
 "nick": 6,
 "stunde": 22.5,
-"hoehe": 3
+"hoehe": 2.4
 },
 {
 "id": "land-eis-tag",

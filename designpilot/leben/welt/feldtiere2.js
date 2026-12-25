@@ -35,7 +35,7 @@ class Nordling extends Schar2{
     this.nachtruhe=this.dunkel*Math.min(nr(0),nr(this.n-1));this.ruht(0,.97*Math.min(nr(0),nr(this.n-1)))
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,q=zr-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
-      let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}
+      let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}cy=mix(cy,this.ort.height(x0,z0),.4)
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
       const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55),y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
@@ -77,7 +77,8 @@ const leuchtstoff=(l,name,r,g,b)=>(l.stoffe??={})[name]??=(()=>{const q=new PBRM
 const augenstoff=l=>(l.stoffe??={}).auge??=(()=>{const a=new PBRMaterial('Auge',l.s);a.albedoColor=new Color3(.01,.01,.012);a.metallic=0;a.roughness=.06;a.backFaceCulling=false;return a})()
 class Tiefenreif extends Schar2{
   constructor(l,H){super(l,H,'tiefenreif',{Stirn:1,Reif:REIFE-1});this.wesen(1,()=>1);const o=this.ort,N=this.N=260,P=[]
-    const g=21+6*this.r(1),v=this.r(2)*TAU;for(let i=0;i<N;i++){const a=i/N*TAU,x0=g*Math.sin(a),z0=g*.72*Math.sin(2*a)*.9+4*Math.cos(a),x=x0*Math.cos(v)-z0*Math.sin(v),z=x0*Math.sin(v)+z0*Math.cos(v);let h=-99;for(const[u,q]of[[0,0],[3,0],[-3,0],[0,3],[0,-3]])h=Math.max(h,o.height(x+u,z+q));P.push([x,Math.min(-4,h+6.2+1.9*Math.cos(a*2+v)+2.2*Math.cos(a)),z])}   // at the crossing one branch passes above the other
+    const g=21+6*this.r(1);let v=this.r(2)*TAU,k0=1,hell=-99;for(let k=0;k<24;k++){let h=-99;const w=this.r(2)*TAU+k*.7,q=1-.18*(k%4);for(let i=0;i<16;i++){const a=i/16*TAU,x0=g*q*Math.sin(a),z0=g*q*(.65*Math.sin(2*a))+4*q*Math.cos(a);h=Math.max(h,o.height(x0*Math.cos(w)-z0*Math.sin(w),x0*Math.sin(w)+z0*Math.cos(w)))}if(!k||h<hell-.01){hell=h;v=w;k0=q}if(h<-13)break}   // of all ways round the one that stays deepest
+    for(let i=0;i<N;i++){const a=i/N*TAU,x0=k0*g*Math.sin(a),z0=k0*(g*.72*Math.sin(2*a)*.9+4*Math.cos(a)),x=x0*Math.cos(v)-z0*Math.sin(v),z=x0*Math.sin(v)+z0*Math.cos(v);let h=-99;for(const[u,q]of[[0,0],[3,0],[-3,0],[0,3],[0,-3]])h=Math.max(h,o.height(x+u,z+q));P.push([x,Math.min(-4,h+6.2+1.9*Math.cos(a*2+v)+2.2*Math.cos(a)),z])}   // at the crossing one branch passes above the other
     for(let k=0;k<30;k++){const y=P.map(p=>p[1]);P.forEach((p,i)=>p[1]=(y[(i+N-1)%N]+2*y[i]+y[(i+1)%N])/4)}
     this.P=P;this.L=[0];for(let i=0;i<N;i++){const a=P[i],b=P[(i+1)%N];this.L.push(this.L[i]+Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}this.G=this.L[N]
     const m=kugelnetz(l.s,'Licht');m.material=leuchtstoff(l,'Tiefenlicht',.55,1.15,2.6);this.eigen('Licht',m,LICHT)}
@@ -202,6 +203,7 @@ class Bogenreiter extends Schar2{
           const ein=1.4+z-ab;if(z<ab&&ein>0){const q=ein/1.4;p=Vector3.Lerp(p,flug(0),smooth(q));p.y=Math.max(p.y+1.6*Math.sin(PI*q),o.height(p.x,p.z)+R*.9-1.2*smooth(q,.8,1));dreh+=6*q*q}       // a hop into the mouth of the vent
           if(cam&&g>=1){const q=1-smooth(Math.hypot(cam[0]-p.x,cam[2]-p.z),2,5);offen=Math.max(offen,this.folge('auf'+i,q,.4,1.2)*.5)}}
         heiss=u<fall?1:Math.exp(-(u-fall)/7)}
+      p.y=Math.max(p.y,o.height(p.x,p.z)+R*.9-.6)                 // the mouths of the vents lie lower than the ground round them
       if(w>0){p=p.add(UP.scale(w*(1.0+.25*Math.sin(this.s*6+i))));offen=Math.max(offen,w*1.3);dreh+=w*this.s*3}
       const c=Math.cos(dreh),si=Math.sin(dreh),rot=v=>v.scale(c).add(quer(achse,v).scale(si)).add(achse.scale(Vector3.Dot(achse,v)*(1-c))),k=mix(.96,1.10,heiss)*(1+.05*offen*Math.sin(z*11+i))
       this.setz('Kern',i,p.x,p.y,p.z,rot(V(1,0,0)),rot(UP),rot(V(0,0,1)),s*k)

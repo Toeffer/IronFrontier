@@ -230,7 +230,8 @@ def bogenlaeufer(g):
         y0, y1 = .35 * sin(i * 2.3), .35 * sin(i * 2.3 + 2.3)
         at = lambda t: V((x + B * t, y0 + (y1 - y0) * t + .10 * B * sin(pi * t) * (-1) ** i, H * sin(pi * t) ** .72 - .35 * (1 - sin(pi * t)) ** 3))
         r = .05 + .028 * H
-        tube(b, [at(t) for t in np.linspace(0, 1, n + 1)], [r * (.62 + .75 * abs(2 * t - 1) ** 1.6) for t in np.linspace(0, 1, n + 1)], (8, 5, 3)[g], IRON, sway=(0, 0), mat=RINDE, tip=RUST)
+        T = [t for t in np.linspace(0, 1, n + 1)]                # both feet go on into the ground: on a slope one of them would hang in the air
+        tube(b, [at(0) - Z * 2.4] + [at(t) for t in T] + [at(1) - Z * 2.4], [r * .9] + [r * (.62 + .75 * abs(2 * t - 1) ** 1.6) for t in T] + [r * .9], (8, 5, 3)[g], IRON, sway=(0, 0), mat=RINDE, tip=RUST)
         m = max(3, int(B * (3.4, 1.5, .8)[g]))
         for k in range(1, m):
             t = k / m
@@ -242,7 +243,7 @@ def bogenlaeufer(g):
             L = min(.95, .22 * H + .18) * (1 if g else u(.8, 1.15))
             card(b, q + Z * L * .55, (0, 0, -1), L, L * (.62, .8, 1.3)[g], 'breit2' if g < 2 else 'halm', Y, shade((.45, .45, .48), .85, 1.1), .16, k * .5, 0, (2, 1, 1)[g], shade((1, .96, .98), .9, 1.1))
             if g == 0 and k % 2:
-                card(b, p + Z * r, (.3 * (-1) ** k, .2, 1), .50, .22, 'feder', Y, shade((.5, .5, .5)), .08, k, .1, 2, (1, 1, 1))
+                card(b, p - Z * .06, (.3 * (-1) ** k, .2, 1), .56, .22, 'feder', Y, shade((.5, .5, .5)), .08, k, .1, 2, (1, 1, 1))
         for f_ in ((0, 1) if g < 2 else ()):                   # roots where an arch touches down
             for k in range((5, 3)[g]):
                 a = k * tau / (5, 3)[g] + i
