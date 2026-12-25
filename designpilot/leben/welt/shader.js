@@ -1,5 +1,7 @@
 // Shader parts.  Up is the direction away from the centre of the planet, so nothing here depends on a flat ground.
-import {MaterialPluginBase} from '@babylonjs/core'
+import {MaterialPluginBase,ShaderStore} from '@babylonjs/core'
+import '@babylonjs/core/Shaders/shadowMap.vertex'
+import '@babylonjs/core/Shaders/shadowMap.fragment'
 import {hex} from './kugel.js'
 export const NOISE=`
 float h21(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n)*(1./4294967295.);}
@@ -19,6 +21,7 @@ export class Plugin extends MaterialPluginBase{
     super(mat,name,200,{[name.toUpperCase()]:false},false)
     this.u=uniforms;this.t=textures;this.code=code;this.a=attributes
     this._pluginManager._addPlugin(this)                       // only now: the manager reads the fields above
+    this.registerForExtraEvents='wTakt'in uniforms            // without it Babylon never calls hardBindForSubMesh
     this._enable(true)
   }
   getClassName(){return this.name}
@@ -28,9 +31,10 @@ export class Plugin extends MaterialPluginBase{
   getAttributes(a){a.push(...this.a)}
   getUniforms(){return{ubo:Object.keys(this.u).map(name=>({name,size:4,type:'vec4'}))}}
   bindForSubMesh(ubo){
-    for(const[k,v]of Object.entries(this.u))ubo.updateFloat4(k,...v)
+    for(const[k,v]of Object.entries(this.u))if(k!=='wTakt')ubo.updateFloat4(k,...v)   // the beat comes from the animal, below
     for(const[k,t]of Object.entries(this.t))ubo.setTexture(k,t)
   }
+  hardBindForSubMesh(ubo,_s,_e,teil){ubo.updateFloat4('wTakt',...(teil.getMesh().takt??this.u.wTakt))}   // every animal has its own beat
   getCustomCode(type){return type==='vertex'?this.code.vertex??null:this.code.fragment??null}
 }
 
@@ -133,17 +137,52 @@ export const ROCK={fragment:{
 }}
 ROCK.fragment.CUSTOM_FRAGMENT_DEFINITIONS+='uniform sampler2D tFels;'
 
-// Wind on land, slow swell under water; plants shrink into the ground at the edge of their range instead of popping.
+// Wind on land, current under water.  Every vertex carries wind = (metres its leaf may swing, phase, metres the stem leans here, pace; pace below 0 = under water).
+// Gusts travel over the land as fronts about 28 m wide, so a meadow or a forest moves in waves and not all at once.  The shadows use the same function.
+const WEHEN=`attribute vec4 wind;
+const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
+vec3 wehen(vec3 o,float s,float y,vec3 p,float t){
+  vec3 U=normalize(o),E=normalize(WEHT-U*dot(WEHT,U)),S=cross(U,E),d;
+  float h=dot(o,WEHT),q=dot(o,QUER),e=fract(sin(dot(o,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,w=wind.w;
+  if(w>0.){
+    float f=h*.22-t*1.5+1.3*sin(q*.11+t*.13),g=.5+.5*sin(f);g=.14+.86*g*g*(.62+.38*sin(f*.37+1.));
+    float r=t*w+e,a=t*w*1.7+wind.y+e;
+    d=(E*(g+.30*sin(r)*(.35+g))+S*.34*sin(r*.73+2.)*(.3+g))*wind.z
+     +(E*(.55*g+.55*sin(a))+U*.50*sin(a*1.37+1.)+S*.45*cos(a*1.13)+(U*.22+S*.16)*sin(a*3.7+dot(p,vec3(7.,5.,9.))))*wind.x*(.25+.75*g);
+  }else{
+    float f=t*.85-h*.15,z=abs(y),a=t*1.15+wind.y+e*.3-z*1.2;
+    d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wind.x;
+  }
+  float l=max(abs(y),.05);d-=U*sign(y)*min(dot(d,d)/(2.*l),.45*l);   // a bent stem does not grow longer
+  return d*s;}`
 export const WIND={vertex:{
-  CUSTOM_VERTEX_DEFINITIONS:'attribute vec2 wind;',
+  CUSTOM_VERTEX_DEFINITIONS:WEHEN,
+  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*1.7+wind.y;normalUpdated=normalize(normalUpdated+min(.30,wind.x*1.6)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',   // leaves glint as they turn
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
-  {vec3 U=normalize(worldPos.xyz),E=normalize(cross(U,vec3(.31,.80,.52))),S=cross(U,E);
-  float a=wt.x*wt.z+wind.y*6.2832,b=dot(worldPos.xyz,vec3(.19,.08,.13));
-  float gust=.55+.45*sin(wt.x*.37+b*.5);
-  vec3 d=E*(sin(a*1.25-b)+.35*sin(a*3.1-b*2.))+U*.18*sin(a*1.9)+S*(.45*cos(a*1.05-b*.8)+.3*sin(a*3.7));
-  worldPos.xyz+=d*wind.x*wt.y*(.4+gust);
-  if(wt.w>0.){vec3 o=finalWorld[3].xyz;float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`
+  {vec3 o=finalWorld[3].xyz;worldPos.xyz+=wehen(o,length(finalWorld[1].xyz),positionUpdated.y,position,wt.x);
+  if(wind.x>0.&&wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3);}   // leaves in front of the eyes bend aside
+  if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`   // plants shrink into the ground at the edge of their range instead of popping
 }}
+// The shadow of a moving tree moves with it: Babylon's own shadow program plus the wind.
+export function windschatten(schatten,zeit){
+  const V=ShaderStore.ShadersStore,zeile='vec4 worldPos=finalWorld*vec4(positionUpdated,1.0);'
+  if(!V.shadowMapVertexShader.includes(zeile))throw new Error('Babylon hat den Schatten-Shader geändert')
+  V.windSchattenVertexShader=V.shadowMapVertexShader.replace('#define CUSTOM_VERTEX_DEFINITIONS',WEHEN+'\nuniform float windZeit;').replace(zeile,zeile+'if(wind.w!=0.&&wind.x+wind.z!=0.)worldPos.xyz+=wehen(finalWorld[3].xyz,length(finalWorld[1].xyz),positionUpdated.y,position,windZeit);')
+  V.windSchattenPixelShader=V.shadowMapPixelShader
+  schatten.customShaderOptions={shaderName:'windSchatten',attributes:['wind'],uniforms:['windZeit']}
+  schatten.onBeforeShadowMapRenderObservable.add(e=>e.setFloat('windZeit',zeit()))
+}
+// Arms and threads of the jellies: a wave runs from the bell to the tips with every beat.  wTakt = (beats so far); wForm = (height of the rim, radius of the bell, strength)
+export const WELLE={vertex:{CUSTOM_VERTEX_UPDATE_POSITION:`
+  {float q=max(0.,wForm.x-positionUpdated.y)/wForm.y;
+  if(q>0.){vec2 g=positionUpdated.xz/wForm.y;float r=length(g),u=wTakt.x*6.2832,A=wForm.z*wForm.y*pow(q,1.15),f=q*2.6-u+dot(g,vec2(1.1,.7));
+  vec2 d=vec2(sin(f),cos(f*.85+1.))*A;
+  if(r>.01)d+=g/r*smoothstep(.45,.85,r)*A*(.9*sin(q*2.2-u+.6)+.25*sin(q*6.5-u*2.+atan(g.y,g.x)*3.));
+  positionUpdated.xz+=d;positionUpdated.y+=wForm.y*.05*q*q;}}`}}
+// Barbels: the root holds still, the wave grows towards the tip and the way through the water sweeps them back.
+export const BARTELN={vertex:{CUSTOM_VERTEX_UPDATE_POSITION:`
+  {float q=clamp((.98-uv.y)/.96,0.,1.),A=wForm.z*pow(q,1.05),f=q*wForm.y-wTakt.x*12.5664+dot(positionUpdated.xz,vec2(1.7,.6));
+  positionUpdated+=vec3(sin(f),.35*cos(f*.8),.75*cos(f*.9+.7)-wForm.x*q)*A;}`}}
 // Fine hide: bump and colour grain in the rest pose, so it sticks to the moving skin at any distance.
 export const HAUT={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vRuhe;',CUSTOM_VERTEX_MAIN_BEGIN:'vRuhe=position;'},fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+CAUSTIC+`varying vec3 vRuhe;vec3 hLicht,hFarbe;float hTon,hFern;

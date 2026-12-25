@@ -1,1 +1,1 @@
-{"speed": 0.427807486631016, "leap": 1.9, "height": 0.75, "tris": 16996, "clips": {"Gehen": 0.867, "Lauern": 6.0, "Springen": 0.933}}
+{"leap": 2.1, "takt": [0.14, 0.27, 0.74, 0.8], "height": 0.75, "tris": 16996, "clips": {"Lauern": 6.0, "Springen": 1.2}}

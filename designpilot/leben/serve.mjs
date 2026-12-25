@@ -39,17 +39,35 @@ async function controls(page){
   const rund=await page.evaluate(()=>{const l=window.leben,w=l.w,V=l.Vector3;w.engine.stopRenderLoop();w.setze({lat:19,lon:-3.6,kurs:70,y:200});const a=w.pos.normalizeToNew(),R=w.erde.R;w.lauf=new V();let s=0,alt=w.pos.clone(),fern=0,naht=0;const taste=(...k)=>k.includes('KeyW')||k.includes('ShiftLeft')?1:0;for(let i=0;i<4000;i++){w.bewege(.05,taste);w.kamera();const q=V.Distance(w.pos,alt);naht=Math.max(naht,q);s+=q;alt=w.pos.clone();const c=V.Dot(a,w.pos.normalizeToNew());fern=Math.min(fern,c);if(fern<-.99&&c>.9999)return{s,naht,U:2*Math.PI*R,da:true}}return{s,naht,fern}})
   ok('Geradeaus geflogen, wieder am Start angekommen',rund.da&&rund.naht<4,rund.da?`${Math.round(rund.s)} m, Umfang am Boden ${Math.round(rund.U)} m`:JSON.stringify(rund))
 }
+// Arms and barbels: the same pose at another beat has to look different, or the wave stands still.
+async function wellen(page){
+  const alle=JSON.parse(await readFile(join(root,'bilder.json'),'utf8'))
+  for(const kind of['wolkenqualle','leuchtqualle','tiefensaenger']){
+    const[ruhe,takt]=await page.evaluate(async s=>{
+      await window.leben.shot(s);const w=window.leben.w,a=w.leben.extra[0],e=w.engine,b=a.takt[0];e.stopRenderLoop()
+      const bild=async x=>{a.takt[0]=x;w.scene.render();return new Uint8Array((await e.readPixels(0,0,e.getRenderWidth(),e.getRenderHeight())).buffer)}
+      const p=await bild(b),q=await bild(b),r=await bild(b+.35),n=(x,y)=>{let k=0;for(let i=0;i<x.length;i+=4)if(Math.abs(x[i]-y[i])+Math.abs(x[i+1]-y[i+1])+Math.abs(x[i+2]-y[i+2])>40)k++;return k/x.length*400}
+      return[n(p,q),n(p,r)]},alle.find(q=>q.id==='tier-'+kind))
+    ok('Welle '+kind,takt>.3&&takt>ruhe*5,`${takt.toFixed(2)} % der Bildpunkte ändern sich mit dem Takt, ohne Takt ${ruhe.toFixed(2)} %`)}
+}
 // Feet must stand still while they carry weight: speed of the lowest foot points compared with the walking speed, on a level place.
 async function feet(page){
   const r=await page.evaluate(async()=>{
     const l=window.leben,w=l.w,out={},d=new l.Vector3(...w.erde.p.fabrik),ort=new l.Ort(w.erde,d);ort.height=()=>10;w.engine.stopRenderLoop()
-    for(const[kind,clip]of['moosruecken','kullerling','gratlaeufer','uferstelzer','firnruecken','schlackenkrebs','riffwanderer'].map(k=>[k,'Gehen']).concat([['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']])){
-      const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
+    for(const[kind,clip]of['moosruecken','kullerling','gratlaeufer','uferstelzer','firnruecken','schlackenkrebs','riffwanderer'].map(k=>[k,'Gehen']).concat([['gratlaeufer','Springen'],['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']])){
+      const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:clip==='Springen'?a.info.leap:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
       const wege=feet.map(()=>[]);for(let t=0;t<a.info.clips[clip]*2;t+=d){a.update(t);for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition(),q=ort.local(p.normalizeToNew());wege[i].push([q[0],p.length(),q[1]])}}
       for(const p of wege){const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));for(let i=1;i<p.length;i++)if(p[i][1]<lo+.04*(hi-lo)&&p[i-1][1]<lo+.04*(hi-lo))slip.push(Math.hypot(p[i][0]-p[i-1][0],p[i][2]-p[i-1][2])/d/v)}
-      slip.sort((x,y)=>x-y);out[kind+' '+clip]=[feet.length,+slip[slip.length>>1]?.toFixed(2)]}
+      let nah=9;for(let i=0;i<feet.length;i++)for(let j=0;j<i;j++){const e=wege[i].map((p,t)=>Math.hypot(p[0]-wege[j][t][0],p[2]-wege[j][t][2]));nah=Math.min(nah,Math.min(...e)/(e.reduce((x,y)=>x+y)/e.length))}
+      slip.sort((x,y)=>x-y);out[kind+' '+clip]=[feet.length,+slip[slip.length>>1]?.toFixed(2),nah]}
+    // The Moorspringer in its real way of moving: whatever touches the ground stands still, and it gets on only in the air.
+    {const h=w.erde.p.herden.find(q=>q.kind==='moorspringer'),H=await w.leben.herde(h),a=H.list[0],feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,alt=[],rutsch=[];let weg=0,flug=0
+    H.ort.height=()=>10;let p0=null
+    for(let t=0;t<16;t+=d){a.update(t);let unten=0;for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition().clone(),y=p.length()-w.erde.R-10,vorn=/^v/.test(f.name);if(y<(vorn?.056:.092)*a.scale){unten++;if(alt[i])rutsch.push(Math.hypot(p.x-alt[i].x,p.y-alt[i].y,p.z-alt[i].z)/d);alt[i]=p}else alt[i]=null}
+      const r=a.root.position.clone();if(p0){const s=Math.hypot(r.x-p0.x,r.y-p0.y,r.z-p0.z);weg+=s;if(!unten)flug+=s}p0=r}
+    rutsch.sort((x,y)=>x-y);const v=rutsch[rutsch.length*.95|0];out['moorspringer Sprung']=[flug>.8*weg?feet.length:0,v,1,`${weg.toFixed(1)} m in 16 s, ${Math.round(100*flug/weg)} % davon im Abstoß und Flug, Füße am Boden höchstens ${v.toFixed(2)} m/s`];w.leben.los(H)}
     w.leben.leer();return out})
-  for(const[k,[n,s]]of Object.entries(r))ok('Füße '+k,n&&s<.2,`${n} Füße, Rutschen ${s}`)
+  for(const[k,[n,s,nah,text]]of Object.entries(r)){ok('Füße '+k,n&&s<.2,text??`${n} Füße, Rutschen ${s}`);if(!text&&!/^figur/.test(k)&&!/Springen/.test(k))ok('Abstand '+k,nah>.5,`Nachbarfüße kommen sich höchstens auf ${Math.round(100*nah)} % ihres mittleren Abstands nahe`)}
 }
 // Two minutes of every herd: animals stay on the ground or in their element, and never jump.
 async function animals(page,teil,teile){
@@ -107,9 +125,9 @@ else{
     await page.goto(check?url:url+'?fest=1')
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
-    if(check){
+    if(check&&want.includes('fuesse')){await wellen(page);await feet(page)}else if(check){
       const neben=await Promise.all([0,1,2].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
-      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
+      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])).then(()=>wellen(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
       for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const p of neben)await p.close()
       const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<16.7,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}

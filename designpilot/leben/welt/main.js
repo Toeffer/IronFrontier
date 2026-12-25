@@ -9,10 +9,11 @@ import {Dinge} from './dinge.js'
 import {Leben,Actor} from './leben.js'
 import {Haende} from './haende.js'
 import {Teilchen,Faelle} from './teilchen.js'
+import {windschatten} from './shader.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
-const DUNST={wald:[.0042],himmel:[.0016,[.62,.80,.80],.25],moor:[.0085,[.70,.74,.58],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.95,.72,.50],.4],eis:[.0030,[.80,.88,.98],.4],kristall:[.0026,[.94,.86,.80],.35],gebirge:[.0016],kueste:[.0022]}
+const DUNST={wald:[.0030],himmel:[.0016,[.62,.80,.80],.25],moor:[.0085,[.70,.74,.58],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.95,.72,.50],.4],eis:[.0030,[.80,.88,.98],.4],kristall:[.0026,[.94,.86,.80],.35],gebirge:[.0016],kueste:[.0022]}
 
 export class Welt{
   constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.dunst=[.003,1,1,1,0]}
@@ -24,7 +25,7 @@ export class Welt{
     const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
     const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
     const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=4;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
-    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
+    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
@@ -66,7 +67,7 @@ export class Welt{
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.030,.0135,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht)
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
-    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf):mix(1.10,2.5,h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2));ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf):mix(1.10,2.5,h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
@@ -110,8 +111,8 @@ export class Welt{
 const T=new Vector3()
 
 export const REISE=[
-  ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',38.4,25.2,300,-1,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5,33,60,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
-  ['glut','Glutfelder',-30,61.5,120,2,17.6],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',11,-137,250,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
+  ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
+  ['glut','Glutfelder',-30,61.5,120,2,17.6],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
 
 async function start(){

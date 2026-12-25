@@ -6,6 +6,18 @@ Stand 25.12.2026. Planet, Landschaft, Pflanzen, Tiere und Spielfigur für IronFr
 - **Umhergehen:** `Landschaft ansehen.cmd` doppelt anklicken. Die Tasten stehen unten links im Bild, `M` öffnet die Reiseziele.
 - **Runde 1:** Seite, Bilder und Skripte liegen in `runde1/`.
 
+## Nachbesserung vom 25.12.2026
+
+| Rückmeldung | Änderung |
+|---|---|
+| Moorspringer gleitet | Bewegt sich nur noch in Sprüngen. Der Körper kommt nur zwischen Abstoß und Auffangen voran, die Füße am Boden stehen still (`weg` in `fauna2.py` und `leben.js`, gleiche Regel) |
+| Riffwanderer tritt durch seine Beine | Beine gefächert, Schritt 0,32 statt 0,46 m, Reihenfolge von hinten nach vorn. Auch Moosrücken, Kullerling und Schlackenkrebs hatten den Fehler |
+| Tentakel und Barthaare starr | Wellen laufen im Takt des Schirms bis in die Spitzen (`WELLE`, `BARTELN` in `shader.js`), Barthaare bis 3,6 m lang |
+| Pflanzen starr | Böen als breite Fronten, wiegende Stämme, flatternde Blätter, Strömung unter Wasser, Schatten bewegen sich mit (`WEHEN` in `shader.js`, Stärken in `BIEGE` in `dinge.js`) |
+| Einzelne Bäume statt Wald | Bäume im Wald alle 4,8 m, 19.200 statt 7.900 Federtürme. Auch Pilzwald, Ballonbäume, Haine im Grasland und Tangwälder sind dichter |
+
+Der Gratläufer rutschte beim Springen über den Boden, das ist ebenfalls behoben.
+
 ## Inhalt
 
 | Bereich | Vorschläge |
@@ -35,6 +47,7 @@ Maße und Dreieckszahlen stehen in `modelle/<name>.json` und auf der Abnahmeseit
 | Zweck | Befehl |
 |---|---|
 | Selbsttest: Tasten, Weltumrundung, Steine, Füße, Tierwege, Bildzeit an allen Orten | `node serve.mjs pruefen` |
+| Nur Bewegungen: Wellen der Tentakel und Barthaare, Rutschen der Füße, Abstand der Beine, Sprung des Moorspringers | `node serve.mjs pruefen fuesse` |
 | Bilder neu | `python bilder.py`, dann `node serve.mjs bilder [Name]` |
 | Filme neu | `python bilder.py`, dann `node serve.mjs clips [Name]` |
 | Bilder in drei Browsern gleichzeitig, mit Übersichtsblatt `out/blatt.jpg` | `bash blatt.sh bilder 400 4 <Name> …` |
@@ -53,21 +66,21 @@ RTX 5060 Laptop, Edge ohne Fenster, 1.920 × 1.080, Mittel aus 40 Bildern je Ort
 
 | Ort | Tag / Abend / Nacht, ms je Bild |
 |---|---|
-| Grasland | 9,6 / 9,2 / 9,1 |
-| Wald | 9,4 / 10,0 / 9,6 |
-| Gebirge | 6,8 / 7,4 / 6,7 |
-| Wüste | 5,4 / 5,9 / 5,2 |
-| Küste | 8,9 / 8,7 / 10,0 |
-| Schwebende Berge | 9,2 / 9,8 / 9,8 |
-| Nebelmoor | 7,1 / 7,7 / 7,8 |
-| Glutfelder | 6,0 / 6,0 / 5,6 |
-| Kristallfelder | 5,5 / 5,8 / 5,4 |
-| Steinwald | 7,8 / 7,9 / 7,9 |
-| Polareis | 7,0 / 6,9 / 6,4 |
-| Korallenriff | 9,0 / 9,5 / 8,4 |
-| Tiefsee | 6,3 / 7,0 / 7,0 |
+| Grasland | 12,0 / 8,6 / 10,5 |
+| Wald | 14,8 / 13,0 / 14,0 |
+| Gebirge | 7,3 / 6,9 / 6,9 |
+| Wüste | 7,6 / 6,5 / 6,3 |
+| Küste | 8,9 / 9,3 / 8,6 |
+| Schwebende Berge | 10,0 / 9,6 / 11,9 |
+| Nebelmoor | 9,4 / 8,5 / 9,1 |
+| Glutfelder | 5,8 / 6,2 / 6,0 |
+| Kristallfelder | 6,2 / 7,0 / 7,7 |
+| Steinwald | 9,0 / 8,9 / 9,4 |
+| Polareis | 7,4 / 8,3 / 8,6 |
+| Korallenriff | 10,1 / 9,5 / 9,4 |
+| Tiefsee | 7,5 / 8,1 / 7,8 |
 
-Selbsttest am 25.12.2026: 74 von 74 Prüfungen bestanden.
+Selbsttest am 25.12.2026: 86 von 86 Prüfungen bestanden. Im dichten Wald bleiben bis 16,7 ms (60 Bilder je Sekunde) nur gut 2 ms für Fabrik und Simulation.
 
 ## Herkunft
 

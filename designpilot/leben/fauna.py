@@ -136,7 +136,7 @@ def moosruecken():
     b.path([(0, 1.62, 1.34, .24), (0, 1.98, 1.14, .135), (0, 2.30, 1.02, .085), (0, 2.62, 1.05, .05)], bone='schwanz1', k=.16)
     b.add(egg((0, 2.74, 1.07), (.13, .20, .035)), 'horn', 'schwanz2', .03)
     legs = {}
-    for n, y, x, h, ph in (('v', -.80, .40, 1.42, 0), ('m', .16, .47, 1.24, .33), ('h', 1.06, .38, 1.18, .66)):
+    for n, y, x, h, ph in (('v', -.80, .40, 1.42, 0), ('m', .16, .47, 1.24, .66), ('h', 1.06, .38, 1.18, .33)):
         for s, q in ((-1, 'l'), (1, 'r')):
             hip, kn, an, toe = (s * x, y, h), (s * (x + .16), y - .10, h * .52), (s * (x + .13), y + .02, .20), (s * (x + .13), y - .14, .05)
             legs[n + q] = ({'v': 'brust', 'm': 'mitte', 'h': 'becken'}[n], hip, kn, an, toe, ph + (.5 if s > 0 else 0), (s * .25, -1, 0))
@@ -243,7 +243,7 @@ def moosruecken():
         p = {'becken': ('turn', rot(Y, .022 * sin(a)), V((0, 0, .022 * sin(2 * a)))), 'mitte': ('turn', rot(Z, .03 * sin(a))),
              'brust': ('turn', rot(Z, -.04 * sin(a)) @ rot(X, .015 * sin(2 * a))), 'hals': ('turn', rot(X, .05 * sin(2 * a + .6)) @ rot(Z, .05 * sin(a + .5))),
              'kopf': ('turn', rot(X, -.05 * sin(2 * a + .4))), 'schwanz1': ('turn', rot(Z, .16 * sin(a))), 'schwanz2': ('turn', rot(Z, .22 * sin(a - .9)))}
-        return legs_pose(rig, p, legs, t, .92, .68, .20)
+        return legs_pose(rig, p, legs, t, .66, .68, .20)       # hind, middle, front one after the other: no foot reaches the place of its neighbour
 
     def graze(t):
         a = tau * t
@@ -254,9 +254,9 @@ def moosruecken():
              'kopf': ('turn', rot(X, .12 - .05 * dip)), 'kiefer': ('turn', rot(X, .10 * max(0, sin(8 * a)))),
              'schwanz1': ('turn', rot(Z, .20 * sin(a))), 'schwanz2': ('turn', rot(Z, .35 * sin(2 * a - .9)))}
         return legs_pose(rig, p, legs, t, 0, .68, 0, still=True)
-    rig.action('Gehen', 2.8, walk)
+    rig.action('Gehen', 2.1, walk)
     rig.action('Grasen', 8, graze, step=4)
-    return 'moosruecken', rig, [o], dict(speed=.92 / (.68 * 2.8), height=2.6)
+    return 'moosruecken', rig, [o], dict(speed=.66 / (.68 * 32 / 15), height=2.6)   # the clip is rounded to 32 frames
 
 
 # ---------------------------------------------------------------- Kullerling
@@ -283,7 +283,7 @@ def kullerling():
         b.add(cone((s * .046, -.205, .175), (s * .10, -.190, .245), .008, .003), 'fan', q, .006)
     b.path([(0, .20, .135, .045), (0, .245, .105, .026), (0, .290, .092, .012)], 'skin', 'schwanz', .02)
     legs = {}
-    for m, y, par, ph in (('v', -.135, 's1', 0), ('m', .01, 's3', .5), ('h', .145, 's6', 0)):
+    for m, y, par, ph in (('v', -.135, 's1', 0), ('m', .01, 's3', .66), ('h', .145, 's6', .33)):
         for s, q in ((-1, 'l'), (1, 'r')):
             hip, kn, an, toe = (s * .062, y, .095), (s * .088, y - .012, .062), (s * .086, y + .004, .026), (s * .086, y - .022, .012)
             legs[m + q] = (par, hip, kn, an, toe, ph + (.5 if s > 0 else 0), (s * .4, -1, 0))

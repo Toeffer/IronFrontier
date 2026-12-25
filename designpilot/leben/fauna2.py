@@ -137,7 +137,7 @@ def schlackenkrebs():
         for j in range(3):
             b.path([(s * (.02 + .03 * j), -.37, .31, .012), (s * (.03 + .035 * j), -.42, .27, .009), (s * (.02 + .03 * j), -.43, .22, .005)], 'glied', 'leib', .006, 3)
     legs = {}
-    for j, (deg, ph) in enumerate(((62, 0), (98, .5), (134, 0))):
+    for j, (deg, ph) in enumerate(((62, 0), (98, .66), (134, .33))):
         for s, q in ((-1, 'l'), (1, 'r')):
             a = np.radians(deg)
             u = N3(s * sin(a), -cos(a), 0)
@@ -200,7 +200,7 @@ def schlackenkrebs():
         p = {'leib': ('turn', rot(Y, .03 * sin(a)) @ rot(Z, .04 * cos(a)), V((0, 0, .010 * sin(2 * a))))}
         for s, q in ((-1, 'l'), (1, 'r')):
             p |= {f'a{q}1': ('turn', rot(Z, .07 * sin(a + s)) @ rot(X, .05 * sin(2 * a + s))), f'a{q}2': ('turn', rot(Z, .06 * sin(a + s - .6))), f'a{q}4': ('turn', rot(X, .10 + .10 * sin(2 * a + s)))}
-        return legs_pose(rig, p, legs, t, .36, .60, .085, .3)
+        return legs_pose(rig, p, legs, t, .30, .60, .085, .3)
 
     def taste(t):
         """Shovels slag to the mouth, left and right in turn."""
@@ -212,12 +212,23 @@ def schlackenkrebs():
             p |= {f'a{q}1': ('turn', rot(X, .22 - .10 * e) @ rot(Z, -s * .12 * e)), f'a{q}2': ('turn', rot(Z, -s * .75 * e) @ rot(X, .10 - .25 * e)), f'a{q}3': ('turn', rot(Z, -s * .45 * e) @ rot(X, .25 - .55 * e)),
                   f'a{q}4': ('turn', rot(X, .45 * max(0, sin(2 * a + (pi if s > 0 else 0) + .8))))}
         return legs_pose(rig, p, legs, t, 0, .6, 0, still=True)
-    rig.action('Gehen', .95, walk)
+    rig.action('Gehen', .80, walk)
     rig.action('Kosten', 5, taste, step=3)
-    return 'schlackenkrebs', rig, [o], dict(speed=.36 / (.60 * .95), height=.65)
+    return 'schlackenkrebs', rig, [o], dict(speed=.30 / (.60 * .80), height=.65)
 
 
 # ---------------------------------------------------------------- Moorspringer: long hind legs, a glowing throat pouch
+def bahn(t, keys):
+    """Smooth way through (time, value, value, ...); starts and ends at rest."""
+    k = np.array(keys, F)
+    i = min(max(int(np.searchsorted(k[:, 0], t, 'right')) - 1, 0), len(k) - 2)
+    steig = lambda j: (k[j + 1] - k[j - 1])[1:] / (k[j + 1, 0] - k[j - 1, 0]) if 0 < j < len(k) - 1 else 0 * k[0, 1:]
+    l = k[i + 1, 0] - k[i, 0]
+    u = (t - k[i, 0]) / l
+    a, b = k[i, 1:], k[i + 1, 1:]
+    return [float(q) for q in a + (b - a) * u * u * (3 - 2 * u) + l * u * (1 - u) * (steig(i) * (1 - u) - steig(i + 1) * u)]
+
+
 def moorspringer():
     b = Body(.0056)
     b.add(egg((0, .02, .42), (.19, .33, .17), turn(X, -.42)), 'skin', 'rumpf', .06)
@@ -293,11 +304,6 @@ def moorspringer():
     rig = Rig('Moorspringer_Rig', bones)
     rig.bind(o, b, .012)
 
-    def walk(t):
-        a = tau * t
-        p = {'rumpf': ('turn', rot(Z, .06 * sin(a)), V((0, 0, .008 * sin(2 * a)))), 'kopf': ('turn', rot(Z, -.08 * sin(a))), 'schwanz': ('turn', rot(Z, .30 * sin(a - .6)))}
-        return legs_pose(rig, p, legs, t, .24, .66, .06, .5)
-
     def lurk(t):
         """Sits still, the pouch swells twice, then a quick look around."""
         a = tau * t
@@ -307,31 +313,57 @@ def moorspringer():
              'kehle': ('turn', rot(X, .10 * puls), V((0, -.028 * puls, -.046 * puls))), 'schwanz': ('turn', rot(Z, .35 * sin(2 * a)))}
         return legs_pose(rig, p, legs, t, 0, .6, 0, still=True)
 
+    # One leap covers W metres.  The body only travels between AB and AN; feet on the ground stay where they are:
+    # the hind feet until LOS, the forefeet from VORN on.  The viewer moves the root by the same rule (weg in leben.js).
+    W, AB, LOS, VORN, AN = 2.1, .14, .27, .74, .80
+    LANG = 1.2
+
+    def weg(t):
+        """Share of the leap covered: push off, even flight, catch."""
+        v, t = 2 / (VORN + AN - AB - LOS), min(max(t, AB), AN)
+        if t < LOS:
+            return v * (t - AB) ** 2 / (2 * (LOS - AB))
+        return v * ((LOS - AB) / 2 + t - LOS) if t < VORN else 1 - v * (AN - t) ** 2 / (2 * (AN - VORN))
+
     def leap(t):
-        """Crouch, stretch, fly, land."""
-        up = max(0, sin(pi * (t - .22) / .56)) if .22 < t < .78 else 0
-        duck = ramp(t, .0, .14) * (1 - ramp(t, .16, .26)) + ramp(t, .76, .86) * (1 - ramp(t, .88, 1))
-        nick = -.45 * ramp(t, .10, .28) + .85 * ramp(t, .40, .76) - .40 * ramp(t, .80, 1)
-        p = {'rumpf': ('turn', rot(X, nick), V((0, 0, .46 * up - .09 * duck))), 'kopf': ('turn', rot(X, -.6 * nick)), 'schwanz': ('turn', rot(X, .5 * nick))}
+        """Crouch, push off, fly, catch with the forelegs, gather the hind legs."""
+        if t < LOS:
+            z = -.10 * ramp(t, 0, .12) + .30 * max(0, (t - AB) / (LOS - AB)) ** 1.5
+        elif t < VORN:
+            u = (t - LOS) * LANG
+            z = .20 + 2.48 * u - 4.905 * u * u
+        else:
+            z = .04 - .14 * (1 - (1 - min(1, (t - VORN) / .12)) ** 2) + .10 * ramp(t, .87, 1)
+        nick = -.55 * ramp(t, .10, LOS) + .83 * ramp(t, .34, VORN) - .28 * ramp(t, VORN, .94)
+        p = {'rumpf': ('turn', rot(X, nick), V((0, 0, z)))}
+        p |= {'kopf': ('turn', rot(X, -.6 * nick)), 'schwanz': ('turn', rot(X, .9 * nick - .25 * sin(pi * ramp(t, .2, .8))))}
         D = rig.motions(p)
         for n, (par, hip, kn, an, toe, ph, pole) in legs.items():
-            hip, kn, an = V(hip), V(kn), V(an)
-            air = up ** .5
-            vorn = n[0] == 'v'
-            # on the ground the feet stay where they are while the body passes over them
-            sch = (-(t / .22) * .0 if t < .22 else 0)
-            fly_ = V((an.x * (1.0 - .15 * air), an.y + ((.30 - .75 * ramp(t, .30, .70)) if not vorn else (-.10 - .12 * ramp(t, .4, .7))) * air, an.z + (.46 * up + (.02 if not vorn else .06)) * air + (.10 * ramp(t, .38, .6) if not vorn else 0) * air + sch))
-            a1 = fly_ if air > 0 else an
-            k1 = knee(D[par] @ hip, a1, (kn - hip).length, (an - kn).length, pole)
+            hip, kn, an, toe = V(hip), V(kn), V(an), V(toe)
+            # toes: way back, height, heel up
+            if n[0] == 'h':
+                if t <= LOS:
+                    y, h, w = weg(t) * W, 0, .85 * ramp(t, AB, LOS)
+                elif t < AN:
+                    y, h, w = bahn(t, ((LOS, weg(LOS) * W, 0, .85), (.38, .80, .16, 1.5), (.54, .42, .44, 1.0), (.68, -.06, .26, .1), (AN, 0, 0, 0)))
+                else:
+                    y = h = w = 0
+            elif t <= AB:
+                y = h = w = 0
+            elif t < VORN:
+                y, h, w = bahn(t, ((AB, 0, 0, 0), (.30, .16, .44, .7), (.48, .12, .58, .5), (.64, -.12, .28, -.3), (VORN, (weg(VORN) - 1) * W, 0, 0)))
+            else:
+                y, h, w = (weg(t) - 1) * W, 0, 0
+            R_ = rot(X, w).to_matrix()
+            a1 = toe + V((0, y, h)) + R_ @ (an - toe)
             h1 = D[par] @ hip
+            k1 = knee(h1, a1, (kn - hip).length, (an - kn).length, pole)
             p[n + '_1'], p[n + '_2'] = ('set', aim(hip, kn, h1, k1)), ('set', aim(kn, an, k1, a1))
-            w = (.9 * (1 - ramp(t, .34, .6)) - .3 * ramp(t, .5, .7)) * air if not vorn else -.3 * air
-            p[n + '_3'] = ('set', Matrix.Translation(a1) @ rot(X, w).to_matrix().to_4x4() @ Matrix.Translation(-an))
+            p[n + '_3'] = ('set', Matrix.Translation(a1) @ R_.to_4x4() @ Matrix.Translation(-an))
         return p
-    rig.action('Gehen', .85, walk)
     rig.action('Lauern', 6, lurk, step=3)
-    rig.action('Springen', .95, leap, step=1)
-    return 'moorspringer', rig, [o], dict(speed=.24 / (.66 * .85), leap=1.9, height=.75)
+    rig.action('Springen', LANG, leap, step=1)
+    return 'moorspringer', rig, [o], dict(leap=W, takt=[AB, LOS, VORN, AN], height=.75)
 
 
 # ---------------------------------------------------------------- jellies: one plan for the cloud and for the sea
@@ -441,7 +473,7 @@ def qualle(kind):
     rig.bind(o, b, .10 * R)
     # thin tentacles around the rim
     P, N = streu(b, 150 if wolke else 90, lambda p, n: ramp(p[:, 2], -.02 * R, -.08 * R) * ramp(np.hypot(p[:, 0], p[:, 1]), .8 * R, .9 * R), .05 * R, 81)
-    haare(name + '_Faeden', b, rig, .10 * R, P, N, N * .06 + vec(0, 0, -1), zufall(len(P), .9, 2.4) * R, zufall(len(P), .020, .034) * R, [('#b9788e', '#f6dcc8'), ('#8a5a86', '#efc8c0')] if wolke else [('#6a62c0', '#bfe4ff'), ('#9a5ab0', '#e6c8ff')], .0, 9, .10, rough=.35, glow=.0 if wolke else .35)
+    haare(name + '_Faeden', b, rig, .10 * R, P, N, N * .06 + vec(0, 0, -1), zufall(len(P), .9, 2.4) * R, zufall(len(P), .020, .034) * R, [('#b9788e', '#f6dcc8'), ('#8a5a86', '#efc8c0')] if wolke else [('#6a62c0', '#bfe4ff'), ('#9a5ab0', '#e6c8ff')], .0, 16, .05, rough=.35, glow=.0 if wolke else .35)
     amp = .30 if wolke else .46
 
     def pulse(t):
@@ -478,9 +510,9 @@ def riffwanderer():
     b.add(egg((0, -1.21, .455), (.062, .045, .050)), 'horn', 'kopf', .015)          # beak for coral
     augen(b, 'kopf', ((.092, -1.02, .555, .026), (.082, -1.095, .535, .018)))
     legs = {}
-    for j, (y, ph) in enumerate(((-.42, 0), (.02, .33), (.46, .66))):
+    for j, (y, f, x, ph) in enumerate(((-.42, -.24, 0, .66), (.02, .02, .09, .33), (.46, .28, 0, 0))):   # spread like a fan, a wave from back to front
         for s, q in ((-1, 'l'), (1, 'r')):
-            hip, kn, an, toe = (s * .36, y, .42), (s * .64, y - .03, .47), (s * .72, y - .02, .12), (s * .74, y - .10, .02)
+            hip, kn, an, toe = (s * .36, y, .42), (s * (.64 + x), y - .03 + .55 * f, .47), (s * (.72 + x), y - .02 + f, .12), (s * (.74 + x), y - .10 + f, .02)
             legs[f'{j}{q}'] = ('leib', hip, kn, an, toe, ph + (.5 if s > 0 else 0), (s * .6, -.2, 1))
             b.path([(*hip, .125), (*(np.array(hip) * .5 + np.array(kn) * .5), .105), (*kn, .078)], 'skin', f'{j}{q}_1', .04)
             b.path([(*kn, .080), (*(np.array(kn) * .5 + np.array(an) * .5), .066), (*an, .060)], 'skin', f'{j}{q}_2', .025)
@@ -553,16 +585,16 @@ def riffwanderer():
     def walk(t):
         a = tau * t
         p = {'leib': ('turn', rot(Y, .035 * sin(a)) @ rot(X, .015 * sin(2 * a)), V((.012 * sin(a), 0, .014 * sin(2 * a)))), 'hals': ('turn', rot(Z, .10 * sin(a)) @ rot(X, .06 * sin(2 * a))), 'kopf': ('turn', rot(Z, .08 * sin(a - .5))), 'schwanz': ('turn', rot(Z, .3 * sin(a)))}
-        return legs_pose(rig, p, legs, t, .46, .68, .12, .4)
+        return legs_pose(rig, p, legs, t, .32, .66, .11, .4)   # the feet stand .66 m apart and are .2 m long
 
     def nibble(t):
         a = tau * t
         dip = ramp(t, .08, .22) * (1 - ramp(t, .70, .86))
         p = {'leib': ('turn', rot(X, .05 * dip), V((0, 0, .006 * sin(3 * a)))), 'hals': ('turn', rot(Z, .40 * sin(a) * (1 - dip) + .12 * sin(6 * a) * dip) @ rot(X, .55 * dip - .05)), 'kopf': ('turn', rot(X, -.25 * dip + .10 * max(0, sin(10 * a)) * dip)), 'schwanz': ('turn', rot(Z, .25 * sin(2 * a)))}
         return legs_pose(rig, p, legs, t, 0, .68, 0, still=True)
-    rig.action('Gehen', 2.2, walk)
+    rig.action('Gehen', 1.6, walk)
     rig.action('Kosten', 8, nibble, step=3)
-    return 'riffwanderer', rig, [o], dict(speed=.46 / (.68 * 2.2), height=1.0)
+    return 'riffwanderer', rig, [o], dict(speed=.32 / (.66 * 1.6), height=1.0)
 
 
 # ---------------------------------------------------------------- Splitterfisch: faceted like a splinter of glass
@@ -665,8 +697,8 @@ def tiefensaenger():
         bones |= {f'v{q}': ((s * 1.05, -2.2, -.25), (s * 3.1, -1.0, -.42), 'brust'), f'v{q}2': ((s * 3.1, -1.0, -.42), (s * 4.1, .25, -.3), f'v{q}'), f'h{q}': ((s * .8, 1.9, -.2), (s * 2.3, 3.4, -.28), 'mitte')}
     rig = Rig('Tiefensaenger_Rig', bones)
     rig.bind(o, b, .16)
-    P, N = streu(b, 26, lambda p, n: ramp(-n[:, 2], .3, .7) * ramp(p[:, 1], -4.3, -4.8), .20, 84)
-    haare('Tiefensaenger_Barteln', b, rig, .16, P, N, N * .5 + vec(0, .35, -1), zufall(len(P), .9, 2.0), zufall(len(P), .07, .12), [('#1c3a48', '#7fe6f0'), ('#24323f', '#5fd0e0')], .1, 7, .16, rough=.35, glow=.5)
+    P, N = streu(b, 30, lambda p, n: ramp(-n[:, 2], .3, .7) * ramp(p[:, 1], -4.3, -4.8), .20, 84)
+    haare('Tiefensaenger_Barteln', b, rig, .16, P, N, N * .5 + vec(0, .35, -1), zufall(len(P), 1.6, 3.6), zufall(len(P), .07, .12), [('#1c3a48', '#7fe6f0'), ('#24323f', '#5fd0e0')], .1, 18, .05, rough=.35, glow=.5)
 
     def swim(t):
         a = tau * t

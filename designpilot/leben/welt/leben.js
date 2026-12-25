@@ -1,12 +1,17 @@
 // Animals and the figure.  Every pose is a pure function of the time; paths are drawn on a flat patch around the herd and laid onto the sphere.
 import {Vector3,Quaternion,Matrix,TransformNode,Color3} from '@babylonjs/core'
 import {Ort,clamp,smooth,hash,json,TAU} from './kugel.js'
-import {Plugin,HAUT} from './shader.js'
+import {Plugin,HAUT,WELLE,BARTELN} from './shader.js'
 const IDLE={moosruecken:'Grasen',kullerling:'Schnuppern',gratlaeufer:'Umsehen',uferstelzer:'Fischen',duenenpflug:'Waermen',firnruecken:'Scharren',schlackenkrebs:'Kosten',moorspringer:'Lauern',riffwanderer:'Kosten'}
-const WALK={duenenpflug:'Gleiten',segelrochen:'Fliegen',glimmer:'Flattern'}
+const WALK={moorspringer:'Springen',duenenpflug:'Gleiten',segelrochen:'Fliegen',glimmer:'Flattern'}
 export const LEN={moosruecken:2.4,kullerling:.5,gratlaeufer:1.3,uferstelzer:.9,duenenpflug:1.6,figur_a:.3,figur_b:.3,firnruecken:2.0,schlackenkrebs:1.0,moorspringer:.8,riffwanderer:1.6}
 // grain of the hide: cells per metre, colour, depth
 const NARBE={moosruecken:[42,.55,.7],kullerling:[260,.35,.4],gratlaeufer:[120,.45,.5],uferstelzer:[80,.35,.4],segelrochen:[95,.4,.4],duenenpflug:[58,.5,.7],firnruecken:[60,.25,.3],schlackenkrebs:[70,.5,.8],moorspringer:[110,.45,.5],wolkenqualle:[40,.15,.2],riffwanderer:[60,.5,.7],tiefensaenger:[14,.4,.6],splitterfisch:[220,.4,.3]}
+
+// Soft parts that trail through air and water: height of the rim, radius of the bell, strength | barbels: sweep, waves along the length, metres
+const WEICH={wolkenqualle:[-.07,1.35,.13,0],leuchtqualle:[-.013,.26,.13,0],tiefensaenger:[.8,9.5,.95,0]}
+// Share of a leap covered at the time t: push off, even flight, catch (the same rule as weg() in fauna2.py)
+const weg=(t,[a,b,c,d])=>{const v=2/(c+d-a-b);t=clamp(t,a,d);return t<b?v*(t-a)**2/(2*(b-a)):t<c?v*((b-a)/2+t-b):1-v*(d-t)**2/(2*(d-c))}
 
 export class Actor{
   constructor(leben,kind,ort,scale=1){
@@ -16,13 +21,14 @@ export class Actor{
     for(const r of e.rootNodes)r.parent=this.root
     this.meshes=e.rootNodes.flatMap(r=>r.getChildMeshes(false))
     for(const m of this.meshes){m.alwaysSelectAsActiveMesh=true;m.receiveShadows=true;m.isPickable=false}
+    if(WEICH[kind]){this.takt=[0,0,0,0];for(const m of this.meshes)m.takt=this.takt}
     this.clips={};for(const g of e.animationGroups){g.stop();this.clips[g.name]={from:g.from,to:g.to,tracks:g.targetedAnimations}}
     this.root.scaling.setAll(scale);this.fwd=new Vector3(0,0,1);this.up=new Vector3(0,1,0)
   }
   show(on){for(const m of this.meshes)m.isVisible=on}
   weg(){this.root.dispose();this.ball?.weg()}
   pose(list){                                                  // [[clip, share 0..1 of the clip, weight], ...]
-    const sum=new Map()
+    const sum=new Map();if(this.takt)this.takt[0]=list[0][1]
     for(const[name,u,weight]of list){
       if(weight<.001)continue
       const c=this.clips[name];if(!c)throw new Error(this.kind+': '+name)
@@ -57,7 +63,7 @@ export class Animal extends Actor{
     super(l,spec.kind,herde.ort,spec.scale);this.s=spec;this.h=herde
     const i=this.info,c=i.clips
     this.walk=WALK[spec.kind]??'Gehen';this.idle=IDLE[spec.kind];this.speed=(i.speed??1)*spec.scale;this.dur=c[this.walk]
-    if(spec.mode==='sprung'){this.walk='Springen';this.dur=c.Springen;this.speed=i.leap*spec.scale/this.dur}
+    if(spec.mode==='sprung'){this.walk='Springen';this.dur=c.Springen;this.speed=i.leap*spec.scale}   // metres per second
     this.k=1/spec.radius;if(['weide','kreis','sprung'].includes(spec.mode))this.k=this.free()
     this.Tw=this.dur*Math.max(2,Math.round((spec.kind==='kullerling'?3:9)/this.dur));this.Ti=c[this.idle]??0
     if(spec.kind==='kullerling'){this.ball=new Actor(l,'kullerling_kugel',herde.ort,spec.scale);this.ball.show(false)}
@@ -85,8 +91,15 @@ export class Animal extends Actor{
     }
     out.sort((a,b)=>a[0]-b[0]);h.loops.push(out[0][2]);[,,,this.s.heading,this.s.x,this.s.z]=out[0];this.eng=out[0][0]>4;return out[0][1]
   }
+  // Moorspringer: sits and looks around, then a few leaps with a short stop after each.  It only gets on while its feet are off the ground.
+  huepfen(t){
+    const s=this.s,i=this.info,L=i.clips.Springen,P=s.phase??0,n=3+Math.floor(P*2.99),halt=L+.30+.5*(P*7%1),cyc=this.Ti+n*halt,q=t+P*cyc,c=Math.floor(q/cyc),r=q-c*cyc-this.Ti,j=r<0?0:Math.min(n-1,Math.floor(r/halt)),v=r<0?0:Math.min(L,r-j*halt),g=smooth(v,0,.12)*smooth(L-v,0,.12)
+    const[x,z,th]=along(s.x,s.z,s.heading,this.k,(c*n+j+weg(v/L,i.takt))*i.leap*this.scale)
+    this.pose([['Springen',Math.min(.999,v/L),Math.max(g,.001)],['Lauern',q/this.Ti,1-g]]);this.stand(x,z,th)
+  }
   update(t){
     const s=this.s,m=s.mode,P=s.phase??0
+    if(this.info.takt)return this.huepfen(t)
     if(m==='steht'){this.pose([[this.idle,t/this.Ti+P,1]]);this.stand(s.x,s.z,s.heading)}
     else if(m==='kreis'||m==='sprung'){const[x,z,th]=along(s.x,s.z,s.heading,this.k,this.speed*t+P*40);this.pose([[this.walk,t/this.dur+P,1]]);this.stand(x,z,th)}
     else if(m==='flug'){
@@ -154,6 +167,7 @@ export class Leben{
   constructor(scene,erde,dinge,schatten){this.s=scene;this.e=erde;this.d=dinge;this.schatten=schatten;this.boxen={};this.infos={};this.aktiv=new Map();this.extra=[];this.zeit=dinge.zeit}
   async art(kind){return this.boxen['_'+kind]??=(async()=>{const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&kind!=='glimmer'&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;const n=NARBE[kind]??NARBE[kind.replace('_kugel','')]??[80,.4,.4];new Plugin(m,'Haut',{hArt:[...n,0],hBasis:this.zeit},{},HAUT)}
+    const weich=WEICH[kind];if(weich)for(const m of box.materials)if(kind!=='tiefensaenger'||m.name.startsWith('Haar'))new Plugin(m,'Welle',{wForm:weich,wTakt:[0,0,0,0]},{},kind==='tiefensaenger'?BARTELN:WELLE)
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
     for(const m of box.materials){if(m.name.startsWith('Haar')){m.backFaceCulling=false;m.twoSidedLighting=false;m.specularIntensity=.25;durch(m,.35)}else if(/qualle$/.test(kind))durch(m,.75)}
     this.boxen[kind]=box;if(kind==='kullerling')await this.art('kullerling_kugel')})()}
@@ -170,14 +184,15 @@ export class Leben{
       else if(h.kind==='wolkenqualle')add(h.kind,{...o,x:x*3,z:z*3,mode:'treiben',height:y+12+34*r(90+i),hub:5,radius:12})
       else if(h.kind==='leuchtqualle')add(h.kind,{...o,mode:'treiben',scale:.6+.9*r(30+i),height:mitteTief(y,r(90+i)),hub:Math.min(3,-y*.12),radius:5})
       else if(h.kind==='tiefensaenger')add(h.kind,{...o,mode:'ziehen',scale:jung?.5:1,height:Math.max(y+13,-34-8*r(90+i)),radius:46+18*i,phase:.08*i+r(1)})
-      else add(h.kind,{...o,mode:h.kind==='kullerling'&&i===1?'rolle':(h.kind==='gratlaeufer'||h.kind==='moorspringer')&&i%4===3?'sprung':h.modus??(h.kind==='uferstelzer'&&i%2?'steht':'weide'),radius:({moosruecken:5,kullerling:1.7,gratlaeufer:6,uferstelzer:6,duenenpflug:5,firnruecken:5,schlackenkrebs:3,moorspringer:3,riffwanderer:4})[h.kind]??4})}
+      else add(h.kind,{...o,mode:h.kind==='kullerling'&&i===1?'rolle':h.kind==='gratlaeufer'&&i%4===3?'sprung':h.modus??(h.kind==='uferstelzer'&&i%2?'steht':'weide'),radius:({moosruecken:5,kullerling:1.7,gratlaeufer:6,uferstelzer:6,duenenpflug:5,firnruecken:5,schlackenkrebs:3,moorspringer:5,riffwanderer:4})[h.kind]??4})}
     for(const a of H.list)this.schattenwurf(a);return H
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
     const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='wolkenqualle'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(({glimmer:60,kullerling:75,splitterfisch:60,leuchtqualle:90,segelrochen:230,tiefensaenger:170,wolkenqualle:260,moosruecken:200})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
-      else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}}
+      else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
+      const H=this.aktiv.get(h),an=d<(/^(segel|tiefen)/.test(h.kind)?200:140);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows end at 130 m
     if(warten)await Promise.all(jobs)
   }
   los(H){for(const a of H.list){this.schattenwurf(a,false);a.weg()}}
@@ -186,7 +201,7 @@ export class Leben{
   scheuche(t,cam){for(const H of this.aktiv.values())if(H)for(const a of H.list)a.scare?.(t,cam)}
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)
-    a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,(spec.clip==='Laufen'?a.info.run:a.info.speed)*t):[spec.x,spec.z,spec.heading]
+    a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,({Laufen:a.info.run,Springen:a.info.leap}[spec.clip]??a.info.speed)*t):[spec.x,spec.z,spec.heading]
       a.pose([[spec.clip,t/c+(spec.phase??0),1]]);if(spec.y!=null)a.place(x,spec.y,z,new Vector3(Math.sin(th),spec.neig??0,Math.cos(th)).normalize(),Vector3.Up());else a.stand(x,z,th,spec.lift??0,spec.kind.startsWith('figur')?0:1)}
     this.extra.push(a);this.schattenwurf(a);return a
   }

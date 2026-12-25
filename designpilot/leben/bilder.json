@@ -32,32 +32,32 @@
 {
 "id": "land-wald-tag",
 "fov": 54,
-"lat": 38.4,
-"lon": 25.2,
-"kurs": 300,
-"nick": 1,
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 15,
+"nick": 5,
 "stunde": 10,
-"hoehe": 2.6
+"hoehe": 2.0
 },
 {
 "id": "land-wald-abend",
 "fov": 54,
-"lat": 38.4,
-"lon": 25.2,
-"kurs": 300,
-"nick": 1,
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 15,
+"nick": 5,
 "stunde": 18.25,
-"hoehe": 2.6
+"hoehe": 2.0
 },
 {
 "id": "land-wald-nacht",
 "fov": 54,
-"lat": 38.4,
-"lon": 25.2,
-"kurs": 300,
-"nick": 1,
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 15,
+"nick": 5,
 "stunde": 22.5,
-"hoehe": 2.6
+"hoehe": 2.0
 },
 {
 "id": "land-gebirge-tag",
@@ -92,9 +92,9 @@
 {
 "id": "land-wueste-tag",
 "fov": 54,
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": 2,
 "stunde": 16.8,
 "hoehe": 3
@@ -102,9 +102,9 @@
 {
 "id": "land-wueste-abend",
 "fov": 54,
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": 2,
 "stunde": 18.25,
 "hoehe": 3
@@ -112,9 +112,9 @@
 {
 "id": "land-wueste-nacht",
 "fov": 54,
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": 2,
 "stunde": 22.5,
 "hoehe": 3
@@ -293,9 +293,9 @@
 {
 "id": "land-steinwald-tag",
 "fov": 54,
-"lat": 11,
-"lon": -137,
-"kurs": 250,
+"lat": 15.0075,
+"lon": -142.1248,
+"kurs": 285,
 "nick": 6,
 "stunde": 9,
 "hoehe": 3
@@ -303,9 +303,9 @@
 {
 "id": "land-steinwald-abend",
 "fov": 54,
-"lat": 11,
-"lon": -137,
-"kurs": 250,
+"lat": 15.0075,
+"lon": -142.1248,
+"kurs": 285,
 "nick": 6,
 "stunde": 18.25,
 "hoehe": 3
@@ -313,9 +313,9 @@
 {
 "id": "land-steinwald-nacht",
 "fov": 54,
-"lat": 11,
-"lon": -137,
-"kurs": 250,
+"lat": 15.0075,
+"lon": -142.1248,
+"kurs": 285,
 "nick": 6,
 "stunde": 22.5,
 "hoehe": 3
@@ -530,7 +530,7 @@
 "id": "tier-kullerling",
 "herde": [
 "kullerling",
-5
+28
 ],
 "extra": [
 {
@@ -558,7 +558,7 @@
 "id": "tier-kullerling-kugel",
 "herde": [
 "kullerling",
-5
+28
 ],
 "extra": [
 {
@@ -1022,13 +1022,13 @@
 "z": 0,
 "heading": 1.2,
 "phase": 0.2,
-"lift": 17
+"lift": 24
 }
 ],
 "leer": true,
 "folge": -1,
 "von": [
--30,
+-120,
 -6,
 11.5,
 -1.4
@@ -1051,13 +1051,13 @@
 "z": 0,
 "heading": 1.2,
 "phase": 0.6,
-"lift": 17
+"lift": 24
 }
 ],
 "leer": true,
 "folge": -1,
 "von": [
--30,
+-120,
 -24,
 8.5,
 -1.0
@@ -1070,7 +1070,7 @@
 "id": "tier-riffwanderer",
 "herde": [
 "riffwanderer",
-0
+2
 ],
 "extra": [
 {
@@ -1098,7 +1098,7 @@
 "id": "tier-riffwanderer-kopf",
 "herde": [
 "riffwanderer",
-0
+2
 ],
 "extra": [
 {
@@ -1196,8 +1196,8 @@
 "x": 0,
 "z": 0,
 "heading": 1.2,
-"phase": 0.2,
-"y": -31
+"phase": 0.95,
+"y": -25
 }
 ],
 "leer": true,
@@ -1206,7 +1206,7 @@
 -42,
 6,
 15.5,
-0
+-1.1
 ],
 "stunde": 11,
 "t": 0,
@@ -1290,7 +1290,7 @@
 "id": "tier-glimmer-schwarm",
 "herde": [
 "glimmer",
-0
+30
 ],
 "leer": true,
 "folge": 0,
@@ -1429,9 +1429,9 @@
 },
 {
 "id": "sterne",
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": 36,
 "stunde": 22,
 "hoehe": 2,
@@ -1440,9 +1440,9 @@
 },
 {
 "id": "sterne-bilder",
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": 36,
 "stunde": 22,
 "hoehe": 2,
@@ -1472,8 +1472,8 @@
 },
 {
 "id": "pflanze-ballonbaum",
-"lat": 25.0117,
-"lon": 85.9577,
+"lat": 14.1448,
+"lon": 86.382,
 "auge": [
 11.78,
 1.8,
@@ -1489,8 +1489,8 @@
 },
 {
 "id": "pflanze-riesenpilz",
-"lat": 13.1924,
-"lon": 110.5578,
+"lat": -15.3267,
+"lon": 120.7244,
 "auge": [
 9.97,
 1.7,
@@ -1506,8 +1506,8 @@
 },
 {
 "id": "pflanze-pilzgruppe",
-"lat": 1.16,
-"lon": 129.8116,
+"lat": 3.7561,
+"lon": 124.0396,
 "auge": [
 1.81,
 1.0,
@@ -1523,8 +1523,8 @@
 },
 {
 "id": "pflanze-glutdorn",
-"lat": -52.5134,
-"lon": 83.227,
+"lat": -19.7431,
+"lon": 58.2497,
 "auge": [
 5.89,
 1.5,
@@ -1540,8 +1540,8 @@
 },
 {
 "id": "pflanze-frostfeder",
-"lat": -73.0098,
-"lon": 119.8442,
+"lat": 67.4732,
+"lon": -145.822,
 "auge": [
 5.89,
 1.6,
@@ -1557,8 +1557,8 @@
 },
 {
 "id": "pflanze-kristallkraut",
-"lat": -23.925,
-"lon": 135.2966,
+"lat": -26.3788,
+"lon": 128.6828,
 "auge": [
 1.63,
 0.8,
@@ -1574,8 +1574,8 @@
 },
 {
 "id": "pflanze-tang",
-"lat": -43.3228,
-"lon": 152.8909,
+"lat": 56.3793,
+"lon": -60.9161,
 "auge": [
 6.34,
 2.4,
@@ -1591,8 +1591,8 @@
 },
 {
 "id": "pflanze-seegras",
-"lat": 44.1765,
-"lon": 72.239,
+"lat": -36.0124,
+"lon": 14.8819,
 "auge": [
 2.36,
 0.8,
@@ -1608,8 +1608,8 @@
 },
 {
 "id": "pflanze-hirnkoralle",
-"lat": -10.9852,
-"lon": -34.8251,
+"lat": 0.5258,
+"lon": -34.8375,
 "auge": [
 2.36,
 1.0,
@@ -1625,12 +1625,12 @@
 },
 {
 "id": "pflanze-geweihkoralle",
-"lat": -17.0845,
-"lon": -38.5509,
+"lat": -12.096,
+"lon": -32.7226,
 "auge": [
-2.36,
+2.13,
 0.9,
-1.1
+1.49
 ],
 "ziel": [
 0,
@@ -1642,8 +1642,8 @@
 },
 {
 "id": "pflanze-faecherkoralle",
-"lat": -11.6127,
-"lon": -31.1048,
+"lat": 0.0017,
+"lon": -34.3664,
 "auge": [
 2.36,
 0.8,
@@ -1659,8 +1659,8 @@
 },
 {
 "id": "pflanze-roehrenschwamm",
-"lat": -20.5259,
-"lon": -37.5388,
+"lat": -12.8237,
+"lon": -46.9968,
 "auge": [
 2.18,
 0.9,
@@ -1676,8 +1676,8 @@
 },
 {
 "id": "pflanze-anemone",
-"lat": -12.7901,
-"lon": -38.6072,
+"lat": 1.006,
+"lon": -35.5653,
 "auge": [
 1.54,
 0.8,
@@ -1693,8 +1693,8 @@
 },
 {
 "id": "pflanze-leuchtlilie",
-"lat": -14.0749,
-"lon": -91.7572,
+"lat": -0.8468,
+"lon": -79.808,
 "auge": [
 6.34,
 2.2,
@@ -1711,8 +1711,8 @@
 },
 {
 "id": "fels-basalt",
-"lat": -35.0422,
-"lon": 80.1005,
+"lat": -2.3324,
+"lon": 87.1167,
 "auge": [
 14.5,
 2.2,
@@ -1728,12 +1728,12 @@
 },
 {
 "id": "fels-pilzfels",
-"lat": -9.8057,
-"lon": 30.2987,
+"lat": -9.1187,
+"lon": 34.6837,
 "auge": [
-12.29,
+13.59,
 1.8,
-8.6
+6.34
 ],
 "ziel": [
 0,
@@ -1745,12 +1745,12 @@
 },
 {
 "id": "fels-nadel",
-"lat": 10.2273,
-"lon": 33.092,
+"lat": -3.0917,
+"lon": 46.2168,
 "auge": [
-30.81,
+27.85,
 3,
-14.37
+19.5
 ],
 "ziel": [
 0,
@@ -1762,8 +1762,8 @@
 },
 {
 "id": "fels-bogen",
-"lat": 0.9838,
-"lon": 52.8718,
+"lat": 19.1,
+"lon": 37.3342,
 "auge": [
 30.81,
 2,
@@ -1779,8 +1779,8 @@
 },
 {
 "id": "fels-karst",
-"lat": 7.3756,
-"lon": -132.5569,
+"lat": 14.2482,
+"lon": -174.8425,
 "auge": [
 34.44,
 3,
@@ -1796,8 +1796,8 @@
 },
 {
 "id": "fels-platte",
-"lat": 15.0425,
-"lon": 21.5397,
+"lat": 56.448,
+"lon": -28.9631,
 "auge": [
 10.88,
 2.2,
@@ -1813,8 +1813,8 @@
 },
 {
 "id": "fels-sinterkegel",
-"lat": -27.764,
-"lon": 157.0568,
+"lat": -11.7606,
+"lon": 130.3788,
 "auge": [
 8.16,
 2.4,
@@ -1830,8 +1830,8 @@
 },
 {
 "id": "fels-eiszacken",
-"lat": -74.1903,
-"lon": 68.9613,
+"lat": 69.0236,
+"lon": -134.2631,
 "auge": [
 12.69,
 1.7,
@@ -1847,8 +1847,8 @@
 },
 {
 "id": "fels-kristall",
-"lat": -28.5465,
-"lon": 150.892,
+"lat": -29.0899,
+"lon": 134.6223,
 "auge": [
 13.59,
 1.8,
@@ -1864,8 +1864,8 @@
 },
 {
 "id": "fels-obsidian",
-"lat": -52.0678,
-"lon": 82.8126,
+"lat": -22.3958,
+"lon": 79.7956,
 "auge": [
 9.97,
 1.9,
@@ -2073,9 +2073,9 @@
 },
 {
 "id": "hand-bohrer",
-"lat": 5,
-"lon": 33,
-"kurs": 60,
+"lat": 5.8443,
+"lon": 39.3303,
+"kurs": 75,
 "nick": -3,
 "stunde": 16.6,
 "leer": true,

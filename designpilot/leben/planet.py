@@ -351,24 +351,40 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
             found.setdefault(kind, []).append(np.stack([q['u'][m] * 65535 / (N - 1), q['v'][m] * 65535 / (N - 1), np.floor(z * 255) * 256 + np.floor(t * 255)], -1))
     dry = lambda q, lo=.35, st=.62: (q['h'] > lo) & (q['g'] < st) & (q['sd'] > 1.2)
     sea = lambda q, lo, hi: (q['h'] > lo) & (q['h'] < hi) & (q['L'] < 0)
-    # trees
+    # closed forests: trunks every few metres, young trees between the old ones, bushes at the edges, now and then a clearing
+    lichtung = lambda q: ramp(q['n'](1 / 75, 2, 31), -.62, -.44)
+    q = sites(4.8, 8)
+    w, n = q['w'], q['n']
+    B, C, wald = n(1 / 26, 2, 32), n(1 / 34, 2, 33), dry(q, .35, 1.05) * lichtung(q) * ramp(q['w']('wald'), .30, .62)
+    himmel = dry(q, .35, .9) * w('himmel') * ramp(n(1 / 48, 3, 34), -.10, .12)
+    pilze = (q['h'] > .05) * (q['g'] < .8) * w('moor') * ramp(n(1 / 44, 3, 35), .02, .20)
+    hain = dry(q, .6, .55) * w('grasland') * ramp(n(1 / 52, 3, 36), .24, .36) * ramp(q['L'], 40, 90)
+    choose(q, dict(
+        federturm=(wald * (.78 - .30 * ramp(B, .1, .4)) + himmel * .12, (.78, 1.95)),
+        kelchbaum=(wald * (.10 + .22 * ramp(B, .1, .4)) + himmel * .14 + pilze * .08, (.7, 1.35)),
+        ballonbaum=(himmel * .42, (.55, 1.45)),
+        riesenpilz=(pilze * .62, (.45, 1.6)),
+        schirmkrone=(hain * .42, (.7, 1.3)),
+        rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
+    q = sites(3.4, 9)
+    w, n = q['w'], q['n']
+    choose(q, dict(tang=(sea(q, -17, -5.5) * (w('eis') < .2) * (w('glut') < .2) * .62 * ramp(n(1 / 60, 3, 1), .10, .24) * (1 - .8 * w('riff')), (.6, 1.3))))
+    # single trees
     q = sites(6.6, 1)
     w, n = q['w'], q['n']
     A, B, on = n(1 / 60, 3, 1), n(1 / 28, 2, 2), dry(q)
     warm = (w('eis') < .2) & (w('glut') < .2)
     choose(q, dict(
-        federturm=(on * (.80 * w('wald') * ramp(A, -.32, .05) + .16 * w('himmel') * ramp(A, 0, .3)), (.70, 1.35)),
-        kelchbaum=(on * (.09 * w('wald') + .015 * w('grasland') + .11 * w('himmel') + .05 * w('moor')), (.8, 1.25)),
-        schirmkrone=(on * (.16 * w('grasland') * ramp(B, .05, .35) + .14 * w('steinwald') * ramp(B, 0, .3)) * ramp(q['L'], 40, 90), (.8, 1.25)),
-        ballonbaum=(on * .26 * w('himmel') * ramp(B, -.25, .15), (.7, 1.35)),
-        riesenpilz=((q['h'] > .05) * (q['g'] < .6) * (.34 * w('moor') * ramp(B, -.3, .2) + .04 * w('himmel')), (.6, 1.4)),
+        kelchbaum=(on * (.015 * w('grasland') + .03 * w('himmel') + .03 * w('moor')), (.7, 1.35)),
+        schirmkrone=(on * (.06 * w('grasland') * ramp(B, .05, .35) + .16 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.7, 1.3)),
+        ballonbaum=(on * .05 * w('himmel'), (.55, 1.45)),
+        riesenpilz=((q['h'] > .05) * (q['g'] < .6) * (.06 * w('moor') + .04 * w('himmel')), (.45, 1.6)),
         tonnenbaum=(on * .09 * w('wueste') * ramp(B, 0, .3), (.6, 1.2)),
         windfaecher=(dry(q, .35, .85) * (.20 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2) + .10 * w('steinwald')), (.9, 1.5)),
         stelzwurz=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, .02, .3) * .5 + .10 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.7, 1.15)),
-        rutenholz2=(on * (.05 * w('wald') * ramp(B, .2, .4) + .02 * w('grasland') * ramp(B, .3, .5)), (.85, 1.1)),
+        rutenholz2=(on * .02 * w('grasland') * ramp(B, .3, .5), (.7, 1.1)),
         glutdorn=(on * .16 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
-        frostfeder=(on * .12 * w('eis') * ramp(B, 0, .35), (.7, 1.4)),
-        tang=(sea(q, -17, -5.5) * warm * .75 * ramp(A, .02, .22) * (1 - .8 * w('riff')), (.7, 1.25))))
+        frostfeder=(on * .12 * w('eis') * ramp(B, 0, .35), (.7, 1.4))))
     # boulders at the foot of slopes and scattered
     q = sites(6.0, 2)
     w, n = q['w'], q['n']
@@ -409,10 +425,10 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     reed = ((q['h'] > -.65) & (q['h'] < .02) & (q['L'] < 60) & (w('eis') < .2) & (w('glut') < .2) & (w('kristall') < .4)) * ramp(A, .05, .25) + ((q['sd'] > -1.6) & (q['sd'] < 1.0) & ~q['hot'] & (q['h'] > 1)) * ramp(A, -.1, .2) * .7
     choose(q, dict(
         laternenschilf=(reed * .75, (.55, 1.1)),
-        leuchtfarn=(on * (.42 * w('wald') + .40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25), (.55, 1.35)),
+        leuchtfarn=(dry(q, .15, 1.05) * (.62 * w('wald') * ramp(A, -.40, .10) + (.40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25)), (.55, 1.6)),
         polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
         flammenaloe=(on * (.016 * w('grasland') + .035 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
-        pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .035 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
+        pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .09 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
         kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
         hirnkoralle=(riff * .17, (.4, 1.4)), geweihkoralle=(riff * .42 * ramp(B, -.3, .2), (.5, 1.4)), faecherkoralle=(riff * .36 * ramp(B, .3, -.2), (.5, 1.4)), roehrenschwamm=(riff * .20, (.5, 1.3)),
         anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
