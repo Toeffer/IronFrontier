@@ -177,3 +177,9 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Herden haben eine Nachtruhe: Wer ohnehin rastet, rastet nachts drei- bis achtmal so lange, die Nadeltiere senken sich dabei. Begonnene Wege werden in vollem Tempo beendet. Im Bewegungsstreifen über 72 s selbst gesehen.
 - Bewegungsstreifen: Zwischen den zwölf Bildern läuft die Zeit jetzt durch, sonst sieht man Verzögertes nicht.
 - Bildzeit: Naht 7,1 ms, Streifen 5,4 ms, nachts 8,9 ms, Nachtherde 10,4 ms.
+
+### Runde 25, 15:02: Riff und Vulkan
+- Drei Ansätze fürs Riff: Kronen aus magnetischer Flüssigkeit, hängende Gärten unter Wasser, ein Irrgarten aus magnetischen Bezirken. Gewählt: der Irrgarten. In dünnen Schichten legen sich magnetische Bezirke wirklich zu solchen Mustern.
+- Erleben: Man schwimmt durch Gassen zwischen neun Meter hohen Wänden aus stehenden Stäben, jeder mit eigener Anlassfarbe. Lücken führen in die nächste Gasse. An den Oberkanten sitzt Leuchtendes.
+- Weg sind die Korallenklumpen und der orange Boden, der an Parkett erinnerte.
+- Vulkan: Die Hitze des Kraters hat den Berg in Ringen gefärbt, wie Stahl um eine Schweißnaht. Vorher war er ein grauer Erdberg.

@@ -106,6 +106,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     vec3 cr=vStein.rgb*(.30+1.5*hr)*mix(vec3(1.),vec3(1.22,.92,.78),smoothstep(.55,.75,vn3(p*vec3(.21))));float pol=smoothstep(.945,.965,abs(dot(U,MAGN))),spitz=smoothstep(28.,115.,alt+18.*(big-.5))*(1.-.9*smoothstep(.05,.4,W[10])*(1.-pol));
     float zeile=abs(fract(alt*1.7)*2.-1.);cr=mix(cr,treppe*(.35+.75*smoothstep(.12,.38,zeile))*(.8+.4*korn),W[11]);hr=mix(hr,.5*smoothstep(.05,.4,zeile)+.1*korn,W[11]*nr);
     cr=mix(cr,anlass(.98-.85*spitz+.35*(rille-.5))*(.30+.55*rille),.62*spitz);
+    float glr=acos(clamp(dot(U,vec3(0.77473,-0.52992,0.34493)),-1.,1.))*1304.,ring=1.-smoothstep(260.,370.,glr);if(ring>.01)cr=mix(cr,anlass((glr-55.)/265.+.30*(rille-.5)+.22*(big-.5))*(.34+.85*rille),.78*ring);   // the heat of the crater has tinted its mountain in rings, like steel around a weld
     cr=mix(cr,mix(vec3(.05,.075,.12),vec3(.30,.38,.46),smoothstep(.35,.8,rille+.3*(korn-.5))),smoothstep(.05,.4,W[8]+W[9]));   // walls of blue ice
     if(nr>.01){vec3 k=pow(abs(N),vec3(4.));k/=k.x+k.y+k.z;float c=0.;if(k.x>.05)c+=texture(tFarbe,vec3(p.zy*.23,FELS)).g*k.x;if(k.y>.05)c+=texture(tFarbe,vec3(p.xz*.23,FELS)).g*k.y;if(k.z>.05)c+=texture(tFarbe,vec3(p.xy*.23,FELS)).g*k.z;   // broken iron up close, no satin
       cr*=mix(1.,.42+2.1*c,nr*(1.-.6*W[11]));hr+=(c-.27)*.5*nr*(1.-.7*W[11]);spitz*=1.-.6*nr;}
@@ -128,7 +129,10 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     vec3 dun=anlass(.98-.5*big-.2*r1)*(.05+.16*r1*r1),hel=mix(vec3(.30,.19,.15),vec3(.66,.56,.50),r2)*(.62+.5*mid);
     surfaceAlbedo=mix(surfaceAlbedo,mix(hel,dun,pol)*(.75+.35*kn*n1+.25*hoch*.6),alt0*.92);gRough=mix(gRough,mix(.80,.34,pol),alt0);g*=1.-.5*alt0;
     vec3 e1=normalize(cross(MAGN,U)),e2=cross(U,e1);float n2=(1.-smoothstep(30.,110.,dist))*alt0,w1=l*2.6+2.2*vn(vec2(l*.3,v*.10)),w2=v*1.9+2.6*vn(vec2(l*.12,v*.25));
-    riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));}
+    riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));
+    float steil=smoothstep(.10,.40,1.-dot(N,U))*alt0*(1.-smoothstep(70.,150.,dist))*smoothstep(-19.,-15.,alt);   // the walls of the reef are bundles of upright rods, each with its own temper
+    if(steil>.01){vec2 cc=vec2(l,v)*1.9,ci=floor(cc),be=vec2(0.);float bd=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 ge=ci+vec2(float(i),float(j)),oo=ge+.5+.7*(vec2(h21(ge),h21(ge+17.))-.5)-cc;float dd=dot(oo,oo);if(dd<bd){bd=dd;be=oo;id=h21(ge+5.);}}
+      vec3 stab=anlass(fract(.15+.55*id+.045*alt+.2*big))*(.10+.55*id*id)+.02;surfaceAlbedo=mix(surfaceAlbedo,stab*(1.-.85*smoothstep(.06,.34,bd)),steil);riffel+=(be.x*e1+be.y*e2)*2.6*steil;gRough=mix(gRough,.30,steil);g*=1.-.8*steil;}}
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
   {float kS=length(cross(U,MAGN))*gBasis.x;if(kS<92.&&dot(U,MAGN)>0.){   // the throat at the magnetic pole: the deeper, the hotter it was, every level has kept its temper
@@ -144,11 +148,11 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   if(W[12]>.02){float z=alt*2.6+.55*(big-.5)+.30*mid,ri=fract(z),t0=smoothstep(.0,.10,ri)*smoothstep(1.,.80,ri);surfaceAlbedo=mix(surfaceAlbedo,anlass(clamp(.02+.30*floor(z)+.30*ri,0.,1.))*(.18+.30*mid)*mix(.35,1.,t0),W[12]*smoothstep(1.7,.9,alt)*smoothstep(-.7,-.1,alt)*.85);gRough=mix(gRough,.38,W[12]*.6);}   // the pools of the moor breathe up and down, every level leaves a ring of its own colour
   // crust of the glow field: plates of iron that drift against each other, each with its own temper, warm in the seams
   float saum=0.;
-  if(W[10]+W[14]>.02){bool zink=W[14]>W[10];float WK=max(W[10],W[14]),mass=zink?.9:.21;vec2 v=q*mass+vec2(.5*fbm2(q*.13),.5*fbm2(q*.13+7.)),i0v=floor(v),ff=fract(v),id=vec2(0.);float d1=9.,d2=9.;
+  W[14]*=1.-alt0*smoothstep(.62,.80,st);if(W[10]+W[14]>.02){bool zink=W[14]>W[10];float WK=max(W[10],W[14]),mass=zink?.9:.21;vec2 v=q*mass+vec2(.5*fbm2(q*.13),.5*fbm2(q*.13+7.)),i0v=floor(v),ff=fract(v),id=vec2(0.);float d1=9.,d2=9.;
     for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 g2=vec2(float(i),float(j)),z=g2+vec2(h21(i0v+g2),h21(i0v+g2+31.))*.86-ff;float d=dot(z,z);if(d<d1){d2=d1;d1=d;id=i0v+g2;}else if(d<d2)d2=d;}
     float rand=sqrt(d2)-sqrt(d1),z1=h21(id+5.),weit=smoothstep(420.,160.,dist),platte=smoothstep(.03,.16,rand);if(!zink)saum=(1.-smoothstep(.0,.07,rand))*weit*W[10]*(1.-wr);
     vec3 pc=mix(vec3(.045,.040,.046),anlass(.30+.62*z1+.25*(mid-.5))*.42,.25+.6*z1*smoothstep(.35,.65,big));
-    if(zink){float str=.8+.4*vn(vec2(dot(ff,vec2(cos(z1*6.3),sin(z1*6.3)))*22.,z1*90.));pc=mix(vec3(.20,.21,.26),vec3(.42,.20,.12),smoothstep(.45,.60,big+.25*(h21(id+3.)-.5)))*(.45+1.1*z1)*str;surfaceAlbedo=mix(surfaceAlbedo,pc,W[14]*.9*weit);gRough=mix(gRough,.30+.35*z1,W[14]*weit);}   // iron and copper settle in large crystals, like on zinc-coated sheet
+    if(zink){float str=.8+.4*vn(vec2(dot(ff,vec2(cos(z1*6.3),sin(z1*6.3)))*22.,z1*90.));pc=mix(vec3(.36,.36,.42),vec3(.17,.15,.24),smoothstep(.45,.60,big+.25*(h21(id+3.)-.5)))*(.45+1.1*z1)*str;surfaceAlbedo=mix(surfaceAlbedo,pc,W[14]*.9*weit);gRough=mix(gRough,.30+.35*z1,W[14]*weit);}   // iron and copper settle in large crystals, like on zinc-coated sheet
     else surfaceAlbedo=mix(surfaceAlbedo,surfaceAlbedo*(.35+pc*16.)*mix(.25,1.,platte),W[10]*(1.-wr)*weit),gRough=mix(gRough,.42+.3*mid,W[10]*platte*weit);
     vec2 kip=(vec2(h21(id+11.),h21(id+17.))-.5)*(zink?.5:.34*platte*(1.-wr))*weit*WK;gN=normalize(gN+T*kip.x+B*kip.y);}
   // glow in the cracks near lava

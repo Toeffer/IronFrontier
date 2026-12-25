@@ -332,33 +332,33 @@
 },
 {
 "id": "land-riff-tag",
-"fov": 62,
-"lat": -11.5739,
-"lon": -34.0809,
-"kurs": 250,
-"nick": 6,
+"fov": 66,
+"lat": -11.58,
+"lon": -32.632,
+"kurs": 220,
+"nick": -12,
 "stunde": 11,
-"hoehe": 2.6
+"hoehe": 8.6
 },
 {
 "id": "land-riff-abend",
-"fov": 62,
-"lat": -11.5739,
-"lon": -34.0809,
-"kurs": 250,
-"nick": 6,
+"fov": 66,
+"lat": -11.58,
+"lon": -32.632,
+"kurs": 220,
+"nick": -12,
 "stunde": 16.9,
-"hoehe": 2.6
+"hoehe": 8.6
 },
 {
 "id": "land-riff-nacht",
-"fov": 62,
-"lat": -11.5739,
-"lon": -34.0809,
-"kurs": 250,
-"nick": 6,
+"fov": 66,
+"lat": -11.58,
+"lon": -32.632,
+"kurs": 220,
+"nick": -12,
 "stunde": 22.5,
-"hoehe": 2.6,
+"hoehe": 8.6,
 "lampe": true
 },
 {
@@ -929,6 +929,26 @@ null,
 "fov": 62
 },
 {
+"id": "riff-gasse",
+"lat": -8.813,
+"lon": -34.806,
+"kurs": 40,
+"stunde": 16.5,
+"nick": 8,
+"hoehe": 3,
+"fov": 66
+},
+{
+"id": "riff-gasse-nacht",
+"lat": -6.459,
+"lon": -43.062,
+"kurs": 180,
+"stunde": 22.5,
+"nick": 3,
+"hoehe": 3,
+"fov": 66
+},
+{
 "id": "meer-naht",
 "lat": -5,
 "lon": -57,
@@ -1197,8 +1217,8 @@ null,
 },
 {
 "id": "pflanze-uhrfeder",
-"lat": 1.4798,
-"lon": 131.1355,
+"lat": 44.5268,
+"lon": 80.7404,
 "auge": [
 2.36,
 1.0,
@@ -1231,12 +1251,12 @@ null,
 },
 {
 "id": "pflanze-trommelbaum",
-"lat": -2.1602,
-"lon": -135.0261,
+"lat": 14.3617,
+"lon": -151.7132,
 "auge": [
-15.41,
+13.93,
 1.8,
-7.18
+9.75
 ],
 "ziel": [
 0,
@@ -1251,9 +1271,9 @@ null,
 "lat": 29.2327,
 "lon": 37.7709,
 "auge": [
-21.3,
+23.56,
 2.0,
-14.91
+10.99
 ],
 "ziel": [
 0,
@@ -1282,8 +1302,8 @@ null,
 },
 {
 "id": "pflanze-bogenlaeufer",
-"lat": 19.4054,
-"lon": -155.5283,
+"lat": 53.5395,
+"lon": 3.6639,
 "auge": [
 15.41,
 1.7,
@@ -1299,8 +1319,8 @@ null,
 },
 {
 "id": "pflanze-nadelwaage",
-"lat": 6.9922,
-"lon": 17.4857,
+"lat": 12.3901,
+"lon": 39.4024,
 "auge": [
 8.16,
 1.6,
@@ -1367,8 +1387,8 @@ null,
 },
 {
 "id": "pflanze-tonteller",
-"lat": -75.6368,
-"lon": -164.0415,
+"lat": -75.4718,
+"lon": -29.5632,
 "auge": [
 3.08,
 2.0,
@@ -1384,8 +1404,8 @@ null,
 },
 {
 "id": "pflanze-kugelkette",
-"lat": 23.7223,
-"lon": 163.6432,
+"lat": 16.172,
+"lon": -106.5477,
 "auge": [
 13.59,
 2.4,
@@ -1401,8 +1421,8 @@ null,
 },
 {
 "id": "pflanze-silberfarn",
-"lat": -13.7336,
-"lon": -86.1183,
+"lat": -21.2094,
+"lon": -26.2296,
 "auge": [
 12.69,
 2.4,
@@ -1418,8 +1438,8 @@ null,
 },
 {
 "id": "pflanze-seegras",
-"lat": 12.3292,
-"lon": 77.6258,
+"lat": -39.3432,
+"lon": 82.9789,
 "auge": [
 2.36,
 0.8,
@@ -1435,8 +1455,8 @@ null,
 },
 {
 "id": "pflanze-stachelball",
-"lat": 53.874,
-"lon": -73.3785,
+"lat": 60.3114,
+"lon": -169.1597,
 "auge": [
 5.44,
 1.6,
@@ -1452,8 +1472,8 @@ null,
 },
 {
 "id": "pflanze-silberfarn-klein",
-"lat": -66.9324,
-"lon": 22.033,
+"lat": 6.9836,
+"lon": 134.3024,
 "auge": [
 3.26,
 1.0,
@@ -1469,8 +1489,8 @@ null,
 },
 {
 "id": "pflanze-anemone",
-"lat": -2.157,
-"lon": -28.4722,
+"lat": -9.8822,
+"lon": -22.7688,
 "auge": [
 1.54,
 0.8,
@@ -1486,8 +1506,8 @@ null,
 },
 {
 "id": "pflanze-leuchtlilie",
-"lat": 22.5296,
-"lon": -163.3095,
+"lat": -38.4543,
+"lon": 160.6837,
 "auge": [
 6.34,
 2.2,
@@ -1504,8 +1524,8 @@ null,
 },
 {
 "id": "fels-basalt",
-"lat": -2.5528,
-"lon": -124.8183,
+"lat": 24.0792,
+"lon": 31.3273,
 "auge": [
 14.5,
 2.2,
@@ -1521,8 +1541,8 @@ null,
 },
 {
 "id": "fels-spangrat",
-"lat": -33.3547,
-"lon": 13.5237,
+"lat": -31.8205,
+"lon": 13.9824,
 "auge": [
 13.59,
 1.8,
@@ -1589,12 +1609,12 @@ null,
 },
 {
 "id": "fels-platte",
-"lat": 22.0434,
-"lon": 10.1289,
+"lat": 33.4127,
+"lon": -2.8366,
 "auge": [
-10.88,
+9.83,
 2.2,
-5.07
+6.88
 ],
 "ziel": [
 0,
@@ -1623,8 +1643,8 @@ null,
 },
 {
 "id": "fels-spiegel",
-"lat": 65.821,
-"lon": -82.4371,
+"lat": 51.4026,
+"lon": -140.6971,
 "auge": [
 30.81,
 1.9,
@@ -1640,8 +1660,8 @@ null,
 },
 {
 "id": "fels-spiegel-klein",
-"lat": 66.4456,
-"lon": 45.8879,
+"lat": -39.9948,
+"lon": -8.6388,
 "auge": [
 7.25,
 1.6,
@@ -1691,8 +1711,8 @@ null,
 },
 {
 "id": "fels-obsidian",
-"lat": -17.4978,
-"lon": 59.1369,
+"lat": -28.6687,
+"lon": 63.5315,
 "auge": [
 9.97,
 1.9,
@@ -1930,12 +1950,12 @@ null,
 },
 {
 "id": "hand-schwimmen",
-"lat": -16.912,
-"lon": -32.338,
-"kurs": 231,
-"nick": -10,
+"lat": -8.813,
+"lon": -34.806,
+"kurs": 40,
+"nick": 2,
 "stunde": 11,
-"hoehe": 1.9,
+"hoehe": 2.6,
 "fov": 60,
 "haende": "leer",
 "griff": {

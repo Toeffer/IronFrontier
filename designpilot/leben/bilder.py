@@ -101,7 +101,7 @@ LAND = dict(
     kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
     steinwald=dict(lat=15.0075, lon=-142.1248, kurs=285, nick=6, stunde=9, hoehe=3),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
-    riff=dict(lat=-11.5739, lon=-34.0809, kurs=250, nick=6, stunde=11, hoehe=2.6, fov=62))
+    riff=dict(lat=-11.58, lon=-32.632, kurs=220, nick=-12, stunde=11, hoehe=8.6, fov=66))
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
@@ -159,6 +159,8 @@ p('regen-herde', herde=['nordling', 1], mit=[1, 60, 5, 17, 1.2], stunde=10, fov=
 p('regen-nacht', **dict(WIESE, nick=9, stunde=21.5, fov=60, regen=[0, 0]))
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
 p('meer-furchen', lat=-1, lon=-11.5, kurs=235, stunde=16.8, nick=-10, hoehe=24, fov=62)
+p('riff-gasse', lat=-8.813, lon=-34.806, kurs=40, stunde=16.5, nick=8, hoehe=3, fov=66)
+p('riff-gasse-nacht', lat=-6.459, lon=-43.062, kurs=180, stunde=22.5, nick=3, hoehe=3, fov=66)
 p('meer-naht', lat=-5, lon=-57, kurs=70, stunde=11, nick=-2, hoehe=5, fov=66)
 p('meer-streifen', lat=-13.24, lon=-169.35, kurs=21, stunde=16.5, nick=-12, hoehe=12, fov=66)
 p('meer-streifen-nacht', lat=-32.07, lon=-11.49, kurs=166, stunde=22, nick=-12, hoehe=9, fov=66)
@@ -210,7 +212,7 @@ p('hand-ruhe', **H, haende='leer', griff=dict(t=3))
 p('hand-hammer', lat=42.1, lon=-21, kurs=340, nick=-6, stunde=11, leer=True, fov=60, haende='hammer', griff=dict(t=2, takt=.46))
 p('hand-bohrer', lat=5.8443, lon=39.3303, kurs=75, nick=-3, stunde=16.6, leer=True, fov=60, haende='bohrer', griff=dict(t=2, halten=True))
 p('hand-kabel', **H, haende='kabel', griff=dict(t=2, takt=.2))
-p('hand-schwimmen', lat=-16.912, lon=-32.338, kurs=231, nick=-10, stunde=11, hoehe=1.9, fov=60, haende='leer', griff=dict(t=2, nass=True, gang=2.2))
+p('hand-schwimmen', lat=-8.813, lon=-34.806, kurs=40, nick=2, stunde=11, hoehe=2.6, fov=60, haende='leer', griff=dict(t=2, nass=True, gang=2.2))
 # ---- films
 film('planet', 11, lat=19.0, lon=-3.6, y=6.5, kurs=66, nick=2, stunde=11, fov=58, bis=dict(y=2300, nick=-86, kurs=66))
 film('sterne', 10, lat=5.8443, lon=39.3303, kurs=75, nick=26, stunde=18.0, hoehe=2, fov=72, phi=-.105, wolken=.2)
@@ -223,7 +225,7 @@ film('wald', 11, lat=36.3948, lon=36.4298, auge=[1.5, 1.9, 2.6], ziel=[-7.0, 4.4
 film('wald-oben', 9, lat=43.2943, lon=24.3986, kurs=330, nick=-20, stunde=10, y=46, fov=54, bis=dict(y=54, nick=-24, kurs=352))
 film('wind', 9, lat=19.0, lon=-3.6, kurs=30, nick=-2, stunde=10, hoehe=1.5, fov=52)
 film('kugelkette', 9, lat=28.4267, lon=51.3221, auge=[0, 2.4, 0], ziel=[-2.6, 4.2, 9.6], stunde=11, fov=60, bis=dict(auge=[-.8, 2.8, 3.0], ziel=[-2.0, 5.0, 12]))
-film('riff', 8, lat=-17.088, lon=-32.568, auge=[6, 1.8, -5], ziel=[0, .3, 0], stunde=11, fov=56, bis=dict(auge=[2.5, 1.4, -5.5], ziel=[-2, .4, 0]))
+film('riff', 14, lat=-8.813, lon=-34.806, auge=[-1.9, 3, 2.3], ziel=[9.0, 4.5, -10.7], stunde=16.5, fov=62, bis=dict(auge=[16.7, 5.0, -19.9], ziel=[28.9, 4.0, -34.5]))
 film('haende', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=60, haende='leer', spiel=[[1.6, 9.0, 'KeyW'], [4.8, 8.2, 'ShiftLeft'], [6.4, 6.6, 'Space'], [9.4, 9.6, 'Maus']], maus=[[.3, 1.4, 18, -6], [2.6, 4.0, -22, 4]])
 film('hammer', 6, lat=42.1, lon=-21, kurs=340, nick=-8, stunde=11, fov=60, haende='hammer', spiel=[[.8, 4.2, 'Maus']])
 film('bohrer', 6, lat=5.8443, lon=39.3303, kurs=75, nick=-4, stunde=16.6, fov=60, haende='bohrer', spiel=[[1.0, 4.2, 'Maus']], maus=[[4.4, 5.6, 14, 0]])

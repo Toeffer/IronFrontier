@@ -169,6 +169,17 @@ def naht(d):
     return out.reshape(d.shape[:-1])
 
 
+WAND = 17.0                                                     # wavelength of the labyrinth in the reef
+
+
+def labyrinth(P):
+    """Magnetic domains, as in a thin film: waves of one length from all directions. Above 0 iron has grown into walls, below 0 lie the lanes. About +-1."""
+    g = np.random.default_rng(77)
+    k = g.normal(size=(22, 3))
+    k *= (tau / WAND * g.uniform(.93, 1.07, 22) / np.linalg.norm(k, axis=1))[:, None]
+    return sum(np.cos(P[..., 0] * a + P[..., 1] * b + P[..., 2] * c + p) for (a, b, c), p in zip(k, g.uniform(0, tau, 22))) / 22 ** .5
+
+
 def streifen(P, x):
     """Distance to the seam -> warped distance, direction of the iron there (0 or 1, soft), metres to the next border."""
     x = np.maximum(x + 15 * noise(P, 1 / 75, 3, seed=71) * ramp(x, 4, 40), 0)
@@ -294,8 +305,9 @@ def relief(d, f):
     floor = -(.075 * np.clip(D, 0, 34) + 8 * ramp(D, 22, 130) + 38 * ramp(D, 150, 470)) + (5 * n(1 / 75, 4, 43)) * ramp(D, 25, 110)
     r = f[..., RIFF]
     if (r > 0).any():
-        bumps = cells(P, 1 / 19, seed=3)[0]
-        floor = mix(floor, -7.5 + 4 * n(1 / 60, 3, 44) + 5.0 * ramp(bumps, .52, .18) + .5 * n(1 / 5, 2, 45), r * ramp(D, 20, 80))
+        lab = labyrinth(P)
+        tor = ramp(n(1 / 23, 2, 44), .16, .30)                 # gaps in the walls, to swim through
+        floor = mix(floor, -11.5 + 1.4 * n(1 / 40, 2, 45) + (8.6 + 1.6 * n(1 / 30, 2, 46)) * ramp(lab, -.22, .26) * (1 - .8 * tor), r * ramp(D, 20, 80))
     t = f[..., TIEF]
     if (t > 0).any():
         floor = mix(floor, -60 + 16 * n(1 / 140, 4, 46) - 26 * np.exp(-(n(1 / 260, 2, 47) / .06) ** 2) + 2 * n(1 / 14, 3, 48), t * ramp(D, 60, 260))
@@ -452,6 +464,10 @@ def seite(face):
     bio = np.where(f2[..., 0] < -6, np.where(f2[..., RIFF] > .5, ID['riff'], np.where(f2[..., TIEF] > .5, ID['tief'], ID['see'])), bio)
     x, pol, _ = streifen(P2, f2[..., SAUM])
     da = ramp(-f2[..., 0], 45, 60) * ramp(x, WEIT, WEIT - 60)
+    r2 = f2[..., RIFF]
+    if (r2 > .3).any():                                        # in the reef the same channel tells wall from lane
+        rf = ramp(r2, .3, .5)
+        pol, x, da = np.where(r2 > .3, ramp(labyrinth(P2), -.30, .0), pol), np.where(r2 > .3, 99, x), np.where(r2 > .3, rf, da)
     fluss = np.where((h2 < -1.5) & (sd[s, s] > 30), 255 * da * np.where(x < 9, 1, .5 + .5 * pol), np.clip(np.round((sd[s, s] + 4) * 6), 0, 255))      # below the sea the channel tells the stripes
     np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.round(fluss)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
     say('ground', face)
@@ -482,6 +498,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         away_ &= away(d[b, a], MAG) > SCHLUND['rand'] + 14     # nothing grows on the hot iron of the throat
         q['ok'] = away_
         x, pol, rand = streifen(q['P'], q['f'][:, SAUM])
+        q['lab'] = np.where(q['f'][:, RIFF] > .3, labyrinth(q['P']), 0)
         q['x'], q['pol'], q['rand'] = x, np.where((x < WEIT - 30) & (q['L'] < -60), pol * 2 - 1, 0), np.where((x < WEIT - 30) & (q['L'] < -60), rand, 99)
         q['n'] = lambda freq, o=1, s=0: noise(q['P'], freq, o, seed=s + 200)
         q['w'] = lambda k: q['f'][:, W0 + ID[k]] if k in LAND else q['f'][:, W0 + len(LAND)] if k == 'eis' else q['f'][:, RIFF if k == 'riff' else TIEF]
@@ -517,7 +534,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         rutenholz2=(wald * .07 + hain * .08, (.7, 1.1))))
     q = sites(9.5, 13)
     w, n = q['w'], q['n']
-    choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) + sea(q, -60, -9) * (w('eis') < .2) * (.05 + .22 * (q['pol'] < -.5)) * (q['pol'] < .5), (.45, 1.35))))
+    choose(q, dict(silberfarn1=(sea(q, -26, -6) * w('riff') * .62 * ramp(n(1 / 50, 3, 14), -.10, .15) * (q['lab'] < -.55) + sea(q, -60, -9) * (w('eis') < .2) * (.05 + .22 * (q['pol'] < -.5)) * (q['pol'] < .5), (.45, 1.35))))
     q = sites(12.5, 21)                                        # the black pools of the moor stand up in towers
     w, n = q['w'], q['n']
     choose(q, dict(oelkrone1=((q['h'] > -1.5) * (q['h'] < -.42) * w('moor') * .62 * ramp(n(1 / 70, 2, 41), -.35, .10), (.40, 1.55))))
@@ -555,7 +572,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     p = p + (q['L'] < 0) * (q['h'] < -1) * .03 * (1 - w('riff'))
     choose(q, dict(fels_block1=(p * .5, (.3, 1.25)), fels_block2=(p * .5, (.3, 1.25)), obsidian=(land * .10 * w('glut') * ramp(B, -.1, .3), (.6, 1.5)),
                    scheibe1=(land * .34 * w('eis') * ramp(B, .06, .26) * (q['g'] < .4), (.35, 1.5)), scheibe2=(land * .10 * w('eis') * ramp(B, -.12, .10) * (q['g'] < .5), (.5, 1.6)), wismut1=(land * (.15 * w('kristall') * ramp(B, .10, .30) + .004 * w('himmel')) * (q['g'] < .4), (.45, 1.5)),
-                   wismut2=(land * .30 * w('kristall') * ramp(B, -.25, .15) * (q['g'] < .5), (.6, 1.9)), riffblock=(sea(q, -16, -2.6) * .36 * w('riff'), (.6, 1.4))))
+                   wismut2=(land * .30 * w('kristall') * ramp(B, -.25, .15) * (q['g'] < .5), (.6, 1.9)), riffblock=(sea(q, -16, -2.6) * .03 * w('riff'), (.6, 1.4))))
     # big stones, each with its own spacing
     q = sites(17, 3)
     w, n = q['w'], q['n']
@@ -587,13 +604,14 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     A, B, on = n(1 / 24, 3, 11), n(1 / 9, 2, 12), dry(q, .15, .8)
     C = n(1 / 16, 2, 13)
     riff = sea(q, -22, -1.6) * w('riff') * ramp(C, -.35, .1)
+    kante = sea(q, -22, -1.6) * w('riff') * (np.abs(q['lab'] - .44) < .20)      # the upper edge of the walls
     reed = ((q['h'] > -.65) & (q['h'] < .02) & (q['L'] < 60) & (w('eis') < .2) & (w('glut') < .2) & (w('kristall') < .4)) * ramp(A, .05, .25) + ((q['sd'] > -1.6) & (q['sd'] < 1.0) & ~q['hot'] & (q['h'] > 1)) * ramp(A, -.1, .2) * .7
     choose(q, dict(
         laternenschilf=(reed * .75, (.55, 1.1)),
         uhrfeder=(dry(q, .15, 1.05) * (.34 * w('wald') * ramp(A, -.40, .10) + (.30 * w('himmel') + .15 * w('moor')) * ramp(A, -.15, .25) + .015 * w('grasland') + .012 * w('gebirge') + .02 * w('steinwald')), (.55, 1.9)),
         polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
-        silberfarn2=(riff * .34 * ramp(B, -.3, .2) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) + sea(q, -60, -3) * .012, (.16, 1.0)),
-        anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
+        silberfarn2=(riff * .34 * ramp(B, -.3, .2) * (q['lab'] < -.5) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) * (q['lab'] > .6) + sea(q, -60, -3) * .012, (.16, 1.0)),
+        anemone=(kante * .85, (.5, 1.1)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
         leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3) + sea(q, -110, -7) * .8 * (np.abs(q['rand']) < 1.9) * ramp(A, -.35, -.1), (.6, 1.6))))
     for kind, parts in found.items():
