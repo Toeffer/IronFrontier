@@ -199,7 +199,7 @@ vec3 wehen(mat4 W,vec3 pu,vec3 p,float t,vec4 P){                // wind.x below
     d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wx;
   }
   if(pk!=0.)d+=(U*dot(U,MAGN)-MAGN)*pk*(wind.z*6.+wx*1.6);
-  if(wind.x<-150.){vec3 n=normalize(pu-vec3(0.,1.,0.));float z=.5+.5*sin(t*1.1+dot(n,vec3(2.1,3.3,1.7))*2.2+e*2.);return mat3(W)*n*(-200.-wind.x)*(.85*z*z*z-.12+1.1*max(pk,0.))+mat3(W)*vec3(0.,.06*sin(t*.7+e),0.);}   // spikes of a drop rise and fall in waves
+  if(wind.x<-150.){vec3 n=normalize(pu-vec3(0.,1.,0.));float z=.5+.5*sin(t*1.1-abs(n.y)*7.+dot(n,vec3(1.1,0.,1.7))+e*2.),pol=smoothstep(.25,.95,abs(n.y));return mat3(W)*n*((-200.-wind.x)*(mix(-.30,.30,smoothstep(.2,.6,abs(n.y)))+pol*(.5+.7*z*z)+1.1*max(pk,0.))+.45*pol*pol)+mat3(W)*vec3(0.,.06*sin(t*.7+e),0.);}   // spikes of a drop rise and fall in waves
   if(wind.x<-50.){float a=(-wind.x-100.)*(.65*sin(t*.55+e)+.35*sin(t*1.27+e*2.))+pk*2.4,c=cos(a)-1.,q=sin(a);d+=mat3(W)*vec3(pu.x*c+pu.z*q,0.,pu.z*c-pu.x*q)/s;}
   else if(wind.x<0.)d+=W[1].xyz/s*(-1.-wind.x)*(sin(t*.95+wind.y+e)+3.*pk);
   float l=max(abs(y),.05);d-=U*sign(y)*min(dot(d,d)/(2.*l),.45*l);   // a bent stem does not grow longer
@@ -225,7 +225,7 @@ export const WIND={vertex:{
 #endif
   if(wt.y>5.5)surfaceAlbedo=surfaceAlbedo*(.75+.5*vn3(vPositionW*5.));
   else if(wt.y>4.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r,d=e*(1.5+vColor.g)+.55*fbm3(vPositionW*vec3(.35))+.05*sin(wt.x*.6+vColor.g*20.)-.45*(1.-k)+2.*vPuls;   // a pane of ice: colours of a thin skin, in rings from the rim inwards, clear in the middle
-    vec3 f=.5+.5*cos(6.2832*(d*vec3(1.,1.16,1.38)+vec3(.02,.12,.30)));float reif=smoothstep(.27,.13,vColor.b+.14*(fbm3(vPositionW*2.3)-.5));gReif=reif;surfaceAlbedo=mix(mix(vec3(.80,.86,.92),f*vec3(1.,.86,1.),.52)*.95,vec3(.60,.64,.72),reif);gEis=clamp(.45*reif*reif+.16+.75*pow(1.-k,2.5)+.75*smoothstep(.12,.0,e)+.16*smoothstep(.35,1.,sin(d*18.)),0.,.96);}
+    vec3 f=.5+.5*cos(6.2832*(d*vec3(1.,1.16,1.38)+vec3(.02,.12,.30)));float reif=smoothstep(.27,.13,vColor.b+.14*(fbm3(vPositionW*2.3)-.5));gReif=reif;surfaceAlbedo=mix(mix(vec3(.80,.86,.92),f*vec3(1.,.86,1.),.52)*.95,vec3(.60,.64,.72),reif);gEis=clamp(.75*reif*smoothstep(.35,.65,fbm3(vPositionW*3.1)+.45*reif-.1)+.16+.75*pow(1.-k,2.5)+.75*smoothstep(.12,.0,e)+.16*smoothstep(.35,1.,sin(d*18.)),0.,.96);}
   else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),e=vColor.r;    // every step of the bismuth wears one colour of the oxide, and it shifts with the angle of view
     float t=abs(fract(vColor.g*.5+.5*vWarm)*2.-1.);surfaceAlbedo=anlass(t*.95+.06*(vn3(vPositionW*3.)-.5)-.34*(1.-k)*(1.-k))*(.74+.60*smoothstep(.10,.0,e))*(.80+.35*vn3(vPositionW*vec3(1.9)));}}`
 }}
@@ -386,12 +386,13 @@ attribute vec4 bogen;attribute vec4 quer;varying vec4 vBog;varying vec3 vRund;`,
   r*=fluss(s,H,L,ph,t)*(1.+.9*exp(-s*L/(R0*5.))+.7*exp(-(1.-s)*L/(R0*4.)))*(1.+1.2*max(pp,0.));
   float w1=u*.75/max(R0*9.,3.);vec3 weg=quer.xyz*bau*H*(.030*sin(w1+ph*50.)+.018*sin(w1*2.3+t*.9))+U*bau*H*(.022*sin(w1*1.4+1.)+.22*pp);
   vec3 zu=bAuge.xyz-positionUpdated;zu-=U*dot(zu,U);float l=length(zu);weg+=zu/max(l,.1)*bau*min(H*.16,4.)*exp(-l/26.)*smoothstep(1.5,7.,l);   // the arches lean towards whoever comes near
-  vBog=vec4(s,u,R0,satz);vRund=normal;positionUpdated+=weg+normal*r;}`
+  if(s>1.5){float an=fluss(.93,H,L,ph,t),kraft=2.2+.10*v,tt=fract(t*(.55+.25*fract(s*7.))+s*13.)*1.5;positionUpdated+=quer.xyz*kraft*(.25+.6*fract(s*5.))*tt+U*(kraft*(1.+.7*fract(s*3.))*tt-4.9*tt*tt)+normal*an*(1.-.5*tt);vBog=vec4(.55+.35*tt,u,R0,.5);vRund=normalize(normal);}
+  else{vBog=vec4(s,u,R0,satz);vRund=normal;positionUpdated+=weg+normal*r;}}`
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+GLUEHT+'varying vec4 vBog;varying vec3 vRund;',
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:`{vec3 V=normalize(vEyePosition.xyz-vPositionW);float k=abs(dot(normalize(vRund),V)),s=vBog.x;
-  float weit=distance(vEyePosition.xyz,vPositionW),n=fbm3(vRund*1.5+vec3(vBog.y/vBog.z*.55,0.,s*2.)),haut=smoothstep(.50,.62,n+.10*s)*smoothstep(.02,.35,s);
-  float h=1.22-.62*s+.55*(vBog.w-.5)-.42*(1.-k)*(1.-k)-.70*haut*exp(-weit/260.);finalEmissive+=glueht(h)*bTakt.y*1.15*exp(-weit/1500.);}`
+  float weit=distance(vEyePosition.xyz,vPositionW),n=fbm3(vRund*1.9+vec3(vBog.y/vBog.z*.34,0.,s*2.)),haut=smoothstep(.44,.72,n+.10*s)*smoothstep(.02,.35,s),strom=fbm3(vRund*4.5+vec3(vBog.y/vBog.z*.5,7.,0.))-.5;
+  float h=1.34-.56*s+.35*(vBog.w-.5)-.95*pow(1.-k,1.6)+.45*strom*exp(-weit/90.)-.46*haut*exp(-weit/260.);finalEmissive+=glueht(h)*bTakt.y*1.15*exp(-weit/1500.);}`
 }}
 export const SCHLACKE={vertex:{CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 bogen;varying vec4 vSchl;',CUSTOM_VERTEX_MAIN_END:'vSchl=bogen;'},fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+PULS+LAUF+GLUEHT+'varying vec4 vSchl;uniform sampler2D tFels;vec3 gHeiss;',

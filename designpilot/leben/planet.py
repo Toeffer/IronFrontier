@@ -342,7 +342,7 @@ def cover(P, f, h, slope, sd, hot):
     add('wald', ('moos', 1), ('waldboden', ramp(b, .0, .40)), ('geroell', ramp(slope, .7, 1)))
     add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('kiesel', ramp(slope, .28, .55)), ('lava', ramp(slope, .85, 1.3)))
     add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
-    add('himmel', ('moos', 1), ('wiese', ramp(a, .02, .35)), ('waldboden', ramp(b, .18, .5)))
+    add('himmel', ('moos', 1), ('wiese', ramp(a, .12, .42)), ('waldboden', ramp(b, .18, .5)))
     add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
     add('glut', ('lava', 1), ('schlick', .8 * ramp(a, .10, .42)))
     add('kristall', ('sinter', 1), ('kiesel', .8 * ramp(n(1 / 90, 3, 63) + .3 * b, .16, .4) * ramp(np.abs(h - 13.9), 1.2, .5)))
@@ -482,7 +482,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     p = land * (.012 + .13 * foot + .07 * ramp(B, .25, .5) + .10 * w('gebirge') * ramp(B, -.1, .3) + .16 * shore * ramp(B, -.1, .3)) * (w('eis') < .5) * (w('moor') < .6) * (w('kristall') < .6)
     p = p + (q['L'] < 0) * (q['h'] < -1) * .03 * (1 - w('riff'))
     choose(q, dict(fels_block1=(p * .5, (.3, 1.25)), fels_block2=(p * .5, (.3, 1.25)), obsidian=(land * .10 * w('glut') * ramp(B, -.1, .3), (.6, 1.5)),
-                   scheibe1=(land * .34 * w('eis') * ramp(B, .06, .26) * (q['g'] < .4), (.35, 1.5)), scheibe2=(land * .10 * w('eis') * ramp(B, -.12, .10) * (q['g'] < .5), (.5, 1.6)), wismut1=(land * (.075 * w('kristall') * ramp(B, -.05, .3) + .004 * w('himmel')) * (q['g'] < .4), (.45, 1.5)),
+                   scheibe1=(land * .34 * w('eis') * ramp(B, .06, .26) * (q['g'] < .4), (.35, 1.5)), scheibe2=(land * .10 * w('eis') * ramp(B, -.12, .10) * (q['g'] < .5), (.5, 1.6)), wismut1=(land * (.15 * w('kristall') * ramp(B, .10, .30) + .004 * w('himmel')) * (q['g'] < .4), (.45, 1.5)),
                    wismut2=(land * .30 * w('kristall') * ramp(B, -.25, .15) * (q['g'] < .5), (.6, 1.9)), riffblock=(sea(q, -16, -2.6) * .36 * w('riff'), (.6, 1.4))))
     # big stones, each with its own spacing
     q = sites(17, 3)

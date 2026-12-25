@@ -425,6 +425,7 @@ def stachelball(g):
     n, S = (110, 60, 26)[g], (7, 5, 3)[g]
     M = Z * 1.0
     r0 = 2.05 / sqrt(n)
+    lathe(b, (0, 0, 0), Z, [(sin(pi * q / 8) * .985, 1 - cos(pi * q / 8) * .985) for q in range(9)], (.035, .030, .055), (.035, .030, .055), n=(18, 12, 8)[g], repeat=1, sway=(0, 0), mat=OEL)
     for i in range(n):
         z = 1 - 2 * (i + .5) / n
         a = i * 2.399963

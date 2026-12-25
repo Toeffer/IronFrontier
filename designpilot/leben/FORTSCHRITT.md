@@ -74,3 +74,10 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Neu: vier Arten, Grund wie verzinktes Blech in Eisen und Kupfer, klareres Wasser (Sicht etwa eineinhalbmal so weit).
 - Bildzeit 5,2 bis 7,2 ms.
 - Weiter: Urteil des Kritikers zu Glut, Eis, Wismut und Riff, danach Übersicht und Prüfung.
+
+### Runde 10, 12:25: Urteil und Mängel
+- A/B an vier Orten, zufällig zugeordnet: **neu gewinnt 4 von 4.** Glut 8/6/8 gegen 3/4/3, Eis 8/5/8 gegen 3/5/3, Wismut 8/6/8 gegen 4/6/4, Riff 7/5/7 gegen 3/6/2 (Idee, Ausführung, Fremdheit).
+- Mängel behoben: Ströme sind rund und heiß in der Mitte und spritzen beim Aufprall, Schlote stehen in Schutt. Unter Wasser folgt alles dem Feld: Ketten neigen sich, die schwarzen Tropfen tragen Stacheln nur an ihren zwei Polen. Seegras ist kupfern statt grün, Basaltsäulen neigen sich mit dem Feld, Wismut steht in Gruppen und wirft Schatten.
+- Versucht und verworfen: Reifwülste am Fuß der Scheiben, sie sahen aus wie Betonklötze. Es blieb der Reifsaum.
+- Neue Messung `node serve.mjs bilder tempo teuer <Bild>` zeigt, was wie viel Bildzeit kostet. Schwebende Berge: weniger Gras, mehr Moosflächen.
+- Weiter: Übersicht des ganzen Planeten, langweiligste Stelle suchen.
