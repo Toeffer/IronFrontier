@@ -1,0 +1,2120 @@
+[
+{
+"id": "land-grasland-tag",
+"fov": 54,
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 66,
+"nick": 4,
+"stunde": 10,
+"hoehe": 2.4
+},
+{
+"id": "land-grasland-abend",
+"fov": 54,
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 66,
+"nick": 4,
+"stunde": 18.25,
+"hoehe": 2.4
+},
+{
+"id": "land-grasland-nacht",
+"fov": 54,
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 66,
+"nick": 4,
+"stunde": 22.5,
+"hoehe": 2.4
+},
+{
+"id": "land-wald-tag",
+"fov": 54,
+"lat": 38.4,
+"lon": 25.2,
+"kurs": 300,
+"nick": 1,
+"stunde": 10,
+"hoehe": 2.6
+},
+{
+"id": "land-wald-abend",
+"fov": 54,
+"lat": 38.4,
+"lon": 25.2,
+"kurs": 300,
+"nick": 1,
+"stunde": 18.25,
+"hoehe": 2.6
+},
+{
+"id": "land-wald-nacht",
+"fov": 54,
+"lat": 38.4,
+"lon": 25.2,
+"kurs": 300,
+"nick": 1,
+"stunde": 22.5,
+"hoehe": 2.6
+},
+{
+"id": "land-gebirge-tag",
+"fov": 54,
+"lat": 42.1,
+"lon": -21,
+"kurs": 340,
+"nick": 6,
+"stunde": 11,
+"hoehe": 6
+},
+{
+"id": "land-gebirge-abend",
+"fov": 54,
+"lat": 42.1,
+"lon": -21,
+"kurs": 340,
+"nick": 6,
+"stunde": 18.25,
+"hoehe": 6
+},
+{
+"id": "land-gebirge-nacht",
+"fov": 54,
+"lat": 42.1,
+"lon": -21,
+"kurs": 340,
+"nick": 6,
+"stunde": 22.5,
+"hoehe": 6
+},
+{
+"id": "land-wueste-tag",
+"fov": 54,
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": 2,
+"stunde": 16.8,
+"hoehe": 3
+},
+{
+"id": "land-wueste-abend",
+"fov": 54,
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": 2,
+"stunde": 18.25,
+"hoehe": 3
+},
+{
+"id": "land-wueste-nacht",
+"fov": 54,
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": 2,
+"stunde": 22.5,
+"hoehe": 3
+},
+{
+"id": "land-kueste-tag",
+"fov": 54,
+"lat": 2.5,
+"lon": -10,
+"kurs": 200,
+"nick": -3,
+"stunde": 10,
+"hoehe": 3.4
+},
+{
+"id": "land-kueste-abend",
+"fov": 54,
+"lat": 2.5,
+"lon": -10,
+"kurs": 200,
+"nick": -3,
+"stunde": 18.25,
+"hoehe": 3.4
+},
+{
+"id": "land-kueste-nacht",
+"fov": 54,
+"lat": 2.5,
+"lon": -10,
+"kurs": 200,
+"nick": -3,
+"stunde": 22.5,
+"hoehe": 3.4
+},
+{
+"id": "land-himmel-tag",
+"fov": 54,
+"lat": 20.3,
+"lon": 84.6,
+"kurs": 75,
+"nick": 16,
+"stunde": 10,
+"hoehe": 2
+},
+{
+"id": "land-himmel-abend",
+"fov": 54,
+"lat": 20.3,
+"lon": 84.6,
+"kurs": 75,
+"nick": 16,
+"stunde": 18.25,
+"hoehe": 2
+},
+{
+"id": "land-himmel-nacht",
+"fov": 54,
+"lat": 20.3,
+"lon": 84.6,
+"kurs": 75,
+"nick": 16,
+"stunde": 22.5,
+"hoehe": 2
+},
+{
+"id": "land-moor-tag",
+"fov": 54,
+"lat": 0,
+"lon": 113,
+"kurs": 135,
+"nick": -1,
+"stunde": 8,
+"hoehe": 2.4
+},
+{
+"id": "land-moor-abend",
+"fov": 54,
+"lat": 0,
+"lon": 113,
+"kurs": 135,
+"nick": -1,
+"stunde": 18.25,
+"hoehe": 2.4
+},
+{
+"id": "land-moor-nacht",
+"fov": 54,
+"lat": 0,
+"lon": 113,
+"kurs": 135,
+"nick": -1,
+"stunde": 22.5,
+"hoehe": 2.4
+},
+{
+"id": "land-glut-tag",
+"fov": 54,
+"lat": -29.2,
+"lon": 54.8,
+"kurs": 140,
+"nick": -4,
+"stunde": 16.5,
+"hoehe": 14
+},
+{
+"id": "land-glut-abend",
+"fov": 54,
+"lat": -29.2,
+"lon": 54.8,
+"kurs": 140,
+"nick": -4,
+"stunde": 18.25,
+"hoehe": 14
+},
+{
+"id": "land-glut-nacht",
+"fov": 54,
+"lat": -29.2,
+"lon": 54.8,
+"kurs": 140,
+"nick": -4,
+"stunde": 22.5,
+"hoehe": 14
+},
+{
+"id": "land-kristall-tag",
+"fov": 54,
+"lat": -34.505,
+"lon": 140.137,
+"auge": [
+16,
+2.2,
+14
+],
+"ziel": [
+-4,
+2,
+-4
+],
+"stunde": 16
+},
+{
+"id": "land-kristall-abend",
+"fov": 54,
+"lat": -34.505,
+"lon": 140.137,
+"auge": [
+16,
+2.2,
+14
+],
+"ziel": [
+-4,
+2,
+-4
+],
+"stunde": 18.25
+},
+{
+"id": "land-kristall-nacht",
+"fov": 54,
+"lat": -34.505,
+"lon": 140.137,
+"auge": [
+16,
+2.2,
+14
+],
+"ziel": [
+-4,
+2,
+-4
+],
+"stunde": 22.5
+},
+{
+"id": "land-steinwald-tag",
+"fov": 54,
+"lat": 11,
+"lon": -137,
+"kurs": 250,
+"nick": 6,
+"stunde": 9,
+"hoehe": 3
+},
+{
+"id": "land-steinwald-abend",
+"fov": 54,
+"lat": 11,
+"lon": -137,
+"kurs": 250,
+"nick": 6,
+"stunde": 18.25,
+"hoehe": 3
+},
+{
+"id": "land-steinwald-nacht",
+"fov": 54,
+"lat": 11,
+"lon": -137,
+"kurs": 250,
+"nick": 6,
+"stunde": 22.5,
+"hoehe": 3
+},
+{
+"id": "land-eis-tag",
+"fov": 54,
+"lat": 74,
+"lon": 40,
+"kurs": 120,
+"nick": 2,
+"stunde": 15.5,
+"hoehe": 2.4
+},
+{
+"id": "land-eis-abend",
+"fov": 54,
+"lat": 74,
+"lon": 40,
+"kurs": 120,
+"nick": 2,
+"stunde": 18.25,
+"hoehe": 2.4
+},
+{
+"id": "land-eis-nacht",
+"fov": 60,
+"lat": -76,
+"lon": -120,
+"kurs": 20,
+"nick": 12,
+"stunde": 22.5,
+"hoehe": 2.4,
+"wolken": 0.25
+},
+{
+"id": "land-riff-tag",
+"fov": 56,
+"lat": -17.088,
+"lon": -32.568,
+"auge": [
+5,
+1.5,
+-4
+],
+"ziel": [
+0,
+0.3,
+0
+],
+"stunde": 11
+},
+{
+"id": "land-riff-abend",
+"fov": 56,
+"lat": -17.088,
+"lon": -32.568,
+"auge": [
+5,
+1.5,
+-4
+],
+"ziel": [
+0,
+0.3,
+0
+],
+"stunde": 16.9
+},
+{
+"id": "land-riff-nacht",
+"fov": 56,
+"lat": -17.088,
+"lon": -32.568,
+"auge": [
+5,
+1.5,
+-4
+],
+"ziel": [
+0,
+0.3,
+0
+],
+"stunde": 22.5,
+"lampe": true
+},
+{
+"id": "land-tief-tag",
+"herde": [
+"leuchtqualle",
+0
+],
+"auge": [
+13,
+-47,
+13,
+1
+],
+"ziel": [
+0,
+-45,
+0,
+1
+],
+"stunde": 11,
+"fov": 54,
+"extra": [
+{
+"kind": "tiefensaenger",
+"clip": "Schwimmen",
+"x": 0,
+"z": 0,
+"y": -45,
+"heading": 2.2
+}
+]
+},
+{
+"id": "land-tief-quallen",
+"herde": [
+"leuchtqualle",
+0
+],
+"mit": [
+4,
+-30,
+2,
+2.7,
+-0.2
+],
+"stunde": 11,
+"fov": 54,
+"lampe": false
+},
+{
+"id": "land-tief-grund",
+"lat": -37.9954,
+"lon": -78.6242,
+"auge": [
+8,
+3.2,
+8.6
+],
+"ziel": [
+0,
+3.6,
+0
+],
+"stunde": 11,
+"fov": 62,
+"lampe": true
+},
+{
+"id": "tier-moosruecken",
+"herde": [
+"moosruecken",
+2
+],
+"extra": [
+{
+"kind": "moosruecken",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-34,
+5,
+7.6,
+1.3
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-moosruecken-kopf",
+"herde": [
+"moosruecken",
+2
+],
+"extra": [
+{
+"kind": "moosruecken",
+"clip": "Grasen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.0
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+6,
+4.0,
+0.8,
+1.3
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-kullerling",
+"herde": [
+"kullerling",
+5
+],
+"extra": [
+{
+"kind": "kullerling",
+"clip": "Schnuppern",
+"x": 1.4,
+"z": 0.8,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-34,
+16,
+1.25,
+0.14
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-kullerling-kugel",
+"herde": [
+"kullerling",
+5
+],
+"extra": [
+{
+"kind": "kullerling_kugel",
+"clip": null,
+"x": 1.4,
+"z": 0.8,
+"heading": 1.2,
+"lift": 0.165
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-34,
+14,
+1.25,
+0.0
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-gratlaeufer",
+"herde": [
+"gratlaeufer",
+0
+],
+"extra": [
+{
+"kind": "gratlaeufer",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.1
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-40,
+4,
+5.0,
+1.05
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-gratlaeufer-kopf",
+"herde": [
+"gratlaeufer",
+0
+],
+"extra": [
+{
+"kind": "gratlaeufer",
+"clip": "Umsehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-24,
+2,
+2.2,
+1.6,
+0.6
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-uferstelzer",
+"herde": [
+"uferstelzer",
+4
+],
+"extra": [
+{
+"kind": "uferstelzer",
+"clip": "Fischen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.1
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+3,
+7.0,
+1.5
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-uferstelzer-kopf",
+"herde": [
+"uferstelzer",
+4
+],
+"extra": [
+{
+"kind": "uferstelzer",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-20,
+3,
+3.6,
+2.1
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-segelrochen",
+"herde": [
+"segelrochen",
+9
+],
+"extra": [
+{
+"kind": "segelrochen",
+"clip": "Gleiten",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"lift": 9
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+-14,
+6.4,
+0
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-segelrochen-oben",
+"herde": [
+"segelrochen",
+9
+],
+"extra": [
+{
+"kind": "segelrochen",
+"clip": "Fliegen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.35,
+"lift": 12
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-24,
+24,
+5.0,
+0
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-duenenpflug",
+"herde": [
+"duenenpflug",
+3
+],
+"extra": [
+{
+"kind": "duenenpflug",
+"clip": "Waermen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.5
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-36,
+13,
+4.9,
+0.35
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-duenenpflug-kopf",
+"herde": [
+"duenenpflug",
+3
+],
+"extra": [
+{
+"kind": "duenenpflug",
+"clip": "Gleiten",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-14,
+26,
+2.6,
+0.2,
+0.9
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-glimmer",
+"herde": [
+"glimmer",
+0
+],
+"extra": [
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"lift": 1.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+14,
+0.55,
+0
+],
+"stunde": 18.6,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-firnruecken",
+"herde": [
+"firnruecken",
+2
+],
+"extra": [
+{
+"kind": "firnruecken",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-36,
+5,
+5.4,
+0.95
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-firnruecken-kopf",
+"herde": [
+"firnruecken",
+2
+],
+"extra": [
+{
+"kind": "firnruecken",
+"clip": "Scharren",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-24,
+6,
+2.6,
+0.8,
+1.0
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-schlackenkrebs",
+"herde": [
+"schlackenkrebs",
+4
+],
+"extra": [
+{
+"kind": "schlackenkrebs",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-32,
+14,
+2.5,
+0.3
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-schlackenkrebs-nacht",
+"herde": [
+"schlackenkrebs",
+4
+],
+"extra": [
+{
+"kind": "schlackenkrebs",
+"clip": "Kosten",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-20,
+12,
+2.2,
+0.3
+],
+"stunde": 19.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-moorspringer",
+"herde": [
+"moorspringer",
+0
+],
+"extra": [
+{
+"kind": "moorspringer",
+"clip": "Lauern",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-34,
+8,
+2.4,
+0.4
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-moorspringer-sprung",
+"herde": [
+"moorspringer",
+0
+],
+"extra": [
+{
+"kind": "moorspringer",
+"clip": "Springen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.45
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-60,
+5,
+3.0,
+0.7
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-wolkenqualle",
+"herde": [
+"wolkenqualle",
+0
+],
+"extra": [
+{
+"kind": "wolkenqualle",
+"clip": "Pulsen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"lift": 17
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+-6,
+11.5,
+-1.4
+],
+"stunde": 9.5,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-wolkenqualle-abend",
+"herde": [
+"wolkenqualle",
+0
+],
+"extra": [
+{
+"kind": "wolkenqualle",
+"clip": "Pulsen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.6,
+"lift": 17
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+-24,
+8.5,
+-1.0
+],
+"stunde": 18.7,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-riffwanderer",
+"herde": [
+"riffwanderer",
+0
+],
+"extra": [
+{
+"kind": "riffwanderer",
+"clip": "Gehen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-62,
+12,
+4.3,
+0.5
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-riffwanderer-kopf",
+"herde": [
+"riffwanderer",
+0
+],
+"extra": [
+{
+"kind": "riffwanderer",
+"clip": "Kosten",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.3
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-42,
+5,
+2.3,
+0.35,
+0.75
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-leuchtqualle",
+"herde": [
+"leuchtqualle",
+0
+],
+"extra": [
+{
+"kind": "leuchtqualle",
+"clip": "Pulsen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"y": -47
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+4,
+2.4,
+-0.25
+],
+"stunde": 11,
+"t": 0,
+"fov": 34,
+"lampe": false
+},
+{
+"id": "tier-leuchtqualle-unten",
+"herde": [
+"leuchtqualle",
+0
+],
+"extra": [
+{
+"kind": "leuchtqualle",
+"clip": "Pulsen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.6,
+"y": -46
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-30,
+-38,
+1.7,
+-0.25
+],
+"stunde": 11,
+"t": 0,
+"fov": 34,
+"lampe": false
+},
+{
+"id": "tier-tiefensaenger",
+"herde": [
+"tiefensaenger",
+0
+],
+"extra": [
+{
+"kind": "tiefensaenger",
+"clip": "Schwimmen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"y": -31
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-42,
+6,
+15.5,
+0
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-tiefensaenger-kopf",
+"herde": [
+"tiefensaenger",
+0
+],
+"extra": [
+{
+"kind": "tiefensaenger",
+"clip": "Schwimmen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.6,
+"y": -24
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-38,
+2,
+8.5,
+-0.4,
+4
+],
+"stunde": 11,
+"t": 0,
+"fov": 34,
+"lampe": true
+},
+{
+"id": "tier-splitterfisch",
+"herde": [
+"splitterfisch",
+0
+],
+"extra": [
+{
+"kind": "splitterfisch",
+"clip": "Schwimmen",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"phase": 0.2,
+"y": -3.4
+}
+],
+"leer": true,
+"folge": -1,
+"von": [
+-60,
+5,
+0.75,
+0
+],
+"stunde": 11,
+"t": 0,
+"fov": 34
+},
+{
+"id": "tier-splitterfisch-schwarm",
+"herde": [
+"splitterfisch",
+0
+],
+"mitte": [
+3.4,
+0.3,
+3.2
+],
+"stunde": 11,
+"fov": 50
+},
+{
+"id": "tier-glimmer-schwarm",
+"herde": [
+"glimmer",
+0
+],
+"leer": true,
+"folge": 0,
+"von": [
+-30,
+10,
+1.5,
+0
+],
+"stunde": 18.6,
+"t": 0,
+"fov": 34,
+"extra": [
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0,
+"z": 0,
+"heading": 1.2,
+"lift": 1.2,
+"phase": 0.0,
+"scale": 0.9
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0.34,
+"z": 0.1,
+"heading": 2.0,
+"lift": 1.42,
+"phase": 0.13,
+"scale": 0.98
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": -0.3,
+"z": 0.22,
+"heading": 0.3,
+"lift": 1.05,
+"phase": 0.26,
+"scale": 1.06
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0.2,
+"z": -0.4,
+"heading": 4.0,
+"lift": 0.95,
+"phase": 0.39,
+"scale": 1.1400000000000001
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": -0.45,
+"z": -0.3,
+"heading": 5.2,
+"lift": 1.45,
+"phase": 0.52,
+"scale": 0.9
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0.62,
+"z": 0.5,
+"heading": 1.0,
+"lift": 1.1,
+"phase": 0.65,
+"scale": 0.98
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": -0.75,
+"z": 0.55,
+"heading": 2.6,
+"lift": 1.25,
+"phase": 0.78,
+"scale": 1.06
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": 0.85,
+"z": -0.55,
+"heading": 3.4,
+"lift": 1.5,
+"phase": 0.91,
+"scale": 1.1400000000000001
+},
+{
+"kind": "glimmer",
+"clip": "Flattern",
+"x": -0.1,
+"z": 0.7,
+"heading": 0.8,
+"lift": 1.62,
+"phase": 1.04,
+"scale": 0.9
+}
+]
+},
+{
+"id": "planet-tag",
+"lat": 8,
+"lon": 20,
+"y": 2300,
+"kurs": 0,
+"nick": -88,
+"stunde": 12.5,
+"fov": 60
+},
+{
+"id": "planet-abend",
+"lat": -5,
+"lon": 100,
+"y": 2300,
+"kurs": 20,
+"nick": -86,
+"stunde": 18.4,
+"fov": 60
+},
+{
+"id": "planet-rand",
+"lat": 20.3,
+"lon": 79,
+"y": 150,
+"kurs": 75,
+"nick": -9,
+"stunde": 9.5,
+"fov": 58,
+"wolken": 0.6
+},
+{
+"id": "sterne",
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": 36,
+"stunde": 22,
+"hoehe": 2,
+"fov": 78,
+"wolken": 0
+},
+{
+"id": "sterne-bilder",
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": 36,
+"stunde": 22,
+"hoehe": 2,
+"fov": 78,
+"linie": 1,
+"wolken": 0
+},
+{
+"id": "himmel-nah",
+"lat": 24.5,
+"lon": 92,
+"kurs": 210,
+"nick": 0,
+"y": 70,
+"stunde": 16,
+"fov": 54
+},
+{
+"id": "fels-tisch",
+"lat": 19.2,
+"lon": -4.4,
+"kurs": 250,
+"nick": 4,
+"hoehe": 2,
+"stunde": 9,
+"fov": 36
+},
+{
+"id": "pflanze-ballonbaum",
+"lat": 25.0117,
+"lon": 85.9577,
+"auge": [
+11.78,
+1.8,
+5.49
+],
+"ziel": [
+0,
+3.4,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-riesenpilz",
+"lat": 13.1924,
+"lon": 110.5578,
+"auge": [
+9.97,
+1.7,
+4.65
+],
+"ziel": [
+0,
+2.6,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-pilzgruppe",
+"lat": 1.16,
+"lon": 129.8116,
+"auge": [
+1.81,
+1.0,
+0.85
+],
+"ziel": [
+0,
+0.25,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-glutdorn",
+"lat": -52.5134,
+"lon": 83.227,
+"auge": [
+5.89,
+1.5,
+2.75
+],
+"ziel": [
+0,
+1.4,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-frostfeder",
+"lat": -73.0098,
+"lon": 119.8442,
+"auge": [
+5.89,
+1.6,
+2.75
+],
+"ziel": [
+0,
+1.5,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-kristallkraut",
+"lat": -23.925,
+"lon": 135.2966,
+"auge": [
+1.63,
+0.8,
+0.76
+],
+"ziel": [
+0,
+0.2,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "pflanze-tang",
+"lat": -43.3228,
+"lon": 152.8909,
+"auge": [
+6.34,
+2.4,
+2.96
+],
+"ziel": [
+0,
+3.0,
+0
+],
+"stunde": 11,
+"fov": 50
+},
+{
+"id": "pflanze-seegras",
+"lat": 44.1765,
+"lon": 72.239,
+"auge": [
+2.36,
+0.8,
+1.1
+],
+"ziel": [
+0,
+0.35,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-hirnkoralle",
+"lat": -10.9852,
+"lon": -34.8251,
+"auge": [
+2.36,
+1.0,
+1.1
+],
+"ziel": [
+0,
+0.3,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-geweihkoralle",
+"lat": -17.0845,
+"lon": -38.5509,
+"auge": [
+2.36,
+0.9,
+1.1
+],
+"ziel": [
+0,
+0.4,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-faecherkoralle",
+"lat": -11.6127,
+"lon": -31.1048,
+"auge": [
+2.36,
+0.8,
+1.1
+],
+"ziel": [
+0,
+0.6,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-roehrenschwamm",
+"lat": -20.5259,
+"lon": -37.5388,
+"auge": [
+2.18,
+0.9,
+1.01
+],
+"ziel": [
+0,
+0.5,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-anemone",
+"lat": -12.7901,
+"lon": -38.6072,
+"auge": [
+1.54,
+0.8,
+0.72
+],
+"ziel": [
+0,
+0.2,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
+"id": "pflanze-leuchtlilie",
+"lat": -14.0749,
+"lon": -91.7572,
+"auge": [
+6.34,
+2.2,
+2.96
+],
+"ziel": [
+0,
+2.2,
+0
+],
+"stunde": 11,
+"fov": 42,
+"lampe": false
+},
+{
+"id": "fels-basalt",
+"lat": -35.0422,
+"lon": 80.1005,
+"auge": [
+14.5,
+2.2,
+6.76
+],
+"ziel": [
+0,
+2.4,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-pilzfels",
+"lat": -9.8057,
+"lon": 30.2987,
+"auge": [
+12.29,
+1.8,
+8.6
+],
+"ziel": [
+0,
+3.2,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-nadel",
+"lat": 10.2273,
+"lon": 33.092,
+"auge": [
+30.81,
+3,
+14.37
+],
+"ziel": [
+0,
+8,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-bogen",
+"lat": 0.9838,
+"lon": 52.8718,
+"auge": [
+30.81,
+2,
+14.37
+],
+"ziel": [
+0,
+6,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-karst",
+"lat": 7.3756,
+"lon": -132.5569,
+"auge": [
+34.44,
+3,
+16.06
+],
+"ziel": [
+0,
+9,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-platte",
+"lat": 15.0425,
+"lon": 21.5397,
+"auge": [
+10.88,
+2.2,
+5.07
+],
+"ziel": [
+0,
+0.8,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-sinterkegel",
+"lat": -27.764,
+"lon": 157.0568,
+"auge": [
+8.16,
+2.4,
+3.8
+],
+"ziel": [
+0,
+1.2,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-eiszacken",
+"lat": -74.1903,
+"lon": 68.9613,
+"auge": [
+12.69,
+1.7,
+5.92
+],
+"ziel": [
+0,
+2.6,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-kristall",
+"lat": -28.5465,
+"lon": 150.892,
+"auge": [
+13.59,
+1.8,
+6.34
+],
+"ziel": [
+0,
+3,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-obsidian",
+"lat": -52.0678,
+"lon": 82.8126,
+"auge": [
+9.97,
+1.9,
+4.65
+],
+"ziel": [
+0,
+1.6,
+0
+],
+"stunde": 8.8,
+"fov": 42
+},
+{
+"id": "fels-raucher",
+"lat": -37.9954,
+"lon": -78.6242,
+"auge": [
+5.2,
+1.8,
+5.6
+],
+"ziel": [
+0,
+3.2,
+0
+],
+"stunde": 11,
+"fov": 70,
+"lampe": true
+},
+{
+"id": "figur-a",
+"lat": 19.0,
+"lon": -3.6,
+"leer": true,
+"stunde": 10,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": -0.75,
+"z": 0,
+"heading": 0.75
+},
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": 0.75,
+"z": -0.2,
+"heading": 3.6,
+"phase": 0.3
+}
+],
+"auge": [
+1.8,
+1.5,
+4.0
+],
+"ziel": [
+0,
+0.98,
+0
+],
+"fov": 32,
+"t": 1
+},
+{
+"id": "figur-b",
+"lat": 19.0,
+"lon": -3.6,
+"leer": true,
+"stunde": 10,
+"extra": [
+{
+"kind": "figur_b",
+"clip": "Stehen",
+"x": -0.75,
+"z": 0,
+"heading": 0.75
+},
+{
+"kind": "figur_b",
+"clip": "Stehen",
+"x": 0.75,
+"z": -0.2,
+"heading": 3.6,
+"phase": 0.3
+}
+],
+"auge": [
+1.8,
+1.5,
+4.0
+],
+"ziel": [
+0,
+0.98,
+0
+],
+"fov": 32,
+"t": 1
+},
+{
+"id": "figur-nah",
+"lat": 19.0,
+"lon": -3.6,
+"leer": true,
+"stunde": 10,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Stehen",
+"x": 0,
+"z": 0,
+"heading": 0.5
+}
+],
+"auge": [
+0.95,
+1.62,
+1.6
+],
+"ziel": [
+0,
+1.42,
+0
+],
+"fov": 34,
+"t": 1
+},
+{
+"id": "figur-gang",
+"lat": 19.0,
+"lon": -3.6,
+"leer": true,
+"stunde": 10,
+"extra": [
+{
+"kind": "figur_a",
+"clip": "Gehen",
+"x": -1.6,
+"z": 0,
+"heading": 1.0,
+"phase": 0.1
+},
+{
+"kind": "figur_a",
+"clip": "Laufen",
+"x": 0,
+"z": -0.2,
+"heading": 1.0,
+"phase": 0.15
+},
+{
+"kind": "figur_b",
+"clip": "Anzeige",
+"x": 1.6,
+"z": 0,
+"heading": 0.4,
+"phase": 0.4
+}
+],
+"auge": [
+1.6,
+1.4,
+4.6
+],
+"ziel": [
+0,
+0.95,
+0
+],
+"fov": 32,
+"t": 0.4
+},
+{
+"id": "hand-ruhe",
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 70,
+"nick": -3,
+"stunde": 10,
+"leer": true,
+"fov": 60,
+"haende": "leer",
+"griff": {
+"t": 3
+}
+},
+{
+"id": "hand-hammer",
+"lat": 42.1,
+"lon": -21,
+"kurs": 340,
+"nick": -6,
+"stunde": 11,
+"leer": true,
+"fov": 60,
+"haende": "hammer",
+"griff": {
+"t": 2,
+"takt": 0.46
+}
+},
+{
+"id": "hand-bohrer",
+"lat": 5,
+"lon": 33,
+"kurs": 60,
+"nick": -3,
+"stunde": 16.6,
+"leer": true,
+"fov": 60,
+"haende": "bohrer",
+"griff": {
+"t": 2,
+"halten": true
+}
+},
+{
+"id": "hand-kabel",
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 70,
+"nick": -3,
+"stunde": 10,
+"leer": true,
+"fov": 60,
+"haende": "kabel",
+"griff": {
+"t": 2,
+"takt": 0.2
+}
+},
+{
+"id": "hand-schwimmen",
+"lat": -16.912,
+"lon": -32.338,
+"kurs": 231,
+"nick": -10,
+"stunde": 11,
+"hoehe": 1.9,
+"fov": 60,
+"haende": "leer",
+"griff": {
+"t": 2,
+"nass": true,
+"gang": 2.2
+}
+}
+]

@@ -1,0 +1,83 @@
+{
+ "engine": "webgpu",
+ "meta": {
+  "01_miner_mittag": {
+   "backend": "webgpu",
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ]
+  },
+  "02_linie_daemmerung": {
+   "backend": "webgpu",
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ]
+  },
+  "03_linie_nacht": {
+   "backend": "webgpu",
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ]
+  },
+  "04_fluss_waldrand": {
+   "backend": "webgpu",
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ]
+  },
+  "05_aussicht_berg": {
+   "backend": "webgpu",
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ]
+  }
+ },
+ "log": [
+  "[error] Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "[log] BJS - [17:38:22]: Babylon.js v8.26.0 - WebGPU1 engine",
+  "[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "[log] BJS - [17:38:23]: Babylon.js v8.26.0 - WebGPU1 engine",
+  "[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "[log] BJS - [17:38:24]: Babylon.js v8.26.0 - WebGPU1 engine",
+  "[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "[log] BJS - [17:38:26]: Babylon.js v8.26.0 - WebGPU1 engine",
+  "[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+  "[log] BJS - [17:38:27]: Babylon.js v8.26.0 - WebGPU1 engine",
+  "[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+ ]
+}

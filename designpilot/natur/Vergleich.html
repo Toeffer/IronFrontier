@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IronFrontier · Kolonielinie im neuen Flusstal</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--brand:#ef9c49;--sea:#95d8d1}
+body{margin:0;color:var(--ink);background:#101618;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1280px,94%);margin:0 auto;padding:24px 0 42px}
+header,.bar,nav,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-.04em}
+h2{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.mark{color:var(--brand);text-transform:uppercase;letter-spacing:.18em;font:600 12px Consolas,monospace}
+.mark:before{content:"";display:inline-block;transform:skewX(-22deg);width:26px;height:10px;margin-right:10px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
+.dim,footer{color:var(--dim);font-size:14px}
+nav{gap:4px}button,select{font:inherit;font-weight:500;cursor:pointer;background:#1a2428;color:var(--ink);padding:8px 14px;border:1px solid var(--stroke);border-radius:4px}
+button[aria-pressed=true]{color:#111819;background:var(--brand);border-color:transparent}
+button:hover,select:hover{border-color:var(--brand)}
+.pair label{font-size:14px;color:var(--dim)}select{font-size:15px;margin-left:6px}
+figure{margin:16px 0 10px;position:relative;overflow:hidden;aspect-ratio:16/9;background:#252f32;--split:48%}
+figure img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{opacity:0;cursor:ew-resize;z-index:5;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--sea);outline-offset:3px}
+#rail{position:absolute;top:0;bottom:0;left:var(--split);background:white;width:2px;box-shadow:0 0 4px #0006}
+#rail:before{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:40px;width:41px;height:41px;line-height:37px;text-align:center;background:#101618de;color:white;border:2px solid white;font-size:23px}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:white}
+.links{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+section{padding:24px 0;border-top:1px solid var(--stroke);margin-top:24px}
+footer{padding-top:18px;border-top:1px solid var(--stroke)}
+footer p{max-width:85ch}
+@media(max-width:800px){main{padding-top:14px}.pair{gap:5px}.links{flex-wrap:wrap}.links span{display:none}button,select{font-size:13px;padding:7px}nav{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="mark">IronFrontier &nbsp; / &nbsp; Designlabor</div><h1>Kolonielinie im neuen Flusstal</h1></div>
+<div class="dim">Fünf Kameras · 1.280 × 720 px · Statische Testszene</div></header>
+<div class="bar">
+<nav aria-label="Kamera">
+<button data-view="hero" aria-pressed="false">Förderlinie</button>
+<button data-view="detail" aria-pressed="false">Miner</button>
+<button data-view="smelter" aria-pressed="false">Schmelze</button>
+<button data-view="valley" aria-pressed="true">Flusstal</button>
+<button data-view="river" aria-pressed="false">Ufer</button></nav>
+<div class="pair">
+<label>Links<select id="old"><option value="linie">Vorheriger Stand (alte Umgebung)</option><option value="erster">Erster Entwurf (Orange)</option></select></label><label>Renderer<select id="r"><option value="godot">Godot</option><option value="babylon">Babylon.js</option><option value="cycles">Blender Cycles</option></select></label>
+</div></div>
+<figure>
+<img id="right" alt=""><img id="left" alt="">
+<div id="rail"></div>
+<input type="range" min="0" max="100" step="0.1" value="48" aria-label="Anteil des linken Bildes">
+</figure>
+<div class="links"><a id="openA" target="_blank" rel="noopener"></a><span class="dim">Trennlinie ziehen oder mit den Pfeiltasten verschieben</span><a id="openB" target="_blank" rel="noopener"></a></div>
+
+<footer><p>Gleiche Kameras und gleiches Tageslicht. Maschinen, Gras, Klippen und Anordnung sind unverändert.</p>
+<a href="README.md">Messwerte und Quellen</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const range=document.querySelector('input'),figure=document.querySelector('figure')
+const buttons=[...document.querySelectorAll('button')]
+let view='valley'
+const folder={
+  linie:{smelter:'../linie/out/',river:'alt/linie/out/',other:'../linie/out/'},
+  erster:{smelter:'../linie/alt/erster/out/',river:'alt/erster/out/',other:'../out/'}}
+function sync(){
+  const old=el('old').value
+  for(const [side,dir,title,link] of [['left',folder[old][view]||folder[old].other,el('old').selectedOptions[0].text,'openA'],['right','out/','Neue Umgebung','openB']]){
+    el(side).src=el(link).href=dir+el('r').value+'-'+view+'.png'
+    el(link).innerText=title+' ↗'
+    el(side).alt=title+' · '+buttons.find(x=>x.dataset.view===view).innerText
+  }
+  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.view===view))
+  figure.style.setProperty('--split',range.value+'%')
+  el('rail').hidden=range.valueAsNumber===0||range.valueAsNumber===100
+}
+for(const button of buttons)button.onclick=()=>{view=button.dataset.view;sync()}
+el('r').onchange=el('old').onchange=sync
+range.oninput=()=>{figure.style.setProperty('--split',range.value+'%');el('rail').hidden=range.valueAsNumber===0||range.valueAsNumber===100}
+sync()
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+// The round planet of the lab: walk, swim, fly and look at it from above.  Rendered with Babylon like the game.
+import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
+  LoadAssetContainerAsync,TransformNode,MeshBuilder,PBRMaterial} from '@babylonjs/core'
+import '@babylonjs/loaders/glTF'
+import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU} from './kugel.js'
+import {Gelaende} from './gelaende.js'
+import {Himmel} from './himmel.js'
+import {Dinge} from './dinge.js'
+import {Leben,Actor} from './leben.js'
+import {Haende} from './haende.js'
+import {Teilchen,Faelle} from './teilchen.js'
+
+const RAD=Math.PI/180
+// haze per biome: density, colour, share of that colour
+const DUNST={wald:[.0042],himmel:[.0016,[.62,.80,.80],.25],moor:[.0085,[.70,.74,.58],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.95,.72,.50],.4],eis:[.0030,[.80,.88,.98],.4],kristall:[.0026,[.94,.86,.80],.35],gebirge:[.0016],kueste:[.0022]}
+
+export class Welt{
+  constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.dunst=[.003,1,1,1,0]}
+  async load(sage){
+    const e=this.engine,s=this.scene=new Scene(e);s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
+    const cam=this.cam=new FreeCamera('Kamera',new Vector3(0,0,1400),s);cam.minZ=.08;cam.maxZ=5200;cam.inputs.clear();cam.rotationQuaternion=new Quaternion();cam.updateUpVectorFromRotation=true
+    sage?.('Lädt den Planeten …');const erde=this.erde=await new Erde().load();erde.p.fabrikDir=new Vector3(...erde.p.fabrik)
+    this.gel=new Gelaende(s,erde);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
+    const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
+    const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
+    const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=4;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
+    this.dinge=new Dinge(s,erde);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.haende=new Haende(this);this.teil=new Teilchen(this)
+    s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
+    const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
+    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);await this.fabrik()
+  }
+  async fabrik(){                                              // approved lab buildings as a size reference
+    const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
+    node.rotationQuaternion=Quaternion.FromRotationMatrix(Matrix.FromValues(o.e.x,o.e.y,o.e.z,0,o.c.x,o.c.y,o.c.z,0,o.s.x,o.s.y,o.s.z,0,0,0,0,1));this.fabrikNetze=[]
+    for(const[k,x,z=0]of[['miner',-12],['belt',-8],['belt',-4],['smelter',0],['belt',4],['constructor',8],['belt',12],['power_pole',-4,-5]]){
+      const box=await LoadAssetContainerAsync('/spiel/'+k+'.glb',this.scene),e=box.instantiateModelsToScene(n=>n,false,{doNotInstantiate:true}),r=new TransformNode(k,this.scene);r.parent=node;for(const q of e.rootNodes)q.parent=r
+      r.position.set(x,0,z);if(k==='belt')r.rotation.y=Math.PI/2
+      for(const q of r.getChildMeshes(false)){if(q.name.includes('_Far')){q.setEnabled(false);continue}q.receiveShadows=true;q.isPickable=false;this.fabrikNetze.push(q);this.schatten.addShadowCaster(q,false);if(q.material?.emissiveTexture||q.name.includes('Lamp'))q.material.emissiveIntensity=1.6}}
+    this.fabrikNode=node
+  }
+  // Puts the player somewhere: direction, compass course, pitch, height above the ground (or absolute altitude y).
+  setze({lat,lon,d,kurs=0,nick=0,hoehe=1.75,y}){
+    const u=d?d.clone():richtung(lat,lon),nord=new Vector3(0,1,0),n=nord.subtract(u.scale(u.y)).normalize(),o=Vector3.Cross(n,u);this.fwd=n.scale(Math.cos(kurs*RAD)).add(o.scale(Math.sin(kurs*RAD))).normalize();this.nick=nick*RAD
+    const boden=this.erde.height(u);this.pos.copyFrom(u.scale(this.erde.R+(y??boden+hoehe)));this.v=0;this.modus=boden<-1.3&&(y??boden+hoehe)<.3?'schwimmen':y!=null||hoehe>3?'fliegen':'gehen'
+  }
+  kamera(){
+    const p=this.pos,u=p.normalizeToNew();this.fwd.subtractInPlace(u.scale(Vector3.Dot(this.fwd,u))).normalize()
+    const f=this.fwd.scale(Math.cos(this.nick)).add(u.scale(Math.sin(this.nick))),r=Vector3.Cross(this.fwd,u).normalize(),up=Vector3.Cross(r,f),b=f.scale(-1)
+    Quaternion.FromRotationMatrixToRef(Matrix.FromValues(r.x,r.y,r.z,0,up.x,up.y,up.z,0,b.x,b.y,b.z,0,0,0,0,1),this.cam.rotationQuaternion);this.cam.position.copyFrom(p)
+    if(this.dritte){const d=this.dritte===2?-3.1:3.4,q=p.subtract(f.scale(d)).add(u.scale(.35)).add(r.scale(.5)),h=this.erde.height(q.normalizeToNew()),l=q.length();if(l<this.erde.R+h+.3)q.scaleInPlace((this.erde.R+h+.3)/l);this.cam.position.copyFrom(q)
+      if(this.dritte===2)Quaternion.FromRotationMatrixToRef(Matrix.FromValues(-r.x,-r.y,-r.z,0,u.x,u.y,u.z,0,-this.fwd.x,-this.fwd.y,-this.fwd.z,0,0,0,0,1),this.cam.rotationQuaternion)}
+    this.cam.fov=this.fov*RAD
+  }
+  ziel(auge,punkt,oben){                                       // free camera for pictures
+    const f=punkt.subtract(auge).normalize(),u=oben??auge.normalizeToNew(),r=Vector3.Cross(f,u).normalize(),up=Vector3.Cross(r,f),b=f.scale(-1);this.cam.position.copyFrom(auge);Quaternion.FromRotationMatrixToRef(Matrix.FromValues(r.x,r.y,r.z,0,up.x,up.y,up.z,0,b.x,b.y,b.z,0,0,0,0,1),this.cam.rotationQuaternion)}
+  licht(sofort){                                               // sun, haze, exposure for where the camera is
+    const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
+    const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
+    const ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.010+.022*dk,.028+.150*dk,.050+.170*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
+    h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??(bio==='wueste'?.45:bio==='moor'?1.15:1),farbe:this.dunst.slice(1,4),anteil:this.dunst[4]*(1-smooth(alt,80,240))})
+    this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
+    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)}else{L.diffuse.set(.45,.62,1);L.intensity=.95*smooth(hoch,-.02,.2)*h.nacht}
+    const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*(.20+.62*dampf**4),L.diffuse.g*.85,L.diffuse.b*.95);L.intensity*=dampf*.8}
+    {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120:60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
+    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.030,.0135,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht)
+    const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
+    this.gel.seeArt[2]=tief?1:0;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf):mix(1.10,2.5,h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2));ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
+    const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.bloomWeight=mix(.20,.42,n)
+    for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
+  }
+  tick(t){this.t=t;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t)}
+  async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
+    const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
+  async bereit(){for(let i=0;i<450&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight
+  async nach(dt){                                              // small steps every frame while walking
+    const c=this.cam.position;if(!this.wahl||Vector3.DistanceSquared(this.wahl,c)>1.5||this.gel.schlange.length){this.wahl=c.clone();this.gel.waehle(c)}
+    this.gel.arbeite(3);if(!this.letzte||Vector3.DistanceSquared(this.letzte,c)>64){this.letzte=c.clone();this.dinge.sammle(c);this.leben.sammle(c)}
+    if(!this.mäht){this.mäht=true;this.dinge.wiese(c,2.5).finally(()=>this.mäht=false)}
+  }
+  // ---------------------------------------------------------------- the player
+  bewege(dt,taste){
+    const R=this.erde.R,p=this.pos,r0=p.length(),u=p.scale(1/r0),alt=r0-R,boden=this.erde.floor(p),wahr=this.erde.height(u),re=Vector3.Cross(this.fwd,u).normalize()
+    const vor=taste('KeyW','ArrowUp')-taste('KeyS','ArrowDown'),seit=taste('KeyD','ArrowRight')-taste('KeyA','ArrowLeft'),schnell=taste('ShiftLeft','ShiftRight'),hoch=taste('Space')-taste('KeyC','ControlLeft')
+    const auge=1.75,fuss=alt-auge;let nass=wahr<-1.25&&alt<.35&&boden<0
+    if(this.modus!=='fliegen')this.modus=nass?'schwimmen':this.modus==='schwimmen'&&boden>-1.25?'gehen':this.modus
+    const m=this.modus,V=m==='fliegen'?(schnell?70:14):m==='schwimmen'?(schnell?4.2:2.0):(schnell?6.4:2.2),blick=m==='gehen'?this.fwd:this.fwd.scale(Math.cos(this.nick)).add(u.scale(Math.sin(this.nick)))
+    const l=Math.hypot(vor,seit)||1,want=blick.scale(vor/l*V).add(re.scale(seit/l*V));if(m!=='gehen')want.addInPlace(u.scale(hoch*V*.7))
+    this.lauf??=new Vector3();const zaeh=m==='gehen'?11:m==='schwimmen'?2.6:4;Vector3.LerpToRef(this.lauf,want,Math.min(1,dt*zaeh),this.lauf);if(m==='gehen')this.lauf.subtractInPlace(u.scale(Vector3.Dot(this.lauf,u)))
+    const n=p.add(this.lauf.scale(dt)),d=n.normalizeToNew();let a=m==='gehen'?alt:n.length()-R
+    // trunks and rocks push back
+    if(m==='gehen'&&this.leben)for(const[x,y,z,r]of this.hindernisse(p)){const dx=d.x*(R+a)-x,dy=d.y*(R+a)-y,dz=d.z*(R+a)-z,h=dx*u.x+dy*u.y+dz*u.z,qx=dx-u.x*h,qy=dy-u.y*h,qz=dz-u.z*h,q=Math.hypot(qx,qy,qz);if(q<r*.8+.3&&q>.01){const k=(r*.8+.3-q)/q/(R+a);d.x+=qx*k;d.y+=qy*k;d.z+=qz*k;d.normalize()}}
+    const b=this.erde.floor(T.copyFrom(d).scaleInPlace(R+a));this.tempo=mix(this.tempo,this.lauf.length(),Math.min(1,dt*8))
+    if(m==='gehen'){this.v-=16*dt;a+=this.v*dt;const w=Math.max(b,-1.25);if(a<=w+auge+(this.v<=0&&a-w-auge<.5?.25:0)){a+=(w+auge-a)*Math.min(1,dt*14);if(a<w+auge-.35)a=w+auge-.35;this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}else this.steht=false}
+    else{a=Math.max(a,b+(m==='schwimmen'?.55:.9));if(m==='schwimmen')a=Math.min(a,.12+.05*Math.sin(this.t*1.4));if(m==='fliegen'&&wahr<0&&b<0)a=Math.max(a,b+.6);a=Math.min(a,2600)}
+    p.copyFrom(d).scaleInPlace(R+a)
+  }
+  hindernisse(p){if(!this.hOrt||Vector3.DistanceSquared(this.hOrt,p)>25){this.hOrt=p.clone();this.hList=[];for(const[k,z]of this.dinge.zellen)for(let i=0;i<z.n;i++){const r=z.pos[i*4+3];if(r>.25&&Math.abs(z.pos[i*4]-p.x)<14&&Math.abs(z.pos[i*4+1]-p.y)<14&&Math.abs(z.pos[i*4+2]-p.z)<14)this.hList.push([z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2],r])}}return this.hList}
+  async koerper(an){                                           // own figure, seen from behind or in front
+    this.dritte=an;if(an&&!this.figur){await this.leben.art('figur_a');this.figur=new Actor(this.leben,'figur_a',new Ort(this.erde,this.pos.normalizeToNew()));this.leben.schattenwurf(this.figur)}
+    this.figur?.root.setEnabled(!!an);this.haende.zeige(!an)}
+  figurTick(dt){
+    if(!this.dritte||!this.figur)return;const f=this.figur,c=f.info.clips,u=this.pos.normalizeToNew(),o=f.ort=new Ort(this.erde,u),alt=this.pos.length()-this.erde.R-1.75,v=this.tempo,nass=this.modus==='schwimmen',luft=this.modus==='fliegen'
+    const lauf=smooth(v,2.6,5),geh=smooth(v,.15,1)*(1-lauf);this.schritt=(this.schritt??0)+dt*(v<.05?0:mix(v/f.info.speed/c.Gehen,v/f.info.run/c.Laufen,lauf));const w=nass||luft?1:0;this.nassW=mix(this.nassW??w,w,Math.min(1,dt*5));const n=this.nassW
+    f.pose([['Stehen',this.t/c.Stehen,(1-lauf-geh)*(1-n)],['Gehen',this.schritt,geh*(1-n)],['Laufen',this.schritt,lauf*(1-n)],[c.Schwimmen?'Schwimmen':'Stehen',this.t/(c.Schwimmen??c.Stehen),n]])
+    const L=this.lauf??Vector3.Zero(),dir=v>.4?L.normalizeToNew():this.fwd;this.figR??=this.fwd.clone();Vector3.LerpToRef(this.figR,dir,Math.min(1,dt*7),this.figR);const q=new Vector3(Vector3.Dot(this.figR,o.e),n*Vector3.Dot(this.figR,u),Vector3.Dot(this.figR,o.s)).normalize()
+    const up=n>.5&&v>.5?new Vector3(-q.x*.0,1,-q.z*.0):Vector3.Up();f.place(0,alt+n*.75,0,q,up)}
+}
+const T=new Vector3()
+
+export const REISE=[
+  ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',38.4,25.2,300,-1,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5,33,60,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',0,113,90,-1,9],
+  ['glut','Glutfelder',-30,61.5,120,2,17.6],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',11,-137,250,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
+const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
+
+async function start(){
+  const canvas=document.querySelector('canvas'),engine=new Engine(canvas,false,{alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true,stencil:false,useHighPrecisionMatrix:true}),q=new URLSearchParams(location.search),fest=q.has('fest'),w=new Welt(engine,canvas)
+  const say=document.querySelector('#stand'),sage=t=>{say.hidden=!t;say.textContent=t??''};await w.load(sage)
+  let last=performance.now(),pause=false,tag=.00436,dreh=null;const keys=new Set(),taste=(...k)=>k.some(x=>keys.has(x))?1:0
+  const reise=async(d,o={})=>{sage('Reise …');engine.stopRenderLoop();w.setze({d,...o});w.kamera();w.licht(true);await w.alles();await w.bereit();sage();lauf()}
+  const hin=([,,lat,lon,kurs,nick,stunde,mehr])=>{const d=richtung(lat,lon);dreh=null;w.phi=w.him.winkel(d,stunde);return reise(d,{kurs,nick,...mehr})}   // arrives by daylight
+  function lauf(){engine.stopRenderLoop();last=performance.now();engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now
+    if(!fest){
+      if(!pause){w.tick(w.t+dt);w.phi-=dt*tag;w.leben.scheuche(w.t,w.cam.position)}
+      if(dreh){const k=Math.min(1,dt*2.2);w.phi+=(dreh.phi-w.phi)*k;if(Math.abs(dreh.phi-w.phi)<.002)dreh=null}
+      w.bewege(dt,taste);w.kamera();w.figurTick(dt);w.haende.update(dt);w.licht();w.nach(dt)}
+    w.scene.render()})}
+  if(!fest){
+    const liste=document.querySelector('#reise');for(const r of REISE){const b=document.createElement('button');b.textContent=r[1];b.onclick=()=>{liste.hidden=true;hin(r);canvas.focus()};liste.append(b)}
+    const orbit=document.createElement('button');orbit.textContent='Von oben';orbit.onclick=()=>{liste.hidden=true;reise(w.pos.normalizeToNew(),{y:1900,nick:-70,kurs:0});canvas.focus()};liste.append(orbit)
+    const zeug=['leer','hammer','bohrer','kabel'];const TAGE=[9.5,13,18.35,23]
+    addEventListener('keydown',e=>{if(e.repeat)return;keys.add(e.code);if(e.code==='Space')e.preventDefault()
+      if(e.code==='KeyT'){const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi),z=TAGE.find(x=>x>h+.3)??TAGE[0],p=w.him.winkel(u,z);dreh={phi:p-Math.ceil((p-w.phi)/TAU)*TAU}}
+      if(e.code==='KeyF'){w.modus=w.modus==='fliegen'?'gehen':'fliegen';w.v=0}
+      if(e.code==='KeyH')w.haende.nimm(zeug[(zeug.indexOf(w.haende.was)+1)%4]);if(e.code==='KeyV')w.koerper(((w.dritte??0)+1)%3)
+      if(e.code==='KeyL')w.lampeAn=!(w.lampeAn??w.lampe.intensity>1)
+      if(e.code==='KeyK')w.him.linie=w.him.linie?0:1;if(e.code==='KeyP')pause=!pause;if(e.code==='KeyM'){liste.hidden=!liste.hidden;if(!liste.hidden){document.exitPointerLock?.();liste.querySelector('button').focus()}}})
+    addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());canvas.addEventListener('mousedown',()=>{if(document.pointerLockElement!==canvas)canvas.requestPointerLock();else w.haende.schlag(true)});addEventListener('mouseup',()=>w.haende.schlag(false))
+    addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;const u=w.pos.normalizeToNew(),a=-e.movementX*.0022;w.fwd=w.fwd.scale(Math.cos(a)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(a)));w.nick=clamp(w.nick-e.movementY*.0022,-1.5,1.5);w.haende.stoss(e.movementX,e.movementY)})
+    await hin(REISE.find(r=>r[0]===q.get('ort'))??REISE[0]);await w.haende.nimm('leer')
+    const ort=document.querySelector('#ort'),z=(x,a,b)=>Math.abs(x).toFixed(1).replace('.',',')+'° '+(x<0?b:a);setInterval(()=>{const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi);ort.textContent=`${NAMEN[w.erde.biome(u)]} · ${z(Math.asin(u.y)/RAD,'Nord','Süd')}, ${z(Math.atan2(u.x,u.z)/RAD,'Ost','West')} · ${h|0}:${String(h%1*60|0).padStart(2,'0')} Uhr`},500)
+  }
+  addEventListener('resize',()=>engine.resize())
+  const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
+  window.leben={w,reise,Ort,Vector3,richtung,REISE,
+    async shot(s){                                             // one deterministic picture
+      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=w.him.winkel(d,s.stunde??10);w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
+      const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
+      await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)w.figurTick(.02)
+      this.blick(s,ort);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
+      w.tick(w.t);w.haende.update(.016,s.griff);
+      await w.bereit();w.licht(true);w.scene.render();await w.bereit();for(let i=0;i<(s.frames??8);i++){   // again: the first render can switch lights on, which asks for new programs
+        w.licht(true);w.scene.render();await new Promise(requestAnimationFrame)}
+      w.gel.fein=2.3;return{bio:w.bio,h:w.erde.height(w.cam.position.normalizeToNew()),kern:w.scene.getActiveMeshes().length}},
+    platz:s=>s.herde?new Vector3(...w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]].d):richtung(s.lat,s.lon),   // a place by its angles or by its herd
+    // the camera walks along with one animal of the herd (or with its middle): mit: [number or null, angle from its front, elevation, distance, height of the aim]
+    mitgehen(s,dt){
+      const[i,az,el,r,up=.5]=s.mit,H=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]),o=H.ort,l=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]),L=i==null?l:[l[i]]
+      const m=[0,1,2].map(j=>L.reduce((n,a)=>n+(a.ball?.meshes[0].isVisible?a.ball:a).lokal[j],0)/L.length),e=el*RAD
+      if(!dt)this.geht={p:m,th:L[0].kurs+az*RAD};const g=this.geht,k=1-Math.exp(-dt*2.6);g.p=g.p.map((v,j)=>v+(m[j]-v)*k)
+      const[x,y,z]=g.p,a=x+Math.sin(g.th)*Math.cos(e)*r,b=z+Math.cos(g.th)*Math.cos(e)*r;w.ziel(o.point(a,Math.max(y+up+Math.sin(e)*r,o.height(a,b)+.3),b),o.point(x,y+up,z))},
+    blick(s,ort){
+      if(s.mit)return this.mitgehen(s,0)
+      if(s.folge!=null){const a=w.leben.extra.at(s.folge),[az,el,r,up=.5,vor=0]=s.von,he=s.extra?.at(s.folge)?.heading??0,th=he+az*RAD,x=a.lokal[0]+Math.sin(he)*vor,y=a.lokal[1],z=a.lokal[2]+Math.cos(he)*vor,ex=x+Math.sin(th)*Math.cos(el*RAD)*r,ez=z+Math.cos(th)*Math.cos(el*RAD)*r;let ey=y+up+Math.sin(el*RAD)*r;ey=Math.max(ey,ort.height(ex,ez)+.18);w.ziel(ort.point(ex,ey,ez),ort.point(x,y+up,z))}
+      else if(s.mitte){                                        // the middle of a herd, seen from an offset
+        if(!s.punkt){const h=w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]],l=w.leben.aktiv.get(h).list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]);s.punkt=l.reduce((m,a)=>m.addInPlace(a.root.position),new Vector3()).scale(1/l.length)}
+        const o=new Ort(w.erde,s.punkt.normalizeToNew()),y=s.punkt.length()-o.R,[a,b,c]=s.mitte;w.ziel(o.point(a,Math.max(y+b,o.height(a,c)+.3),c),o.point(0,y+(s.hub??0),0))}
+      else if(s.auge){const h=(a)=>a.length>3?a[1]:ort.height(a[0],a[2])+a[1];w.ziel(ort.point(s.auge[0],h(s.auge),s.auge[2]),ort.point(s.ziel[0],h(s.ziel),s.ziel[2]))}
+      else w.kamera()},
+    // one frame of a film: played with keys and mouse (spiel: [from, to, key], maus: [from, to, turn, pitch per second]) or along a line (bis)
+    async frame(t,dt,s,k){
+      w.tick(t);const z=t-(s.t??6),an=(...k)=>s.spiel.some(([a,b,c])=>z>=a&&z<b&&k.includes(c))?1:0;w.phi+=(s.phi??0)*dt
+      if(s.spiel){w.fwd.normalize();for(const[a,b,x,y]of s.maus??[])if(z>=a&&z<b){const h=.5-.5*Math.cos((z-a)/(b-a)*TAU),u=w.pos.normalizeToNew(),q=-x*dt*h*2*RAD;w.fwd=w.fwd.scale(Math.cos(q)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(q)));w.nick+=y*dt*h*2*RAD;w.haende.stoss(x*dt*h*14,-y*dt*h*14)}
+        w.haende.schlag(!!an('Maus'));w.bewege(dt,an);w.kamera();w.figurTick(dt);w.haende.update(dt)}
+      else if(s.mit)this.mitgehen(s,dt)
+      else{const e=smooth(k),m=(a,b)=>a.map((v,i)=>v+((b[i]??v)-v)*e);if(s.bis?.y!=null){w.setze({...s,y:s.y*(s.bis.y/s.y)**e,nick:mix(s.nick,s.bis.nick,e),kurs:mix(s.kurs,s.bis.kurs??s.kurs,e)});w.kamera()}else if(s.auge)this.blick(s.bis?{...s,auge:m(s.auge,s.bis.auge),ziel:m(s.ziel,s.bis.ziel)}:s,new Ort(w.erde,this.platz(s)));w.haende.update(dt,s.griff)}
+      const c=w.cam.position;if(Vector3.Distance(c,w.letzte)>Math.max(4,(c.length()-w.erde.R)*.03))await w.alles();w.licht(!!s.bis||!!s.phi);w.scene.render();fertig()},
+    speed(n=90){engine.stopRenderLoop();w.scene.render();fertig();const a=performance.now();for(let i=0;i<n;i++){w.tick(w.t+.016);w.licht();w.scene.render()}fertig();return(performance.now()-a)/n}}
+}
+start().catch(e=>{window.lebenFehler=String(e?.stack??e);console.error(e);const s=document.querySelector('#stand');s.hidden=false;s.textContent='Fehler: '+e})

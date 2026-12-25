@@ -1,0 +1,11 @@
+{
+  "engine": "4.8-stable (official)",
+  "ok": true,
+  "results": [
+    {
+      "detail": "1404 Instanzen, sha256 9372fb84eea7656e",
+      "ok": true,
+      "test": "G1 gleiche Objekte an gleichen Stellen (2 Aufbauten)"
+    }
+  ]
+}

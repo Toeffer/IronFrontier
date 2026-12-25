@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IronFrontier · Gebäude 12 bis 14</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--brand:#ef9c49;--sea:#95d8d1}
+body{margin:0;color:var(--ink);background:#101618;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1280px,94%);margin:0 auto;padding:24px 0 42px}
+header,.bar,nav,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-.04em}
+h2{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.mark{color:var(--brand);text-transform:uppercase;letter-spacing:.18em;font:600 12px Consolas,monospace}
+.mark:before{content:"";display:inline-block;transform:skewX(-22deg);width:26px;height:10px;margin-right:10px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
+.dim,footer{color:var(--dim);font-size:14px}
+nav{gap:4px}button,select{font:inherit;font-weight:500;cursor:pointer;background:#1a2428;color:var(--ink);padding:8px 14px;border:1px solid var(--stroke);border-radius:4px}
+button[aria-pressed=true]{color:#111819;background:var(--brand);border-color:transparent}
+button:hover,select:hover{border-color:var(--brand)}
+.pair label{font-size:14px;color:var(--dim)}select{font-size:15px;margin-left:6px}
+figure{margin:16px 0 0}figure a{display:block;aspect-ratio:16/9;background:#252f32}
+figure img{display:block;width:100%;height:100%}
+a:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:white}
+.links{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+section{padding:24px 0;border-top:1px solid var(--stroke);margin-top:24px}
+footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--stroke)}
+footer p{max-width:85ch}
+@media(max-width:800px){main{padding-top:14px}.pair{gap:5px}.links{flex-wrap:wrap}.links span{display:none}button,select{font-size:13px;padding:7px}nav{width:100%}}
+.groups{display:grid;gap:8px}.group{flex:0 0 200px;color:var(--dim);font-size:14px}
+@media(max-width:800px){.group{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="mark">IronFrontier &nbsp; / &nbsp; Designlabor</div><h1>Gebäude 12 bis 14</h1></div>
+<div class="dim">1.280 × 720 px · Statische Testszene</div></header>
+<div class="bar">
+<div class="groups">
+<nav aria-label="Neu"><span class="group">Neu</span>
+<button data-view="gebaeude4/detail" aria-pressed="true">Raffinerie</button>
+<button data-view="gebaeude4/tank" aria-pressed="false">Tank</button>
+<button data-view="gebaeude4/pump" aria-pressed="false">Ölpumpe</button>
+<button data-view="gebaeude4/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude4/valley" aria-pressed="false">Ölstrecke</button>
+<button data-view="gebaeude4/outlets" aria-pressed="false">Ausgänge</button></nav>
+<nav aria-label="Bereits abgenommen"><span class="group">Bereits abgenommen</span>
+<button data-view="gebaeude3/hero" aria-pressed="false">Gebäude 09 bis 11</button>
+<button data-view="gebaeude2/hero" aria-pressed="false">Gebäude 06 bis 08</button>
+<button data-view="gebaeude/hero" aria-pressed="false">Gebäude 03 bis 05</button></nav>
+</div>
+<div class="pair"><label>Renderer<select id="r"><option value="godot">Godot</option><option value="babylon">Babylon.js</option><option value="cycles">Blender Cycles</option></select></label></div></div>
+<figure><a id="link" target="_blank" rel="noopener"><img id="main" alt=""></a></figure>
+<footer><p>Gleiches Tal, gleiches Tageslicht und gleicher Renderer in allen Bildern.</p><span><a href="README.md">Aufbau 12 bis 14</a> · <a href="../gebaeude2/Vergleich.html">Seite zu 06 bis 11</a></span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')]
+let view='gebaeude4/detail'
+function sync(){
+  const [dir,cam]=view.split('/')
+  el('main').src=el('link').href='../'+dir+'/out/'+el('r').value+'-'+cam+'.png'
+  el('main').alt=buttons.find(b=>b.dataset.view===view).innerText
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===view))
+}
+for(const b of buttons)b.onclick=()=>{view=b.dataset.view;sync()}
+el('r').onchange=sync
+sync()
+</script>
+</body>
+</html>

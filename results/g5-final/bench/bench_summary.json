@@ -1,0 +1,1064 @@
+{
+ "rows": [
+  {
+   "app": "babylon",
+   "scene": "S0",
+   "runs": 3,
+   "fps": 560.889447562905,
+   "p95_ms": 2.1,
+   "slow_frames": 0,
+   "draw_calls": 46,
+   "load_ms": 583,
+   "peak_private_mb": 841.0,
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "backend": "webgpu",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S0_babylon_1.json",
+     "fps": 574.1975388914175,
+     "p95_ms": 2.1,
+     "slow_frames": 0,
+     "max_ms": 11.7,
+     "frames": 34441,
+     "seconds": 59.9811,
+     "draw_calls_median": 46,
+     "load_ms": 583,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S0_babylon_2.json",
+     "fps": 558.5768826795152,
+     "p95_ms": 2.1,
+     "slow_frames": 0,
+     "max_ms": 22.1,
+     "frames": 33504,
+     "seconds": 59.981,
+     "draw_calls_median": 46,
+     "load_ms": 580,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S0_babylon_3.json",
+     "fps": 560.889447562905,
+     "p95_ms": 2.1,
+     "slow_frames": 0,
+     "max_ms": 13.1,
+     "frames": 33644,
+     "seconds": 59.9833,
+     "draw_calls_median": 46,
+     "load_ms": 662,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": null,
+   "pass": null
+  },
+  {
+   "app": "babylon-webgl2",
+   "scene": "S0",
+   "runs": 3,
+   "fps": 631.5240431403394,
+   "p95_ms": 0.8,
+   "slow_frames": 247,
+   "draw_calls": 46,
+   "load_ms": 904,
+   "peak_private_mb": 727.0,
+   "adapter": {
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "backend": "webgl2",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S0_babylon-webgl2_1.json",
+     "fps": 632.4496634789231,
+     "p95_ms": 0.8,
+     "slow_frames": 245,
+     "max_ms": 219.2,
+     "frames": 37954,
+     "seconds": 60.0111,
+     "draw_calls_median": 46,
+     "load_ms": 941,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S0_babylon-webgl2_2.json",
+     "fps": 630.8385152627592,
+     "p95_ms": 0.8,
+     "slow_frames": 247,
+     "max_ms": 218.9,
+     "frames": 37891,
+     "seconds": 60.0645,
+     "draw_calls_median": 46,
+     "load_ms": 861,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S0_babylon-webgl2_3.json",
+     "fps": 631.5240431403394,
+     "p95_ms": 0.7,
+     "slow_frames": 250,
+     "max_ms": 221.9,
+     "frames": 37897,
+     "seconds": 60.0088,
+     "draw_calls_median": 46,
+     "load_ms": 904,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": null,
+   "pass": null
+  },
+  {
+   "app": "godot",
+   "scene": "S0",
+   "runs": 3,
+   "fps": 527.1137400981586,
+   "p95_ms": 2.097,
+   "slow_frames": 0,
+   "draw_calls": 30.0,
+   "load_ms": 1318,
+   "peak_private_mb": 1056.0,
+   "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "backend": "vulkan",
+   "viewport": [
+    1920.0,
+    1080.0
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S0_godot_1.json",
+     "fps": 543.3451963701207,
+     "p95_ms": 2.018,
+     "slow_frames": 0,
+     "max_ms": 2.309,
+     "frames": 32600,
+     "seconds": 59.99869,
+     "draw_calls_median": 30.0,
+     "load_ms": 1482,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S0_godot_2.json",
+     "fps": 524.4629717175004,
+     "p95_ms": 2.107,
+     "slow_frames": 0,
+     "max_ms": 2.438,
+     "frames": 31467,
+     "seconds": 59.998516,
+     "draw_calls_median": 30.0,
+     "load_ms": 1318,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S0_godot_3.json",
+     "fps": 527.1137400981586,
+     "p95_ms": 2.097,
+     "slow_frames": 0,
+     "max_ms": 2.546,
+     "frames": 31626,
+     "seconds": 59.998436,
+     "draw_calls_median": 30.0,
+     "load_ms": 1130,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    }
+   ],
+   "target": null,
+   "pass": null
+  },
+  {
+   "app": "babylon",
+   "scene": "S1",
+   "runs": 3,
+   "fps": 540.252242161809,
+   "p95_ms": 3.5,
+   "slow_frames": 0,
+   "draw_calls": 235,
+   "load_ms": 642,
+   "peak_private_mb": 1090.0,
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "backend": "webgpu",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1_babylon_1.json",
+     "fps": 525.9912232016814,
+     "p95_ms": 3.4,
+     "slow_frames": 0,
+     "max_ms": 16.9,
+     "frames": 31559,
+     "seconds": 59.9991,
+     "draw_calls_median": 235,
+     "load_ms": 639,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1_babylon_2.json",
+     "fps": 540.252242161809,
+     "p95_ms": 3.5,
+     "slow_frames": 0,
+     "max_ms": 21.3,
+     "frames": 32414,
+     "seconds": 59.9979,
+     "draw_calls_median": 235,
+     "load_ms": 730,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1_babylon_3.json",
+     "fps": 542.4536163574423,
+     "p95_ms": 3.5,
+     "slow_frames": 0,
+     "max_ms": 13.8,
+     "frames": 32547,
+     "seconds": 59.9996,
+     "draw_calls_median": 235,
+     "load_ms": 642,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  },
+  {
+   "app": "babylon-webgl2",
+   "scene": "S1",
+   "runs": 3,
+   "fps": 607.0883104237113,
+   "p95_ms": 1.3,
+   "slow_frames": 1,
+   "draw_calls": 235,
+   "load_ms": 863,
+   "peak_private_mb": 727.0,
+   "adapter": {
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "backend": "webgl2",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1_babylon-webgl2_1.json",
+     "fps": 608.1560815608156,
+     "p95_ms": 1.3,
+     "slow_frames": 2,
+     "max_ms": 53.9,
+     "frames": 36489,
+     "seconds": 59.9994,
+     "draw_calls_median": 235,
+     "load_ms": 868,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1_babylon-webgl2_2.json",
+     "fps": 604.5696895151143,
+     "p95_ms": 1.9,
+     "slow_frames": 0,
+     "max_ms": 47.5,
+     "frames": 36274,
+     "seconds": 59.9997,
+     "draw_calls_median": 235,
+     "load_ms": 863,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1_babylon-webgl2_3.json",
+     "fps": 607.0883104237113,
+     "p95_ms": 1.3,
+     "slow_frames": 1,
+     "max_ms": 54.0,
+     "frames": 36410,
+     "seconds": 59.9748,
+     "draw_calls_median": 235,
+     "load_ms": 833,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  },
+  {
+   "app": "godot",
+   "scene": "S1",
+   "runs": 3,
+   "fps": 521.2909354928092,
+   "p95_ms": 2.116,
+   "slow_frames": 0,
+   "draw_calls": 86.0,
+   "load_ms": 1357,
+   "peak_private_mb": 1094.0,
+   "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "backend": "vulkan",
+   "viewport": [
+    1920.0,
+    1080.0
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1_godot_1.json",
+     "fps": 531.1967106371629,
+     "p95_ms": 2.064,
+     "slow_frames": 0,
+     "max_ms": 2.563,
+     "frames": 31871,
+     "seconds": 59.998489,
+     "draw_calls_median": 86.0,
+     "load_ms": 1357,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1_godot_2.json",
+     "fps": 516.8385017183505,
+     "p95_ms": 2.13,
+     "slow_frames": 0,
+     "max_ms": 2.491,
+     "frames": 31010,
+     "seconds": 59.9994,
+     "draw_calls_median": 86.0,
+     "load_ms": 1403,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1_godot_3.json",
+     "fps": 521.2909354928092,
+     "p95_ms": 2.116,
+     "slow_frames": 0,
+     "max_ms": 2.361,
+     "frames": 31277,
+     "seconds": 59.999125,
+     "draw_calls_median": 86.0,
+     "load_ms": 1331,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  },
+  {
+   "app": "babylon",
+   "scene": "S1000",
+   "runs": 3,
+   "fps": 215.77853448606342,
+   "p95_ms": 5.0,
+   "slow_frames": 0,
+   "draw_calls": 91,
+   "load_ms": 649,
+   "peak_private_mb": 793.0,
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "backend": "webgpu",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1000_babylon_1.json",
+     "fps": 214.13236970711185,
+     "p95_ms": 5.1,
+     "slow_frames": 0,
+     "max_ms": 18.2,
+     "frames": 12847,
+     "seconds": 59.9956,
+     "draw_calls_median": 91,
+     "load_ms": 743,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1000_babylon_2.json",
+     "fps": 215.77853448606342,
+     "p95_ms": 5.0,
+     "slow_frames": 0,
+     "max_ms": 18.3,
+     "frames": 12946,
+     "seconds": 59.9967,
+     "draw_calls_median": 91,
+     "load_ms": 649,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1000_babylon_3.json",
+     "fps": 216.82931504337753,
+     "p95_ms": 5.0,
+     "slow_frames": 0,
+     "max_ms": 18.1,
+     "frames": 13009,
+     "seconds": 59.9965,
+     "draw_calls_median": 91,
+     "load_ms": 641,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 30 FPS, p95 <= 40 ms",
+   "pass": true
+  },
+  {
+   "app": "babylon-webgl2",
+   "scene": "S1000",
+   "runs": 3,
+   "fps": 232.38374563603492,
+   "p95_ms": 11.3,
+   "slow_frames": 0,
+   "draw_calls": 91,
+   "load_ms": 829,
+   "peak_private_mb": 701.0,
+   "adapter": {
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "backend": "webgl2",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1000_babylon-webgl2_1.json",
+     "fps": 233.1092848726457,
+     "p95_ms": 11.3,
+     "slow_frames": 0,
+     "max_ms": 43.3,
+     "frames": 13987,
+     "seconds": 60.0019,
+     "draw_calls_median": 91,
+     "load_ms": 829,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1000_babylon-webgl2_2.json",
+     "fps": 231.55115775578878,
+     "p95_ms": 11.4,
+     "slow_frames": 0,
+     "max_ms": 44.9,
+     "frames": 13893,
+     "seconds": 59.9997,
+     "draw_calls_median": 91,
+     "load_ms": 783,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1000_babylon-webgl2_3.json",
+     "fps": 232.38374563603492,
+     "p95_ms": 11.3,
+     "slow_frames": 0,
+     "max_ms": 36.3,
+     "frames": 13945,
+     "seconds": 60.0085,
+     "draw_calls_median": 91,
+     "load_ms": 846,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 30 FPS, p95 <= 40 ms",
+   "pass": true
+  },
+  {
+   "app": "godot",
+   "scene": "S1000",
+   "runs": 3,
+   "fps": 233.1281093713683,
+   "p95_ms": 5.27,
+   "slow_frames": 0,
+   "draw_calls": 95.0,
+   "load_ms": 1258,
+   "peak_private_mb": 1084.0,
+   "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "backend": "vulkan",
+   "viewport": [
+    1920.0,
+    1080.0
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1000_godot_1.json",
+     "fps": 232.79072831880293,
+     "p95_ms": 5.272,
+     "slow_frames": 0,
+     "max_ms": 5.604,
+     "frames": 13967,
+     "seconds": 59.998094,
+     "draw_calls_median": 95.0,
+     "load_ms": 5443,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S1000_godot_2.json",
+     "fps": 233.82878289476702,
+     "p95_ms": 5.27,
+     "slow_frames": 0,
+     "max_ms": 5.572,
+     "frames": 14029,
+     "seconds": 59.996891,
+     "draw_calls_median": 95.0,
+     "load_ms": 1252,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S1000_godot_3.json",
+     "fps": 233.1281093713683,
+     "p95_ms": 5.259,
+     "slow_frames": 0,
+     "max_ms": 5.506,
+     "frames": 13987,
+     "seconds": 59.997055,
+     "draw_calls_median": 95.0,
+     "load_ms": 1258,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    }
+   ],
+   "target": ">= 30 FPS, p95 <= 40 ms",
+   "pass": true
+  },
+  {
+   "app": "babylon",
+   "scene": "S300",
+   "runs": 3,
+   "fps": 533.3915728332739,
+   "p95_ms": 2.4,
+   "slow_frames": 0,
+   "draw_calls": 91,
+   "load_ms": 683,
+   "peak_private_mb": 881.0,
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "backend": "webgpu",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S300_babylon_1.json",
+     "fps": 211.2407203957075,
+     "p95_ms": 8.8,
+     "slow_frames": 1,
+     "max_ms": 52.3,
+     "frames": 12671,
+     "seconds": 59.9837,
+     "draw_calls_median": 91,
+     "load_ms": 630,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S300_babylon_2.json",
+     "fps": 533.3915728332739,
+     "p95_ms": 2.4,
+     "slow_frames": 0,
+     "max_ms": 13.4,
+     "frames": 31994,
+     "seconds": 59.9822,
+     "draw_calls_median": 91,
+     "load_ms": 708,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S300_babylon_3.json",
+     "fps": 537.2034477584568,
+     "p95_ms": 2.4,
+     "slow_frames": 0,
+     "max_ms": 18.9,
+     "frames": 32222,
+     "seconds": 59.981,
+     "draw_calls_median": 91,
+     "load_ms": 683,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  },
+  {
+   "app": "babylon-webgl2",
+   "scene": "S300",
+   "runs": 3,
+   "fps": 619.3582581101081,
+   "p95_ms": 4.1,
+   "slow_frames": 0,
+   "draw_calls": 91,
+   "load_ms": 724,
+   "peak_private_mb": 703.0,
+   "adapter": {
+    "vendor": "Google Inc. (NVIDIA)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+   },
+   "backend": "webgl2",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S300_babylon-webgl2_1.json",
+     "fps": 621.3020710069034,
+     "p95_ms": 4.2,
+     "slow_frames": 0,
+     "max_ms": 17.9,
+     "frames": 37278,
+     "seconds": 59.9998,
+     "draw_calls_median": 91,
+     "load_ms": 770,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S300_babylon-webgl2_2.json",
+     "fps": 619.3582581101081,
+     "p95_ms": 4.1,
+     "slow_frames": 0,
+     "max_ms": 18.9,
+     "frames": 37161,
+     "seconds": 59.9992,
+     "draw_calls_median": 91,
+     "load_ms": 724,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S300_babylon-webgl2_3.json",
+     "fps": 618.7312708957637,
+     "p95_ms": 4.1,
+     "slow_frames": 0,
+     "max_ms": 17.3,
+     "frames": 37124,
+     "seconds": 60.0002,
+     "draw_calls_median": 91,
+     "load_ms": 659,
+     "adapter": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+     },
+     "backend": "webgl2",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  },
+  {
+   "app": "godot",
+   "scene": "S300",
+   "runs": 3,
+   "fps": 481.51230263933246,
+   "p95_ms": 2.785,
+   "slow_frames": 0,
+   "draw_calls": 91.0,
+   "load_ms": 1264,
+   "peak_private_mb": 1076.0,
+   "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "backend": "vulkan",
+   "viewport": [
+    1920.0,
+    1080.0
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S300_godot_1.json",
+     "fps": 477.8059805381898,
+     "p95_ms": 2.819,
+     "slow_frames": 0,
+     "max_ms": 6.594,
+     "frames": 28668,
+     "seconds": 59.999249,
+     "draw_calls_median": 91.0,
+     "load_ms": 1264,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 2,
+     "file": "S300_godot_2.json",
+     "fps": 484.2458430176113,
+     "p95_ms": 2.772,
+     "slow_frames": 0,
+     "max_ms": 3.313,
+     "frames": 29054,
+     "seconds": 59.99845,
+     "draw_calls_median": 91.0,
+     "load_ms": 1255,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    },
+    {
+     "run": 3,
+     "file": "S300_godot_3.json",
+     "fps": 481.51230263933246,
+     "p95_ms": 2.785,
+     "slow_frames": 0,
+     "max_ms": 3.413,
+     "frames": 28890,
+     "seconds": 59.998467,
+     "draw_calls_median": 91.0,
+     "load_ms": 1273,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    }
+   ],
+   "target": ">= 60 FPS, p95 <= 20 ms",
+   "pass": true
+  }
+ ],
+ "visible": {
+  "S0": null,
+  "S1": null,
+  "S300": {
+   "created": 300,
+   "visible_mean": 216.4,
+   "visible_max": 300,
+   "visible_min": 22
+  },
+  "S1000": {
+   "created": 1000,
+   "visible_mean": 599.5,
+   "visible_max": 1000,
+   "visible_min": 22
+  }
+ }
+}

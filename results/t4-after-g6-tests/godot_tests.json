@@ -1,0 +1,76 @@
+{
+  "engine": "4.8-stable (official)",
+  "ok": true,
+  "results": [
+    {
+      "detail": "",
+      "ok": true,
+      "test": "G2 Ausrichtung Rotation 0..3 = +Z,+X,-Z,-X"
+    },
+    {
+      "detail": "miner 3.70x3.70 h4.53 y0 0.00, smelter 3.70x3.70 h4.10 y0 0.00, storage 3.70x3.70 h2.25 y0 0.00, Bandoberkante 0.610 m",
+      "ok": true,
+      "test": "G2 Geometrie 4x4 m, Drehpunkt Bodenmitte, Band 0,61 m"
+    },
+    {
+      "detail": "0 von 16641 nach unten",
+      "ok": true,
+      "test": "G1 Gelaendenormalen zeigen nach oben (Wicklung nach x-Spiegelung)"
+    },
+    {
+      "detail": "1404 Instanzen, sha256 9372fb84eea7656e",
+      "ok": true,
+      "test": "G1 gleiche Objekte an gleichen Stellen (2 Aufbauten)"
+    },
+    {
+      "detail": "Lager 5 nach 120 Ticks",
+      "ok": true,
+      "test": "G2 120 Ticks mit Strom: mindestens ein Barren im Lager"
+    },
+    {
+      "detail": "eingefroren true, Erz 11->13, Lager 5->7",
+      "ok": true,
+      "test": "G2 Stromausfall 50 Ticks: Stand eingefroren, danach Wiederanlauf"
+    },
+    {
+      "detail": "Stau nach 96 Ticks, gefoerdert 18 unveraendert true",
+      "ok": true,
+      "test": "G2 Rueckstau: nach vollem Stau 100 Ticks kein zusaetzliches Erz"
+    },
+    {
+      "detail": "Lager fuellt nach 1 Ticks, neues Erz nach 10 Ticks",
+      "ok": true,
+      "test": "G2 Entnahme von 5 Barren: Linie nimmt Arbeit wieder auf"
+    },
+    {
+      "detail": "",
+      "ok": true,
+      "test": "G2 Bilanz in jedem Tick (Erz = Linie + Lager + entnommen)"
+    },
+    {
+      "detail": "gefoerdert 373, entnommen 360, Lager 5, Baender [372, 371, 370, 369], Bilanz true/true",
+      "ok": true,
+      "test": "G2 18.000 Ticks: zweite Ausfuehrung mit Ausblenden + Speichern/Laden bei 9.000 identisch"
+    },
+    {
+      "detail": "Bohrer 1, Arbeit true, Strom aus true, Stau true, Glut 3.1/0.0, Farben 4",
+      "ok": true,
+      "test": "G2 Animation: ein Bohrer, dreht nur bei Arbeit; Glut folgt Prozess; 4 unterscheidbare Zustaende"
+    },
+    {
+      "detail": "",
+      "ok": true,
+      "test": "G2 Bedienung: E-Strahl trifft Maschine aus 3 m auf 1,2 m Hoehe"
+    },
+    {
+      "detail": "2 Runden, 333 s Spielzeit, tiefster Punkt an der Furt 9.65 m (Wasser 10.0 m)",
+      "ok": true,
+      "test": "G1 Rundweg zweimal ohne Festhaengen/Absturz, Furt ohne Sprung"
+    },
+    {
+      "detail": "stehen geblieben bei IF x 329.2 (Flussmitte 339.9)",
+      "ok": true,
+      "test": "G1 Wasser ausserhalb der Furt unpassierbar"
+    }
+  ]
+}

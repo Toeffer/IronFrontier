@@ -1,0 +1,20 @@
+# Programme und Bauergebnisse, lassen sich neu laden oder neu erzeugen
+node_modules/
+dist/
+.godot/
+__pycache__/
+*.log
+/tools/Godot/
+/builds/
+# Talszenen mit bis zu 357 MB, GitHub nimmt höchstens 100 MB je Datei an
+valley.glb
+# gebackene Zwischenbilder, stecken fertig in den Modellen
+/designpilot/**/textures/
+/designpilot/leben/texturen/
+# Gebäude: die fertigen Modelle liegen in designpilot/spiel/
+/designpilot/gebaeude*/modelle/
+# Prüfbilder und frühere Stände
+out/
+/designpilot/**/alt/
+# enthält Pfade dieses Rechners
+/results/**/g4_*.json

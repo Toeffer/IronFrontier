@@ -1,0 +1,108 @@
+{
+ "rows": [
+  {
+   "app": "babylon",
+   "scene": "S1000",
+   "runs": 1,
+   "fps": 217.7108855442772,
+   "p95_ms": 5.7,
+   "slow_frames": 0,
+   "draw_calls": 91,
+   "load_ms": 821,
+   "peak_ws_mb": 1475.0,
+   "adapter": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "backend": "webgpu",
+   "viewport": [
+    1920,
+    1080
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1000_babylon_1.json",
+     "fps": 217.7108855442772,
+     "p95_ms": 5.7,
+     "slow_frames": 0,
+     "max_ms": 17.5,
+     "frames": 13062,
+     "seconds": 59.997,
+     "draw_calls_median": 91,
+     "load_ms": 821,
+     "adapter": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     },
+     "backend": "webgpu",
+     "viewport": [
+      1920,
+      1080
+     ]
+    }
+   ],
+   "target": ">= 30 FPS, p95 <= 40 ms",
+   "pass": false
+  },
+  {
+   "app": "godot",
+   "scene": "S1000",
+   "runs": 1,
+   "fps": 243.8243755806746,
+   "p95_ms": 5.031,
+   "slow_frames": 0,
+   "draw_calls": 95.0,
+   "load_ms": 2573,
+   "peak_ws_mb": 1449.0,
+   "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "backend": "vulkan",
+   "viewport": [
+    1920.0,
+    1080.0
+   ],
+   "per_run": [
+    {
+     "run": 1,
+     "file": "S1000_godot_1.json",
+     "fps": 243.8243755806746,
+     "p95_ms": 5.031,
+     "slow_frames": 0,
+     "max_ms": 5.301,
+     "frames": 14629,
+     "seconds": 59.998103,
+     "draw_calls_median": 95.0,
+     "load_ms": 2573,
+     "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+     "backend": "vulkan",
+     "viewport": [
+      1920.0,
+      1080.0
+     ]
+    }
+   ],
+   "target": ">= 30 FPS, p95 <= 40 ms",
+   "pass": false
+  }
+ ],
+ "visible": {
+  "S0": null,
+  "S1": null,
+  "S300": {
+   "created": 300,
+   "visible_mean": 216.4,
+   "visible_max": 300,
+   "visible_min": 22
+  },
+  "S1000": {
+   "created": 1000,
+   "visible_mean": 599.5,
+   "visible_max": 1000,
+   "visible_min": 22
+  }
+ }
+}

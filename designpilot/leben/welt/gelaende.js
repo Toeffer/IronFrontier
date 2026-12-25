@@ -1,0 +1,100 @@
+// Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
+import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
+import {clamp,smooth,TAU} from './kugel.js'
+import {Plugin,GROUND,SEA,STROM,BILDER} from './shader.js'
+const Q=32,V=Q+1,TOP=7
+
+async function stapel(scene,suffix){                           // pictures as one array texture
+  const n=1024,all=new Uint8Array(n*n*4*BILDER.length),c=new OffscreenCanvas(n,n),g=c.getContext('2d',{willReadFrequently:true})
+  const im=await Promise.all(BILDER.map(async b=>createImageBitmap(await(await fetch(`/quellen/${b}_${suffix}.jpg`)).blob())))
+  im.forEach((b,i)=>{g.drawImage(b,0,0,n,n);all.set(g.getImageData(0,0,n,n).data,i*n*n*4)})
+  const t=new RawTexture2DArray(all,n,n,BILDER.length,Constants.TEXTUREFORMAT_RGBA,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=8;t.wrapU=t.wrapV=Texture.WRAP_ADDRESSMODE;return t
+}
+const INDEX=(()=>{                                             // patch plus a skirt that hides cracks between levels
+  const I=[];for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const a=j*V+i;I.push(a,a+V,a+1,a+1,a+V,a+V+1)}
+  const rim=[[],[],[],[]];for(let i=0;i<V;i++){rim[0].push(i);rim[1].push(i*V+Q);rim[2].push(Q*V+Q-i);rim[3].push((Q-i)*V)}
+  rim.forEach((r,s)=>{for(let i=0;i<Q;i++){const a=r[i],b=r[i+1],c=V*V+s*V+i;I.push(a,b,c,b,c+1,c)}})
+  return{land:new Uint16Array(I),rim:rim.flat(),see:new Uint16Array(I.slice(0,Q*Q*6))}})()
+const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new Float32Array(16),D=new Vector3()
+
+export class Gelaende{
+  constructor(scene,erde){this.s=scene;this.e=erde;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.seeArt=[1,.93,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
+  async load(){
+    const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
+    this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt},['tief'])
+    this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:[0,1,0,0]},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:[1,4.5,0,0]},['lauf','weg']);this.fluesse()
+  }
+  nass(name,code,u,a){const m=new PBRMaterial(name,this.s);m.metallic=0;m.roughness=.05;m.alpha=.98;m.transparencyMode=2;m.backFaceCulling=false;m.indexOfRefraction=1.33;m.useRadianceOverAlpha=false;m.useSpecularOverAlpha=true;new Plugin(m,name==='See'?'See':'Strom',u,{},code,a);return m}
+  knot(f,l,i,j){const k=f+'/'+l+'/'+i+'/'+j;let n=this.knoten.get(k);if(n)return n;const size=(this.e.N-1)>>l,c=this.e.dir(f,(i+.5)*size,(j+.5)*size,new Vector3())
+    n={f,l,i,j,size,c,h:l>2?this.e.height(c):0,rad:size*.78,land:null,see:null};this.knoten.set(k,n);return n}
+  kinder(n){return n.kids??=[0,1,2,3].map(q=>this.knot(n.f,n.l+1,n.i*2+(q&1),n.j*2+(q>>1)))}
+  bau(n){                                                      // geometry of one patch
+    const{e:erde}=this,{f,size}=n,st=size/Q,x0=n.i*size,y0=n.j*size,N=erde.N,R=erde.R,P=new Float32Array((V*V+4*V)*3),O=new Float32Array(P.length),K=new Float32Array((V*V+4*V)*2),w=new Uint8Array((V*V+4*V)*16),s=new Uint8Array((V*V+4*V)*4),X=V+2
+    let lo=1e9,hi=-1e9
+    for(let j=-1;j<=V;j++)for(let i=-1;i<=V;i++){const gx=x0+i*st,gy=y0+j*st,o=(j+1)*X+i+1;erde.dir(f,gx,gy,D);let h=erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1));HH[o]=h;const r=R+h;G[o*3]=D.x*r;G[o*3+1]=D.y*r;G[o*3+2]=D.z*r}
+    const M=erde.M,b=erde.b[f],art=this.stein
+    for(let j=0;j<V;j++)for(let i=0;i<V;i++){
+      const o=(j+1)*X+i+1,k=j*V+i,a=(o+1)*3,c=(o-1)*3,d=(o+X)*3,g=(o-X)*3,ux=G[a]-G[c],uy=G[a+1]-G[c+1],uz=G[a+2]-G[c+2],vx=G[d]-G[g],vy=G[d+1]-G[g+1],vz=G[d+2]-G[g+2]
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=1/Math.hypot(nx,ny,nz);O[k*3]=nx*l;O[k*3+1]=ny*l;O[k*3+2]=nz*l
+      P[k*3]=G[o*3];P[k*3+1]=G[o*3+1];P[k*3+2]=G[o*3+2];const h=HH[o];if(h<lo)lo=h;if(h>hi)hi=h
+      const gx=x0+i*st,gy=y0+j*st;K[k*2]=gx;K[k*2+1]=gy
+      const mx=Math.min(gx/2,M-1.001),my=Math.min(gy/2,M-1.001),p=mx|0,q=my|0,fu=mx-p,fv=my-q;W.fill(0);let r=0,gr=0,bl=0,sd=0
+      for(let t=0;t<4;t++){const z=((q+(t>>1))*M+p+(t&1))*4,g=(t&1?fu:1-fu)*(t>>1?fv:1-fv);if(g===0)continue;const y=b[z+1]/255;W[b[z]>>4]+=g*(1-y);W[b[z]&15]+=g*y;const c=art[b[z+2]];r+=c[0]*g;gr+=c[1]*g;bl+=c[2]*g;sd+=b[z+3]*g}
+      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;sd=sd/6-4;s[k*4+3]=W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
+    const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
+    const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=INDEX.land;v.applyToMesh(m)
+    for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
+    m.setVerticesBuffer(new VertexBuffer(eng,s,'stein',{updatable:false,stride:4,offset:0,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}));m.setVerticesBuffer(new VertexBuffer(eng,K,'karte',{updatable:false,size:2}))
+    m.material=this.boden;m.receiveShadows=true;m.isPickable=false;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;m.setEnabled(false)
+    if(lo<.8){
+      const S=new Float32Array(V*V*3),Z=new Float32Array(V*V*2),U=new Float32Array(V*V*3);let any=false
+      for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,o=(j+1)*X+i+1,r=R/(R+HH[o]);for(let a=0;a<3;a++){S[k*3+a]=G[o*3+a]*r;U[k*3+a]=S[k*3+a]/R}const q=(Math.round(clamp((y0+j*st)/2,0,M-1))*M+Math.round(clamp((x0+i*st)/2,0,M-1)))*4;Z[k*2]=-HH[o];Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(HH[o]<.6)any=true}
+      if(any){const q=n.see=new Mesh('See',this.s),d=new VertexData();d.positions=S;d.normals=U;d.indices=INDEX.see;d.applyToMesh(q);q.setVerticesBuffer(new VertexBuffer(eng,Z,'tief',{updatable:false,size:2}));q.material=this.wasser;q.receiveShadows=true;q.isPickable=false;q.alphaIndex=20;q.freezeWorldMatrix();q.setEnabled(false)}
+    }
+    n.h=(lo+hi)/2;n.hoch=hi;n.tief=lo;n.zeit=performance.now()
+  }
+  // Chooses patches: detail falls with the distance, nothing beyond the horizon.
+  waehle(cam,blick,zoom=1){
+    const R=this.e.R,rc=cam.length(),u=cam.scale(1/rc),hor=Math.acos(clamp(R*.985/rc,-1,1)),show=this.show??=new Set(),next=new Set(),need=[]
+    const go=n=>{
+      const ang=Math.acos(clamp(Vector3.Dot(u,n.c),-1,1)),half=n.rad/R;if(ang-half>hor+.50)return true
+      const x=n.c.x*(R+n.h)-cam.x,y=n.c.y*(R+n.h)-cam.y,z=n.c.z*(R+n.h)-cam.z,dist=Math.max(0,Math.hypot(x,y,z)-n.rad)
+      if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom)){
+        const kids=this.kinder(n);let ok=true;for(const k of kids)if(!k.land){need.push([dist,k]);ok=false}
+        if(ok||n.l<1){for(const k of kids)go(k);return true}
+      }
+      if(!n.land){need.push([dist-1e5,n]);return false}
+      next.add(n);return true}
+    for(const w of this.wurzeln)go(w)
+    for(const n of show)if(!next.has(n)){n.land.setEnabled(false);n.see?.setEnabled(false)}
+    for(const n of next)if(!show.has(n)){n.land.setEnabled(true);n.see?.setEnabled(true);n.zeit=performance.now()}
+    this.show=next;need.sort((a,b)=>a[0]-b[0]);this.schlange=need;return need.length
+  }
+  arbeite(ms){const t=performance.now();let k=0;while(this.schlange.length&&performance.now()-t<ms){const n=this.schlange.shift()[1];if(!n.land){this.bau(n);k++}}
+    if(k&&this.knoten.size>4000)for(const[,n]of this.knoten)if(n.land&&!this.show.has(n)&&performance.now()-n.zeit>20000){n.land.dispose();n.see?.dispose();n.land=n.see=null}
+    return k}
+  alles(cam,zoom){for(let i=0;i<14&&this.waehle(cam,null,zoom);i++)this.arbeite(1e5)}
+  fluesse(){
+    const erde=this.e,R=erde.R
+    const band=(name,p,level,w,hot)=>{                         // cross-section of nine points that follows the bends
+      const n=p.length,A=9,P=[],N=[],T=[],L=[],I=[];let s=0
+      for(let i=0;i<n;i++){
+        const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],d=p[i],t=b.subtract(a),l=t.length();t.scaleInPlace(1/l);const q=Vector3.Cross(d,t).normalize(),fall=(level[Math.max(0,i-1)]-level[Math.min(n-1,i+1)])/(l*R)
+        if(i)s+=Vector3.Distance(p[i],p[i-1])*R;const no=d.add(t.scale(fall)).normalize()
+        for(let k=0;k<A;k++){const x=(k/(A-1)*2-1)*(w[i]+2.2),u=d.add(q.scale(x/R)).normalize(),y=level[i];P.push(u.x*(R+y),u.y*(R+y),u.z*(R+y));N.push(no.x,no.y,no.z);T.push(x,s);const mitte=1-Math.min(1,(x/(w[i]+.5))**2)
+          L.push(y-erde.height(u),(.7+2.6*Math.sqrt(Math.max(0,fall)))*(.35+.65*mitte)*(hot?.6:1),clamp(fall),0)}
+        if(i)for(let k=0;k<A-1;k++){const o=(i-1)*A+k;I.push(o,o+1,o+A,o+1,o+A+1,o+A)}}
+      const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}))
+      m.material=hot?this.lava:this.strom;m.receiveShadows=!hot;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix();return m}
+    for(const[k,f]of Object.entries(erde.p.fluss))band(k,f.p.map(a=>new Vector3(...a)),f.level,f.w,f.hot)
+    const teich=(name,d,level,r,hot)=>{                         // lake: rings around the middle; the current circles slowly
+      const c=new Vector3(...d),e=Vector3.Cross(new Vector3(0,1,0),c).normalize(),s=Vector3.Cross(e,c),P=[],N=[],T=[],L=[],I=[],A=48,B=16
+      for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const a=i/A*TAU,q=r*j/B,x=Math.cos(a)*q,z=Math.sin(a)*q,u=c.add(e.scale(x/R)).add(s.scale(z/R)).normalize();P.push(u.x*(R+level),u.y*(R+level),u.z*(R+level));N.push(u.x,u.y,u.z);T.push(x*(hot?.35:.45),z*(hot?.35:.9));L.push(level-erde.height(u),hot?.35:.5,0,0);if(j<B&&i<A){const o=j*(A+1)+i;I.push(o,o+A+1,o+1,o+1,o+A+1,o+A+2)}}
+      const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}));m.material=hot?this.lava:this.strom;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix()}
+    for(const[k,q]of Object.entries(erde.p.seen))teich(k,q.d,q.level,q.r*1.6,false)
+    teich('Krater',erde.p.krater.d,erde.p.krater.level,erde.p.krater.r,true)
+  }
+}
+import {hex} from './kugel.js'
+export const STEIN=Object.fromEntries(Object.entries({grasland:'#9a6f52',wald:'#7c7a70',gebirge:'#83817d',wueste:'#a8663f',himmel:'#7b7f74',moor:'#5f5b50',glut:'#38302e',kristall:'#c9bdac',steinwald:'#b9b5a6',eis:'#8fa6b4',kueste:'#77736c',riff:'#8a7a70',tief:'#4d5358',see:'#6c6a66'}).map(([k,v])=>[k,hex(v)]))

@@ -1,0 +1,133 @@
+// Serves the living landscape on this computer only.  node serve.mjs            -> opens the browser
+//                                                      node serve.mjs bilder [part of a name ...]   -> pictures of bilder.json
+//                                                      node serve.mjs pruefen                       -> self-check: controls, way around the planet, feet, animals, stones, all places
+//                                                      node serve.mjs clips [part of a name ...]    -> short films of clips.json
+import {createRequire} from 'node:module'
+import {createServer} from 'node:http'
+import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises'
+import {spawn} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {join,normalize,extname,sep} from 'node:path'
+
+const root=fileURLToPath(new URL('.',import.meta.url)),lab=join(root,'..','..','babylon'),need=createRequire(join(lab,'package.json'))
+const {build}=createRequire(need.resolve('vite'))('esbuild')
+const bundle=await build({entryPoints:[join(root,'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error'})
+const TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webm':'video/webm'}
+const DIRS={modelle:join(root,'modelle'),texturen:join(root,'texturen'),quellen:join(root,'quellen'),planet:join(root,'planet'),spiel:join(root,'..','spiel')}
+// ---------------------------------------------------------------- self-check
+const ok=(name,v,mehr='')=>{console.log(v?'ok  ':'FALSCH',name,mehr);if(!v)process.exitCode=1}
+// Walks, swims, dives and flies with the real keys, then once around the planet.
+async function controls(page){
+  const da=()=>page.evaluate(()=>{const w=window.leben.w,a=q=>[q.x,q.y,q.z];return{p:a(w.pos),f:a(w.fwd),nick:w.nick,modus:w.modus,phi:w.phi,t:w.t,hoch:w.pos.length()-w.erde.R}}),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],minus=(a,b)=>a.map((v,i)=>v-b[i]),kreuz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+  const hold=async(k,ms=600)=>{const a=await da();await page.keyboard.down(k);await page.waitForTimeout(ms);await page.keyboard.up(k);const b=await da();return{a,b,d:minus(b.p,a.p)}},bis=(f,arg)=>page.waitForFunction(f,arg,{timeout:15000}).then(()=>true,()=>false)
+  const rechts=a=>kreuz(a.f,a.p).map(v=>v/Math.hypot(...a.p))
+  await page.waitForTimeout(1500);const w=await hold('w',1000),d=await hold('d',1000);ok('W geht nach vorn',dot(w.d,w.a.f)>.3);ok('D geht nach rechts',dot(d.d,rechts(d.a))>.3)
+  const maus=async(x,y)=>{const a=await da();await page.evaluate(([x,y])=>{Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>document.querySelector('canvas')});dispatchEvent(new MouseEvent('mousemove',{movementX:x,movementY:y}))},[x,y]);await page.waitForTimeout(100);return[a,await da()]}
+  const[r0,r1]=await maus(100,0);ok('Maus nach rechts dreht nach rechts',dot(r1.f,rechts(r0))>.1);const[u0,u1]=await maus(0,100);ok('Maus nach unten blickt nach unten',u1.nick<u0.nick-.1)
+  const sprung=await page.evaluate(async()=>{const w=window.leben.w,h=()=>w.pos.length()-w.erde.R,a=h();dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));let m=0;for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,60));m=Math.max(m,h()-a)}dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));return m});ok('Leertaste springt',sprung>.4&&sprung<1.6,sprung.toFixed(2)+' m')
+  for(const n of['hammer','bohrer','kabel','leer']){await page.keyboard.press('h');ok('Taste H nimmt: '+n,await bis(n=>window.leben.w.haende.was===n,n))}
+  await page.keyboard.press('v');ok('Taste V zeigt die Figur',await bis(()=>window.leben.w.figur?.root.isEnabled()));await page.waitForTimeout(300)
+  const stand=await page.evaluate(()=>{const w=window.leben.w,p=w.figur.root.position;return p.length()-w.erde.R-w.erde.height(p.normalizeToNew())});ok('Figur steht auf dem Boden',Math.abs(stand)<.12,stand.toFixed(2)+' m');await page.keyboard.press('v');await page.waitForTimeout(100);await page.keyboard.press('v')
+  const phi=(await da()).phi;await page.keyboard.press('t');await page.waitForTimeout(700);ok('Taste T ändert die Tageszeit',Math.abs((await da()).phi-phi)>.2)
+  await page.keyboard.press('k');ok('Taste K zeigt die Sternbilder',await page.evaluate(()=>window.leben.w.him.linie===1));await page.keyboard.press('k');await page.keyboard.press('l');ok('Taste L schaltet die Lampe',await bis(()=>window.leben.w.lampe.intensity>20));await page.keyboard.press('l')
+  await page.keyboard.press('p');const t=(await da()).t;await page.waitForTimeout(250);ok('Taste P hält die Zeit an',t===(await da()).t);await page.keyboard.press('p')
+  await page.keyboard.press('f');await page.evaluate(()=>{window.unten=window.leben.w.pos.length()});await page.keyboard.down('Space');ok('Taste F fliegt, Leertaste steigt',await bis(()=>window.leben.w.modus==='fliegen'&&window.leben.w.pos.length()>window.unten+2));await page.keyboard.up('Space');await page.keyboard.press('f')
+  await page.keyboard.press('m');const riff=page.getByRole('button',{name:'Korallenriff'});ok('Taste M öffnet die Reiseliste',await riff.isVisible());await riff.click();ok('Reise ins Riff, dort schwimmt man',await bis(()=>window.leben.w.modus==='schwimmen'&&document.querySelector('#stand').hidden))
+  const c=await hold('c',900);ok('C taucht ab',c.b.hoch<c.a.hoch-.3)
+  const roll=await page.evaluate(async()=>{const l=window.leben,w=l.w,h=w.erde.p.herden.find(h=>h.kind==='kullerling'),d=new l.Vector3(...h.d);await l.reise(d,{hoehe:1.75});let a;for(let i=0;i<100&&!(a=w.leben.aktiv.get(h)?.list.find(a=>a.ball&&a.s.mode==='weide'&&a.now));i++)await new Promise(r=>setTimeout(r,50))
+    const[x,z]=a.now;w.pos.copyFrom(a.ort.point(x+1.4,a.ort.height(x,z)+1.75,z+1));let ball=false,weit=0;for(let i=0;i<150&&!(ball&&weit>1);i++){await new Promise(r=>setTimeout(r,100));ball||=a.ball.meshes.some(m=>m.isVisible);const l=a.ort.local(a.ball.root.position.normalizeToNew());if(ball)weit=Math.hypot(l[0]-x,l[1]-z)}return{ball,weit}});ok('Kullerling rollt vor dem Spieler weg',roll.ball&&roll.weit>1)
+  const rund=await page.evaluate(()=>{const l=window.leben,w=l.w,V=l.Vector3;w.engine.stopRenderLoop();w.setze({lat:19,lon:-3.6,kurs:70,y:200});const a=w.pos.normalizeToNew(),R=w.erde.R;w.lauf=new V();let s=0,alt=w.pos.clone(),fern=0,naht=0;const taste=(...k)=>k.includes('KeyW')||k.includes('ShiftLeft')?1:0;for(let i=0;i<4000;i++){w.bewege(.05,taste);w.kamera();const q=V.Distance(w.pos,alt);naht=Math.max(naht,q);s+=q;alt=w.pos.clone();const c=V.Dot(a,w.pos.normalizeToNew());fern=Math.min(fern,c);if(fern<-.99&&c>.9999)return{s,naht,U:2*Math.PI*R,da:true}}return{s,naht,fern}})
+  ok('Geradeaus geflogen, wieder am Start angekommen',rund.da&&rund.naht<4,rund.da?`${Math.round(rund.s)} m, Umfang am Boden ${Math.round(rund.U)} m`:JSON.stringify(rund))
+}
+// Feet must stand still while they carry weight: speed of the lowest foot points compared with the walking speed, on a level place.
+async function feet(page){
+  const r=await page.evaluate(async()=>{
+    const l=window.leben,w=l.w,out={},d=new l.Vector3(...w.erde.p.fabrik),ort=new l.Ort(w.erde,d);ort.height=()=>10;w.engine.stopRenderLoop()
+    for(const[kind,clip]of['moosruecken','kullerling','gratlaeufer','uferstelzer','firnruecken','schlackenkrebs','riffwanderer'].map(k=>[k,'Gehen']).concat([['figur_a','Gehen'],['figur_a','Laufen'],['figur_b','Gehen']])){
+      const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
+      const wege=feet.map(()=>[]);for(let t=0;t<a.info.clips[clip]*2;t+=d){a.update(t);for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition(),q=ort.local(p.normalizeToNew());wege[i].push([q[0],p.length(),q[1]])}}
+      for(const p of wege){const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));for(let i=1;i<p.length;i++)if(p[i][1]<lo+.04*(hi-lo)&&p[i-1][1]<lo+.04*(hi-lo))slip.push(Math.hypot(p[i][0]-p[i-1][0],p[i][2]-p[i-1][2])/d/v)}
+      slip.sort((x,y)=>x-y);out[kind+' '+clip]=[feet.length,+slip[slip.length>>1]?.toFixed(2)]}
+    w.leben.leer();return out})
+  for(const[k,[n,s]]of Object.entries(r))ok('Füße '+k,n&&s<.2,`${n} Füße, Rutschen ${s}`)
+}
+// Two minutes of every herd: animals stay on the ground or in their element, and never jump.
+async function animals(page,teil,teile){
+  const r=await page.evaluate(async([teil,teile])=>{
+    const w=window.leben.w,L=w.leben,out=[],zahl={};w.engine.stopRenderLoop()
+    for(const[n,h]of w.erde.p.herden.entries()){if(n%teile!==teil)continue
+      const H=await L.herde(h),alle=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]);let schlecht=null;zahl[h.kind]=(zahl[h.kind]??0)+alle.length
+      for(const a of H.list)a.update(0);for(const a of alle){a.pose=()=>{};if(a.ball)a.ball.pose=()=>{}}   // the poses were tried once, now only the ways
+      const nass=/^(splitter|leucht|tiefen|riff)/.test(h.kind),luft=/^(segel|wolken)/.test(h.kind),frei=nass&&h.kind!=='riffwanderer'||luft||h.kind==='glimmer',flach={uferstelzer:-1.3,moorspringer:-.7}[h.kind]??-.12,letzte=new Map()
+      for(let t=0;t<120&&!schlecht;t+=.2){for(const a of H.list)a.update(t);for(const[i,a]of alle.entries()){
+        const p=(a.ball?.meshes[0].isVisible?a.ball:a).root.position,y=p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
+        if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(h.kind==='glimmer'?.05:luft?1.5:.15):Math.abs(y-b)>.75*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='glimmer'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>3.2)schlecht='springt im Weg'+wo
+        letzte.set(i,p.clone())}}
+      if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H)}
+    return{out,zahl}},[teil,teile])
+  return r
+}
+// No stone may show its underside: the ground at its rim has to lie above its lower edge.
+async function steine(page){
+  const r=await page.evaluate(async()=>{const w=window.leben.w,D=w.dinge,R=w.erde.R,out={},d=new window.leben.Vector3();let zahl=0
+    for(const name of Object.keys(D.vor).filter(k=>/^(fels|basalt|karst|obsidian|pilzfels|raucher|riffblock|sinter|eiszacken|kristall[12])/.test(k)&&k!=='fels_bogen'&&k!=='fels_wand')){
+      const q=await D.art(name),m=q.stufen[0][0],pos=m.getVerticesData('position');let lo=1e9;for(let i=1;i<pos.length;i+=3)lo=Math.min(lo,pos[i]);const hi=Math.max(...m.getBoundingInfo().maximum.asArray());let rand=0;for(let i=0;i<pos.length;i+=3)if(pos[i+1]<lo+.12*(hi-lo))rand=Math.max(rand,Math.hypot(pos[i],pos[i+2]))
+      let n=0,bad=0,schlimm=0;for(let c=0;c<D.mitten.length;c+=7){if(D.vor[name].n[c+1]===D.vor[name].n[c])continue;const z=D.zelle(name,c)
+        for(let i=0;i<z.n;i++){const M=z.mats.subarray(i*16,i*16+16),s=Math.hypot(M[4],M[5],M[6]);if(s<.01)continue;n++;let frei=0
+          for(let a=0;a<8;a++){const x=Math.cos(a*.785)*rand*.8,y=lo+.02*(hi-lo),q=Math.sin(a*.785)*rand*.8;d.set(M[0]*x+M[4]*y+M[8]*q+M[12],M[1]*x+M[5]*y+M[9]*q+M[13],M[2]*x+M[6]*y+M[10]*q+M[14]);const l=d.length();frei=Math.max(frei,l-R-w.erde.height(d.scaleInPlace(1/l)))}
+          if(frei>.12){bad++;schlimm=Math.max(schlimm,frei)}}}
+      zahl+=n;out[name]=[n,bad,+schlimm.toFixed(2)]}
+    return{out,zahl}})
+  for(const[k,[n,bad,s]]of Object.entries(r.out))ok('Steine '+k,bad<=n*.01,`${n} geprüft, ${bad} mit freier Unterseite${bad?', höchstens '+s+' m':''}`)
+}
+const server=createServer(async(req,res)=>{
+  const path=decodeURIComponent(new URL(req.url,'http://x').pathname),end=(c,t,b)=>{res.writeHead(c,{'Content-Type':t,'Cache-Control':'no-cache'});res.end(b)}
+  try{
+    if(path==='/')return end(200,TYPES['.html'],await readFile(join(root,'szene.html')))
+    if(path==='/scene.js')return end(200,TYPES['.js'],bundle.outputFiles[0].contents)
+    const[,dir,...rest]=path.split('/'),base=DIRS[dir],file=base&&normalize(join(base,...rest))
+    if(!file||!file.startsWith(base+sep))return end(404,'text/plain','')
+    end(200,TYPES[extname(file)]??'application/octet-stream',await readFile(file))
+  }catch{end(404,'text/plain','')}
+})
+await new Promise((ok,no)=>server.once('error',no).listen(0,'127.0.0.1',ok))
+const url=`http://127.0.0.1:${server.address().port}/`,[mode,...want]=process.argv.slice(2)
+if(!mode){console.log(url,'\nFenster offen lassen, solange die Landschaft gebraucht wird. Beenden mit Strg+C.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}
+else{
+  const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe'
+  const list=check?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
+  const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
+  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']})
+  let bad=0
+  const bps=+(process.env.BPS??30)                            // pictures per second of the films; BPS=4 STREIFEN=1 gives a quick look, four stills per film in out/
+  try{
+    const page=await browser.newPage({viewport:clips||probe?{width:1280,height:720}:{width:1920,height:1080}});let errors=[]
+    await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
+    if(probe)page.on('console',m=>{if(m.type()==='log'&&m.text().startsWith('#')||m.type()==='error')console.log(m.text().slice(0,900))});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||probe&&m.type()==='warning'&&!/fehlt|GPU stall/.test(m.text()))errors.push(m.text().slice(0,600))})
+    await page.goto(check?url:url+'?fest=1')
+    await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
+    const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
+    if(check){
+      const neben=await Promise.all([0,1,2].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
+      const[,,...r]=await Promise.all([controls(page),steine(neben[0]).then(()=>feet(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2))]),zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
+      for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
+      for(const p of neben)await p.close()
+      const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<16.7,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}
+    for(const s of list){
+      const t0=Date.now();await page.evaluate(s=>window.leben.shot(s),s)
+      if(clips){
+        const ff=join(process.env.LOCALAPPDATA,'ms-playwright'),exe=join(ff,(await readdir(ff)).find(d=>d.startsWith('ffmpeg')),'ffmpeg-win64.exe')
+        const p=spawn(exe,['-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r',String(bps),'-i','pipe:0','-c:v','libvpx','-b:v','6M','-crf','8','-qmin','4','-qmax','32','-deadline','good','-cpu-used','2','-threads','8',join(out,s.id+'.webm')],{stdio:['pipe','inherit','inherit']})
+        for(let i=0;i<s.dauer*bps;i++){
+          const b=await page.evaluate(async([t,s,k,bps])=>{await window.leben.frame(t,1/bps,s,k);return document.querySelector('canvas').toDataURL('image/jpeg',.93).slice(23)},[(s.t??6)+i/bps,s,i/(s.dauer*bps-1),bps])
+          const n=Math.round(s.dauer*bps),bild=Buffer.from(b,'base64');if(i===n>>1)await writeFile(join(out,s.id+'.jpg'),bild);if(process.env.STREIFEN&&i%(n/4|0)===0)await writeFile(join(root,'out',`${s.id}-${i/(n/4|0)}.jpg`),bild)
+          if(!p.stdin.write(bild))await new Promise(r=>p.stdin.once('drain',r))
+        }
+        p.stdin.end();await new Promise((ok,no)=>p.on('close',c=>c?no(new Error('ffmpeg '+c)):ok()))
+      }else await page.locator('canvas').screenshot({path:join(out,s.id+'.jpg'),type:'jpeg',quality:90})
+      const ms=want.includes('tempo')||s.tempo?await page.evaluate(()=>window.leben.speed()):null
+      console.log(s.id,((Date.now()-t0)/1000).toFixed(1)+' s',ms?ms.toFixed(1)+' ms je Bild':'',errors.length?'FEHLER '+[...new Set(errors)].slice(0,3).join(' | '):'');bad+=errors.length;errors=[]
+    }
+  }finally{await browser.close();server.close()}
+  if(bad)process.exitCode=1
+}

@@ -1,0 +1,533 @@
+"""The round planet: heights, ground, rivers, plants, rocks and herds as pure functions of the direction from its centre.
+
+A cube is blown up to a sphere: six faces, 1 m per height sample, so one face holds 512 x 512 building cells of the game (4 m each).
+planet.py -- seite 0..5 | zusammen      Axes: y = north pole, longitude 0 = +z, metres."""
+import json
+import sys
+from math import cos, pi, radians, sin, tau
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
+from koerper import F, HERE, cells, hexrgb, mix, noise, ramp, say, vec
+
+R, N, M, CELLS = 1304.0, 2049, 1025, 32
+HMIN, HSTEP = -110.0, .006
+OUT = HERE / 'planet'
+FACES = [((0, 1, 0), (0, 0, 1), (1, 0, 0)), ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
+         ((1, 0, 0), (0, 0, 1), (0, -1, 0)), ((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((0, 1, 0), (1, 0, 0), (0, 0, -1))]
+LAND = dict(grasland=(18, 0, 430), wald=(40, 26, 420), gebirge=(46, -24, 430), wueste=(4, 36, 460), himmel=(24, 92, 440), moor=(0, 114, 385), glut=(-32, 66, 350),
+            kristall=(-22, 142, 395), steinwald=(10, -138, 430))
+SEA = dict(riff=(-10, -36, 330), tief=(-24, -84, 520))
+BIO = [*LAND, 'eis', 'kueste', *SEA, 'see']                    # index = number in the ground map
+ID = {k: i for i, k in enumerate(BIO)}
+GROUND = ['wiese', 'waldboden', 'moos', 'erde', 'wsand', 'strand', 'geroell', 'kiesel', 'schnee', 'eis', 'lava', 'sinter', 'moor', 'alm', 'riff', 'schlick']
+G = {k: i for i, k in enumerate(GROUND)}
+
+
+def dir_(lat, lon):
+    a, o = radians(lat), radians(lon)
+    return np.array((cos(a) * sin(o), sin(a), cos(a) * cos(o)))
+
+
+
+
+
+def grid(face, n):
+    a, b, c = (np.array(q, float) for q in FACES[face])
+    t = np.tan(np.linspace(-1, 1, n) * pi / 4)
+    d = c + t[None, :, None] * a + t[:, None, None] * b
+    return (d / np.linalg.norm(d, axis=-1, keepdims=True)).astype(F)
+
+
+def finer(a, n):
+    """Cubic upsampling of a node grid; shared edges stay shared."""
+    def one(a):
+        m = a.shape[0]
+        x = np.linspace(0, m - 1, n)
+        i = np.minimum(x.astype(int), m - 2)
+        f = (x - i).astype(F).reshape(-1, *[1] * (a.ndim - 1))
+        lo = np.where((i > 0).reshape(f.shape), a[np.maximum(i - 1, 0)], 2 * a[i] - a[i + 1])
+        hi = np.where((i < m - 2).reshape(f.shape), a[np.minimum(i + 2, m - 1)], 2 * a[i + 1] - a[i])
+        p, q = a[i], a[i + 1]
+        return p + .5 * f * (q - lo + f * (2 * lo - 5 * p + 4 * q - hi + f * (3 * (p - q) + hi - lo)))
+    return one(one(a).swapaxes(0, 1)).swapaxes(0, 1).astype(F)
+
+
+def away(d, c):
+    """Distance on the ground between directions."""
+    return R * 2 * np.arcsin(np.clip(np.linalg.norm(d - vec(c), axis=-1) / 2, 0, 1))
+
+
+# ---------------------------------------------------------------- where is what
+def fields(d):
+    """Slowly varying: signed distance to the coast and one weight per biome."""
+    P = d * R
+    own = []
+    for i, (k, (la, lo, r)) in enumerate({**LAND, **SEA}.items()):
+        own.append(r - away(d, dir_(la, lo)) + 150 * noise(P, 1 / 270, 5, seed=i + 1))
+    ice = np.maximum(560 - away(d, (0, 1, 0)), 430 - away(d, (0, -1, 0))) + 70 * noise(P, 1 / 260, 4, seed=20)
+    land = own[:len(LAND)] + [ice]
+    k = 26.0
+    L = k * np.log(np.sum([np.exp(np.clip(q / k, -20, 30)) for q in land], 0) + 1e-9) - 6
+    L = np.maximum(L, (noise(P, 1 / 190, 4, seed=33) - .50) * 330)                       # small islands
+    s = np.stack(own[:len(LAND)] + [ice + 30], -1) / 24
+    w = np.exp(s - s.max(-1, keepdims=True))
+    w = w / w.sum(-1, keepdims=True)
+    sea = np.stack([ramp(own[-2], 0, 90), ramp(own[-1], 0, 160)], -1)
+    return np.concatenate([L[..., None], w, sea], -1).astype(F)
+
+
+W0 = 1                                                          # first weight in the field stack
+RIFF, TIEF = W0 + len(LAND) + 1, W0 + len(LAND) + 2
+w_ = lambda f, k: f[..., W0 + ID[k]] if k != 'eis' else f[..., W0 + len(LAND)]
+VULKAN, KRATER = dir_(-32, 66), 116.0
+# Named places: direction, flat radius, soft radius, height.  Heading 0 looks to the north.
+ORTE = dict(fabrik=(dir_(19.6, -2.0), 26, 60, 5.2))
+SEEN = dict(bergsee=(dir_(43.0, -20.5), 23.0, 17.0))            # direction, level, radius
+FLUSS = dict(gruenfluss=[(41.6, -17.5), (37, -13), (31, -9), (26, -2.5), (22, 3), (18.4, 3.6), (15.2, -2.5), (11, -7), (6, -11), (0, -15), (-5, -18)],
+             waldbach=[(48, 22), (44, 24), (41, 22.5), (38, 26.5), (34.5, 26), (31.5, 31), (30, 38), (31, 46), (32, 54), (33, 62)])
+LAVA = dict(lava1=[(-31.6, 64.6), (-30.4, 62), (-31, 58.5), (-28.6, 54), (-28.8, 49), (-27, 44)], lava2=[(-33.2, 67), (-36, 69.5), (-37.5, 74), (-41, 77), (-44, 83)],
+            lava3=[(-31.1, 67.2), (-28, 69), (-25.6, 73), (-22, 74), (-18, 77)])
+
+
+def relief(d, f):
+    """Height without rivers."""
+    P = d * R
+    n = lambda freq, o=1, s=0: noise(P, freq, o, seed=s)
+    L = f[..., 0]
+    h = 1.8 * ramp(L, -4, 46) + .018 * np.clip(L, 0, 60)
+    inner = ramp(L, 12, 110)
+    acc = np.zeros_like(L)
+    has = lambda k: w_(f, k) > .004
+
+    def region(k, g):
+        m = has(k) & (L > -2)
+        if m.any():
+            q = np.zeros_like(L)
+            q[m] = g(P[m], d[m], L[m])
+            return w_(f, k) * q
+        return 0
+
+    def mesa(p, freq, s, steps):
+        t = noise(p, freq, 3, seed=s) + .05 * noise(p, 1 / 26, 3, seed=s + 1)
+        return sum(H * ramp(t, a, a + .045) for H, a in steps)
+    acc += region('grasland', lambda p, d, L: 2.5 + 5 * noise(p, 1 / 130, 3, seed=2) + .45 * noise(p, 1 / 15, 2, seed=3) + mesa(p, 1 / 200, 11, ((22, .25), (9, .42))))
+    acc += region('wald', lambda p, d, L: 9 + 13 * noise(p, 1 / 150, 3, seed=5) + .9 * noise(p, 1 / 20, 3, seed=6))
+
+    def berge(p, d, L):
+        r = np.clip(1 - 1.9 * np.abs(noise(p, 1 / 330, 5, seed=8)), 0, 1) ** 2.1
+        return 12 + 118 * r * ramp(L, 20, 220) + 2.2 * noise(p, 1 / 24, 4, seed=9)
+    acc += region('gebirge', berge)
+
+    def duenen(p, d, L):
+        a = (p[:, 0] * .30 + p[:, 1] * .25 + p[:, 2] * -.90) * .046 + 1.1 * noise(p, 1 / 95, 2, seed=12)
+        q = a % 1
+        dune = np.where(q < .72, ramp(q, 0, .72), ramp(q, 1, .72))
+        t = noise(p, 1 / 230, 3, seed=14) + .05 * noise(p, 1 / 26, 3, seed=15)
+        return 3 + 4.4 * dune * (.7 + .8 * noise(p, 1 / 80, 2, seed=13)).clip(.1, 1.4) * ramp(t, .30, .16) + 27 * ramp(t, .26, .30) + 12 * ramp(t, .40, .435)
+    acc += region('wueste', duenen)
+
+    def garten(p, d, L):
+        k = away(d, dir_(*LAND['himmel'][:2])) + 30 * noise(p, 1 / 80, 3, seed=17)
+        return 7 + 10 * noise(p, 1 / 110, 4, seed=16) + 1.1 * noise(p, 1 / 17, 2, seed=18) - 22 * ramp(k, 135, 70) + 12 * ramp(np.abs(k - 175), 60, 0)
+    acc += region('himmel', garten)
+    acc += region('moor', lambda p, d, L: -2.35 + 1.9 * noise(p, 1 / 36, 3, seed=21) + .8 * noise(p, 1 / 11, 2, seed=22))
+
+    def vulkan(p, d, L):
+        k = away(d, VULKAN) * (1 + .10 * noise(p, 1 / 70, 3, seed=24))
+        rill = 1 - np.abs(noise(d / np.maximum(np.linalg.norm(d - vec(VULKAN), axis=1, keepdims=True), .01) * 9, 1.0, 2, seed=25)) * 1.6
+        H = 6 + 150 * (1 - ramp(k, 0, 380)) ** 2.0 - 7 * rill * ramp(k, 40, 90) * ramp(k, 300, 160) + 3 * noise(p, 1 / 28, 4, seed=26)
+        return np.where(k < 60, np.minimum(H, KRATER - 5 + 15 * ramp(k, 24, 36)), H)
+    acc += region('glut', vulkan)
+
+    def sinter(p, d, L):
+        q = (44 * ramp(away(d, dir_(*LAND['kristall'][:2])), 300, 30) + 7 * noise(p, 1 / 90, 3, seed=28)) / 1.7 + .30 * noise(p, 1 / 13, 2, seed=29)
+        z = np.floor(q)
+        t = 1.7 * (z + ramp(q - z, .72, .97) + .10 * ramp(np.abs(q - z - .97), .05, 0))
+        on = ramp(noise(p, 1 / 170, 2, seed=30), -.22, -.05)
+        return 2 + t * on + (1 - on) * (q * 1.7 + .8 * noise(p, 1 / 20, 3, seed=31))
+    acc += region('kristall', sinter)
+    acc += region('steinwald', lambda p, d, L: 9 + 10 * noise(p, 1 / 120, 4, seed=35) + .8 * noise(p, 1 / 18, 2, seed=36) - 6 * ramp(noise(p, 1 / 48, 2, seed=37), .32, .52))
+
+    def eis(p, d, L):
+        ridge = np.clip(1 - 3 * np.abs(noise(p, 1 / 90, 3, seed=39)), 0, 1) ** 3
+        return 7 + 9 * noise(p, 1 / 210, 3, seed=38) + 6 * ridge - 9 * np.exp(-(noise(p, 1 / 75, 2, seed=40) / .022) ** 2) * ramp(L, 30, 90)
+    acc += region('eis', eis)
+    h = h + acc * inner
+    D = -L
+    floor = -(.075 * np.clip(D, 0, 34) + 8 * ramp(D, 22, 130) + 38 * ramp(D, 150, 470)) + (5 * n(1 / 75, 4, 43)) * ramp(D, 25, 110)
+    r = f[..., RIFF]
+    if (r > 0).any():
+        bumps = cells(P, 1 / 19, seed=3)[0]
+        floor = mix(floor, -7.5 + 4 * n(1 / 60, 3, 44) + 5.0 * ramp(bumps, .52, .18) + .5 * n(1 / 5, 2, 45), r * ramp(D, 20, 80))
+    t = f[..., TIEF]
+    if (t > 0).any():
+        floor = mix(floor, -60 + 16 * n(1 / 140, 4, 46) - 26 * np.exp(-(n(1 / 260, 2, 47) / .06) ** 2) + 2 * n(1 / 14, 3, 48), t * ramp(D, 60, 260))
+    h = np.where(L < 0, np.minimum(h, 1.0) + floor, h)
+    for c, r1, r2, lev in ORTE.values():
+        k = ramp(away(d, c) + 6 * n(1 / 30, 2, 50), r2, r1)
+        h = h * (1 - k) + lev * k
+    for c, lev, r1 in SEEN.values():
+        q = away(d, c) + 5 * n(1 / 22, 3, 51)
+        h = mix(h, lev + .8 + .05 * np.maximum(q - r1, 0), ramp(q, r1 + 62, r1 + 26))
+        h = mix(h, lev - 4.5 * ramp(q, r1, r1 * .35), ramp(q, r1 + 3, r1 - 4))
+    return h.astype(F)
+
+
+# ---------------------------------------------------------------- rivers
+def curve3(points, step):
+    q = np.array([dir_(*p) for p in points])
+    q = np.vstack([2 * q[0] - q[1], q, 2 * q[-1] - q[-2]])
+    out = []
+    for i in range(1, len(q) - 2):
+        n = max(2, int(R * np.linalg.norm(q[i + 1] - q[i]) / step))
+        for t in np.arange(n) / n:
+            out.append(.5 * (2 * q[i] + (q[i + 1] - q[i - 1]) * t + (2 * q[i - 1] - 5 * q[i] + 4 * q[i + 1] - q[i + 2]) * t * t + (3 * q[i] - q[i - 1] - 3 * q[i + 1] + q[i + 2]) * t ** 3))
+    out = np.array(out)
+    side = np.gradient(out, axis=0)
+    side = np.cross(out, side)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    s = np.arange(len(out)) * step
+    out = out + side * ((5.0 * np.sin(s * .061 + 1) + 2.6 * np.sin(s * .137)) / R)[:, None]      # meanders
+    return out / np.linalg.norm(out, axis=1, keepdims=True)
+
+
+_streams = None
+
+
+def streams():
+    """name -> dict(p directions, level, half width, hot)."""
+    global _streams
+    if _streams is None:
+        _streams = {}
+        for hot, group in ((False, FLUSS), (True, LAVA)):
+            for k, pts in group.items():
+                p = curve3(pts, 2.0).astype(F)
+                h = relief(p, fields(p))
+                kern = np.ones(9) / 9
+                h = np.convolve(np.pad(h, 4, mode='edge'), kern, 'valid')
+                lev = np.minimum.accumulate(h - (.7 if hot else 1.3))
+                end = int(np.argmax(lev < -.6)) or len(p)
+                p, lev = p[:end], np.maximum(lev[:end], .02)
+                w = np.interp(np.arange(end), (0, 60, 320), (2.2, 3.0, 5.2) if hot else (1.7, 3.0, 5.5)).astype(F)
+                _streams[k] = dict(p=p, level=lev.astype(F), w=w, hot=hot)
+    return _streams
+
+
+def near_streams(face, n, reach):
+    """Per sample of a face: distance to the bank line, water level, half width, hot."""
+    a, b, c = (np.array(q, float) for q in FACES[face])
+    dist, lev, wid, hot = np.full((n, n), 999, F), np.zeros((n, n), F), np.zeros((n, n), F), np.zeros((n, n), bool)
+    D = grid(face, n)
+    k = int(reach / (2 * R * pi / 4 / (n - 1)) * 1.5) + 2
+    for s in streams().values():
+        for p, l, w in zip(s['p'], s['level'], s['w']):
+            z = p @ c
+            if z < .4:
+                continue
+            i, j = (int(round((np.arctan(p @ q / z) / (pi / 4) + 1) / 2 * (n - 1))) for q in (a, b))
+            i0, i1, j0, j1 = max(0, i - k), min(n, i + k + 1), max(0, j - k), min(n, j + k + 1)
+            if i0 >= i1 or j0 >= j1:
+                continue
+            q = np.linalg.norm(D[j0:j1, i0:i1] - p, axis=-1) * R - w
+            m = q < dist[j0:j1, i0:i1]
+            for t, v in ((dist, q), (lev, l), (wid, w), (hot, s['hot'])):
+                t[j0:j1, i0:i1] = np.where(m, v, t[j0:j1, i0:i1])
+    return dist, lev, wid, hot
+
+
+# ---------------------------------------------------------------- one face
+def cover(P, f, h, slope, sd, hot):
+    """Weights of the sixteen grounds."""
+    n = lambda freq, o=1, s=0: noise(P, freq, o, seed=s)
+    L = f[..., 0]
+    a, b = n(1 / 17, 4, 60), n(1 / 9, 3, 61)
+    w = np.zeros((*h.shape, 16), F)
+
+    def add(k, *mixes):
+        """mixes: (ground, weight) painted over each other."""
+        q = np.zeros((*h.shape, 16), F)
+        for g, m in mixes:
+            m = np.clip(m, 0, 1) * np.ones_like(h)
+            q *= (1 - m)[..., None]
+            q[..., G[g]] += m
+        w[...] += q * w_(f, k)[..., None]
+    add('grasland', ('wiese', 1), ('erde', .85 * ramp(a, .16, .48)), ('geroell', ramp(slope, .5, .8)))
+    add('wald', ('moos', 1), ('waldboden', ramp(b, .0, .40)), ('geroell', ramp(slope, .7, 1)))
+    add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('schnee', ramp(h + 22 * n(1 / 60, 3, 62), 62, 78) * ramp(slope, 1.5, .8)))
+    add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
+    add('himmel', ('moos', 1), ('wiese', ramp(a, .02, .35)), ('waldboden', ramp(b, .18, .5)))
+    add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, .25, .55)))
+    add('glut', ('lava', 1), ('schlick', .8 * ramp(a, .10, .42)))
+    add('kristall', ('sinter', 1), ('strand', .9 * ramp(n(1 / 90, 3, 63) + .3 * b, .12, .4)))
+    add('steinwald', ('wiese', 1), ('moos', ramp(b, -.1, .3)), ('geroell', ramp(slope, .5, .85)))
+    add('eis', ('schnee', 1), ('eis', ramp(a + .4 * ramp(slope, .3, .8), .12, .30)))
+    top = lambda g, m: (w.__imul__((1 - np.clip(m, 0, 1))[..., None]), w[..., G[g]].__iadd__(np.clip(m, 0, 1)))
+    warm = (1 - w_(f, 'eis')) * (1 - w_(f, 'glut'))
+    beach = ramp(h + .5 * b, 1.7, 1.0) * ramp(L, 60, 40) * (1 - w_(f, 'moor') * ramp(h, -.5, 0))
+    top('strand', beach * warm)
+    top('kiesel', ramp(h, .30, -.15) * ramp(L, 60, 40) * warm * (1 - w_(f, 'moor')) * .55)
+    deep = ramp(-L, 4, 40)
+    top('strand', deep * ramp(h, -.5, -2) * (1 - f[..., RIFF]))
+    top('riff', deep * f[..., RIFF] * ramp(b, -.35, .05))
+    top('schlick', deep * np.maximum(ramp(h + 8 * a, -20, -32), .5 * ramp(a, .1, .4)))
+    bank = ramp(sd + 1.2 * b, 3.4, .8)
+    top('kiesel', bank * ~hot)
+    top('lava', ramp(sd + 1.5 * b, 9, 2) * hot)
+    return w
+
+
+def seite(face):
+    d, lo = grid(face, N), grid(face, (N - 1) // 4 + 1)
+    f = finer(fields(lo), N)
+    say('fields', face)
+    h = np.vstack([relief(d[i:i + 256], f[i:i + 256]) for i in range(0, N, 256)])
+    sd, lev, wid, hot = near_streams(face, N, 34)
+    k = ramp(sd, 30, 3.0)                                      # the valley leads down to the banks
+    bank = lev + .45 + .10 * np.maximum(sd, 0) + .25 * noise(d * R, 1 / 7, 2, seed=70)
+    h = h * (1 - k) + np.minimum(h, np.maximum(bank, lev + .35)) * k
+    h = np.maximum(h, np.where(sd < 12, lev + .35, -999))
+    h = np.where(sd < 1.6, mix(h, lev - np.where(hot, .8, .55 + .22 * wid) * ramp(sd, 0, -.9 * wid), ramp(sd, 1.6, -.2)), h)
+    say('heights', face, float(h.min()), float(h.max()))
+    np.clip((h - HMIN) / HSTEP + .5, 0, 65535).astype('<u2').tofile(OUT / f'hoehe_{face}.bin')
+    step = 2 * R * pi / 4 / (N - 1)
+    gu, gv = np.gradient(h, step, axis=1), np.gradient(h, step, axis=0)
+    slope = np.hypot(gu, gv)
+    s = slice(None, None, 2)
+    P2 = d[s, s] * R
+    w = np.concatenate([cover(P2[i:i + 256], f[s, s][i:i + 256], h[s, s][i:i + 256], slope[s, s][i:i + 256], sd[s, s][i:i + 256], hot[s, s][i:i + 256]) for i in range(0, M, 256)])
+    order = np.argsort(w, -1)
+    g1, g2 = order[..., -1], order[..., -2]
+    a, b = np.take_along_axis(w, g1[..., None], -1)[..., 0], np.take_along_axis(w, g2[..., None], -1)[..., 0]
+    f2 = f[s, s]
+    bio = f2[..., W0:W0 + len(LAND) + 1].argmax(-1)
+    h2 = h[s, s]
+    bio = np.where((f2[..., 0] < 42) & (h2 < 2.6) & ~np.isin(bio, (ID['eis'], ID['glut'], ID['moor'])), ID['kueste'], bio)
+    bio = np.where(f2[..., 0] < -6, np.where(f2[..., RIFF] > .5, ID['riff'], np.where(f2[..., TIEF] > .5, ID['tief'], ID['see'])), bio)
+    np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.clip(np.round((sd[s, s] + 4) * 6), 0, 255)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
+    say('ground', face)
+    items(face, d, f, h, slope, gu, gv, sd, hot)
+
+
+# ---------------------------------------------------------------- plants and rocks
+SCALE = {}
+
+
+def items(face, d, f, h, slope, gu, gv, sd, hot):
+    rng = np.random.default_rng(100 + face)
+    found = {}
+
+    def sites(gap, seed):
+        """One candidate per cell of a jittered grid."""
+        n = int((N - 1) / gap)
+        j, i = np.mgrid[0:n, 0:n]
+        u = ((i + rng.uniform(.06, .94, i.shape)) * (N - 1) / n).ravel()
+        v = ((j + rng.uniform(.06, .94, i.shape)) * (N - 1) / n).ravel()
+        a, b = np.minimum(np.round(u).astype(int), N - 1), np.minimum(np.round(v).astype(int), N - 1)
+        q = dict(u=u, v=v, a=a, b=b, P=d[b, a] * R, h=h[b, a], g=slope[b, a], gu=gu[b, a], gv=gv[b, a], L=f[b, a, 0], sd=sd[b, a], hot=hot[b, a], f=f[b, a])
+        away_ = np.ones(len(u), bool)
+        for c, r1, r2, lev in ORTE.values():
+            away_ &= away(d[b, a], c) > r1 + 3
+        for c, lev, r1 in SEEN.values():
+            away_ &= away(d[b, a], c) > r1 + 2
+        q['ok'] = away_
+        q['n'] = lambda freq, o=1, s=0: noise(q['P'], freq, o, seed=s + 200)
+        q['w'] = lambda k: q['f'][:, W0 + ID[k]] if k in LAND else q['f'][:, W0 + len(LAND)] if k == 'eis' else q['f'][:, RIFF if k == 'riff' else TIEF]
+        return q
+
+    def choose(q, rules, rot=None):
+        """rules: kind -> (probability per site, (smallest, largest scale)).  At most one kind per site."""
+        r, at = rng.uniform(size=len(q['u'])), np.zeros(len(q['u']))
+        for kind, (p, sc) in rules.items():
+            p = np.where(q['ok'], np.clip(p, 0, 1), 0)
+            m = (r >= at) & (r < at + p)
+            at = at + p
+            z = rng.uniform(0, 1, int(m.sum()))
+            t = rng.uniform(0, 1, len(z)) if rot is None else (rot[m] / tau) % 1
+            SCALE[kind] = sc
+            found.setdefault(kind, []).append(np.stack([q['u'][m] * 65535 / (N - 1), q['v'][m] * 65535 / (N - 1), np.floor(z * 255) * 256 + np.floor(t * 255)], -1))
+    dry = lambda q, lo=.35, st=.62: (q['h'] > lo) & (q['g'] < st) & (q['sd'] > 1.2)
+    sea = lambda q, lo, hi: (q['h'] > lo) & (q['h'] < hi) & (q['L'] < 0)
+    # trees
+    q = sites(6.6, 1)
+    w, n = q['w'], q['n']
+    A, B, on = n(1 / 60, 3, 1), n(1 / 28, 2, 2), dry(q)
+    warm = (w('eis') < .2) & (w('glut') < .2)
+    choose(q, dict(
+        federturm=(on * (.80 * w('wald') * ramp(A, -.32, .05) + .16 * w('himmel') * ramp(A, 0, .3)), (.70, 1.35)),
+        kelchbaum=(on * (.09 * w('wald') + .015 * w('grasland') + .11 * w('himmel') + .05 * w('moor')), (.8, 1.25)),
+        schirmkrone=(on * (.16 * w('grasland') * ramp(B, .05, .35) + .14 * w('steinwald') * ramp(B, 0, .3)) * ramp(q['L'], 40, 90), (.8, 1.25)),
+        ballonbaum=(on * .26 * w('himmel') * ramp(B, -.25, .15), (.7, 1.35)),
+        riesenpilz=((q['h'] > .05) * (q['g'] < .6) * (.34 * w('moor') * ramp(B, -.3, .2) + .04 * w('himmel')), (.6, 1.4)),
+        tonnenbaum=(on * .09 * w('wueste') * ramp(B, 0, .3), (.6, 1.2)),
+        windfaecher=(dry(q, .35, .85) * (.20 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2) + .10 * w('steinwald')), (.9, 1.5)),
+        stelzwurz=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, .02, .3) * .5 + .10 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.7, 1.15)),
+        rutenholz2=(on * (.05 * w('wald') * ramp(B, .2, .4) + .02 * w('grasland') * ramp(B, .3, .5)), (.85, 1.1)),
+        glutdorn=(on * .16 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
+        frostfeder=(on * .12 * w('eis') * ramp(B, 0, .35), (.7, 1.4)),
+        tang=(sea(q, -17, -5.5) * warm * .75 * ramp(A, .02, .22) * (1 - .8 * w('riff')), (.7, 1.25))))
+    # boulders at the foot of slopes and scattered
+    q = sites(6.0, 2)
+    w, n = q['w'], q['n']
+    B = n(1 / 30, 2, 5)
+    foot = ramp(q['g'], .35, .8) * ramp(q['g'], 1.6, 1.0)
+    shore = (np.abs(q['h']) < .8) * (np.abs(q['L']) < 45)
+    land = (q['h'] > -.6) & (q['sd'] > -1.5)
+    p = land * (.012 + .13 * foot + .07 * ramp(B, .25, .5) + .10 * w('gebirge') * ramp(B, -.1, .3) + .16 * shore * ramp(B, -.1, .3)) * (w('eis') < .5) * (w('moor') < .6) * (w('kristall') < .6)
+    p = p + (q['L'] < 0) * (q['h'] < -1) * .03 * (1 - w('riff'))
+    choose(q, dict(fels_block1=(p * .5, (.3, 1.25)), fels_block2=(p * .5, (.3, 1.25)), obsidian=(land * .10 * w('glut') * ramp(B, -.1, .3), (.6, 1.5)),
+                   eiszacken=(land * .10 * w('eis') * ramp(B, 0, .4), (.6, 1.6)), kristall1=(land * (.26 * w('kristall') * ramp(B, -.05, .3) + .006 * w('himmel')), (.5, 2.0)),
+                   kristall2=(land * .20 * w('kristall') * ramp(B, -.25, .15), (.5, 1.7)), riffblock=(sea(q, -16, -2.6) * .36 * w('riff'), (.6, 1.4))))
+    # big stones, each with its own spacing
+    q = sites(17, 3)
+    w, n = q['w'], q['n']
+    B, ok = n(1 / 70, 2, 7), (q['h'] > .8) & (q['sd'] > 6)
+    choose(q, dict(karst1=(ok * .42 * w('steinwald') * ramp(B, -.15, .15), (.6, 1.45)), karst2=(ok * .36 * w('steinwald') * ramp(B, -.15, .15), (.6, 1.45)),
+                   fels_platte=(ok * (q['g'] < .5) * .035 * (w('grasland') + w('gebirge') + w('wueste')), (.7, 1.3)), pilzfels=(ok * (q['g'] < .5) * .09 * w('wueste') * ramp(B, 0, .3), (.7, 1.5)),
+                   basalt=((q['h'] > -1.2) * (q['h'] < 1.4) * (np.abs(q['L']) < 40) * (w('eis') < .3) * .13 * ramp(B, .1, .3) + ok * .05 * w('glut'), (.7, 1.4)),
+                   raucher=(sea(q, -110, -46) * .16 * w('tief') * ramp(B, .0, .3), (.8, 1.8)),
+                   sinterkegel=(ok * .05 * w('kristall') * (q['g'] < .5), (.7, 1.4))))
+    q = sites(64, 4)
+    w = q['w']
+    ok = (q['h'] > 1) & (q['sd'] > 14) & (q['g'] < .6)
+    choose(q, dict(fels_nadel=(ok * (.16 * w('wueste') + .08 * w('gebirge') + .05 * w('grasland')), (1.0, 1.9)), fels_bogen=(ok * .14 * w('wueste') + sea(q, -9, -1.5) * (q['L'] > -130) * .10 * (w('eis') < .2), (1.0, 1.9))))
+    # rock walls lean on the edges of the table mountains
+    q = sites(12.5, 5)
+    w = q['w']
+    p = (q['g'] > 1.05) * (q['g'] < 4) * (w('grasland') + w('wueste') > .7) * (q['sd'] > 8) * .85
+    up = np.arctan2(q['gu'], q['gv'])                          # chart angle of the way up
+    choose(q, dict(fels_wand=(p, (.95, 1.5))), up)
+    # undergrowth
+    q = sites(2.5, 6)
+    w, n = q['w'], q['n']
+    A, B, on = n(1 / 24, 3, 11), n(1 / 9, 2, 12), dry(q, .15, .8)
+    C = n(1 / 16, 2, 13)
+    riff = sea(q, -22, -1.6) * w('riff') * ramp(C, -.35, .1)
+    reed = ((q['h'] > -.65) & (q['h'] < .02) & (q['L'] < 60) & (w('eis') < .2) & (w('glut') < .2) & (w('kristall') < .4)) * ramp(A, .05, .25) + ((q['sd'] > -1.6) & (q['sd'] < 1.0) & ~q['hot'] & (q['h'] > 1)) * ramp(A, -.1, .2) * .7
+    choose(q, dict(
+        laternenschilf=(reed * .75, (.55, 1.1)),
+        leuchtfarn=(on * (.42 * w('wald') + .40 * w('himmel') + .25 * w('moor')) * ramp(A, -.15, .25), (.55, 1.35)),
+        polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
+        flammenaloe=(on * (.016 * w('grasland') + .035 * w('wueste') + .010 * w('gebirge') + .02 * w('steinwald')) * ramp(A, -.1, .3), (.55, 1.3)),
+        pilzgruppe=((q['h'] > .05) * (.17 * w('moor') + .035 * w('wald') + .05 * w('himmel')) * ramp(B, -.1, .3), (.5, 1.3)),
+        kristallkraut=(on * .30 * w('kristall') * ramp(A, -.1, .2), (.6, 1.3)),
+        hirnkoralle=(riff * .17, (.4, 1.4)), geweihkoralle=(riff * .42 * ramp(B, -.3, .2), (.5, 1.4)), faecherkoralle=(riff * .36 * ramp(B, .3, -.2), (.5, 1.4)), roehrenschwamm=(riff * .20, (.5, 1.3)),
+        anemone=(riff * .22 * ramp(q['h'], -14, -5), (.6, 1.4)),
+        seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
+        leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3), (.6, 1.6))))
+    for kind, parts in found.items():
+        a = np.concatenate(parts)
+        a = np.minimum(a, 65535).astype(np.uint16)
+        cell = (a[:, 1].astype(int) * CELLS >> 16) * CELLS + (a[:, 0].astype(int) * CELLS >> 16)
+        o = np.argsort(cell, kind='stable')
+        np.savez(OUT / f'teil_{kind}_{face}.npz', a=a[o], n=np.bincount(cell, minlength=CELLS * CELLS), s=np.array(SCALE[kind], F))
+    say('items', face, {k: sum(len(q) for q in v) for k, v in found.items()})
+
+
+# ---------------------------------------------------------------- everything together
+def zusammen():
+    rng = np.random.default_rng(77)
+    kinds, blob, at = {}, [], 0
+    for kind in sorted({p.name[5:-6] for p in OUT.glob('teil_*.npz')}):
+        parts = [np.load(OUT / f'teil_{kind}_{i}.npz') if (OUT / f'teil_{kind}_{i}.npz').exists() else None for i in range(6)]
+        n = np.concatenate([p['n'] if p is not None else np.zeros(CELLS * CELLS, int) for p in parts])
+        a = np.concatenate([p['a'] for p in parts if p is not None])
+        kinds[kind] = dict(at=at, count=len(a), scale=[float(q) for q in next(p['s'] for p in parts if p is not None)])
+        blob += [np.concatenate([[0], np.cumsum(n)]).astype('<u4').tobytes(), a.astype('<u2').tobytes()]
+        pad = -len(blob[-1]) % 4
+        blob.append(b'\0' * pad)
+        at += len(blob[-3]) + len(blob[-2]) + pad
+    (OUT / 'gegenstaende.bin').write_bytes(b''.join(blob))
+    say({k: v['count'] for k, v in kinds.items()})
+    # Floating mountains: the big ones over the lagoon, smaller ones around them.
+    c = dir_(*LAND['himmel'][:2])
+    e = np.cross((0, 1, 0), c)
+    e /= np.linalg.norm(e)
+    no = np.cross(c, e)
+    berge = []
+    for i in range(4000):
+        big = len(berge) < 9
+        r, a = (rng.uniform(60, 215) if big else rng.uniform(40, 400)), rng.uniform(0, tau)
+        s = rng.uniform(.85, 1.35) if big else rng.uniform(.28, .75)
+        y = rng.uniform(62, 128) if big else rng.uniform(34, 165)
+        p = np.array((r * cos(a), y, r * sin(a)))
+        if all(np.linalg.norm((p - q[0]) * (1, .55, 1)) > 34 * (s + q[1]) for q in berge):
+            berge.append((p, s, 1 + int(rng.integers(3)), rng.uniform(0, tau)))
+        if len(berge) == 34:
+            break
+    unit = lambda v: [round(float(q), 6) for q in v / np.linalg.norm(v)]
+    schwebe = [dict(d=unit(c + e * p[0] / R + no * p[2] / R), y=round(float(p[1]), 1), s=round(float(s), 3), m=m, rot=round(float(q), 3)) for p, s, m, q in berge]
+    # Herds: places where a kind likes to live.
+    want = dict(moosruecken=('grasland', 24, 4), kullerling=('wald', 26, 3), gratlaeufer=('gebirge', 24, 5), duenenpflug=('wueste', 18, 2), uferstelzer=('kueste', 26, 2), segelrochen=(None, 60, 5), glimmer=('wald', 26, 24),
+                firnruecken=('eis', 20, 3), schlackenkrebs=('glut', 18, 3), moorspringer=('moor', 20, 4), wolkenqualle=('himmel', 26, 4), splitterfisch=('riff', 26, 40), riffwanderer=('riff', 16, 2), leuchtqualle=('tief', 24, 7), tiefensaenger=('tief', 5, 2))
+    more = dict(kullerling=('grasland', 14, 2), glimmer=('moor', 18, 24), gratlaeufer=('steinwald', 14, 4), splitterfisch=('see', 22, 40), leuchtqualle=('see', 14, 5), moosruecken=('steinwald', 6, 3), wolkenqualle=('steinwald', 8, 3), glimmer2=('himmel', 18, 24))
+    herden = []
+    for group in (want, more):
+        for kind, (where, count, size) in group.items():
+            kind = kind.rstrip('2')
+            got = []
+            for _ in range(40):
+                d = rng.normal(size=(3000, 3))
+                d = (d / np.linalg.norm(d, axis=1, keepdims=True)).astype(F)
+                f = fields(d)
+                h = relief(d, f)
+                L = f[:, 0]
+                w = (lambda k: w_(f, k) if k in LAND or k == 'eis' else f[:, RIFF] if k == 'riff' else f[:, TIEF])
+                a, b = np.array(d), 2.5 / R
+                t1 = np.cross(d, (.3, .8, .5))
+                t1 /= np.linalg.norm(t1, axis=1, keepdims=True)
+                t2 = np.cross(d, t1)
+                flat = np.max([np.abs(relief((q := (d + t * 7 / R).astype(F)), fields(q)) - h) for t in (t1, -t1, t2, -t2)], 0) / 7
+                if where is None:
+                    ok = L > -160
+                elif where == 'kueste':
+                    ok = (h > -.55) & (h < -.15) & (np.abs(L) < 60) & (w('eis') < .1) & (flat < .25)
+                elif where in SEA:
+                    ok = (w(where) > .8) & (h < (-5 if where == 'riff' else -26))
+                elif where == 'see':
+                    ok = (L < -40) & (h < -6) & (f[:, RIFF] < .3)
+                else:
+                    ok = (w(where) > .8) & (h > (.5 if where != 'moor' else .15)) & (flat < .28) & (L > 40)
+                for q, z in zip(d[ok], h[ok]):
+                    if len(got) < count and all(away(q, g) > 85 for g, _ in got) and all(away(q, s['p']).min() > 16 for s in streams().values()):
+                        got.append((q, z))
+                if len(got) >= count:
+                    break
+            herden += [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
+    say('herds', len(herden))
+    fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
+    json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, herden=herden, fluss=fl,
+                   seen={k: dict(d=unit(c), level=l, r=r) for k, (c, l, r) in SEEN.items()}, krater=dict(d=unit(VULKAN), level=KRATER - 1.6, r=36.0),
+                   mitte={k: unit(dir_(la, lo)) for k, (la, lo, r) in {**LAND, **SEA}.items()}, fabrik=unit(ORTE['fabrik'][0]), stand=ORTE['fabrik'][3]), open(OUT / 'planet.json', 'w'))
+    say('planet.json')
+
+
+def karte():
+    """Small map of the whole planet for checking: longitude to the right, latitude up."""
+    from koerper import store
+    lat, lon = np.meshgrid(np.linspace(-89.5, 89.5, 360), np.linspace(-180, 180, 720), indexing='ij')
+    a, o = np.radians(lat), np.radians(lon)
+    d = np.stack([np.cos(a) * np.sin(o), np.sin(a), np.cos(a) * np.cos(o)], -1).astype(F)
+    f = fields(d)
+    h = relief(d, f)
+    tone = dict(grasland='#7d8a3f', wald='#3f5a2c', gebirge='#8d8a80', wueste='#cf9d66', himmel='#3f8a5a', moor='#55523a', glut='#3a2e2c', kristall='#d8d2c6', steinwald='#9aa56a', eis='#e8eef4')
+    c = sum(w_(f, k)[..., None] * hexrgb(v) for k, v in tone.items())
+    c = c * np.clip(.75 + .012 * h, .5, 1.5)[..., None]
+    sea = mix(hexrgb('#2f9aa0'), hexrgb('#062038'), ramp(-h, 1, 50))
+    sea = mix(sea, hexrgb('#59c9b0'), f[..., RIFF])
+    c = np.where((h < 0)[..., None], sea, c)
+    for s in streams().values():
+        for p in s['p'][::3]:
+            j, i = int((np.degrees(np.arcsin(p[1])) + 89.5) / 179 * 359), int((np.degrees(np.arctan2(p[0], p[2])) + 180) / 360 * 719)
+            c[j, i] = (1, .2, 0) if s['hot'] else (.1, .4, 1)
+    store('../out/karte', np.clip(c, 0, 1) ** (1 / 2.2))
+    say('karte', {k: round(float((w_(f, k) > .5)[h > 0].mean()), 3) for k in tone}, 'land', round(float((np.cos(a) * (h > 0)).sum() / np.cos(a).sum()), 3))
+
+
+if __name__ == '__main__':
+    OUT.mkdir(exist_ok=True)
+    what = sys.argv[sys.argv.index('--') + 1:]
+    seite(int(what[1])) if what[0] == 'seite' else dict(zusammen=zusammen, karte=karte)[what[0]]()

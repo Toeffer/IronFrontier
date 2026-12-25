@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IronFrontier · Gebäude 15 bis 42 und kleine Bauteile</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--brand:#ef9c49;--sea:#95d8d1}
+body{margin:0;color:var(--ink);background:#101618;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1280px,94%);margin:0 auto;padding:24px 0 42px}
+header,.bar,nav,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-.04em}
+h2{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.mark{color:var(--brand);text-transform:uppercase;letter-spacing:.18em;font:600 12px Consolas,monospace}
+.mark:before{content:"";display:inline-block;transform:skewX(-22deg);width:26px;height:10px;margin-right:10px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
+.dim,footer{color:var(--dim);font-size:14px}
+nav{gap:4px}button,select{font:inherit;font-weight:500;cursor:pointer;background:#1a2428;color:var(--ink);padding:8px 14px;border:1px solid var(--stroke);border-radius:4px}
+button[aria-pressed=true]{color:#111819;background:var(--brand);border-color:transparent}
+button:hover,select:hover{border-color:var(--brand)}
+.pair label{font-size:14px;color:var(--dim)}select{font-size:15px;margin-left:6px}
+figure{margin:16px 0 0}figure a{display:block;aspect-ratio:16/9;background:#252f32}
+figure img{display:block;width:100%;height:100%}
+a:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:white}
+.links{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+section{padding:24px 0;border-top:1px solid var(--stroke);margin-top:24px}
+footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--stroke)}
+footer p{max-width:85ch}
+@media(max-width:800px){main{padding-top:14px}.pair{gap:5px}.links{flex-wrap:wrap}.links span{display:none}button,select{font-size:13px;padding:7px}nav{width:100%}}
+.groups{display:grid;gap:8px}.groups button{font-size:14px;padding:5px 10px}.group{flex:0 0 180px;color:var(--dim);font-size:14px}
+@media(max-width:800px){.group{flex-basis:100%}}
+#flow{margin-top:14px;min-height:3em}button i{font-style:normal;font-size:12px;color:var(--sea);margin-left:4px}button[aria-pressed=true] i{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="mark">IronFrontier &nbsp; / &nbsp; Designlabor</div><h1>Gebäude 15 bis 42 und kleine Bauteile</h1></div>
+<div class="dim">1.280 × 720 px · Statische Testszene</div></header>
+<div class="bar">
+<div class="groups">
+<nav aria-label="Kleine Bauteile: Förderung"><span class="group">Kleine Bauteile: Förderung</span>
+<button data-view="gebaeude12/detail" aria-pressed="false">Bänder und Kurven</button>
+<button data-view="gebaeude12/weichen" aria-pressed="false">Verteiler, Zusammenführer</button>
+<button data-view="gebaeude12/foerderlift" aria-pressed="false">Lift, Bühne, Treppe, Wand</button>
+<button data-view="gebaeude12/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude12/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Kleine Bauteile: Rohr, Signal, Verkehr"><span class="group">Kleine Bauteile: Rohr, Signal, Verkehr</span>
+<button data-view="gebaeude13/detail" aria-pressed="false">Rohre und Ventile</button>
+<button data-view="gebaeude13/regelung" aria-pressed="false">Messstelle, Regler</button>
+<button data-view="gebaeude13/verkehr" aria-pressed="false">Gleis und Straße</button>
+<button data-view="gebaeude13/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude13/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Früher abgenommen, angepasst"><span class="group">Früher abgenommen, angepasst</span>
+<button data-view="linie/smelter" aria-pressed="false">02 Lichtbogenofen <i>umgebaut</i></button>
+<button data-view="gebaeude3/detail" aria-pressed="false">09 Montageanlage <i>umgebaut</i></button>
+</nav>
+<nav aria-label="Chemie und Kunststoff"><span class="group">Chemie und Kunststoff</span>
+<button data-view="gebaeude5/detail" aria-pressed="false">15 Polymerwerk <i>umgebaut</i></button>
+<button data-view="gebaeude5/chemie" aria-pressed="false">16 Chemiewerk <i>umgebaut</i></button>
+<button data-view="gebaeude5/polymerlager" aria-pressed="false">17 Polymerlager <i>umgebaut</i></button>
+<button data-view="gebaeude5/brennstoff" aria-pressed="false">18 Brennstofflager</button>
+<button data-view="gebaeude5/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude5/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Elektronik"><span class="group">Elektronik</span>
+<button data-view="gebaeude6/detail" aria-pressed="false">19 Siliziumofen <i>umgebaut</i></button>
+<button data-view="gebaeude6/wafer" aria-pressed="false">20 Waferstation <i>umgebaut</i></button>
+<button data-view="gebaeude6/halbleiter" aria-pressed="false">21 Halbleiterwerk <i>umgebaut</i></button>
+<button data-view="gebaeude6/leiterplatten" aria-pressed="false">22 Leiterplatten <i>umgebaut</i></button>
+<button data-view="gebaeude6/elektronik" aria-pressed="false">23 Elektronik <i>umgebaut</i></button>
+<button data-view="gebaeude6/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude6/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Transport"><span class="group">Transport</span>
+<button data-view="gebaeude7/detail" aria-pressed="false">24 Frachtdepot <i>umgebaut</i></button>
+<button data-view="gebaeude7/terminal" aria-pressed="false">25 Frachtterminal <i>umgebaut</i></button>
+<button data-view="gebaeude7/bahnhof" aria-pressed="false">26 Bahnhof <i>umgebaut</i></button>
+<button data-view="gebaeude7/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude7/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Metall und Batterien"><span class="group">Metall und Batterien</span>
+<button data-view="gebaeude8/detail" aria-pressed="false">27 Aluminiumwerk <i>umgebaut</i></button>
+<button data-view="gebaeude8/legierung" aria-pressed="false">28 Legierungsofen <i>umgebaut</i></button>
+<button data-view="gebaeude8/batterien" aria-pressed="false">29 Batteriefabrik <i>umgebaut</i></button>
+<button data-view="gebaeude8/speicherbank" aria-pressed="false">30 Speicherbank</button>
+<button data-view="gebaeude8/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude8/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Kernkraft"><span class="group">Kernkraft</span>
+<button data-view="gebaeude9/detail" aria-pressed="false">31 Brennelemente <i>umgebaut</i></button>
+<button data-view="gebaeude9/reaktor" aria-pressed="false">32 Reaktor</button>
+<button data-view="gebaeude9/kuehlstation" aria-pressed="false">33 Kühlstation</button>
+<button data-view="gebaeude9/abklinglager" aria-pressed="false">34 Abklinglager <i>umgebaut</i></button>
+<button data-view="gebaeude9/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude9/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Versorgung"><span class="group">Versorgung</span>
+<button data-view="gebaeude10/detail" aria-pressed="false">35 Farm <i>umgebaut</i></button>
+<button data-view="gebaeude10/wasserwerk" aria-pressed="false">36 Wasserwerk <i>umgebaut</i></button>
+<button data-view="gebaeude10/versorgung" aria-pressed="false">37 Versorgungszentrum <i>umgebaut</i></button>
+<button data-view="gebaeude10/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude10/valley" aria-pressed="false">Schräg</button>
+</nav>
+<nav aria-label="Siedlung und Kleingeräte"><span class="group">Siedlung und Kleingeräte</span>
+<button data-view="gebaeude11/detail" aria-pressed="false">38 Nahrungsfabrik <i>umgebaut</i></button>
+<button data-view="gebaeude11/wohnmodul" aria-pressed="false">39 Wohnmodul</button>
+<button data-view="gebaeude11/konsumgueter" aria-pressed="false">40 Konsumgüter <i>umgebaut</i></button>
+<button data-view="gebaeude11/durchgangslager" aria-pressed="false">41 Durchgangslager</button>
+<button data-view="gebaeude11/kleinminer" aria-pressed="false">42 Kleinminer <i>umgebaut</i></button>
+<button data-view="gebaeude11/hero" aria-pressed="false">Übersicht</button>
+<button data-view="gebaeude11/valley" aria-pressed="false">Schräg</button>
+</nav>
+</div>
+<div class="pair"><label>Renderer<select id="r"><option value="godot">Godot</option><option value="babylon">Babylon.js</option><option value="cycles">Blender Cycles</option></select></label></div></div>
+<p id="flow" aria-live="polite"></p>
+<figure><a id="link" target="_blank" rel="noopener"><img id="main" alt=""></a></figure>
+<footer><p>Gleiches Tal, gleiches Tageslicht und gleicher Renderer in allen Bildern.</p><span><a href="README.md">Aufbau, Prüfung und Messwerte</a> · <a href="../gebaeude4/Vergleich.html">Seite zu 12 bis 14</a></span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')]
+const flow={
+"gebaeude5/detail": "Leichtöl → Rohrreaktor → Entgasung → Extruder → Kühlrinne → Schneider → Schütte in leere Kästen → Ausgang",
+"gebaeude5/chemie": "Fluide → Vorratstanks → Reaktor 1 und 2; Feststoff vorn → Aufzug → Reaktor 1; Gummi → Walzen → Ballenpresse → Ausgang",
+"gebaeude5/polymerlager": "Kästen → Kippstation → Gebläse → Silos → Schnecken → Füllkopf → Säcke",
+"gebaeude5/brennstoff": "Zulauf → Behälter → Messstrecke → Ablauf",
+"gebaeude6/detail": "Quarz und Koks → Aufzug → Ofen → Rinne → Formenteller → Schieber → Querband → Drehteller → Ausgang",
+"gebaeude6/wafer": "Silizium → Drahtsäge → Roboter → Polierteller → Roboter → Waschtunnel → Kassetten → Ausgang; Seltene Erden → Poliermittel → Polierteller",
+"gebaeude6/halbleiter": "Kassetten → Frontband → Schleusen der Vakuumkammern → Drehteller → Prüftunnel → Ausgang; Säure → Verteilerschrank → Kammern",
+"gebaeude6/leiterplatten": "Kunststoff und Kupferdraht → Drucker → Bestücker → Lötofen → Drehteller → Prüftor → Ausgang; Chips → Bauteilturm → Bestücker",
+"gebaeude6/elektronik": "Drei Eingänge → je ein Roboter → Ringförderer → fertiger Rechner → Roboter → Ausgang",
+"gebaeude7/detail": "Vorderer Eingang → Band um die Ecke → offener Container auf dem Schienenwagen → Ladetor; hinterer Eingang → Regal mit Stapelgerät → Ausgang",
+"gebaeude7/terminal": "Beide Eingänge → Sammelband → Roboter → offener Container → Kran → Stapelplatz → Schienenwagen → Ladetore; Rest → Ausgang",
+"gebaeude7/bahnhof": "Beide Eingänge → Sammelband → Roboter → offener Container → Kran → Schienenwagen → Bahnsteigkante → Waggon; Rest → Ausgang",
+"gebaeude8/detail": "Bauxit → Rohrleitung → Elektrolysezellen → Heber → Rinne → Warmhaltebecken → Gießband → Ausgang; Koks → Anodenofen → Hängebahn → Zellen",
+"gebaeude8/legierung": "Drei Eingänge → Beschickungslift → Vakuumofen → Rinne → Formenkarussell → Roboter → Ausgang",
+"gebaeude8/batterien": "Lithium → Mischer → Beschichtung; Aluminium → Walzwerk → Roboter → Wickler → Zellen; Zellen und Platinen → Roboter → Batterien → Ausgang",
+"gebaeude8/speicherbank": "Nur Strom, keine Waren",
+"gebaeude9/detail": "Uranerz → Aufzug → Auflösung → Zentrifugen → Tablettenpresse → Sinterofen → Stäbe → Bündelung → Schleuse → Roboter → Ausgang; Legierung → Rohrwalzwerk → Stäbe",
+"gebaeude9/reaktor": "Brennelemente → Kern → verbrauchte Elemente → Ausgang; Helium läuft im Kreis über Turbine und Generator",
+"gebaeude9/kuehlstation": "Geschlossener Kühlkreislauf",
+"gebaeude9/abklinglager": "Beide Eingänge → Kran → Becken → Kran → Verladebehälter → Ausgang",
+"gebaeude10/detail": "Wasser → Tank → Beete; Erntewagen in beiden Gängen → Kästen auf Bändern → Querband → Ausgang",
+"gebaeude10/wasserwerk": "Rohwasser → Absetzbecken → drei Filter → Sammelrohr → UV-Röhren → Reinwassertank → Ausgang",
+"gebaeude10/versorgung": "Drei Eingänge → Sammelband → Warenschleuse → Markthalle; Trinkwasser hinten",
+"gebaeude11/detail": "Biomasse → Waschtrog → Kessel 1 bis 3 → Dosierer → Backtunnel → Packtunnel → Roboter → Ausgang; Salz → Mühle → Silos → Kessel 3",
+"gebaeude11/wohnmodul": "Wohngebäude, keine Waren",
+"gebaeude11/konsumgueter": "Kunststoff → Spritzguss → Lackierung → Roboter; Platinen auf demselben Band; Aluminium → Stanze → Montage → Packtunnel → Ausgang",
+"gebaeude11/durchgangslager": "Eingang → Umlaufregal → Ausgang",
+"gebaeude11/kleinminer": "Biomasse vom Band → Schneckenrohr → Trichter → Biomassezelle; Bohrer → Rutsche → Ausgang",
+"gebaeude12/detail": "Vorn und rechts das einfache Gurtband, innen das schnelle Band Mk2 mit Metallplatten, Lichtlinie und Linearmotor",
+"gebaeude12/weichen": "Verteiler links: ein Weg hinein, drei hinaus. Zusammenführer rechts: drei hinein, einer hinaus",
+"gebaeude12/foerderlift": "Band → Lift → Band auf der Stahlbühne; dazu Treppe, Wand und Handkarren",
+"gebaeude13/detail": "Ventil → Rohr mit Schauglas → Abzweig; ein Arm führt über den Bogen zurück, der andere über das Steigrohr auf die Bühne",
+"gebaeude13/regelung": "Die Messstelle links beobachtet das Band, der Regler rechts schaltet nach seiner Regel. Verbindung per Funk",
+"gebaeude13/verkehr": "Gleis, Bahnübergang, Gleis mit Signal, Straßenplatten und Handkarren",
+"linie/smelter": "Erzband → Ofen → Gießrinne → Kokille → Rollgang nach rechts → Ausgang",
+"gebaeude3/detail": "Drei Eingänge → je ein Tisch in Reichweite der Roboter → Drehtisch → Roboter → Ausgang"
+}
+let view='gebaeude12/detail'
+function sync(){
+  const [dir,cam]=view.split('/')
+  el('main').src=el('link').href='../'+dir+'/out/'+el('r').value+'-'+cam+'.png'
+  const b=buttons.find(b=>b.dataset.view===view)
+  el('main').alt=b.parentElement.getAttribute('aria-label')+': '+b.innerText
+  el('flow').innerText=flow[view]||''
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===view))
+}
+for(const b of buttons)b.onclick=()=>{view=b.dataset.view;sync()}
+el('r').onchange=sync
+sync()
+</script>
+</body>
+</html>

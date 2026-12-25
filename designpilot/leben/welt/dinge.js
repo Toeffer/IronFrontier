@@ -1,0 +1,190 @@
+// Plants, rocks and floating mountains: only what is near the camera is drawn, far trees use light versions made here from the full model.
+import {Vector3,Quaternion,Matrix,Mesh,VertexData,VertexBuffer,LoadAssetContainerAsync,Color3,Texture} from '@babylonjs/core'
+import {clamp,smooth,hash,bytes,json,TAU} from './kugel.js'
+import {Plugin,ROCK,WIND} from './shader.js'
+import {STEIN} from './gelaende.js'
+
+// range in metres, reach of the full model, lift (negative = sunk), radius for walking, how the thing leans on the ground (0 upright, 1 with the slope)
+const ART={schirmkrone:[430,60,-.1,1.0],kelchbaum:[420,55,-.1,1.0],federturm:[460,55,-.2,.7],ballonbaum:[430,60,-.15,.7],riesenpilz:[380,60,-.15,.9],tonnenbaum:[380,70,-.1,1.0],windfaecher:[380,60,-.1,.6],stelzwurz:[380,60,-.25,1.6],
+  rutenholz0:[120,50,-.05,.4],rutenholz1:[140,50,-.05,.4],rutenholz2:[180,50,-.05,.4],glutdorn:[260,60,-.1,.4],frostfeder:[260,60,-.05,.4],tang:[120,45,-.2,.1],
+  fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],obsidian:[260,260,-1.25,.9],eiszacken:[320,60,-.3,1.2],kristall1:[340,340,-.2,1.4],kristall2:[300,300,-.2,1.2],riffblock:[80,80,-.8,1.5],karst1:[620,75,-1,3.6],karst2:[620,75,-1,3.2],
+  fels_platte:[300,60,-.5,3.6],pilzfels:[520,75,-.4,1.6],basalt:[420,420,-.7,3.8],raucher:[110,110,-.4,1.2],sinterkegel:[260,60,-.2,1.6],fels_nadel:[800,95,-.6,2.6],fels_bogen:[800,95,-.6,0],fels_wand:[800,75,-1.4,0],schwebe1:[3200,190,0,0],schwebe2:[3200,190,0,0],schwebe3:[3200,190,0,0],fels_block1_frei:[1200,45,0,0],leuchtfarn_weit:[330,45,0,0],gras_wiese_weit:[200,200,0,0],haengeranke:[900,70,0,0],
+  laternenschilf:[95,95,0,0],leuchtfarn:[62,62,-.03,0],polsterstern:[62,62,-.05,0],flammenaloe:[90,90,-.02,0],pilzgruppe:[62,62,-.03,0],kristallkraut:[70,70,-.03,0],hirnkoralle:[60,60,-.06,0],geweihkoralle:[60,60,-.04,0],faecherkoralle:[60,60,-.04,0],roehrenschwamm:[60,60,-.05,0],anemone:[50,50,-.02,0],seegras:[46,46,-.03,0],leuchtlilie:[75,75,-.03,0]}
+const NEIGT=/^(polster|kristallkraut|leuchtfarn|gras|hirn|riffblock|fels_platte|pilzgruppe)/,FELS=/^(fels|basalt|karst|obsidian|pilzfels|raucher|riffblock|sinterkegel|schwebe)/,NASS=/^(tang|seegras|anemone|geweih|faecher|roehren|leuchtlilie|hirn)/
+const GRUND=/^(eiszacken|kristall[12])/,STUFEN=/^(karst|eiszacken|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
+const RIFF=/^(hirn|geweih|faecher)koralle|^roehren|^anemone/,EINS=[1,1,1],KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
+const SCHATTEN=/^(schirm|kelch|feder|ballon|riesen|tonnen|wind|stelz|ruten|glut|frost|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen)/
+const GRAS={gras_wiese:[0,250],gras_trocken:[1,150],gras_ufer:[2,90]},FELD=8,GRASWEIT=46
+
+export class Dinge{
+  constructor(scene,erde){this.s=scene;this.e=erde;this.modelle={};this.arten={};this.winds=[];this.glueht=[];this.gemeinsam={};this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.zellen=new Map();this.gras=new Map();this.werfer=[];this.unter=0}
+  async load(){const b=this.daten=await bytes('/planet/gegenstaende.bin');this.vor={};const n=6*this.e.p.cells**2
+    for(const[k,q]of Object.entries(this.e.p.items))this.vor[k]={n:new Uint32Array(b,q.at,n+1),a:new Uint16Array(b,q.at+(n+1)*4,q.count*3),s:q.scale}
+    const C=this.e.p.cells,w=(this.e.N-1)/C;this.mitten=[];for(let f=0;f<6;f++)for(let j=0;j<C;j++)for(let i=0;i<C;i++)this.mitten.push(this.e.dir(f,(i+.5)*w,(j+.5)*w,new Vector3()))
+    this.felsBild=new Texture('/quellen/cliff_side_d.jpg',this.s)
+  }
+  async modell(name){return this.modelle[name]??=(async()=>{
+    const box=await LoadAssetContainerAsync('/modelle/'+name.replace(/_(weit|frei)$/,'')+'.glb',this.s)
+    for(const m of box.materials){
+      if(m.name==='Laub'||m.name==='Glut'){                    // all plants share one leaf atlas in memory
+        const first=this.gemeinsam[m.name]??=m
+        if(first!==m)for(const k of['albedoTexture','bumpTexture','metallicTexture','emissiveTexture'])if(first[k]&&m[k]&&m[k]!==first[k]){const old=m[k];m[k]=first[k];old.dispose()}
+        m.twoSidedLighting=false;m.backFaceCulling=false
+        if(m.name==='Laub'){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.50;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,.80);m.specularIntensity=.12}
+      }
+      if(/^(eiszacken|kristall[12])/.test(name)){m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=.85;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1);m.albedoColor=new Color3(1.7,1.75,1.8);m.roughness=.55}   // light passes through ice and crystal
+      if(m.emissiveTexture||m.name==='Glut'||m.name==='Leuchten')this.glueht.push([m,m.emissiveColor.scale(/^kristall[12]/.test(name)?.38:1)])
+    }
+    return box})()}
+  // Registers a kind: three levels of detail as thin instances.
+  async art(name){return this.arten[name]??=(async()=>{
+    const box=await this.modell(name).catch(()=>null);if(!box){console.warn('fehlt: '+name);return{name,stufen:[[],[],[]],zahl:[0,0,0],werte:ART[name]??[60,60,0,0],puffer:[],fels:false}}
+    const fels=FELS.test(name),q={name,fels,stufen:[[],[],[]],zahl:[0,0,0],werte:ART[name]??[60,60,0,0],puffer:[]}
+    const lod=q.werte[0]>q.werte[1],fern=lod&&STUFEN.test(name)?await Promise.all([1,2].map(i=>LoadAssetContainerAsync(`/modelle/${name.replace('_frei','')}_${i}.glb`,this.s))):[]   // everything is loaded before the first mesh enters the scene
+    if(fels)for(const m of box.materials){m.albedoColor=new Color3(1,1,1);m.specularIntensity=.5;new Plugin(m,'Fels',{fBasis:this.zeit,fArt:[/^(basalt|obsidian|karst|raucher|riff|sinter)/.test(name)?.12:name.startsWith('schwebe')?.35:.8,name.startsWith('schwebe')?1:0,0,0]},{tFels:this.felsBild},ROCK)}
+    for(const m of box.meshes){
+      if(!m.getTotalVertices())continue
+      m.setParent(null);m.bakeCurrentTransformIntoVertices()
+      const uv=m.getVerticesData('uv2')
+      if(uv&&!fels){m.setVerticesData('wind',uv,false,2)
+        if(!m.material.windy){m.material.windy=true;const nass=NASS.test(name),u=[0,nass?.34:.13,nass?.45:1,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,'Wind',{wt:u,wEye:this.auge},{},WIND,['wind'])}}
+      this.s.addMesh(m);q.stufen[0].push(m)
+      if(lod&&STUFEN.test(name))continue
+      if(lod){q.stufen[1].push(leichter(m,name+'1',m.material.name==='Laub'||m.material.name==='Glut'?.16:.30,this.s));q.stufen[2].push(leichter(m,name+'2',m.material.name==='Laub'||m.material.name==='Glut'?.022:.75,this.s))}
+    }
+    for(const[i,b]of fern.entries())for(const m of b.meshes)if(m.getTotalVertices()){m.setParent(null);m.bakeCurrentTransformIntoVertices();m.material=q.stufen[0][0].material;this.s.addMesh(m);q.stufen[i+1].push(m)}
+    for(const[i,l]of q.stufen.entries())for(const m of l){m.receiveShadows=i<2;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.setEnabled(false);if(i<1&&SCHATTEN.test(name))this.werfer.push(m)}
+    for(const m of box.materials)if(!this.s.materials.includes(m))this.s.addMaterial(m)
+    for(const t of box.textures)if(!this.s.textures.includes(t))this.s.addTexture(t)
+    return q})()}
+  // Matrices of one storage cell (64 m) of a kind.
+  zelle(name,c){
+    const key=name+c;let z=this.zellen.get(key);if(z)return z
+    const v=this.vor[name],a=v.n[c],b=v.n[c+1],n=b-a,f=Math.floor(c/this.e.p.cells**2),e=this.e,mats=new Float32Array(n*16),tint=new Float32Array(n*4),pos=new Float32Array(n*4),N=e.N-1,w=ART[name]??[60,60,0,0],fels=FELS.test(name),neigt=NEIGT.test(name)
+    const block=name.startsWith('fels_block'),d=new Vector3()
+    for(let i=0;i<n;i++){
+      const o=(a+i)*3,gx=v.a[o]/65535*N,gy=v.a[o+1]/65535*N,sr=v.a[o+2],s0=v.s[0]+(v.s[1]-v.s[0])*Math.pow((sr>>8)/255,1.4),rot=(sr&255)/255*TAU
+      e.dir(f,gx,gy,d);let h=e.raw(f,gx,gy);const r1=hash(o,1),r2=hash(o,2),r3=hash(o,3),gr=e.ground(d),bio=e.p.biome[gr[3]]
+      const reach=(fels||GRUND.test(name))&&w[3]?Math.max(.8,w[3]*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(block?.62:name.startsWith('karst')?1.15:.75))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
+      const y=h+w[2]*s*(block?0:1)-(block?(name==='fels_block2'?.52:.34)*s:0),x=block?s*(.85+.5*r1):s,yy=block?s*(.7+.4*r2):name==='fels_wand'?s*(.8+.5*r2):s,zz=block?s*(.9+.3*r3):s
+      setze(mats,i*16,e,f,gx,gy,d,y,rot,x,yy,zz,neigt?1:block?.8:0,block?(r2-.5)*1.4:0)
+      pos[i*4]=mats[i*16+12];pos[i*4+1]=mats[i*16+13];pos[i*4+2]=mats[i*16+14];pos[i*4+3]=w[3]*s
+      const k=.86+.28*r1;if(fels){const c=STEIN[bio==='kueste'&&name!=='basalt'?'kueste':bio]??STEIN.see,l=name==='obsidian'?[.10,.09,.11]:name==='basalt'?[.36,.37,.38]:name.startsWith('karst')?[.62,.61,.56]:name==='raucher'?[.16,.15,.14]:name==='sinterkegel'?[.82,.70,.55]:c.map(x=>x*(bio==='tief'?1.6:3.4)),
+        g=name==='raucher'||name==='obsidian'||name==='sinterkegel'?0:DECKEN[bio]??0;tint[i*4]=l[0]*k;tint[i*4+1]=l[1]*k;tint[i*4+2]=l[2]*k;tint[i*4+3]=(g+.1)/8}
+      else{const c=RIFF.test(name)?KORALLEN[hash(o,7)*KORALLEN.length|0]:EINS;tint[i*4]=k*(1+.10*(r2-.5))*c[0];tint[i*4+1]=k*c[1];tint[i*4+2]=k*.95*c[2];tint[i*4+3]=1}
+    }
+    z={n,mats,tint,pos};this.zellen.set(key,z);return z
+  }
+  // Collects what the camera can see; returns after everything is loaded when asked to wait.
+  async sammle(cam,zoom=1,warten=false){
+    const R=this.e.R,rc=cam.length(),alt=Math.max(1,rc-R),u=cam.scale(1/rc),near=[],hor=Math.sqrt(2*R*alt)
+    for(let c=0;c<this.mitten.length;c++){const a=Math.acos(clamp(Vector3.Dot(u,this.mitten[c]),-1,1))*R;if(a<860)near.push([c,a])}
+    near.sort((a,b)=>a[1]-b[1]);const jobs=[]
+    for(const name in this.vor){
+      const w=ART[name]??[60,60,0,0],far=Math.min(w[0],alt>60?w[0]*1.25:Math.max(120,hor+Math.sqrt(2*R*14*(FELS.test(name)?1.6:1))+30)),list=near.filter(([c,a])=>a<far+46&&this.vor[name].n[c+1]>this.vor[name].n[c])
+      if(!list.length&&!this.arten[name])continue
+      const q=this.arten[name],fertig=q?.name?q:q?.fertig;const job=this.art(name).then(q=>{this.arten[name].fertig=q;this.fuelle(q,list,cam,far,w)});if(warten||!this.arten[name].fertig)jobs.push(job)}
+    this.inselFuelle(cam,alt)
+    if(warten)await Promise.all(jobs)
+    if(this.zellen.size>9000)this.zellen.clear()
+  }
+  fuelle(q,list,cam,far,w){                                  // the count goes first: Babylon uploads only as many as it knows of
+    const zahl=[0,0,0],lod=w[0]>w[1];let total=0;for(const[c]of list)total+=this.vor[q.name].n[c+1]-this.vor[q.name].n[c]
+    for(let i=0;i<3;i++)if(!q.puffer[i]||q.puffer[i].m.length<total*16){if(i&&!lod)continue;q.puffer[i]={m:new Float32Array(Math.ceil(total*1.4+16)*16),t:new Float32Array(Math.ceil(total*1.4+16)*4),neu:true}}
+    for(const[c]of list){const z=this.zelle(q.name,c)
+      for(let i=0;i<z.n;i++){const d=Math.hypot(z.pos[i*4]-cam.x,z.pos[i*4+1]-cam.y,z.pos[i*4+2]-cam.z);if(d>far)continue;const s=!lod||d<w[1]?0:d<w[1]*2.7?1:2,p=q.puffer[s],o=zahl[s]++;p.m.set(z.mats.subarray(i*16,i*16+16),o*16);p.t.set(z.tint.subarray(i*4,i*4+4),o*4)}}
+    for(let i=0;i<3;i++){const p=q.puffer[i];if(!p)continue
+      for(const m of q.stufen[i]){
+        if(p.neu){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(zahl[i]){m.thinInstanceCount=zahl[i];m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}
+        m.thinInstanceCount=zahl[i];m.setEnabled(zahl[i]>0)}
+      p.neu=false}
+    q.zahl=zahl
+  }
+  // Trunks and rocks around a point, in the coordinates of a place: [x, z, radius]
+  hart(ort,reach){const out=[],p=ort.c.scale(this.e.R+ort.height(0,0));for(let c=0;c<this.mitten.length;c++){if(Math.acos(clamp(Vector3.Dot(ort.c,this.mitten[c]),-1,1))*this.e.R>reach+50)continue
+      for(const name in this.vor){if(!((ART[name]?.[3]??0)>.3)||this.vor[name].n[c+1]===this.vor[name].n[c])continue;const z=this.zelle(name,c);for(let i=0;i<z.n;i++){const v=T4.set(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(Vector3.Distance(v,p)>reach+8)continue;const l=ort.local(v.normalizeToNew());out.push([l[0],l[1],z.pos[i*4+3]])}}}
+    return out}
+  // Grass grows in squares of eight metres around the player and is forgotten again behind him.
+  async wiese(cam,ms){
+    const e=this.e,N=e.N-1,alt=cam.length()-e.R,c=e.chart(cam.normalizeToNew()),arten=Object.keys(GRAS);if(!this.grasda){this.grasda=true;for(const k of arten)(await this.art(k)).fertig=1}
+    const t0=performance.now(),want=[],n=N/FELD;if(alt<60)for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=Math.floor(c.x/FELD)+i,b=Math.floor(c.y/FELD)+j;if(a<0||b<0||a>=n||b>=n){const d=e.dir(c.f,clamp((a+.5)*FELD,-60,N+60),(b+.5)*FELD,new Vector3()),q=e.chart(d,{});want.push([q.f,Math.floor(q.x/FELD),Math.floor(q.y/FELD),Math.hypot(i,j)]);continue}want.push([c.f,a,b,Math.hypot(i,j)])}
+    want.sort((a,b)=>a[3]-b[3]);const da=[],keys=new Set();let offen=false
+    for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z){if(performance.now()-t0>ms){offen=true;continue}z=this.halme(f,a,b);this.gras.set(k,z)}da.push(z)}
+    const sig=[...keys].join()+da.length;if(sig!==this.grasSig){this.grasSig=sig
+      for(const name of arten){const q=await this.art(name);let n=0;for(const z of da)n+=z[name].length/16;const p=q.puffer[0]&&q.puffer[0].m.length>=n*16?q.puffer[0]:q.puffer[0]={m:new Float32Array(Math.ceil(n*1.3+64)*16),t:new Float32Array(Math.ceil(n*1.3+64)*4),neu:true};let o=0
+        for(const z of da){p.m.set(z[name],o*16);p.t.set(z[name+'t'],o*4);o+=z[name].length/16}
+        for(const m of q.stufen[0]){if(p.neu){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(n){m.thinInstanceCount=n;m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=n;m.setEnabled(n>0)}p.neu=false}}
+    if(this.gras.size>900)for(const k of this.gras.keys())if(!keys.has(k)){this.gras.delete(k);if(this.gras.size<500)break}
+    return offen
+  }
+  halme(f,a,b){
+    const e=this.e,out={},d=new Vector3(),frei=e.p.fabrikDir;for(const[name,[t,dichte]]of Object.entries(GRAS)){
+      const m=[],c=[];for(let i=0;i<dichte;i++){
+        const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);const g=e.ground(d),q=g[0],z=g[1],w=k=>(q===k?1-g[2]:0)+(z===k?g[2]:0)
+        let p=t===0?w(0)*1.25+w(2)*.16:t===1?w(13)*1.1+w(4)*.05+w(3)*.10:w(12)*.8+w(2)*.35+(g[4]<2.6&&g[4]>.1?1:0)*(1-w(10));if(r(3)>p)continue
+        const h=e.raw(f,gx,gy);if(h<.3&&t!==2||h<-.12)continue
+        if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue
+        const sc=(t===0?.40:.34)+.62*r(4),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.03,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,k*.92,1)}
+      out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}
+    return out}
+  // The floating mountains with everything that grows, hangs and falls on them.
+  async schweben(){
+    const e=this.e,R=e.R,liste=e.p.schwebe,infos=await Promise.all([1,2,3].map(i=>json(`/modelle/schwebe${i}.json`).catch(()=>null))),je={},put=(name,m,t)=>{const q=je[name]??={m:[],t:[]};q.m.push(...m);q.t.push(...t)};this.faelle=[];if(infos.includes(null))return
+    for(const[n,b]of liste.entries()){
+      const info=infos[b.m-1],c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),co=Math.cos(b.rot),si=Math.sin(b.rot),s=b.s,ex=x.scale(co).add(z.scale(-si)),ez=x.scale(si).add(z.scale(co)),o=c.scale(R+b.y)
+      const M=[ex.x*s,ex.y*s,ex.z*s,0,c.x*s,c.y*s,c.z*s,0,ez.x*s,ez.y*s,ez.z*s,0,o.x,o.y,o.z,1],k=.92+.16*hash(n,1);put('schwebe'+b.m,M,[.50*k,.50*k,.47*k,7.1/8])
+      const welt=(px,py,pz)=>new Vector3(o.x+(ex.x*px+c.x*py+ez.x*pz)*s,o.y+(ex.y*px+c.y*py+ez.y*pz)*s,o.z+(ex.z*px+c.z*py+ez.z*pz)*s)
+      const g=info.top,topAt=(px,pz)=>{const i=(px/g.step+g.n/2),j=(pz/g.step+g.n/2);if(i<0||j<0||i>=g.n-1||j>=g.n-1)return null;const a=i|0,b=j|0,u=i-a,v=j-b,h=[g.h[b*g.n+a],g.h[b*g.n+a+1],g.h[(b+1)*g.n+a],g.h[(b+1)*g.n+a+1]];if(h.some(q=>q==null))return null;return(h[0]*(1-u)+h[1]*u)*(1-v)+(h[2]*(1-u)+h[3]*u)*v}
+      e.inseln.push({top:p=>{const dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,px=(dx*ex.x+dy*ex.y+dz*ex.z)/s,pz=(dx*ez.x+dy*ez.y+dz*ez.z)/s;if(Math.abs(px)>40||Math.abs(pz)>40)return null;const h=topAt(px,pz);return h==null?null:welt(px,h,pz).length()-R},o,s,welt,topAt,info})
+      const steh=(name,px,py,pz,sc,rot,hang)=>{const p=welt(px,py,pz),a=Math.cos(rot)*sc,q=Math.sin(rot)*sc,u=c,y=hang?-1:1;put(name,[ex.x*a-ez.x*q,ex.y*a-ez.y*q,ex.z*a-ez.z*q,0,u.x*sc,u.y*sc,u.z*sc,0,ex.x*q+ez.x*a,ex.y*q+ez.y*a,ex.z*q+ez.z*a,0,p.x,p.y,p.z,1],[k,k,k*.95,1])}
+      const area=Math.round(34*s*s+6);for(let i=0,got=0;i<area*7&&got<area;i++){const a=hash(n,i,3)*TAU,r=Math.sqrt(hash(n,i,4))*30,px=Math.cos(a)*r,pz=Math.sin(a)*r,h=topAt(px,pz);if(h==null)continue;const h2=topAt(px+1.5,pz),h3=topAt(px,pz+1.5);if(h2==null||h3==null||Math.hypot(h2-h,h3-h)>1.6)continue;got++
+        const w=hash(n,i,5);steh(w<.42?'ballonbaum':w<.55?'kelchbaum':'leuchtfarn_weit',px,h-.12/s,pz,(w<.55?.62+.55*hash(n,i,6):.9+.8*hash(n,i,6)),hash(n,i,7)*TAU)
+        for(let j=0;j<4;j++){const qx=px+(hash(n,i,20+j)-.5)*7,qz=pz+(hash(n,i,30+j)-.5)*7,qh=topAt(qx,qz);if(qh!=null)steh(j<2?'leuchtfarn_weit':'gras_wiese_weit',qx,qh-.04/s,qz,.8+.9*hash(n,i,40+j),hash(n,i,50+j)*TAU)}}
+      for(const[i,p]of info.rand.entries()){if(hash(n,i,9)<.25)continue;steh('haengeranke',p[0],p[1],p[2],(.8+1.3*hash(n,i,10))*Math.max(.7,Math.sqrt(s)),hash(n,i,11)*TAU)}
+      if(s>.5)for(const p of info.fall.slice(0,s>.8?2:1))this.faelle.push({p:welt(...p),up:c,out:ex.scale(p[0]).add(ez.scale(p[2])).normalize(),w:1.1+1.5*s})
+    }
+    for(let i=0;i<150;i++){const b=liste[i%liste.length],s=.6+2.6*hash(i,1)**2,a=hash(i,2)*TAU,r=(26+30*hash(i,3))*b.s,c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),d=c.scale(R).add(x.scale(Math.cos(a)*r)).add(z.scale(Math.sin(a)*r)).normalize(),q=Quaternion.RotationYawPitchRoll(hash(i,4)*6,hash(i,5)*6,hash(i,6)*6),p=d.scale(R+b.y+(hash(i,7)*46-34)*b.s)
+      put('fels_block1_frei',Matrix.Compose(new Vector3(s,s*.9,s*1.1),q,p).asArray(),[.42,.42,.40,7.1/8])}
+    this.inseln=[];for(const[name,q]of Object.entries(je)){const box=await this.art(name),n=q.m.length/16
+      this.inseln.push({far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.setEnabled(false);if(i<2&&/^(schwebe|ballon|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
+  }
+  inselFuelle(cam,alt){                                        // near islands in full detail, far ones and their trees light
+    for(const q of this.inseln??[]){const zahl=[0,0,0],far=alt>250?q.far:Math.min(q.far,1300)
+      for(let i=0;i<q.n;i++){const d=Math.hypot(q.m[i*16+12]-cam.x,q.m[i*16+13]-cam.y,q.m[i*16+14]-cam.z);if(d>far)continue;const s=d<q.nah?0:d<q.nah*2.7?1:2,p=q.stufen[s],o=zahl[s]++;p.m.set(q.m.subarray(i*16,i*16+16),o*16);p.t.set(q.t.subarray(i*4,i*4+4),o*4)}
+      for(const[i,p]of q.stufen.entries())if(p)for(const m of p.netze){if(!p.da){m.thinInstanceSetBuffer('matrix',p.m,16,false);m.thinInstanceSetBuffer('color',p.t,4,false)}else if(zahl[i]){m.thinInstanceCount=zahl[i];m.thinInstanceBufferUpdated('matrix');m.thinInstanceBufferUpdated('color')}m.thinInstanceCount=zahl[i];m.setEnabled(zahl[i]>0)}
+      for(const p of q.stufen)if(p)p.da=true}
+  }
+}
+const DECKEN={grasland:1,wald:2,gebirge:1,wueste:3,himmel:7,moor:2,glut:5,kristall:0,steinwald:1,eis:4,kueste:2,riff:6}
+const kurz=(d,c,R)=>{const e=Vector3.Cross(new Vector3(0,1,0),c).normalize();return Vector3.Dot(d,Vector3.Cross(e,c))*R}
+const T4=new Vector3(),A1=new Vector3(),A2=new Vector3()
+// Writes a matrix that stands on the ground; tilt 0 = upright, 1 = with the slope.  Returns false when the slope is steeper than the limit.
+function setze(m,o,e,f,gx,gy,d,y,rot,sx,sy,sz,tilt,kipp,limit){
+  const N=e.N-1,R=e.R;let ux=d.x,uy=d.y,uz=d.z
+  const a=e.p.faces[f][0];let ax=a[0]-ux*(a[0]*ux+a[1]*uy+a[2]*uz),ay=a[1]-uy*(a[0]*ux+a[1]*uy+a[2]*uz),az=a[2]-uz*(a[0]*ux+a[1]*uy+a[2]*uz),l=1/Math.hypot(ax,ay,az);ax*=l;ay*=l;az*=l
+  let bx=uy*az-uz*ay,by=uz*ax-ux*az,bz=ux*ay-uy*ax                              // b = up x a, along the second axis of the face
+  if(tilt){const k=.7,h=e.raw(f,gx,gy),gu=(e.raw(f,Math.min(N,gx+k),gy)-e.raw(f,Math.max(0,gx-k),gy))/(2*k)*tilt,gv=(e.raw(f,gx,Math.min(N,gy+k))-e.raw(f,gx,Math.max(0,gy-k)))/(2*k)*tilt;if(limit&&Math.hypot(gu,gv)>limit)return false
+    ux-=ax*gu+bx*gv;uy-=ay*gu+by*gv;uz-=az*gu+bz*gv;l=1/Math.hypot(ux,uy,uz);ux*=l;uy*=l;uz*=l;const t=ax*ux+ay*uy+az*uz;ax-=ux*t;ay-=uy*t;az-=uz*t;l=1/Math.hypot(ax,ay,az);ax*=l;ay*=l;az*=l;bx=uy*az-uz*ay;by=uz*ax-ux*az;bz=ux*ay-uy*ax}
+  // rot is the chart angle of the back (-z) of the model: atan2(along a, along b)
+  const c=Math.cos(rot),s=Math.sin(rot);let zx=-(ax*s+bx*c),zy=-(ay*s+by*c),zz=-(az*s+bz*c),xx=uy*zz-uz*zy,xy=uz*zx-ux*zz,xz=ux*zy-uy*zx
+  if(kipp){const p=Math.cos(kipp),q=Math.sin(kipp),nx=ux*p+zx*q,ny=uy*p+zy*q,nz=uz*p+zz*q;zx=zx*p-ux*q;zy=zy*p-uy*q;zz=zz*p-uz*q;ux=nx;uy=ny;uz=nz}
+  m[o]=xx*sx;m[o+1]=xy*sx;m[o+2]=xz*sx;m[o+4]=ux*sy;m[o+5]=uy*sy;m[o+6]=uz*sy;m[o+8]=zx*sz;m[o+9]=zy*sz;m[o+10]=zz*sz;m[o+12]=d.x*(R+y);m[o+13]=d.y*(R+y);m[o+14]=d.z*(R+y);m[o+15]=1;return true
+}
+// Light copy: of leaves every n-th loose piece stays and grows, bark is snapped to a coarse grid.
+function leichter(m,name,anteil,scene){
+  const P=m.getVerticesData('position'),N=m.getVerticesData('normal'),U=m.getVerticesData('uv'),C=m.getVerticesData('color'),W=m.getVerticesData('wind'),I=m.getIndices(),n=P.length/3,blatt=m.material.name==='Laub'||m.material.name==='Glut'
+  let map=new Int32Array(n),idx=[];const pos=Float32Array.from(P)
+  if(blatt){
+    const root=Int32Array.from({length:n},(_,i)=>i),find=i=>{while(root[i]!==i)i=root[i]=root[root[i]];return i};for(let i=0;i<I.length;i+=3){const a=find(I[i]);root[find(I[i+1])]=a;root[find(I[i+2])]=a}
+    const s=new Map();for(let i=0;i<n;i++){const r=find(i);let q=s.get(r);if(!q)s.set(r,q=[0,0,0,0]);q[0]+=P[i*3];q[1]+=P[i*3+1];q[2]+=P[i*3+2];q[3]++}
+    let k=0;const keep=new Set(),step=Math.max(1,Math.round(1/anteil));for(const r of s.keys())if(k++%step===0)keep.add(r)
+    const f=Math.min(3.4,Math.pow(step,.42));for(let i=0;i<n;i++){const r=find(i);if(!keep.has(r))continue;const q=s.get(r);for(let a=0;a<3;a++){const c=q[a]/q[3];pos[i*3+a]=c+(P[i*3+a]-c)*f}}
+    for(let i=0;i<I.length;i+=3)if(keep.has(find(I[i])))idx.push(I[i],I[i+1],I[i+2])
+  }else{
+    const z=anteil,cell=new Map();for(let i=0;i<n;i++){const k=Math.round(P[i*3]/z)+'/'+Math.round(P[i*3+1]/(z*1.6))+'/'+Math.round(P[i*3+2]/z);if(!cell.has(k))cell.set(k,i);map[i]=cell.get(k)}
+    for(let i=0;i<I.length;i+=3){const a=map[I[i]],b=map[I[i+1]],c=map[I[i+2]];if(a!==b&&b!==c&&a!==c)idx.push(a,b,c)}
+  }
+  if(idx.length<12)idx=Array.from(I)                          // too small to thin out: keep the original
+  const used=new Map(),J=idx.map(i=>{if(!used.has(i))used.set(i,used.size);return used.get(i)}),old=[...used.keys()],pick=(a,k)=>{const o=new Float32Array(old.length*k);old.forEach((i,j)=>{for(let q=0;q<k;q++)o[j*k+q]=a[i*k+q]});return o}
+  const v=new VertexData(),q=new Mesh(name,scene);v.positions=pick(pos,3);v.normals=pick(N,3);if(U)v.uvs=pick(U,2);if(C)v.colors=pick(C,4);v.indices=J;v.applyToMesh(q);if(W)q.setVerticesData('wind',pick(W,2),false,2);q.material=m.material;return q
+}

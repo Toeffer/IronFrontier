@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IronFrontier · Generator, Presse und Lager</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--brand:#ef9c49;--sea:#95d8d1}
+body{margin:0;color:var(--ink);background:#101618;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1280px,94%);margin:0 auto;padding:24px 0 42px}
+header,.bar,nav,footer,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}
+header{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);font-weight:550;letter-spacing:-.04em}
+h2{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.mark{color:var(--brand);text-transform:uppercase;letter-spacing:.18em;font:600 12px Consolas,monospace}
+.mark:before{content:"";display:inline-block;transform:skewX(-22deg);width:26px;height:10px;margin-right:10px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 9px)}
+.dim,footer{color:var(--dim);font-size:14px}
+nav{gap:4px}button,select{font:inherit;font-weight:500;cursor:pointer;background:#1a2428;color:var(--ink);padding:8px 14px;border:1px solid var(--stroke);border-radius:4px}
+button[aria-pressed=true]{color:#111819;background:var(--brand);border-color:transparent}
+button:hover,select:hover{border-color:var(--brand)}
+.pair label{font-size:14px;color:var(--dim)}select{font-size:15px;margin-left:6px}
+figure{margin:16px 0 0}figure a{display:block;aspect-ratio:16/9;background:#252f32}
+figure img{display:block;width:100%;height:100%}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}figcaption{color:var(--dim);font-size:14px;padding:6px 0}a:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:white}
+.links{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+section{padding:24px 0;border-top:1px solid var(--stroke);margin-top:24px}
+footer{padding-top:18px;border-top:1px solid var(--stroke)}
+footer p{max-width:85ch}
+@media(max-width:800px){main{padding-top:14px}.pair{gap:5px}.links{flex-wrap:wrap}.links span{display:none}button,select{font-size:13px;padding:7px}nav{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="mark">IronFrontier &nbsp; / &nbsp; Designlabor</div><h1>Generator, Presse und Lager</h1></div>
+<div class="dim">Sechs Kameras · 1.280 × 720 px · Statische Testszene</div></header>
+<div class="bar">
+<nav aria-label="Kamera">
+<button data-view="hero" aria-pressed="true">Übersicht</button>
+<button data-view="generator" aria-pressed="false">Generator</button>
+<button data-view="detail" aria-pressed="false">Presse (Konstruktor)</button>
+<button data-view="storage" aria-pressed="false">Lager</button>
+<button data-view="valley" aria-pressed="false">Flusstal</button>
+<button data-view="rear" aria-pressed="false">Rückseite</button></nav>
+<div class="pair"><label>Renderer<select id="r"><option value="godot">Godot</option><option value="babylon">Babylon.js</option><option value="cycles">Blender Cycles</option></select></label></div></div>
+<figure><a id="link" target="_blank" rel="noopener"><img id="main" alt=""></a></figure>
+<section><h2>Zum Vergleich: die bisherige Linie</h2>
+<div class="trio">
+<figure><a target="_blank" rel="noopener"><img data-old="detail" alt="Bohrturm"></a><figcaption>Bohrturm</figcaption></figure>
+<figure><a target="_blank" rel="noopener"><img data-old="smelter" alt="Lichtbogenofen"></a><figcaption>Lichtbogenofen</figcaption></figure>
+<figure><a target="_blank" rel="noopener"><img data-old="hero" alt="Bisherige Förderlinie"></a><figcaption>Förderlinie</figcaption></figure>
+</div></section>
+<footer><p>Gleiches Tal, gleiches Tageslicht und gleicher Renderer in allen Bildern.</p><a href="README.md">Aufbau und Messwerte</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('button')]
+let view='hero'
+function sync(){
+  el('main').src=el('link').href='out/'+el('r').value+'-'+view+'.png'
+  el('main').alt=buttons.find(b=>b.dataset.view===view).innerText
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===view))
+  for(const i of document.querySelectorAll('[data-old]'))i.src=i.parentNode.href='../natur/out/'+el('r').value+'-'+i.dataset.old+'.png'
+}
+for(const b of buttons)b.onclick=()=>{view=b.dataset.view;sync()}
+el('r').onchange=sync
+sync()
+</script>
+</body>
+</html>

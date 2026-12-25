@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IronFrontier · Abnahme Runde 2: der Planet</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2f4f3;--dim:#abb9bb;--stroke:#344248;--ground:#101618;--raise:#1a2428;--brand:#ef9c49;--sea:#95d8d1}
+html{scroll-behavior:smooth;scroll-padding-top:76px;scrollbar-color:#46575e var(--ground)}
+body{margin:0;color:var(--ink);background:var(--ground);font:16px/1.55 "Segoe UI",system-ui,sans-serif;padding-bottom:96px}
+::selection{background:var(--brand);color:#111819}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+main,.top>div,.fuss>div{width:min(1360px,94%);margin:0 auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3.6vw,46px);font-weight:560;letter-spacing:-.03em;line-height:1.12;text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,34px);font-weight:560;letter-spacing:-.025em}
+h3{font-size:20px;font-weight:620;letter-spacing:-.01em}
+.dim{color:var(--dim)}
+.top{position:sticky;top:0;z-index:5;background:var(--ground);border-bottom:1px solid var(--stroke)}
+.top>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;flex-wrap:wrap}
+.top nav{display:flex;gap:22px;flex-wrap:wrap}
+a{color:var(--sea);text-underline-offset:4px}a:hover{color:#fff}
+.top a{color:var(--ink);text-decoration:none;font-weight:550;padding:6px 0;border-bottom:2px solid transparent}.top a:hover{border-color:var(--brand)}
+.kopf{padding:36px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px 48px}
+.kopf h1{grid-column:1/-1}.kopf p{max-width:72ch}
+section{padding-top:48px}
+section>p{max-width:72ch;margin:8px 0 24px}
+article{padding-bottom:8px}
+.bild{position:relative;display:block;background:var(--raise);aspect-ratio:16/9;overflow:hidden;border-radius:4px}
+.bild img,.bild video{width:100%;height:100%;object-fit:cover;display:block}
+.text{display:grid;gap:4px;padding:14px 0 0}
+.text p{max-width:70ch}
+.fakt{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.wahl{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+button,.urteil label{font:inherit;font-size:15px;font-weight:550;cursor:pointer;color:var(--ink);background:var(--raise);border:1px solid var(--stroke);border-radius:4px;padding:7px 13px;transition:background-color .15s,border-color .15s}
+button:hover,.urteil label:hover{border-color:var(--brand)}
+button[aria-pressed=true]{background:#2c3a40;border-color:var(--sea)}
+.urteil{border:0;padding:0;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.urteil input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.urteil label:has(:focus-visible){outline:2px solid var(--sea);outline-offset:3px}
+.urteil label:has(:checked){background:var(--sea);border-color:var(--sea);color:#0e1618}
+.urteil label.aendern:has(:checked){background:var(--brand);border-color:var(--brand);color:#111819}
+.urteil textarea{flex:1 1 220px;min-height:38px;height:38px;resize:vertical;font:inherit;font-size:15px;color:var(--ink);background:var(--ground);border:1px solid var(--stroke);border-radius:4px;padding:6px 10px;caret-color:var(--brand)}
+.urteil textarea::placeholder{color:#93a3a6}
+.land article{margin-bottom:56px}
+.tier article{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0 20px;margin-bottom:56px}
+.tier .klein{display:grid;gap:12px;align-content:start}
+.tier .text,.tier .urteil{grid-column:1/-1}
+.wasser .liste,.planet .liste{display:block}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.vier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.steine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:20px 16px}
+.planet article,.wasser article,.felsen article{margin-bottom:56px}
+.land .liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.land h3 small{font-size:14px;font-weight:550;color:var(--sea);margin-left:8px}
+.wunsch{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:0 48px;border-top:1px solid var(--stroke)}
+.wunsch li{padding:12px 0;border-bottom:1px solid var(--stroke)}
+.wunsch a{font-weight:620}
+.flora .liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:44px 24px}
+.figur .paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.figur .drei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.figur article{margin-bottom:56px}
+figure{margin:0}figcaption{padding-top:8px;font-size:14px;color:var(--dim)}
+.fuss{position:fixed;inset:auto 0 0;background:var(--raise);border-top:1px solid var(--stroke);z-index:5}
+.fuss>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap;padding:8px 0}
+.fuss button{background:var(--brand);color:#111819;border-color:var(--brand)}.fuss button:hover{background:#ffb163}
+.fuss button.leise{background:none;color:var(--ink);border-color:var(--stroke)}
+.fuss span{font-variant-numeric:tabular-nums}
+kbd{font:inherit;font-weight:600}
+@media(max-width:820px){.tier article,.figur .paar,.figur .drei,.zwei,.land .liste{grid-template-columns:minmax(0,1fr)}.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.top nav{gap:14px}html{scroll-padding-top:110px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div><nav aria-label="Bereiche"><a href="#planet">Planet</a><a href="#land">Landschaften</a><a href="#wasser">Wasser</a><a href="#felsen">Felsen</a><a href="#tiere">Tiere</a><a href="#pflanzen">Pflanzen</a><a href="#figur">Hände und Figur</a></nav><span class="dim" id="stand" role="status"></span></div></div>
+<main>
+<div class="kopf">
+<h1>Runde 2: ein runder Planet</h1>
+<p>Alle Bilder und Filme stammen aus Babylon, also aus derselben Technik wie das Spiel. Am Spiel selbst ist noch nichts geändert.</p>
+<p>Zum Umhergehen: <b>Landschaft ansehen.cmd</b> in diesem Ordner doppelt anklicken. <kbd>M</kbd> öffnet die Reiseziele, <kbd>F</kbd> fliegt, <kbd>V</kbd> zeigt deine Figur, <kbd>K</kbd> die Sternbilder. Unten rechts steht immer dein Ort. Damit kannst du mir Stellen nennen, die dir auffallen.</p>
+</div>
+<ul class="wunsch">
+<li><a href="#felsen">Felsen ohne Untergrund</a><br>Jeder Stein sucht jetzt den tiefsten Boden unter sich und sinkt dort ein. Sehr steile Hänge bleiben frei.</li>
+<li><a href="#figur">Hände und Bewegung</a><br>Neue Hände mit 15 Fingergliedern je Hand, eigenen Proportionen und fließenden Bewegungen.</li>
+<li><a href="#tiere">Tiere mit mehr Details</a><br>Alle sieben sind neu aufgebaut, mit feineren Formen, Haut, Falten, Borsten und Adern.</li>
+<li><a href="#wasser">Bewegtes Wasser</a><br>Flüsse strömen, Wellen laufen an den Strand, Wasserfälle stürzen, Lava fließt.</li>
+<li><a href="#planet">Schwebende Berge</a><br>34 Inseln mit Wald, Ranken und Wasserfällen. Man kann auf ihnen stehen.</li>
+<li><a href="#planet">Runder Planet</a><br>Echte Kugel mit gut 8 km Umfang. Wer geradeaus geht, kommt wieder am Start an.</li>
+<li><a href="#land">Neue Lebensräume</a><br>Acht neue Gebiete, davon zwei unter Wasser. Dazu 8 neue Tiere, 15 neue Pflanzen und 10 neue Felsformen.</li>
+<li><a href="#planet">Sternbilder</a><br>Neun eigene Sternbilder, Ringplanet, zwei Monde und Polarlicht.</li>
+</ul>
+<section id="planet" class="planet"><h2>Planet und Himmel</h2><p class="dim">Der Planet dreht sich. Während es hier Abend wird, geht auf der anderen Seite die Sonne auf.</p><div class="liste"></div></section>
+<section id="land" class="land"><h2>Landschaften</h2><p class="dim">Zuerst die acht neuen Gebiete, danach die fünf bekannten, die jetzt auf der Kugel liegen. Am Abend und in der Nacht leuchten Pflanzen, Tiere und Kristalle.</p><div class="liste"></div></section>
+<section id="wasser" class="wasser"><h2>Wasser und Lava</h2><p class="dim">Alles Flüssige bewegt sich, auch aus der Nähe und unter Wasser.</p><div class="liste"></div></section>
+<section id="felsen" class="felsen"><h2>Felsen</h2><p class="dim">Zehn neue Formen, jede gehört zu ihrem Gebiet.</p><div class="liste"></div></section>
+<section id="tiere" class="tier"><h2>Tiere</h2><p class="dim">Zuerst die sieben überarbeiteten, danach acht neue Arten. Alle sind friedlich und laufen, fliegen oder schwimmen eigene Wege.</p><div class="liste"></div></section>
+<section id="pflanzen" class="flora"><h2>Pflanzen</h2><p class="dim">Fünfzehn neue Arten, acht davon wachsen unter Wasser. Sie bewegen sich im Wind oder in der Strömung.</p><div class="liste"></div></section>
+<section id="figur" class="figur"><h2>Hände und Figur</h2><p class="dim">Hände und Figur haben jetzt dieselben Knochen und dieselben Maße.</p><div class="liste"></div></section>
+</main>
+<div class="fuss"><div><span id="zahl" aria-live="polite"></span><div class="wahl" style="margin:0"><button class="leise" id="rest">Alle offenen annehmen</button><button id="kopie">Ergebnis kopieren</button></div></div></div>
+<script>
+const B='abnahme/',DE=n=>n.toLocaleString('de-DE')
+const LAND=[
+ ['himmel','Land der schwebenden Berge','Bewaldete Felsinseln über Hügeln und Seen. Von ihren Kanten fallen Wasserfälle.',1],
+ ['moor','Nebelmoor','Flaches, nasses Land im Dunst mit riesigen Pilzen und dunklen Tümpeln.',1],
+ ['glut','Glutfelder','Vulkanland mit Lavaströmen, schwarzem Glas und einer Aschewolke über dem Krater.',1],
+ ['kristall','Kristallfelder','Helle Kalkterrassen mit blauen Becken und haushohen Kristallen, die in der Nacht leuchten.',1],
+ ['steinwald','Steinwald','Dicht stehende Kalktürme auf grünen Hügeln, bis zu 35 m hoch.',1],
+ ['eis','Polareis','Schnee, blaues Eis und Eiszacken an beiden Polen. In klaren Nächten steht Polarlicht am Himmel.',1],
+ ['riff','Korallenriff','Flaches Meer voller Korallen und Fischschwärme. Man kann frei hineintauchen.',1,[['tag','Tag'],['abend','Nachmittag'],['nacht','Nacht mit Helmlampe']]],
+ ['tief','Tiefsee','Dunkles Wasser, gut 100 m tief, mit rauchenden Schloten, Leuchtlilien und den Tiefensängern.',1,[['tag','Tiefensänger'],['quallen','Leuchtquallen'],['grund','Schlote am Grund']]],
+ ['grasland','Grasland','Weite Wiesen, Tafelberge und Flüsse. Hier steht die Fabrik.'],['wald','Wald','Federtürme, Kelchbäume und leuchtender Farn an steilen Bächen.'],
+ ['gebirge','Gebirge','Hohe Felswände, Bergseen und schneebedeckte Gipfel.'],['wueste','Wüste','Rote Felsnadeln, Pilzfelsen und Dünen.'],['kueste','Küste','Sandstrand mit Brandung und Stelzwurzen im flachen Wasser.']]
+const FLORA=[
+ ['ballonbaum','Ballonbaum','Trägt mit Gas gefüllte Früchte. Wächst auch auf den schwebenden Inseln.',11,11352],['riesenpilz','Riesenpilz','Baumgroßer Pilz im Moor, unter dem Hut leuchten die Lamellen.',6.9,7549],
+ ['pilzgruppe','Moorhütchen','Kleine bunte Pilze an feuchten Stellen.',.6,2864],['glutdorn','Glutdorn','Verkohlter Strauch mit leuchtenden Knospen auf Lavaboden.',2.9,13328],
+ ['frostfeder','Frostfeder','Dunkler Wedel, der auf dem Eis Wärme sammelt.',1.8,936],['kristallkraut','Kristallkraut','Rote Rosette zwischen den Kristallen.',.7,1230],
+ ['tang','Bandtang','Tangwälder bis dicht unter die Wasseroberfläche.',9.7,13032],['seegras','Seegras','Wiesen im flachen Wasser.',1.2,624],
+ ['hirnkoralle','Hirnkoralle','Runde Koralle mit gewundenen Rillen.',1,3268],['geweihkoralle','Geweihkoralle','Verzweigte Äste in sechs Farben.',1,9740],
+ ['faecherkoralle','Fächerkoralle','Feines Netz, quer zur Strömung.',1.8,16696],['roehrenschwamm','Röhrenschwamm','Bündel aus offenen Röhren.',1.3,4536],
+ ['anemone','Anemone','Leuchtende Spitzen, die mit den Wellen schwingen.',.5,3984],['leuchtlilie','Leuchtlilie','Beleuchtet den Grund der Tiefsee.',3.8,7444]]
+const STEINE=[['karst','Kalkturm','Steinwald'],['basalt','Basaltsäulen','Küste und Glutfelder'],['obsidian','Vulkanglas','Glutfelder'],['sinterkegel','Sinterkegel','Kristallfelder'],['kristall','Kristallgruppe','Kristallfelder'],['eiszacken','Eiszacken','Polareis'],['pilzfels','Pilzfels','Wüste'],['nadel','Felsnadel','Wüste, Gebirge, Grasland'],['bogen','Felsbogen','Wüste und flaches Meer'],['raucher','Rauchender Schlot','Tiefsee']]
+const FAUNA=[
+ ['moosruecken','Moosrücken','Auf den Rückenplatten wachsen jetzt Moos, kleine Pilze und Gras. Die Haut hat Falten, Warzen und Borsten.','2,6 m hoch',39748,['tier-moosruecken','tier-moosruecken-kopf']],
+ ['kullerling','Kullerling','Mit Schuppenkleid, Krallen und großen Ohren. Rollt sich ein und kullert davon, wenn du näher kommst.','30 cm hoch',15993,['tier-kullerling','tier-kullerling-kugel']],
+ ['gratlaeufer','Gratläufer','Mit Mähne, Kopfschmuck, Schwanzquaste und durchscheinendem Kamm.','1,9 m hoch',29116,['tier-gratlaeufer','tier-gratlaeufer-kopf']],
+ ['uferstelzer','Uferstelzer','Mit gerippter Schale, Fransen und leuchtenden Fangfäden.','2,9 m hoch',29066,['tier-uferstelzer','tier-uferstelzer-kopf']],
+ ['segelrochen','Segelrochen','Mit Adern in den Flügeln, Kiemen und Rückenstacheln.','etwa 3,5 m Spannweite',24939,['tier-segelrochen','tier-segelrochen-oben']],
+ ['duenenpflug','Dünenpflug','Mit Panzerkragen, Dornen und Fühlern. Zum Wärmen stellt er seine Segel auf.','95 cm hoch',30007,['tier-duenenpflug','tier-duenenpflug-kopf']],
+ ['glimmer','Glimmer','Mit geäderten Flügeln und Fühlern. Schwärme tanzen abends im Wald.','10 cm groß',3200,['tier-glimmer','tier-glimmer-schwarm']],
+ ['firnruecken','Firnrücken','Zotteliger Pflanzenfresser im Polareis. Mit dem Schild am Kopf schiebt er Schnee zur Seite.','1,7 m hoch',49124,['tier-firnruecken','tier-firnruecken-kopf'],1],
+ ['schlackenkrebs','Schlackenkrebs','Lebt auf warmem Lavaboden. Zwischen seinen Platten glüht es.','65 cm hoch',19991,['tier-schlackenkrebs','tier-schlackenkrebs-nacht'],1],
+ ['moorspringer','Moorspringer','Lauert im Gras, bläht die Kehle und springt weit.','75 cm hoch',16996,['tier-moorspringer','tier-moorspringer-sprung'],1],
+ ['wolkenqualle','Wolkenqualle','Schwebt zwischen den Inseln und pumpt sich langsam nach oben.','fast 5 m lang',17549,['tier-wolkenqualle','tier-wolkenqualle-abend'],1],
+ ['riffwanderer','Riffwanderer','Trägt ein kleines Riff auf dem Rücken und zieht damit über den Meeresboden.','1 m hoch',28934,['tier-riffwanderer','tier-riffwanderer-kopf'],1],
+ ['splitterfisch','Splitterfisch','Kleiner blauer Schwarmfisch mit Leuchtpunkten.','8 cm hoch',1900,['tier-splitterfisch','tier-splitterfisch-schwarm'],1],
+ ['leuchtqualle','Leuchtqualle','Treibt durch die Tiefsee und erhellt ihre Umgebung.','knapp 1 m lang',8528,['tier-leuchtqualle','tier-leuchtqualle-unten'],1],
+ ['tiefensaenger','Tiefensänger','Das größte Tier des Planeten. Mit leuchtenden Barteln lockt es seine Nahrung an.','14 m lang',26338,['tier-tiefensaenger','tier-tiefensaenger-kopf'],1]]
+const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild}
+const bild=(f,alt)=>`<a class="bild" href="${B+f}.jpg" target="_blank" title="In voller Größe öffnen"><img loading="lazy" src="${B+f}.jpg" alt="${alt}"></a>`
+const film=(f,alt)=>`<div class="bild"><video muted loop playsinline controls preload="none" poster="${B}clip-${f}.jpg" aria-label="${alt}" src="${B}clip-${f}.webm"></video></div>`
+const mit=(m,t)=>`<figure>${m}<figcaption>${t}</figcaption></figure>`
+const urteil=(id,name,wahl=[['ja','Annehmen']])=>`<fieldset class="urteil" data-id="${id}" data-name="${name}"><legend class="fakt" style="float:left;padding:0 8px 0 0">${name}:</legend>${wahl.map(([v,t])=>`<label><input type="radio" name="${id}" value="${v}" data-text="${t}">${t}</label>`).join('')}<label class="aendern"><input type="radio" name="${id}" value="nein" data-text="Ändern">Ändern</label><textarea aria-label="Anmerkung zu ${name}" placeholder="Anmerkung"></textarea></fieldset>`
+const wahl=(id,name,l)=>`<div class="wahl" role="group" aria-label="Ansicht ${name}">${l.map(([k,v],i)=>`<button data-bild="${id}-${k}" aria-pressed="${!i}">${v}</button>`).join('')}</div>`
+const into=(s,h)=>document.querySelector(s+' .liste').append(el(h))
+into('#planet',`<article><div class="zwei">${mit(film('planet','Flug von der Fabrik bis in den Weltraum'),'Von der Fabrik bis in den Weltraum, ohne Schnitt')}${mit(bild('planet-abend','Planet mit Wolken und Ringplanet'),'Tag- und Nachtseite, dahinter der Ringplanet')}</div><div class="text"><h3>Runder Planet</h3><p>Wölbung, Horizont und Schwerkraft stimmen an jeder Stelle, auch an den Polen. Der Umfang von rund 8,2 km ist so gewählt, dass man die Rundung sieht und trotzdem viel Platz zum Bauen hat.</p><p class="fakt">1.304 m Radius · 13 Lebensräume · rund 350.000 Pflanzen und Steine · 470 Tiergruppen</p></div>${urteil('planet','Runder Planet')}</article>`)
+into('#planet',`<article><div class="zwei">${mit(film('himmel','Flug zwischen den schwebenden Bergen'),'Flug durch die Inseln')}${mit(bild('planet-rand','Schwebende Berge von oben'),'Blick über das ganze Gebiet')}</div><div class="text"><h3>Schwebende Berge</h3><p>Die größten Inseln tragen Wald. Ranken hängen an den Kanten, das Wasser zerstäubt auf dem Weg nach unten. Du kannst auf jeder Insel landen und umhergehen.</p></div>${urteil('schwebeberge','Schwebende Berge')}</article>`)
+into('#planet',`<article><div class="zwei">${mit(film('sterne','Sonnenuntergang, danach ziehen die Sterne auf'),'Vom Sonnenuntergang bis in die Nacht')}<figure>${bild('sterne-bilder','Sternbilder mit Linien')}${wahl('sterne','Sternenhimmel',[['bilder','Mit Linien']]).replace('</div>','<button data-bild="sterne" aria-pressed="false">Ohne Linien</button></div>')}</figure></div><div class="text"><h3>Sternbilder</h3><p>Hammer, Moosrücken, Zahnrad, Rochen, Tiefensänger, Laterne, Wanderer, Drei Brüder und Kelch. Die Linien schaltest du mit <kbd>K</kbd> ein und aus. Von jedem Ort aus siehst du andere Bilder.</p></div>${urteil('sterne','Sternbilder und Himmel')}</article>`)
+for(const[id,name,text,neu,sicht]of LAND)into('#land',`<article>${bild(`land-${id}-tag`,name)}${wahl('land-'+id,name,sicht??[['tag','Tag'],['abend','Abend'],['nacht','Nacht']])}<div class="text"><h3>${name}${neu?'<small>neu</small>':''}</h3><p>${text}</p></div>${urteil('land-'+id,name)}</article>`)
+into('#wasser',`<article><div class="zwei">${mit(film('fluss','Strömender Fluss'),'Fluss: Strömung folgt dem Gefälle')}${mit(film('brandung','Wellen am Strand'),'Meer: Wellen laufen auf den Strand')}${mit(film('wasserfall','Wasserfall von einer schwebenden Insel'),'Wasserfälle an den schwebenden Bergen')}${mit(film('lava','Fließende Lava'),'Lava in den Glutfeldern')}</div><div class="text"><h3>Bewegtes Wasser</h3><p>Seen kräuseln sich im Wind.</p></div>${urteil('wasser','Wasser und Lava')}</article>`)
+into('#wasser',`<article>${film('riff','Fahrt durch das Korallenriff')}<div class="text"><h3>Unter Wasser</h3><p>Lichtmuster wandern über den Grund, Korallen und Tang schwingen in der Strömung. Mit der Tiefe wird es dunkler und blauer.</p></div>${urteil('unterwasser','Unter Wasser')}</article>`)
+into('#felsen',`<article><div class="steine">${STEINE.map(([k,n,o])=>mit(bild('fels-'+k,n),`<b>${n}</b> · ${o}`)).join('')}</div><div class="text"><h3>Neue Felsformen</h3><p>Wenn dir nur einzelne Formen nicht gefallen, nenne sie in der Anmerkung.</p></div>${urteil('felsen','Felsformen')}</article>`)
+into('#felsen',`<article><div class="zwei">${mit(bild('fels-tisch','Tafelberg im Grasland'),'Tafelberg, die Felswände stehen auf festem Grund')}${mit(bild('fels-platte','Schichtplatte in der Wüste'),'Schichtplatte, tief im Boden')}</div><div class="text"><h3>Felsen mit Untergrund</h3><p>Eine automatische Prüfung misst bei Tausenden Steinen, ob irgendwo die Unterseite freiliegt.</p></div>${urteil('untergrund','Felsen mit Untergrund')}</article>`)
+for(const[id,name,text,h,n,b,neu]of FAUNA)into('#tiere',`<article>${film(id,name+' in Bewegung')}<div class="klein">${b.map((q,i)=>bild(q,name+', Bild '+(i+1))).join('')}</div><div class="text"><h3>${name}</h3><p>${text}</p><p class="fakt">${neu?'Neu · ':'Überarbeitet · '}${h} · ${DE(n)} Dreiecke</p></div>${urteil('tier-'+id,name)}</article>`)
+for(const[id,name,text,h,n]of FLORA)into('#pflanzen',`<article>${bild('pflanze-'+id,name)}<div class="text"><h3>${name}</h3><p>${text}</p><p class="fakt">bis ${DE(h)} m hoch · ${DE(n)} Dreiecke</p></div>${urteil('pflanze-'+id,name)}</article>`)
+into('#pflanzen',`<article>${bild('himmel-nah','Hängeranken an den schwebenden Bergen')}<div class="text"><h3>Hängeranke</h3><p>Hängt in langen Strängen von den Kanten der schwebenden Berge.</p><p class="fakt">bis ${DE(5.6)} m lang · ${DE(1274)} Dreiecke</p></div>${urteil('pflanze-haengeranke','Hängeranke')}</article>`)
+into('#pflanzen',`<article><div class="text"><h3>Pflanzen aus Runde 1</h3><p>Die zwölf Arten aus der ersten Runde sind unverändert. Bilder dazu findest du in der <a href="runde1/Abnahme.html#pflanzen" target="_blank">Abnahme von Runde 1</a>.</p></div>${urteil('pflanzen-runde1','Pflanzen aus Runde 1',[['ja','Alle annehmen']])}</article>`)
+into('#figur',`<article><div class="zwei">${mit(film('haende','Hände beim Stehen, Gehen, Laufen, Springen und Zeigen'),'Stehen, umsehen, gehen, laufen, springen, zeigen')}${mit(film('schwimmen','Hände beim Schwimmen im Riff'),'Schwimmen im Riff')}</div><div class="drei">${mit(film('hammer','Arbeit mit Hammer und Meißel'),'Hammer und Meißel')}${mit(film('bohrer','Arbeit mit dem Handbohrer'),'Handbohrer')}${mit(film('kabel','Kabel stecken'),'Kabelrolle und Stecker')}</div><div class="text"><h3>Hände und Arbeit</h3><p>Handfläche, Finger und Daumen haben die Längen einer echten Hand. Jeder Finger greift einzeln, die Arme schwingen beim Gehen mit und das Handgelenk holt vor dem Schlag aus.</p></div>${urteil('haende','Hände und Arbeit')}</article>`)
+into('#figur',`<article><div class="drei">${bild('hand-ruhe','Hände in Ruhe')}${bild('hand-hammer','Hammer und Meißel aus der Nähe')}${bild('hand-schwimmen','Schwimmzug')}</div><div class="paar" style="margin-top:20px">${mit(film('figur','Figur geht, läuft und springt'),'Deine Figur von außen: gehen, laufen, springen')}${mit(bild('figur-gang','Gehen, Laufen und Anzeigen'),'Gehen, Laufen, Anzeigen')}</div><div class="text"><h3>Bewegung der Figur</h3><p>Der Fuß setzt mit der Ferse auf und rollt über den Ballen ab. Hüfte und Schultern drehen sich gegeneinander.</p></div>${urteil('figur-bewegung','Bewegung der Figur')}</article>`)
+into('#figur',`<article><div class="paar">${mit(bild('figur-a','Anzug in Weiß und Rostrot'),'A · Weiß mit Rostrot, passend zu den Maschinen (Empfehlung)')}${mit(bild('figur-b','Anzug in Signalorange'),'B · Signalorange, auf Entfernung besser zu sehen')}</div><div class="text"><h3>Schutzanzug</h3><p>Die Formen sind wie in Runde 1, Hände und Stiefel sind neu.</p><p class="fakt">1,86 m groß · 23.992 Dreiecke</p></div>${urteil('figur','Schutzanzug',[['a','A annehmen'],['b','B annehmen']])}</article>`)
+
+// decisions, kept in this browser
+const KEY='ironfrontier-leben-abnahme-2',all=[...document.querySelectorAll('.urteil')]
+let save={};try{save=JSON.parse(localStorage.getItem(KEY))??{}}catch{}
+for(const f of all){const s=save[f.dataset.id];if(!s)continue;const r=f.querySelector(`input[value="${s.v}"]`);if(r)r.checked=true;f.querySelector('textarea').value=s.t??''}
+const read=()=>all.map(f=>({id:f.dataset.id,name:f.dataset.name,r:f.querySelector('input:checked'),t:f.querySelector('textarea').value.trim()}))
+function update(){const l=read(),n=l.filter(q=>q.r).length
+  document.querySelector('#zahl').textContent=n===l.length?`Alle ${n} Vorschläge entschieden. Jetzt das Ergebnis kopieren und in den Chat einfügen.`:`${n} von ${l.length} Vorschlägen entschieden`
+  try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(l.map(q=>[q.id,{v:q.r?.value,t:q.t}]))))}catch{}}
+document.addEventListener('input',update);update()
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bild]');if(!b)return
+  const a=b.closest('article').querySelector('.bild');a.href=B+b.dataset.bild+'.jpg';a.firstChild.src=a.href;a.firstChild.alt=b.closest('article').querySelector('h3').textContent+', '+b.textContent
+  for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q===b)})
+document.querySelector('#rest').onclick=()=>{for(const f of all)if(!f.querySelector('input:checked')&&!f.querySelector('textarea').value.trim())f.querySelector('input').checked=true;update()}
+document.querySelector('#kopie').onclick=async e=>{
+  const l=read(),row=q=>`- ${q.name}: ${q.r?q.r.dataset.text:'offen'}${q.t?' – '+q.t.replace(/\s+/g,' '):''}`,text='Abnahme Runde 2: der Planet\n'+l.map(row).join('\n')
+  let ok=true;try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
+  document.querySelector('#stand').textContent=ok?'Kopiert. Im Chat mit Strg+V einfügen.':'Kopieren nicht möglich. Bitte die Entscheidungen im Chat nennen.'
+  window.ergebnis=text}
+// films run while they are visible
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const io=new IntersectionObserver(l=>{for(const{target:v,isIntersecting:i}of l)i?(v.preload='auto',v.play().catch(()=>{})):v.pause()},{threshold:.35});for(const v of document.querySelectorAll('video'))io.observe(v)}
+</script>
+</body>
+</html>

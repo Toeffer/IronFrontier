@@ -1,0 +1,138 @@
+{
+ "leafy_grass": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/leafy_grass",
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": {
+   "leafy_grass_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+   "leafy_grass_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_nor_gl_1k.jpg"
+  }
+ },
+ "forest_ground_04": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/forest_ground_04",
+  "authors": {
+   "Rob Tuytel": "Photography, Processing",
+   "Rico Cilliers": "Minor adjustment"
+  },
+  "files": {
+   "forest_ground_04_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+   "forest_ground_04_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg"
+  }
+ },
+ "brown_mud_leaves_01": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": {
+   "brown_mud_leaves_01_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_diff_1k.jpg",
+   "brown_mud_leaves_01_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_1k.jpg"
+  }
+ },
+ "gravelly_sand": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/gravelly_sand",
+  "authors": {
+   "Dario Barresi": "All"
+  },
+  "files": {
+   "gravelly_sand_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_diff_1k.jpg",
+   "gravelly_sand_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_nor_gl_1k.jpg"
+  }
+ },
+ "coast_sand_rocks_02": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/coast_sand_rocks_02",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": {
+   "coast_sand_rocks_02_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_diff_1k.jpg",
+   "coast_sand_rocks_02_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_nor_gl_1k.jpg"
+  }
+ },
+ "rocky_gravel": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/rocky_gravel",
+  "authors": {
+   "Dario Barresi": "Processing",
+   "Dimitrios Savva": "Photography"
+  },
+  "files": {
+   "rocky_gravel_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_gravel/rocky_gravel_diff_1k.jpg",
+   "rocky_gravel_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_gravel/rocky_gravel_nor_gl_1k.jpg"
+  }
+ },
+ "mossy_rock": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/mossy_rock",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": {
+   "mossy_rock_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+   "mossy_rock_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg"
+  }
+ },
+ "snow_02": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/snow_02",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": {
+   "snow_02_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+   "snow_02_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_nor_gl_1k.jpg"
+  }
+ },
+ "cliff_side": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/cliff_side",
+  "authors": {
+   "James Ray Cock": "Photography",
+   "Jenelle van Heerden": "Processing",
+   "Dario Barresi": "Photography"
+  },
+  "files": {
+   "cliff_side_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_diff_1k.jpg",
+   "cliff_side_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_nor_gl_1k.jpg"
+  }
+ },
+ "dry_river_pebbles": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/dry_river_pebbles",
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": {
+   "dry_river_pebbles_d.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_river_pebbles/dry_river_pebbles_diff_1k.jpg",
+   "dry_river_pebbles_n.jpg": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_river_pebbles/dry_river_pebbles_nor_gl_1k.jpg"
+  }
+ },
+ "kloofendal_48d_partly_cloudy_puresky": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "authors": {
+   "Greg Zaal": "Original",
+   "Jarod Guest": "Sky edits"
+  },
+  "files": {
+   "kloofendal_48d_partly_cloudy_puresky.hdr": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_48d_partly_cloudy_puresky_4k.hdr"
+  }
+ },
+ "qwantani_dusk_2_puresky": {
+  "license": "CC0",
+  "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+  "authors": {
+   "Greg Zaal": "Photography",
+   "Jarod Guest": "Processing"
+  },
+  "files": {
+   "qwantani_dusk_2_puresky.hdr": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/qwantani_dusk_2_puresky_4k.hdr"
+  }
+ }
+}
