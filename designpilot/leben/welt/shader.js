@@ -111,7 +111,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     if(nr>.01){vec3 k=pow(abs(N),vec3(4.));k/=k.x+k.y+k.z;float c=0.;if(k.x>.05)c+=texture(tFarbe,vec3(p.zy*.23,FELS)).g*k.x;if(k.y>.05)c+=texture(tFarbe,vec3(p.xz*.23,FELS)).g*k.y;if(k.z>.05)c+=texture(tFarbe,vec3(p.xy*.23,FELS)).g*k.z;   // broken iron up close, no satin
       cr*=mix(1.,.42+2.1*c,nr*(1.-.6*W[11]));hr+=(c-.27)*.5*nr*(1.-.7*W[11]);spitz*=1.-.6*nr;}
     float mr=1.-smoothstep(160.,460.,dist);if(mr>.01){vec3 k=pow(abs(N),vec3(4.));k/=k.x+k.y+k.z;float c=0.;if(k.x>.05)c+=texture(tFarbe,vec3(p.zy*.043,FELS)).g*k.x;if(k.y>.05)c+=texture(tFarbe,vec3(p.xz*.043,FELS)).g*k.y;if(k.z>.05)c+=texture(tFarbe,vec3(p.xy*.043,FELS)).g*k.z;   // the same break again, five times as large: it carries from afar
-      float ri=alt*.34+1.3*(big-.5)+.35*mid,rf=abs(fract(ri)*2.-1.),re=smoothstep(.0,.16,rf),ton=h21(vec2(floor(ri+.5),7.));cr*=mix(1.,(.40+2.2*c)*mix(.45,1.,re)*(.78+.5*ton),mr*(1.-W[11]));cr=mix(cr,anlass(clamp(.06+.92*smoothstep(8.,125.,alt+26.*(ton-.5)+20.*(big-.5)),0.,1.))*(.20+.85*c)*mix(.45+.4*mid,1.,re)*(.70+.6*ton),pol*mr*(.52+.30*spitz+.2*(mid-.5))*smoothstep(14.,48.,alt+14.*(ton-.5)));gRough=mix(gRough,.42,pol*mr*.5);   // the mounts of the pole were drawn out hot: every layer has kept its own temperhr+=((c-.27)*1.1+.30*re)*mr*(1.-W[11]);}   // it grew in layers, three metres each
+      float ri=alt*.34+1.3*(big-.5)+.35*mid,rf=abs(fract(ri)*2.-1.),re=smoothstep(.0,.16,rf),ton=h21(vec2(floor(ri+.5),7.));cr*=mix(1.,(.40+2.2*c)*mix(.45,1.,re)*(.78+.5*ton),mr*(1.-W[11]));cr=mix(cr,anlass(clamp(.06+.92*smoothstep(8.,125.,alt+26.*(ton-.5)+20.*(big-.5)),0.,1.))*(.20+.85*c)*mix(.45+.4*mid,1.,re)*(.70+.6*ton),pol*mr*(.52+.30*spitz+.2*(mid-.5))*smoothstep(14.,48.,alt+14.*(ton-.5)));gRough=mix(gRough,.42,pol*mr*.5);hr+=((c-.27)*1.1+.10*re)*mr*(1.-W[11]);}   // it grew in layers, three metres each, and at the poles, drawn out hot, every layer has kept its own temper
     float f=clamp(wr*1.4-.2+.5*(hr-hoch)*wr*(1.-wr)*4.,0.,1.);
     surfaceAlbedo=mix(surfaceAlbedo,cr,f);gRough=mix(gRough,mix(.72,.30,spitz),f);g*=1.-f;hoch=mix(hoch,hr,f);vec3 r1=cross(py,N),r2=cross(N,px);float det=dot(px,r1);fn=-f*sign(det)*(dFdx(hr)*r1+dFdy(hr)*r2)/max(abs(det),1e-9)*.9;fn/=max(1.,length(fn)/.9);}
   surfaceAlbedo*=(.74+.52*big)*(.86+.28*mid);
@@ -120,19 +120,22 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     vec3 F=normalize(MAGN-U*dot(MAGN,U));float v=asin(dot(MAGN,U))*gBasis.x,o=2.6*fbm2(q*.045)+.5*fbm2(q*.33),w1=v*4.4+o*7.,w2=v*.62+o*3.1,n1=1.-smoothstep(16.,60.,dist),ko=vn(q*41.);surfaceAlbedo=mix(surfaceAlbedo,TON[4].rgb*(.70+.20*min(hoch,1.8)+.25*(ko-.5)*n1),sand*.85);g*=1.-.7*sand;
     float k1=pow(.5+.5*sin(w1),2.),k2=pow(.5+.5*sin(w2),3.);
     surfaceAlbedo*=mix(vec3(1.),mix(vec3(.62,.60,.70),vec3(1.22,1.20,1.16),mix(.42,k1,n1)*.8+.2*k2),sand);
-    surfaceAlbedo+=vec3(.40,.25,.10)*sand*k2*smoothstep(.36,.70,big+.3*mid)+vec3(.9,.62,.36)*sand*n1*pow(vn(q*67.+3.),14.)*3.;riffel=F*(cos(w1)*.30*n1+cos(w2)*.10)*sand;}
+    surfaceAlbedo+=vec3(.40,.25,.10)*sand*k2*smoothstep(.36,.70,big+.3*mid)+vec3(.9,.62,.36)*sand*n1*pow(vn(q*67.+3.),14.)*3.;riffel=F*(cos(w1)*.30*n1+cos(w2)*.10)*sand;
+    if(gHand.w>.01){vec3 r3=p-gHand.xyz,ax=normalize(gHand2.xyz-U*dot(gHand2.xyz,U)),se=cross(U,ax);float hx=dot(r3,ax),hy=dot(r3,se),rr=length(vec2(hx,hy)),weg=smoothstep(.2,.7,rr)*(1.-smoothstep(1.2+3.2*gHand.w,2.4+3.2*gHand.w,rr))*gHand.w*sand;   // iron in the hand of someone who stands still: the sand lies down along their own lines
+      if(weg>.01){vec2 P1=vec2(hx-.55,hy),P2=vec2(hx+.55,hy),Fh=P1/dot(P1,P1)-P2/dot(P2,P2),Fn=normalize(Fh+1e-5);float psi=(atan(P1.y,P1.x)-atan(P2.y,P2.x))/6.28318*46.+.14*(vn(q*2.3)-.5),lin=abs(fract(psi)*2.-1.),br=clamp(fwidth(psi)*1.5,0.,1.),kamm=mix(smoothstep(.45,1.,lin),.3,br)*(.35+.9*vn(vec2(dot(P1,Fn)*9.,psi*3.))*(.6+.8*vn(q*38.)));
+        surfaceAlbedo=mix(surfaceAlbedo,mix(vec3(.050,.042,.056),vec3(.46,.33,.27),clamp(kamm,0.,1.)),weg*.88);vec3 quer=ax*(-Fn.y)+se*Fn.x;riffel=mix(riffel,quer*(fract(psi)-.5)*1.3*(1.-br),weg);gRough=mix(gRough,.60,weg);}}}
   
   float st=vStein.a*(1.-W[10]),alt0=smoothstep(-2.,-5.,alt)*smoothstep(.12,.34,st)*(1.-W[12]);
   if(alt0>.01){                                                // stripes of the sea floor: iron from the times when the field pointed the other way, dark and fluted along it, or pale and fluted across
     float m0=dot(MAGN,U),v=asin(m0)*gBasis.x,l=atan(dot(U,MQY),dot(U,MQX))*gBasis.x*sqrt(max(1.-m0*m0,0.)),pol=smoothstep(.70,.80,st+.09*(mid-.5)),n1=1.-smoothstep(20.,90.,dist),
       r1=vn(vec2(l*2.3,v*.13)),r2=vn(vec2(l*.16,v*1.7)),ri=mix(r2,r1,pol),kn=vn(q*7.);
     vec3 dun=anlass(.98-.5*big-.2*r1)*(.05+.16*r1*r1),hel=mix(vec3(.30,.19,.15),vec3(.66,.56,.50),r2)*(.62+.5*mid);
-    surfaceAlbedo=mix(surfaceAlbedo,mix(hel,dun,pol)*(.75+.35*kn*n1+.25*hoch*.6),alt0*.92);gRough=mix(gRough,mix(.80,.34,pol),alt0);g*=1.-.5*alt0;
+    surfaceAlbedo=mix(surfaceAlbedo,mix(hel,dun,pol)*(.75+.35*kn*n1+.25*hoch*.6),alt0*.92);gRough=mix(gRough,mix(.80,.46,pol),alt0);g*=1.-.75*alt0;fn*=1.-.92*alt0;
     vec3 e1=normalize(cross(MAGN,U)),e2=cross(U,e1);float n2=(1.-smoothstep(30.,110.,dist))*alt0,w1=l*2.6+2.2*vn(vec2(l*.3,v*.10)),w2=v*1.9+2.6*vn(vec2(l*.12,v*.25));
     riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));
     float steil=smoothstep(.10,.40,1.-dot(N,U))*alt0*(1.-smoothstep(70.,150.,dist))*smoothstep(-19.,-15.,alt);   // the walls of the reef are bundles of upright rods, each with its own temper
     if(steil>.01){vec2 cc=vec2(l,v)*1.9,ci=floor(cc),be=vec2(0.);float bd=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 ge=ci+vec2(float(i),float(j)),oo=ge+.5+.7*(vec2(h21(ge),h21(ge+17.))-.5)-cc;float dd=dot(oo,oo);if(dd<bd){bd=dd;be=oo;id=h21(ge+5.);}}
-      vec3 stab=anlass(fract(.15+.55*id+.045*alt+.2*big))*(.10+.55*id*id)+.02;surfaceAlbedo=mix(surfaceAlbedo,stab*(1.-.85*smoothstep(.06,.34,bd)),steil);riffel+=(be.x*e1+be.y*e2)*2.6*steil;gRough=mix(gRough,.30,steil);g*=1.-.8*steil;}}
+      vec3 stab=anlass(fract(.15+.55*id+.045*alt+.2*big))*(.10+.55*id*id)+.02;surfaceAlbedo=mix(surfaceAlbedo,stab*(1.-.85*smoothstep(.06,.34,bd)),steil);riffel+=(be.x*e1+be.y*e2)*2.6*steil;gRough=mix(gRough,.42,steil);g*=1.-.8*steil;}}
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.1+fn)-riffel);gGlut=vec3(0.);
   {float kS=length(cross(U,MAGN))*gBasis.x;if(kS<92.&&dot(U,MAGN)>0.){   // the throat at the magnetic pole: the deeper, the hotter it was, every level has kept its temper
@@ -157,7 +160,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     vec2 kip=(vec2(h21(id+11.),h21(id+17.))-.5)*(zink?.5:.34*platte*(1.-wr))*weit*WK;gN=normalize(gN+T*kip.x+B*kip.y);}
   // glow in the cracks near lava
   float heiss=W[10]*vStein.a;
-  if(heiss>.01){float riss=abs(fbm2(q*.55)-.5)+.6*abs(fbm2(q*1.3+4.)-.5);gGlut=gBasis.w*vec3(2.4,.36,.03)*heiss*smoothstep(.10,.0,riss)*(.75+.25*sin(gBasis.y*1.3+q.x*.4));}
+  if(heiss>.01){float riss=abs(fbm2(q*.55)-.5)+.6*abs(fbm2(q*1.3+4.)-.5);gGlut=gBasis.w*vec3(2.4,.36,.03)*heiss*smoothstep(.10,.0,riss)*(.75+.25*sin(gBasis.y*1.3+q.x*.4));gGlut+=gBasis.w*vec3(1.5,.20,.02)*surfaceAlbedo*1.1*heiss*pow(smoothstep(.34,.04,riss),2.)*step(alt,-3.);}
   if(saum>.01)gGlut+=gBasis.w*vec3(1.6,.20,.015)*saum*smoothstep(.50,.72,fbm2(q*.045+vec2(gBasis.y*.012,0.)))*(.7+.3*sin(gBasis.y*.8+q.y*.2));
   float nass=max(smoothstep(.34,.04,alt+.22*(mid-.5)+.10*(1.-hoch)),vStein.a*(1.-W[10]))*(1.-W[8]);
   surfaceAlbedo*=mix(1.,.46,nass*(1.-.7*W[5]*smoothstep(0.,-.6,alt)));gRough=mix(gRough,.30,nass*.85);

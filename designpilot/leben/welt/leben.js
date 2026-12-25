@@ -176,7 +176,7 @@ export class Leben{
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&kind!=='glimmer'&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;const n=NARBE[kind]??NARBE[kind.replace('_kugel','')]??[80,.4,.4];new Plugin(m,'Haut',{hArt:[...n,0],hBasis:this.zeit},{},HAUT)}
     const weich=WEICH[kind];if(weich)for(const m of box.materials)if(kind!=='tiefensaenger'||m.name.startsWith('Haar'))new Plugin(m,'Welle',{wForm:weich,wTakt:[0,0,0,0]},{},kind==='tiefensaenger'?BARTELN:WELLE)
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
-    for(const m of box.materials){if(m.name.startsWith('Haar')){m.backFaceCulling=false;m.twoSidedLighting=false;m.specularIntensity=.25;durch(m,.35)}else if(/qualle$/.test(kind))durch(m,.75)}
+    for(const m of box.materials){if(m.name.startsWith('Haar')){m.backFaceCulling=false;m.twoSidedLighting=false;m.specularIntensity=.25;durch(m,.35)}else if(/qualle$|^angler$/.test(kind))durch(m,kind==='angler'?.45:.75);if(kind==='angler'){m.subSurface.translucencyColor=new Color3(1,.36,.22);m.subSurface.useAlbedoToTintTranslucency=false}}
     this.boxen[kind]=box;if(kind==='kullerling')await this.art('kullerling_kugel')})()}
   schattenwurf(a,an=true){for(const m of[...a.meshes,...(a.ball?.meshes??[])])an?this.schatten.addShadowCaster(m,false):this.schatten.removeShadowCaster(m,false)}
   async herde(h){                                              // turns a herd of the map into animals with their own ways

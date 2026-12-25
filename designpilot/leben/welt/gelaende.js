@@ -18,10 +18,10 @@ const INDEX=(()=>{                                             // patch plus a s
 const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new Float32Array(16),D=new Vector3()
 
 export class Gelaende{
-  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
+  constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief'])
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:[0,1,0,0]},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:[1,4.5,0,0]},['lauf','weg']);this.fluesse()
   }

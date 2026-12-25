@@ -183,3 +183,10 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Erleben: Man schwimmt durch Gassen zwischen neun Meter hohen Wänden aus stehenden Stäben, jeder mit eigener Anlassfarbe. Lücken führen in die nächste Gasse. An den Oberkanten sitzt Leuchtendes.
 - Weg sind die Korallenklumpen und der orange Boden, der an Parkett erinnerte.
 - Vulkan: Die Hitze des Kraters hat den Berg in Ringen gefärbt, wie Stahl um eine Schweißnaht. Vorher war er ein grauer Erdberg.
+
+### Runde 26, 15:14: Der Spieler hat ein Feld, zwei Tiere bekommen ein Gesicht
+- Erleben: Wer mit Eisen in der Hand im Eisensand stillsteht, sieht um sich herum die eigenen Feldlinien wachsen. Ein Schritt, und sie sind verweht.
+- Verdeckter Vergleich: Riff, Vulkan und Tiefsee gewinnen 3 von 3. Bemängelt: Pixelrauschen unter Wasser, der Stapfer als Tonne, der Angler von unten schwarz.
+- Unter Wasser glänzt das Eisen jetzt ruhig, die Riffwände sehen aus wie Orgelpfeifen aus Metall. Lava wirft Licht auf den Fels daneben.
+- Stapfer: zwei breite Enden, schlanke Mitte. In der Rast reckt er sich hoch, neigt sich mit dem Feld oder zum Spieler, nachts sinkt er zusammen. Angler: Tageslicht scheint durch die dünne Kupferhaut, das Gesicht ist zu sehen, der Fang leuchtet.
+- Volle Prüfung 15:04 hatte 4 FALSCH: Bogenreiter springen jetzt in einem Satz in den Schlot, der Nadelschwarm sucht sich eine Runde, die ganz in der Gasse bleibt, Rippen sitzen tiefer. Die Fußprüfung maß nachts, wenn die Tiere neuerdings ruhen. Sie misst jetzt am Tag, die Grenzwerte sind unverändert.

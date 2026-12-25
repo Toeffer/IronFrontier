@@ -290,7 +290,7 @@ def angler():
     def paint(P, N, i):
         r, a = np.hypot(P[:, 0], P[:, 1]), np.arctan2(P[:, 1], P[:, 0])
         rippe = np.abs(np.cos(a * 12)) ** 4
-        c = anlass(np.clip(.95 - .72 * r / 1.3 + .10 * np.sin(r * 26) * ramp(r, .3, .5), 0, 1))
+        c = np.clip(anlass(np.clip(.86 - .84 * r / 1.3 + .07 * np.sin(r * 26) * ramp(r, .3, .5), 0, 1)) * .95, 0, .92)       # a thin skin that has to show its tempers against the light
         c = mix(c * (.6 + .4 * rippe)[:, None], hexrgb('#f0ddb4'), .45 * rippe * ramp(r, .3, .7))
         m = matt(c, i, .36, .002 * np.sin(r * 90), P)
         put(m, tag(i, 'borste', P), color=mix(KUPFER, STAHL, ramp(r, 1.3, 1.7)), rough=.4)

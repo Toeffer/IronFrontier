@@ -105,32 +105,34 @@ class Kettling extends Schar{
 }
 
 // ---------------------------------------------------------------- the coil: loose rings that walk end over end
-const RINGE=20,SAUM=16
+const RINGE=20,SAUM=16,TAILLE=Array.from({length:20},(_,k)=>{const m=Math.sin(PI*k/19);return(1.20-.56*m)*(1+.09*(k%3-1)*m)})   // two broad ends, each of them foot and head in turn, and a slim waist between
 class Stapfer extends Schar{
-  constructor(l,H,n){super(l,H,'stapfer',{Ring:n*(RINGE-2),Ende:n*2});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.6:.85+.4*hash(H.h.seed,i,3));this.ph=Array.from({length:n},(_,i)=>hash(H.h.seed,i,5));this.w=this.ph.map((p,i)=>rundweg(H,H.h.seed+i*13,5+3*p,.5,-.05))
+  constructor(l,H,n){super(l,H,'stapfer',{Ring:n*(RINGE-2),Ende:n*2});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.6:.85+.4*hash(H.h.seed,i,3));this.ph=Array.from({length:n},(_,i)=>hash(H.h.seed,i,5));const f=new Vector3();feld(this.ort.c,f);this.feld_=[Vector3.Dot(f,this.ort.e),Vector3.Dot(f,this.ort.s)];this.w=this.ph.map((p,i)=>rundweg(H,H.h.seed+i*13,5+3*p,.5,-.05))
     const Z=RINGE*2-1,S=SAUM+1,I=[],F=[];for(let i=0;i<n;i++)for(let k=0;k<Z;k++)for(let j=0;j<S;j++){const q=(i*Z+k)*S+j;F.push(.12+.8*k/Z,.5+.36*(k%2?0:1),hash(H.h.seed,i,9),1);if(k<Z-1&&j<SAUM)I.push(q,q+1,q+S,q+1,q+S+1,q+S)}
     const m=this.haut=new Mesh('Balg',l.s),d=new VertexData();this.P=new Float32Array(n*Z*S*3);this.N=new Float32Array(this.P.length);this.I=I;d.positions=this.P;d.normals=this.N;d.indices=I;d.colors=F;d.applyToMesh(m,true);m.material=l.film??=bandhaut(l.s,l.zeit);m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.receiveShadows=true;this.ort.c.scaleToRef(this.ort.R,m.position);this.meshes.push(m);this.M=Array.from({length:RINGE},()=>null)}
   // the skin follows the matrices of the rings; between two rings it folds inwards, less the more it is stretched
   balg(i){const Z=RINGE*2-1,S=SAUM+1,p=this.haut.position,P=this.P;for(let k=0;k<Z;k++){const[b,a]=this.M[k>>1],[c,e]=this.M[Math.min(RINGE-1,(k>>1)+(k&1))],q=(r,o,w)=>r[o+w],dx=b[a+12]-c[e+12],dy=b[a+13]-c[e+13],dz=b[a+14]-c[e+14],s=Math.hypot(b[a],b[a+1],b[a+2]),r=.335-(k&1?.16*Math.exp(-Math.hypot(dx,dy,dz)/s*3.2):0)
       for(let j=0;j<S;j++){const w=j/SAUM*TAU,co=Math.cos(w)*r*.5,si=Math.sin(w)*r*.5,o=((i*Z+k)*S+j)*3;for(let v=0;v<3;v++)P[o+v]=(b[a+12+v]+c[e+12+v])*.5-(v?v>1?p.z:p.y:p.x)+(b[a+v]+c[e+v])*co+(b[a+8+v]+c[e+8+v])*si}}}
   update(t){
-    const z=this.zeit(t),w=this.fest;let r=0,e=0
+    const z=this.zeit(t),w=this.fest,cam=this.spieler();let r=0,e=0
     for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.55,zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp((u-j*Ts)/(Ts*.94)),schritt=c*n+j,weit=1.05*s;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(ruhe+u,.3,1.2))
       const a=this.w[i].at(schritt*weit),b=this.w[i].at((schritt+1)*weit),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th=Math.atan2(b[0]-a[0],b[1]-a[1])
       const flug=smooth(f,.02,.46),umzug=smooth(f,.34,.98),atem=.5+.5*Math.sin(z*2.1+i*2),dick=.046*s*(1+(u<0?.45*atem*smooth(-u,0,.8)*smooth(ruhe+u,0,.8):0)+2.2*w*(1+.05*Math.sin(this.s*30)))
+      // at rest it cranes up like a periscope, leans along the field or towards whoever comes near; at night it sinks into a heap
+      const auf=u<0?smooth(-u,0,1.1)*smooth(ruhe+u,0,1.3):0,wach=auf*(1-this.dunkel)*(1-w),hoch=1+1.25*wach-.30*auf*this.dunkel,dx=cam?cam[0]-a[0]:9,dz=cam?cam[2]-a[1]:9,dc=Math.hypot(dx,dz)||1,nah=1-smooth(dc,4,9),lx=s*wach*(mix(.55*this.feld_[0],.8*dx/dc,nah)+.30*Math.sin(z*.9+i*2)+.12*Math.sin(z*2.3)),lz=s*wach*(mix(.55*this.feld_[1],.8*dz/dc,nah)+.30*Math.cos(z*.7+i))
       const nA=(RINGE-1)*(1-umzug),hin=f>0,duck=1-.32*Math.exp(-Math.pow((f-.0)/.07,2))*(f>0?1:0)-.20*Math.exp(-Math.pow((f-1)/.08,2))*(f>0?1:0)
       const hA=nA*dick*duck,top=(RINGE-1)*dick
       // free end: from the top of the old stack in a high arc down to the new place
       const ex=mix(a[0],b[0],smooth(flug,.05,.95)),ez=mix(a[1],b[1],smooth(flug,.05,.95)),ey=mix(ya+top*duck,yb,flug*flug)+Math.sin(PI*flug)*.95*s,nB=(RINGE-1)*umzug*.9,hB=Math.max(0,nB)*dick*duck
       const wende=(c*n+j)%2
       for(let k=0;k<RINGE;k++){let x,y,zz,T
-        if(!hin||k<nA*(1-.72*flug*(1-umzug))){const h=k*dick*duck,g=k/(RINGE-1),sw=w>0?0:.34*s*g*g*smooth(-u,0,1)*smooth(ruhe+u,0,1);const sx=sw*Math.sin(z*.9+i*2)+.4*sw*Math.sin(z*2.3),sz=sw*Math.cos(z*.7+i);x=a[0]+sx;zz=a[1]+sz;y=ya+h;T=V(sx*2.2*g,1,sz*2.2*g).normalize()}
+        if(!hin||k<nA*(1-.72*flug*(1-umzug))){const g=k/(RINGE-1);x=a[0]+lx*g*g;zz=a[1]+lz*g*g;y=ya+k*dick*duck*hoch;T=V(2*lx*g,(RINGE-1)*dick*hoch,2*lz*g).normalize()}
         else{const kA=nA*(1-.72*flug*(1-umzug)),g=clamp((k-kA)/Math.max(.6,RINGE-1-kA)),gB=umzug>0?1-nB/Math.max(.6,RINGE-1-kA):1
           if(g>=gB){x=b[0];zz=b[1];y=yb+(RINGE-1-k)*dick*duck;T=V(0,-1,0)}
           else{const v=g/gB,y0=ya+kA*dick*duck,y1=(umzug>0?yb+hB:ey),bg=(1-Math.cos(PI*v))/2*mix(.5,1,flug)+(1-mix(.5,1,flug))*v,H1=(.35+.75*Math.sin(PI*Math.min(1,flug*.5+umzug*.5)))*s;x=mix(a[0],ex,bg);zz=mix(a[1],ez,bg);y=mix(y0,y1,v)+Math.sin(PI*v)*H1*flug
             const dv=.02,bz=(1-Math.cos(PI*(v+dv)))/2*mix(.5,1,flug)+(1-mix(.5,1,flug))*(v+dv);T=V((ex-a[0])*(bz-bg),(y1-y0)*dv+(Math.sin(PI*(v+dv))-Math.sin(PI*v))*H1*flug+1e-4,(ez-a[1])*(bz-bg)).normalize()}}
         const kk=k,end=kk===0||kk===RINGE-1;if(end&&k===0)T=T.scale(-1)   // the eyes look outwards at both ends
-        const S=V(Math.cos(th),0,-Math.sin(th)),Z=Vector3.Cross(S,T).normalize(),X=Vector3.Cross(T,Z);this.M[k]=end?[this.teile.Ende.b,e*16]:[this.teile.Ring.b,r*16];end?this.setz('Ende',e++,x,y+.04*s,zz,X,T,Z,s):this.setz('Ring',r++,x,y+.04*s,zz,X,T,Z,s*(1-.10*Math.sin(PI*k/(RINGE-1))))
+        const S=V(Math.cos(th),0,-Math.sin(th)),Z=Vector3.Cross(S,T).normalize(),X=Vector3.Cross(T,Z);this.M[k]=end?[this.teile.Ende.b,e*16]:[this.teile.Ring.b,r*16];end?this.setz('Ende',e++,x,y+.04*s,zz,X,T,Z,s*TAILLE[k]):this.setz('Ring',r++,x,y+.04*s,zz,X,T,Z,s*TAILLE[k])
         if(!k)this.merke(i,x,y+.04,zz,th,y)}
       this.balg(i)}
     VertexData.ComputeNormals(this.P,this.I,this.N);this.haut.updateVerticesData('position',this.P);this.haut.updateVerticesData('normal',this.N);this.fertig()}
@@ -172,10 +174,10 @@ class Schwarm{
   constructor(l,H,kind,n){this.l=l;this.H=H;this.ort=H.ort;this.kind=kind;this.nass=kind==='nadelschwarm';const r=k=>hash(H.h.seed,k);this.r=r
     const m=this.m=l.span(this.nass),Q=new Float32Array(n*16),S=new Float32Array(n*4);for(let i=0;i<n;i++){Q[i*16]=Q[i*16+5]=Q[i*16+10]=Q[i*16+15]=1;S.set([hash(H.h.seed,i,1),hash(H.h.seed,i,2),hash(H.h.seed,i,3),hash(H.h.seed,i,4)],i*4)}
     m.thinInstanceSetBuffer('matrix',Q,16,true);m.thinInstanceSetBuffer('samen',S,4,true);m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.takt=[0,0,1,0];m.rotationQuaternion=new Quaternion();this.meshes=[m];this.p=null
-    if(this.nass){let b=null;for(let i=0;i<40;i++){const a=i*2.4,q=2.2*Math.sqrt(i),x=Math.cos(a)*q,z=Math.sin(a)*q,h=this.ort.height(x,z);if(!b||h<b[0])b=[h,x,z];if(h<-5.5)break}this.x=b[1];this.z=b[2];this.tief=b[0]}
+    if(this.nass){let b=null;for(const R of[3.5,2.4,1.5,.8])for(let i=0;i<90&&!(b?.[0]<-6);i++){const a=i*2.4,q=1.7*Math.sqrt(i),x=Math.cos(a)*q,z=Math.sin(a)*q;let h=-99,t=0;for(let k=0;k<60;k++){const c=k/60*TAU*2,g=this.ort.height(x+R*1.3*Math.sin(c),z+R*Math.cos(c*1.5));h=Math.max(h,g);t=Math.min(t,g)}if(!b||h<b[0])b=[h,x,z,t,R]}[,this.x,this.z,this.tief,this.kreis]=b}   // a place where the whole round stays in the lane
     this.list=[{a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:1,kind,pose(){},meshes:[]}}]}
   weg(){this.m.dispose()}
-  update(t){const o=this.ort,r=this.r,g=this.nass?.6:1,a=t*.055+r(1)*TAU,W=this.l.welt,s=seit(W.puls,o.c),w=griff(s),R=this.nass?3.5:9
+  update(t){const o=this.ort,r=this.r,g=this.nass?.6:1,a=t*.055+r(1)*TAU,W=this.l.welt,s=seit(W.puls,o.c),w=griff(s),R=this.nass?this.kreis:9
     let x=(this.x??0)+R*Math.sin(a)*(1+.3*Math.sin(a*2.3)),z=(this.z??0)+R*Math.cos(a*1.3),G=o.height(x,z),y=this.nass?clamp(G+2.6,this.tief+1.5,-1.9):Math.max(G,0)+3.4+.8*Math.sin(t*.3+r(2)*6),mass=this.nass?Math.min(1,(-G-.6)/4.5):1
     let ord=clamp(.5+.95*Math.sin(t*.27+r(3)*TAU));ord=Math.max(ord,w)
     // iron in the hand of the player draws them near

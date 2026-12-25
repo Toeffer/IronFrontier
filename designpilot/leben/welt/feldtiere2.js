@@ -118,7 +118,8 @@ const GLIEDER=12
 class Angler extends Schar2{
   constructor(l,H,n){super(l,H,'angler',{Schirm:n,Lot:n});this.n=n;this.wesen(n,i=>.85+.4*this.r(30+i));const o=this.ort
     this.orte=this.list.map((_,i)=>{const K=[];for(let k=0;k<90;k++){const a=this.r(k,i+1)*TAU,r=3+15*Math.sqrt(this.r(k,i+20)),x=(i-(n-1)/2)*8+Math.cos(a)*r,z=Math.sin(a)*r,h=o.height(x,z);K.push([x,z,Math.abs(h+.9)>.65?1+Math.abs(h+.9):Math.abs(h+.9)*.2])}K.sort((a,b)=>a[2]-b[2]);const Q=K.slice(0,7),mx=Q.reduce((s,q)=>s+q[0],0)/7,mz=Q.reduce((s,q)=>s+q[1],0)/7;return Q.sort((a,b)=>Math.atan2(a[0]-mx,a[1]-mz)-Math.atan2(b[0]-mx,b[1]-mz))})
-    const m=kugelnetz(l.s,'Seil',1,5),q=(l.stoffe??={}).seil??=(()=>{const q=new PBRMaterial('Seil',l.s);q.albedoColor=new Color3(.30,.22,.20);q.metallic=.6;q.roughness=.35;q.backFaceCulling=false;return q})();m.material=q;this.eigen('Seil',m,n*GLIEDER)}
+    const m=kugelnetz(l.s,'Seil',1,5),q=(l.stoffe??={}).seil??=(()=>{const q=new PBRMaterial('Seil',l.s);q.albedoColor=new Color3(.62,.44,.34);q.metallic=.35;q.roughness=.4;q.backFaceCulling=false;return q})();m.material=q;this.eigen('Seil',m,n*GLIEDER)
+    const g=kugelnetz(l.s,'Fang',1,7),gm=(l.stoffe??={}).fang??=(()=>{const q=new PBRMaterial('Fang',l.s);q.albedoColor=new Color3(.05,.20,.20);q.emissiveColor=new Color3(.25,1.5,1.25);q.metallic=0;q.roughness=.3;return q})();g.material=gm;this.eigen('Fang',g,n)}
   platz(i,z){const T=15+4*this.r(90,i),q=z/T+this.r(91,i)*7,c=Math.floor(q),f=smooth(q-c,.55,1),Q=this.orte[i],a=Q[((c%7)+7)%7],b=Q[(((c+1)%7)+7)%7];return[mix(a[0],b[0],f),mix(a[1],b[1],f),q-c]}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest
@@ -127,8 +128,9 @@ class Angler extends Schar2{
       const o=this.ort,b=Math.max(0,o.height(x0,z0)),y=b+(5.4+.35*Math.sin(z*.6+i*2)+1.6*scheu+1.5*w)*s+.28*Math.sin(PI*smooth(u,6.6,7.6)),dr=z*.35*(i&1?-1:1)+w*this.s*5,nx=vx*.22+.05*Math.sin(z*.9+i),nz=vz*.22+.05*Math.cos(z*.8+i),Y=V(nx,1,nz).normalize(),[X,,Z]=achsen(quer(quer(Y,V(Math.sin(dr),0,Math.cos(dr))),Y).normalize(),Y)
       this.setz('Schirm',i,x0,y,z0,X,Y,Z,s)
       const lx=x2+.35*hoch*Math.sin(z*2.1+i),lz=z2+.35*hoch*Math.cos(z*1.8+i),unten=Math.max(o.height(lx,lz)+.25,-.55)+.10*Math.sin(z*1.9+i)+.16*Math.pow(Math.max(0,Math.sin(z*.9+i*3)),12),ly=mix(unten,y-1.5*s,hoch*.94),oben=V(x0,y-.22*s,z0),lot=V(lx,ly,lz),mit=V(mix(x0,lx,.35)+vx*-.4,mix(y,ly,.55),mix(z0,lz,.35)+vz*-.4),punkt=q=>oben.scale((1-q)**2).add(mit.scale(2*q*(1-q))).add(lot.scale(q*q))
-      let v=oben;for(let k=0;k<GLIEDER;k++){const p=punkt((k+1)/GLIEDER),d=p.subtract(v),L=d.length()||.01,D=d.scale(1/L),[a,c]=achsen(D,V(1,0,.1)),r=.011*s;this.setz('Seil',i*GLIEDER+k,(v.x+p.x)/2,(v.y+p.y)/2,(v.z+p.z)/2,a.scale(r),c.scale(r),D.scale(L*.56),1);v=p}
+      let v=oben;for(let k=0;k<GLIEDER;k++){const p=punkt((k+1)/GLIEDER),d=p.subtract(v),L=d.length()||.01,D=d.scale(1/L),[a,c]=achsen(D,V(1,0,.1)),r=.017*s;this.setz('Seil',i*GLIEDER+k,(v.x+p.x)/2,(v.y+p.y)/2,(v.z+p.z)/2,a.scale(r),c.scale(r),D.scale(L*.56),1);v=p}
       const e=lot.subtract(punkt(.9)).normalize().scale(-1),[ax,ay,az]=achsen(quer(quer(e,V(Math.sin(dr*2),0,Math.cos(dr*2))),e).normalize(),e);this.setz('Lot',i,lx,ly,lz,ax,ay,az,s*1.25)
+      const fang=Math.max(1e-4,smooth(u,6.55,6.65)*(1-smooth(u,7.7,8.2))*(1-w));this.setz('Fang',i,lx-e.x*.16*s,ly-e.y*.16*s,lz-e.z*.16*s,ax.scale(.10),ay.scale(.17),az.scale(.10),s*fang*1.5)   // what bit; it is sucked dry on the way up
       this.merke(i,x0,y,z0,Math.atan2(vx,vz+1e-4),b)}
     this.fertig()}
 }
@@ -192,10 +194,12 @@ class Bogenreiter extends Schar2{
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,R=.315*s,ab=1.6+i*(b.T*.42/this.n)+.5*this.r(70+i),an=ab+this.tau,seite=(i&1?1:-1)*(1.4+.9*this.r(80+i))*(1+b.r),reihe=4.2*b.r+1.0+.95*(i>>1);let u=z-an,p,heiss,offen,achse=Q,dreh;if(z<ab)u=z+b.T-an
       const wurf=E.add(D.scale(3.4*b.r+1.4)).add(Q.scale(seite*1.1)),warte=A.subtract(D.scale(reihe)).add(Q.scale(seite*.45));warte.y=o.height(warte.x,warte.z)+R*.97
-      if(z>=ab&&z<an){const f=(z-ab)/this.tau,[q,d]=this.bogen(f),n=quer(d,quer(UP,d)).normalize();p=q.add(Q.scale(Math.sin(z*5+i)*.25*b.r)).add(n.scale(b.r*1.1+.05*Math.sin(z*17+i)));if(f<.10)p=Vector3.Lerp(warte.add(V(0,2.2*Math.sin(PI*f/.10),0)),p,smooth(f,0,.10));heiss=smooth(f,.04,.35);offen=heiss*(1-.5*smooth(f,.9,1));dreh=z*7+i}
+      const flug=f=>{const[q,d]=this.bogen(f),n=quer(d,quer(UP,d)).normalize();return q.add(Q.scale(Math.sin(z*5+i)*.25*b.r)).add(n.scale(b.r*1.1+.05*Math.sin(z*17+i)))}
+      if(z>=ab&&z<an){const f=(z-ab)/this.tau;p=flug(f);heiss=smooth(f,.04,.35);offen=heiss*(1-.5*smooth(f,.9,1));dreh=z*7+i}
       else{const g=clamp((u-3.0)/Math.max(6,heim-3.0)),B=[wurf,wurf.add(Q.scale(seite*1.7)).subtract(D.scale(span*.2)),warte.add(Q.scale(seite*2.0)).add(D.scale(span*.25)),warte],bz=q=>B[0].scale((1-q)**3).add(B[1].scale(3*q*(1-q)**2)).add(B[2].scale(3*q*q*(1-q))).add(B[3].scale(q**3)),fall=.95
         if(u<fall){const f=u/fall;p=Vector3.Lerp(E.add(V(0,b.r,0)),wurf,f);p.y=mix(E.y+b.r,o.height(wurf.x,wurf.z)+R,f)+1.7*Math.sin(PI*f)*(1-f*.3);offen=.5+.3*Math.sin(PI*f);dreh=f*4}
         else{const e=.35*g+.65*smooth(g),h=u-fall,hupf=.55*Math.exp(-h*2.2)*Math.abs(Math.sin(h*5.2));p=bz(e);const v=bz(Math.min(1,e+.02)).subtract(bz(Math.max(0,e-.02)));if(v.lengthSquared()>1e-6)achse=quer(UP,v.normalize()).normalize();p.y=o.height(p.x,p.z)+R*.97+hupf;dreh=4+e*span*1.18/R;offen=.55*Math.exp(-h*1.3)*(1+.8*Math.sin(h*9))+(g>=1?.10*(.5+.5*Math.sin(z*1.5+i)):0)
+          const ein=1.4+z-ab;if(z<ab&&ein>0){const q=ein/1.4;p=Vector3.Lerp(p,flug(0),smooth(q));p.y+=1.6*Math.sin(PI*q);dreh+=6*q*q}       // a hop into the mouth of the vent
           if(cam&&g>=1){const q=1-smooth(Math.hypot(cam[0]-p.x,cam[2]-p.z),2,5);offen=Math.max(offen,this.folge('auf'+i,q,.4,1.2)*.5)}}
         heiss=u<fall?1:Math.exp(-(u-fall)/7)}
       if(w>0){p=p.add(UP.scale(w*(1.0+.25*Math.sin(this.s*6+i))));offen=Math.max(offen,w*1.3);dreh+=w*this.s*3}
