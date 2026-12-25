@@ -919,6 +919,90 @@ null,
 "finster": 0
 },
 {
+"id": "meer-furchen",
+"lat": -1,
+"lon": -11.5,
+"kurs": 235,
+"stunde": 16.8,
+"nick": -10,
+"hoehe": 24,
+"fov": 62
+},
+{
+"id": "meer-nah",
+"lat": -1,
+"lon": -11.5,
+"kurs": 20,
+"stunde": 10,
+"nick": -8,
+"hoehe": 13.8,
+"fov": 62
+},
+{
+"id": "pol-krone",
+"lat": 57,
+"lon": -40,
+"kurs": 135,
+"stunde": 17.6,
+"nick": 6,
+"hoehe": 30,
+"fov": 62
+},
+{
+"id": "pol-weg",
+"lat": 50.2,
+"lon": -11.5,
+"kurs": 268,
+"stunde": 16.8,
+"nick": 10,
+"hoehe": 2,
+"fov": 62
+},
+{
+"id": "sand-bogen",
+"lat": 7.0,
+"lon": 46.6,
+"kurs": 50,
+"stunde": 9.5,
+"nick": 10,
+"hoehe": 1.8,
+"fov": 68
+},
+{
+"id": "sand-unten",
+"lat": 8.0,
+"lon": 47.2,
+"kurs": 140,
+"stunde": 17.4,
+"nick": 20,
+"hoehe": 1.8,
+"fov": 68
+},
+{
+"id": "sand-weit",
+"lat": 5.5,
+"lon": 45.8,
+"kurs": 62,
+"stunde": 10,
+"nick": -6,
+"hoehe": 26,
+"fov": 68
+},
+{
+"id": "sand-sturz",
+"lat": 7.0,
+"lon": 46.6,
+"kurs": 50,
+"stunde": 12.4,
+"nick": 10,
+"hoehe": 1.8,
+"fov": 68,
+"puls": [
+1.62,
+1
+]
+},
+{
 "id": "puls-kueste",
 "lat": 2.5,
 "lon": -10,
@@ -1025,8 +1109,8 @@ null,
 },
 {
 "id": "pflanze-uhrfeder",
-"lat": 14.9653,
-"lon": 78.9812,
+"lat": -2.6998,
+"lon": 130.0396,
 "auge": [
 2.36,
 1.0,
@@ -1110,8 +1194,8 @@ null,
 },
 {
 "id": "pflanze-bogenlaeufer",
-"lat": -2.9799,
-"lon": 132.4498,
+"lat": -9.3721,
+"lon": 129.8473,
 "auge": [
 15.41,
 1.7,
@@ -1195,8 +1279,8 @@ null,
 },
 {
 "id": "pflanze-tonteller",
-"lat": -73.6162,
-"lon": 111.5923,
+"lat": -74.6927,
+"lon": -176.4174,
 "auge": [
 3.08,
 2.0,
@@ -1246,8 +1330,8 @@ null,
 },
 {
 "id": "pflanze-seegras",
-"lat": 15.9187,
-"lon": 148.5381,
+"lat": 21.7278,
+"lon": -106.9062,
 "auge": [
 2.36,
 0.8,
@@ -1263,8 +1347,8 @@ null,
 },
 {
 "id": "pflanze-stachelball",
-"lat": -14.3166,
-"lon": -5.8688,
+"lat": 60.2682,
+"lon": 99.1273,
 "auge": [
 5.44,
 1.6,
@@ -1280,8 +1364,8 @@ null,
 },
 {
 "id": "pflanze-silberfarn-klein",
-"lat": -44.3556,
-"lon": -153.4058,
+"lat": 21.4458,
+"lon": 56.7954,
 "auge": [
 3.26,
 1.0,
@@ -1297,8 +1381,8 @@ null,
 },
 {
 "id": "pflanze-anemone",
-"lat": -6.6396,
-"lon": -42.4937,
+"lat": -2.0101,
+"lon": -25.6445,
 "auge": [
 1.54,
 0.8,
@@ -1314,8 +1398,8 @@ null,
 },
 {
 "id": "pflanze-leuchtlilie",
-"lat": -11.5898,
-"lon": -86.8833,
+"lat": -34.1381,
+"lon": -92.8668,
 "auge": [
 6.34,
 2.2,
@@ -1332,8 +1416,8 @@ null,
 },
 {
 "id": "fels-basalt",
-"lat": 12.249,
-"lon": -18.9826,
+"lat": -7.3128,
+"lon": 17.071,
 "auge": [
 14.5,
 2.2,
@@ -1349,8 +1433,8 @@ null,
 },
 {
 "id": "fels-spangrat",
-"lat": 2.1226,
-"lon": 40.7153,
+"lat": -2.9485,
+"lon": 34.2552,
 "auge": [
 13.59,
 1.8,
@@ -1400,12 +1484,12 @@ null,
 },
 {
 "id": "fels-feldbogen",
-"lat": 74.8957,
-"lon": -63.1581,
+"lat": 15.4035,
+"lon": 44.1664,
 "auge": [
-56.19,
+50.79,
 2.2,
-26.2
+35.56
 ],
 "ziel": [
 0,
@@ -1417,8 +1501,8 @@ null,
 },
 {
 "id": "fels-platte",
-"lat": 23.4103,
-"lon": -5.5241,
+"lat": 4.4378,
+"lon": 0.2136,
 "auge": [
 10.88,
 2.2,
@@ -1451,12 +1535,12 @@ null,
 },
 {
 "id": "fels-spiegel",
-"lat": 65.0336,
-"lon": -54.462,
+"lat": 66.0781,
+"lon": -133.7063,
 "auge": [
-27.85,
+30.81,
 1.9,
-19.5
+14.37
 ],
 "ziel": [
 0,
@@ -1468,8 +1552,8 @@ null,
 },
 {
 "id": "fels-spiegel-klein",
-"lat": -71.8866,
-"lon": -97.1915,
+"lat": 67.7056,
+"lon": -19.2057,
 "auge": [
 7.25,
 1.6,
@@ -1485,12 +1569,12 @@ null,
 },
 {
 "id": "fels-wismut",
-"lat": -31.5992,
-"lon": 152.1719,
+"lat": -19.5666,
+"lon": 156.7615,
 "auge": [
-12.29,
+13.59,
 3.6,
-8.6
+6.34
 ],
 "ziel": [
 0,
@@ -1519,8 +1603,8 @@ null,
 },
 {
 "id": "fels-obsidian",
-"lat": -26.5411,
-"lon": 65.4596,
+"lat": -26.6311,
+"lon": 52.9872,
 "auge": [
 9.97,
 1.9,

@@ -729,6 +729,32 @@ null,
 "fov": 74
 },
 {
+"id": "clip-sand",
+"dauer": 14,
+"lat": 7.0,
+"lon": 46.6,
+"kurs": 50,
+"stunde": 9.5,
+"nick": 10,
+"hoehe": 1.8,
+"fov": 68
+},
+{
+"id": "clip-sandsturz",
+"dauer": 16,
+"lat": 7.0,
+"lon": 46.6,
+"kurs": 50,
+"stunde": 12.4,
+"nick": 10,
+"hoehe": 1.8,
+"fov": 68,
+"puls": [
+1.36,
+1
+]
+},
+{
 "id": "clip-puls",
 "dauer": 14,
 "lat": 2.5,

@@ -172,7 +172,7 @@ class Blaetterer extends Schar2{
         const D=V(fx*Math.sin(win),-Math.cos(win),fz*Math.sin(win)),N=quer(quer_,D);this.setz('Seite',i*SEITEN+j,x,y,zz,quer_.scale(1+.10*blitz),D.scale(1+.10*blitz*(a>=1)),N,s)}
       for(let j=0;j<7;j++){const e=(j-3)/3,g=(.055+.040*(1-e*e)+(Math.abs(e)===1?.045:0))*s;this.setz('Ruecken',i*7+j,x+quer_.x*e*.40*s,y,zz+quer_.z*e*.40*s,quer_.scale(g*1.9),UP.scale(g),V(fx,0,fz).scale(g),1)}
       for(let j=0;j<6;j++){const e=j<3?-1:1,a=(j%3-1)*1.15+th*0,g=.050*s,v=V(quer_.x*e*.36+fx*Math.sin(a)*.0,0,0);this.setz('Auge',i*6+j,x+(quer_.x*e*.50+fx*Math.sin(a)*.085)*s,y+.075*Math.cos(a)*s,zz+(quer_.z*e*.50+fz*Math.sin(a)*.085)*s,quer_,UP,V(fx,0,fz),g)}
-      this.glanz[i*4]=blitz;this.glanz[i*4+1]=laden;this.merke(i,x,y,zz,th,ya)}
+      this.glanz[i*4]=blitz;this.glanz[i*4+1]=laden;this.merke(i,x,y,zz,th,hh)}
     // the light of the charge sits in the spine; one glowing pearl for each of them
     for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,[x,y,zz]=this.list[i].a.lokal,k=this.glanz[i*4+1]*.5+this.glanz[i*4]*1.3,g=.02+.085*k;for(let j=0;j<5;j++){const o=(i*7+j+1)*16,b=this.teile.Ruecken.b,q=(i*5+j)*16,c=this.teile.Ladung.b;c.set(b.subarray(o,o+16),q);for(let n=0;n<12;n++)if(n%4<3)c[q+n]*=1.02+.5*k}}
     this.teile.Ladung.m.thinInstanceBufferUpdated('matrix');const m=Math.max(...this.list.map((_,i)=>this.glanz[i*4+1]*.35+this.glanz[i*4]*2.4));this.teile.Ladung.m.setEnabled(m>.02);this.teile.Ladung.m.material.emissiveColor.set(1.5*m,.75*m,2.6*m);this.fertig()}
@@ -190,7 +190,7 @@ class Bogenreiter extends Schar2{
     this.zeit(t);const cam=this.schau(t),w=this.fest,b=this.b,o=this.ort,z=(((t/b.T+b.ph)%1)+1)%1*b.T,A=this.P[0],E=this.P.at(-1),D=E.subtract(A);D.y=0;const span=D.length();D.scaleInPlace(1/span);const Q=V(D.z,0,-D.x),heim=b.T-this.tau-2.6
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,R=.315*s,ab=1.6+i*(b.T*.42/this.n)+.5*this.r(70+i),an=ab+this.tau,seite=(i&1?1:-1)*(1.4+.9*this.r(80+i))*(1+b.r),reihe=4.2*b.r+1.0+.95*(i>>1);let u=z-an,p,heiss,offen,achse=Q,dreh;if(z<ab)u=z+b.T-an
-      const wurf=E.add(D.scale(3.4*b.r+1.4)).add(Q.scale(seite*1.1)),warte=A.subtract(D.scale(reihe)).add(Q.scale(seite*.45))
+      const wurf=E.add(D.scale(3.4*b.r+1.4)).add(Q.scale(seite*1.1)),warte=A.subtract(D.scale(reihe)).add(Q.scale(seite*.45));warte.y=o.height(warte.x,warte.z)+R*.97
       if(z>=ab&&z<an){const f=(z-ab)/this.tau,[q,d]=this.bogen(f),n=quer(d,quer(UP,d)).normalize();p=q.add(Q.scale(Math.sin(z*5+i)*.25*b.r)).add(n.scale(b.r*1.1+.05*Math.sin(z*17+i)));if(f<.10)p=Vector3.Lerp(warte.add(V(0,2.2*Math.sin(PI*f/.10),0)),p,smooth(f,0,.10));heiss=smooth(f,.04,.35);offen=heiss*(1-.5*smooth(f,.9,1));dreh=z*7+i}
       else{const g=clamp((u-3.0)/Math.max(6,heim-3.0)),B=[wurf,wurf.add(Q.scale(seite*1.7)).subtract(D.scale(span*.2)),warte.add(Q.scale(seite*2.0)).add(D.scale(span*.25)),warte],bz=q=>B[0].scale((1-q)**3).add(B[1].scale(3*q*(1-q)**2)).add(B[2].scale(3*q*q*(1-q))).add(B[3].scale(q**3)),fall=.95
         if(u<fall){const f=u/fall;p=Vector3.Lerp(E.add(V(0,b.r,0)),wurf,f);p.y=mix(E.y+b.r,o.height(wurf.x,wurf.z)+R,f)+1.7*Math.sin(PI*f)*(1-f*.3);offen=.5+.3*Math.sin(PI*f);dreh=f*4}

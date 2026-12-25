@@ -15,6 +15,7 @@ import {Faeden} from './faeden.js'
 import {Regen} from './regen.js'
 import {Schlund} from './schlund.js'
 import {Klang} from './klang.js'
+import {Sand} from './sand.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
@@ -34,7 +35,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
-    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.sand=new Sand(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -64,7 +65,7 @@ export class Welt{
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
     const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.034+.190*dk,.010+.062*dk,.026+.050*dk].map(x=>x*(.05+.95*wd)*(.34+.66*dk))
-    h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.45:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
+    h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)*(1-.5*rg)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
@@ -82,7 +83,7 @@ export class Welt{
   gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
       if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
     this.dinge.dreheGurt(this.wG??0)}
-  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t)}
+  tick(t){this.t=t;this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds)w[0]=t;this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update()}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(){for(let i=0;i<150&&this.scene.meshes.some(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));i++)await new Promise(r=>setTimeout(r,100))}   // pictures and programs of everything in sight

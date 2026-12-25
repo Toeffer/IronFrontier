@@ -52,8 +52,8 @@ def strich(d, f, o=1, s=0, lang=.14):
 SCHLUND = dict(rand=64, sohle=27, unten=5.0, oben=88, fuss=226)      # the throat at the magnetic north pole: a round shaft with a winding way down
 
 
-def schlund(d, h):
-    """Lays the hill with the throat over the ground h.  Three turns lead from the rim to the floor."""
+def schlund(d, h, sp):
+    """Lays the hill with the throat over the ground h, sp are the spikes on it.  Three turns lead from the rim to the floor."""
     k, g = away(d, MAG), SCHLUND
     a = np.arctan2(d @ vec(MAG_N), d @ vec(MAG_O)) / tau % 1
     zug = noise(np.stack([np.cos(a * tau) * 9, np.sin(a * tau) * 9, k * .012], -1), 1, 3, seed=31)      # ribs that run outwards, as filings lie around a pole
@@ -64,7 +64,9 @@ def schlund(d, h):
     tief = np.clip((stufe + a + ramp(rest, .74, 1.0)) / 3, 0, 1)      # a level way, then the wall down to the next turn
     innen = g['oben'] + (g['unten'] - g['oben']) * tief + .25 * noise(d * R, 1 / 7, 2, seed=32)
     innen = np.where(k < g['sohle'] - 1, g['unten'] + .2 * noise(d * R, 1 / 6, 2, seed=33), innen)
-    return np.where(k < g['rand'], innen, h * ramp(k, 150, g['fuss'] + 25) + (aussen - 12 * ramp(k, 150, g['fuss'] + 25)) * ramp(k, g['fuss'] + 40, g['fuss'] - 10))
+    tor = 1 - ramp(np.abs(d @ vec(MAG_N)) * R + 4 * noise(d * R, 1 / 30, 2, seed=34), 30, 13) * (d @ vec(MAG_O) > 0) * ramp(k, 330, 270)      # one way leads through the crown, to where the turns begin
+    krone = sp * (.42 + .58 * ramp(k, 130, 270)) * ramp(k, 74, 106) * tor
+    return np.where(k < g['rand'], innen, krone + h * ramp(k, 150, g['fuss'] + 25) + (aussen - 12 * ramp(k, 150, g['fuss'] + 25)) * ramp(k, g['fuss'] + 40, g['fuss'] - 10))
 
 
 def stacheln(d, pol, weit, hoch, gap, s):
@@ -197,7 +199,7 @@ def relief(d, f):
     acc += region('wald', lambda p, d, L: 9 + 13 * noise(p, 1 / 150, 3, seed=5) + .9 * noise(p, 1 / 20, 3, seed=6))
 
     def berge(p, d, L):
-        return schlund(d, 12 + 5 * noise(p, 1 / 90, 3, seed=8) + .5 * noise(p, 1 / 12, 2, seed=9) + stacheln(d, MAG, 372, 158, 58, 3))
+        return schlund(d, 12 + 5 * noise(p, 1 / 90, 3, seed=8) + .5 * noise(p, 1 / 12, 2, seed=9), stacheln(d, MAG, 372, 158, 58, 3))
     acc += region('gebirge', berge)
 
     def duenen(p, d, L):                                       # crests lie across the field, with quiet basins between them
@@ -359,7 +361,7 @@ def cover(P, f, h, slope, sd, hot):
     add('grasland', ('wiese', 1), ('erde', .85 * ramp(a, .16, .48)), ('geroell', ramp(slope, .5, .8)))
     add('wald', ('moos', 1), ('waldboden', ramp(b, .0, .40)), ('geroell', ramp(slope, .7, 1)))
     add('gebirge', ('alm', 1), ('geroell', ramp(a + .012 * (h - 30), .05, .45)), ('kiesel', ramp(slope, .28, .55)), ('lava', ramp(slope, .85, 1.3)))
-    add('wueste', ('wsand', 1), ('erde', ramp(b + .2 * a, .16, .42)), ('geroell', .7 * ramp(slope, .5, .9)))
+    add('wueste', ('wsand', 1), ('geroell', .45 * ramp(slope, .75, 1.2)))
     add('himmel', ('moos', 1), ('wiese', ramp(a, .12, .42)), ('waldboden', ramp(b, .18, .5)))
     add('moor', ('moor', 1), ('moos', ramp(h + .3 * a, 1.0, 1.7)))
     add('glut', ('lava', 1), ('schlick', .8 * ramp(a, .10, .42)))

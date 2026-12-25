@@ -158,6 +158,14 @@ p('regen-fern', **dict(WIESE, nick=10, hoehe=10, stunde=16.5, fov=70, regen=[.32
 p('regen-herde', herde=['nordling', 1], mit=[1, 60, 5, 17, 1.2], stunde=10, fov=50, t=45, regen=[0, 0])
 p('regen-nacht', **dict(WIESE, nick=9, stunde=21.5, fov=60, regen=[0, 0]))
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
+p('meer-furchen', lat=-1, lon=-11.5, kurs=235, stunde=16.8, nick=-10, hoehe=24, fov=62)
+p('meer-nah', lat=-1, lon=-11.5, kurs=20, stunde=10, nick=-8, hoehe=13.8, fov=62)
+p('pol-krone', lat=57, lon=-40, kurs=135, stunde=17.6, nick=6, hoehe=30, fov=62)
+p('pol-weg', lat=50.2, lon=-11.5, kurs=268, stunde=16.8, nick=10, hoehe=2, fov=62)
+p('sand-bogen', lat=7.0, lon=46.6, kurs=50, stunde=9.5, nick=10, hoehe=1.8, fov=68)
+p('sand-unten', lat=8.0, lon=47.2, kurs=140, stunde=17.4, nick=20, hoehe=1.8, fov=68)
+p('sand-weit', lat=5.5, lon=45.8, kurs=62, stunde=10, nick=-6, hoehe=26, fov=68)
+p('sand-sturz', lat=7.0, lon=46.6, kurs=50, stunde=12.4, nick=10, hoehe=1.8, fov=68, puls=[1.62, 1])
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.72, 1], fov=54)
 
 # ---- the planet
@@ -236,6 +244,8 @@ film('tonteller', 14, **dict(VORN, nick=-22, pflanzen=[dict(name='tonteller', x=
 film('schlund', 14, lat=50.75, lon=-28.6, kurs=150, nick=8, stunde=22, hoehe=2.2, fov=70)
 film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))
 film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
+film('sand', 14, lat=7.0, lon=46.6, kurs=50, stunde=9.5, nick=10, hoehe=1.8, fov=68)
+film('sandsturz', 16, lat=7.0, lon=46.6, kurs=50, stunde=12.4, nick=10, hoehe=1.8, fov=68, puls=[1.36, 1])
 film('puls', 14, lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.52, 1], fov=54)
 json.dump(B, open(here / 'bilder.json', 'w'), indent=0)
 json.dump(C, open(here / 'clips.json', 'w'), indent=0)

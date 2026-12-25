@@ -133,3 +133,32 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Befund: Die Ringbäume lasen sich aus der Ferne als Herbsttannen und kosteten 3,3 ms.
 - Drei Ansätze: Saturnringe um einen Mast, sich drehende Propeller, ein einzelner großer Reif. Gewählt: Saturnringe, aber der Stamm endet in der Luft, und die Krone schwebt darüber. Dasselbe Bild wie der Ringplanet am Himmel.
 - Bilder vorher und nachher selbst verglichen: Der neue Wald ist auf einen Blick fremd.
+
+### Runde 19, 13:45: Wolken aus Eisenstaub
+- Befund: Die weißen Haufenwolken in jedem Bild könnten von der Erde sein.
+- Erleben: Wolken sind vom Feld gekämmt. Am magnetischen Äquator ziehen sie als waagerechte Strähnen, in mittleren Breiten als schräge Büschel, an den Polen stehen sie wie Borsten. Aus dem Orbit sieht der Planet aus wie ein Magnet, den man in Feilspäne gehalten hat.
+- Alt und neu am Tag und am Abend selbst verglichen. Der Kritiker sieht sie im nächsten Durchgang.
+- Bildzeit: Grasland 8,4 bis 9,1 ms, Himmel 8,7 ms, Orbit 4,2 ms.
+- Weiter: die Wüste, sie ist auf zwölf zufälligen Standpunkten die langweiligste Gegend.
+
+### Runde 20, 13:54: Die Wüste
+- Befund: Auf zwölf zufälligen Standpunkten war sie die langweiligste Gegend, eine fleckige Ebene mit blauen Büscheln.
+- Erleben: Von Dünenkamm zu Dünenkamm fliegen Flüsse aus Eisensand durch die Luft, bis zu sieben Sprünge weit. Man steht darunter und hört sie zischen.
+- Drei Ansätze: Dünen mit Stacheln wie magnetische Flüssigkeit, wandernde Sandsäulen, fliegende Sandflüsse. Gewählt: die Flüsse, weil das Feld hier waagerecht liegt und genau das trägt.
+- Beim Feldumschlag trägt nichts mehr. Der Sand stürzt als Vorhang ab, danach brechen die Flüsse neu auf.
+- Boden neu: dunkler Eisensand mit Rippeln quer zum Feld, helle Kämme, einzelne Glanzkörner. Die blauen Flecken und braunen Flächen sind weg.
+- Bildzeit: 7,0 bis 8,1 ms. Bewegungsstreifen über 18 s und Umschlag über 16 s selbst gesehen.
+- Übersicht des ganzen Planeten angesehen: Schwächstes Bild ist das Gebirge, ein grauer Hügel über gelbem Boden.
+
+
+### Runde 21, 14:14: Das Gebirge am Magnetpol
+- Urteil des Kritikers zum ganzen Planeten (Zwischenstand): Fremdheit 8, Zusammenhalt 7, Überraschung 7. Die neue Wüste gewinnt im verdeckten Vergleich klar. Am schwächsten: Gebirge (plumper Hügel, matschiger Fels), Küste (Meer liest sich als rosa Ebene), Feldumschlag.
+- Volle Prüfung um 13:56: 3 FALSCH. Bogenreiter sprangen beim Einsteigen, weil ihr Warteplatz die Höhe des Schlots statt des Bodens hatte (behoben). Beim Eisbuch meldete der Körper die Höhe des hinteren Fußes statt der gezeichneten (behoben). Grasland abends 11,5 ms nach langem Lauf, wird erneut gemessen.
+- Erleben: Aus dem glatten Hügel ist eine Krone aus Riesenstacheln geworden. Ein Weg führt hindurch bis zum Schacht.
+- Fels: dieselbe Bruchstruktur noch einmal fünfmal so groß, damit sie von weitem trägt. Die Berge sind schichtweise gewachsen, und jede Schicht hat ihre eigene Anlassfarbe behalten, unten Stroh, oben Stahlblau. Erste Fassung war zu bunt, jetzt gedämpft.
+- Bildzeit am Pol: 5,7 bis 7,6 ms.
+
+### Runde 22, 14:14: Meer und Flüsse
+- Erleben: Das Meer ist ein dunkler Spiegel, vom Feld in lange Furchen gekämmt, in denen Wülste wandern. Was darunter lebt, sieht man erst beim Tauchen.
+- Vorher sah man durch flaches Wasser bis zum Boden, dazu rosa Schaum am Ufer. Eine magnetische Flüssigkeit schäumt nicht, der Schaum ist fast weg.
+- Flüsse und Bergsee haben dieselbe Haut. Die gerasterten rosa Punkte im See stehen jetzt in wandernden Gruppen.

@@ -30,27 +30,31 @@ vec4 luft(vec3 o,vec3 d,vec3 s,float t1,out vec3 T){
   T=exp(-(BR*od.x+BM*1.1*od.y));return vec4((L+A)*vec3(${SUN.join(',')}),1.);}`
 const CLOUD=`
 uniform highp sampler3D tWolke;
-const float W0=235.,W1=320.;
-float wolke(vec3 p,bool fein){float r=length(p)-R;float h=(r-W0)/(W1-W0);if(h<0.||h>1.)return 0.;vec3 q=vec3(p.x*cos(uZeit*.0016)-p.z*sin(uZeit*.0016),p.y,p.x*sin(uZeit*.0016)+p.z*cos(uZeit*.0016));
-  vec3 u=normalize(q);float decke=texture(tWolke,u*1.31+.2).g*.62+texture(tWolke,u*3.1).g*.38;
-  float form=smoothstep(0.,.10,h)*smoothstep(1.,.35,h);
-  float n=texture(tWolke,q*.0041).r;float d=(n*form-1.+uWolken*smoothstep(.30,.72,decke)*1.25);
-  if(d<=0.)return 0.;if(fein)d-=(1.-texture(tWolke,q*.0163+uZeit*.0006).r)*.34*(1.-d);return clamp(d*3.2,0.,1.);}
+const float W0=228.,W1=360.;
+// Clouds of iron dust.  They are combed along the lines of the field: long strands from north to south over the magnetic equator, slanting veils further off, standing pillars near the poles.
+// xy names the line of the field (dipole), z runs along it; noise is stretched along z.
+vec3 feldort(vec3 p){float r=length(p);vec3 u=p/r;float m=dot(u,MAGN),k=sqrt(R/r)*R;vec2 q=vec2(dot(u,MQX),dot(u,MQY))*k;float w=uZeit*.0016,c=cos(w),s=sin(w);return vec3(q.x*c-q.y*s,q.x*s+q.y*c,R*m*R*R/(r*r));}
+float gFein=1.;   // how much of the finest strands a step can still resolve
+float wolke(vec3 p,bool fein){float r=length(p)-R;float h=(r-W0)/(W1-W0);if(h<0.||h>1.)return 0.;vec3 q=feldort(p);
+  vec3 u=q*vec3(1.,1.,.45)/R;float decke=texture(tWolke,u*1.31+.2).g*.62+texture(tWolke,u*3.1).g*.38;
+  float form=smoothstep(0.,.22,h)*smoothstep(1.,.45,h);
+  float g=texture(tWolke,q*vec3(.0062,.0062,.0005)).r,n=.30*g+.95*texture(tWolke,q*vec3(.0150,.0150,.00032)+.4).r;float d=(n*form-1.+uWolken*smoothstep(.32,.74,decke)*(.34+.76*g));
+  if(d<=0.)return 0.;if(fein)d-=(1.-mix(.5,texture(tWolke,q*vec3(.052,.052,.0013)+uZeit*.0006).r,gFein))*.55*(1.-d);return clamp(d*3.6,0.,1.);}
 float streu(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // rgb = light, a = what is left of the view behind
 vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   vec2 a=kugel(o,d,R+W1),i=kugel(o,d,R+W0);if(a.y<0.)return vec4(0.,0.,0.,1.);float ro=length(o)-R;float t0,te;
   if(ro<W0){t0=i.y;te=a.y;}else if(ro<W1){t0=0.;te=i.x>0.?i.x:a.y;}else{if(a.x<0.)return vec4(0.,0.,0.,1.);t0=a.x;te=i.x>0.&&i.y>i.x?i.x:a.y;}
   te=min(te,t1);if(te<=t0)return vec4(0.,0.,0.,1.);te=min(te,t0+900.);
-  const int n=26;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;vec3 L=vec3(0.);float mu=dot(d,s);
+  const int n=44;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
   float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float l=0.;for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
-    vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.42+.62*h);
+    vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.30+.60*h);li*=mix(vec3(.52,.34,.56),vec3(1.12,.80,.62),clamp(exp(-l*.05)*.8+.3*h,0.,1.));
     float e=exp(-w*dt*.075);L+=T*(1.-e)*li;mitte+=t*T*(1.-e);sw+=T*(1.-e);T*=e;}
   if(sw<.001)return vec4(0.,0.,0.,1.);mitte/=sw;vec3 Tl;vec4 il=luft(o,d,s,mitte,Tl);return vec4(L*Tl+il.rgb*(1.-T),T);}`
-const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing;uniform vec2 uPuls;uniform vec4 uRegen;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')});${NOISE}${AIR}${CLOUD}`
+const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing;uniform vec2 uPuls;uniform vec4 uRegen;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);${NOISE}${AIR}${CLOUD}`
 const VERTEX='precision highp float;attribute vec3 position;uniform mat4 viewProjection;uniform vec3 eye;varying vec3 vD;void main(){vD=position;vec4 q=viewProjection*vec4(eye+position*200.,1.);gl_Position=vec4(q.xy,q.w*.9999995,q.w);}'
 Effect.ShadersStore.himmelVertexShader=VERTEX
 Effect.ShadersStore.himmelFragmentShader=`${KOPF}
