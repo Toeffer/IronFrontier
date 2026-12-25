@@ -190,3 +190,12 @@ Zweig `leben-runde3`, abgezweigt von `designlabor` (54360bc). Nichts wird gepush
 - Unter Wasser glänzt das Eisen jetzt ruhig, die Riffwände sehen aus wie Orgelpfeifen aus Metall. Lava wirft Licht auf den Fels daneben.
 - Stapfer: zwei breite Enden, schlanke Mitte. In der Rast reckt er sich hoch, neigt sich mit dem Feld oder zum Spieler, nachts sinkt er zusammen. Angler: Tageslicht scheint durch die dünne Kupferhaut, das Gesicht ist zu sehen, der Fang leuchtet.
 - Volle Prüfung 15:04 hatte 4 FALSCH: Bogenreiter springen jetzt in einem Satz in den Schlot, der Nadelschwarm sucht sich eine Runde, die ganz in der Gasse bleibt, Rippen sitzen tiefer. Die Fußprüfung maß nachts, wenn die Tiere neuerdings ruhen. Sie misst jetzt am Tag, die Grenzwerte sind unverändert.
+
+### Runde 27, 15:31: Alle Meere erzählen, und von unten sieht man den Himmel
+- Noch einmal zwölf zufällige Standorte: Neun lagen im Wasser, acht davon waren derselbe violette Kies.
+- Erleben: Die Streifen der Feldumschläge laufen jetzt durch alle Becken bis kurz vor den Strand. Die dunklen haben tiefe Rillen, in denen die Sonne wie auf gebürstetem Stahl entlangläuft.
+- Wer im Wasser nach oben schaut, sieht ein rundes jadegrünes Fenster zum Himmel, daneben spiegelt die Oberfläche die rote Tiefe.
+- Vision um ein fünftes Gesetz ergänzt: Eisen vergisst nicht.
+- Schlacke an den Bogenfüßen im Glutfeld waren Würfel, jetzt flache Splitter. Grasbüschel sitzen tiefer im Boden. Drei Sternbilder hießen nach Tieren, die es nicht mehr gibt.
+- Prüfung 15:15: 1 FALSCH, Bogenreiter streiften beim neuen Satz den Hang (behoben).
+- Bildzeit im Wasser: 5,8 bis 9,3 ms.

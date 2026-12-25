@@ -199,7 +199,7 @@ class Bogenreiter extends Schar2{
       else{const g=clamp((u-3.0)/Math.max(6,heim-3.0)),B=[wurf,wurf.add(Q.scale(seite*1.7)).subtract(D.scale(span*.2)),warte.add(Q.scale(seite*2.0)).add(D.scale(span*.25)),warte],bz=q=>B[0].scale((1-q)**3).add(B[1].scale(3*q*(1-q)**2)).add(B[2].scale(3*q*q*(1-q))).add(B[3].scale(q**3)),fall=.95
         if(u<fall){const f=u/fall;p=Vector3.Lerp(E.add(V(0,b.r,0)),wurf,f);p.y=mix(E.y+b.r,o.height(wurf.x,wurf.z)+R,f)+1.7*Math.sin(PI*f)*(1-f*.3);offen=.5+.3*Math.sin(PI*f);dreh=f*4}
         else{const e=.35*g+.65*smooth(g),h=u-fall,hupf=.55*Math.exp(-h*2.2)*Math.abs(Math.sin(h*5.2));p=bz(e);const v=bz(Math.min(1,e+.02)).subtract(bz(Math.max(0,e-.02)));if(v.lengthSquared()>1e-6)achse=quer(UP,v.normalize()).normalize();p.y=o.height(p.x,p.z)+R*.97+hupf;dreh=4+e*span*1.18/R;offen=.55*Math.exp(-h*1.3)*(1+.8*Math.sin(h*9))+(g>=1?.10*(.5+.5*Math.sin(z*1.5+i)):0)
-          const ein=1.4+z-ab;if(z<ab&&ein>0){const q=ein/1.4;p=Vector3.Lerp(p,flug(0),smooth(q));p.y+=1.6*Math.sin(PI*q);dreh+=6*q*q}       // a hop into the mouth of the vent
+          const ein=1.4+z-ab;if(z<ab&&ein>0){const q=ein/1.4;p=Vector3.Lerp(p,flug(0),smooth(q));p.y=Math.max(p.y+1.6*Math.sin(PI*q),o.height(p.x,p.z)+R*.9-1.2*smooth(q,.8,1));dreh+=6*q*q}       // a hop into the mouth of the vent
           if(cam&&g>=1){const q=1-smooth(Math.hypot(cam[0]-p.x,cam[2]-p.z),2,5);offen=Math.max(offen,this.folge('auf'+i,q,.4,1.2)*.5)}}
         heiss=u<fall?1:Math.exp(-(u-fall)/7)}
       if(w>0){p=p.add(UP.scale(w*(1.0+.25*Math.sin(this.s*6+i))));offen=Math.max(offen,w*1.3);dreh+=w*this.s*3}

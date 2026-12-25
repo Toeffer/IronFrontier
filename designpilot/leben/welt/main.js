@@ -127,7 +127,7 @@ const T=new Vector3(),GURT=.0016
 
 export const REISE=[
   ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',-3.742,122.309,283,2,9],
-  ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Korallenriff',-16.912,-32.338,231,-10,11,{hoehe:1.7}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
+  ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-14,133,120,1,15],['steinwald','Steinwald',15.0075,-142.1248,285,6,9],['eis','Polareis',74,40,120,2,16],['riff','Riff',-8.813,-34.806,40,4,16.5,{hoehe:3}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
 
 async function start(){

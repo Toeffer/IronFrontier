@@ -148,7 +148,7 @@ def away(d, c):
 # ---------------------------------------------------------------- the seam in the floor of the sea
 # Here the floor is torn apart and new iron wells up.  It takes on the direction the field has at that moment: every turn of the field has left one stripe on either side.
 NAHT = [(50, -160), (46, -125), (38, -95), (24, -72), (4, -60), (-14, -52), (-28, -28), (-38, -2), (-46, 38), (-54, 68), (-55, 100), (-52, 126), (-47, 172), (-30, -172), (-12, -167), (6, -171), (24, 176), (40, 164), (50, -172)]
-GRENZEN = np.cumsum(np.r_[9.0, 7 + 36 * np.random.default_rng(5).uniform(size=60) ** 1.6])
+GRENZEN = np.cumsum(np.r_[9.0, 7 + 36 * np.random.default_rng(5).uniform(size=170) ** 1.6])
 _naht = None
 
 
@@ -211,7 +211,7 @@ def fields(d):
 W0 = 1                                                          # first weight in the field stack
 RIFF, TIEF = W0 + len(LAND) + 1, W0 + len(LAND) + 2
 SAUM = TIEF + 1                                                 # distance to the seam
-WEIT = 430                                                      # so far the stripes can be told apart
+WEIT = 2600                                                     # so far the stripes can be told apart; the older, the paler (shader)
 w_ = lambda f, k: f[..., W0 + ID[k]] if k != 'eis' else f[..., W0 + len(LAND)]
 VULKAN, KRATER = dir_(-32, 66), 116.0
 # Named places: direction, flat radius, soft radius, height.  Heading 0 looks to the north.
@@ -463,7 +463,7 @@ def seite(face):
     bio = np.where((f2[..., 0] < 42) & (h2 < 2.6) & ~np.isin(bio, (ID['eis'], ID['glut'], ID['moor'])), ID['kueste'], bio)
     bio = np.where(f2[..., 0] < -6, np.where(f2[..., RIFF] > .5, ID['riff'], np.where(f2[..., TIEF] > .5, ID['tief'], ID['see'])), bio)
     x, pol, _ = streifen(P2, f2[..., SAUM])
-    da = ramp(-f2[..., 0], 45, 60) * ramp(x, WEIT, WEIT - 60)
+    da = ramp(-f2[..., 0], 12, 30) * ramp(x, WEIT, WEIT - 60)
     r2 = f2[..., RIFF]
     if (r2 > .3).any():                                        # in the reef the same channel tells wall from lane
         rf = ramp(r2, .3, .5)
@@ -499,7 +499,7 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         q['ok'] = away_
         x, pol, rand = streifen(q['P'], q['f'][:, SAUM])
         q['lab'] = np.where(q['f'][:, RIFF] > .3, labyrinth(q['P']), 0)
-        q['x'], q['pol'], q['rand'] = x, np.where((x < WEIT - 30) & (q['L'] < -60), pol * 2 - 1, 0), np.where((x < WEIT - 30) & (q['L'] < -60), rand, 99)
+        q['x'], q['pol'], q['rand'] = x, np.where((x < WEIT - 30) & (q['L'] < -26), pol * 2 - 1, 0), np.where((x < WEIT - 30) & (q['L'] < -26), rand, 99)
         q['n'] = lambda freq, o=1, s=0: noise(q['P'], freq, o, seed=s + 200)
         q['w'] = lambda k: q['f'][:, W0 + ID[k]] if k in LAND else q['f'][:, W0 + len(LAND)] if k == 'eis' else q['f'][:, RIFF if k == 'riff' else TIEF]
         return q

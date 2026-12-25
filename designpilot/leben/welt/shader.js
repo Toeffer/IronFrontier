@@ -125,11 +125,11 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
       if(weg>.01){vec2 P1=vec2(hx-.55,hy),P2=vec2(hx+.55,hy),Fh=P1/dot(P1,P1)-P2/dot(P2,P2),Fn=normalize(Fh+1e-5);float psi=(atan(P1.y,P1.x)-atan(P2.y,P2.x))/6.28318*46.+.14*(vn(q*2.3)-.5),lin=abs(fract(psi)*2.-1.),br=clamp(fwidth(psi)*1.5,0.,1.),kamm=mix(smoothstep(.45,1.,lin),.3,br)*(.35+.9*vn(vec2(dot(P1,Fn)*9.,psi*3.))*(.6+.8*vn(q*38.)));
         surfaceAlbedo=mix(surfaceAlbedo,mix(vec3(.050,.042,.056),vec3(.46,.33,.27),clamp(kamm,0.,1.)),weg*.88);vec3 quer=ax*(-Fn.y)+se*Fn.x;riffel=mix(riffel,quer*(fract(psi)-.5)*1.3*(1.-br),weg);gRough=mix(gRough,.60,weg);}}}
   
-  float st=vStein.a*(1.-W[10]),alt0=smoothstep(-2.,-5.,alt)*smoothstep(.12,.34,st)*(1.-W[12]);
+  float st=vStein.a*(1.-W[10]),alt0=smoothstep(-1.2,-3.2,alt)*smoothstep(.12,.34,st)*(1.-W[12]);
   if(alt0>.01){                                                // stripes of the sea floor: iron from the times when the field pointed the other way, dark and fluted along it, or pale and fluted across
     float m0=dot(MAGN,U),v=asin(m0)*gBasis.x,l=atan(dot(U,MQY),dot(U,MQX))*gBasis.x*sqrt(max(1.-m0*m0,0.)),pol=smoothstep(.70,.80,st+.09*(mid-.5)),n1=1.-smoothstep(20.,90.,dist),
       r1=vn(vec2(l*2.3,v*.13)),r2=vn(vec2(l*.16,v*1.7)),ri=mix(r2,r1,pol),kn=vn(q*7.);
-    vec3 dun=anlass(.98-.5*big-.2*r1)*(.05+.16*r1*r1),hel=mix(vec3(.30,.19,.15),vec3(.66,.56,.50),r2)*(.62+.5*mid);
+    vec3 dun=anlass(.98-.5*big-.2*r1)*(.05+.16*r1*r1),hel=mix(vec3(.30,.19,.15),vec3(.56,.47,.42),r2)*(.58+.46*mid);
     surfaceAlbedo=mix(surfaceAlbedo,mix(hel,dun,pol)*(.75+.35*kn*n1+.25*hoch*.6),alt0*.92);gRough=mix(gRough,mix(.80,.46,pol),alt0);g*=1.-.75*alt0;fn*=1.-.92*alt0;
     vec3 e1=normalize(cross(MAGN,U)),e2=cross(U,e1);float n2=(1.-smoothstep(30.,110.,dist))*alt0,w1=l*2.6+2.2*vn(vec2(l*.3,v*.10)),w2=v*1.9+2.6*vn(vec2(l*.12,v*.25));
     riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));
@@ -369,8 +369,9 @@ float kraus(vec3 p,vec3 a,vec3 b,float t){return vn3(p*.8+a*t*.9)*.50+vn3(p*1.9-
   wN=normalize(mix(wN,g,smoothstep(.02,.3,vStach)));
   wF=pow(1.-max(dot(normalize(vEyePosition.xyz-vPositionW),wN),0.),2.2);
   alpha=clamp(see*.99+.05,0.,.985)*smoothstep(-.02,.05,vTief+vHub);   // a magnetic liquid has no foam
-  if(mArt.z>.5){wN=-wN;alpha=.90;surfaceAlbedo=vec3(.22,.05,.07);}
-  wGlow=vLicht>.01?vec3(.42,.30,1.25)*vLicht*(.05+1.6*smoothstep(.5,1.9,vStach)):vec3(0.);}`,
+  wGlow=vLicht>.01?vec3(.42,.30,1.25)*vLicht*(.05+1.6*smoothstep(.5,1.9,vStach)):vec3(0.);
+  if(mArt.z>.5){vec3 V=normalize(vPositionW-vEyePosition.xyz);float ct=abs(dot(V,normalize(U-ost*fu.y*.55*fk+(a*(rx-r0)+b*(rz-r0))/e*.05))),win=smoothstep(.70,.86,ct),rand=smoothstep(.64,.75,ct)*smoothstep(.88,.78,ct);   // from below: overhead a round window to the jade sky, cut into slits by the ridges, beyond it the mirror of the deep
+    wN=-wN;alpha=.93;surfaceAlbedo=mix(vec3(.16,.030,.045),vec3(.02,.03,.03),win);wGlow+=mBasis.z*(vec3(.020,.098,.078)*win*(.20+.9*max(-fu.x+.3,0.)+1.1*pow(fbm3(p*.30+a*t*.10),2.)*2.2)+vec3(.085,.105,.075)*rand);}}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled*=mix(mix(vec3(.62,.10,.20),vec3(1.02,.74,.80),wF),vec3(.72,.66,.80),wMoor);finalSpecularScaled*=mix(vec3(.55,.20,.30),vec3(1.),wMoor);',   // a metal in the liquid tints every reflection
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;'

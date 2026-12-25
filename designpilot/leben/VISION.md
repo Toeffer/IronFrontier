@@ -11,6 +11,8 @@ Der Ringplanet am Himmel zerrt an einem Kern aus Eisen. Aus dem Feld, nicht aus 
 3. **Gürtel und Kronen.** Am magnetischen Äquator trägt das Feld Gestein: Ein Gürtel aus Bergen zieht um den ganzen Planeten. An den Magnetpolen wächst der Boden selbst zu Stacheln.
 4. **Der Puls.** Jeden Tag schiebt sich der Ringplanet vor die Sonne. Dann schlägt das Feld um, und eine Welle läuft über Land, Meer und Tiere. Wer sie einmal gesehen hat, wartet am nächsten Tag darauf.
 
+5. **Gedächtnis.** Eisen vergisst nicht. Jeder Umschlag, jede Hitze bleibt im Gestein stehen, als Streifen, Schicht oder Farbring. Wer hinsieht, liest daran die Vergangenheit ab.
+
 ## Stimmung
 
 Fremd, still, metallisch zart, nie giftig bunt. Jadehimmel, magentafarbene Abende, weindunkles Meer. Dunkles Gestein als Ruhe, Farbe nur, wo Leben ist. Leuchten ist selten und hat einen Anlass.

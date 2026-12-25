@@ -148,7 +148,7 @@ export class Dinge{
         let p=t===0?w(0)*1.25+w(2)*.16:t===1?w(13)*1.1+w(4)*.05+w(3)*.10:w(12)*.8+w(2)*.35+(g[4]<2.6&&g[4]>.1?1:0)*(1-w(10));if(r(3)>p)continue
         const h=e.raw(f,gx,gy);if(h<.3&&t!==2||h<-.12||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
         if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue
-        const sc=(t===0?.40:.34)+.62*r(4),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.03,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,k*.92,1)}
+        const sc=(t===0?.40:.34)+.62*r(4),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.03-.09*sc,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,k*.92,1)}
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}
     return out}
   // The floating mountains with everything that grows, hangs and falls on them.
