@@ -284,3 +284,16 @@ Der Auftrag: sieben Vorschläge mit „Ändern“ und zusätzlich alles, was am 
 - Bilder: Der Glanz der Lavabögen hing in Aufnahmen vom vorigen Bild ab. Alle Bilder danach neu aufgenommen.
 - Selbsttest: Die neue Strähne war in engen Kurven außen schneller als 16 m/s. Tempo gedämpft, jetzt rund 13 m/s, höchstens 15.
 - Schlussprüfung 22:42: 77 von 77 ok, kein FALSCH. Höchster Wert 10,4 ms (Grasland am Abend), sonst 5,6 bis 9,8 ms.
+
+## Zweiter Lauf nach dem Urteil, ab 26.12.2026 09:24
+
+Auftrag: den Kritiker bewerten lassen und so lange nachbessern, bis er insgesamt mindestens 9 von 10 gibt.
+
+**So wird bewertet, in jedem Durchgang gleich:** Der Text steht in `kritik-auftrag.md`, die Bögen baut `kritik.py`. Neu gegenüber dem Schlussurteil von Runde 3: zwölf statt fünf Bilder je Film und vierundzwanzig ausgeloste Orte in Augenhöhe, die niemand aussucht. Jeder Durchgang bekommt einen neuen Kritiker ohne Vorwissen und neue Lose. Den Zielwert erfährt er nicht. `leben-kritiker.md` bleibt unverändert.
+
+### Urteil 1, 09:45: Gesamtnote 7
+Idee 9, Ausführung 6,5, Zusammenhalt 8, Bewegung 7, Fremdheit 8, Überraschung 8, Stimmung 8.
+- Fehler: Man läuft durch den Filmbaum. Fels zerfällt aus der Nähe in Blöcke. Wolken zeigen ein Punktraster. Nächtliches Ufer ist schwarz. Der Bohrer taumelt. Seegras schwebt. Lava scheint durch Hügel. Lava ist eckig. Strähnen laufen durcheinander.
+- Schwach: kahle Hänge, Fluss, Brandung, Wasserfall, Waldabend, Berge bei Nacht, Meer aus dem All.
+- Zu irdisch: Grasbüschel, Busch, Laub am Bogenläufer, Riff, Bach, grünes Wasser, Raumanzug.
+- Am meisten fehlen: verlässliche Zufallsorte, Bestand in Armlänge, ruhiger Himmel, lebendes Wasser und Wind, fremder Boden.

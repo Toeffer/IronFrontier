@@ -1,0 +1,242 @@
+[
+ {
+  "id": "zufall-01",
+  "lat": 21.5178,
+  "lon": 0.9855,
+  "kurs": 325,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-02",
+  "lat": 29.7011,
+  "lon": 78.1996,
+  "kurs": 103,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-03",
+  "lat": 11.2398,
+  "lon": 121.9892,
+  "kurs": 199,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-04",
+  "lat": -15.7501,
+  "lon": 117.9682,
+  "kurs": 15,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ },
+ {
+  "id": "zufall-05",
+  "lat": 43.5781,
+  "lon": 13.2094,
+  "kurs": 260,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-06",
+  "lat": 11.5554,
+  "lon": 22.0044,
+  "kurs": 163,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-07",
+  "lat": 44.6102,
+  "lon": -27.5569,
+  "kurs": 354,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-08",
+  "lat": 66.7262,
+  "lon": -54.7477,
+  "kurs": 309,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ },
+ {
+  "id": "zufall-09",
+  "lat": 7.7695,
+  "lon": 8.1866,
+  "kurs": 317,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-10",
+  "lat": 70.915,
+  "lon": -121.0034,
+  "kurs": 149,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-11",
+  "lat": -73.5318,
+  "lon": 65.053,
+  "kurs": 216,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-12",
+  "lat": 5.2338,
+  "lon": 110.0272,
+  "kurs": 141,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ },
+ {
+  "id": "zufall-13",
+  "lat": -1.0776,
+  "lon": 157.3493,
+  "kurs": 332,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-14",
+  "lat": 14.7444,
+  "lon": 79.303,
+  "kurs": 14,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-15",
+  "lat": -53.0102,
+  "lon": 167.6906,
+  "kurs": 225,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-16",
+  "lat": -43.7243,
+  "lon": 67.9618,
+  "kurs": 12,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ },
+ {
+  "id": "zufall-17",
+  "lat": -61.8128,
+  "lon": -174.3862,
+  "kurs": 133,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-18",
+  "lat": -7.1649,
+  "lon": 30.1856,
+  "kurs": 252,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-19",
+  "lat": 9.2476,
+  "lon": -9.7737,
+  "kurs": 25,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-20",
+  "lat": 41.8858,
+  "lon": -34.3745,
+  "kurs": 29,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ },
+ {
+  "id": "zufall-21",
+  "lat": 7.8452,
+  "lon": 1.5053,
+  "kurs": 214,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 10
+ },
+ {
+  "id": "zufall-22",
+  "lat": -3.6727,
+  "lon": -145.9193,
+  "kurs": 6,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 14.5
+ },
+ {
+  "id": "zufall-23",
+  "lat": 31.5953,
+  "lon": 5.5549,
+  "kurs": 0,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 18.2
+ },
+ {
+  "id": "zufall-24",
+  "lat": -56.3569,
+  "lon": 72.0516,
+  "kurs": 181,
+  "nick": 2,
+  "hoehe": 1.75,
+  "fov": 60,
+  "stunde": 22.5
+ }
+]

@@ -164,10 +164,10 @@ async function start(){
   if(!fest){
     const liste=document.querySelector('#reise');for(const r of REISE){const b=document.createElement('button');b.textContent=r[1];b.onclick=()=>{liste.hidden=true;hin(r);canvas.focus()};liste.append(b)}
     const orbit=document.createElement('button');orbit.textContent='Von oben';orbit.onclick=()=>{liste.hidden=true;reise(w.pos.normalizeToNew(),{y:1900,nick:-70,kurs:0});canvas.focus()};liste.append(orbit)
-    const zeug=['leer','hammer','bohrer','kabel'];const TAGE=[9.5,13,18.35,23]
+    const zeug=['leer','hammer','bohrer','kabel'];
     const ton=()=>w.klang??=new Klang(w);addEventListener('pointerdown',ton);   // browsers allow sound only after a first touch
     addEventListener('keydown',e=>{if(e.repeat)return;ton();keys.add(e.code);if(e.code==='KeyN')w.klang.an=!w.klang.an;if(e.code==='Space')e.preventDefault()
-      if(e.code==='KeyT'){const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi),z=TAGE.find(x=>x>h+.3)??TAGE[0],p=w.him.winkel(u,z);dreh={phi:p-Math.ceil((p-w.phi)/TAU)*TAU}}
+      if(e.code==='KeyT'){const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi),TAGE=[9.5,13,w.him.abend(u),23],z=TAGE.find(x=>x>h+.3)??TAGE[0],p=w.him.winkel(u,z);dreh={phi:p-Math.ceil((p-w.phi)/TAU)*TAU}}
       if(e.code==='KeyF'){w.modus=w.modus==='fliegen'?'gehen':'fliegen';w.v=0}
       if(e.code==='KeyH')w.haende.nimm(zeug[(zeug.indexOf(w.haende.was)+1)%4]);if(e.code==='KeyV')w.koerper(((w.dritte??0)+1)%3)
       if(e.code==='KeyL')w.lampeAn=!(w.lampeAn??w.lampe.intensity>1)

@@ -1,5 +1,5 @@
 // Sky: air by single scattering around the real sphere, clouds, ringed planet, moons, stars with their own constellations, polar light.
-import {Vector3,Color3,Effect,ShaderMaterial,MeshBuilder,Mesh,VertexData,VertexBuffer,RawTexture3D,Texture,Engine,ReflectionProbe,Constants,Matrix,SphericalPolynomial} from '@babylonjs/core'
+import {Vector3,Color3,Color4,Effect,ShaderMaterial,MeshBuilder,Mesh,VertexData,VertexBuffer,RawTexture3D,Texture,Engine,ReflectionProbe,RenderTargetTexture,Constants,Matrix,SphericalPolynomial} from '@babylonjs/core'
 import {clamp,smooth,richtung,hash,TAU,bytes,MAG} from './kugel.js'
 import {NOISE} from './shader.js'
 
@@ -49,7 +49,7 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   vec2 a=kugel(o,d,R+W1),i=kugel(o,d,R+W0);if(a.y<0.)return vec4(0.,0.,0.,1.);float ro=length(o)-R;float t0,te;
   if(ro<W0){t0=i.y;te=a.y;}else if(ro<W1){t0=0.;te=i.x>0.?i.x:a.y;}else{if(a.x<0.)return vec4(0.,0.,0.,1.);t0=a.x;te=i.x>0.&&i.y>i.x?i.x:a.y;}
   te=min(te,t1);if(te<=t0)return vec4(0.,0.,0.,1.);te=min(te,t0+900.);
-  float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?44:28;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
+  float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?60:36;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
   float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
@@ -83,7 +83,7 @@ vec4 schleier(vec3 o,vec3 d,float bis){
     vec3 q=vec3(feldort(p).xy/R*r,dot(p,MAGN));float n=texture(tWolke,q*.0021).g,n2=texture(tWolke,q*vec3(.0092,.0092,.0105)+.3).r,w=b*smoothstep(.45,.84,.55*n+.52*n2),da=1.-exp(-w*dt*.020);
     S+=(1.-A)*da*(vec3(1.,.70,.66)*tagt(p,uSonne)*(.22+.62*max(dot(p/r,uSonne),0.))*(.62+.5*n2)+vec3(.020,.015,.040));A+=(1.-A)*da;}
   return vec4(S,A);}
-void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.);float trifft=step(0.,g.x)*step(g.x,g.y);
+void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.+uModus*uFern*9.);float trifft=step(0.,g.x)*step(g.x,g.y);
   if(uTief>.5){gl_FragColor=vec4(uDunst,1.);return;}
   if(uModus>.5){                                               // from above: air and clouds over the disc of the planet
     if(trifft<.5)discard;float k=smoothstep(240.,900.,alt);vec3 T;vec4 l=luft(o,d,uSonne,g.x,T);vec4 w=wolken(o,d,uSonne,g.x,uHimmel);
@@ -94,13 +94,18 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
   if(uPuls.y>.01&&trifft<.5)c+=welle(o,d)*a*1.5;
   float mu=dot(d,uSonne),rw=acos(clamp(dot(d,uRing),-1.,1.)),frei=smoothstep(.1545,.1565,rw);c+=vec3(${SUN.join(',')})*T*(smoothstep(.99955,.99985,mu)*3.*frei+.02*pow(max(mu,0.),900.)*(1.-uFinst));
   if(uFinst>.01){c*=1.-.93*uFinst*(1.-frei);float r=max(rw-.155,0.);c+=T*uFinst*frei*vec3(3.4,1.5,2.2)*(exp(-r*160.)+.16*exp(-r*22.))*(.12+pow(max(mu,0.),40.));}
-  vec4 w=alt<W1+40.||trifft<.5?wolken(o,d,uSonne,1e6,uHimmel):vec4(0.,0.,0.,1.);c=c*w.a+w.rgb;a*=w.a;
+  vec4 w=alt<W1+40.||trifft<.5?wolken(o,d,uSonne,1e6,uHimmel):vec4(0.,0.,0.,1.);if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,smoothstep(150.,10.,th),uFern);w.rgb*=q;w.a=1.-(1.-w.a)*q;}   // from far away no ring of clouds stands off the limb
+  c=c*w.a+w.rgb;a*=w.a;
   c*=1.-.76*smoothstep(300.,1300.,alt);float up=dot(d,normalize(o)),tal=-sqrt(max(alt,0.)*2./R);float rand=smoothstep(tal+.085,tal-.01,up)*(1.-smoothstep(120.,300.,alt));
   if(uRegen.w>.01){                                            // under a shower of iron: a dark ceiling, and falling filings that all run to the vanishing point of the field
     vec3 F=uRegen.xyz,A=normalize(cross(F,abs(F.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(F,A);float az=atan(dot(d,A),dot(d,B)),l=dot(d,F),q=l/max(sqrt(1.-l*l),.04),s=vn(vec2(az*38.,q*1.1-uZeit*.5))*.55+vn(vec2(az*121.,q*2.3-uZeit*1.1+5.))*.45;
     vec3 n=uDunst*mix(vec3(1.10,.95,.93),vec3(.50,.35,.40),smoothstep(-.05,.75,up))*(1.18-.62*smoothstep(.42,.72,s));float g=uRegen.w*(.90-.30*smoothstep(.35,.95,vn3(d*2.2+vec3(uZeit*.02))));c=mix(c,n,g);a*=1.-g;}
   if(uFern>.01&&trifft<.5){vec4 v=schleier(o,d,1e6)*uFern;c=c*(1.-v.a)+v.rgb;a*=1.-v.a;}
   c=mix(c,uDunst,rand);a*=1.-rand;gl_FragColor=vec4(c,1.-a*(1.-trifft));}`
+// The sky is drawn at half size and laid over the picture softly: every step of the clouds starts at a random depth, and nine neighbours together hold all depths, so no grain is left
+Effect.ShadersStore.himmelsbildVertexShader=VERTEX
+Effect.ShadersStore.himmelsbildFragmentShader=`precision highp float;uniform sampler2D tBild;uniform vec2 uPx;
+void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=vec4(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)c+=texture2D(tBild,u+vec2(float(i),float(j))*k);gl_FragColor=c/9.;}`
 // Beyond the air: band of the galaxy, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
 Effect.ShadersStore.weltraumFragmentShader=`precision highp float;varying vec3 vD;uniform vec3 uSonne,uRing,uMondA,uMondB;uniform mat4 uStern;uniform float uZeit,uNacht;${NOISE}
@@ -162,8 +167,12 @@ export class Himmel{
     this.raum=dome('Weltraum');mat('weltraum',['position'],[],Constants.ALPHA_ONEONE,0,this.raum)
     this.sterne=this.punkte();mat('sterne',['position','uv','color'],[],Constants.ALPHA_ONEONE,1,this.sterne)
     this.linien=this.striche();mat('linie',['position'],[],Constants.ALPHA_ONEONE,2,this.linien);this.linien.setEnabled(false)
-    this.dom=dome('Himmel');mat('himmel',['position'],['tWolke'],Constants.ALPHA_PREMULTIPLIED,3,this.dom)
-    this.decke=dome('Decke');const m=mat('himmel',['position'],['tWolke'],Constants.ALPHA_PREMULTIPLIED,1000,this.decke);m.depthFunction=Constants.ALWAYS;this.oben=m
+    this.dom=dome('Himmel');mat('himmel',['position'],['tWolke'],Constants.ALPHA_DISABLE,3,this.dom)
+    this.decke=dome('Decke');mat('himmel',['position'],['tWolke'],Constants.ALPHA_DISABLE,1000,this.decke)
+    this.bilder2=[[this.dom,3],[this.decke,1000]].map(([d,index])=>{d.layerMask=0x10000000   // seen by the small picture only
+      const b=new RenderTargetTexture(d.name+'sbild',{ratio:.5},scene,{generateMipMaps:false,type:Constants.TEXTURETYPE_HALF_FLOAT,samplingMode:Texture.BILINEAR_SAMPLINGMODE,generateDepthBuffer:false});b.renderList=[d];b.clearColor=new Color4(0,0,0,0);b.ignoreCameraViewport=true;scene.customRenderTargets.push(b)
+      const q=dome(d.name+'fläche'),m=new ShaderMaterial(q.name,scene,'himmelsbild',{attributes:['position'],uniforms:['viewProjection','eye','uPx'],samplers:['tBild'],needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=Constants.ALPHA_PREMULTIPLIED;m.alpha=.999;m.setTexture('tBild',b)
+      if(index===1000)m.depthFunction=Constants.ALWAYS;q.material=m;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.alphaIndex=index;q.onBeforeRenderObservable.add(()=>{m.setVector3('eye',scene.activeCamera.globalPosition);m.setVector2('uPx',{x:1/this.e.getRenderWidth(true),y:1/this.e.getRenderHeight(true)})});return{q,b,d}})
     // light of the sky for all materials
     const probe=this.probe=new ReflectionProbe('Himmelslicht',64,scene,true,true);probe.renderList.push(this.dom);probe.refreshRate=0;scene.environmentTexture=probe.cubeTexture;probe.cubeTexture.lodGenerationScale=.8
     probe.cubeTexture.onBeforeRenderObservable.add(()=>{this.imLicht=true;mats[3].setFloat('uWolken',.2)});probe.cubeTexture.onAfterRenderObservable.add(()=>{mats[3].setFloat('uWolken',this.wolken)})
@@ -184,6 +193,7 @@ export class Himmel{
   sonne(phi){const t=.31,x=Math.cos(t);return new Vector3(x*Math.sin(phi),Math.sin(t)*.55,x*Math.cos(phi)).normalize()}
   // Local hour of the sun at a place, and the angle that gives a wanted hour there.
   stunde(d,phi){return((12+(Math.atan2(d.x,d.z)-phi)/TAU*24)%24+24)%24}
+  abend(d){const c=(.02-.1735*d.y)/(.9848*Math.sqrt(Math.max(1-d.y*d.y,1e-6)));return 12+Math.acos(clamp(c,-1,1))/TAU*24}   // the hour when the sun touches the horizon: further north later
   winkel(d,stunde){return Math.atan2(d.x,d.z)-(stunde-12)/24*TAU}
   update(cam,t,phi,o){                                          // o: tief (under water), wolken, dunst override
     const up=cam.normalizeToNew(),s=this.sonne(phi),mu=Vector3.Dot(up,s),alt=cam.length()-1304
@@ -191,9 +201,10 @@ export class Himmel{
     const winkel=Math.acos(clamp(Vector3.Dot(s,this.ring),-1,1)),f=this.finst=1-smooth(winkel,.126,.184),dawn=Math.exp(-Math.pow((mu-.02)/.16,2))*(1-f),day=smooth(mu,-.12,.35)*(1-.93*f)   // f: how far the ringed planet covers the sun
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
-    this.himmelLicht=L(L([.046,.050,.104],[.28,.43,.40],day),[.46,.24,.40],dawn*.55)
+    const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=[.062+.010*pol,.066+.052*pol,.134+.020*pol]   // the night is never black: light of the galaxy, near the poles the polar light
+    this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.46,.24,.40],dawn*.55)
     this.dunst=L(L([.024,.022,.052],[.60,.72,.62],day),[.74,.34,.52],dawn*.80)
-    this.boden=L([.012,.012,.022],[.13,.105,.10],day)
+    this.boden=L([.020,.021,.036],[.13,.105,.10],day)
     this.sonnenfarbe=L([1,.32,.46],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
     if(o.farbe)this.dunst=L(this.dunst,o.farbe.map(c=>c*(this.dunst[0]+this.dunst[1]+this.dunst[2])/1.6),o.anteil*(1-.65*dawn))
     const c=Math.cos(phi),q=Math.sin(phi),stern=[c,0,q,0,0,1,0,0,-q,0,c,0,0,0,0,1],back=[c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]
@@ -202,7 +213,7 @@ export class Himmel{
     for(const[i,m]of this.mats.entries()){
       m.setVector3('uSonne',s);m.setVector3('uHimmel',new Vector3(...this.himmelLicht));m.setVector3('uDunst',new Vector3(...(o.tief?o.wasser:this.dunst)));m.setFloat('uZeit',t);m.setFloat('uWolken',this.wolken);m.setFloat('uNacht',i?this.nacht:Math.max(this.nacht,smooth(alt,150,600)));m.setFloat('uTief',o.tief?1:0);m.setVector2('uGurt',GURTBAND);m.setVector4('uRegen',{x:o.regen?.[0]??0,y:o.regen?.[1]??1,z:o.regen?.[2]??0,w:o.tief?0:o.regen?.[3]??0})
       m.setFloat('uModus',i===4?1:0);m.setFloat('uFinst',f);m.setFloat('uFern',smooth(alt,420,900));m.setVector2('uPuls',{x:o.puls?.[0]??0,y:o.tief?0:o.puls?.[1]??0});m.setFloat('uPol',smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70));m.setVector3('uRing',this.ring);m.setVector3('uMondA',mond);m.setVector3('uMondB',this.mondB);m.setMatrix('uStern',MAT(i===0?back:stern));m.setVector2('uPx',{x:1.05/px/as*1.6,y:1.05/px*1.6});m.setFloat('uLinie',this.linie*(.15+.85*this.nacht))}
-    this.decke.setEnabled(alt>170);this.linien.setEnabled(this.linie>.01&&!o.tief);this.raum.setEnabled(!o.tief);this.sterne.setEnabled(!o.tief&&(this.nacht>.01||alt>200))
+    for(const[i,b]of this.bilder2.entries()){const an=i?alt>170:true;b.d.setEnabled(an);b.q.setEnabled(an);b.b.refreshRate=an?1:0}this.linien.setEnabled(this.linie>.01&&!o.tief);this.raum.setEnabled(!o.tief);this.sterne.setEnabled(!o.tief&&(this.nacht>.01||alt>200))
     // Ambient light as a smooth function of the direction: sky above, ground below, a little more towards the sun.
     const S=o.tief?o.wasser.map(x=>x*1.6):this.himmelLicht.map((x,i)=>x*[1.14,.88,1.10][i]),G=o.tief?o.wasser.map(x=>x*.5):this.boden,p=new SphericalPolynomial()
     const set=(v,k)=>{const a=(S[k]+G[k])/2,b=(S[k]-G[k])/2,e=.16*this.sonnenfarbe[k]*day*(o.tief?0:1);v.x[ACH[k]]=up.x*b+s.x*e;v.y[ACH[k]]=up.y*b+s.y*e;v.z[ACH[k]]=up.z*b+s.z*e;v.xx[ACH[k]]=v.yy[ACH[k]]=v.zz[ACH[k]]=a+.02}

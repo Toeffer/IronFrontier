@@ -107,10 +107,15 @@ LAND = dict(
     steinwald=dict(lat=14.5075, lon=-142.6248, kurs=120, nick=6, stunde=9, hoehe=2.4),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
     riff=dict(lat=-11.58, lon=-32.632, kurs=220, nick=-12, stunde=11, hoehe=8.6, fov=66))
+def abend(lat):                                               # the sun touches the horizon, as in himmel.js
+    c = (.02 - .1735 * sin(radians(lat))) / (.9848 * cos(radians(lat)))
+    return round(12 + float(np.degrees(np.arccos(np.clip(c, -1, 1)))) / 15, 2)
+
+
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
-    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 18.25))
+    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 18.25 if n == 'eis' else abend(k['lat'])))
     p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=20, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
 p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
 p('land-tief-lichter', herde=['tiefenreif', 1], mit=[0, -28, 6, 8, 0], stunde=11, fov=62, lampe=False)
