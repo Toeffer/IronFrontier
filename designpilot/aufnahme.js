@@ -1,6 +1,6 @@
 // Browser side of aufnahme.mjs: shows finished game models (GLB + JSON of spiel.py) the way the game reads them.
 import { Engine, Scene, Vector3, Color3, Color4, FreeCamera, DirectionalLight, HemisphericLight, ShadowGenerator, HDRCubeTexture, LoadAssetContainerAsync, ImageProcessingConfiguration,
-  DefaultRenderingPipeline, PBRMaterial, MeshBuilder, VertexBuffer, VertexData, DynamicTexture, ShaderMaterial, Effect, Quaternion, Matrix } from '@babylonjs/core'
+  DefaultRenderingPipeline, PBRMaterial, StandardMaterial, MeshBuilder, VertexBuffer, VertexData, DynamicTexture, ShaderMaterial, Effect, Quaternion, Matrix } from '@babylonjs/core'
 import '@babylonjs/loaders/glTF'
 
 const canvas = document.querySelector('canvas'),
@@ -95,6 +95,9 @@ let flat = false
 
 // ---------------------------------------------------------------- models
 const models = new Map()
+const plate = new StandardMaterial('Show', scene)
+plate.emissiveColor = new Color3(0.18, 0.95, 0.80)
+plate.disableLighting = true
 async function load(dir, kind) {
   const key = dir + '/' + kind
   if (models.has(key)) return models.get(key)
@@ -120,6 +123,18 @@ async function load(dir, kind) {
         model.parts.push({ mesh: q, motion, at })
       })
     }
+  }
+  // Fill displays 60 % full, as the game draws them; the lamps of the block signals are drawn by the game alone.
+  for (const s of info.show ?? []) {
+    const q = Math.min(1, (0.6 - (s.from ?? 0)) / ((s.to ?? 1) - (s.from ?? 0)))
+    if (!s.grow || !(q > 0)) continue
+    const w = s.grow === 'x' ? s.w * q : s.w, h = s.grow === 'y' ? s.h * q : s.h, m = MeshBuilder.CreatePlane('Show', { width: w, height: h, sideOrientation: 2 }, scene)
+    m.material = plate
+    m.rotation.y = ((s.turn ?? 0) + 1) * Math.PI / 2
+    m.position.set(s.at[0], s.at[1] - (s.h - h) / 2, s.at[2] + (s.w - w) / 2)
+    m.bakeCurrentTransformIntoVertices()
+    model.near.push(m)
+    model.far.push(m.clone('Show'))
   }
   const all = [...model.near, ...model.parts.map((p) => p.mesh)]
   model.all = all

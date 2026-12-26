@@ -24,9 +24,6 @@ def plate(x, y, z, w, h, start=0, end=1, grow=None, of=0):
 
 
 def displays(kind, kit, lamp):
-    if kind == 'tank':                           # a sheet of fluid right behind the window
-        drop('Oil', 'Oil surface', 'Float', 'Float light')
-        return [plate(0, -.96, 2.47, 1.36, 2.10, grow='y')]
     if kind == 'spent_fuel_store':               # one light over each window of the pool
         out = []
         for i in range(4):

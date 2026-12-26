@@ -7,6 +7,7 @@ import json
 from math import cos, sin, radians, sqrt, tau
 from pathlib import Path
 
+import bpy
 from mathutils import Matrix, Vector as V
 
 ROOT = Path(__file__).resolve().parent
@@ -63,15 +64,63 @@ def pose(n, u, v, side):
     return Matrix.Translation(cell(n, u, v)) @ Matrix.Rotation(radians({0: 0, 2: 0, 3: 90, 1: -90}[side]), 4, 'Z')
 
 
+def arch(w, low, top, n=10):
+    """Outline of a gateway: flat floor, straight walls, round top; y to the side, z up, around the centre of the gate."""
+    return [(-w, low), (w, low)] + [(cos(radians(180 * i / n)) * w, top - w + sin(radians(180 * i / n)) * w) for i in range(n + 1)]
+
+
+def gateway(x, s, goods_in):
+    """Round-topped gate of a belt. x is the outer edge, s points into the building. Goods go in through a white gate under blue light
+    and come out through a red one under amber light; a curtain of strips hides where the belt of the game takes over."""
+    y, z, before = -.55, 1.55, set(bpy.data.objects)
+    if 'Amber' not in kit.M:                   # the oldest buildings bring fewer materials
+        kit.M['Amber'] = base.lamp('Amber', (1.0, .62, .10), 1.7)
+    ring = lambda name, a, b, outer, inner, mat, bevel=.015: kit.ring(name, (x + s * (a + b) / 2, y, z), outer, inner, b - a, mat, Y, Z, bevel)
+    skin, rim = ('Shell', 'Shell') if goods_in else ('Shell', 'Accent')
+    ring('Gate collar', 0, .24, arch(.70, -.52, .66), arch(.52, -.34, .48), rim, .035)
+    ring('Gate light', .015, .05, arch(.535, -.335, .495), arch(.485, -.30, .445), 'Cyan' if goods_in else 'Amber', 0)
+    ring('Gate core', .20, 1.02, arch(.58, -.46, .54), arch(.50, -.34, .46), 'Graphite', 0)
+    for a, b in ((.29, .62), (.67, 1.00)):
+        kit.ring('Gate shell', (x + s * (a + b) / 2, y, z), arch(.66, -.30, .62), arch(.585, -.31, .545), b - a, skin, Y, Z, .012)
+    ring('Gate rib', .60, .69, arch(.685, -.42, .645), arch(.55, -.31, .51), 'Accent' if goods_in else 'Graphite', .01)
+    kit.box('Gate floor', (x + s * .55, y, 1.17), (.98, 1.0, .08), 'Graphite', .01)
+    for k in range(6):
+        kit.cyl('Gate roller', (x + s * (.10 + k * .16), y - .42, 1.235), (x + s * (.10 + k * .16), y + .42, 1.235), .042, 'Machined_Steel', sides=12, bevel=0)
+    for q in (.17, .985):                      # strips of rubber at both ends of the tunnel
+        for k in range(7):
+            w = (k - 3) * .137
+            top = .46 - .50 + sqrt(max(0, .50 ** 2 - w ** 2))
+            kit.box('Gate strip', (x + s * (q + (k % 2) * .02), y + w, z + (top - .26) / 2), (.014, .128, top + .26), 'Rubber', 0)
+    for sy in (-1, 1):
+        kit.box('Gate foot', (x + s * .50, y + sy * .44, .92), (.66, .20, .52), 'Graphite', .03)
+    kit.box('Gate block', (x + s * .50, y, .84), (.50, .74, .30), 'Graphite', .03)
+    new = set(bpy.data.objects) - before       # the tunnel is one closed body in the far model
+    one = 'tunnel ' + min(o.name for o in new)
+    for o in new:
+        if o.name.startswith(('Gate core', 'Gate shell', 'Gate rib', 'Gate strip', 'Gate floor', 'Gate roller')):
+            o['far'] = one
+
+
+def inlet():
+    """Replaces the inlet of the first round at the same place."""
+    gateway(6.07, 1, True)
+
+
+def outlet():
+    gateway(1.90, -1, False)
+
+
+li.inlet, g.outlet = inlet, outlet
+
+
 def item_ports(p):
     for u, v, side, _ in p.get('items', ()):
         with posed(pose(p['n'], u, v, side)), at(-8):
-            li.inlet()
+            inlet()
     for u in p.get('out', ()):
         c = cell(p['n'], u, p['n'] - 1)
         with at(c.x, c.y):
-            pod((1.16, -.55, 1.30), (.66, 1.06, 1.18), ((-Y, 1, 1), (Z, 1, 1), (Y, 1, 1)))
-            g.outlet()
+            outlet()
 
 
 def port(n, u, side=2, v=None):

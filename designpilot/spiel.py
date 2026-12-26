@@ -22,7 +22,8 @@ folder = ROOT / folder
 SMALL = folder.name == 'klein'                    # belts, pipes, tracks ...: already in the measures of the game
 OFFSET, SINK, PIPE = (0, 0, .90) if SMALL else (.55, .77, .90)      # line beside the cell centre, belt height difference, pipe height in the game
 NEAR = cells if SMALL else {1: 14000, 2: 24000, 3: 36000}[cells]     # triangles; small parts have their own number in spiel.json
-FAR = max(120, NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
+FAR = max(120, min(880, NEAR // 6) if kind[:4] not in ('mine', 'vehi') else NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
+FAR = dict(deck_rail=260, stairs=560, pipe=360, pipe_tee=520, refinery=4300).get(kind, FAR)      # thin rails and posts need a little more
 if SMALL:
     cells = 1
 EDGE = 2 * cells - .03
@@ -56,6 +57,14 @@ for m in found:
         m.PORT = PIPE + SINK
 g = next(m for m in found if Path(m.__file__).parent.name == 'gebaeude')
 base, kit = g.base, g.kit
+gates = next((m for m in found if Path(m.__file__).name == 'teile.py'), None)
+if not gates:                                    # the oldest buildings do not know the shared parts; they get the gates built with their own kit
+    import teile as gates
+    gates.kit, gates.base = kit, base
+for m in found:
+    for name in ('inlet', 'outlet'):
+        if m is not gates and hasattr(m, name):
+            setattr(m, name, getattr(gates, name))
 write_label = kit.label
 
 
@@ -302,6 +311,14 @@ def pump():
             o.location.z += lift
 
 
+def closed(path):
+    """The game wants every path to end where it began: a flow that ends one piece further jumps back at the very end, unseen."""
+    t, *last = path[-1]
+    if max(map(abs, last[:3])) < 1e-6 and abs(sin(3 * radians(last[3]))) < .005:
+        return path
+    return [*path[:-1], (1 - 5e-4, *last), (1, 0, 0, 0, 0)]
+
+
 def lamp_spot(o):
     """Highest flat place near the outside for the status lamp of the game, as x, y, z of the game."""
     best, mark = None, o.data.attributes.get('move')
@@ -385,6 +402,8 @@ if not SMALL and kind != 'water_pump':              # the pump stands on piles
     bpy.ops.object.make_single_user(object=True, obdata=True)
     bpy.ops.object.convert(target='MESH')
     for o in cast:
+        for v in o.data.vertices:                # the game allows .4 m beyond the cells
+            v.co.x, v.co.y = (max(-2 * cells - .36, min(2 * cells + .36, c)) for c in v.co.xy)
         mark = o.data.attributes.new('root', 'INT', 'FACE')
         mark.data.foreach_set('value', [1] * len(o.data.polygons))
 start = triangles(body)
@@ -430,7 +449,7 @@ for i, p in enumerate(PARTS):
     held += [o for o in made if o]
     a = p['axis']
     entry = dict(at=[place], axis=[round(c, 4) for c in (a.y, a.z, a.x)], period=p['period'],
-                 path=[[round(c, 4) for c in (t, dy * depth, dz, dx, radians(w))] for t, dx, dy, dz, w in p['path']])
+                 path=[[round(c, 4) for c in (t, dy * depth, dz, dx, radians(w))] for t, dx, dy, dz, w in closed(p['path'])])
     moving.append(entry)
     if p['like']:
         firsts[p['like']] = entry
@@ -454,6 +473,8 @@ if root:                                         # what lies in the ground is a 
     held.append(under)
 size = [round(c, 2) for c in (max(v.co.x for v in body.data.vertices), max(v.co.y for v in body.data.vertices), max(v.co.z for v in body.data.vertices))]
 low = [round(c, 2) for c in (min(v.co.x for v in body.data.vertices), min(v.co.y for v in body.data.vertices), min(v.co.z for v in body.data.vertices))]
+if not SMALL and max(-min(low[:2]), *size[:2]) > 2 * cells + .19:
+    print('WARN', kind, 'wider than the game allows:', low, size, flush=True)
 info = dict(kind=kind, part=part, cells=cells, depth=round(depth, 3), lamp=spot, triangles={o.name: triangles(o) for o in [*held, *distant]}, before=start, low=low, high=size, moving=moving, head=head,
             show=[{**q, 'at': [round(c, 3) for c in (row(q['at'][1]), q['at'][2] - SINK, q['at'][0])]} for q in SHOW])
 out.mkdir(parents=True, exist_ok=True)

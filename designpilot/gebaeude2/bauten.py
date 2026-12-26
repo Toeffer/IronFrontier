@@ -208,7 +208,6 @@ def coker():
     r = kit.RNG
     with at(-8):
         li.inlet()
-    pod((1.16, -.55, 1.30), (.66, 1.06, 1.18), ((-Y, 1, 1), (Z, 1, 1), (Y, 1, 1)))
     g.outlet()
     g.screen((1.16, -1.122, 1.42))
     # Trough: the pushed coke falls here and cools on its way to the outlet.
@@ -553,7 +552,6 @@ def steelworks():
         with at(-10, y):
             li.inlet()
         with at(2, y):
-            pod((1.16, -.55, 1.30), (.66, 1.06, 1.18), ((-Y, 1, 1), (Z, 1, 1), (Y, 1, 1)))
             g.outlet()
     g.screen((3.16, -3.122, 1.42))
     front, rear = -2.55, 1.45

@@ -160,7 +160,6 @@ def assembler():
     with posed(Matrix.Translation((-2, -2, 0)) @ Matrix.Rotation(radians(90), 4, 'Z')), at(-8):
         li.inlet()
     with at(2, 2):
-        pod((1.16, -.55, 1.30), (.66, 1.06, 1.18), ((-Y, 1, 1), (Z, 1, 1), (Y, 1, 1)))
         g.outlet()
     front, rear, c = -2.55, 1.45, V((-.10, .05, 0))
     # Turntable with the frame in work.

@@ -12,14 +12,17 @@ import numpy as np
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 
+NAMES = []                                        # of the parts, for the report
 TEXTURE = 512                                     # halved by spiel_paket.py
 
 
 def mark(objects):
-    """Number of the part on every face; it survives joining."""
+    """Number of the part on every face; it survives joining. Objects with the same o['far'] count as one part."""
+    same = {}
+    NAMES[:] = [''] + [o.name.split('.')[0] for o in objects]
     for i, o in enumerate(objects):
         a = o.data.attributes.new('part', 'INT', 'FACE')
-        a.data.foreach_set('value', [i + 1] * len(o.data.polygons))
+        a.data.foreach_set('value', [same.setdefault(o.get('far', o.name), i + 1)] * len(o.data.polygons))
 
 
 def pieces(o):
@@ -387,16 +390,17 @@ def choose(made, count, limit):
         free[rows] = False
         chosen.append((c, t, tag))
         spent += len(t)
-    return chosen, free.mean()
+    return chosen, free
 
 
 def build(body, extras, name, budget, squeeze, root=None, small=False):
     """body: near model before it is thinned out; extras: its lamps and glass. Returns a list of far objects.
     Only the shapes are chosen here; paint() bakes the picture once the near model has its own."""
     sources = [(body, None)] + [(o, o.data.materials[0]) for o in extras]
-    parts, tags = [], []
+    parts, tags, names = [], [], []
     for o, material in sources:
-        for co, tri, spot in pieces(o).values():
+        for k, (co, tri, spot) in pieces(o).items():
+            names.append(NAMES[k])
             parts.append((co, tri))
             tags.append((material, spot))
     co = np.concatenate([c for c, _ in parts])
@@ -445,7 +449,7 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
             if rows is not None:
                 rows = rows[lamps[mine][rows] == glowing[k]]          # a housing does not stand for its lamps
                 if len(rows):
-                    found.append((bad, ((shape, faces), mine[rows], (material, spot))))
+                    found.append((bad, ((shape, faces), mine[rows], (material, spot, names[k]))))
         good = [m for bad, m in found if not bad]
         if not good and found:                   # better a rough body than a hole
             bad, m = min(found, key=lambda f: f[0])
@@ -453,26 +457,35 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
         made += good
     limit = budget * 1.5
     for _ in range(3):                           # hidden faces are only known afterwards, so the budget is filled in rounds
-        chosen, left = choose(made, len(points), limit)
+        chosen, free = choose(made, len(points), limit)
+        left = free.mean()
         c = np.concatenate([q[0] for q in chosen])
         s = np.cumsum([0] + [len(q[0]) for q in chosen])
         solid = [i for i, q in enumerate(chosen) if not (q[2][0] and clear(q[2][0]))]
         whole = BVHTree.FromPolygons([tuple(p) for p in c.tolist()], np.concatenate([chosen[i][1] + s[i] for i in solid]).tolist())
         bodies = open_faces(chosen, whole)
         if root:                                 # the foundation is simple already
-            bodies.append((*root, (None, None)))
+            bodies.append((*root, (None, None, 'Foundation')))
         count = sum(len(t) for _, t, _ in bodies)
         if budget * .9 < count <= budget or count < budget and left < .004:
             break
         limit *= .97 * budget / count
     print('FAR', name, 'parts', len(parts), 'chosen', len(bodies), 'triangles', count, 'uncovered %.3f' % left, flush=True)
+    open_ = {}
+    for k, n in zip(*np.unique(owner[free], return_counts=True)):
+        open_[names[k]] = open_.get(names[k], 0) + int(n)
+    cost = {}
+    for _, t, tag in chosen:
+        cost[tag[2]] = cost.get(tag[2], 0) + len(t)
+    top = lambda d, n: ', '.join(f'{k} {v}' for k, v in sorted(d.items(), key=lambda q: -q[1])[:n])
+    print('FAR open:', top(open_, 9), '| cost:', top(cost, 12), flush=True)
     out = []
     for material in [None] + [o.data.materials[0] for o in extras]:
         mine = [b for b in bodies if b[2][0] is material]
         if not mine:
             continue
         verts, faces, uvs = [], [], []
-        for c, t, (_, spot) in mine:
+        for c, t, (_, spot, _) in mine:
             faces += (t + len(verts)).tolist()
             verts += c.tolist()
             uvs += [spot] * (3 * len(t))

@@ -29,7 +29,7 @@ def finishes():
     boards(M['Web'])
 
 
-BOARD = (.72, .47)                             # width and height of one circuit board on the web
+BOARD = (1.10, .94)                             # width and height of one circuit board on the web
 
 
 def boards(m):
@@ -43,8 +43,11 @@ def boards(m):
     def area(u0, u1, v0, v1):
         parts = [n.math('GREATER_THAN', u, u0), n.math('LESS_THAN', u, u1), n.math('GREATER_THAN', v, v0), n.math('LESS_THAN', v, v1)]
         return n.mul(n.mul(parts[0], parts[1]), n.mul(parts[2], parts[3]))
-    for box_, color in ((area(.04, .96, .06, .94), (.012, .095, .050)), (area(.20, .80, .13, .17), (.75, .48, .12)), (area(.30, .58, .36, .80), (.012, .012, .014)),
-                        (area(.68, .84, .56, .82), (.55, .54, .52)), (area(.68, .84, .34, .46), (.012, .012, .014)), (area(.12, .22, .36, .80), (.55, .30, .10))):
+    dark, gold, steel = (.010, .010, .012), (.78, .48, .10), (.58, .57, .55)
+    print_ = [(area(0, 1, 0, 1), (.42, .17, .075)), (area(.025, .975, .03, .97), (.018, .200, .095))]                                   # green boards on a copper web
+    print_ += [(area(.10, .90, .07, .12), gold), (area(.10, .13, .12, .88), gold), (area(.13, .70, .85, .88), gold), (area(.36, .39, .60, .85), gold), (area(.50, .52, .12, .40), gold), (area(.58, .60, .12, .40), gold)]   # contacts and conductors
+    print_ += [(area(.24, .50, .40, .68), dark), (area(.62, .88, .20, .30), dark), (area(.70, .84, .44, .62), steel), (area(.74, .90, .72, .90), dark)]     # chips
+    for box_, color in print_:
         value = n.mix(box_, value, color)
     base.PASSES[m][0]['color'] = (shader, value)
 
@@ -462,3 +465,41 @@ def loop(points, steps):
     """Path keys that lead from point to point at even speed; points relative to the first."""
     p = [V(q) - V(points[0]) for q in points]
     return [(i / (len(p) - 1), *q, 0) for i, q in enumerate(p)]
+
+
+# ---------------------------------------------------------------- shared stations
+def head_cabinet(p, w=1.7, d=.60):
+    x, y, z = p['head']
+    cabinet(x, y + .05, w, d, z - G, z=G)
+    g.line_head(x, y, z)
+
+
+def gate(x, y=1.45, mat='Pool', z=1.60, h=.92, w=.64):
+    """Housing from which finished goods come out onto the last table."""
+    kit.box('Gate', (x, y, z), (w, .96, h), 'Graphite', .05)
+    for n in (Y, -Y):
+        window(V((x, y, z + .06)) + n * .48, w * .55, h * .42, mat, n)
+    panel((x, y, z + h / 2), w - .08, .88, X, Y, 'Ceramic', cut=.10)
+    kit.box('Gate band', (x, y, z - h * .30), (w + .04, 1.0, .07), 'Accent', .01)
+
+
+def lift(x, y, z0, z1, goods, count, side=.46, open_=-Y):
+    """Open shaft: two rails, goods on forks move up by one place all the time; both ends lie in housings."""
+    kit.box('Lift foot', (x, y, (G + z0) / 2 + .02), (side * 2 + .16, side * 2 + .16, z0 - G + .10), 'Graphite', .05)
+    kit.box('Lift band', (x, y, z0 + .02), (side * 2 + .20, side * 2 + .20, .07), 'Accent', .01)
+    back = -V(open_)
+    u = Z.cross(back)
+    for s in (-1, 1):
+        q = V((x, y, (z0 + z1) / 2)) + u * s * (side - .02) + back * side * .55
+        kit.box('Lift rail', q, (.15, .22, z1 - z0 + .10), 'Ceramic', .03, (u, back, Z))
+        kit.box('Lift light', q - back * .118, (.05, .012, z1 - z0 - .10), 'Cyan', 0, (u, back, Z))
+    for k in range(max(2, round((z1 - z0) / .9))):
+        kit.box('Lift rung', V((x, y, z0 + .30 + k * .9)) + back * side * .72, (side * 1.8, .07, .12), 'Graphite', .01, (u, back, Z))
+    pitch = (z1 - z0 + .55) / count
+    for i in range(count):
+        q = V((x, y, z0 - .50 + i * pitch))
+        state = kit.RNG.getstate()
+        kit.RNG.seed(77)
+        part = made(lambda: (kit.box('Lift fork', q, (side * 1.5, side * 1.3, .05), 'Graphite', .01), goods(q + Z * .03)))
+        kit.RNG.setstate(state)
+        bewegung.add(part, q, Z, [(0, 0, 0, 0, 0), (1, 0, 0, pitch, 0)], 30, ('lift', x, y))

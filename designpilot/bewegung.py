@@ -38,6 +38,13 @@ def add(objects, pivot, axis, path, period=0, like=None):
     """like: a key; parts with the same key are equal, only the first one is exported and shown at every place."""
     objects = list(objects)
     assert objects, 'Nothing to move'
+    first = path[0][1:4]
+    if any(first) and not path[0][4]:            # the parts lie where the round begins: that is also what the far model shows
+        for o in objects:
+            if o.parent not in objects:
+                o.location = o.location + V(first)
+        pivot = V(pivot) + V(first)
+        path = [(t, x - first[0], y - first[1], z - first[2], a) for t, x, y, z, a in path]
     PARTS.append(dict(objects=objects, pivot=V(pivot), axis=V(axis).normalized(), path=path, period=period, like=like))
 
 
@@ -98,12 +105,7 @@ def pick(kind):
     def near(p, r):
         return lambda c: (c.xy - V(p[:2])).length < r
 
-    if kind == 'constructor':                    # the slide with its die comes down on the blank
-        fixed = ('Roller screw', 'Screw thread', 'Guide pin', 'Energy chain')
-        slide = [o for o, c in centre.items() if 2.05 < c.z < 2.95 and abs(c.x) < 1.0 and -.70 < c.y < .62 and plain(o) not in fixed
-                 and max(o.dimensions) < 2.2 and o.dimensions.z < .8]
-        add(slide, (0, -.12, 2.62), Z, there_and_back((0, 0, -.55), out=.45, hold=.52))
-    elif kind == 'smelter':                      # the electrodes are lowered and raised while the arc burns
+    if kind == 'smelter':                      # the electrodes are lowered and raised while the arc burns
         moving = ('Electrode', 'Electrode joint', 'Arm carriage', 'Electrode arm', 'Copper bar', 'Bar holder', 'Electrode clamp', 'Clamp band', 'Clamp jaw')
         add(those(*moving), (0, 0, 3.4), Z, there_and_back((0, 0, .16), out=.5, hold=.5, back=1), 40)
     elif kind == 'coke_oven':
@@ -126,8 +128,6 @@ def pick(kind):
     elif kind == 'water_pump':
         wheel = those('Pump shaft', 'Impeller blade')
         add(wheel, centre[those('Pump shaft')[0]], Z, TURN, 9)
-    elif kind == 'fuel_miner':
-        add(those('Auger core', 'Auger flight'), centre[those('Auger core')[0]], Z, TURN, 12)
     elif kind == 'polymer_plant':
         add(those('Screw core', 'Screw flight'), centre[those('Screw core')[0]], X, TURN, 14)
     elif kind == 'coal_generator':
@@ -138,11 +138,6 @@ def pick(kind):
     elif kind == 'aluminum_plant':
         trolley = those('Trolley', 'Trolley rod', 'New anode', where=lambda c: abs(c.x + 1.9) < .1 and c.z > 3.0)
         add(trolley, (-1.9, 0, 3.8), Z, there_and_back((4.4, 0, 0)), 160)
-    elif kind == 'alloy_foundry':                # every job fills one mould, then the table moves on by one place
-        m = (1.85, -1.55)
-        add(those('Carousel', 'Mould', 'Mould band', 'Mould fill'), (*m, 1.2), Z, eased((0, 0, 0, 0, 0), (.75, 0, 0, 0, 0), (1, 0, 0, 0, 60)))
-        bucket = those('Charge bucket', 'Lift shoe') + those('Ingot', where=lambda c: c.y < -1.9 and c.z > 2.2)
-        add(bucket, (-1.95, -2.2, 2.3), Z, there_and_back((0, 0, 1.85), out=.35, hold=.45, back=.8))
     elif kind == 'farm':
         for front in (True, False):
             s = 1 if front else -1

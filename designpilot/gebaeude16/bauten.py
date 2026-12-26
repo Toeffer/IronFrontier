@@ -31,47 +31,10 @@ PORTS = {
 MID = -.55
 
 
-def head_cabinet(p, w=1.7, d=.60):
-    x, y, z = p['head']
-    cabinet(x, y + .05, w, d, z - G, z=G)
-    g.line_head(x, y, z)
-
-
 def desk(x, y):
     socle((x, y), .46, .12, 2, .08)
     cabinet(x, y, .74, .54, 1.15, z=G + .05)
     display((x, y - .20, 2.14), .60, .38)
-
-
-def gate(x, y=1.45, mat='Pool', z=1.60, h=.92, w=.64):
-    """Housing from which finished goods come out onto the last table."""
-    kit.box('Gate', (x, y, z), (w, .96, h), 'Graphite', .05)
-    for n in (Y, -Y):
-        window(V((x, y, z + .06)) + n * .48, w * .55, h * .42, mat, n)
-    panel((x, y, z + h / 2), w - .08, .88, X, Y, 'Ceramic', cut=.10)
-    kit.box('Gate band', (x, y, z - h * .30), (w + .04, 1.0, .07), 'Accent', .01)
-
-
-def lift(x, y, z0, z1, goods, count, side=.46, open_=-Y):
-    """Open shaft: two rails, goods on forks move up by one place all the time; both ends lie in housings."""
-    kit.box('Lift foot', (x, y, (G + z0) / 2 + .02), (side * 2 + .16, side * 2 + .16, z0 - G + .10), 'Graphite', .05)
-    kit.box('Lift band', (x, y, z0 + .02), (side * 2 + .20, side * 2 + .20, .07), 'Accent', .01)
-    back = -V(open_)
-    u = Z.cross(back)
-    for s in (-1, 1):
-        q = V((x, y, (z0 + z1) / 2)) + u * s * (side - .02) + back * side * .55
-        kit.box('Lift rail', q, (.15, .22, z1 - z0 + .10), 'Ceramic', .03, (u, back, Z))
-        kit.box('Lift light', q - back * .118, (.05, .012, z1 - z0 - .10), 'Cyan', 0, (u, back, Z))
-    for k in range(max(2, round((z1 - z0) / .9))):
-        kit.box('Lift rung', V((x, y, z0 + .30 + k * .9)) + back * side * .72, (side * 1.8, .07, .12), 'Graphite', .01, (u, back, Z))
-    pitch = (z1 - z0 + .55) / count
-    for i in range(count):
-        q = V((x, y, z0 - .50 + i * pitch))
-        state = kit.RNG.getstate()
-        kit.RNG.seed(77)
-        part = made(lambda: (kit.box('Lift fork', q, (side * 1.5, side * 1.3, .05), 'Graphite', .01), goods(q + Z * .03)))
-        kit.RNG.setstate(state)
-        bewegung.add(part, q, Z, [(0, 0, 0, 0, 0), (1, 0, 0, pitch, 0)], 30, ('lift', x, y))
 
 
 # ---------------------------------------------------------------- consumer goods: a glass globe full of wares, a slide winds round its stem
@@ -132,23 +95,22 @@ def goods():
         z = top - drop * i / 7.2 - .12
         bar('Slide arm', c + d * .55 + Z * (z - .30), c + d * (r - .10) + Z * z, .16, .20, 'Ceramic', .03, Z)
         kit.box('Slide shoe', c + d * r + Z * (z - .03), (.90, .22, .10), 'Graphite', .02, (d, Z.cross(d), Z))
-    n = 7
+    n, b0 = 7, a0 + 12                         # the first parcel waits in the hatch, the last one arrives in the gate
 
     def parcels():
-        for i in range(-1, n):
-            a = radians(a0 + (a1 - a0) * (i + .5) / n)
+        for i in range(n):
+            a = radians(b0 + (a1 - b0) * i / n)
             d = V((cos(a), sin(a), 0))
-            z = top - drop * (i + .5) / n + .05
-            q = c + d * r + Z * z
             f = (d, Z.cross(d), Z)
-            kit.box('Parcel', q + Z * .20, (.46, .50, .38), ('Cream', 'Teal', 'Safety_Yellow')[0], .02, f)
-            kit.box('Parcel band', q + Z * .20, (.10, .51, .39), 'Accent', 0, f)
-            kit.box('Parcel band', q + Z * .20, (.47, .10, .39), 'Accent', 0, f)
-    bewegung.add(made(parcels), c, Z, [(0, 0, 0, 0, 0), (1, 0, 0, -drop / n, (a1 - a0) / n)], 26)
+            q = c + d * r + Z * (top + (12 / 630 - i / n * (1 + 12 / 630)) * drop + .05)
+            kit.box('Parcel', q + Z * .25, (.56, .60, .48), 'Safety_Yellow', .02, f)
+            kit.box('Parcel band', q + Z * .25, (.13, .61, .49), 'Accent', 0, f)
+            kit.box('Parcel band', q + Z * .25, (.57, .13, .49), 'Accent', 0, f)
+    bewegung.add(made(parcels), c, Z, [(0, 0, 0, 0, 0), (1, 0, 0, -drop / n * (1 + 12 / 630), (a1 - b0) / n)], 26)
     d = V((1, 0, 0))                           # the hatch where it begins
-    kit.box('Slide hatch', c + d * (r - .05) + Z * (top + .36) + Y * .42, (1.10, .84, .98), 'Graphite', .06)
-    panel(c + V((r + .51, .42, top + .36)), .72, .84, Y, Z, 'Ceramic', cut=.10)
-    kit.box('Hatch light', c + V((r - .05, -.012, top + .36)), (.90, .02, .76), 'Warm', 0)
+    kit.box('Slide hatch', c + d * (r - .05) + Z * (top + .36) + Y * .42, (1.16, .94, 1.06), 'Graphite', .06)
+    panel(c + V((r + .54, .42, top + .36)), .80, .90, Y, Z, 'Ceramic', cut=.10)
+    kit.box('Hatch light', c + V((r - .05, -.056, top + .36)), (.92, .02, .80), 'Warm', 0)
     # Globe: dark cup, warm light, glass, four ribs, cap.
     o = c + Z * zs
     petals(o, globe(R + .06, -72, -30, 5), 10, 'Ceramic', .06, .12)
@@ -161,6 +123,11 @@ def goods():
         e = V((cos(a), sin(a), 0))
         loft('Globe rib', Line([o + (e * cos(radians(f)) + Z * sin(radians(f))) * (R + .07) for f in range(-24, 82, 7)], Z.cross(e)), 0, 1, lambda t: (.17, .13), 'Ceramic', .25)
     lathe('Globe cap', o + Z * (R - .10), Z, [(0, .62), (.06, .70), (.20, .70), (.28, .55), (.42, .50), (.46, .30)], 'Accent', 44)
+    lathe('Show light', o + Z * (R - .16), Z, [(0, .40), (.05, .58), (.08, .58)], 'Warm', 40)
+    for k in range(4):                         # strips along the ribs: at night the globe is a shop window
+        a = radians(45 + 90 * k)
+        e = V((cos(a), sin(a), 0))
+        cable('Rib light', [o + (e * cos(radians(f)) + Z * sin(radians(f))) * (R - .05) for f in range(-20, 74, 9)], .035, 'Warm')
     lathe('Globe finial', o + Z * (R + .34), Z, [(0, .26), (.24, .24), (.30, .12), (.62, .07), (.64, .02)], 'Graphite', 28)
     # Turntable: wares travel past the plunger, one place at a time.
     stops = [k_ for k in range(6) for k_ in ((k / 6, 60 * k), ((k + .5) / 6, 60 * k))] + [(1, 360)]
@@ -169,7 +136,8 @@ def goods():
         lathe('Ware table', o - Z * .98, Z, [(0, 1.46), (.05, 1.54), (.14, 1.54), (.16, 1.46)], 'Ceramic', 56)
         for i in range(6):
             a = radians(60 * i)
-            ware(o + V((cos(a) * 1.02, sin(a) * 1.02, -.82)), i)
+            with posed(Matrix.Translation(o + V((cos(a) * 1.08, sin(a) * 1.08, -.82))) @ Matrix.Scale(1.32, 4)):
+                ware((0, 0, 0), i)
     bewegung.add(made(table_), o, Z, eased(*((t, 0, 0, 0, w) for t, w in stops)), 330)
 
     def plunger():
@@ -193,15 +161,15 @@ def goods():
     table(-2.9, -2.6, 1.45, .74)
     gate(-2.50, 1.45, 'Cyan', 1.55, .90, .60)
     bar('Sheet duct', (-2.3, 1.10, G + .42), (-.55, -.15, G + .42), .66, .56, 'Ceramic', .06)
-    gate(.42, 1.45, 'Warm', 1.70, 1.10, .80)
-    table(.80, 2.86, 1.45, .82)
+    gate(.24, 1.45, 'Warm', 1.72, 1.16, .92)
+    table(.62, 2.86, 1.45, .82)
 
     def parcel(q):
         q = V(q)
-        kit.box('Parcel', q + Z * .20, (.48, .50, .38), 'Cream', .02)
-        kit.box('Parcel band', q + Z * .20, (.10, .51, .39), 'Accent', 0)
-        kit.box('Parcel band', q + Z * .20, (.49, .10, .39), 'Accent', 0)
-    flow(parcel, (.50, 1.45, 1.29), (.70, 0, 0), 4)
+        kit.box('Parcel', q + Z * .25, (.58, .60, .48), 'Safety_Yellow', .02)
+        kit.box('Parcel band', q + Z * .25, (.13, .61, .49), 'Accent', 0)
+        kit.box('Parcel band', q + Z * .25, (.59, .13, .49), 'Accent', 0)
+    flow(parcel, (.30, 1.45, 1.29), (.76, 0, 0), 4)
     head_cabinet(p)
     desk(2.9, -3.3)
 
@@ -223,7 +191,7 @@ def depot():
             a, b = y0 + (y1 - y0) * k / n + .03, y0 + (y1 - y0) * (k + 1) / n - .03
             for j in range(6):
                 vault((x, 0, z), R - .10, R, a, b, 60 * j + 1.6 + 30, 60 * j + 58.4 + 30, 'Ceramic', 4, 'Tube plate')
-        vault((x, 0, z), R - .15, R - .09, y0 + .05, y1 - .05, 0, 360, 'Graphite', 28, 'Tube lining')
+        vault((x, 0, z), R - .15, R - .035, y0 + .05, y1 - .05, 0, 360, 'Graphite', 28, 'Tube lining')
         for y, s in ((y0, -1), (y1, 1)):
             kit.ring('Tube rim', (x, y, z), g.circle(R + .07, 40), g.circle(R - .17, 40), .22, 'Accent' if busy else 'Graphite', X, Z, .03)
             kit.ring('Tube light', (x, y - s * .10, z), g.circle(R - .16, 36), g.circle(R - .22, 36), .06, 'Status' if busy else 'Warm', X, Z, 0)
@@ -257,25 +225,25 @@ def depot():
             x = u * pitch
             kit.plate('Saddle wedge', (x, y, G + 1.98), [(-.42, -.28), (.42, -.28), (.12, .28), (-.12, .28)] if abs(u) < 1 else ([(-.10, -.28), (.42, -.28), (.10, .16), (-.02, .16)] if u < 0 else [(-.42, -.28), (.10, -.28), (.02, .16), (-.10, .16)]), .40, 'Ceramic', X, Z, .02)
     # Belts and the rides up and down in the gaps between the tubes.
-    box_ = lambda q, m='Ceramic': cargo(q, (.62, .62, .52), m)
-    step, x0 = .73, -1.06
+    box_ = lambda q, m='Ceramic': cargo(q, (.76, .78, .60), m)
+    step, x0 = .90, -1.06
     for y, side in ((-2.62, -1), (1.45, 1)):
-        table(-2.9, -.60, -2.55 if side < 0 else y, .82)
+        table(-2.9, -.50, -2.55 if side < 0 else y, .90)
         flow(box_, (x0 - 3 * step, -2.55 if side < 0 else y, 1.29), (step, 0, 0), 3, (.52, .92))
-    table(.62, 2.86, 1.45, .82)
+    table(.52, 2.86, 1.45, .90)
     flow(box_, (-x0, 1.45, 1.29), (step, 0, 0), 3, (.52, .92))
     high = zm - .50 - 1.29
 
     def mast(x, y, s):
         """Guide between two tubes with a fork that carries a crate to the middle row or back."""
         for k in (-1, 1):
-            kit.box('Mast rail', (x + k * .47, y - s * .18, (G + zm) / 2 + .35), (.13, .20, zm - G + .50), 'Ceramic', .03)
-            kit.box('Mast light', (x + k * .47, y + s * -.18 + s * .104, (G + zm) / 2 + .35), (.045, .012, zm - G - .4), 'Status', 0)
-        kit.box('Mast head', (x, y - s * .16, zm + .62), (1.16, .30, .26), 'Accent', .05)
-        kit.box('Mast foot', (x, y - s * .20, G + .22), (1.20, .40, .34), 'Graphite', .05)
+            kit.box('Mast rail', (x + k * .56, y - s * .16, (G + zm) / 2 + .35), (.22, .26, zm - G + .50), 'Ceramic', .03)
+            kit.box('Mast light', (x + k * .56, y - s * .16 + s * .134, (G + zm) / 2 + .35), (.05, .012, zm - G - .4), 'Status', 0)
+        kit.box('Mast head', (x, y - s * .16, zm + .62), (1.44, .40, .36), 'Accent', .06)
+        kit.box('Mast foot', (x, y - s * .20, G + .22), (1.44, .44, .34), 'Graphite', .05)
     for y, s in ((-2.55, -1), (1.45, 1)):
         mast(x0, y, s)
-        fork = made(lambda: (kit.box('Fork', (x0, y, 1.265), (.80, .56, .05), 'Accent', .01), [kit.box('Fork shoe', (x0 + k * .47, y - s * .16, 1.42), (.20, .28, .40), 'Graphite', .03) for k in (-1, 1)]))
+        fork = made(lambda: (kit.box('Fork', (x0, y, 1.265), (.94, .66, .06), 'Accent', .01), [kit.box('Fork shoe', (x0 + k * .56, y - s * .14, 1.46), (.30, .36, .46), 'Graphite', .03) for k in (-1, 1)]))
         up = eased((0, 0, 0, 0, 0), (.06, 0, 0, 0, 0), (.36, 0, 0, high, 0), (.52, 0, 0, high, 0), (.80, 0, 0, 0, 0), (1, 0, 0, 0, 0))
         bewegung.add(fork, (x0, y, 1.3), Z, up, 0)
         ride = eased((0, 0, 0, 0, 0), (.06, 0, 0, 0, 0), (.36, 0, 0, high, 0), (.50, 0, -s * 1.30, high, 0)) + [(.56, 0, -s * 1.45, high, 0), (1, 0, -s * 1.45, high, 0)]
@@ -283,9 +251,8 @@ def depot():
     mast(-x0, 1.45, 1)
     q = V((-x0, 0, 1.29 + high))               # the crate comes out of the tube and goes down; the belt takes it over at the end of the round
     bewegung.add(made(lambda: box_(q)), q, Z, eased((0, 0, 0, 0, 0), (.20, 0, 0, 0, 0), (.42, 0, 1.45, 0, 0), (.52, 0, 1.45, 0, 0), (.94, 0, 1.45, -high, 0), (1, 0, 1.45, -high, 0)), 0)
-    fork = made(lambda: (kit.box('Fork', (-x0, 1.45, 1.265 + high), (.80, .56, .05), 'Accent', .01), [kit.box('Fork shoe', (-x0 + k * .47, 1.29, 1.42 + high), (.20, .28, .40), 'Graphite', .03) for k in (-1, 1)]))
+    fork = made(lambda: (kit.box('Fork', (-x0, 1.45, 1.265 + high), (.94, .66, .06), 'Accent', .01), [kit.box('Fork shoe', (-x0 + k * .56, 1.31, 1.46 + high), (.30, .36, .46), 'Graphite', .03) for k in (-1, 1)]))
     bewegung.add(fork, (-x0, 1.45, 1.3 + high), Z, eased((0, 0, 0, -high, 0), (.08, 0, 0, -high, 0), (.36, 0, 0, 0, 0), (.52, 0, 0, 0, 0), (.94, 0, 0, -high, 0), (1, 0, 0, -high, 0)), 0)
-    desk(1.9, -3.3)
 
 
 # ---------------------------------------------------------------- food: one giant pot, stirred from above
@@ -331,13 +298,17 @@ def food():
         for k in range(16):                    # what floats turns with it
             a, r = radians(k * 137.5), .55 + 1.45 * (k / 16) ** .5
             lump(c + V((cos(a) * r, sin(a) * r, 3.95)), kit.RNG.uniform(.12, .22), ('Leaf', 'Leaf', 'Safety_Yellow', 'Accent')[k % 4])
-    spin(made(stirrer), c, Z, 110)
+    spin(made(stirrer), c, Z, 90)
+    for k, (a, r, big, when) in enumerate(((20, 1.2, .30, 34), (150, 1.55, .24, 27), (265, .95, .34, 41), (320, 1.7, .22, 23))):      # it boils
+        q = c + V((cos(radians(a)) * r, sin(radians(a)) * r, 3.92 - big))
+        blob = made(lambda: [lathe('Bubble', q + V((cos(j * 2.1) * big * .9, sin(j * 2.1) * big * .9, 0)) * (j > 0), Z, [(0, big * f), (big * .5 * f, big * .86 * f), (big * .87 * f, big * .5 * f), (big * f, big * .1)], 'Broth', 14) for j, f in ((0, 1), (1, .6), (2, .45))])
+        bewegung.add(blob, q, Z, [(0, 0, 0, 0, 0), (.70, 0, 0, big * .95, 0), (.80, 0, 0, big * 1.05, 0), (.84, 0, 0, 0, 0), (1, 0, 0, 0, 0)], when)
     # Two lifts pour over the rim.
     for x, y, mat, z1 in ((-2.45, -2.45, 'Leaf', 5.35), (-2.45, 1.45, 'Clean', 5.05)):
         d = (c - V((x, y, 0)))
         d.z = 0
         d.normalize()
-        lift(x, y, 1.95, z1, lambda q, m=mat: tray(q, m, .54, .50), 5, .46, -Y if y < 0 else Y)
+        lift(x, y, 1.95, z1, lambda q, m=mat: (tray(q, None, .70, .56), lumps(V(q) + Z * .20, (m,), .15, (.24, .17), 8)), 5, .46, -Y if y < 0 else Y)
         kit.box('Lift head', (x, y, z1 + .28), (1.10, 1.10, .70), 'Graphite', .06)
         panel((x, y, z1 + .63), .98, .98, X, Y, 'Ceramic', cut=.14)
         for n in (X, -X, Y, -Y):
@@ -355,12 +326,11 @@ def food():
 
     def tins(q):
         for k in range(4):
-            o = V(q) + V(((k % 2 - .5) * .27, (k // 2 - .5) * .30, 0))
-            lathe('Tin', o, Z, [(0, .12), (.015, .125), (.30, .125), (.315, .11)], 'Machined_Steel', 22)
-            lathe('Tin label', o + Z * .06, Z, [(0, .129), (.19, .129)], 'Leaf' if k % 3 else 'Accent', 22)
-    flow(tins, (1.15, 1.45, 1.29), (.62, 0, 0), 4)
+            o = V(q) + V(((k % 2 - .5) * .36, (k // 2 - .5) * .37, 0))
+            lathe('Tin', o, Z, [(0, .16), (.02, .17), (.44, .17), (.46, .15)], 'Machined_Steel', 24)
+            lathe('Tin label', o + Z * .08, Z, [(0, .176), (.28, .176)], 'Leaf' if k % 3 else 'Accent', 24)
+    flow(tins, (1.12, 1.45, 1.29), (.76, 0, 0), 3)
     head_cabinet(p, 1.5)
-    desk(2.75, -3.2)
 
 
 # ---------------------------------------------------------------- small stores
@@ -370,15 +340,27 @@ def store():
     item_ports(p)
     ys, top = .72, 4.05
     socle((0, ys - .05), 1.55, .20, 2, .10, 13)
-    mats = (('Ceramic', 'Teal', 'Ceramic', 'Accent'), ('Accent', 'Ceramic', 'Ceramic', 'Safety_Yellow'))
+    colors = {(-1, 0, 1): 'Teal', (1, 0, 0): 'Accent', (1, 0, 3): 'Safety_Yellow', (-1, 1, 2): 'Accent', (1, 1, 2): 'Teal'}
     for s in (-1, 1):
-        for k in range(4 if s < 0 else 3):
-            z = G + .28 + k * .84
-            cargo((s * .98, ys, z), (.90, 1.20, .76), mats[s > 0][k])
-            kit.box('Rack shelf', (s * .98, ys, z - .035), (1.0, 1.26, .07), 'Graphite', .01)
-        for x in (.50, 1.48):
+        for col in (0, 1):                     # the outer stacks begin above the gates
+            for k in range(2 * col, 4 if s < 0 or not col else 3):
+                x, z = s * (.93 + col * .82), G + .28 + k * .84
+                w = .78 if col < 1 else .74
+                cargo((x, ys, z), (w, 1.16, .74), colors.get((s, col, k), 'Ceramic'))
+                for q in (-.22, .22):          # handles and a seam: single crates, not a wall
+                    kit.box('Crate grip', (x + q * .8, ys - .60, z + .46), (.16, .05, .06), 'Black_Iron', .01)
+                    kit.box('Crate grip', (x + q * .8, ys + .60, z + .46), (.16, .05, .06), 'Black_Iron', .01)
+            z0_ = G if not col else G + 1.80
+            high = top - (.84 if s > 0 and col else 0)
             for y in (ys - .60, ys + .60):
-                kit.box('Rack post', (s * x, y, (G + top) / 2 - (.40 if s > 0 else 0)), (.10, .10, top - G - (.8 if s > 0 else 0)), 'Ceramic', .02)
+                kit.box('Rack post', (s * (.93 + col * .82 + .39), y, (z0_ + high) / 2), (.09, .12, high - z0_), 'Ceramic', .02)
+        for k in range(4):
+            wide = .82 if k < 2 else 1.66
+            kit.box('Rack shelf', (s * (.52 + wide / 2), ys, G + .245 + k * .84), (wide, 1.24, .07), 'Graphite' if k != 2 else 'Accent', .01)
+        bar('Rack stay', (s * 1.30, ys, G + 1.10), (s * 2.05, ys, G + 1.84), 1.0, .16, 'Graphite', .02, Y)
+    for x in (-.50, .50):
+        for y in (ys - .60, ys + .60):
+            kit.box('Rack post', (x, y, (G + top) / 2 - .35), (.09, .12, top - G - .7), 'Ceramic', .02)
     for z in (G + 1.60, G + 2.42):             # front of the shaft; below it is open towards the belt
         kit.box('Shaft cover', (0, ys - .58, z), (.86, .07, .78), 'Graphite', .02)
         kit.box('Shaft lamp', (0, ys - .625, z), (.46, .014, .07), 'Status', 0)
@@ -389,7 +371,7 @@ def store():
     beam = curve([a + Z * (G + .1), a + Z * 4.1, V((0, 1.02, 5.62)), V((0, .20, 6.02)), V((0, -1.10, 6.00))])
     rib(beam, (.60, .42), (.42, .34), X, (.42, .74), (1,))
     kit.box('Arm rail', (0, -.10, 5.80), (.20, 1.90, .10), 'Machined_Steel', .01)
-    lathe('Arm end', (0, -1.04, 6.00), -Y, [(0, .22), (.05, .27), (.16, .27), (.20, .18)], 'Accent', 28)
+    lathe('Arm end', (0, -1.04, 6.00), -Y, [(0, .20), (.05, .22), (.10, .22), (.12, .16)], 'Graphite', 28)
     x, y0 = 0, MID
     low, high_ = 1.29, 3.86
     run_ = [(0, 0, 0), (.16, 0, 0), (.36, 0, high_ - low), (.40, 0, high_ - low), (.56, ys - y0, high_ - low), (.60, ys - y0, high_ - low), (.80, ys - y0, 1.35)]
@@ -446,15 +428,15 @@ def fuel():
     # Riser, valve and flow wheel under the globe.
     lathe('Riser', (0, -.55, PORT), Z, [(0, .26), (.10, .30), (.16, .20), (.42, .20), (.46, .34), (.66, .40)], 'Machined_Steel', 32)
     o = V((.0, -.55 - .30, PORT))
-    lathe('Flow housing', (0, -.55, PORT), -Y, [(0, .34), (.24, .38), (.30, .38), (.34, .34)], 'Graphite', 36)
-    spin(made(lambda: ([bar('Flow spoke', o - Y * .07 + V((cos(k * tau / 5), 0, sin(k * tau / 5))) * .05, o - Y * .07 + V((cos(k * tau / 5), 0, sin(k * tau / 5))) * .28, .08, .04, 'Accent', .01, Y) for k in range(5)], lathe('Flow hub', o - Y * .02, -Y, [(0, .08), (.10, .08), (.13, .04)], 'Chrome', 18))), o, Y, 11, 1)
+    lathe('Flow housing', (0, -.55, PORT), -Y, [(0, .50), (.24, .56), (.34, .56), (.36, .48), (.28, .46)], 'Graphite', 36)
+    spin(made(lambda: ([bar('Flow spoke', o - Y * .07 + V((cos(k * tau / 5), 0, sin(k * tau / 5))) * .05, o - Y * .07 + V((cos(k * tau / 5), 0, sin(k * tau / 5))) * .44, .15, .05, 'Accent', .01, Y) for k in range(5)], lathe('Flow hub', o - Y * .02, -Y, [(0, .12), (.10, .12), (.14, .06)], 'Chrome', 18))), o, Y, 22, 1)
     # Level strip in front of the globe.
     f = c - Y * (R + .10)
     kit.box('Strip body', f + Y * .16 + Z * .62, (.38, .46, .66), 'Graphite', .05)
     kit.box('Strip body', f + Y * .16 - Z * .62, (.38, .46, .66), 'Graphite', .05)
-    kit.box('Strip', f, (.40, .16, 1.94), 'Ceramic', .06)
-    kit.box('Strip field', f - Y * .082, (.22, .014, 1.72), 'Black_Iron', 0)
-    SHOW.append(dict(at=(f.x, f.y - .092, f.z), w=.17, h=1.66, of=0, grow='y', **{'from': 0, 'to': 1}))
+    kit.box('Strip', f, (.60, .18, 2.10), 'Ceramic', .07)
+    kit.box('Strip field', f - Y * .092, (.40, .014, 1.84), 'Black_Iron', 0)
+    SHOW.append(dict(at=(f.x, f.y - .102, f.z), w=.34, h=1.78, of=0, grow='y', **{'from': 0, 'to': 1}))
     cabinet(1.36, -1.95, .60, .46, 1.05, z=G + .02)
 
 
@@ -462,12 +444,15 @@ def buffer():
     """Endless chain of crates: up on one side, over the top and down on the other, in time with the belt below."""
     p = PORTS['Durchgangslager']
     item_ports(p)
-    y, R, pitch = MID, .56, .56 * pi / 2
-    zl, k_ = 2.98, 3                           # lower wheel, straight places on each side
+    y, R, pitch = MID, .70, .70 * pi / 2
+    zl, k_ = 3.18, 2                           # lower wheel, straight places on each side
     zh = zl + k_ * pitch
     socle((-.0, y + 1.25), .95, .26, 2, .10, 11)
     # Spine behind the chain, wheels on it.
-    rib([(0, y + 1.02, G + .1), (0, y + 1.02, zh + .36)], (1.10, .80), (.62, .46), X, (.30, .62), (1,))
+    for s in (-1, 1):                          # two slender ribs, one sees the crates between them from behind too
+        rib([(s * .52, y + 1.06, G + .1), (s * .42, y + 1.06, zh + .40)], (.42, .34), (.54, .42), X, (.30, .62), (1,))
+    for k in range(6):
+        kit.box('Spine rung', (0, y + 1.06, G + 1.0 + k * (zh - G - .8) / 5), (.70, .20, .16), 'Graphite' if k % 2 else 'Accent', .03)
     for z in (zl, zh):
         c = V((0, y, z))
         lathe('Wheel axle', c + Y * .30, Y, [(0, .16), (.60, .16)], 'Chrome', 24)
@@ -479,7 +464,7 @@ def buffer():
             for q in range(4):
                 e = V((cos(q * pi / 2 + pi / 4), 0, sin(q * pi / 2 + pi / 4)))
                 lathe('Wheel hole', c + e * .32 + Y * .335, -Y, [(0, .10), (.012, .10)], 'Black_Iron', 18)
-        spin(made(wheel), c, Y, 40, .25)
+        spin(made(wheel), c, Y, 50, .25)
     for s in (-1, 1):
         kit.box('Chain', (s * R, y + .40, (zl + zh) / 2), (.10, .10, zh - zl), 'Black_Iron', .01)
     for a0, z in ((0, zh), (180, zl)):
@@ -497,22 +482,22 @@ def buffer():
             return V((R, 0, zh - (s - k_ - 2) * pitch))
         a = -(s - 2 * k_ - 2) * pi / 2
         return V((cos(a) * R, 0, zl + sin(a) * R))
-    hang = lambda q: (kit.box('Hanger', q + V((0, .34, .06)), (.12, .16, .12), 'Accent', .02), kit.box('Hanger floor', q + V((0, 0, -.30)), (.68, .66, .05), 'Accent', .01), cargo(q - Z * .275, (.62, .62, .46)))
+    hang = lambda q, tint=False: (kit.box('Hanger', q + V((0, .34, .06)), (.12, .16, .12), 'Accent', .02), kit.box('Hanger floor', q + V((0, 0, -.30)), (.80, .74, .06), 'Accent', .01), kit.box('Hanger back', q + V((0, .36, -.10)), (.16, .07, .46), 'Graphite', .01), cargo(q - Z * .27, (.74, .70, .58), 'Teal' if tint else 'Ceramic'))
     for i in range(2 * k_ + 4):
         q = [spot(i + t / 8) + Y * y for t in range(9)]
         straight = 'up' if i < k_ else 'down' if k_ + 2 <= i < 2 * k_ + 2 else i
-        bewegung.add(made(lambda: hang(q[0])), q[0], Z, loop(q, 8), 40, ('chain', straight))
+        bewegung.add(made(lambda: hang(q[0])), q[0], Z, loop(q, 8), 50, ('chain', straight))
     # Belt through the foot, cover over the top wheel.
     table(-.95, .82, y, .80)
-    flow(lambda q: cargo(q, (.56, .60, .42)), (-1.42, y, 1.29), (.86, 0, 0), 3, None, 40, 'belt')
-    vault((0, y + .10, zh), 1.12, 1.20, -.52, .66, 20, 160, 'Ceramic', 10, 'Hood')
+    flow(lambda q: cargo(q, (.70, .72, .52)), (-1.46, y, 1.29), (.98, 0, 0), 3, None, 50, 'belt')
+    vault((0, y + .10, zh), 1.36, 1.44, -.52, .66, 20, 160, 'Ceramic', 10, 'Hood')
     for s in (-1, 1):
-        vault((0, y + .10 + s * .59 + .07, zh), 1.10, 1.26, -.05, .05, 16, 164, 'Accent', 10, 'Hood rim')
+        vault((0, y + .10 + s * .59 + .07, zh), 1.34, 1.50, -.05, .05, 16, 164, 'Accent', 10, 'Hood rim')
     for s in (-1, 1):                          # light under the hood and along the chain
-        vault((0, y + .10, zh), 1.09, 1.115, -.40, .50, 90 + s * 34 - 7, 90 + s * 34 + 7, 'Warm', 2, 'Hood light')
-        kit.box('Chain light', (s * .62, y + .60, (zl + zh) / 2), (.05, .02, zh - zl), 'Status', 0)
-        kit.box('Chain guide', (s * .62, y + .68, (zl + zh) / 2), (.16, .14, zh - zl + .3), 'Ceramic', .02)
-    bar('Hood stay', (0, y + 1.02, zh + .30), (0, y + .72, zh + 1.14), .30, .16, 'Ceramic', .03)
+        vault((0, y + .10, zh), 1.33, 1.355, -.40, .50, 90 + s * 34 - 7, 90 + s * 34 + 7, 'Warm', 2, 'Hood light')
+        kit.box('Chain light', (s * .76, y + .60, (zl + zh) / 2), (.05, .02, zh - zl), 'Status', 0)
+        kit.box('Chain guide', (s * .76, y + .68, (zl + zh) / 2), (.16, .14, zh - zl + .3), 'Ceramic', .02)
+    bar('Hood stay', (0, y + 1.02, zh + .30), (0, y + .72, zh + 1.38), .30, .16, 'Ceramic', .03)
     lathe('Beacon', (0, y + 1.02, zh + .40), Z, [(0, .12), (.10, .12), (.14, .07), (.60, .05), (.62, .02)], 'Graphite', 18)
     cabinet(1.30, .95, .66, .50, 1.30, z=G + .02)
 

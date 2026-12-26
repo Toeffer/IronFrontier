@@ -205,7 +205,6 @@ def press():
     chassis()
     with at(-8):
         li.inlet()
-    pod((1.16, -.55, 1.30), (.66, 1.06, 1.18), ((-Y, 1, 1), (Z, 1, 1), (Y, 1, 1)))
     outlet()
     screen((1.16, -1.122, 1.42))
     for i in range(3):

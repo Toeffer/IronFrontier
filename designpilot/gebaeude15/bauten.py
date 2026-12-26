@@ -64,23 +64,27 @@ def pcb_line():
     for i, (x, z) in enumerate(tops):
         c = V((x, 0, z))
         spin(made(lambda: (kit.cyl('Roller', c + Y * (y0 - .04), c + Y * (y1 + .04), r - .015, 'Copper', sides=28),
-                           [kit.box('Roller mark', c + Y * (y0 - .05) + V((cos(a), 0, sin(a))) * r * .55, (.26, .02, .07), 'Black_Iron', 0, (V((cos(a), 0, sin(a))), Y, V((-sin(a), 0, cos(a))))) for a in (0, tau / 3, 2 * tau / 3)])),
+                           [kit.box('Roller mark', c + Y * (y0 - .05) + V((cos(a), 0, sin(a))) * r * .55, (.34, .02, .12), 'Ceramic', 0, (V((cos(a), 0, sin(a))), Y, V((-sin(a), 0, cos(a))))) for a in (0, tau / 3, 2 * tau / 3)])),
              c, Y, 99, (1, -1)[0], ('roller',))
         for k in range(3):
             q0 = y0 + .02 + k * (wide - .04) / 3
             vault(c, r + .16, r + .23, q0 + .012, q0 + (wide - .04) / 3 - .012, -12, 192, 'Ceramic', 12)
         vault(c, r + .13, r + .17, y0 + .04, y1 - .04, -8, 188, 'Graphite', 12)
+        for s in (-1, 1):                      # long sides: the web slips under them by a whole board
+            kit.box('Hood side', c + V((s * (r + .185), ym, -.40)), (.07, wide - .02, .66), 'Ceramic', .015)
+            for y in (y0 - .02, y1 + .02):
+                kit.box('Hood end', c + V((s * (r + .19), y, -.40)), (.18, .10, .66), 'Accent', .02)
         for y in (y0 - .02, y1 + .02):
-            vault(c, r + .10, r + .28, y - .05, y + .05, -14, 194, 'Accent', 12)
+            vault(c, r + .10, r + .28, y - .05, y + .05, -6, 186, 'Accent', 12)
         rib([(x, y1 + .28, G + .1), (x, y1 + .28, z + .1)], (.50, .38), (.30, .26), X, (.36, .70), (2,) if i % 2 else (1,))
         lathe('Roller bearing', c + Y * (y1 + .05), Y, [(0, .22), (.04, .30), (.36, .30), (.42, .18)], 'Graphite', 32)
         lathe('Bearing cap', c + Y * (y1 + .45), Y, [(0, .26), (.05, .24), (.07, .12)], 'Accent', 32)
         lathe('Roller cap', c + Y * (y0 - .06), -Y, [(0, .16), (.05, .20), (.10, .20), (.14, .10)], 'Accent', 28)
     # The web itself: eight straight runs, printed with boards. Each moves on by one board; its upper edge stays under the hood, the lower one in the bath.
-    pitch, slow = S.BOARD[1], 14
+    pitch, slow = S.BOARD[1], 24
 
     def run_of(x, top, up):
-        high, low = top - .118 + (0 if up else pitch), bath - .20 - (pitch if up else 0)
+        high, low = top - .60 + (0 if up else pitch), bath - .20 - (pitch if up else 0)
         sheet = made(lambda: kit.box('Web', (x, ym, (high + low) / 2), (.035, wide, high - low), 'Web', 0))
         bewegung.add(sheet, (x, ym, bath), Z, [(0, 0, 0, 0, 0), (1, 0, 0, pitch if up else -pitch, 0)], slow, ('web', round(top, 2), up))
     for i, (x, z) in enumerate(tops):
@@ -111,7 +115,7 @@ def pcb_line():
     flow(lambda q: tray(q, 'Gold', .42, .50), (-3.25, 1.45, 1.30), (.62, 0, 0), 3)
     gate(-1.40, 1.45, 'Status', 1.62, .96, .70)
     tabl(1.0, 2.86, 1.45, .82)
-    flow(lambda q: stack(q), (.80, 1.45, 1.29), (.70, 0, 0), 4)
+    flow(lambda q: stack(q), (.72, 1.45, 1.29), (.72, 0, 0), 4)
     gate(.70, 1.45, 'Amber', 1.62, .96, .70)
     kit.box('Cutter', (2.55, ym + .75, bath + .25), (.60, .60, .60), 'Ceramic', .06)
     head_cabinet(p)
@@ -119,14 +123,12 @@ def pcb_line():
 
 
 def stack(q):
-    """Pile of finished boards."""
+    """One large finished board on a carrier, printed like the web."""
     q = V(q)
-    for k in range(4):
-        kit.box('Board', q + Z * (.05 + k * .085), (.50, .62, .022), 'Board', 0)
-        for s in (-1, 1):
-            kit.box('Board spacer', q + V((s * .20, .26, .09 + k * .085)), (.05, .05, .06), 'Gold', 0)
-    kit.box('Chip', q + V((-.08, -.08, .335)), (.20, .20, .03), 'Black_Iron', 0)
-    kit.box('Chip', q + V((.14, .12, .335)), (.10, .16, .03), 'Machined_Steel', 0)
+    kit.box('Board carrier', q + Z * .03, (.60, .72, .06), 'Graphite', .01)
+    kit.box('Board', q + Z * .09, (.56, .68, .04), 'Board', 0)
+    for x, y, w, d, h, mat in ((-.08, -.12, .28, .28, .09, 'Black_Iron'), (-.08, -.12, .16, .16, .11, 'Machined_Steel'), (.16, .18, .14, .22, .08, 'Black_Iron'), (-.16, .20, .16, .12, .12, 'Machined_Steel'), (.18, -.16, .08, .24, .06, 'Gold')):
+        kit.box('Chip', q + V((x, y, .11 + h / 2)), (w, d, h), mat, 0)
 
 
 # ---------------------------------------------------------------- chips: a clean block that hovers on spring legs inside an open coil
@@ -206,12 +208,13 @@ def fab():
     for s, t_ in ((0, -1), (1, 1)):
         q, t, u, n = line(s)
         kit.box('Coil end', q + t * t_ * .06, (.70, .32, .22), 'Accent', .05, (u, n, t))
-    for s, foot in ((.46, (-2.95, -3.85)), (.20, (2.45, -4.0)), (.62, (-3.75, -.55)), (.02, (3.55, -.62)), (.855, (-1.5, 2.55))):
-        q = line(s)[0]
-        socle(foot, .24, .14, 2, .08, 9)
-        rib(curve([(foot[0], foot[1], G + .1), (foot[0], foot[1], 2.2), (q.x + (foot[0] - q.x) * .3, q.y + (foot[1] - q.y) * .3, zc - .20)]), (.22, .16), (.24, .18), X, (.70,), (1,), bolts=False)
+    for s in (.04, .27, .50, .62, .855, .965):  # arms from the keel carry it, the ground below stays free
+        q, t, u, n = line(s)
+        inner = c + (q - c) * .74
+        inner.z = z0 + .20
+        bar('Coil arm', inner, q - Z * .16, .20, .16, 'Graphite', .02, Z)
     # Lift for the wafers on the left, for the chips on the right; umbilical in the middle.
-    lathe('Umbilical', c + Z * (G + .1), Z, [(0, .72), (.12, .78), (.20, .70)] + [(q, r) for k in range(9) for q, r in ((.26 + k * .22, .52), (.36 + k * .22, .62))] + [(2.24, .60), (2.30, .70), (2.42, .70)], 'Black_Iron', 40)
+    lathe('Umbilical', c + Z * (G + .1), Z, [(0, .62), (.12, .68), (.20, .60)] + [(q, r) for k in range(9) for q, r in ((.26 + k * .22, .40), (.36 + k * .22, .49))] + [(2.24, .60), (2.30, .70), (2.42, .70)], 'Black_Iron', 40)
     socle(c, .95, .22, 3, .12, 13)
     table(-2.9, -1.70, -2.55, .74)
     flow(lambda q: cassette(q, 6), (-3.25, -2.55, 1.29), (.62, 0, 0), 3, (.05, .30))
@@ -240,7 +243,6 @@ def fab():
     g.line_head(*p['head'])
     for k in (-1, 1):
         cable('Coil feed', [(hx + k * .10, hy - .32, 3.9), (hx + k * .16, hy - .42, 3.6), V((*line(1 if k < 0 else 0)[0].xy, zc)) + Y * .05], .05, 'Copper')
-    desk(2.75, -3.0)
 
 
 def chips(q):
@@ -358,7 +360,7 @@ def batteries():
     kit.box('Pack line', (.0, 1.45, 1.42), (1.30, .80, .60), 'Graphite', .04)
     gate(.86, 1.45, 'Status', 1.62, .96, .70)
     table(1.20, 2.86, 1.45, .82)
-    flow(pack, (.94, 1.45, 1.29), (.74, 0, 0), 3)
+    flow(pack, (.86, 1.45, 1.29), (.84, 0, 0), 3)
     head_cabinet(p)
 
 
@@ -374,12 +376,12 @@ def cell_big(c, level):
 def pack(q):
     """Finished battery: green case, red poles, light."""
     q = V(q)
-    kit.box('Pack', q + Z * .24, (.56, .64, .44), 'Teal', .04)
-    kit.box('Pack band', q + Z * .24, (.58, .66, .08), 'Ceramic', .01)
+    kit.box('Pack', q + Z * .24, (.66, .74, .46), 'Teal', .04)
+    kit.box('Pack band', q + Z * .24, (.68, .76, .08), 'Ceramic', .01)
     for s in (-1, 1):
         lathe('Pack pole', q + V((0, s * .20, .46)), Z, [(0, .07), (.10, .07), (.12, .04)], 'Accent', 18)
     for s in (-1, 1):
-        kit.box('Pack light', q + V((0, s * .335, .34)), (.34, .012, .05), 'Status', 0)
+        kit.box('Pack light', q + V((0, s * .375, .36)), (.44, .012, .07), 'Status', 0)
 
 
 # ---------------------------------------------------------------- power bank: a circle of columns round a flywheel, open to the front
@@ -414,11 +416,12 @@ def bank():
         cable('Bus', curve([up, up - d * .30 + Z * .30, up.lerp(end, .60) + Z * .55, end], 20), .075, 'Copper')
         lathe('Bus insulator', end + Z * .10, -Z, [(0, .09), (.05, .15), (.10, .15), (.13, .10), (.18, .10), (.21, .14), (.26, .14), (.30, .06)], 'Accent', 24)
         # Charge bar towards the front.
-        f = q - Y * (r + .10)
-        zb, hb = G + 1.95, 2.10
-        kit.box('Bar body', f + Y * .10 + Z * zb, (.30, .24, hb + .24), 'Graphite', .03)
-        kit.box('Bar field', f - Y * .025 + Z * zb, (.20, .012, hb), 'Black_Iron', 0)
-        SHOW.append(dict(at=(f.x, f.y - .034, zb), w=.15, h=hb - .04, of=0, grow='y', **{'from': 0, 'to': 1}))
+        zb, hb = G + 1.05 + (h - 1.7) / 2, h - 1.75
+        for k in (-1, 1):                      # one towards the front, one towards the back
+            f = q + Y * k * (r + .16)
+            kit.box('Bar body', f - Y * k * .12 + Z * zb, (.46, .30, hb + .26), 'Graphite', .04)
+            kit.box('Bar field', f + Y * k * .032 + Z * zb, (.32, .012, hb), 'Black_Iron', 0)
+            SHOW.append(dict(at=(f.x, f.y + k * .044, zb), w=.27, h=hb - .06, of=0, grow='y', turn=0 if k < 0 else 2, **{'from': 0, 'to': 1}))
     # Flywheel in an open cage.
     lathe('Wheel foot', c + Z * (G + .18), Z, [(0, 1.20), (.08, 1.28), (.30, 1.28), (.38, 1.10), (.50, .60)], 'Graphite', 56)
     lathe('Foot light', c + Z * (G + .40), Z, [(0, 1.29), (.05, 1.29)], 'Cyan', 56)
