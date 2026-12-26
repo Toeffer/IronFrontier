@@ -4,6 +4,7 @@ import {Vector3,Quaternion,Matrix,TransformNode} from '@babylonjs/core'
 import {clamp,smooth,mix,hash,json,TAU} from './kugel.js'
 import {Spaene} from './spaene.js'
 import {Kompass} from './kompass.js'
+import {Kabel} from './kabel.js'
 
 const S=(x,y,z)=>new Vector3(x,y,-z),V=a=>new Vector3(a[0],a[1],a[2]),nrm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],misch=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),senk=(a,n)=>nrm(plus(a,n,-dot(a,n)))
@@ -51,7 +52,7 @@ export class Haende{
   constructor(w){this.w=w;this.was=null;this.t=0;this.gang=0;this.schau=new Feder(2,150,17);this.stossen=new Feder(3,420,24);this.puls=0;this.hub=1;this.takt=0;this.modus=new Feder(3,60,15);this.sichtbar=true;this.dreher=0;this.zug=new Feder(1,90,16);this.schlagT=-9;this.weit=new Feder(1,120,18);this.weit.x[0]=1.3}
   async lade(){return this.da??=(async()=>{const l=this.w.leben;this.w.scene.setRenderingAutoClearDepthStencil(1,true,true,false);this.spaene=new Spaene(this.w);this.node=new TransformNode('Haende',this.w.scene);this.node.parent=this.w.cam
     await Promise.all(['arm_r','arm_l','hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker'].map(k=>l.art(k)));this.r=new Arm(this,1);this.l=new Arm(this,-1);this.geraete={}
-    for(const k of['hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker']){const n=new TransformNode(k,this.w.scene);n.parent=this.node;n.rotationQuaternion=new Quaternion();const e=l.boxen[k].instantiateModelsToScene(q=>q,false,{doNotInstantiate:true});for(const r of e.rootNodes)r.parent=n;const m=n.getChildMeshes(false);for(const q of m){q.renderingGroupId=1;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.receiveShadows=true;q.isVisible=false}this.geraete[k]={n,m}}})()}
+    for(const k of['hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker']){const n=new TransformNode(k,this.w.scene);n.parent=this.node;n.rotationQuaternion=new Quaternion();const e=l.boxen[k].instantiateModelsToScene(q=>q,false,{doNotInstantiate:true});for(const r of e.rootNodes)r.parent=n;const m=n.getChildMeshes(false);for(const q of m){q.renderingGroupId=1;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.receiveShadows=true;q.isVisible=false}this.geraete[k]={n,m}}this.kabel=new Kabel(this.w,this.node,l.boxen.stecker)})()}
   async nimm(was,sofort=false){await this.lade();if(was===this.was&&!sofort)return;if(sofort||!this.was){this.was=was;this.hub=sofort?0:1;this.neu=null}else this.neu=was??'keine'}
   zeige(an){this.sichtbar=an}
   schlag(an){this.halt=an;if(an&&this.takt===0)this.takt=1e-4}
@@ -63,7 +64,7 @@ export class Haende{
     if(fest?.t!=null)this.t=fest.t;else this.t+=dt;const t=this.t,tempo=fest?.tempo??w.tempo??0;if(fest?.halten!=null)this.schlag(fest.halten)
     // changing tools: arms sink out of sight and come back with the next one
     if(this.neu!=null){this.hub=Math.min(1,this.hub+dt*4.2);if(this.hub>=1){this.was=this.neu==='keine'?null:this.neu;this.neu=null;this.takt=0}}else if(this.was)this.hub=Math.max(0,this.hub-dt*2.7);if(fest)this.hub=0
-    const an=this.sichtbar&&!!this.was;this.r.an(an);this.l.an(an);for(const g of Object.values(this.geraete))g.an=false
+    const an=this.sichtbar&&!!this.was;this.r.an(an);this.l.an(an);this.kabel.an(an&&this.was==='kabel');for(const g of Object.values(this.geraete))g.an=false
     if(!an){this.spaene.m.setEnabled(false);for(const g of Object.values(this.geraete))for(const m of g.m)m.isVisible=false;return}
     const nass=w.modus==='schwimmen',lauf=smooth(tempo,2.8,5.2),geh=smooth(tempo,.2,1.6),art=[w.modus==='gehen'||fest?geh:0,w.modus==='gehen'||fest?lauf:0,nass||fest?.nass?1:0],[mg,ml,mn]=fest?art:this.modus.zu(art,dt)
     this.gang=fest?.gang??this.gang+(fest?.nass?.62:w.modus==='gehen'||fest?tempo/mix(1.45,2.5,lauf):nass?.55+.20*Math.min(1.6,tempo/2):0)*TAU*dt;this.puls+=((lauf>.5?1:0)-this.puls)*Math.min(1,dt*.25)
@@ -77,7 +78,7 @@ export class Haende{
     this.node.rotationQuaternion??=new Quaternion();Quaternion.RotationYawPitchRollToRef(-lx*.12,-nick,-roll,this.node.rotationQuaternion)
     // the working stroke
     const dauer={hammer:.86,bohrer:0,kabel:.80,leer:1.5}[this.was];let k=0
-    if(fest?.takt!=null)k=fest.takt;else if(dauer&&this.takt>0){const alt=this.takt;this.takt+=dt/dauer;if(this.was==='hammer'&&alt<.46&&this.takt>=.46){this.schlagT=w.t;this.stossen.v[2]+=.34;this.stossen.v[1]-=.20;w.treffer?.()}if(this.takt>=1)this.takt=this.halt?this.takt-1:0;k=this.takt}
+    if(fest?.takt!=null)k=fest.takt;else if(dauer&&this.takt>0){const alt=this.takt;this.takt+=dt/dauer;if(this.was==='hammer'&&alt<.46&&this.takt>=.46){this.schlagT=w.t;this.stossen.v[2]+=.34;this.stossen.v[1]-=.20;w.treffer?.()}if(this.was==='kabel'&&alt<.55&&this.takt>=.55){const n=this.geraete.stecker.n;n.computeWorldMatrix(true);this.kabel.wirf(n.getAbsolutePosition(),w.fwd,t)}if(this.takt>=1)this.takt=this.halt?this.takt-1:0;k=this.takt}
     const wk=this.was,lauschen=x=>.5+.5*ruh(x,.55);let R,L
     if(wk==='hammer'){
       const aus=k<=0?0:k<.34?weich(k/.34):k<.46?1-((k-.34)/.12)**2.2:k<.56?-.05+.16*raus((k-.46)/.10):k<1?.11*(1-weich((k-.56)/.44)):0,ruheh=k>0?weich(clamp(k/.12,0,1))*(1-weich(clamp((k-.86)/.14,0,1))):0
@@ -95,6 +96,7 @@ export class Haende{
       const s=k<=0?0:k<.30?weich(k/.30):k<.55?1+.02*Math.sin(k*90):1-weich((k-.55)/.45),hol=k>0&&k<.12?-.03*Math.sin(k/.12*Math.PI):0,vor=nrm([-.16,.02,1]),auf=senk([.10,1,-.05],vor),p=plus(plus([.175,-.170,.450],vor,.135*s+hol),[-.045*s,.035*s,0]),lp=plus([-.180,-.185,.450],[.004*ruh(3,.7),.004*ruh(4,.8),0]),lv=nrm([.10,.02,1]),la=senk([-.12,1,.04],lv)
       this.stelle('stecker',p,auf,vor);this.stelle('kabelrolle',lp,la,lv);R=griff(1,plus(p,auf,-.028),auf,plus(vor,[-.12,0,0]),.16);L=griff(-1,plus(lp,la,-.022),la,plus(lv,[.12,0,0]),.16)
       this.r.finger(()=>[['griff',1-.6*s],['fest',.02+.6*s]]);this.l.finger((f,i)=>[['griff',1],['locker',.12*lauschen(i)]])
+      const im=(k,...a)=>{const n=this.geraete[k].n;n.computeWorldMatrix(true);return Vector3.TransformCoordinates(new Vector3(...a),Matrix.Compose(n.scaling,n.rotationQuaternion,n.position))};this.kabelende=[im('stecker',.012,-.19,-.055),im('kabelrolle',0,-.070,.155)]
     }else{                                                     // empty hands: loose fingers, arms swing against each other
       const zeig=k<=0?0:k<.26?weich(k/.26):k<.70?1:1-weich((k-.70)/.30),arm=(s,ph)=>{
         const sw=Math.sin(ph),bal=Math.max(0,sw),g=mg*(1-ml),aussen=(s>0?.242:.252)-.005*g-.030*ml,p=[s*(aussen-.020*bal*g-.055*bal*ml)+s*.004*ruh(5+s,.5),(s>0?-.232:-.243)+.022*g+.022*ml+.034*g*sw+.035*g*bal+.070*ml+.070*ml*sw+.004*ruh(7+s,.6),.452-.012*g-.022*ml+.085*g*sw+.090*ml*sw-.03*ml]
@@ -111,6 +113,7 @@ export class Haende{
     if(wk==='bohrer'||wk==='hammer'){const M=w.cam.getWorldMatrix(),dir=Vector3.TransformNormal(S(...nrm(wk==='hammer'?HAU:BLICK)),M).normalize();if(!(t-this.reichT<.25)||t<this.reichT||fest){this.reichT=t;this.reich=this.spaene.ziel(w.cam.position,dir,1.75)}
       const seit=fest?.takt>.46?(fest.takt-.46)*.86:w.t-this.schlagT,nah=this.reich!=null&&this.beisst;if(nah||seit>1.2){this.ort??=new Vector3();if(nah)w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort);this.spaene.update(w.t,nah&&wk==='bohrer'?this.zug.x[0]:0,nah&&wk==='hammer'&&seit<1.2?seit:-1,this.ort,dir.scale(-1))}else this.spaene.m.setEnabled(false);if(this.ort)this.spaene.brand(dt??0,nah&&wk==='bohrer'?this.zug.x[0]:0,this.ort,dir.scale(-1))}
     else this.spaene.m.setEnabled(false)
+    if(wk==='kabel'||this.kabel.spur){this.node.computeWorldMatrix(true);const da=wk==='kabel',M=this.node.getWorldMatrix();this.kabel.update(t,tempo,da?Vector3.TransformCoordinates(this.kabelende[1],M):null,da&&this.kabelende[0],da&&this.kabelende[1])}
     for(const g of Object.values(this.geraete))for(const m of g.m)m.isVisible=g.an
     // the head moves with the steps, too, but only a little
     if(!fest&&w.modus==='gehen'){const u=w.pos.normalizeToNew();w.cam.position.addInPlace(u.scale(-(Math.abs(Math.sin(a))**1.3)*(.010*mg+.020*ml)+atem*.4))}

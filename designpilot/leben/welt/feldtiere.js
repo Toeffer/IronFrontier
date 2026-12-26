@@ -29,7 +29,7 @@ export class Schar{
     b[i]=A.x*s;b[i+1]=A.y*s;b[i+2]=A.z*s;b[i+4]=B.x*s;b[i+5]=B.y*s;b[i+6]=B.z*s;b[i+8]=C.x*s;b[i+9]=C.y*s;b[i+10]=C.z*s;b[i+12]=D.x;b[i+13]=D.y;b[i+14]=D.z;b[i+15]=1}
   merke(i,x,y,z,kurs,boden){const a=this.list[i].a;a.lokal=[x,y,z];a.kurs=kurs;this.ort.dir(x,z,a.root.position).scaleInPlace(this.ort.R+(boden??y))}
   fertig(){for(const q of Object.values(this.teile))q.m.thinInstanceBufferUpdated('matrix')}
-  spieler(){const c=this.l.s.activeCamera?.position;if(!c)return null;const[x,z]=this.ort.local(c.normalizeToNew());return[x,c.length()-this.ort.R,z]}
+  spieler(){const w=this.l.welt,c=w?.dritte?w.pos:this.l.s.activeCamera?.position;if(!c)return null;const[x,z]=this.ort.local(c.normalizeToNew());return[x,c.length()-this.ort.R,z]}
 }
 // A closed way over open ground: returns at(metres) -> [x, z, heading, curvature] and its length
 export function rundweg(H,seed,r0,frei,nass=.3,ox=0,oz=0){
@@ -164,7 +164,7 @@ class Straehne{
           this.P[n]=px+ex.x*f*breit+ey.x*h+ez.x*vz;this.P[n+1]=py+ex.y*f*breit+ey.y*h+ez.y*vz;this.P[n+2]=pz+ex.z*f*breit+ey.z*h+ez.z*vz}
         if(!j){const a=g;a.lokal=c;a.kurs=Math.atan2(T.x,T.z);a.root.position.set(px+p.x,py+p.y,pz+p.z)}
         if(j===5)for(const f of[-1,1]){const k=(i*2+(f>0?1:0))*16,d=.085*g.scale,b=this.ab;b.fill(0,k,k+16);b[k]=b[k+5]=b[k+10]=d;b[k+15]=1;b[k+12]=px+p.x+ex.x*f*breit*.70+ey.x*.03;b[k+13]=py+p.y+ex.y*f*breit*.70+ey.y*.03;b[k+14]=pz+p.z+ex.z*f*breit*.70+ey.z*.03}}}
-    VertexData.ComputeNormals(this.P,this.I,this.N);this.m.updateVerticesData('position',this.P);this.m.updateVerticesData('normal',this.N);this.augen.thinInstanceBufferUpdated('matrix')}
+    if(!(this.H.fern>45)||(this.nr=(this.nr??0)+1)%2)VertexData.ComputeNormals(this.P,this.I,this.N);this.m.updateVerticesData('position',this.P);this.m.updateVerticesData('normal',this.N);this.augen.thinInstanceBufferUpdated('matrix')}
 }
 
 // ---------------------------------------------------------------- living filings: thousands of splinters that draw the lines of a magnet into the air, and are drawn to iron in the hand

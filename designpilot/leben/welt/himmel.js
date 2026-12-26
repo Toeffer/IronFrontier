@@ -40,10 +40,10 @@ float wolke(vec3 p,bool fein){float r=length(p)-R;float h=(r-W0)/((W1-W0)*(1.-.6
   if(fein){vec3 u=q*vec3(1.,1.,.45)/R;gDecke=texture(tWolke,u*1.31+.2).g*.62+texture(tWolke,u*3.1).g*.38;}
   float form=smoothstep(0.,.22,h)*smoothstep(1.,.45,h),ss=smoothstep(.32,.74,gDecke);if(ss*uWolken*1.1+form<=1.)return 0.;
   // the strands braid and part, and where the field is torn they curl up into tufts: no two stretches of sky are combed alike
-  if(fein)gWirr=(texture(tWolke,q*vec3(.0019,.0019,.0012)+.31).rg-.5)*170.;q.xy+=gWirr;if(fein)gKn=max(smoothstep(.40,.66,texture(tWolke,q*vec3(.0012,.0012,.0010)+.7).r),.7*uFern);
+  if(fein)gWirr=(texture(tWolke,q*vec3(.0019,.0019,.0012)+.31).rg-.5)*170.;q.xy+=gWirr;if(fein)gKn=smoothstep(.40,.66,texture(tWolke,q*vec3(.0012,.0012,.0010)+.7).r)*(1.-.75*uFern);
   float g=texture(tWolke,q*vec3(.0062,.0062,.0013)).r,n=.30*g+.95*mix(texture(tWolke,q*vec3(.0150,.0150,.0011)+.4).r,texture(tWolke,q*vec3(.0088,.0088,.0060)+.1).r,gKn);float d=(n*form-1.+uWolken*ss*(.34+.76*g));
   if(d<=0.)return 0.;if(fein)d-=(1.-mix(.5,texture(tWolke,q*mix(vec3(.052,.052,.0042),vec3(.034,.034,.026),gKn)+uZeit*.0006).r,gFein))*.55*(1.-.45*uFern)*(1.-d);return clamp(d*3.6,0.,1.);}
-float streu(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float streu(vec2 p){vec2 i=mod(floor(p),3.);return(mod(i.x+i.y,3.)*3.+mod(i.x+2.*i.y,3.)+fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453))/9.;}   // nine offsets in a square of 3 x 3: the filter that lays the small picture over the large one takes in each of them once, so no pattern is left
 // rgb = light, a = what is left of the view behind
 vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   vec2 a=kugel(o,d,R+W1),i=kugel(o,d,R+W0);if(a.y<0.)return vec4(0.,0.,0.,1.);float ro=length(o)-R;float t0,te;
@@ -80,7 +80,7 @@ vec3 welle(vec3 o,vec3 d){                                    // the front of th
 vec4 schleier(vec3 o,vec3 d,float bis){
   vec2 e=kugel(o,d,R+215.);if(e.y<0.)return vec4(0.);float x0=max(e.x,0.),x1=min(bis,e.y),dt=(x1-x0)/24.,s0=x0+dt*streu(gl_FragCoord.xy),A=0.;if(dt<=0.)return vec4(0.);vec3 S=vec3(0.);
   for(int i=0;i<24;i++){vec3 p=o+d*(s0+dt*float(i));float r=length(p),h=r-R,m=(dot(p/r,MAGN)-uGurt.x)/uGurt.y,b=exp(-m*m)*smoothstep(20.,70.,h)*smoothstep(190.,95.,h);if(b<.02)continue;
-    vec3 q=vec3(feldort(p).xy/R*r,dot(p,MAGN));float n=texture(tWolke,q*.0021).g,n2=texture(tWolke,q*vec3(.0092,.0092,.0105)+.3).r,w=b*smoothstep(.45,.84,.55*n+.52*n2),da=1.-exp(-w*dt*.020);
+    vec3 q=vec3(feldort(p).xy/R*r,dot(p,MAGN));float n=texture(tWolke,q*.0021).g,n2=.6*texture(tWolke,q*vec3(.0155,.0155,.0022)+.3).r+.4*texture(tWolke,q*vec3(.036,.036,.0046)+.7).r,w=b*smoothstep(.47,.80,.50*n+.55*n2),da=1.-exp(-w*dt*.020);
     S+=(1.-A)*da*(vec3(1.,.70,.66)*tagt(p,uSonne)*(.22+.62*max(dot(p/r,uSonne),0.))*(.62+.5*n2)+vec3(.020,.015,.040));A+=(1.-A)*da;}
   return vec4(S,A);}
 void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.+uModus*uFern*9.);float trifft=step(0.,g.x)*step(g.x,g.y);
@@ -88,9 +88,12 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
   if(uModus>.5){                                               // from above: air and clouds over the disc of the planet
     if(trifft<.5)discard;float k=smoothstep(240.,900.,alt);vec3 T;vec4 l=luft(o,d,uSonne,g.x,T);vec4 w=wolken(o,d,uSonne,g.x,uHimmel);
     vec4 v=schleier(o,d,g.x)*k;w.rgb+=w.a*v.rgb;w.a*=1.-v.a;
-    l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.),1.-ts*w.a);return;}
+    vec3 krone=vec3(0.);if(k>.01){vec3 u=normalize(o+d*g.x);float m=dot(u,MAGN),cw=sqrt(max(1.-m*m,1e-5)),fa=vn3(u*5.+uZeit*.02);vec3 az=(u-MAGN*m)/cw;float ov=exp(-sq((abs(m)-.875-.05*(fa-.5))/.016))+.45*exp(-sq((abs(m)-.835-.09*(fa-.5))/.010));   // the crowns of light round both poles of the field
+      krone=w.a*k*ov*(.25+1.1*pow(vn3(az*38.+uZeit*.15),2.))*mix(vec3(.16,.95,.72),vec3(1.05,.22,.95),smoothstep(.3,.7,vn3(az*3.+4.)))*mix(1.5,.30,smoothstep(-.05,.35,dot(u,uSonne)));}
+    l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.)+krone,1.-ts*w.a);return;}
   if(trifft>.5&&alt<150.&&uFern<.01){gl_FragColor=vec4(uDunst,1.);return;}   // below the horizon land or sea covers everything
   vec3 T;vec4 l=luft(o,d,uSonne,trifft>.5?g.x:1e6,T);float mu0=dot(normalize(o),uSonne),dw=exp(-sq((mu0-.01)/.15))*(1.-uFinst)*(1.-smoothstep(150.,600.,alt));vec3 c=l.rgb*mix(vec3(1.),vec3(1.24,.60,.96),dw*.80);float a=dot(T,vec3(.25,.45,.30));
+  if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,exp(-max(th,0.)/62.)*1.25,uFern);c*=q;a=mix(1.,a,min(q,1.));}   // from space the air is a thin skin
   // rust hangs in the air towards magnetic north, a violet cold towards the south: the sky itself is a compass
   {vec3 U=normalize(o),Q=MAGN-U*dot(MAGN,U),F=d-U*dot(d,U);float nl=length(Q),hoch=max(dot(d,U),0.),n=dot(F,Q)/max(length(F)*nl,.001)*smoothstep(.08,.35,nl),st=1.+.35*(vn3(d*vec3(3.)+uZeit*.004)-.5);
     c*=mix(vec3(1.),n>0.?vec3(1.62,.80,.70):vec3(1.02,.60,1.22),smoothstep(.10,.95,abs(n)*st)*exp(-hoch*1.7)*(1.-.75*dw)*(1.-uFinst)*(1.-smoothstep(150.,600.,alt)));}
@@ -129,20 +132,20 @@ void main(){vec3 d=normalize(vD),s=(uStern*vec4(d,0.)).xyz;
   c+=vec3(.55,.66,1.2)*(exp(-w1*11.)*.10+exp(-w1*48.)*.9)+vec3(1.25,.70,.42)*(exp(-w2*11.)*.10+exp(-w2*48.)*.9);
   c+=vec3(.55,.16,.42)*.05*smoothstep(.56,.86,fbm3(s*3.1+20.))+vec3(.05,.32,.40)*.05*smoothstep(.58,.86,fbm3(s*2.7+40.));
   float fein=pow(h31(floor(s*420.)),240.);c+=fein*vec3(.5,.55,.65)*(.4+band*2.);c*=uNacht;
-  vec3 N;vec2 q;float S=mix(4.6,1.15,uNacht);
+  vec3 N;vec2 q;float S=mix(4.6,.60,uNacht);
   float k=kreis(d,uRing,.155,N,q);
   if(dot(d,uRing)>.80){                                         // no flat ring: its dust hangs on the lines of its own field, in shells one inside the other, open at both poles
     vec3 e0=normalize(cross(vec3(0.,1.,0.),uRing)),f0=cross(uRing,e0),X=e0*cos(.42)+f0*sin(.42),Y=-e0*sin(.42)+f0*cos(.42),so=vec3(dot(uSonne,X),dot(uSonne,Y),dot(uSonne,uRing));
-    float ll=dot(q,q),z1=ll<1.?-sqrt(1.-ll):2.9,A=0.,B=0.,z0=-2.9,jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    float ll=dot(q,q),z1=ll<1.?-sqrt(1.-ll):2.9,A=0.,B=0.,z0=-2.9,jit=h31(vec3(gl_FragCoord.xy,3.));
     if(abs(q.x)<3.&&abs(q.y)<1.6)for(int i=0;i<44;i++){float z=mix(z0,z1,(float(i)+jit)/44.);vec3 p=vec3(q,z);p.yz=vec2(p.y*.955-p.z*.296,p.y*.296+p.z*.955);   // tipped towards us a little
       float ro=dot(p.xz,p.xz),r2=ro+p.y*p.y;if(r2<1.||ro<.02)continue;float L=r2*sqrt(r2)/ro,az=atan(p.x,p.z);if(L>3.1)continue;
-      float w=smoothstep(1.22,1.34,L)*smoothstep(3.05,2.5,L),sch=pow(.5+.5*cos((L+.05*sin(az*3.+L*2.))*15.7),3.),fa=vn(vec2(az*11.+L*3.,3.))*.7+vn(vec2(az*31.,L*2.+9.))*.5;w*=(.10+1.5*sch)*smoothstep(.22,.95,fa)/(.55+.45*r2);
+      float w=smoothstep(1.22,1.34,L)*smoothstep(3.05,2.5,L),sch=pow(.5+.5*cos((L+.05*sin(az*3.+L*2.))*15.7),7.),fa=vn(vec2(az*14.+L*2.,3.))*.55+vn(vec2(az*47.,L*2.+9.))*.65;w*=(.025+2.5*sch)*smoothstep(.25,.90,fa)/(.55+.45*r2);
       float ls=dot(p,so);w*=ls<0.&&dot(p-so*ls,p-so*ls)<1.?.06:1.;A+=w*(z1-z0)/44.;B+=w*smoothstep(1.3,2.8,L)*(z1-z0)/44.;}
     if(k>0.){float li=pow(clamp(dot(N,uSonne)*1.15+.08,0.,1.),.8);vec3 Q=vec3(q.x*.35,q.y,sqrt(max(1.-dot(q,q),0.))*.35);
-      float g=clamp(.5+.30*sin((q.y+.05*fbm3(Q*3.))*19.)+.65*(fbm3(Q*vec3(3.,10.,3.)+vec3(uZeit*.004,0.,0.))-.5),0.,1.);
-      vec3 t=mix(vec3(.95,.70,.48),vec3(.52,.80,.86),g);t=mix(t,vec3(.95,.90,.82),smoothstep(.62,.80,fbm3(Q*vec3(5.,22.,5.)))*.6);
+      float g=clamp(.5+.46*sin((q.y+.05*fbm3(Q*3.))*19.)+.60*(fbm3(Q*vec3(3.,10.,3.)+vec3(uZeit*.004,0.,0.))-.5),0.,1.);
+      vec3 t=mix(vec3(.98,.56,.30),vec3(.30,.52,.72),g);t=mix(t,vec3(.95,.90,.82),smoothstep(.62,.80,fbm3(Q*vec3(5.,22.,5.)))*.6);
       float sch=1.-.35*pow(.5+.5*cos(q.x*15.7),3.)*smoothstep(.95,.3,abs(q.y));c=mix(c,t*(li*sch+.004)*S*(1.-.3*dot(q,q)),k);}
-    float sr=.35+1.3*pow(max(dot(uSonne,uRing),0.),6.)+.65*smoothstep(.4,-.6,dot(uSonne,uRing)),o1=1.-exp(-A*1.15);c=mix(c,mix(vec3(1.,.86,.70),vec3(.80,.62,.98),clamp(B/max(A,1e-3),0.,1.))*S*.60*sr,o1*.85);}
+    float sr=.35+.75*pow(max(dot(uSonne,uRing),0.),6.)+.65*smoothstep(.4,-.6,dot(uSonne,uRing)),o1=1.-exp(-A*1.15);c=mix(c,mix(vec3(1.,.86,.70),vec3(.80,.62,.98),clamp(B/max(A,1e-3),0.,1.))*S*.60*sr,o1*.85);}
   k=kreis(d,uMondA,.030,N,q);if(k>0.)c=mix(c,vec3(.80,.78,.74)*(clamp(dot(N,uSonne)*1.3,0.,1.)*(.55+.75*fbm3(N*5.))+.004)*S,k);
   k=kreis(d,uMondB,.082,N,q);if(k>0.){float t=fbm3(N*3.+7.),z=fbm3(N*9.);c=mix(c,mix(vec3(.72,.36,.24),vec3(.95,.74,.58),smoothstep(.35,.65,t*.7+z*.3))*(clamp(dot(N,uSonne)*1.25,0.,1.)*(.7+.5*z)+.004)*S,k);}
   gl_FragColor=vec4(c,1.);}`
@@ -208,7 +211,7 @@ export class Himmel{
   winkel(d,stunde){return Math.atan2(d.x,d.z)-(stunde-12)/24*TAU}
   update(cam,t,phi,o){                                          // o: tief (under water), wolken, dunst override
     const up=cam.normalizeToNew(),s=this.sonne(phi),mu=Vector3.Dot(up,s),alt=cam.length()-1304
-    this.auge=cam;this.mu=mu;this.s_=s;this.nacht=smooth(mu,.02,-.18);this.wolken=(o.wolken??1)*(1-.22*smooth(alt,350,900))
+    this.auge=cam;this.mu=mu;this.s_=s;this.nacht=smooth(mu,.02,-.18);this.wolken=(o.wolken??1)*(1-.58*smooth(alt,350,900))
     const winkel=Math.acos(clamp(Vector3.Dot(s,this.ring),-1,1)),f=this.finst=1-smooth(winkel,.126,.184),dawn=Math.exp(-Math.pow((mu-.02)/.16,2))*(1-f),day=smooth(mu,-.12,.35)*(1-.93*f)   // f: how far the ringed planet covers the sun
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)

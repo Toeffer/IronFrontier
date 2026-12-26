@@ -240,7 +240,33 @@ def rock(name):
             flank = ramp(p[..., 2] - np.interp(np.hypot(p[..., 0], p[..., 1]), (0, 40), (2, 2)), -1.5, -5)
             return d - .55 * layers((p[..., 2] + 2.2 * noise(p, .03, 2, seed=9)) / 3.6, seed) * flank - .22 * layers((p[..., 2] + 2.2 * noise(p, .03, 2, seed=9)) / 1.2, seed + 2) * flank
         H = max(q[2] - q[3] for q in lobes)
-        b.add((hang, vec(-36, -36, -H - 2), vec(36, 36, 12)), 'fels', k=0)
+        # The field does not carry a mountain in one piece: it has come apart into slabs, each held in its own place, turned and tilted a little, with air between them.
+        cuts = [c for c in (7, 16, 28, 43, 60) if c < H - 5]
+        gaps = [3.4 + .9 * i for i in range(len(cuts))]
+        f = (H - cuts[0] - sum(gaps)) / (H - cuts[0])               # the whole keeps its height
+        top = [-cuts[0] - sum(gaps[:i + 1]) - f * (c - cuts[0]) for i, c in enumerate(cuts)]          # where a slab begins now
+        foot = [-cuts[0]] + [t - f * (n - c) for t, c, n in zip(top, cuts, cuts[1:])]
+        lage = [(rng.uniform(.25, .7) * (1 if i % 2 else -1), rng.uniform(-1.6, 1.6), rng.uniform(-1.6, 1.6), rng.uniform(-.05, .05), rng.uniform(-.05, .05)) for i in cuts]
+        spalten = [[round((t + u) / 2, 2), round(lobes[0][1] * float(np.interp(c / H, (0, .2, .45, .75, 1), (1, .92, .66, .34, .06))), 2), round(u - t, 2)] for t, u, c in zip(top, foot, cuts)]
+
+        def stapel(p):
+            x, y, z = p[..., 0], p[..., 1], p[..., 2]
+            rim = .5 * noise(p * vec(1, 1, .4), .30, 3, seed=kind + 80)
+            d = np.maximum(hang(p), foot[0] - z + rim)
+            for i, (t, c, (w, ox, oy, kx, ky)) in enumerate(zip(top, cuts, lage)):
+                h = z - t - kx * x - ky * y                          # height above the top of this slab
+                nah = (h < 3) & (h > (foot[i + 1] - t if i + 1 < len(foot) else -99) - 3)
+                if not nah.any():
+                    continue
+                q = p[nah] if p.ndim > 1 else p
+                hq = h[nah]
+                s = np.stack([(q[..., 0] - ox) * cos(w) - (q[..., 1] - oy) * sin(w), (q[..., 0] - ox) * sin(w) + (q[..., 1] - oy) * cos(w), -c + hq / f], -1).astype(F)
+                e = np.maximum(hang(s) * .9, hq + rim[nah])
+                if i + 1 < len(foot):
+                    e = np.maximum(e, foot[i + 1] - t - hq + rim[nah])
+                d[nah] = np.minimum(d[nah], e)
+            return d
+        b.add((stapel, vec(-36, -36, -H - 2), vec(36, 36, 12)), 'fels', k=0)
     elif name.startswith('kristall'):                          # cluster of six-sided crystals
         b, size, tris, span = Body(.05), 1024, 0, 3.0
         rng = np.random.default_rng(seed)
@@ -379,7 +405,7 @@ def rock(name):
             return dict(color=c, rough=.12 + .12 * t2, height=.006 * t2)
         return dict(color=c, rough=.90 - .08 * t2, height=(.020 * t + .010 * t2) * span / 4)
     if tris:
-        o = b.light(name, tris, 60, whole=True)
+        o = b.light(name, tris, 60, whole=.004 if name.startswith('schwebe') else True)
     else:
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
@@ -407,7 +433,8 @@ def rock(name):
     if name.startswith('schwebe'):                             # where to stand, where vines hang and water falls; glTF axes: x, y up, z = -y
         n, st = 72, 1.0
         X_, Z_ = np.meshgrid((np.arange(n) - n / 2) * st, (np.arange(n) - n / 2) * st)
-        zs = np.arange(11.5, -9, -.2)
+        zs = np.arange(11.5, -6.5, -.2)                          # only the uppermost slab is ground
+        facts['spalten'] = spalten
         d = np.stack([b.sample(np.stack([X_.ravel(), -Z_.ravel(), np.full(n * n, z)], -1).astype(F)) for z in zs])
         hit = (d < 0).any(0)
         y = zs[(d < 0).argmax(0)]

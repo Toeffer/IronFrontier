@@ -382,3 +382,24 @@ Neuer Kritiker, gleicher Text, dieselben Lose wie zuletzt. Idee 8,5, Ausführung
 - **Rechenzeit:** Der Boden wird zuletzt gezeichnet. Herden außerhalb des Blicks bewegen sich nur in jedem achten Bild, Tiere jenseits von 50 m werfen keinen Schatten. Gebirge 10,5, Glut 10,5, Eis 10,5, Wüste 10,2 ms.
 - **Geänderte Prüfung:** `controls()` läuft jetzt, bevor die vier Nebenseiten öffnen. Neben ihnen kam die Seite auf etwa zwei Bilder je Sekunde, und die Figur erreichte die Flughaltung nicht in 15 Sekunden. Allein bestand sie dreimal von dreimal. Die Grenzwerte sind gleich.
 - **Abendbilder:** Sie entstanden, als die Sonne schon den Horizont berührte, alles lag in gleichmäßigem Grauviolett. Jetzt sind sie eine Dreiviertelstunde früher aufgenommen (Wald eindreiviertel Stunden, dort steht ein Hang davor). Kettling und Eisnacht haben einen neuen Bildausschnitt.
+
+### Urteil 5, 19:58: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 8, Überraschung 8, Stimmung 7,5.
+- Fehler: offene Füße bei den kleinen Silberfarnen, Blatt zerfällt vor der Kamera in Rauschen, blasse Halbscheiben über dem Schlundrand, Eiskristalle laufen unten ins Nichts aus, Meer endet in unscharfen Zacken, Klotz ohne Material und Landung in den Pilzen beim Bogenreiter, Rastermuster auf dem Moor und im Himmel.
+- Schwach: neun von 24 Losen zeigen Eis mit immer denselben Fächern, Abend wie Tag, leere Standorte, Planet von außen fleckig und grau, Reiflinge liegen reglos.
+- Zu irdisch: Muschelfächer, Schwebeinseln, Reifen, Käfer, Libelle, Gegenstände statt Lebewesen, olivgrüne Blätter.
+- Am meisten fehlen: Bodenkontakt, Abwechslung beim Losgehen, das Feldgesetz in jedem Bild, saubere Höhepunkte, Tiere mit Gewicht und Anlass.
+- Beste: Sandsturz, Pulswiese, Angler.
+
+**Geändert nach Urteil 5 (bis 23:10):**
+- **Laufendes Spiel, der wichtigste Fund:** An gut der Hälfte der Orte lief das Spiel nur mit 7–12 Bildern je Sekunde, obwohl die Prüfung 8–11 ms maß. Grund: Die Belichtung wird in jedem Bild ein wenig nachgeführt, und Babylon baute deshalb jedes Mal alle Materialien neu auf. Die Prüfung hielt das Spiel zum Messen an und sah es darum nicht. Jetzt laufen dieselben Orte mit 65–155 Bildern je Sekunde. Neue Prüfung `fluss`: Jeder Ort muss im laufenden Spiel mindestens 45 schaffen.
+- **Start:** Beim allerersten Mal 26 statt 78 Sekunden. Alle Programme werden gleichzeitig übersetzt, und im Boden steht keine Ableitung mehr in einem Zweig.
+- **Rechenzeit:** Boden überspringt, was an der Stelle nicht vorkommt. Drei statt vier Schattenstufen, zwei statt vier Kantenproben (am Bild kaum zu sehen, Kantenglättung bleibt an). Die Schlacke ist in Stücke von 60 m geteilt. Abgekühlt Wald 8,3 und Glut 8,4 ms.
+- **Schotterketten, Reifnadeln und Riffstreifen** folgen jetzt überall den Feldlinien. Abseits des Nullmeridians lagen sie bisher schräg.
+- **Neu:** `welt/zug.js`, Falträder ziehen in Gruppen von Pol zu Pol, auch über leeren Gegenden. `welt/kabel.js`, der Stecker springt beim Klick zum Boden, ein sichtbares Kabel liegt hinter der Figur. Im Eis Nadelreif und aufgeplatzte Blasen neben den Platten.
+- **Reaktionen:** Nordlinge zucken zusammen, wenn jemand angerannt kommt.
+- **Planet aus dem All** ist ein gekämmtes Stück Anlassfarbe mit weniger Wolken, Polarkronen an beiden Magnetpolen und dünner Lufthülle. Der Ringplanet hat klare Schalen.
+- **Ufer** mit scharfer, heller Kante. **Schlacke** mit gebrochenen Flächen. **Pflanzen** nie mehr grün, kaltes Laub ist kupfern statt oliv.
+- **Geänderte Prüfungen:** Der Flugtest beginnt 40 m höher, vorher blieb die Figur je nach Stelle an einem Hindernis hängen. Der Kreiseltest stellt den Spieler zur Mitte der Herde hin, vorher stand er manchmal außerhalb ihrer Reichweite. Die geforderten Werte sind gleich.
+- **Schwebeinseln** sind keine Kegelberge mehr, sondern Stapel aus vier bis sechs Schollen, die sich gelöst haben und einzeln im Feld stehen, dazwischen Luft und Splitter (`land.py`, `schweben()` in `welt/dinge.js`). Der Standort „Himmel“ ist neu.
+- **Messung:** Am Abend baute eine andere Sitzung mit bis zu sechs Blender-Prozessen gleichzeitig. Bildzeiten aus dieser Zeit sind bis zu dreimal so hoch wie auf dem ruhigen Rechner und sagen nichts über die Landschaft.

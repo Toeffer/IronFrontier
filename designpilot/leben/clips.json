@@ -327,24 +327,32 @@
 },
 {
 "id": "clip-kabel",
-"dauer": 6,
+"dauer": 8,
 "lat": 19.0,
 "lon": -3.6,
-"kurs": 70,
-"nick": -4,
+"kurs": 250,
+"nick": -20,
 "stunde": 10,
 "fov": 60,
 "haende": "kabel",
 "spiel": [
 [
-1.0,
-1.2,
+0.6,
+0.8,
 "Maus"
 ],
 [
-2.2,
-4.6,
-"KeyW"
+1.8,
+5.6,
+"KeyS"
+]
+],
+"maus": [
+[
+5.6,
+7.8,
+-12,
+5
 ]
 ]
 },
@@ -426,13 +434,14 @@
 ],
 "mit": [
 0,
--48,
-14,
-7.0,
+52,
+10,
+6.5,
 0.1
 ],
 "stunde": 9.5,
-"fov": 44
+"fov": 48,
+"t": 19.2
 },
 {
 "id": "clip-kettling",
@@ -606,16 +615,16 @@ null,
 },
 {
 "id": "clip-bogenreiter",
-"dauer": 14,
+"dauer": 10,
 "herde": [
 "bogenreiter",
 5
 ],
 "mit": [
 0,
-60,
-26,
-4.8,
+130,
+20,
+5.0,
 0.1
 ],
 "auftritt": 1,

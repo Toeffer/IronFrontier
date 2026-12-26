@@ -109,14 +109,14 @@ LAND = dict(
     gebirge=dict(lat=42.1, lon=-21, kurs=340, nick=6, stunde=11, hoehe=6),
     wueste=dict(lat=-1.3809, lon=46.9885, kurs=130, nick=3, stunde=16.5, hoehe=2.4),
     kueste=dict(lat=2.5, lon=-10, kurs=200, nick=-3, stunde=10, hoehe=3.4),
-    himmel=dict(lat=20.3, lon=84.6, kurs=75, nick=16, stunde=10, hoehe=2),
+    himmel=dict(lat=23.5, lon=86, kurs=190, nick=14, stunde=10, hoehe=2),
     moor=dict(lat=-3.70, lon=122.15, kurs=283, nick=4, stunde=9, hoehe=2),
     glut=dict(lat=-39.641, lon=54.2906, kurs=66.8, nick=7.6, stunde=15, hoehe=2),
     kristall=dict(lat=-23.4, lon=138.6, kurs=200, nick=3, stunde=15, hoehe=2.2),
     steinwald=dict(lat=14.5075, lon=-142.6248, kurs=120, nick=6, stunde=9, hoehe=2.4),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
     riff=dict(lat=-11.58, lon=-32.632, kurs=220, nick=-12, stunde=11, hoehe=8.6, fov=66))
-def abend(lat):                                               # the sun touches the horizon, as in himmel.js; the pictures are taken three quarters of an hour earlier, in the last grazing light
+def abend(lat):                                               # the sun touches the horizon, as in himmel.js; the pictures are taken up to three quarters of an hour earlier, in the last grazing light
     c = (.02 - .1735 * sin(radians(lat))) / (.9848 * cos(radians(lat)))
     return round(12 + float(np.degrees(np.arccos(np.clip(c, -1, 1)))) / 15, 2)
 
@@ -124,7 +124,7 @@ def abend(lat):                                               # the sun touches 
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
-    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.6 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .75)))
+    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.6 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .4 if n in ('kueste', 'wueste', 'kristall', 'grasland') else .75)))
     p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=300, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
 p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
 p('land-tief-lichter', herde=['tiefenreif', 1], mit=[0, -28, 6, 8, 0], stunde=11, fov=62, lampe=False)
@@ -145,7 +145,7 @@ def offen(kind, nr=0, weit=30):
 
 
 def w(id, herd, mit, stunde=9.5, **k): p('tier-' + id, herde=herd, mit=mit, stunde=stunde, **dict(dict(fov=40), **k))
-w('reifling', offen('reifling'), [0, -48, 14, 6.0, .1])
+w('reifling', offen('reifling'), [0, 52, 10, 5.6, .1], t=26)
 w('reifling-kern', offen('reifling'), [0, -30, 12, 3.0, .0])
 w('kettling', offen('kettling'), [0, -67, 8, 7.0, .9], 15)
 w('kettling-kopf', offen('kettling'), [0, -24, 4, 2.4, .0], 15)
@@ -207,7 +207,7 @@ p('puls-front', **dict(LAND['grasland'], finster=-.03, puls=[.44, 1]))
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.93, 1], fov=54)
 
 # ---- the planet
-p('planet-tag', lat=8, lon=20, y=2300, kurs=0, nick=-88, stunde=12.5, fov=60)
+p('planet-tag', lat=14, lon=8, y=2300, kurs=0, nick=-88, stunde=8.2, fov=60)
 p('planet-abend', lat=-5, lon=100, y=2300, kurs=20, nick=-86, stunde=18.4, fov=60)
 p('planet-rand', lat=20.3, lon=79, y=150, kurs=75, nick=-9, stunde=9.5, fov=58, wolken=.6)
 p('sterne', lat=5.8443, lon=39.3303, kurs=318, nick=40, stunde=22, hoehe=2, fov=78, wolken=0)
@@ -263,10 +263,10 @@ film('haende', 11, lat=28.8191, lon=1.9974, kurs=315, nick=-6, stunde=10, fov=60
 ANLAUF = davor('fels_block1', 4.6), davor('fels_block1', 4.6, 1)
 film('hammer', 6, **ANLAUF[1], nick=-14, stunde=10.5, fov=60, haende='hammer', spiel=[[.1, 1.7, 'KeyW'], [2.1, 5.6, 'Maus']], maus=[[1.2, 2.0, 17, -9]])
 film('bohrer', 6, **ANLAUF[0], nick=-12, stunde=10.5, fov=60, haende='bohrer', spiel=[[.1, 2.0, 'KeyW'], [2.0, 5.4, 'Maus']])
-film('kabel', 6, lat=19.0, lon=-3.6, kurs=70, nick=-4, stunde=10, fov=60, haende='kabel', spiel=[[1.0, 1.2, 'Maus'], [2.2, 4.6, 'KeyW']])
+film('kabel', 8, lat=19.0, lon=-3.6, kurs=250, nick=-20, stunde=10, fov=60, haende='kabel', spiel=[[.6, .8, 'Maus'], [1.8, 5.6, 'KeyS']], maus=[[5.6, 7.8, -12, 5]])
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
-film('reifling', 14, herde=offen('reifling'), mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
+film('reifling', 14, herde=offen('reifling'), mit=[0, 52, 10, 6.5, .1], stunde=9.5, fov=48, t=19.2)   # they get up and roll away
 film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=15, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
@@ -277,7 +277,7 @@ film('kreisel', 12, herde=['kreisel', 3], mit=[0, -50, 22, 3.4, -.1], stunde=9.5
 film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
 film('angler', 14, herde=offen('angler'), mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
 film('blaetterer', 12, herde=offen('blaetterer'), mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
-film('bogenreiter', 14, herde=offen('bogenreiter'), mit=[0, 60, 26, 4.8, .1], auftritt=1, stunde=15, fov=56)
+film('bogenreiter', 10, herde=offen('bogenreiter'), mit=[0, 130, 20, 5.0, .1], auftritt=1, stunde=15, fov=56)
 film('ringauge', 12, herde=offen('ringauge'), mit=[0, -24, -10, 6.5, 0], stunde=10, fov=50)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
 VORN = dict(LAND['grasland'], kurs=0, nick=3, fov=54, hoehe=1.9)

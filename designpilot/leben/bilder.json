@@ -16,7 +16,7 @@
 "lon": -5.8943,
 "kurs": 340,
 "nick": 3,
-"stunde": 17.48,
+"stunde": 17.830000000000002,
 "hoehe": 2.4
 },
 {
@@ -106,7 +106,7 @@
 "lon": 46.9885,
 "kurs": 130,
 "nick": 3,
-"stunde": 17.16,
+"stunde": 17.51,
 "hoehe": 2.4
 },
 {
@@ -136,7 +136,7 @@
 "lon": -10,
 "kurs": 200,
 "nick": -3,
-"stunde": 17.2,
+"stunde": 17.55,
 "hoehe": 3.4
 },
 {
@@ -152,30 +152,30 @@
 {
 "id": "land-himmel-tag",
 "fov": 54,
-"lat": 20.3,
-"lon": 84.6,
-"kurs": 75,
-"nick": 16,
+"lat": 23.5,
+"lon": 86,
+"kurs": 190,
+"nick": 14,
 "stunde": 10,
 "hoehe": 2
 },
 {
 "id": "land-himmel-abend",
 "fov": 54,
-"lat": 20.3,
-"lon": 84.6,
-"kurs": 75,
-"nick": 16,
-"stunde": 17.42,
+"lat": 23.5,
+"lon": 86,
+"kurs": 190,
+"nick": 14,
+"stunde": 17.46,
 "hoehe": 2
 },
 {
 "id": "land-himmel-nacht",
 "fov": 54,
-"lat": 20.3,
-"lon": 84.6,
-"kurs": 75,
-"nick": 16,
+"lat": 23.5,
+"lon": 86,
+"kurs": 190,
+"nick": 14,
 "stunde": 22.5,
 "hoehe": 2
 },
@@ -256,7 +256,7 @@
 "lon": 138.6,
 "kurs": 200,
 "nick": 3,
-"stunde": 16.87,
+"stunde": 17.220000000000002,
 "hoehe": 2.2
 },
 {
@@ -420,13 +420,14 @@
 ],
 "mit": [
 0,
--48,
-14,
-6.0,
+52,
+10,
+5.6,
 0.1
 ],
 "stunde": 9.5,
-"fov": 40
+"fov": 40,
+"t": 26
 },
 {
 "id": "tier-reifling-kern",
@@ -1146,12 +1147,12 @@ null,
 },
 {
 "id": "planet-tag",
-"lat": 8,
-"lon": 20,
+"lat": 14,
+"lon": 8,
 "y": 2300,
 "kurs": 0,
 "nick": -88,
-"stunde": 12.5,
+"stunde": 8.2,
 "fov": 60
 },
 {

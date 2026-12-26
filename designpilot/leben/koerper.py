@@ -327,7 +327,7 @@ class Body:
         pts, quads = g.convertToQuads(isovalue=0.0)
         me = bpy.data.meshes.new(name)
         pts, quads = np.asarray(pts), np.asarray(quads)
-        if whole:                                              # drop loose crumbs: keep the largest connected skin
+        if whole:                                              # drop loose crumbs: keep the largest connected skin, or (whole = a share) every one that is at least so large
             own = np.arange(len(pts))
             while True:
                 m = own[quads].min(1)
@@ -338,7 +338,8 @@ class Body:
                 if (new == own).all():
                     break
                 own = new
-            quads = quads[own[quads[:, 0]] == np.bincount(own[quads[:, 0]]).argmax()]
+            zahl = np.bincount(own[quads[:, 0]])
+            quads = quads[own[quads[:, 0]] == zahl.argmax() if whole is True else zahl[own[quads[:, 0]]] >= whole * len(quads)]
             used, quads = np.unique(quads, return_inverse=True)
             pts, quads = pts[used], quads.reshape(-1, 4)
         me.from_pydata((pts + self.lo).tolist(), [], quads[:, ::-1].tolist())

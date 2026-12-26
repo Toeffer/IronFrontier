@@ -12,7 +12,7 @@ class Schar2 extends Schar{
   constructor(l,H,kind,zahl){super(l,H,kind,zahl);this.r=(k,j=0)=>hash(H.h.seed,k,j);const f=new Vector3(),o=this.ort,[,w]=feld(o.c,f);this.F=Math.atan2(Vector3.Dot(f,o.e),Vector3.Dot(f,o.s));this.steil=Math.cos(w);this.dt=0;this.still=0;this.g={}}
   eigen(name,m,n){m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.receiveShadows=true;const b=new Float32Array(n*16);m.thinInstanceSetBuffer('matrix',b,16,false);this.teile[name]={m,b,n};this.meshes.push(m)}
   // what the player does: where, how far from the middle of the herd, for how long without moving
-  schau(t){this.dt=this.t1==null||Math.abs(t-this.t1)>.6?null:Math.max(0,t-this.t1);this.t1=t;const c=this.spieler();if(c&&this.c0&&this.dt>0){const v=Math.hypot(c[0]-this.c0[0],c[2]-this.c0[2])/this.dt;this.still=v<.35?Math.min(9,this.still+this.dt):Math.max(0,Math.min(this.still,3)-this.dt*4)}
+  schau(t){this.dt=this.t1==null||Math.abs(t-this.t1)>.6?null:Math.max(0,t-this.t1);this.t1=t;const c=this.spieler();if(c&&this.c0&&this.dt>0){const v=Math.hypot(c[0]-this.c0[0],c[2]-this.c0[2])/this.dt;this.rennt=this.folge('rennt',v,.25);this.still=v<.35?Math.min(9,this.still+this.dt):Math.max(0,Math.min(this.still,3)-this.dt*4)}
     this.c0=c;const h=this.l.welt.haende;this.eisen=!!h?.was&&h.was!=='leer';return c}
   // follows a wish with the given seconds; in a single picture it is there at once
   folge(name,ziel,auf,ab=auf){const a=this.g[name];if(a==null||this.dt==null)return this.g[name]=ziel;const T=ziel>a?auf:ab;return this.g[name]=a+(ziel-a)*(1-Math.exp(-this.dt/T))}
@@ -37,10 +37,13 @@ class Nordling extends Schar2{
       const s=this.list[i].a.scale,q=zr-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
       let W=0,cx=0,cz=0,cy=0;for(const[p,g]of F){W+=g+.02;cx+=p.x*(g+.02);cz+=p.z*(g+.02);cy+=p.y/4}cy=mix(cy,this.ort.height(x0,z0),.4)
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      // whoever runs up to them makes them flinch: they drop on their knees and the needle swings until it has found north again
+      const sr=this.schreck??=[],dn=cam?Math.hypot(cam[0]-x0,cam[2]-z0):99;if(this.dt&&dn<7.5&&this.rennt>1.7&&!(t-sr[i]<7))sr[i]=t;const ts=t-(sr[i]??-99),zuck=ts<0||ts>9?0:smooth(ts,0,.16)*Math.exp(-.75*ts)*(1-duck)*(1-w)
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)
+      if(zuck>0)gier+=.95*Math.exp(-.42*ts)*Math.sin(4.6*ts)*smooth(ts,0,.2)*(i&1?-1:1)
       const p=this.s-.22*i;if(p>0&&p<16)gier+=p<2.6?2*TAU*Math.pow(smooth(p,0,2.6),1.15):1.25*Math.exp(-.55*(p-2.6))*Math.sin(2.5*(p-2.6))
       const fx=Math.sin(gier),fz=Math.cos(gier),L=3.62*s,yn=y+.62*s,hv=this.ort.height(x+fx*L*.86,zz+fz*L*.86),hh=this.ort.height(x-fx*L*.86,zz-fz*L*.86),tief=h=>Math.asin(clamp((yn-h)/L,0,.86)),pick=.030*Math.sin(z*6.1+i)
       const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.030*geh*Math.sin(TAU*4*S/this.lam[i]+1.2)

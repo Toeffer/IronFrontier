@@ -18,6 +18,7 @@ import {Klang} from './klang.js'
 import {Sand} from './sand.js'
 import {Nadelvolk} from './nadelvolk.js'
 import {Fest} from './fest.js'
+import {Zug} from './zug.js'
 
 const RAD=Math.PI/180
 // haze per biome: density, colour, share of that colour
@@ -26,7 +27,9 @@ const DUNST={wald:[.0030,[.78,.66,.62],.3],himmel:[.0016,[.74,.72,.70],.25],moor
 export class Welt{
   constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.puls=[0,0,0,0];this.dunst=[.003,1,1,1,0]}
   async load(sage){
-    const e=this.engine,s=this.scene=new Scene(e);s.detachControl();s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
+    // Babylon sends the matrices of all shadow steps again for every single thing it draws; a program keeps them, so once is enough
+    const e=this.engine,senden=e.setMatrices;e.setMatrices=(u,m)=>{if(u){let i=u.alt?.length===m.length?0:-1;while(i>=0&&i<m.length&&u.alt[i]===m[i])i++;if(i===m.length)return true;u.alt=Float32Array.from(m)}return senden.call(e,u,m)}
+    const s=this.scene=new Scene(e);s.detachControl();s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
     // the ground is the dearest thing to shade: it comes last and from near to far, so that nothing of it is worked out behind a plant or a hill
     const boden=q=>q.getMesh().name==='Boden'?1:0;s.setRenderingOrder(0,(a,b)=>boden(a)-boden(b)||a._distanceToCamera-b._distanceToCamera)
     const cam=this.cam=new FreeCamera('Kamera',new Vector3(0,0,1400),s);cam.minZ=.08;cam.maxZ=5200;cam.inputs.clear();cam.rotationQuaternion=new Quaternion();cam.updateUpVectorFromRotation=true
@@ -34,12 +37,12 @@ export class Welt{
     this.gel=new Gelaende(s,erde,this.puls);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
     const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
     const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
-    const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=4;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
+    const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=3;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false
     this.dinge=new Dinge(s,erde,this.puls);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.puls);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.leben.welt=this;this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
-    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=4;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
-    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);await this.fabrik()
+    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.samples=2;pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22
+    sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -79,7 +82,7 @@ export class Welt{
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
-    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+1.5*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip.exposure+=(ex-ip.exposure)*(sofort?1:.05)
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+1.5*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.sharpen.edgeAmount=.22-.20*n;p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
@@ -92,10 +95,10 @@ export class Welt{
   // Iron in the hand of someone who stands still: the sand around them shows their own field.  A step, and it is gone.
   sandfeld(t){const c=this.cam.position,h=this.gel.hand,dt=this.sf?t-this.sf.t:0,ruhig=!this.sf||dt>.6||dt<=0||Vector3.Distance(c,this.sf.c)<.35*dt,iron=/hammer|bohrer/.test(this.haende?.was??''),u=c.normalizeToNew(),b=this.erde.height(u),nah=c.length()-this.erde.R-b<3.2,ziel=iron&&nah&&ruhig?1:0
     h[3]=dt>.6||dt<=0||!this.sf?ziel:clamp(h[3]+(ziel?dt/5:-dt/.7),0,1);if(ziel||h[3]<.01){const f=this.fwd.subtract(u.scale(Vector3.Dot(this.fwd,u)));if(f.lengthSquared()>1e-6)f.normalize();const p=u.scale(this.erde.R+b).addInPlace(f.scale(1.1));h[0]=p.x;h[1]=p.y;h[2]=p.z;const g=this.gel.hand2;[g[0],g[1],g[2]]=[f.x,f.y,f.z]}this.sf={t,c:c.clone()}}
-  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t)}
+  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);this.fabrikNode?.setEnabled(Vector3.DistanceSquared(this.cam.position,this.fabrikNode.position)<900**2);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t);this.zug?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
-  async bereit(s=60){const warten=()=>this.scene.meshes.find(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight
+  async bereit(s=60){const warten=()=>this.scene.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true))[0];for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight; asks all of them, not only up to the first, or the card translates one program after the other
   async nach(dt){                                              // small steps every frame while walking
     const c=this.cam.position;if(!this.wahl||Vector3.DistanceSquared(this.wahl,c)>1.5||this.gel.schlange.length){this.wahl=c.clone();this.gel.waehle(c)}
     this.gel.arbeite(3);if(!this.letzte||Vector3.DistanceSquared(this.letzte,c)>64){this.letzte=c.clone();this.dinge.sammle(c);this.leben.sammle(c)}
@@ -225,7 +228,7 @@ async function start(){
       let s=was,T=+clip,t0=s.t??6;const tier=typeof was==='string'
       if(tier){await w.leben.art(was);const i=w.leben.infos[was];clip??=['Gehen','Rollen','Gleiten','Schwimmen','Fliegen','Pulsen','Flattern'].find(c=>i.clips[c])??Object.keys(i.clips)[0];T=i.clips[clip];t0=0
         const v=({Laufen:i.run,Springen:i.leap,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=i.height??1,r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??0,nass=/^tiefen/.test(was)
-        w.fabrikNode.setEnabled(false)   // walkers go on the level place of the factory, where nothing stands in the way
+        for(const q of w.fabrikNetze)q.isVisible=false   // walkers go on the level place of the factory, where nothing stands in the way
         const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
       await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'
       for(let k=0;k<12;k++){if(k)for(let u=.2;u<T/12;u+=.2)w.tick(t0+T*(k-1)/12+u);w.tick(t0+T*k/12);if(s.mit&&T>15)this.mitgehen(s,T/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
