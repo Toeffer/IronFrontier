@@ -30,6 +30,7 @@ def reif(b, c, U, W, ru, rv, r, n, sides, sway=(0, 0), phase=0, tint=IRON, tip=R
 def haut(b, rim, core, rings, bulge, sway, phase, tint=(.62, .62, .62), t0=0., t1=1.):
     """Thin skin between two lines with the same number of points; the colour bands follow the distance from the rim."""
     n = len(rim) - 1
+    rund = (V(rim[0]) - V(rim[n])).length < 1e-4               # a closed skin must sway alike on both sides of its seam
     rim, core = [V(p) for p in rim], [V(p) for p in core]
     m = V((0, 0, 0))
     for i in range(n):
@@ -44,7 +45,7 @@ def haut(b, rim, core, rings, bulge, sway, phase, tint=(.62, .62, .62), t0=0., t
             nn.append(m + (core[i] - rim[i]) * -.10 * bulge)
             uv.append(uvin('ader', abs((i * 8 / n) % 4 - 2) - 1, t0 + (t1 - t0) * t))
             c.append(tuple(A(tint) * (.85 + .3 * t)))
-            w.append((sway * belly, phase + i * .35))
+            w.append((sway * belly, phase + (1.3 * sin(i * tau / n) if rund else i * .35)))
     b.add(v, nn, uv, c, w, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(rings) for i in range(n)], FILM)
 
 
@@ -88,19 +89,19 @@ def filmbaum(g):
 def trommelbaum(g):
     """A bowed stem that carries drum skins, the largest in the middle."""
     b = Builder()
-    n = (26, 14, 8)[g]
+    n = (44, 22, 10)[g]
     at = lambda t: V((2.3 * sin(t * 2.0) - .9 * t, .12 * sin(t * 5), -.3 + 6.4 * t - 1.0 * t ** 3))
     stamm(b, [at(t) for t in np.linspace(0, 1, (12, 7, 4)[g])], list(np.linspace(.32, .05, (12, 7, 4)[g])), (9, 6, 4)[g], 5 if g < 2 else 0)
     for i, (t, R, a, yaw) in enumerate(((.34, 1.15, -1, .5), (.46, 1.75, 1, -.25), (.62, 1.55, -1, .2), (.76, 1.15, 1, -.4), (.88, .80, -1, .3), (.98, .55, 1, 0))):
         p = at(t)
         U = V((cos(yaw), sin(yaw), 0))
-        c = p + U * a * R * .82 + Z * R * .45
+        c = p + U * a * R * .82 + Z * R * .45 + U.cross(Z) * (.34, -.30, .10, -.12, .20, 0)[i]      # one behind the other, no skin cuts another
         W = (Z + U * -a * .25).normalized()
         reif(b, c, U * -a, W, R, R * 1.12, .055, n, (6, 4, 3)[g], (.03, .03), i * .9)
         rim = [c + U * -a * R * cos(q) + W * R * 1.12 * sin(q) for q in np.linspace(0, tau, n + 1)]
         haut(b, rim, [c] * (n + 1), (4, 2, 1)[g], .22 * R, .22, i * .9)
         if g == 0:
-            for k in range(0, n, 2):
+            for k in range(0, n, 3):
                 d = (rim[k] - c).normalized()
                 tube(b, [rim[k], rim[k] + d * u(.10, .30)], [.018, .002], 4, IRON, mat=RINDE, tip=(.9, .7, .45), sway=(.03, .03), phase=i * .9)
     return b, 6.6
@@ -359,6 +360,7 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
     z1, z2, z3, sp = r.uniform(.25, .5), r.uniform(.6, .85), r.uniform(.8, 1.5), r.uniform(0, 1)
     kerbe = lambda t: 1 - .20 * exp(-((t - z1) / .035) ** 2) - .26 * exp(-((t - z2) / .03) ** 2)
     v, c, w = [], [], []
+    tief = 1.0 + .30 * H                                     # on a slope the lower side must still be in the ground
     for j in range(n + 1):
         t = j / n
         hw = B * (.30 + .95 * t ** z3) * max(0., 1 - t) ** .55
@@ -366,7 +368,7 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
         a, e = mitte - hw * (1.05 if sp > .5 else kerbe(t)), mitte + hw * (kerbe(t) if sp > .5 else 1.05)
         for i in range(m + 1):
             q = i / m
-            v.append((a + (e - a) * q, x + .10 * sin(3 * t + ph) + .05 * sin(5 * q + ph), -1.8 + (H + 1.8) * t))
+            v.append((a + (e - a) * q, x + .10 * sin(3 * t + ph) + .05 * sin(5 * q + ph), -tief + (H + tief) * t))
             c.append((min(1., min(q, 1 - q) * 2 * min(1, (e - a) / (1.2 * B)) + 0 * t, (1 - t) * 1.6), (seed * .37) % 1, t))
             w.append((.05 * t * t, ph))
     b.add(v, [(0, -1, 0)] * len(v), [(0, 0)] * len(v), c, w, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(n) for i in range(m)], EISHAUT)
@@ -379,14 +381,14 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
         L = k * r.uniform(.45, 1.9) * (1.25 - .75 * abs(q)) * (1, 1.3)[g]
         d = V((q * .75 + r.uniform(-.25, .25), r.uniform(-.75, .75), 1)).normalized()
         e, dick = d.cross(X).normalized(), L * r.uniform(.10, .19)
-        f, p = d.cross(e), V((y0 + q * B * .55, x + r.uniform(-.30, .30) * k, -.35 * L))
+        f, p = d.cross(e), V((y0 + q * B * .55, x + r.uniform(-.30, .30) * k, -.35 * L)) - d * L * 1.1
         v, nn, c, w = [], [], [], []
-        for t, u_ in ((0, .85), (.55, 1.), (.86, .62), (1, .03)):
+        for t, u_ in ((0, .85), (1.65, 1.), (1.96, .62), (2.1, .03)):
             for j in range(S):
                 a = (e * cos(j * tau / S) * .55 + f * sin(j * tau / S)) * dick * u_ * (1 + .25 * r.uniform(-1, 1) * (t > .5))
                 v.append(p + d * L * t + a)
                 nn.append((a.normalized() + d * .3).normalized())
-                c.append((.12 + .5 * (j % 2), (seed * .37 + i * .13) % 1, .04 + .24 * t))
+                c.append((.12 + .5 * (j % 2), (seed * .37 + i * .13) % 1, .04 + .24 * max(0, t - 1.1)))
                 w.append((0, ph))
         b.add(v, nn, [(0, 0)] * len(v), c, w, [(h * S + j, h * S + (j + 1) % S, h * S + S + (j + 1) % S, h * S + S + j) for h in range(3) for j in range(S)], EISHAUT)
 

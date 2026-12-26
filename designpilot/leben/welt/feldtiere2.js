@@ -25,7 +25,7 @@ const knie=(h,f,a,b,v)=>{const d=f.subtract(h),D=d.length(),c=Math.min(D,(a+b)*.
 // ---------------------------------------------------------------- the needle: walks wherever it likes, points where it must, eats by see-sawing, and spins when the field turns over
 const TRITT=.78,GANG=[0,.5,.25,.75]
 class Nordling extends Schar2{
-  constructor(l,H,n){super(l,H,'nordling',{Nadel:n,Nabe:n,Ober:4*n,Unter:4*n});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.58:.94+.20*this.r(30+i));this.weg_=rundweg(H,H.h.seed,17,2.4);this.D=16.5;this.ph=this.r(3)
+  constructor(l,H,n){super(l,H,'nordling',{Nadel:n,Nabe:n,Ober:4*n,Unter:4*n});this.n=n;this.wesen(n,i=>i===n-1&&n>2?.58:.94+.20*this.r(30+i));this.weg_=rundweg(H,H.h.seed,17,2.4*(H.h.g??1));this.D=16.5;this.ph=this.r(3)
     this.lam=this.list.map(q=>this.D/Math.round(this.D/(1.5*q.a.scale)));this.ab=this.lam.map((L,i)=>Math.round(i*8.6/L)*L)}
   tritt(i,j,S){const s=this.list[i].a.scale,[x,z,th]=this.weg_.at(S),a=th+PI/4+j*PI/2,r=1.22*s,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;return V(X,this.ort.height(X,Z),Z)}
   fuss(i,j,S){const L=this.lam[i],u=S/L+GANG[j],k=Math.floor(u+1e-6),f=Math.max(0,u-k),p=this.tritt(i,j,(k-GANG[j]+TRITT/2)*L);if(f<=TRITT)return[p,smooth(f,0,.09)*smooth(TRITT-f,0,.09)]
@@ -54,7 +54,7 @@ class Nordling extends Schar2{
 
 // ---------------------------------------------------------------- the top: spins, circles its partner, falls over when it is tired; comes to whoever stands quite still
 class Kreisel extends Schar2{
-  constructor(l,H,n){super(l,H,'kreisel',{Leib:n,Kragen:n});this.n=n;this.wesen(n,i=>.92+.42*this.r(30+i));this.wege=Array.from({length:n+1>>1},(_,p)=>rundweg(H,H.h.seed+p*17,3.6+1.2*this.r(5+p),1.1,.3,n>2?6.5*Math.sin(p*TAU/3):0,n>2?6.5*Math.cos(p*TAU/3):0))}
+  constructor(l,H,n){super(l,H,'kreisel',{Leib:n,Kragen:n});this.n=n;this.wesen(n,i=>.92+.42*this.r(30+i));this.wege=Array.from({length:n+1>>1},(_,p)=>rundweg(H,H.h.seed+p*17,3.6+1.2*this.r(5+p),1.1*(H.h.g??1),.3,n>2?6.5*Math.sin(p*TAU/3):0,n>2?6.5*Math.cos(p*TAU/3):0))}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest,da=this.folge('da',cam&&this.still>2.5&&Math.hypot(cam[0],cam[2])<15?1:0,1.6,.5),rg=this.guss(),wir=this.wirbel=(this.wirbel??0)+rg*(this.dt??0)*11
     for(let i=0;i<this.n;i++){

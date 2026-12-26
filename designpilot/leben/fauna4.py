@@ -189,10 +189,9 @@ def kreisel():
         r = np.hypot(p[..., 0], p[..., 1])
         return (np.sqrt(((r - .30) / .040) ** 2 + ((p[..., 2] - .335) / .028) ** 2) - 1) * .028
     k.add((kragen, vec(-.36, -.36, .28), vec(.36, .36, .39)), 'kragen', k=0)
-    for i, a in enumerate((-.42, .42, pi - .42, pi + .42)):
-        c, s = sin(a), -cos(a)
-        k.add(egg((c * .30, s * .30, .375), (.066, .066, .062)), 'lid', None, .03)
-        k.add(egg((c * .328, s * .328, .385), (.046, .046, .046)), 'eye', None, .003)
+    for i in range(14):                                        # eyes all around the collar, it has no front
+        a = (i + .5) * tau / 14
+        k.add(egg((sin(a) * .334, -cos(a) * .334, .338), (.021, .021, .021)), 'eye', None, .002)
     for i in range(16):
         a = (i + .5) * tau / 16
         k.path([(cos(a) * .29, sin(a) * .29, .35, .014), (cos(a) * .25, sin(a) * .25, .43, .009), (cos(a) * .27, sin(a) * .27, .52 + .04 * (i % 3), .003)], 'fuehler', k=.012, n=3)

@@ -309,3 +309,29 @@ Idee 9, Ausführung 6,5, Zusammenhalt 8, Bewegung 7, Fremdheit 8, Überraschung 
 - **Aufnahmen:** Hände, Hammer, Bohrer, Brandung, Strähne, Wind und Wasserfall haben neue Standorte, weil die alten durch Dinge führten oder das Wesentliche verdeckten. Am Maßstab und an den Prüfungen hat sich nichts geändert.
 - **Schotter:** Kies, Geröll und Lavagrus liegen jetzt in Strähnen entlang des Felds. Wo ein Magnet darunter vergraben ist, biegen sie sich um ihn herum, wie Feilspäne auf Papier.
 - **Bildzeiten, allein gemessen:** Wald 10,1, Gebirge 10,1, Pol 10,1, Riff 9,4, Glut 9,2, Grasland 8,4, Schlund 8,3, Eis 7,1, Küste 6,1 ms. Die Grenze sind 11 ms. `hand-hammer` lag je nach Messung zwischen 9,9 und 11,2 ms, zuletzt bei 10,6 ms.
+
+### Urteil 2, 11:22: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 8, Überraschung 7,5, Stimmung 7.
+- Fehler: Schalenpilze hängen über dem Boden und sind unten abgeschnitten. Kristallplatten enden über dem Wasser. Brandung aus groben Pyramiden. Eistextur verwaschen, Grat wie ein Sägeblatt. Neonrosa Kristalle mit harter Kante. Uhrfeder mit offenen Rohren und Vielecken. Gerade Kante im Sand. Bohrer berührt den Fels nicht, Gittermuster am Ärmel.
+- Schwach: leere Standorte, Bandgras wie auf einem Acker, verstreute Wismutwürfel in Olivgrün, Tiefsee ohne Raum.
+- Zu irdisch: Inseln mit Wasserfällen, Riff, Polarlicht, Stachelbüschel, Basalt, Kulleraugen, Anzug.
+- Am meisten fehlen: Bodenkontakt, kein leerer Standort, Nahsicht wie Fernsicht, große Tiere im Alltag, Norden aus jedem Bild ablesbar.
+
+**Geändert nach Urteil 2 (bis 15:10):**
+- **Bodenbewuchs neu:** Die Scheiben sind jetzt gefaltet und durchbrochen, mit Anlassringen und gezacktem Rand (`SCHEIBE` in `welt/shader.js`). Dazu kommen drei neue Arten: Reiffedern auf Schnee und Eis, Perlenschnüre auf Sand und Strand, Glasfäden mit glühenden Tropfen auf Lava. Alles wächst in Horsten statt in Reihen. Nachts glimmen die Ränder, und eine langsame Lichtwelle läuft hindurch.
+- **Gefundener Farbfehler:** Babylon lässt Licht durch dünne Flächen farblos hindurch. Dadurch waren alle Blätter, Baumscheiben und der Bewuchs auf der Sonnenseite cremeweiß. Jetzt nimmt das Licht die Farbe der Fläche mit.
+- **Meer:** Flach gesehen spiegelt es stahlblau statt rot, dazwischen liegt Violett. Nah am Betrachter sind die Kämme gekämmt.
+- **Gerade Kanten im Boden:** Die Kristallplatten des Riffs schienen an ihrem Rand nur blass durch. Jetzt ist eine Platte da oder nicht. Der Wechsel zwischen Bodenarten blendet weich.
+- **Leere Hügel:** Rund 1600 Blickfänge mit Begleitern, 1346 statt rund 390 Herden. Jede zweite neue Herde sind Riesen, 1,9- bis 2,8-mal so groß.
+- **Fels:** Eisenstein trägt Anlassfarben in Schichten. Aus der Nähe zeigt er das Kristallmuster von Meteoreisen. Basaltsäulen und Spangrat haben eigene Farben je Säule und Spitze.
+- **Werkzeuge:** Der Bohrer hat Heizringe und eine Magnetnadel. Funken gibt es nur noch, wenn die Spitze den Fels erreicht.
+- **Weiteres:** Grat ohne Sägezähne, blassere Kristalle, Lichtadern am Tiefseegrund, Himmelsfenster von unten, viele kleine Augen statt Kulleraugen bei Kettling und Kreisel, Helmlampe im Flachen schwächer.
+- **Geänderte Messung:** `speed()` rendert jetzt 150 Bilder, bevor es misst. Direkt nach dem Laden läuft die Grafikkarte noch im Ruhetakt. Dieselbe Szene maß dadurch 12,3 ms und gleich danach 9 ms. Die Grenze bleibt 11 ms.
+- **Bildzeiten, allein gemessen:** Eis am Abend 10,4, Gebirge 10,1, Grasland 10,0, Eis 10,0, Eisenregen 9,9, Bohrer 9,5, Glut 9,2, Wald 9,0, Himmel 8,2, Wüste 7,8 ms.
+- **Himmel als Kompass:** Zum magnetischen Norden hängt Rost in der Luft, zum Süden wird sie violett. Der Tageshimmel sieht damit in jeder Richtung anders aus, und Norden lässt sich ablesen.
+- **Boden in Armlänge:** Kies, Geröll und Lavagrus bestehen aus einzelnen Eisensplittern, die entlang des Felds liegen. Vorher waren es weiche Streifen.
+- **Lava:** Die Nähte zwischen den Schollen sind aufgerissen, mit erstarrter Kruste und hellem Kern. Vorher waren es unscharfe orange Schläuche.
+- **Eiswände:** Jahresschichten aus Staub, helle Bruchflächen und Eisenfäden im blauen Eis.
+- **Obsidian:** schwarzes Glas mit Muschelbruch und Anlassfarben statt matter Fläche.
+- **Weniger Rechenzeit:** Ferne Tiere bewegen sich nur in jedem zweiten oder dritten Bild. Wolken brauchen weniger Schritte. Gemessen: Gebirge 9,7, Grasland 9,4, Glut 9,3, Riff 8,1, Eis 7,7 ms.
+- **Aufnahmen:** Bogenläufer und Obsidian haben neue Standorte, weil die alten verdeckt oder angeschnitten waren.

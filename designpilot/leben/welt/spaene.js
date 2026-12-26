@@ -8,8 +8,8 @@ Effect.ShadersStore.spaeneVertexShader=`precision highp float;uniform mat4 viewP
 void main(){float einmal=step(0.,uTat.y),q=uZeit*(1.0+.8*saat.x)+saat.y*7.,n=floor(q)*(1.-einmal),T=.95,tau=mix(fract(q)*T,uTat.y*(.75+.5*saat.x),einmal),da=mix(step(saat.z,uTat.x),step(tau,T),einmal);
   vec3 r=vec3(h21(vec2(n+saat.x*91.,saat.w*57.)),h21(vec2(n+saat.y*83.,saat.x*41.)),h21(vec2(n+saat.z*77.,saat.y*67.)))*2.-1.,U=normalize(uOrt),M=uFeld-U*dot(uFeld,U),d=normalize(uAus*.75+U*.35+r*.95);
   float v=.9+2.3*h21(vec2(n+saat.w*31.,saat.z*29.)),k=smoothstep(.12,.75,tau);vec3 p=uOrt+d*v*tau*(1.-.35*tau)-U*2.7*tau*tau*(1.-.6*k)+M*sign(saat.w-.5)*2.1*k*tau*tau,g=normalize(d*v-U*5.4*tau+M*sign(saat.w-.5)*4.*k*tau);
-  vec3 z=normalize(p-eye),x=normalize(cross(z,g));vec2 e=uv*2.-1.;p+=(g*e.y*(.026+.030*saat.x)+x*e.x*.0065)*(.5+saat.z)*smoothstep(T,.7*T,tau)*da;vS=vec3(tau,saat.x,smoothstep(.0,.03,tau));vU=e;gl_Position=viewProjection*vec4(p,1.);if(da<.5)gl_Position=vec4(2.,2.,2.,1.);}`
-Effect.ShadersStore.spaeneFragmentShader=`precision highp float;uniform vec3 uHell;varying vec3 vS;varying vec2 vU;void main(){float r=abs(vU.x)+vU.y*vU.y;if(r>1.)discard;float h=exp(-vS.x*(4.+5.*vS.y));gl_FragColor=vec4(mix(vec3(.30,.20,.30)*uHell*(.5+vS.y),vec3(6.,2.1,.35),h),1.);}`
+  vec3 z=normalize(p-eye),x=normalize(cross(z,g));vec2 e=uv*2.-1.;p+=(g*e.y*(.012+.030*saat.x*saat.x)+x*e.x*.0024)*(.45+saat.z)*smoothstep(T,.7*T,tau)*da;vS=vec3(tau,saat.x,smoothstep(.0,.03,tau));vU=e;gl_Position=viewProjection*vec4(p,1.);if(da<.5)gl_Position=vec4(2.,2.,2.,1.);}`
+Effect.ShadersStore.spaeneFragmentShader=`precision highp float;uniform vec3 uHell;varying vec3 vS;varying vec2 vU;void main(){float r=abs(vU.x)+vU.y*vU.y;if(r>1.)discard;float h=exp(-vS.x*(3.+4.*vS.y)),l=.5+.5*vU.y;gl_FragColor=vec4(mix(vec3(.30,.20,.30)*uHell*(.5+vS.y),mix(vec3(2.4,.42,.05),vec3(9.,5.4,2.0),l*l*h),smoothstep(.02,.35,h)),smoothstep(1.,.35,r)*mix(.30,1.,l));}`
 
 export class Spaene{
   constructor(w){this.w=w;const P=[],S=[],U=[],I=[];for(let i=0;i<150;i++){for(const e of ecken){P.push(0,0,0);S.push(hash(i,1),hash(i,2),hash(i,3),hash(i,4));U.push(...e)}const o=i*4;I.push(o,o+1,o+2,o,o+2,o+3)}

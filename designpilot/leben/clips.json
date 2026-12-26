@@ -149,32 +149,20 @@
 {
 "id": "clip-kugelkette",
 "dauer": 9,
-"lat": 28.4267,
-"lon": 51.3221,
+"lat": -11.567,
+"lon": -63.2197,
 "auge": [
-0,
+13.59,
 2.4,
+6.34
+],
+"ziel": [
+0,
+4.5,
 0
 ],
-"ziel": [
--2.6,
-4.2,
-9.6
-],
 "stunde": 11,
-"fov": 60,
-"bis": {
-"auge": [
--0.8,
-2.8,
-3.0
-],
-"ziel": [
--2.0,
-5.0,
-12
-]
-}
+"fov": 56
 },
 {
 "id": "clip-volk",
@@ -286,8 +274,8 @@
 {
 "id": "clip-hammer",
 "dauer": 6,
-"lat": 18.47696,
-"lon": 40.23018,
+"lat": 43.67236,
+"lon": 75.12318,
 "kurs": 294.9,
 "nick": -14,
 "stunde": 10.5,
@@ -317,8 +305,8 @@
 {
 "id": "clip-bohrer",
 "dauer": 6,
-"lat": 26.30826,
-"lon": -66.20406,
+"lat": 6.61246,
+"lon": 7.10528,
 "kurs": 294.9,
 "nick": -12,
 "stunde": 10.5,
@@ -434,7 +422,7 @@
 "dauer": 14,
 "herde": [
 "reifling",
-0
+91
 ],
 "mit": [
 0,
@@ -451,7 +439,7 @@
 "dauer": 12,
 "herde": [
 "kettling",
-0
+41
 ],
 "mit": [
 0,
@@ -536,7 +524,7 @@ null,
 "dauer": 12,
 "herde": [
 "nordling",
-1
+45
 ],
 "mit": [
 1,
@@ -587,7 +575,7 @@ null,
 "dauer": 14,
 "herde": [
 "angler",
-2
+0
 ],
 "mit": [
 0,
@@ -604,7 +592,7 @@ null,
 "dauer": 12,
 "herde": [
 "blaetterer",
-1
+50
 ],
 "mit": [
 0,
@@ -621,7 +609,7 @@ null,
 "dauer": 14,
 "herde": [
 "bogenreiter",
-1
+5
 ],
 "mit": [
 null,
@@ -638,7 +626,7 @@ null,
 "dauer": 12,
 "herde": [
 "ringauge",
-1
+47
 ],
 "mit": [
 null,
@@ -697,19 +685,19 @@ null,
 {
 "id": "clip-jakob",
 "dauer": 8,
-"lat": -29.7271,
-"lon": 79.4399,
+"lat": -50.578,
+"lon": 71.7007,
 "auge": [
-5.89,
-1.5,
-2.75
+6.8,
+1.6,
+3.17
 ],
 "ziel": [
 0,
-1.6,
+1.9,
 0
 ],
-"stunde": 19.6,
+"stunde": 18.7,
 "fov": 42
 },
 {

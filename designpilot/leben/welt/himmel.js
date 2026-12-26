@@ -49,7 +49,7 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   vec2 a=kugel(o,d,R+W1),i=kugel(o,d,R+W0);if(a.y<0.)return vec4(0.,0.,0.,1.);float ro=length(o)-R;float t0,te;
   if(ro<W0){t0=i.y;te=a.y;}else if(ro<W1){t0=0.;te=i.x>0.?i.x:a.y;}else{if(a.x<0.)return vec4(0.,0.,0.,1.);t0=a.x;te=i.x>0.&&i.y>i.x?i.x:a.y;}
   te=min(te,t1);if(te<=t0)return vec4(0.,0.,0.,1.);te=min(te,t0+900.);
-  float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?60:36;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
+  float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?46:30;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
   float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
@@ -89,13 +89,18 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
     if(trifft<.5)discard;float k=smoothstep(240.,900.,alt);vec3 T;vec4 l=luft(o,d,uSonne,g.x,T);vec4 w=wolken(o,d,uSonne,g.x,uHimmel);
     vec4 v=schleier(o,d,g.x)*k;w.rgb+=w.a*v.rgb;w.a*=1.-v.a;
     l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.),1.-ts*w.a);return;}
+  if(trifft>.5&&alt<150.&&uFern<.01){gl_FragColor=vec4(uDunst,1.);return;}   // below the horizon land or sea covers everything
   vec3 T;vec4 l=luft(o,d,uSonne,trifft>.5?g.x:1e6,T);float mu0=dot(normalize(o),uSonne),dw=exp(-sq((mu0-.01)/.15))*(1.-uFinst)*(1.-smoothstep(150.,600.,alt));vec3 c=l.rgb*mix(vec3(1.),vec3(1.42,.56,1.04),dw*.85);float a=dot(T,vec3(.25,.45,.30));
+  // rust hangs in the air towards magnetic north, a violet cold towards the south: the sky itself is a compass
+  {vec3 U=normalize(o),Q=MAGN-U*dot(MAGN,U),F=d-U*dot(d,U);float nl=length(Q),hoch=max(dot(d,U),0.),n=dot(F,Q)/max(length(F)*nl,.001)*smoothstep(.08,.35,nl),st=1.+.35*(vn3(d*vec3(3.)+uZeit*.004)-.5);
+    c*=mix(vec3(1.),n>0.?vec3(1.62,.80,.70):vec3(1.02,.60,1.22),smoothstep(.10,.95,abs(n)*st)*exp(-hoch*1.7)*(1.-.75*dw)*(1.-uFinst)*(1.-smoothstep(150.,600.,alt)));}
   if(uPol*uNacht>.01){vec3 q;licht(o,d,q);c+=q*5.*uNacht*uPol*a;}
   if(uPuls.y>.01&&trifft<.5)c+=welle(o,d)*a*1.5;
   float mu=dot(d,uSonne),rw=acos(clamp(dot(d,uRing),-1.,1.)),frei=smoothstep(.1545,.1565,rw);c+=vec3(${SUN.join(',')})*T*(smoothstep(.99955,.99985,mu)*3.*frei+.02*pow(max(mu,0.),900.)*(1.-uFinst));
   if(uFinst>.01){c*=1.-.93*uFinst*(1.-frei);float r=max(rw-.155,0.);c+=T*uFinst*frei*vec3(3.4,1.5,2.2)*(exp(-r*160.)+.16*exp(-r*22.))*(.12+pow(max(mu,0.),40.));}
   vec4 w=alt<W1+40.||trifft<.5?wolken(o,d,uSonne,1e6,uHimmel):vec4(0.,0.,0.,1.);if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,smoothstep(150.,10.,th),uFern);w.rgb*=q;w.a=1.-(1.-w.a)*q;}   // from far away no ring of clouds stands off the limb
   c=c*w.a+w.rgb;a*=w.a;
+  {float m=max(max(c.r,max(c.g,c.b)),1e-4),u=max(m-.55,0.);c=pow(c/m,vec3(1.+1.3*smoothstep(.35,1.9,m)))*(m-u+.80*(1.-exp(-u/1.1))+.05*u);}   // around the low sun the sky keeps its colour, it does not burn out to white
   c*=1.-.76*smoothstep(300.,1300.,alt);float up=dot(d,normalize(o)),tal=-sqrt(max(alt,0.)*2./R);float rand=smoothstep(tal+.085,tal-.01,up)*(1.-smoothstep(120.,300.,alt));
   if(uRegen.w>.01){                                            // under a shower of iron: a dark ceiling, and falling filings that all run to the vanishing point of the field
     vec3 F=uRegen.xyz,A=normalize(cross(F,abs(F.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(F,A);float az=atan(dot(d,A),dot(d,B)),l=dot(d,F),q=l/max(sqrt(1.-l*l),.04),s=vn(vec2(az*38.,q*1.1-uZeit*.5))*.55+vn(vec2(az*121.,q*2.3-uZeit*1.1+5.))*.45;
@@ -135,9 +140,9 @@ void main(){vec3 d=normalize(vD),s=(uStern*vec4(d,0.)).xyz;
   k=kreis(d,uMondA,.030,N,q);if(k>0.)c=mix(c,vec3(.80,.78,.74)*(clamp(dot(N,uSonne)*1.3,0.,1.)*(.55+.75*fbm3(N*5.))+.004)*S,k);
   k=kreis(d,uMondB,.082,N,q);if(k>0.){float t=fbm3(N*3.+7.),z=fbm3(N*9.);c=mix(c,mix(vec3(.72,.36,.24),vec3(.95,.74,.58),smoothstep(.35,.65,t*.7+z*.3))*(clamp(dot(N,uSonne)*1.25,0.,1.)*(.7+.5*z)+.004)*S,k);}
   gl_FragColor=vec4(c,1.);}`
-Effect.ShadersStore.sterneVertexShader=`precision highp float;attribute vec3 position;attribute vec2 uv;attribute vec4 color;uniform mat4 viewProjection,uStern;uniform vec3 eye;uniform vec3 uRing;uniform vec2 uPx;uniform float uZeit,uLinie;varying vec2 vU;varying vec4 vC;
+Effect.ShadersStore.sterneVertexShader=`precision highp float;attribute vec3 position;attribute vec2 uv;attribute vec4 color;uniform mat4 viewProjection,uStern;uniform vec3 eye;uniform vec3 uRing;uniform vec2 uPx;uniform float uZeit,uLinie,uNacht;varying vec2 vU;varying vec4 vC;
 void main(){vec3 d=(uStern*vec4(position,0.)).xyz;vec4 q=viewProjection*vec4(eye+d*200.,1.);float s=color.a;q.xy+=(uv*2.-1.)*uPx*s*q.w;gl_Position=vec4(q.xy,q.w*.9999999,q.w);vU=uv*2.-1.;
-  vC=vec4(color.rgb*(.75+.25*sin(uZeit*(2.+3.*fract(position.x*91.))+position.y*400.))*smoothstep(.155,.158,acos(clamp(dot(normalize(d),uRing),-1.,1.))),1.);}`
+  vC=vec4(color.rgb*smoothstep(.45,.95,uNacht)*(.75+.25*sin(uZeit*(2.+3.*fract(position.x*91.))+position.y*400.))*smoothstep(.155,.158,acos(clamp(dot(normalize(d),uRing),-1.,1.))),1.);}`
 Effect.ShadersStore.sterneFragmentShader='precision highp float;varying vec2 vU;varying vec4 vC;void main(){float r=dot(vU,vU);gl_FragColor=vec4(vC.rgb*(exp(-r*7.)*1.6+exp(-r*2.2)*.25)*step(r,1.),1.);}'
 Effect.ShadersStore.linieVertexShader='precision highp float;attribute vec3 position;uniform mat4 viewProjection,uStern;uniform vec3 eye;void main(){vec3 d=(uStern*vec4(position,0.)).xyz;vec4 q=viewProjection*vec4(eye+d*200.,1.);gl_Position=vec4(q.xy,q.w*.9999999,q.w);}'
 Effect.ShadersStore.linieFragmentShader='precision highp float;uniform float uLinie;void main(){gl_FragColor=vec4(vec3(.30,.62,.72)*uLinie,1.);}'

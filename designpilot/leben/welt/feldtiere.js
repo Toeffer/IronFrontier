@@ -16,7 +16,7 @@ export class Schar{
       const m=src.clone(kind+name,null);m.makeGeometryUnique();m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.receiveShadows=true;m.position.setAll(0);m.rotationQuaternion=Quaternion.Identity();m.scaling.setAll(1);m.setEnabled(true)
       const b=new Float32Array(n*16);m.thinInstanceSetBuffer('matrix',b,16,false);this.teile[name]={m,b,n};this.meshes.push(m)}
   }
-  wesen(n,scale){this.list=Array.from({length:n},(_,i)=>({a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:scale(i),kind:this.kind,pose(){},meshes:[]}}))}
+  wesen(n,scale){this.list=Array.from({length:n},(_,i)=>({a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:scale(i)*(this.H.h.g??1),kind:this.kind,pose(){},meshes:[]}}))}   // g: herds of giants
   weg(){for(const m of this.meshes)m.dispose()}
   // own time: stands still while the pulse holds the herd
   zeit(t){const w=this.fest=griff(this.s=seit(this.l.welt.puls,this.ort.c)),dt=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0,h=this.l.welt.him;if(dt==null)this.schlaf=[]
@@ -46,7 +46,7 @@ export const rampe=(x,T,a,b)=>x<=0?0:x<a?x*x/(2*a):x<T-b?x-a/2:x<T?T-b-a/2+(b-(T
 
 // ---------------------------------------------------------------- the hoop: rolls in a line, settles like a coin, grazes lying flat
 class Reifling extends Schar{
-  constructor(l,H,n){super(l,H,'reifling',{Reif:n,Kern:n});const r=k=>hash(H.h.seed,k);this.n=n;this.wesen(n,i=>i===n-1&&n>2?.52:.86+.26*r(30+i));this.weg_=rundweg(H,H.h.seed,11,1.0);this.r=l.infos.reifling.radius;this.ph=r(3)}
+  constructor(l,H,n){super(l,H,'reifling',{Reif:n,Kern:n});const r=k=>hash(H.h.seed,k);this.n=n;this.wesen(n,i=>i===n-1&&n>2?.52:.86+.26*r(30+i));this.weg_=rundweg(H,H.h.seed,11,1.0*(H.h.g??1));this.r=l.infos.reifling.radius;this.ph=r(3)}
   update(t){
     const z=this.zeit(t),T=[12.5,2.8,9+4*this.ph,2.2],S=T.reduce((a,b)=>a+b),v=3.5,far=v*(T[0]-1.85),w=this.fest,cam=this.spieler(),zr=this.uhr(0,z)+this.ph*S,rast=i=>{const u=((zr-i*.42)%S+S)%S-T[0]-T[1];return smooth(u,.5,2)*smooth(T[2]-u,.5,2)}
     this.ruht(0,.93*Math.min(rast(0),rast(this.n-1)))

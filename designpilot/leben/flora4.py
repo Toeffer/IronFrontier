@@ -183,13 +183,12 @@ def uhrfeder(g):
     """A flat spring of blued iron on a post.  The field winds it up slowly; then it lets go."""
     b = Builder()
     c = .62
-    tube(b, [(0, 0, -.12), (.01, .05, .25), (0, .07, c)], [.045, .024, .018], (6, 4, 3)[g], IRON, mat=RINDE, tip=RUST)
-    for i in range((4, 0, 0)[g]):
-        a = i * tau / 4 + .5
-        blade(b, (0, 0, .02), (cos(a), sin(a), .35), .30, .09, (.4, .38, .44), (1, 1, 1), .03, i, .8, 3, .3)
+    tube(b, [(0, 0, -.12), (.01, .05, .25), (0, .07, c - .03), (0, .045, c + .012), (0, .0, c + .004)], [.045, .026, .020, .015, .003], (9, 5, 3)[g], IRON, mat=RINDE, tip=RUST)
+    if g < 2:                                              # it stands in a crust of scale that has grown up the post
+        lathe(b, (0, 0, -.05), Z, [(.19, 0), (.15, .055), (.075, .085), (.050, .16), (.028, .22)], (.34, .26, .34), (.75, .5, .4), 'ader', (16, 8)[g], 4, wave=lambda a, t: 1 + (.26 * sin(5 * a) + .12 * sin(11 * a + 1)) * (1 - t), mat=RINDE)
     spiral = lambda th: .035 + .0142 * th
     ende = 4.4 * tau
-    n = (84, 34, 14)[g]
+    n = (150, 60, 22)[g]
     q = lambda th, r: V((cos(th) * r, 0, c + sin(th) * r))
     v, nn, uv, cc, w = [], [], [], [], []
     for i in range(n + 1):

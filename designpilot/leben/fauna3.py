@@ -99,9 +99,10 @@ def kettling():
             c, s = cos(a), sin(a)
             b.path([(c * R * .92, s * R * .92, 0, .030), (c * R * 1.18, s * R * 1.18, .06, .018), (c * R * 1.42, s * R * 1.42, .15, .004)], 'borste', k=.02, n=2)
         if kopf:
+            for j in range(9):                                 # a row of small eyes in the seam around the front
+                a = (j - 4) * .235
+                b.add(egg((sin(a) * .392, -cos(a) * .392, .012 + .012 * (j % 2)), (.030, .030, .030)), 'eye', None, .003)
             for s in (-1, 1):
-                b.add(egg((s * .17, -.30, .06), (.105, .10, .10)), 'lid', None, .04)
-                b.add(egg((s * .185, -.355, .065), (.078, .070, .078)), 'eye', None, .004)
                 b.path([(s * .10, -.30, .17, .030), (s * .20, -.46, .34, .018), (s * .36, -.56, .40, .008)], 'borste', k=.03, n=4)
             for i in range(5):
                 a = (i - 2) * .34
@@ -112,8 +113,8 @@ def kettling():
             z = P[:, 2] / (R * .86)
             a = np.arctan2(P[:, 1], P[:, 0])
             rippe = .5 + .5 * np.cos(a * 28)
-            t = .16 + .34 * np.clip(.5 + .5 * z, 0, 1) + .06 * noise(P, 3, 3)
-            c = anlass(t) * (.62 + .38 * rippe)[:, None]
+            t = .10 + .82 * np.clip(.5 + .5 * z, 0, 1) + .10 * noise(P, 3, 3)
+            c = anlass(t) * (.95 + .65 * rippe)[:, None]
             c = mix(c, hexrgb('#e4c98c'), .8 * np.exp(-(z / .16) ** 2))
             m = dict(color=c * (.45 + .55 * i['ao'])[:, None], rough=.34 + .1 * rippe, height=.0018 * rippe + .001 * noise(P, 22, 3), glow=np.zeros((len(P), 3), F))
             T = lambda t: i['tags'].get(t, np.zeros(len(P)))

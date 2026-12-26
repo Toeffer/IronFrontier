@@ -14,8 +14,11 @@ const INDEX=(()=>{                                             // patch plus a s
   const I=[];for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const a=j*V+i;I.push(a,a+V,a+1,a+1,a+V,a+V+1)}
   const rim=[[],[],[],[]];for(let i=0;i<V;i++){rim[0].push(i);rim[1].push(i*V+Q);rim[2].push(Q*V+Q-i);rim[3].push((Q-i)*V)}
   rim.forEach((r,s)=>{for(let i=0;i<Q;i++){const a=r[i],b=r[i+1],c=V*V+s*V+i;I.push(a,b,c,b,c+1,c)}})
-  return{land:new Uint16Array(I),rim:rim.flat(),see:new Uint16Array(I.slice(0,Q*Q*6))}})()
+  return{land:new Uint16Array(I),rim:rim.flat(),see:[1,2].map(F=>{const q=Q*F,v=q+1,I=[];for(let j=0;j<q;j++)for(let i=0;i<q;i++){const a=j*v+i;I.push(a,a+v,a+1,a+1,a+v,a+v+1)}return new Uint16Array(I)})}})()
 const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new Float32Array(16),D=new Vector3()
+
+// every square is folded along the diagonal that is more nearly level: a cliff that runs aslant would be a saw otherwise
+function gefaltet(X){const I=INDEX.land.slice();for(let j=0,k=0;j<Q;j++)for(let i=0;i<Q;i++,k+=6){const o=(j+1)*X+i+1;if(Math.abs(HH[o]-HH[o+X+1])<Math.abs(HH[o+1]-HH[o+X])){const a=j*V+i;I[k]=a;I[k+1]=a+V;I[k+2]=a+V+1;I[k+3]=a;I[k+4]=a+V+1;I[k+5]=a+1}}return I}
 
 export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
@@ -45,17 +48,17 @@ export class Gelaende{
       const gx=x0+i*st,gy=y0+j*st;K[k*2]=gx;K[k*2+1]=gy
       const mx=Math.min(gx/2,M-1.001),my=Math.min(gy/2,M-1.001),p=mx|0,q=my|0,fu=mx-p,fv=my-q;W.fill(0);let r=0,gr=0,bl=0,sd=0
       for(let t=0;t<4;t++){const z=((q+(t>>1))*M+p+(t&1))*4,g=(t&1?fu:1-fu)*(t>>1?fv:1-fv);if(g===0)continue;const y=b[z+1]/255;W[b[z]>>4]+=g*(1-y);W[b[z]&15]+=g*y;const c=art[b[z+2]];r+=c[0]*g;gr+=c[1]*g;bl+=c[2]*g;sd+=b[z+3]*g}
-      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-1.5?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
+      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
     const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
-    const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=INDEX.land;v.applyToMesh(m)
+    const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;v.applyToMesh(m)
     for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
     m.setVerticesBuffer(new VertexBuffer(eng,s,'stein',{updatable:false,stride:4,offset:0,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}));m.setVerticesBuffer(new VertexBuffer(eng,K,'karte',{updatable:false,size:2}))
     m.material=this.boden;m.receiveShadows=true;m.isPickable=false;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;m.setEnabled(false)
     if(lo<.8){
-      const S=new Float32Array(V*V*3),Z=new Float32Array(V*V*2),U=new Float32Array(V*V*3);let any=false
+      const F=n.l===TOP?2:1,A=Q*F+1,S=new Float32Array(A*A*3),Z=new Float32Array(A*A*2),U=new Float32Array(A*A*3);let any=false   // close by the sea is twice as fine as the ground, or its small spikes would be pyramids
       const bach=(this.bach??=Object.values(erde.p.fluss).flatMap(q=>q.p.slice(0,-2).map((d,i)=>[...d,q.level[i]<.6?((q.w[i]+1.6)/R)**2:0]).filter(d=>d[3]))).filter(d=>st<3&&Math.hypot(n.c.x-d[0],n.c.y-d[1],n.c.z-d[2])<(n.rad+8)/R)   // under a river at sea level the sea keeps out of the way
-      for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,o=(j+1)*X+i+1,r=R/(R+HH[o]);for(let a=0;a<3;a++){S[k*3+a]=G[o*3+a]*r;U[k*3+a]=S[k*3+a]/R}const q=(Math.round(clamp((y0+j*st)/2,0,M-1))*M+Math.round(clamp((x0+i*st)/2,0,M-1)))*4;const im=bach.some(d=>(U[k*3]-d[0])**2+(U[k*3+1]-d[1])**2+(U[k*3+2]-d[2])**2<d[3]);if(im)for(let a=0;a<3;a++)S[k*3+a]*=1-1.5/R;Z[k*2]=im?-1:-HH[o];Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(HH[o]<.6)any=true}
-      if(any){const q=n.see=new Mesh('See',this.s),d=new VertexData();d.positions=S;d.normals=U;d.indices=INDEX.see;d.applyToMesh(q);q.setVerticesBuffer(new VertexBuffer(eng,Z,'tief',{updatable:false,size:2}));q.material=this.wasser;q.receiveShadows=true;q.isPickable=false;q.alphaIndex=20;q.freezeWorldMatrix();q.setEnabled(false)}
+      for(let j=0;j<A;j++)for(let i=0;i<A;i++){const k=j*A+i,gx=x0+i*st/F,gy=y0+j*st/F,h=F>1?erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1)):HH[(j+1)*X+i+1];erde.dir(f,gx,gy,D);D.toArray(U,k*3);for(let a=0;a<3;a++)S[k*3+a]=U[k*3+a]*R;const q=(Math.round(clamp(gy/2,0,M-1))*M+Math.round(clamp(gx/2,0,M-1)))*4;const im=bach.some(d=>(U[k*3]-d[0])**2+(U[k*3+1]-d[1])**2+(U[k*3+2]-d[2])**2<d[3]);if(im)for(let a=0;a<3;a++)S[k*3+a]*=1-1.5/R;Z[k*2]=im?-1:-h;Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(h<.6)any=true}
+      if(any){const q=n.see=new Mesh('See',this.s),d=new VertexData();d.positions=S;d.normals=U;d.indices=INDEX.see[F-1];d.applyToMesh(q);q.setVerticesBuffer(new VertexBuffer(eng,Z,'tief',{updatable:false,size:2}));q.material=this.wasser;q.receiveShadows=true;q.isPickable=false;q.alphaIndex=20;q.freezeWorldMatrix();q.setEnabled(false)}
     }
     n.h=(lo+hi)/2;n.hoch=hi;n.tief=lo;n.zeit=performance.now()
   }

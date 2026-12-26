@@ -87,9 +87,10 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
                 return dict(lat=round(float(np.degrees(np.arcsin(c[1]))), 4), lon=round(float(np.degrees(np.arctan2(c[0], c[2]))), 4)), v
 
 
-def davor(kind, weit, nr=0, hoch=1.7):
-    """A place on foot in front of a big one, looking at it from `weit` metres."""
+def davor(kind, weit, nr=0, hoch=1.7, nah=1):
+    """A place on foot in front of a big one, looking at it from `weit` metres; nah = share of that way."""
     ort, (x, z) = frei(kind, weit, nr, False, hoch)
+    x, z = x * nah, z * nah
     return dict(lat=round(ort['lat'] - float(np.degrees(z / R)), 5), lon=round(ort['lon'] + float(np.degrees(x / R / cos(radians(ort['lat'])))), 5), kurs=round(float(np.degrees(np.arctan2(-x, z))) % 360, 1))
 
 
@@ -133,25 +134,33 @@ def t(id, kind, herd, clip, heading, von, stunde=9.5, x=0, z=0, **k):
 
 
 # ---- animals held together by the field: the camera goes along with one of the herd
+def offen(kind, nr=0, weit=30):
+    """The nr-th herd with the clearest view: the fewest big things around it."""
+    H = [h for h in W['herden'] if h['kind'] == kind]
+    rund = lambda d: min(boden(v / np.linalg.norm(v)) for v in d + .012 * np.array([(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]))   # not at the shore
+    n = [1e9 if 'g' in h or kind != 'tiefenreif' and rund(np.array(h['d'])) < 1 or h['n'] < 2 and kind not in ('sandschreiber', 'tiefenreif') else int((GROSS @ np.array(h['d']) > cos(weit / R)).sum()) for h in H]
+    return [kind, int(np.argsort(n, kind='stable')[nr])]
+
+
 def w(id, herd, mit, stunde=9.5, **k): p('tier-' + id, herde=herd, mit=mit, stunde=stunde, **dict(dict(fov=40), **k))
-w('reifling', ['reifling', 0], [0, -48, 14, 6.0, .1])
-w('reifling-kern', ['reifling', 0], [0, -30, 12, 3.0, .0])
-w('kettling', ['kettling', 0], [0, -50, 6, 7.0, -.9], 15)
-w('kettling-kopf', ['kettling', 0], [0, -24, 4, 2.4, .0], 15)
+w('reifling', offen('reifling'), [0, -48, 14, 6.0, .1])
+w('reifling-kern', offen('reifling'), [0, -30, 12, 3.0, .0])
+w('kettling', offen('kettling'), [0, -50, 6, 7.0, -.9], 15)
+w('kettling-kopf', offen('kettling'), [0, -24, 4, 2.4, .0], 15)
 w('stapfer', ['stapfer', 0], [0, 80, 8, 5.4, 1.0], 15)
 w('straehne', ['straehne', 3], [0, -60, -14, 12, 0], 16.5)
 w('spanschwarm', ['spanschwarm', 24], [0, 40, -4, 9, .3], 16.5, t=9)
 w('nadelschwarm', ['nadelschwarm', 0], [0, -70, 5, 5.5, 0], 11)
-w('nordling', ['nordling', 1], [1, 60, 5, 15, .1])
-w('nordling-kopf', ['nordling', 1], [1, 75, -4, 6.5, .1])
+w('nordling', offen('nordling'), [1, 60, 5, 15, .1])
+w('nordling-kopf', offen('nordling'), [1, 75, -4, 6.5, .1])
 w('kreisel', ['kreisel', 3], [0, -50, 10, 2.9, 0])
 w('sandschreiber', ['sandschreiber', 1], [0, -130, 26, 8.0, .2])
-w('angler', ['angler', 2], [0, 100, -22, 8.5, -1.6], 10)
-w('blaetterer', ['blaetterer', 1], [0, -60, 6, 5.4, -.3], 11)
-w('bogenreiter', ['bogenreiter', 1], [0, -40, 14, 3.4, .1], 15)
-w('bogenreiter-flug', ['bogenreiter', 1], [None, 70, 6, 24, 5], 15, fov=54)
-w('ringauge', ['ringauge', 1], [0, -30, -12, 9, 0], 10)
-w('ringauge-abend', ['ringauge', 1], [0, 40, -16, 7, 0], 18.2)
+w('angler', offen('angler'), [0, 100, -22, 8.5, -1.6], 10)
+w('blaetterer', offen('blaetterer'), [0, -60, 6, 5.4, -.3], 11)
+w('bogenreiter', offen('bogenreiter'), [0, -40, 14, 3.4, .1], 15)
+w('bogenreiter-flug', offen('bogenreiter'), [None, 70, 6, 24, 5], 15, fov=54)
+w('ringauge', offen('ringauge'), [0, -30, -12, 9, 0], 10)
+w('ringauge-abend', offen('ringauge'), [0, 40, -16, 7, 0], 18.2)
 w('tiefenreif', ['tiefenreif', 2], [0, -48, 4, 12, -.3], 11, fov=56)
 # ---- the ridge at the way of the belt, and a small mountain that lands there
 p('steg', lat=13.0663, lon=-143.0465, kurs=187.4, nick=8, hoehe=2, t=170, stunde=9.5, fov=62)
@@ -171,7 +180,7 @@ WIESE = dict(LAND['grasland'], fov=64)
 p('regen-wiese', **dict(WIESE, lat=24.6, lon=-7.5, kurs=300, nick=6, stunde=14, regen=[0, 0]))
 p('regen-eis', **dict(LAND['eis'], fov=64, nick=8, stunde=15.5, regen=[0, 0]))
 p('regen-fern', **dict(WIESE, nick=10, hoehe=10, stunde=16.5, fov=70, regen=[.32, -.05]))
-p('regen-herde', herde=['nordling', 1], mit=[1, 60, 5, 17, 1.2], stunde=10, fov=50, t=45, regen=[0, 0])
+p('regen-herde', herde=offen('nordling'), mit=[1, 60, 5, 17, 1.2], stunde=10, fov=50, t=45, regen=[0, 0])
 p('regen-nacht', **dict(WIESE, nick=9, stunde=21.5, fov=60, regen=[0, 0]))
 p('finsternis', lat=25.1386, lon=-5.8943, kurs=285, nick=22, fov=70, finster=0)
 p('meer-furchen', lat=-1, lon=-11.5, kurs=235, stunde=16.8, nick=-10, hoehe=24, fov=62)
@@ -180,7 +189,7 @@ p('riff-gasse-nacht', lat=-6.459, lon=-43.062, kurs=180, stunde=22.5, nick=3, ho
 p('meer-naht', lat=-5, lon=-57, kurs=70, stunde=11, nick=-2, hoehe=5, fov=66)
 p('meer-streifen', lat=-13.24, lon=-169.35, kurs=21, stunde=16.5, nick=-12, hoehe=12, fov=66)
 p('meer-streifen-nacht', lat=-32.07, lon=-11.49, kurs=166, stunde=22, nick=-12, hoehe=9, fov=66)
-p('nacht-herde', herde=['nordling', 1], mit=[1, 60, 5, 16, .1], stunde=23, fov=44)
+p('nacht-herde', herde=offen('nordling'), mit=[1, 60, 5, 16, .1], stunde=23, fov=44)
 p('meer-glanz', lat=63.846, lon=175.199, kurs=163, nick=2, hoehe=2.2, fov=66, stunde=11)
 p('meer-fenster', lat=-48.59, lon=61.183, kurs=63, nick=35, hoehe=2.2, fov=66, stunde=16.5)
 p('meer-nah', lat=-1, lon=-11.5, kurs=20, stunde=10, nick=-8, hoehe=13.8, fov=62)
@@ -206,18 +215,18 @@ p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
-        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
-        ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 6.5, 1.5, 1.6, dict(stunde=19.6)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
+        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False, nr=5)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
+        ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 7.5, 1.6, 1.9, dict(stunde=18.7, nr=2)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
         ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
         ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
-        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 15, 1.8, 2.2, {}), ('rippe', 'rippe1', 34, 2, 7, dict(stunde=10.5)), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
-        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 15, 3.6, 3, {}), ('wismut-klein', 'wismut2', 4.5, 1.3, 1.5, {})):
+        ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 12, 1.8, 1.8, dict(nr=2)), ('rippe', 'rippe1', 34, 2, 7, dict(stunde=10.5)), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
+        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 26, 3.0, 5, {}), ('wismut-klein', 'wismut2', 8, 1.6, 2.2, {})):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)
-p('fels-obsidian', lat=-33.2897, lon=81.8226, auge=[9.97, 1.9, 4.65], ziel=[0, 1.6, 0], stunde=8.8, fov=42)
-p('fels-raucher', lat=-37.9954, lon=-78.6242, auge=[5.2, 1.8, 5.6], ziel=[0, 3.2, 0], stunde=11, fov=70, lampe=True)
+ding('fels-obsidian', 'obsidian', 6.5, 1.7, 1.0, stunde=8.8, nr=2)
+ding('fels-raucher', 'raucher', 9, 2.4, 3.4, stunde=11, fov=62, lampe=True)
 # ---- player
 f = lambda kind, clip, x, z, h, **k: dict(kind=kind, clip=clip, x=x, z=z, heading=h, **k)
 F = dict(lat=19.0, lon=-3.6, leer=True)
@@ -226,8 +235,8 @@ p('figur-nah', **F, stunde=10, extra=[f('figur_a', 'Stehen', 0, 0, .5)], auge=[.
 p('figur-gang', **F, stunde=10, extra=[f('figur_a', 'Gehen', -1.6, 0, 1.0, phase=.1), f('figur_a', 'Laufen', 0, -.2, 1.0, phase=.15), f('figur_a', 'Anzeige', 1.6, 0, .4, phase=.4)], auge=[1.6, 1.4, 4.6], ziel=[0, .95, 0], fov=32, t=.4)
 H = dict(lat=19.0, lon=-3.6, kurs=70, nick=-3, stunde=10, leer=True, fov=60)
 p('hand-ruhe', **H, haende='leer', griff=dict(t=3))
-FELS = davor('fels_block1', 2.22), davor('fels_block1', 2.22, 1)
-p('hand-hammer', **FELS[1], nick=-26, stunde=10.5, fov=60, haende='hammer', griff=dict(t=2, takt=.56))
+FELS = davor('fels_block1', 2.05, 3, nah=.92), davor('fels_block1', 2.05, 6, nah=.95)
+p('hand-hammer', **FELS[1], nick=-22, stunde=10.5, fov=60, haende='hammer', griff=dict(t=2, takt=.56))
 p('volk-eis', lat=-80.68, lon=-93.39, kurs=0, nick=-20, stunde=11, fov=52, leer=True)
 p('volk-hammer', lat=-1.55, lon=47.3421, kurs=0, nick=-30, stunde=15.5, fov=72, leer=True, haende='hammer', griff=dict(t=2, takt=0))
 p('sand-hammer', lat=-1.3809, lon=46.9885, kurs=130, nick=-32, stunde=15.5, leer=True, fov=66, haende='hammer', griff=dict(t=2, takt=0))
@@ -245,7 +254,7 @@ film('himmel', 10, lat=24.5, lon=92, y=60, kurs=195, nick=6, stunde=10, fov=56, 
 film('wald', 11, lat=36.3948, lon=36.4298, auge=[1.5, 1.9, 2.6], ziel=[-7.0, 4.4, -12.0], stunde=10, fov=62, bis=dict(auge=[-5.2, 2.0, -7.6], ziel=[-18.0, 4.6, -15.0]))
 film('wald-oben', 9, lat=43.2943, lon=24.3986, kurs=330, nick=-20, stunde=10, y=46, fov=54, bis=dict(y=54, nick=-24, kurs=352))
 film('wind', 9, lat=25.1386, lon=-5.8943, kurs=340, nick=-9, stunde=10, hoehe=4.2, fov=56)
-film('kugelkette', 9, lat=28.4267, lon=51.3221, auge=[0, 2.4, 0], ziel=[-2.6, 4.2, 9.6], stunde=11, fov=60, bis=dict(auge=[-.8, 2.8, 3.0], ziel=[-2.0, 5.0, 12]))
+film('kugelkette', 9, **{k: v for k, v in next(b for b in B if b['id'] == 'pflanze-kugelkette').items() if k != 'id'})
 film('volk', 12, lat=-80.5293, lon=-93.3949, auge=[.6, 1.7, 7.5], ziel=[0, .3, 0], stunde=11, fov=52, bis=dict(auge=[-.2, 1.7, .9], ziel=[-.8, .3, -6]))
 film('riff', 14, lat=-8.813, lon=-34.806, auge=[-1.9, 3, 2.3], ziel=[9.0, 4.5, -10.7], stunde=16.5, fov=62, bis=dict(auge=[16.7, 5.0, -19.9], ziel=[28.9, 4.0, -34.5]))
 film('haende', 11, lat=28.8191, lon=1.9974, kurs=315, nick=-6, stunde=10, fov=60, haende='leer', spiel=[[1.6, 9.0, 'KeyW'], [4.8, 8.2, 'ShiftLeft'], [6.4, 6.6, 'Space'], [9.4, 9.6, 'Maus']], maus=[[.3, 1.4, 14, -4], [2.6, 4.0, -14, 3]])
@@ -255,19 +264,19 @@ film('bohrer', 6, **ANLAUF[0], nick=-12, stunde=10.5, fov=60, haende='bohrer', s
 film('kabel', 6, lat=19.0, lon=-3.6, kurs=70, nick=-4, stunde=10, fov=60, haende='kabel', spiel=[[1.0, 1.2, 'Maus'], [2.2, 4.6, 'KeyW']])
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
-film('reifling', 14, herde=['reifling', 0], mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
-film('kettling', 12, herde=['kettling', 0], mit=[0, -50, 6, 8.0, -.9], stunde=15, fov=44)
+film('reifling', 14, herde=offen('reifling'), mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
+film('kettling', 12, herde=offen('kettling'), mit=[0, -50, 6, 8.0, -.9], stunde=15, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
 film('nadelschwarm', 8, herde=['nadelschwarm', 0], mit=[0, -70, 5, 5.5, 0], stunde=11, fov=46)
-film('nordling', 12, herde=['nordling', 1], mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
+film('nordling', 12, herde=offen('nordling'), mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
 film('kreisel', 12, herde=['kreisel', 3], mit=[0, -50, 22, 3.4, -.1], stunde=9.5, fov=44)
 film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
-film('angler', 14, herde=['angler', 2], mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
-film('blaetterer', 12, herde=['blaetterer', 1], mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
-film('bogenreiter', 14, herde=['bogenreiter', 1], mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
-film('ringauge', 12, herde=['ringauge', 1], mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
+film('angler', 14, herde=offen('angler'), mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
+film('blaetterer', 12, herde=offen('blaetterer'), mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
+film('bogenreiter', 14, herde=offen('bogenreiter'), mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
+film('ringauge', 12, herde=offen('ringauge'), mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
 VORN = dict(LAND['grasland'], kurs=0, nick=3, fov=54, hoehe=1.9)
 film('harfe', 8, **dict(VORN, stunde=17.5, pflanzen=[dict(name='harfe', x=0, z=-9, s=.9, rot=0), dict(name='harfe', x=-9, z=-19, s=1.2, rot=.6)]))

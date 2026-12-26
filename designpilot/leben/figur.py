@@ -80,11 +80,11 @@ def suit(col, bump=1.0):
             if tag in w:
                 for k, v in dict(color=color * shade, rough=rough, metal=metal, height=height).items():
                     m[k] = mix(np.broadcast_to(np.asarray(m[k], F), m['color'].shape if k == 'color' else len(P)), v, w[tag])
-        lay('stoff', c['stoff'] * (1 + .25 * n + .10 * weave)[:, None], .86, 0, bump * (.0007 * weave + .0012 * n))
+        lay('stoff', c['stoff'] * (1 + .25 * n + .045 * weave)[:, None], .86, 0, bump * (.0003 * weave + .0012 * n))
         lay('gurt', c['gurt'] * (1 + .20 * n + .16 * weave)[:, None], .82, 0, bump * (.0009 * weave + .0010 * n))
         dirt = ramp(n + .6 * ramp(-i['edge'], 0, .3), .15, .8)
         worn = ramp(i['edge'] + .25 * fine, .22, .45)
-        shell_ = mix(c['schale'] * (1 + .05 * n)[:, None], hexrgb('#6d5b48'), .30 * dirt)
+        shell_ = mix(c['schale'] * (1 + .03 * n)[:, None], hexrgb('#6d5b48'), .30 * dirt * ramp(-i['edge'], -.05, .25))     # dirt sits in the corners, not in clouds on the open shell
         lay('schale', mix(shell_, hexrgb('#4a4d4e'), .5 * worn), .42 + .15 * dirt, 0, .0003 * fine)
         red = mix(c['akzent'] * (1 + .10 * n)[:, None], hexrgb('#5a4a40'), .25 * dirt)
         lay('akzent', mix(red, hexrgb('#77706a'), .5 * worn), .45 + .15 * dirt, 0, .0003 * fine)
@@ -93,6 +93,10 @@ def suit(col, bump=1.0):
         lay('stahl', hexrgb('#a3a6a4') * (1 + .10 * n)[:, None], .43 + .12 * n, 1.0, .0002 * fine)
         lay('dunkel', hexrgb('#3b4246') * (1 + .12 * n)[:, None], .45 + .1 * n, .7, .0002 * fine)
         lay('kupfer', hexrgb('#b5703f'), .32, 1.0)
+        if 'spule' in w:
+            q = np.clip((P[:, 2] + .030) / .088, 0, 1)
+            from fauna3 import anlass
+            lay('spule', anlass(q * .95 + .03 * n) * (1.25 + .15 * fine)[:, None], .34, .35, .0002 * fine)
         lay('kabel', hexrgb('#23282a') * (1 + .2 * np.sin(P[:, 0] * 900))[:, None], .6, 0, 0)
         lay('glas', hexrgb('#1a1510') + hexrgb('#6a4a1c') * np.clip(N[:, 2] * .5 + .35, 0, 1)[:, None] ** 2, .06, .55)
         lay('licht', GLOW * .6, .3)
@@ -536,8 +540,14 @@ def bohrer():
     b.tube([(0, -.085, -.006, .0215), (0, .010, .000, .0205), (0, .060, .004, .0230)], 'gummi', .006, 4)
     b.block((0, -.112, .000), (.030, .022, .046), .008, 'dunkel', .004)            # battery
     b.block((0, -.098, .000), (.0315, .004, .048), .003, 'akzent', .001)
-    b.tube([(0, .108, -.048, .0385), (0, .110, .052, .0420)], 'schale', .010, 2)
-    b.ring((0, .110, .020), 'z', .0420, .010, .0035, 'akzent', .001)
+    b.add(clip(clip(cone(C(0, .109, -.1), C(0, .109, .1), .0315, .0315), C(0, 0, -.050), C(0, 0, -1)), C(0, 0, .074), C(0, 0, 1)), 'dunkel', None, .001)     # the core, wound with ribbon iron: the field of the coil turns the bit
+    for i in range(6):
+        b.ring((0, .109, -.026 + i * .0162), 'z', .0365, .0112, .0072, 'spule', .0004)
+    b.ring((0, .109, -.0455), 'z', .0375, .0165, .0085, 'schale', .001)
+    b.ring((0, .109, .0725), 'z', .0375, .0120, .0080, 'schale', .001)
+    b.ring((0, .109, -.0545), 'z', .0330, .0030, .0040, 'akzent', .0003)
+    b.block((.0, .109, -.0515), (.0030, .0200, .0016), .001, 'akzent', .0003)        # at the back a needle shows how the coil lies in the field
+    b.ring((0, .109, -.0515), 'z', .0058, .0030, .0058, 'stahl', .0003)
     b.ring((0, .110, .088), 'z', .0360, .012, .0060, 'dunkel', .003)
     b.ring((0, .110, .103), 'z', .0330, .004, .0040, 'licht', .000)
     b.tube([(0, .110, .100, .0260), (0, .110, .138, .0170)], 'dunkel', .004, 2)

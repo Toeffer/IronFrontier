@@ -201,8 +201,9 @@ else{
       if(want.includes('teuer'))console.log((await page.evaluate(()=>{const{w,speed}=window.leben,G={},T={},t0=speed(150);   // which kind costs how much here
         for(const m of w.scene.meshes)if(m.isEnabled()&&m.getTotalVertices()){const k=m.name.replace(/[_\d].*$/,'').slice(0,14);(G[k]??=[]).push(m);T[k]=(T[k]??0)+m.getTotalIndices()/3*(m.thinInstanceCount||1)}
         for(const[k,q]of Object.entries(w.dinge.arten)){const L=(q.stufen??q.fertig?.stufen??[]).flat().filter(m=>m.isEnabled());if(L.length){for(const l of Object.values(G))for(const m of L){const i=l.indexOf(m);if(i>=0)l.splice(i,1)}G['* '+k]=L;T['* '+k]=L.reduce((n,m)=>n+m.getTotalIndices()/3*m.thinInstanceCount,0)}}
-        const out=[];for(const[k,l]of Object.entries(G)){if(!l.length)continue;l.forEach(m=>m.isVisible=false);const d=t0-speed(60);l.forEach(m=>m.isVisible=true);out.push([d,k,T[k]])}
-        return 'alles '+t0.toFixed(1)+' ms\n'+out.sort((a,b)=>b[0]-a[0]).slice(0,14).map(([d,k,t])=>`${d.toFixed(2)} ms  ${k}  ${(t/1000).toFixed(0)}k`).join('\n')})))
+        const out=[];for(const[k,l]of Object.entries(G)){if(!l.length)continue;l.forEach(m=>m.isVisible=false);const d=t0-speed(60,5);l.forEach(m=>m.isVisible=true);out.push([d,k,T[k]])}
+        const a=performance.now();for(let i=0;i<100;i++){w.tick(w.t+.016);w.licht()}const re=(performance.now()-a)/100,b=performance.now();for(let i=0;i<40;i++)w.scene.render();const ze=(performance.now()-b)/40;
+        return `alles ${t0.toFixed(1)} ms, davon Prozessor ${re.toFixed(1)} ms Bewegung und ${ze.toFixed(1)} ms Zeichenbefehle\n`+out.sort((a,b)=>b[0]-a[0]).slice(0,14).map(([d,k,t])=>`${d.toFixed(2)} ms  ${k}  ${(t/1000).toFixed(0)}k`).join('\n')})))
       console.log(s.id,((Date.now()-t0)/1000).toFixed(1)+' s',ms?ms.toFixed(1)+' ms je Bild':'',errors.length?'FEHLER '+[...new Set(errors)].sort((a,b)=>/ERROR:|Offending/.test(b)-/ERROR:|Offending/.test(a)).slice(0,3).join(' | '):'');bad+=errors.length;errors=[]
     }
   }finally{await browser.close();server.close()}

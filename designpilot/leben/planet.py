@@ -297,7 +297,7 @@ def relief(d, f):
     acc += region('steinwald', lambda p, d, L: 9 + 10 * noise(p, 1 / 120, 4, seed=35) + .8 * noise(p, 1 / 18, 2, seed=36) - 6 * ramp(noise(p, 1 / 48, 2, seed=37), .32, .52))
 
     def eis(p, d, L):
-        ridge = np.clip(1 - 3 * np.abs(noise(p, 1 / 90, 3, seed=39)), 0, 1) ** 3
+        ridge = np.clip(1.05 - 3 * np.hypot(noise(p, 1 / 90, 3, seed=39), .017), 0, 1) ** 3
         return 7 + 9 * noise(p, 1 / 210, 3, seed=38) + 6 * ridge - 9 * np.exp(-(noise(p, 1 / 75, 2, seed=40) / .022) ** 2) * ramp(L, 30, 90)
     acc += region('eis', eis)
     h = h + acc * inner
@@ -446,6 +446,13 @@ def seite(face):
     h = h * (1 - k) + np.minimum(h, np.maximum(bank, lev + .35)) * k
     h = np.maximum(h, np.where(sd < 12, lev + .35, -999))
     h = np.where(sd < 1.6, mix(h, lev - np.where(hot, .8, .55 + .22 * wid) * ramp(sd, 0, -.9 * wid), ramp(sd, 1.6, -.2)), h)
+    treppe = w_(f, 'kristall')
+    for _ in range(3):                                         # a crest narrower than the grid would be a saw
+        q = np.pad(h, 1, mode='edge')
+        q = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+        q = (q[:, :-2] + 2 * q[:, 1:-1] + q[:, 2:]) / 4 - h
+        q[[0, -1]] = q[:, [0, -1]] = 0                         # the neighbour has the same edge
+        h = h + q * ramp(np.abs(q), .06, .22) * (1 - treppe)
     say('heights', face, float(h.min()), float(h.max()))
     np.clip((h - HMIN) / HSTEP + .5, 0, 65535).astype('<u2').tofile(OUT / f'hoehe_{face}.bin')
     step = 2 * R * pi / 4 / (N - 1)
@@ -468,7 +475,7 @@ def seite(face):
     if (r2 > .3).any():                                        # in the reef the same channel tells wall from lane
         rf = ramp(r2, .3, .5)
         pol, x, da = np.where(r2 > .3, ramp(labyrinth(P2), -.30, .0), pol), np.where(r2 > .3, 99, x), np.where(r2 > .3, rf, da)
-    fluss = np.where((h2 < -1.5) & (sd[s, s] > 30), 255 * da * np.where(x < 9, 1, .5 + .5 * pol), np.clip(np.round((sd[s, s] + 4) * 6), 0, 255))      # below the sea the channel tells the stripes
+    fluss = np.where(h2 < -1.5, 255 * da * np.where(x < 9, 1, .5 + .5 * pol) * ramp(sd[s, s], 30, 60), np.clip(np.round((sd[s, s] + 4) * 6), 0, 255))      # below the sea the channel tells the stripes
     np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.round(fluss)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
     say('ground', face)
     items(face, d, f, h, slope, gu, gv, sd, hot)
@@ -511,8 +518,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
             p = np.where(q['ok'], np.clip(p, 0, 1), 0)
             m = (r >= at) & (r < at + p)
             at = at + p
-            z = rng.uniform(0, 1, int(m.sum()))
-            t = rng.uniform(0, 1, len(z)) if rot is None else (rot[m] / tau) % 1
+            z, t = rng.uniform(size=(2, len(m)))[:, m]         # always as many numbers as there are sites: a changed rule must not move everything after it
+            t = t if rot is None else (rot[m] / tau) % 1
             SCALE[kind] = sc
             found.setdefault(kind, []).append(np.stack([q['u'][m] * 65535 / (N - 1), q['v'][m] * 65535 / (N - 1), np.floor(z * 255) * 256 + np.floor(t * 255)], -1))
     dry = lambda q, lo=.35, st=.62: (q['h'] > lo) & (q['g'] < st) & (q['sd'] > 1.2)
@@ -571,8 +578,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     p = land * (.012 + .13 * foot + .07 * ramp(B, .25, .5) + .10 * w('gebirge') * ramp(B, -.1, .3) + .16 * shore * ramp(B, -.1, .3)) * (w('eis') < .5) * (w('moor') < .6) * (w('kristall') < .6)
     p = p + (q['L'] < 0) * (q['h'] < -1) * .03 * (1 - w('riff'))
     choose(q, dict(fels_block1=(p * .5, (.3, 1.25)), fels_block2=(p * .5, (.3, 1.25)), obsidian=(land * .10 * w('glut') * ramp(B, -.1, .3), (.6, 1.5)),
-                   scheibe1=(land * .34 * w('eis') * ramp(B, .06, .26) * (q['g'] < .4), (.35, 1.5)), scheibe2=(land * .10 * w('eis') * ramp(B, -.12, .10) * (q['g'] < .5), (.5, 1.6)), wismut1=(land * (.15 * w('kristall') * ramp(B, .10, .30) + .004 * w('himmel')) * (q['g'] < .4), (.45, 1.5)),
-                   wismut2=(land * .30 * w('kristall') * ramp(B, -.25, .15) * (q['g'] < .5), (.6, 1.9)), riffblock=(sea(q, -16, -2.6) * .03 * w('riff'), (.6, 1.4))))
+                   scheibe1=(land * .34 * w('eis') * ramp(B, .06, .26) * (q['g'] < .4), (.35, 1.5)), scheibe2=(land * .10 * w('eis') * ramp(B, -.12, .10) * (q['g'] < .5), (.5, 1.6)), wismut1=(land * (.10 * w('kristall') * ramp(B, .12, .30) + .004 * w('himmel')) * (q['g'] < .4), (.6, 2.2)),
+                   wismut2=(land * .34 * w('kristall') * ramp(np.abs((magnetisch(q['P'] / R)[0] / 34) % 1 - .5), .34, .44) * ramp(n(1 / 90, 2, 6), -.15, .15) * (q['g'] < .5), (1.0, 2.6)), riffblock=(sea(q, -16, -2.6) * .03 * w('riff'), (.6, 1.4))))
     # big stones, each with its own spacing
     q = sites(17, 3)
     w, n = q['w'], q['n']
@@ -614,6 +621,49 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         anemone=(kante * .85, (.5, 1.1)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
         leuchtlilie=(sea(q, -110, -26) * (.16 * w('tief') + .03) * ramp(A, 0, .3) + sea(q, -110, -7) * .8 * (np.abs(q['rand']) < 1.9) * ramp(A, -.35, -.1), (.6, 1.6))))
+    # No place without something to walk to: wherever nothing tall stands within some thirty metres, one big thing that suits the land, with company at its feet.
+    K = 8
+    voll = np.zeros(((N - 1) // K + 1,) * 2, bool)
+    for kind in 'ringbaum harfe segel spulenbaum filmbaum trommelbaum silberfarn1 oelkrone1 kugelkette nadelwaage perlenstab bogenlaeufer jakob tonteller scheibe1 scheibe2 wismut2 riffblock basalt raucher sinterkegel rippe1 rippe2 feldbogen'.split():
+        for a in found.get(kind, []):
+            u, v = (a[:, :2] * (N - 1) / 65535 / K).astype(int).T
+            voll[v, u] = True
+    q = sites(19, 15)
+    w = q['w']
+    q['ok'] &= (q['g'] < .95) & (q['sd'] > 5)
+    trocken, nass = q['h'] > .5, (q['L'] < 0) & (q['h'] < -3)
+    mal = {k: w(k) for k in ('grasland', 'wald', 'gebirge', 'wueste', 'himmel', 'moor', 'glut', 'eis', 'kristall', 'steinwald', 'riff', 'tief')}
+    wer = dict(                                                # kind -> (where, smallest and largest share of its scale, company)
+        trommelbaum=(trocken * mal['grasland'], (.5, 1), ('uhrfeder', 'rutenholz2')), filmbaum=(trocken * .9 * (mal['grasland'] + mal['steinwald']), (.5, 1), ('uhrfeder', 'polsterstern')),
+        ringbaum=(trocken * mal['wald'], (.4, 1), ('uhrfeder', 'polsterstern')), perlenstab=(trocken * mal['gebirge'] * (q['h'] < 95), (.5, 1), ('polsterstern', 'fels_block1')),
+        nadelwaage=(trocken * mal['wueste'], (.5, 1), ('spangrat', 'fels_block2')), segel=(trocken * mal['himmel'], (.5, 1), ('uhrfeder', 'harfe')), spulenbaum=((q['h'] > .05) * mal['moor'], (.4, 1), ('polsterstern', 'uhrfeder')),
+        oelkrone1=((q['h'] < -.42) * mal['moor'], (.3, .9), ('oelkrone2',)), jakob=(trocken * mal['glut'] * (q['h'] < 90) * .8, (.4, 1), ('obsidian',)), basalt=(trocken * mal['glut'] * .7, (.2, .9), ('obsidian', 'jakob')),
+        scheibe1=(trocken * mal['eis'] * (q['g'] < .5), (.3, 1), ('scheibe2',)), tonteller=(trocken * mal['eis'] * .8, (.4, 1), ('tonteller', 'scheibe2')), wismut2=(trocken * mal['kristall'] * (q['g'] < .5), (.6, 1), ('wismut2',)), sinterkegel=(trocken * mal['kristall'] * .6, (.4, 1), ('tonteller', 'wismut2')),
+        rippe2=(trocken * mal['steinwald'], (.3, 1), ('polsterstern', 'uhrfeder')), bogenlaeufer=((q['h'] > -.6) * (np.abs(q['L']) < 60) * .5 * (mal['eis'] < .3), (.4, 1), ('bogenlaeufer',)),
+        silberfarn1=(nass * (q['h'] > -40) * (.4 + mal['riff']) * (mal['eis'] < .3), (.4, 1), ('silberfarn2', 'stachelball')), raucher=((q['h'] < -38) * (.35 + mal['tief']), (.3, 1), ('leuchtlilie', 'stachelball')))
+    rand_ = np.random.default_rng(900 + face)
+    P = np.stack([np.where(q['ok'], k[0], 0) for k in wer.values()]) + 1e-9
+    P *= rand_.uniform(.5, 1, P.shape)                         # the best suited, with some chance
+    beste, gut, neu = P.argmax(0), P.max(0) > .12, 0
+
+    def setz(kind, u, v, gr):
+        a, b = min(N - 1, round(u)), min(N - 1, round(v))
+        found.setdefault(kind, []).append(np.array([[u * 65535 / (N - 1), v * 65535 / (N - 1), np.floor(min(.999, max(0, gr)) * 255) * 256 + rand_.integers(255)]]))
+    for i in rand_.permutation(np.flatnonzero(gut)):
+        u, v = q['u'][i], q['v'][i]
+        a, b, c = int(u / K), int(v / K), 3
+        if voll[max(0, b - c):b + c + 1, max(0, a - c):a + c + 1].any():
+            continue
+        voll[b, a] = True
+        kind, (_, (g0, g1), freunde) = list(wer.items())[beste[i]]
+        setz(kind, u, v, rand_.uniform(g0, g1))
+        neu += 1
+        for k in range(rand_.integers(3, 8)):
+            t, r = rand_.uniform(0, tau), rand_.uniform(3.2, 11)
+            x, y = u + r * cos(t), v + r * sin(t)
+            if 1 < x < N - 2 and 1 < y < N - 2 and slope[round(y), round(x)] < .8 and sd[round(y), round(x)] > 2 and (h[round(y), round(x)] > .3) == (h[round(v), round(u)] > .3):
+                setz(freunde[k % len(freunde)], x, y, rand_.uniform(0, .75))
+    say('landmarks', face, neu)
     for kind, parts in found.items():
         a = np.concatenate(parts)
         a = np.minimum(a, 65535).astype(np.uint16)
@@ -678,9 +728,12 @@ def zusammen():
                 blaetterer=('eis', 20, 3), bogenreiter=('glut', 18, 6), stapfer=('moor', 24, 4), ringauge=('himmel', 26, 2), nadelschwarm=('riff', 26, 1), tiefenreif=('tief', 14, 1))
     more = dict(spanschwarm=('moor', 16, 1), spanschwarm2=('wueste', 12, 1), reifling=('steinwald', 12, 5), stapfer=('steinwald', 8, 3), nadelschwarm=('see', 22, 1), nordling=('steinwald', 6, 3), ringauge=('steinwald', 8, 2), spanschwarm3=('himmel', 14, 1), spanschwarm4=('grasland', 10, 1))
     herden = []
-    for group in (want, more):
+    viel = dict(blaetterer=('eis', 130, 4), reifling=('eis', 80, 5), stapfer=('eis', 90, 3), nordling3=('eis', 80, 3), kettling=('kristall', 44, 4), kreisel=('kristall', 34, 3), stapfer6=('kristall', 30, 2), stapfer2=('glut', 36, 3), kettling2=('glut', 36, 4), nordling=('wueste', 36, 3), stapfer3=('wueste', 26, 3),
+                angler=('kueste', 40, 4), kreisel2=('steinwald', 34, 3), kettling3=('steinwald', 24, 4), kreisel3=('himmel', 28, 3), stapfer4=('grasland', 26, 3), nordling2=('himmel', 24, 3), ringauge=('kristall', 16, 2), ringauge2=('eis', 34, 2), kreisel4=('grasland', 18, 3), nordling4=('gebirge', 18, 3), stapfer5=('wald', 20, 3))
+    # the same animals in every land, so that wherever one stands something walks within sight
+    for group in (want, more, viel):
         for kind, (where, count, size) in group.items():
-            kind = kind.rstrip('234')
+            kind = kind.rstrip('23456')
             got = []
             for _ in range(40):
                 d = rng.normal(size=(3000, 3))
@@ -709,7 +762,11 @@ def zusammen():
                         got.append((q, z))
                 if len(got) >= count:
                     break
-            herden += [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
+            neu = [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
+            if group is viel and kind not in ('blaetterer', 'angler'):      # every second herd out there is one of giants: a pair, two to three times as tall
+                for t in neu[::2]:
+                    t.update(g=round(float(rng.uniform(1.9, 2.8)), 2), n=min(2, t['n']))
+            herden += neu
     bo, frei = boegen(), []
     def rauh(b):                                               # how rough the way home is between the two vents
         p, q = vec(b[:3]), vec(b[3:6])
