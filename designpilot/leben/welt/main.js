@@ -183,7 +183,10 @@ async function start(){
     async shot(s){                                             // one deterministic picture
       engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
-      await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)w.figurTick(.02)
+      await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)for(let i=0;i<60;i++)w.figurTick(.05)
+      this.vs=0;if(s.auftritt){this.vs=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]).list[0].auftritt(w.t)-w.t;w.t+=this.vs;w.tick(w.t)}   // a film that waits for the moment of its animal
+      if(s.treffen){const[i,az,r]=s.treffen,[o,m,kurs]=this.gruppe(s,i),frei=th=>[1,.8,.6,.4].every(k=>{const x=m[0]+Math.sin(th)*r*k,z=m[2]+Math.cos(th)*r*k,p=o.point(x,o.height(x,z)+1.6,z);w.fest.umgebung(p);return!w.fest.stoss(p,1.2)});let th=kurs+az*RAD;for(let k=0;k<12&&!frei(th);k++)th+=.55;   // from the first side where nothing stands in the way
+        w.setze({d:o.point(m[0]+Math.sin(th)*r,0,m[2]+Math.cos(th)*r).normalize()});this.sieh(s,1);w.kamera();w.licht(true);w.tick(w.t)}
       this.blick(s,ort);if(s.regen)w.regen.rufe(w.cam.position,w.t,s.regen);w.licht(true);if(s.leer){w.gel.alles(w.cam.position);await w.dinge.sammle(w.cam.position,1,true);while(await w.dinge.wiese(w.cam.position,200));}else await w.alles()
       if(s.pflanzen)await w.dinge.stell(ort,s.pflanzen);
       w.tick(w.t);w.haende.update(.016,s.griff);
@@ -192,10 +195,12 @@ async function start(){
       w.gel.fein=2.3;return{bio:w.bio,h:w.erde.height(w.cam.position.normalizeToNew()),kern:w.scene.getActiveMeshes().length}},
     platz:s=>s.herde?new Vector3(...w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]].d):richtung(s.lat,s.lon),   // a place by its angles or by its herd
     // the camera walks along with one animal of the herd (or with its middle): mit: [number or null, angle from its front, elevation, distance, height of the aim]
+    gruppe(s,i){const H=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]),l=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]),L=i==null?l:[l[i]];return[H.ort,[0,1,2].map(j=>L.reduce((n,a)=>n+a.lokal[j],0)/L.length),L[0].kurs]},
+    // the player turns the eyes to one animal of the herd (or to its middle): treffen: [number or null, angle from its front, distance at the start, height of the aim]
+    sieh(s,k){const[i,,,up=.5]=s.treffen,[o,m]=this.gruppe(s,i),u=w.pos.normalizeToNew(),v=o.point(m[0],m[1]+up,m[2]).subtract(w.pos),h=Vector3.Dot(v,u),f=v.subtract(u.scale(h)),l=f.length();if(l>1)Vector3.LerpToRef(w.fwd,f.scale(1/l),k,w.fwd);w.nick+=(clamp(Math.atan2(h,l),-.7,.9)-w.nick)*k},
     mitgehen(s,dt){
-      const[i,az,el,r,up=.5]=s.mit,H=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]),o=H.ort,l=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]),L=i==null?l:[l[i]]
-      const m=[0,1,2].map(j=>L.reduce((n,a)=>n+a.lokal[j],0)/L.length),e=el*RAD
-      if(!dt)this.geht={p:m,th:L[0].kurs+az*RAD};const g=this.geht,k=1-Math.exp(-dt*2.6);g.p=g.p.map((v,j)=>v+(m[j]-v)*k)
+      const[i,az,el,r,up=.5]=s.mit,[o,m,kurs]=this.gruppe(s,i),e=el*RAD
+      if(!dt)this.geht={p:m,th:kurs+az*RAD};const g=this.geht,k=1-Math.exp(-dt*(s.auftritt?9:2.6));g.p=g.p.map((v,j)=>v+(m[j]-v)*k)
       const[x,y,z]=g.p,a=x+Math.sin(g.th)*Math.cos(e)*r,b=z+Math.cos(g.th)*Math.cos(e)*r;w.ziel(o.point(a,Math.max(y+up+Math.sin(e)*r,o.height(a,b)+.3),b),o.point(x,y+up,z))},
     blick(s,ort){
       if(s.mit)return this.mitgehen(s,0)
@@ -207,9 +212,9 @@ async function start(){
       else w.kamera()},
     // one frame of a film: played with keys and mouse (spiel: [from, to, key], maus: [from, to, turn, pitch per second]) or along a line (bis)
     async frame(t,dt,s,k){
-      w.tick(t);const z=t-(s.t??6),an=(...k)=>s.spiel.some(([a,b,c])=>z>=a&&z<b&&k.includes(c))?1:0;w.phi+=(s.phi??0)*dt
+      w.tick(t+(this.vs??0));const z=t-(s.t??6),an=(...k)=>s.spiel.some(([a,b,c])=>z>=a&&z<b&&k.includes(c))?1:0;w.phi+=(s.phi??0)*dt
       if(s.spiel){w.fwd.normalize();for(const[a,b,x,y]of s.maus??[])if(z>=a&&z<b){const h=.5-.5*Math.cos((z-a)/(b-a)*TAU),u=w.pos.normalizeToNew(),q=-x*dt*h*2*RAD;w.fwd=w.fwd.scale(Math.cos(q)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(q)));w.nick+=y*dt*h*2*RAD;w.haende.stoss(x*dt*h*14,-y*dt*h*14)}
-        w.haende.schlag(!!an('Maus'));w.bewege(dt,an);w.kamera();w.figurTick(dt);w.haende.update(dt)}
+        if(s.treffen)this.sieh(s,1-Math.exp(-dt*2.5));w.haende.schlag(!!an('Maus'));w.bewege(dt,an);w.kamera();w.figurTick(dt);w.haende.update(dt)}
       else if(s.mit)this.mitgehen(s,dt)
       else{const e=smooth(k),m=(a,b)=>a.map((v,i)=>v+((b[i]??v)-v)*e);if(s.bis?.y!=null){w.setze({...s,y:s.y*(s.bis.y/s.y)**e,nick:mix(s.nick,s.bis.nick,e),kurs:mix(s.kurs,s.bis.kurs??s.kurs,e)});w.kamera()}else if(s.auge)this.blick(s.bis?{...s,auge:m(s.auge,s.bis.auge),ziel:m(s.ziel,s.bis.ziel)}:s,new Ort(w.erde,this.platz(s)));w.haende.update(dt,s.griff)}
       const c=w.cam.position;if(Vector3.Distance(c,w.letzte)>Math.max(4,(c.length()-w.erde.R)*.03))await w.alles();w.licht(!!s.bis||!!s.phi);w.scene.render();fertig()},

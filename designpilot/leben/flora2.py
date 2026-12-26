@@ -370,7 +370,7 @@ def leuchtlilie():
     """Deep sea: a jointed stalk carries a ring of arms that comb the current; the arms carry rows of lights."""
     b = Builder()
     H = 1.9
-    at = lambda t: V((.10 * sin(t * 3), .06 * sin(t * 4 + 1), -.1 + (H + .1) * t))
+    at = lambda t: V((.10 * sin(t * 3), .06 * sin(t * 4 + 1), -.4 + (H + .4) * t))
     tube(b, [at(i / 14) for i in range(15)], [.020 + .006 * (i % 2) for i in range(15)], 7, T('#8a7a9a'), tip=T('#e0c8e8'), sway=(0, .26))
     c = at(1)
     lathe(b, c - Z * .04, Z, [(.025, 0), (.075, .05), (.085, .12), (.06, .15)], T('#6a3a7a'), T('#f0b0e0'), 'ader', 12, 5, None, (.26, .27))
@@ -387,7 +387,7 @@ def leuchtlilie():
     for k in range(6):
         a = k * tau / 6
         d = V((cos(a), sin(a), 0))
-        tube(b, [Z * .05, d * .14 - Z * .02, d * .26 - Z * .10], [.020, .012, .004], 5, T('#6a5a78'))
+        tube(b, [at(.19) + Z * .02, at(.17) + d * .12, d * .30 - Z * .30], [.024, .020, .010], 5, T('#6a5a78'))
     return [], b, 2.4
 
 

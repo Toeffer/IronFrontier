@@ -335,3 +335,26 @@ Neuer Kritiker, gleicher Text. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung
 - **Obsidian:** schwarzes Glas mit Muschelbruch und Anlassfarben statt matter Fläche.
 - **Weniger Rechenzeit:** Ferne Tiere bewegen sich nur in jedem zweiten oder dritten Bild. Wolken brauchen weniger Schritte. Gemessen: Gebirge 9,7, Grasland 9,4, Glut 9,3, Riff 8,1, Eis 7,7 ms.
 - **Aufnahmen:** Bogenläufer und Obsidian haben neue Standorte, weil die alten verdeckt oder angeschnitten waren.
+
+### Urteil 3, 15:07: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, neue Lose. Idee 8, Ausführung 5,5, Zusammenhalt 6,5, Bewegung 6,5, Fremdheit 7,5, Überraschung 7,5, Stimmung 7.
+- Fehler: Wände in Augenhöhe verwaschen, Säulen verstellen das Bild und sind schwarz, ferne Schwebeinseln heller als der Himmel, Riffschuppen enden an harten Grenzen, einzelne Wurzeln schweben, Meer zerfällt in Farbflächen, Lavahaut mit Zackenrand.
+- Schwach: Bogenreiter und Ringauge zu klein im Film, große Pflanzen stehen im Wind still, Farbquadrate im Kristallfeld, gleichmäßiges Leuchten bei Nacht, schwarze Obsidianbrocken wie ausgestanzt.
+- Zu irdisch: Leuchtwiese, Basalt, grünes Polarlicht, Herbstwald, blaues Wasser, Raumanzug.
+- Am meisten fehlen: tragfähiger Fels und Boden in Augenhöhe, ablesbare Nordrichtung, Bodenkontakt, Farbdisziplin, reagierendes Leben.
+- Beste: Schlund, Pulswiese, Tiefenreif, dazu die Zufallsorte 12 und 24.
+
+**Geändert nach Urteil 3 (bis 15:40):**
+- **Wände in Armlänge:** Fels besteht jetzt aus gefalteten Eisenlagen wie Damaszenerstahl, in drei Größen bis zur Handbreite. Jede Lage steht vor oder zurück und hat ihre eigene Anlassfarbe. Vorher war die Fläche verwaschen.
+- **Nordrichtung ablesbar:** Alles, was lange im Feld steht, hat zwei Seiten: nach Norden kupfern, nach Süden violett (`polton` in `welt/shader.js`). Scheiben, Bügel und Federbäume stehen strenger im Feld. Der Boden unter den Füßen ist nach Norden gekämmt.
+- **Ferne Schwebeinseln** lassen den Himmel durch, statt mit dem Dunst des Horizonts gefärbt zu werden. Sie stehen nicht mehr als helle Ausschnitte da.
+- **Meer:** eine dunkle Weinfarbe, der Glanz wechselt weich. Das Rot am Ufer war der gespiegelte Kupferhimmel.
+- **Nacht:** Der Bewuchs ist dunkel. Licht gibt es dort, wo eine langsame Welle durchzieht, und um die eigenen Füße.
+- **Himmel:** Abende gedämpft statt neonrosa, Polarlicht kupfern und violett statt grün, kein Raster mehr in den Planetenringen. Ein heller Strich am Bildrand kam vom halb so großen Himmelsbild und ist weg.
+- **Bodenkontakt:** Uhrfeder, Seegras, Tiefseelilie und Tonteller reichen tiefer in den Boden, offene Rohrenden sind geschlossen.
+- **Riffboden** aus dunklen Kristallen, die zum Sand hin kleiner werden. **Kristallfeld** ohne Farbquadrate. **Obsidian** spiegelt den Himmel.
+- **Bohrer:** Er rüttelt, die Späne sind sichtbar, um die Stelle laufen Anlassringe, und es bleibt ein Loch (`welt/spaene.js`). Vorher kam die Spitze nicht bis an den Fels.
+- **Filme:** Ringauge und Bogenreiter sind groß im Bild, der Bogenreiter-Film beginnt kurz vor dem Sprung. Die Figur ist von Anfang an von außen zu sehen. Der Bohrerbogen für den Kritiker zeigt 6 statt 2 Sekunden, sonst sähe man das Loch nicht.
+- **Bildzeiten:** Gebirge 10,5, Grasland 9,9, Glut 9,8, Wald 9,4, Eis 8,8, Riff 8,6, Bohrer 8,5, Schlund 8,3, Himmel 8,0, Kristall 6,2 ms.
+- **Vor Urteil 4 (bis 16:10):** Der große Bogen bricht jetzt aus der Kruste, um seinen Fuß lehnen Schollen (`land.py`). Eiswände zeigen in Armlänge Bruchschalen und Blasen statt einer glatten Fläche. Polarlicht halb so hell. Blätter dicht vor den Augen lösen sich auf, statt das Bild zu verstellen.
+- **Begegnungen:** Sechs neue Filme zeigen, was geschieht, wenn jemand kommt: `besuch-…` ist mit den Tasten gelaufen und mit den Augen der Figur gesehen (`treffen` in `welt/main.js`), `puls-reifling` zeigt eine Herde, über die die Pulsfront läuft. Die Tiere konnten das meiste schon, es war nur nirgends zu sehen.

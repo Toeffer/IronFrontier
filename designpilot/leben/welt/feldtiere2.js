@@ -199,6 +199,7 @@ class Bogenreiter extends Schar2{
   constructor(l,H,n){super(l,H,'bogenreiter',{Kern:n,Platte:12*n});this.n=n;this.wesen(n,i=>.85+.75*this.r(30+i)**2);const G=l.welt.glut,o=this.ort,V0=o.c
     this.b=G.list.filter(b=>!b.art&&b.H>5&&b.H<34).sort((a,b)=>Vector3.Dot(b.mitte.normalizeToNew(),V0)-Vector3.Dot(a.mitte.normalizeToNew(),V0))[0];const b=this.b;this.P=b.P.map(p=>{const[x,z]=o.local(p.normalizeToNew());return V(x,p.length()-o.R,z)});this.tau=b.L/b.v
     this.S=[0];for(let j=1;j<this.P.length;j++)this.S.push(this.S[j-1]+Vector3.Distance(this.P[j],this.P[j-1]))}
+  auftritt(t){const T=this.b.T,z=(1.6+.5*this.r(70)-1.5)/T-this.b.ph;return(z+Math.ceil(t/T-z))*T}   // the next time the first one leaves
   bogen(f){const s=clamp(f)*this.S.at(-1);let j=0;while(j<this.S.length-2&&this.S[j+1]<s)j++;const g=(s-this.S[j])/(this.S[j+1]-this.S[j]);return[Vector3.Lerp(this.P[j],this.P[j+1],g),this.P[j+1].subtract(this.P[j]).normalize()]}
   update(t){
     this.zeit(t);const cam=this.schau(t),w=this.fest,b=this.b,o=this.ort,z=(((t/b.T+b.ph)%1)+1)%1*b.T,A=this.P[0],E=this.P.at(-1),D=E.subtract(A);D.y=0;const span=D.length();D.scaleInPlace(1/span);const Q=V(D.z,0,-D.x),heim=b.T-this.tau-2.6

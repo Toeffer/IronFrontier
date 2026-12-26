@@ -15,7 +15,7 @@ here = Path(__file__).parent
 ZIEL = here / 'out/kritik'
 ORTE = 24
 # seconds the twelve stills of a film cover: one step, one turn, one wave; None: the whole film
-SPANNE = dict(stapfer=1.4, straehne=5, fluss=3, brandung=6, wasserfall=3, lava=6, wind=4, wald=4, kreisel=4, nadelschwarm=4, haende=5, hammer=2, bohrer=2, kabel=3,
+SPANNE = dict(stapfer=1.4, straehne=5, fluss=3, brandung=6, wasserfall=3, lava=6, wind=4, wald=4, kreisel=4, nadelschwarm=4, haende=5, hammer=2, bohrer=6, kabel=3,
               schwimmen=3, figur=3, sandschreiber=6, ringauge=6, harfe=4, jakob=5, kugelkette=6, spanschwarm=8, faeden=8)
 
 

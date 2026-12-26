@@ -275,10 +275,22 @@ film('kreisel', 12, herde=['kreisel', 3], mit=[0, -50, 22, 3.4, -.1], stunde=9.5
 film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
 film('angler', 14, herde=offen('angler'), mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
 film('blaetterer', 12, herde=offen('blaetterer'), mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
-film('bogenreiter', 14, herde=offen('bogenreiter'), mit=[None, -40, 10, 16, 3], stunde=15, fov=50)
-film('ringauge', 12, herde=offen('ringauge'), mit=[None, -30, -12, 12, 0], stunde=10, fov=46)
+film('bogenreiter', 14, herde=offen('bogenreiter'), mit=[0, 60, 26, 4.8, .1], auftritt=1, stunde=15, fov=56)
+film('ringauge', 12, herde=offen('ringauge'), mit=[0, -24, -10, 6.5, 0], stunde=10, fov=50)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
 VORN = dict(LAND['grasland'], kurs=0, nick=3, fov=54, hoehe=1.9)
+# what happens when somebody comes: walked with the keys, seen with the player's own eyes
+def besuch(id, dauer, herde, treffen, geh, stunde=11, was='leer', **k):
+    film('besuch-' + id, dauer, herde=herde, treffen=treffen, spiel=[[*geh, 'KeyW']], stunde=stunde, haende=was, **dict(dict(fov=60), **k))
+besuch('kreisel', 14, offen('kreisel'), [None, 0, 13, .5], [.4, 3.4])
+besuch('sandschreiber', 16, ['sandschreiber', 1], [None, 160, 14, .2], [.4, 4.0], 9.5)
+besuch('blaetterer', 10, offen('blaetterer'), [0, 30, 11, .7], [.6, 4.4])
+besuch('kettling', 10, offen('kettling', 2), [0, 20, 11, 1.0], [.6, 4.0], 15)
+besuch('spanschwarm', 12, ['spanschwarm', 24], [None, 0, 15, 0], [.6, 2.6], 16.5, 'hammer')
+def welle(id, dauer, herde, mit, vorher, **k):                 # the front of the daily pulse runs over a herd some seconds after the start
+    d = [h for h in W['herden'] if h['kind'] == herde[0]][herde[1]]['d']
+    film('puls-' + id, dauer, herde=herde, mit=mit, finster=-.03, puls=[round(float(np.arccos(np.dot(d, MAG))) - .052 * vorher, 4), 1], **dict(dict(fov=50), **k))
+welle('reifling', 12, offen('reifling', 1), [None, -60, 12, 9.0, .4], 4)
 film('harfe', 8, **dict(VORN, stunde=17.5, pflanzen=[dict(name='harfe', x=0, z=-9, s=.9, rot=0), dict(name='harfe', x=-9, z=-19, s=1.2, rot=.6)]))
 film('jakob', 8, **{k: v for k, v in next(b for b in B if b['id'] == 'pflanze-jakob').items() if k != 'id'})
 film('tonteller', 14, **dict(VORN, nick=-22, pflanzen=[dict(name='tonteller', x=0, z=-3, s=1, rot=0)]))

@@ -104,6 +104,17 @@ def feldstein(name):
                 for y in (-.12, .12):
                     if rng.uniform() < .8:
                         nadel(V, C, p[i], p[i] + (out * rng.uniform(1.1, 2.9) + t[i] * np.sign(t[i][0] * p[i][0]) * .7 + np.array((0, y * 4, 0))) * (.4 + .6 * end[i]), .13)
+        g, x0 = (3.3, 13.35) if name == 'rippe1' else (.7, 9.2)
+        for s in (-1, 1):                                      # where it came out of the ground it has broken the crust: slabs lean away from it, crumbs lie round them
+            for i in range(34):
+                a, fern = rng.uniform(0, tau), i > 15
+                e = np.array((cos(a), sin(a), 0))
+                r0 = rng.uniform(2.6, 5.2) if fern else rng.uniform(.8, 1.5)
+                L, B = (rng.uniform(.25, .8), rng.uniform(.18, .42)) if fern else (rng.uniform(.8, 2.6), rng.uniform(.45, .95))
+                k = np.array((s * x0 * (.96 if name == 'rippe2' else 1), 0, g)) + e * r0 * (1.25, .85, 1)
+                top = k + e * L * rng.uniform(.3, .9) + (0, 0, L)
+                f = k - e * .35 - (0, 0, 2.0 if fern else 2.8)
+                strang(V, C, [f, k * .6 + f * .4, k, k * .45 + top * .55, top], np.array((1, 1, 1, .8, .35)) * B * .42, np.array((1, 1, 1, .85, .45)) * B, np.cross(e, (0, 0, 1)) + e * rng.uniform(-.5, .5) + 1e-3, 6, int(rng.integers(999)), .16)
     else:                                                      # spangrat: filings standing on the hidden poles of a ledge
         for c, L, m in ((-2.7, 2.9, 40), (.1, 4.6, 60), (2.9, 3.4, 44)):
             for i in range(m):

@@ -612,14 +612,15 @@ null,
 5
 ],
 "mit": [
-null,
--40,
-10,
-16,
-3
+0,
+60,
+26,
+4.8,
+0.1
 ],
+"auftritt": 1,
 "stunde": 15,
-"fov": 50
+"fov": 56
 },
 {
 "id": "clip-ringauge",
@@ -629,14 +630,14 @@ null,
 47
 ],
 "mit": [
-null,
--30,
--12,
-12,
+0,
+-24,
+-10,
+6.5,
 0
 ],
 "stunde": 10,
-"fov": 46
+"fov": 50
 },
 {
 "id": "clip-tiefenreif",
@@ -654,6 +655,147 @@ null,
 ],
 "stunde": 11,
 "fov": 56
+},
+{
+"id": "clip-besuch-kreisel",
+"dauer": 14,
+"herde": [
+"kreisel",
+71
+],
+"treffen": [
+null,
+0,
+13,
+0.5
+],
+"spiel": [
+[
+0.4,
+3.4,
+"KeyW"
+]
+],
+"stunde": 11,
+"haende": "leer",
+"fov": 60
+},
+{
+"id": "clip-besuch-sandschreiber",
+"dauer": 16,
+"herde": [
+"sandschreiber",
+1
+],
+"treffen": [
+null,
+160,
+14,
+0.2
+],
+"spiel": [
+[
+0.4,
+4.0,
+"KeyW"
+]
+],
+"stunde": 9.5,
+"haende": "leer",
+"fov": 60
+},
+{
+"id": "clip-besuch-blaetterer",
+"dauer": 10,
+"herde": [
+"blaetterer",
+50
+],
+"treffen": [
+0,
+30,
+11,
+0.7
+],
+"spiel": [
+[
+0.6,
+4.4,
+"KeyW"
+]
+],
+"stunde": 11,
+"haende": "leer",
+"fov": 60
+},
+{
+"id": "clip-besuch-kettling",
+"dauer": 10,
+"herde": [
+"kettling",
+53
+],
+"treffen": [
+0,
+20,
+11,
+1.0
+],
+"spiel": [
+[
+0.6,
+4.0,
+"KeyW"
+]
+],
+"stunde": 15,
+"haende": "leer",
+"fov": 60
+},
+{
+"id": "clip-besuch-spanschwarm",
+"dauer": 12,
+"herde": [
+"spanschwarm",
+24
+],
+"treffen": [
+null,
+0,
+15,
+0
+],
+"spiel": [
+[
+0.6,
+2.6,
+"KeyW"
+]
+],
+"stunde": 16.5,
+"haende": "hammer",
+"fov": 60
+},
+{
+"id": "clip-puls-reifling",
+"dauer": 12,
+"herde": [
+"reifling",
+13
+],
+"mit": [
+null,
+-60,
+12,
+9.0,
+0.4
+],
+"finster": -0.03,
+"puls": [
+0.3694,
+1
+],
+"fov": 50
 },
 {
 "id": "clip-harfe",

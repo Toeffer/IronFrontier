@@ -106,13 +106,13 @@ def jakob(g):
 def tonteller(g):
     """Plates of iron on one stem, each across the field.  They hum, and the dust that falls on them gathers where they stand still.  Vertex colour = place on the plate, upper side."""
     b = Builder()
-    k = (30, 18, 9)[g]
-    pts = [V((.05 * sin(i * 1.1), .04 * cos(i * 1.7), -.3 + i * .195)) for i in range(11)]
-    tube(b, pts, [.085 - .0045 * i for i in range(11)], (8, 6, 4)[g], IRON, mat=RINDE, tip=RUST)
+    k = (60, 30, 12)[g]
+    pts = [V((.05 * sin(i * 1.1), .04 * cos(i * 1.7), -.3 + i * .185)) for i in range(11)]
+    tube(b, pts, [.085 - .0045 * i for i in range(9)] + [.030, .002], (8, 6, 4)[g], IRON, mat=RINDE, tip=RUST)
     for i in range(3 if g < 2 else 0):
         a = i * tau / 3 + .4
         d = V((cos(a), sin(a), 0))
-        tube(b, [d * .04 + Z * .30, d * .28 + Z * .10, d * .52 - Z * .10], [.055, .042, .012], (6, 4, 3)[g], IRON, mat=RINDE, tip=RUST)
+        tube(b, [d * .04 + Z * .30, d * .28 + Z * .10, d * .56 - Z * .22], [.055, .042, .012], (6, 4, 3)[g], IRON, mat=RINDE, tip=RUST)
     for i, (z, R, sx, sy, dx, dy) in enumerate([(.34, 1.02, .08, .05, .26, .12), (.70, .66, -.13, .05, -.34, .30), (.98, .80, .04, -.12, .10, -.40), (1.30, .48, .10, .10, .26, .22), (1.56, .34, -.10, .02, -.16, .02)]):
         ax = V((sx, sy, 1)).normalized()
         U = ax.orthogonal().normalized()
@@ -183,9 +183,9 @@ def uhrfeder(g):
     """A flat spring of blued iron on a post.  The field winds it up slowly; then it lets go."""
     b = Builder()
     c = .62
-    tube(b, [(0, 0, -.12), (.01, .05, .25), (0, .07, c - .03), (0, .045, c + .012), (0, .0, c + .004)], [.045, .026, .020, .015, .003], (9, 5, 3)[g], IRON, mat=RINDE, tip=RUST)
+    tube(b, [(0, .06, -.50), (.01, .06, .25), (0, .07, c - .03), (0, .045, c + .012), (0, .0, c + .004)], [.045, .026, .020, .015, .003], (9, 5, 3)[g], IRON, mat=RINDE, tip=RUST)
     if g < 2:                                              # it stands in a crust of scale that has grown up the post
-        lathe(b, (0, 0, -.05), Z, [(.19, 0), (.15, .055), (.075, .085), (.050, .16), (.028, .22)], (.34, .26, .34), (.75, .5, .4), 'ader', (16, 8)[g], 4, wave=lambda a, t: 1 + (.26 * sin(5 * a) + .12 * sin(11 * a + 1)) * (1 - t), mat=RINDE)
+        lathe(b, (0, .06, -.50), Z, [(.30, 0), (.17, .40), (.11, .50), (.058, .60), (.028, .72)], (.16, .13, .18), (.42, .30, .34), 'ader', (16, 8)[g], 4, wave=lambda a, t: 1 + (.26 * sin(5 * a) + .12 * sin(11 * a + 1)) * (1 - t), mat=RINDE)
     spiral = lambda th: .035 + .0142 * th
     ende = 4.4 * tau
     n = (150, 60, 22)[g]

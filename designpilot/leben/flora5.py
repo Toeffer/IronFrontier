@@ -53,13 +53,13 @@ def seegras(g):
     """Loops of thin metal that leave one crust and come back to it, each turned half around itself, a bead of light at the top."""
     b = Builder()
     r = np.random.default_rng(11)
-    lathe(b, (0, 0, -.06), Z, [(.34, 0), (.27, .07), (.13, .13), (.02, .15)], (.34, .26, .34), (.6, .4, .36), 'ader', (14, 9, 6)[g], 4, wave=lambda a, t: 1 + .22 * sin(3 * a) * (1 - t) + .10 * sin(7 * a), mat=RINDE)
+    lathe(b, (0, 0, -.30), Z, [(.52, 0), (.38, .24), (.22, .34), (.02, .38)], (.34, .26, .34), (.6, .4, .36), 'ader', (14, 9, 6)[g], 4, wave=lambda a, t: 1 + .22 * sin(3 * a) * (1 - t) + .10 * sin(7 * a), mat=RINDE)
     n = (22, 14, 8)[g]
     for k in range((14, 8, 5)[g]):
         H, weit = r.uniform(.40, 1.25), r.uniform(.12, .34)
         yaw = r.uniform(-.7, .7)
         U = V((cos(yaw), sin(yaw), 0))
-        o = V((r.uniform(-.14, .14), r.uniform(-.16, .16), .02))
+        o = V((r.uniform(-.07, .07), r.uniform(-.09, .09), .02))
         neig = V((r.uniform(-.25, .25), r.uniform(-.25, .25), 0))
         dreh = (1 if k % 2 else -1) * pi * (2 if k % 3 else 3)
         v, nn, uv, c, w = [], [], [], [], []
@@ -67,7 +67,7 @@ def seegras(g):
             t = i / n
             a = pi * t
             h = sin(a) ** .8
-            p = o + U * weit * (-cos(a)) * (.35 + .65 * h) + Z * H * h + neig * H * h * h
+            p = o + U * weit * (-cos(a)) * (.12 + .88 * h) + Z * (H * h - .38 * (1 - h) ** 3) + neig * H * h * h
             d = (U * weit * sin(a) + Z * H * cos(a) * .9 + Z * .001).normalized()
             q0 = d.cross(U.cross(Z)).normalized()
             q1 = d.cross(q0)

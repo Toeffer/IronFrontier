@@ -44,7 +44,7 @@ class Arm{
 
 // Hand around an upright handle: point on the handle, axis towards the thumb, direction the knuckles look.
 const griff=(s,punkt,achse,vor,schraeg=.22)=>{const t=nrm(achse),f0=senk(vor,t),h0=kreuz(t,f0).map(x=>x*-s*-1),h=nrm(h0),f=dreh(f0,h,s*schraeg);return{p:plus(plus(punkt,f,-.079),h,.033),f,h}}
-const HAU=[-.045,-.31,1],BLICK=[-.10,-.12,1]                                      // where a tool works, seen from the eye
+const HAU=[-.045,-.31,1],BLICK=[-.12,-.40,1]                                      // where a tool works, seen from the eye
 const GERAET={hammer:['hammer','meissel'],bohrer:['bohrer','bohrspitze'],kabel:['stecker','kabelrolle'],leer:[]}
 
 export class Haende{
@@ -86,9 +86,9 @@ export class Haende{
       this.stelle('hammer',hand,y2,z2);this.stelle('meissel',m0,zz,[0,.6,.8]);R=griff(1,plus(hand,y2,-.055),y2,plus(z2,y2,.15),.18);L=griff(-1,plus(m0,zz,-.018),zz.map(x=>-x),[.55,.25,.80],.10)
       const zu=smooth(k,.30,.44)*(1-smooth(k,.52,.70));this.r.finger((f,i)=>[['griff',1-.7*zu],['fest',.02+.98*zu],['locker',.18*(1-zu)*smooth(k,.02,.2)*(i>2?1:0)]]);this.l.finger(()=>[['griff',.75],['fest',.25]])
     }else if(wk==='bohrer'){
-      if(fest&&!dt)this.zug.x[0]=fest.halten?1:0;const druck=this.zug.zu([(fest?.halten??this.halt)?1:0],dt)[0];this.dreher+=dt*druck*31;const z=druck>.05?druck*.0013:0,ry=[Math.sin(t*251)*z,Math.sin(t*287+1)*z,Math.sin(t*173)*z*1.5]
+      if(fest&&!dt)this.zug.x[0]=fest.halten?1:0;const druck=this.zug.zu([(fest?.halten??this.halt)?1:0],dt)[0];this.dreher+=dt*druck*31;const z=druck>.05?druck*.0040:0,ry=[Math.sin(t*251)*z,Math.sin(t*287+1)*z,Math.sin(t*173)*z*1.5]
       // the bit always looks at the spot in the middle of the view, a little below; pressed, it reaches for it
-      const s0=this.reich??1.3,ziel=nrm(BLICK).map(x=>x*Math.max(.62,s0)),p0=[.205,-.262,.40],vor=nrm(plus(ziel,plus(p0,[0,.110,0]),-1)),auf=senk([.10,1,0],vor),frei=Math.hypot(...plus(ziel,plus(p0,[0,.110,0]),-1))-.315,p=plus(plus(p0,ry),vor,clamp(frei+.012,-.12,.42)*druck+.03*(1-druck));this.beisst=frei<.42
+      const s0=this.reich??1.3,ziel=nrm(BLICK).map(x=>x*Math.max(.62,s0)),p0=[.205,-.262,.40],vor=nrm(plus(ziel,plus(p0,[0,.110,0]),-1)),auf=senk([.10,1,0],vor),frei=Math.hypot(...plus(ziel,plus(p0,[0,.110,0]),-1))-.315,p=plus(plus(p0,ry),vor,clamp(frei+.012+.010*Math.sin(t*6.3)*Math.sin(t*2.1),-.12,.56)*druck+.03*(1-druck));this.beisst=frei<.56
       this.stelle('bohrer',p,auf,vor);const s=plus(plus(p,auf,.110),vor,.128);this.stelle('bohrspitze',s,dreh(auf,vor,this.dreher),vor);this.geraete.bohrspitze.n.scaling.set(1.7,1.7,1.25);R=griff(1,plus(p,auf,-.018),auf,plus(vor,[-.10,0,0]),.16)
       const f=nrm([.62,.18,.76]),h=senk([-.36,-.93,.05],f);L={p:plus(plus(plus(plus(p,auf,.108),vor,-.030),f,-.074),h,.060),f,h};this.r.finger(f=>f==='z'?[['griff',.45+.5*druck],['zeigen',.55-.5*druck]]:[['griff',.6],['fest',.4]]);this.l.finger(()=>[['stuetze',.8],['griff',.2]])
     }else if(wk==='kabel'){
@@ -109,7 +109,7 @@ export class Haende{
     this.r.setze(R);this.l.setze(L)
     // what the tool bites into: looked for four times a second while it works
     if(wk==='bohrer'||wk==='hammer'){const M=w.cam.getWorldMatrix(),dir=Vector3.TransformNormal(S(...nrm(wk==='hammer'?HAU:BLICK)),M).normalize();if(!(t-this.reichT<.25)||t<this.reichT||fest){this.reichT=t;this.reich=this.spaene.ziel(w.cam.position,dir,1.75)}
-      const seit=fest?.takt>.46?(fest.takt-.46)*.86:w.t-this.schlagT,nah=this.reich!=null&&this.beisst;if(nah||seit>1.2){this.ort??=new Vector3();if(nah)w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort);this.spaene.update(w.t,nah&&wk==='bohrer'?this.zug.x[0]:0,nah&&wk==='hammer'&&seit<1.2?seit:-1,this.ort,dir.scale(-1))}else this.spaene.m.setEnabled(false)}
+      const seit=fest?.takt>.46?(fest.takt-.46)*.86:w.t-this.schlagT,nah=this.reich!=null&&this.beisst;if(nah||seit>1.2){this.ort??=new Vector3();if(nah)w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort);this.spaene.update(w.t,nah&&wk==='bohrer'?this.zug.x[0]:0,nah&&wk==='hammer'&&seit<1.2?seit:-1,this.ort,dir.scale(-1))}else this.spaene.m.setEnabled(false);if(this.ort)this.spaene.brand(dt??0,nah&&wk==='bohrer'?this.zug.x[0]:0,this.ort,dir.scale(-1))}
     else this.spaene.m.setEnabled(false)
     for(const g of Object.values(this.geraete))for(const m of g.m)m.isVisible=g.an
     // the head moves with the steps, too, but only a little
