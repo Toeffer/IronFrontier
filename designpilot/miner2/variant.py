@@ -77,6 +77,9 @@ class Nodes:
         return self.add(self.mul(self.inv(f), a), self.mul(f, b))
 
 
+DUST = (.215, .150, .092)                      # spiel.py takes the iron dust of the planet instead
+
+
 def finish(name, color, metal, rough, kind, bump=.0015, wear=1.0, dust=1.0):
     """Layered finish: base, rust, worn edges, grime in the joints, dust and soot."""
     m = bpy.data.materials.new('M2_' + name)
@@ -137,7 +140,7 @@ def finish(name, color, metal, rough, kind, bump=.0015, wear=1.0, dust=1.0):
     low = n.mul(n.step(n.add(z, n.mul(n.add(mid, -.5), 1.5)), 1.0, -.1), .58)
     ledge = n.mul(n.mul(n.step(up, .55, .95), n.step(n.add(big, n.mul(mid, .4)), .55, .9)), .42)
     d = n.mul(n.math('MAXIMUM', low, ledge), dust)
-    c, r, mt = n.mix(d, c, (.215, .150, .092)), n.value(d, r, .93), n.mul(n.inv(d), mt)
+    c, r, mt = n.mix(d, c, DUST), n.value(d, r, .93), n.mul(n.inv(d), mt)
     # Soot below the stack.
     far = n.new('VectorMath', 1, {'operation': 'DISTANCE'}, _0=p, _1=tuple(CHIMNEY))
     s = n.mul(n.step(n.add(far, n.mul(mid, .7)), 1.75, .35), .86)

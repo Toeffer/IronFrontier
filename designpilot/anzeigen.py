@@ -27,19 +27,6 @@ def displays(kind, kit, lamp):
     if kind == 'tank':                           # a sheet of fluid right behind the window
         drop('Oil', 'Oil surface', 'Float', 'Float light')
         return [plate(0, -.96, 2.47, 1.36, 2.10, grow='y')]
-    if kind == 'fuel_storage':                   # the sight strip of the upper drum; pipes hide the lower one
-        drop('Sight level')
-        return [plate(0, .58 - .64 - .060, 3.06, 1.20, .14, grow='x')]
-    if kind == 'storage_bank':                   # one strip per drawer, every tower the same
-        drop('Level light')
-        out = []
-        for j, y in enumerate((-2.35, -.35)):
-            for i in range(5 if j else 4):
-                for k in range(5):
-                    x, z = -2.75 + i * 1.18 + .2675, .98 + k * .50
-                    kit.box('Level field', (x, y - .682, z), (.36, .012, .20), 'Black_Iron', 0)
-                    out.append(plate(x, y - .692, z, .30, .11, k / 5, (k + 1) / 5))
-        return out
     if kind == 'spent_fuel_store':               # one light over each window of the pool
         out = []
         for i in range(4):

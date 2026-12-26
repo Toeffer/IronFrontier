@@ -22,7 +22,7 @@ folder = ROOT / folder
 SMALL = folder.name == 'klein'                    # belts, pipes, tracks ...: already in the measures of the game
 OFFSET, SINK, PIPE = (0, 0, .90) if SMALL else (.55, .77, .90)      # line beside the cell centre, belt height difference, pipe height in the game
 NEAR = cells if SMALL else {1: 14000, 2: 24000, 3: 36000}[cells]     # triangles; small parts have their own number in spiel.json
-FAR = max(60, NEAR // 10) if SMALL else {1: 1200, 2: 2000, 3: 3000}[cells]
+FAR = max(120, NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
 if SMALL:
     cells = 1
 EDGE = 2 * cells - .03
@@ -30,6 +30,8 @@ EDGE = 2 * cells - .03
 sys.path[:0] = [str(folder), str(ROOT)]
 import anzeigen
 import bewegung
+import fern
+import grund
 
 spec = importlib.util.spec_from_file_location('bauten', folder / 'bauten.py')
 bauten = importlib.util.module_from_spec(spec)
@@ -146,14 +148,14 @@ def into_game(o):
     b.free()
 
 
-def split(o, i, name):
+def split(o, i, name, mark='move'):
     """The faces of moving part i as an object of their own."""
     q = o.copy()
     q.data = o.data.copy()
     q.name = name
     b = bmesh.new()
     b.from_mesh(q.data)
-    layer = b.faces.layers.int.get('move')
+    layer = b.faces.layers.int.get(mark)
     bmesh.ops.delete(b, geom=[f for f in b.faces if not layer or f[layer] != i], context='FACES')
     b.to_mesh(q.data)
     empty = not b.faces
@@ -316,7 +318,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 kit.M.clear()
 kit.FIXINGS.clear()
 kit.materials()
+if not SMALL:
+    base.DUST = (.150, .092, .098)               # rust-violet iron dust of the planet
 g.finishes()
+kit.M['Cast'] = base.finish('Cast', (.040, .030, .037), .15, .62, 'plain', .014, 0, .28)      # foundations: the ground of the planet, melted and cast
 kit.RNG.seed(500 + len(part))
 side_ports()
 if not SMALL:
@@ -328,7 +333,7 @@ bpy.context.view_layer.update()
 ends = ('Busbar',) if kind == 'generator' else ('Line terminal', 'Line clamp')
 HEAD = [o.matrix_world @ (sum((V(c) for c in o.bound_box), V()) / 8) for o in bpy.data.objects if o.name.split('.')[0] in ends]
 bewegung.pick(kind)
-SHOW = anzeigen.displays(kind, kit, base.lamp)
+SHOW = getattr(bauten, 'SHOW', None) or anzeigen.displays(kind, kit, base.lamp)      # the newer buildings bring their own
 if not ATLAS:
     out.mkdir(parents=True, exist_ok=True)
     bewegung.look(str(out / kind))
@@ -347,6 +352,7 @@ for i, p in enumerate(PARTS):                    # the mark survives joining, th
     for o in p['objects']:
         mark = o.data.attributes.new('move', 'INT', 'FACE')
         mark.data.foreach_set('value', [i + 1] * len(o.data.polygons))
+fern.mark(everything)
 print('RAW', kind, sum(map(triangles, bpy.data.objects)), flush=True)
 held = base.gather(list(bpy.data.objects), part + '_')
 for o in held:
@@ -367,21 +373,31 @@ body = next(o for o in held if o.name == part + '_Miner')
 body.name = part
 for o in held:
     into_game(o)
+root = None
 if not SMALL and kind != 'water_pump':              # the pump stands on piles
+    before = set(bpy.data.objects)
+    root = grund.build([body], cells, kit, len(part) * 7 + cells)
+    cast = [o for o in bpy.data.objects if o not in before]
     bpy.ops.object.select_all(action='DESELECT')
-    kit.box('Plinth', (0, 0, .03), (2 * EDGE - .16, 2 * EDGE - .16, .10), 'Graphite', .02)
-    plinth = bpy.context.view_layer.objects.active if bpy.context.view_layer.objects.active not in held else bpy.data.objects[-1]
-    plinth = next(o for o in bpy.data.objects if o not in held)
-    plinth.select_set(True)
-    bpy.context.view_layer.objects.active = plinth
+    for o in cast:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = cast[0]
+    bpy.ops.object.make_single_user(object=True, obdata=True)
     bpy.ops.object.convert(target='MESH')
+    for o in cast:
+        mark = o.data.attributes.new('root', 'INT', 'FACE')
+        mark.data.foreach_set('value', [1] * len(o.data.polygons))
+start = triangles(body)
+raw = body.copy()                                # the far model is chosen from the parts before they are thinned out
+raw.data = body.data.copy()
+raw.name = 'Raw'
+reduce(body, NEAR - (sum(map(triangles, cast)) if root else 0))
+if root:                                         # joined now, so that it is neither thinned out nor bent
     bpy.ops.object.select_all(action='DESELECT')
-    plinth.select_set(True)
-    body.select_set(True)
+    for o in (*cast, body):
+        o.select_set(True)
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
-start = triangles(body)
-reduce(body, NEAR)
 for o in held:
     if o is not body:
         reduce(o, NEAR // 6)
@@ -398,11 +414,9 @@ if ore:                                          # loose ore has no place in the
 if lamps:
     held.remove(lamps)
     held += glow(lamps)
-far = body.copy()
-far.data = body.data.copy()
-far.name = part + '_Far'
-bpy.context.collection.objects.link(far)
-reduce(far, FAR)
+distant = fern.build(raw, [o for o in held if o is not body], part, FAR, depth, root, SMALL)
+fern.paint(distant[0], body, part, base)
+bpy.data.objects.remove(raw)
 firsts, moving, count = {}, [], len(held)
 for i, p in enumerate(PARTS):
     x, y, z = p['pivot']
@@ -429,9 +443,18 @@ if PARTS:
             bmesh.ops.delete(b, geom=[f for f in b.faces if f[layer]], context='FACES')
         b.to_mesh(o.data)
         b.free()
+if root:                                         # what lies in the ground is a mesh of its own: the game checks it on its own
+    under = split(body, 1, part + '_Root', 'root')
+    b = bmesh.new()
+    b.from_mesh(body.data)
+    layer = b.faces.layers.int['root']
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f[layer]], context='FACES')
+    b.to_mesh(body.data)
+    b.free()
+    held.append(under)
 size = [round(c, 2) for c in (max(v.co.x for v in body.data.vertices), max(v.co.y for v in body.data.vertices), max(v.co.z for v in body.data.vertices))]
 low = [round(c, 2) for c in (min(v.co.x for v in body.data.vertices), min(v.co.y for v in body.data.vertices), min(v.co.z for v in body.data.vertices))]
-info = dict(kind=kind, part=part, cells=cells, depth=round(depth, 3), lamp=spot, triangles={o.name: triangles(o) for o in [*held, far]}, before=start, low=low, high=size, moving=moving, head=head,
+info = dict(kind=kind, part=part, cells=cells, depth=round(depth, 3), lamp=spot, triangles={o.name: triangles(o) for o in [*held, *distant]}, before=start, low=low, high=size, moving=moving, head=head,
             show=[{**q, 'at': [round(c, 3) for c in (row(q['at'][1]), q['at'][2] - SINK, q['at'][0])]} for q in SHOW])
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out / (kind + '.glb')), export_format='GLB', export_apply=True, export_yup=True, export_animations=False,

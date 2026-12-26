@@ -135,20 +135,6 @@ def pick(kind):
     elif kind == 'water_treatment':
         c, wide = centre[those('Bridge')[0]], those('Bridge')[0].dimensions.x / 2 + .1
         add(those('Bridge', 'Bridge beam', 'Rail post', 'Handrail', 'Bridge drive', 'Scraper', where=lambda q: (q - c).length < wide), c, Z, TURN, 200)
-    elif kind == 'wafer_station':
-        c = (1.75, -1.85)
-        add(those('Carousel hub', 'Carousel arm', 'Spindle', 'Spindle motor', 'Polishing head', 'Wafer', where=near(c, .95)), (*c, 1.3), Z, TURN, 60)
-    elif kind == 'semiconductor_fab':
-        c = (-.05, -.75)
-        add(those('Transfer hub', 'Transfer arm', 'Wafer', where=near(c, .75)), (*c, 1.9), Z,
-            eased((0, 0, 0, 0, 0), (.15, 0, 0, 0, 60), (.3, 0, 0, 0, 60), (.45, 0, 0, 0, 180), (.6, 0, 0, 0, 180), (.8, 0, 0, 0, -60), (.9, 0, 0, 0, -60), (1, 0, 0, 0, 0)))
-    elif kind == 'pcb_line':
-        add(those('Printer head'), (-2.45, -.55, 1.98), Z, there_and_back((0, -.55, 0), out=.25, hold=.3, back=.55))
-        heads = sorted(those('Placing head'), key=lambda o: centre[o].x)
-        for o, s in zip(heads, (-1, 1)):
-            c = centre[o]
-            nozzles = those('Nozzle', where=lambda q: abs(q.x - c.x) < .25)
-            add([o, *nozzles], c, Z, eased(*((t, 0, -s * v, 0, 0) for t, v in ((0, 0), (.15, .42), (.3, .42), (.45, 0), (.55, 0), (.7, .3), (.85, .3), (1, 0)))))
     elif kind == 'aluminum_plant':
         trolley = those('Trolley', 'Trolley rod', 'New anode', where=lambda c: abs(c.x + 1.9) < .1 and c.z > 3.0)
         add(trolley, (-1.9, 0, 3.8), Z, there_and_back((4.4, 0, 0)), 160)
@@ -157,9 +143,6 @@ def pick(kind):
         add(those('Carousel', 'Mould', 'Mould band', 'Mould fill'), (*m, 1.2), Z, eased((0, 0, 0, 0, 0), (.75, 0, 0, 0, 0), (1, 0, 0, 0, 60)))
         bucket = those('Charge bucket', 'Lift shoe') + those('Ingot', where=lambda c: c.y < -1.9 and c.z > 2.2)
         add(bucket, (-1.95, -2.2, 2.3), Z, there_and_back((0, 0, 1.85), out=.35, hold=.45, back=.8))
-    elif kind == 'consumer_goods_factory':
-        shut = those('Mould', where=lambda c: c.x > -.2) + those('Press plate', 'Plate band', where=lambda c: abs(c.x - .25) < .1)
-        add(shut + those('Press ram'), (.25, 0, 1.95), Z, there_and_back((.28, 0, 0), out=.15, hold=.35, back=.5))
     elif kind == 'farm':
         for front in (True, False):
             s = 1 if front else -1
