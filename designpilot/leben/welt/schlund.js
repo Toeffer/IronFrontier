@@ -8,16 +8,19 @@ const X=Vector3.Cross(MAG,new Vector3(0,1,0)).normalize(),Y=Vector3.Cross(MAG,X)
 const KERN=17,RK=3.6,RINGE=[[11,47,122,17,.20,.026],[14,78,160,26,.34,-.019],[17,118,212,38,.50,.0145]]   // lances: how many, radius, height, length, lean, speed
 const ACHSEN=`const vec3 MM=${v3(MAG)},MX=${v3(X)},MY=${v3(Y)};`
 Effect.ShadersStore.herzVertexShader=`precision highp float;uniform mat4 viewProjection;uniform vec4 uHerz;attribute vec3 position;varying vec3 vN,vP;${ACHSEN}
-void main(){vN=position;float w=uHerz.y;vec3 q=vec3(position.x*cos(w)-position.y*sin(w),position.x*sin(w)+position.y*cos(w),position.z);vP=MM*${(1304+KERN).toFixed(1)}+(MX*q.x+MY*q.y+MM*q.z)*${RK}*(1.+.035*uHerz.x);gl_Position=viewProjection*vec4(vP,1.);}`
+void main(){float w=uHerz.y,z=position.z,b=abs(z),e=sign(z),auf=.60+.26*uHerz.x,an=atan(position.y,position.x);vec3 k=position;float r=length(position.xy);
+  if(b>.30){float u=(b-.30)/.70,zahn=pow(.5+.5*cos(an*11.+e*1.4),5.);k.z=e*(auf+u*.70-.30*zahn*exp(-u*9.)-.12*exp(-u*14.));k.xy*=(1.+.10*step(.55,fract(u*3.2))*(1.-u))*mix(1.12,1.,u);}
+  else{float u=b/.30,zug=.5+.5*sin(uHerz.z*1.7+e*u*3.+an*2.),h=mix(.018+(.09+.06*uHerz.x)*pow(.5+.5*cos(e*u*17.-uHerz.z*2.6),2.),.90,smoothstep(.70,.95,u));k.xy*=h/max(r,.001);k.z=e*auf*min(1.,u*1.42);}
+  vN=position;vec3 q=vec3(k.x*cos(w)-k.y*sin(w),k.x*sin(w)+k.y*cos(w),k.z);vP=MM*${(1304+KERN).toFixed(1)}+(MX*q.x+MY*q.y+MM*q.z)*${RK}*(1.+.035*uHerz.x);gl_Position=viewProjection*vec4(vP,1.);}`
 Effect.ShadersStore.herzFragmentShader=`precision highp float;uniform vec3 eye;uniform vec4 uHerz;varying vec3 vN,vP;${NOISE}
 void main(){vec3 n=normalize(vN);float a=atan(n.y,n.x),b=n.z;float r=vn3(n*3.1+uHerz.z*.02),s=abs(vn3(vec3(n.xy*5.,n.z*2.2)+r*1.4)-.5)*2.,f=abs(vn3(vec3(n.xy*13.,n.z*4.)+7.)-.5)*2.;
-  float spalt=exp(-s*11.)+.45*exp(-f*9.)*smoothstep(.5,.1,s)+.7*smoothstep(.80,.99,abs(b));float rand=pow(1.-abs(dot(normalize(vP-MITTE),normalize(eye-vP))),2.5);
-  vec3 c=vec3(.030,.022,.030)*(1.+f)+vec3(4.2,1.05,.16)*spalt*(.55+.75*uHerz.x)+vec3(2.6,.42,.12)*rand*(.25+.5*uHerz.x);gl_FragColor=vec4(c*uHerz.w,1.);}`.replace('MITTE',`${v3(MAG)}*${(1304+KERN).toFixed(1)}`)
+  float hals=smoothstep(.31,.27,abs(b)),rille=exp(-abs(fract(a*11./6.2831+.5)-.5)*16.)*smoothstep(1.,.5,abs(b)),spalt=.55*exp(-s*11.)*smoothstep(.95,.4,abs(b))+.55*rille+hals*(.05*r+3.0*smoothstep(.22,.19,abs(b)))+.5*smoothstep(.40,.31,abs(b))*(1.-hals);float rand=pow(1.-abs(dot(normalize(vP-MITTE),normalize(eye-vP))),2.5);
+  vec3 c=vec3(.030,.022,.030)*(1.+f)+vec3(4.2,1.05,.16)*spalt*(.55+.75*uHerz.x)+vec3(2.6,.42,.12)*rand*(1.-.97*hals)*(.25+.5*uHerz.x);gl_FragColor=vec4(c*uHerz.w,1.);}`.replace('MITTE',`${v3(MAG)}*${(1304+KERN).toFixed(1)}`)
 Effect.ShadersStore.kleinVertexShader=`precision highp float;uniform mat4 viewProjection;uniform vec3 eye;uniform vec4 uHerz,uTon;attribute vec3 position;attribute vec4 tang,lage;varying vec3 vL;varying float vX,vA;${ACHSEN}
 vec3 welt(vec3 p){float w=uHerz.y*.6;return MX*(p.x*cos(w)-p.y*sin(w))+MY*(p.x*sin(w)+p.y*cos(w))+MM*p.z;}
 void main(){float g=1.+(length(position)-1.)*uTon.z;vec3 p=MM*${(1304+KERN).toFixed(1)}+welt(position)*g*${RK},z=p-eye,t=welt(tang.xyz);float d=length(z),b=max(.13,d*.0035);p+=normalize(cross(t,z))*tang.w*b;vX=tang.w;vL=lage.xyz;vA=.13/b;gl_Position=viewProjection*vec4(p,1.);}`
 Effect.ShadersStore.kleinFragmentShader=`precision highp float;uniform vec4 uHerz,uTon;varying vec3 vL;varying float vX,vA;
-void main(){float z=fract(vL.x*.8-uHerz.z*.23+vL.z*9.),p=exp(-pow((z-.5)*9.,2.));vec3 c=mix(vec3(1.9,.62,.14),mix(vec3(.26,1.05,.74),vec3(.46,.34,1.25),vL.y),smoothstep(.0,.5,vL.y+.25));gl_FragColor=vec4(c*exp(-vX*vX*4.)*(1.-vX*vX)*(.35+1.6*p+.5*uHerz.x)*vA*uHerz.w*uTon.w,1.);}`
+void main(){float z=fract(vL.x*.8-uHerz.z*.23+vL.z*9.),p=exp(-pow((z-.5)*9.,2.));vec3 c=mix(vec3(2.1,.62,.14),mix(vec3(1.25,.55,.30),vec3(.62,.38,1.05),vL.y),smoothstep(.0,.5,vL.y+.25));gl_FragColor=vec4(c*exp(-vX*vX*4.)*(1.-vX*vX)*smoothstep(.10,.42,abs(fract(vL.x*13.+vL.z*5.-uHerz.z*.35)-.5))*(.10+1.5*p+.35*uHerz.x)*vA*uHerz.w*uTon.w,1.);}`
 Effect.ShadersStore.steigVertexShader=`precision highp float;uniform mat4 viewProjection;uniform vec3 eye;uniform vec4 uHerz,uTon;attribute vec3 position;attribute vec4 saat;attribute vec2 uv;varying vec4 vS;${ACHSEN}
 vec3 bahn(float q){float h=q*q*430.+5.,r=(3.+position.x*22.)*(1.+pow(h/210.,1.5)*1.3),a=position.y*6.2831+h*.006*(1.+saat.x);return MM*(1304.+h)+(MX*cos(a)+MY*sin(a))*r;}
 void main(){float q=fract(position.z+uHerz.z*(.022+.016*saat.x));vec3 p=bahn(q),t=normalize(bahn(q+.004)-p),z=p-eye;float d=length(z),b=max(.018,d*.0010);p+=t*(uv.y-.5)*(.5+q*7.)*(1.+uTon.y*3.)+normalize(cross(t,z))*(uv.x-.5)*2.*b;
@@ -34,7 +37,7 @@ void main(){float x=vQ.x,y=vQ.y,f=.55+.45*vn(vec2(x*7.,y*5.-uHerz.z*.35))+.5*vn(
 export class Schlund{
   constructor(w){
     this.w=w;const s=w.scene,add=(m,name,at,un)=>{m.material=mat(s,name,at,un);m.material.alphaMode=Constants.ALPHA_ONEONE;m.alphaIndex=34;return m}
-    {const m=Mesh.CreateSphere('Herz',28,2,s),q=m.material=new ShaderMaterial('herz',s,'herz',{attributes:['position'],uniforms:['viewProjection','eye','uHerz']});q.backFaceCulling=false;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;this.herz=m}
+    {const m=Mesh.CreateSphere('Herz',48,2,s),q=m.material=new ShaderMaterial('herz',s,'herz',{attributes:['position'],uniforms:['viewProjection','eye','uHerz']});q.backFaceCulling=false;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;this.herz=m}
     {const P=[],T=[],L=[],I=[];for(let i=0;i<34;i++){const ph=i*2.39996,q=1.12+1.9*Math.pow(hash(i,91),1.6),N=40,a0=Math.asin(Math.sqrt(.97/q));let l=0,v=null;for(let j=0;j<=N;j++){const pt=j=>{const a=mix(a0,Math.PI-a0,j/N),r=q*Math.sin(a)**2;return new Vector3(Math.sin(a)*Math.cos(ph)*r,Math.sin(a)*Math.sin(ph)*r,Math.cos(a)*r)},p=pt(j),t=pt(j+.5).subtract(pt(j-.5)).normalize(),o=P.length/3;if(v)l+=Vector3.Distance(p,v);v=p;for(const e of[-1,1]){P.push(p.x,p.y,p.z);T.push(t.x,t.y,t.z,e);L.push(l,smooth(p.length(),1.1,2.6),hash(i,92),0)}if(j)I.push(o-2,o-1,o,o-1,o+1,o)}}
       this.klein=add(netz(s,'Kleinfeld',P,I,{tang:[T,4],lage:[L,4]}),'klein',['position','tang','lage'],['uHerz','uTon'])}
     {const n=1500,P=[],S=[],U=[],I=[];for(let i=0;i<n;i++){const p=[Math.sqrt(hash(i,94)),hash(i,95),hash(i,96)],q=[hash(i,97),hash(i,98),hash(i,99),0];for(const e of ecken){P.push(...p);S.push(...q);U.push(...e)}const o=i*4;I.push(o,o+1,o+2,o,o+2,o+3)}

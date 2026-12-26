@@ -281,32 +281,6 @@ def tang():
     return [], b, 7.6
 
 
-def seegras():
-    """Not grass: ribbons of metal that wind round the lines of the field like shavings from a lathe, out of a crust that has grown over the ground."""
-    b, n = Builder(), 16
-    for k in range(15):
-        a, r, H = k * 2.4, .40 * (k / 15) ** .5, u(.50, 1.15)
-        d, dreh = V((cos(a) * .20 + u(-.12, .12), sin(a) * .20 + u(-.12, .12), 1)).normalized(), u(1.5, 2.7) * pi * (1 if k % 4 else -1)
-        lo, hi, v, nn, uv, c, w = np.array(shade(T('#2c6a44'))), np.array(shade(T('#9ec46a'))), [], [], [], [], []
-        for i in range(n + 1):
-            t = i / n
-            e = V((cos(a + dreh * t), sin(a + dreh * t), 0))
-            m = V((cos(a) * r, sin(a) * r, -.05)) + d * H * t + e * .045 * t + V((cos(a), sin(a), 0)) * .10 * t * t
-            q = .046 * min(1, .45 + 3 * t) * (1 - t ** 3) + .001
-            for s in (-1, 0, 1):
-                v.append(m + e * s * q)
-                nn.append((e.cross(d) + e * s * .4).normalized())
-                uv.append(uvin('halm', s, t))
-                c.append(tuple(lo * (1 - t) + hi * t))
-                w.append((.55 * H * t * t, k * .15))
-        b.add(v, nn, uv, c, w, [(3 * i + s, 3 * i + s + 1, 3 * i + s + 4, 3 * i + s + 3) for i in range(n) for s in (0, 1)])
-    for k in range(9):                                         # the crust: flat scales, thick in the middle, thin at the rim
-        a, r = k * 2.4, .46 * (k / 9) ** .6
-        p = V((cos(a) * r, sin(a) * r, 0))
-        tube(b, [p - Z * .10, p + Z * (.035 - .03 * r), p + Z * (.075 - .10 * r) + V((cos(a), sin(a), 0)) * .02], [.17, .14, .02], 7, T('#5a4632'), tip=T('#7a5a3c'))
-    return [], b, .9
-
-
 def hirnkoralle():
     body, b = Body(.011), Builder()
     body.add(egg((0, 0, .16), (.46, .43, .36)), 'koralle', k=.05)
@@ -392,21 +366,6 @@ def roehrenschwamm():
     return [], b, 1.0
 
 
-def anemone():
-    b = Builder()
-    lathe(b, (0, 0, -.03), Z, [(.13, 0), (.10, .06), (.11, .12), (.15, .15), (.03, .155)], T('#8a3a5a'), T('#f0a0b0'), 'ader', 18, 5, None, (0, .02))
-    for k in range(48):
-        a, r = k * 2.4, .03 + .115 * (k / 48) ** .5
-        d = V((cos(a) * r * 7, sin(a) * r * 7, 1)).normalized()
-        p = V((cos(a) * r, sin(a) * r, .115))
-        L = u(.15, .27)
-        e = V((cos(a), sin(a), 0))
-        pts = [p, p + d * L * .5, p + d * L * .85 + e * .03, p + d * L + e * .06 - Z * .01]
-        tube(b, pts, [.011, .009, .008, .007], 5, T('#5a8a4a') if k % 3 else T('#8a5a90'), tip=T('#e8f5b0') if k % 3 else T('#f8c8f0'), sway=(0, .34), phase=k * .13)
-        bulb(b, pts[-1], .011, (.95, .55, 1.0) if k % 3 else (.4, 1.2, .8), .34, k * .13, 1.0, 1, 5)
-    return [], b, .38
-
-
 def leuchtlilie():
     """Deep sea: a jointed stalk carries a ring of arms that comb the current; the arms carry rows of lights."""
     b = Builder()
@@ -432,7 +391,7 @@ def leuchtlilie():
     return [], b, 2.4
 
 
-KINDS2 = {f.__name__: f for f in (ballonbaum, haengeranke, riesenpilz, pilzgruppe, glutdorn, frostfeder, kristallkraut, tang, seegras, hirnkoralle, geweihkoralle, faecherkoralle, roehrenschwamm, anemone, leuchtlilie)}
+KINDS2 = {f.__name__: f for f in (ballonbaum, haengeranke, riesenpilz, pilzgruppe, glutdorn, frostfeder, kristallkraut, tang, hirnkoralle, geweihkoralle, faecherkoralle, roehrenschwamm, leuchtlilie)}
 
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:]

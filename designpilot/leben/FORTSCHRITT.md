@@ -297,3 +297,15 @@ Idee 9, Ausführung 6,5, Zusammenhalt 8, Bewegung 7, Fremdheit 8, Überraschung 
 - Schwach: kahle Hänge, Fluss, Brandung, Wasserfall, Waldabend, Berge bei Nacht, Meer aus dem All.
 - Zu irdisch: Grasbüschel, Busch, Laub am Bogenläufer, Riff, Bach, grünes Wasser, Raumanzug.
 - Am meisten fehlen: verlässliche Zufallsorte, Bestand in Armlänge, ruhiger Himmel, lebendes Wasser und Wind, fremder Boden.
+
+**Geändert nach Urteil 1 (bis 10:55):**
+- **Aus der Nähe:** Fels mit Korn und Oxid in den Mulden statt Blöcken, Himmel ohne Punktraster, Eis mit Rissen und Blasen unter der Oberfläche. Jede Eisgegend ist anders: gewachsene Ringe, entlang des Felds gekämmter Reif oder klare Seen.
+- **Wasser und Lava:** Der Fluss trägt feldgekämmte Kämme und Stacheln am Ufer. Die Brandung hat Zähne auf dem Kamm. Der Wasserfall reißt in Bahnen und Tropfen. Lavabögen schnüren sich zu Tropfen ab, neben den Strömen wächst Schlacke.
+- **Wind:** Eine Böe färbt Boden und Bewuchs golden. Nachts laufen Lichter in den Strängen des Bodens.
+- **Neue Gestalten statt irdischer (`flora5.py`):** Busch als Käfig aus Feldlinien, Seegras als Metallschlaufen, Anemone als gerollte Trichter, Stachelball als Hantel, Silberfarn als Stapel schwebender Ringe, Bogenläufer mit Glocken statt Laub.
+- **Schlund:** Das Herz ist keine Kugel mehr. Zwei Hälften mit gezahntem Rand öffnen sich im Takt, dazwischen hängt flüssiges Eisen.
+- **Anzug:** Über dem linken Unterarm schwebt eine Magnetnadel in einem Reif. Sie zeigt immer entlang des Felds, auch in die Tiefe, und dreht durch, wenn die Feldwelle vorbeizieht (`welt/kompass.js`).
+- **Werkzeuge:** Der Bohrer dreht um seine lange Achse. Bohrer und Meißel zielen auf die Stelle, die man ansieht, und schlagen Späne (`welt/spaene.js`).
+- **Aufnahmen:** Hände, Hammer, Bohrer, Brandung, Strähne, Wind und Wasserfall haben neue Standorte, weil die alten durch Dinge führten oder das Wesentliche verdeckten. Am Maßstab und an den Prüfungen hat sich nichts geändert.
+- **Schotter:** Kies, Geröll und Lavagrus liegen jetzt in Strähnen entlang des Felds. Wo ein Magnet darunter vergraben ist, biegen sie sich um ihn herum, wie Feilspäne auf Papier.
+- **Bildzeiten, allein gemessen:** Wald 10,1, Gebirge 10,1, Pol 10,1, Riff 9,4, Glut 9,2, Grasland 8,4, Schlund 8,3, Eis 7,1, Küste 6,1 ms. Die Grenze sind 11 ms. `hand-hammer` lag je nach Messung zwischen 9,9 und 11,2 ms, zuletzt bei 10,6 ms.

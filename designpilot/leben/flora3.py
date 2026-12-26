@@ -406,91 +406,7 @@ def scheibe2(g):
 
 
 # ---------------------------------------------------------------- the sea is full of iron: metal grows in it, beads hang in chains, drops bristle
-WEITE = [1.]                                                   # gaps between side needles, wider in the light versions
-KUPFER, SILB, GOLD = A((.62, .27, .15)), A((.66, .68, .74)), A((.78, .60, .30))
-
-
-def zweig(b, p, d, n, L, r, weg, tiefe, stufe, rnd, hell):
-    """A crystal of metal: a straight needle with side needles at sixty degrees, all in one plane, and again on those."""
-    q, col = p + d * L, lambda t: tuple(KUPFER * (1 - t) + (SILB if hell < .72 else GOLD) * t)
-    s = d.cross(n)
-    v, nn, c, w = [], [], [], []
-    for t, k in ((0, 1.), (.55, .62), (1, .03)):
-        for a, bb in ((s, .9), (n, .42), (-s, .9), (-n, .42)):
-            v.append(p + d * L * t + a * r * k * bb)
-            nn.append((a + d * .15).normalized())
-            c.append(col(min(1, .25 * tiefe + .55 * t + .1)))
-            w.append((.004 * (weg + L * t), (weg + L * t)))
-    b.add(v, nn, [(0, 0)] * 12, c, w, [(j * 4 + i, j * 4 + (i + 1) % 4, j * 4 + 4 + (i + 1) % 4, j * 4 + 4 + i) for j in range(2) for i in range(4)], SILBER)
-    if tiefe >= stufe or L < .10:
-        return
-    m = max(2, int(L / (r * (5.2 if tiefe == 0 else 6.5) * WEITE[0])))
-    for i in range(m):
-        t = (i + .6) / (m + .4)
-        l = L * (.60 if tiefe == 0 else .42) * (1 - t) ** .8 * (.35 + .65 * min(1, t * 4)) * rnd.uniform(.75, 1.15)
-        for e in (-1, 1):
-            if rnd.random() < .93:
-                zweig(b, p + d * L * t, (d * .5 + s * e * .866).normalized(), n, l, r * .55 * (1 - .4 * t), weg + L * t, tiefe + 1, stufe, rnd, hell)
-
-
-def farn(b, g, wedel, H, r, seed, stufe):
-    """Fronds that bow over along the field, made of straight crystals set end to end."""
-    import random
-    rnd, WEITE[0] = random.Random(seed), (1.25, 1.9, 2.6)[g]
-    for i, (az, bogen, k) in enumerate(wedel):
-        U = V((cos(az), sin(az), 0))
-        n = V((-sin(az), cos(az), 0))
-        p, w, weg, S = V((U.x * .1, U.y * .1, -.25)), .10 if bogen >= 0 else -.10, 0, 5
-        for j in range(S):
-            d = (Z * cos(w) + U * sin(w)).normalized()
-            L = H * k / S * (1.25 - .12 * j)
-            rr = r * k * (1 - j / (S + .3))
-            zweig(b, p, d, n, L * 1.06, rr, weg, 9, 9, rnd, .1 * i)
-            m = (4, 3, 2)[g]
-            for t in range(m):
-                q = p + d * L * (t + .5) / m
-                l = H * k * .36 * (1 - ((j + (t + .5) / m) / S) ** 1.6) * rnd.uniform(.8, 1.15) * min(1, .45 + j * .4)
-                for e in (-1, 1):
-                    zweig(b, q, (d * .5 + d.cross(n) * e * .866).normalized(), n, l, rr * .55, weg + L * (t + .5) / m, 1, stufe - (g > 1), rnd, .1 * i + .3 * rnd.random())
-            p, weg, w = p + d * L, weg + L, w + bogen
-
-
-def silberfarn1(g):
-    b = Builder()
-    farn(b, g, ((.05, .34, 1.), (-.10, .20, .82), (pi + .08, .36, .9), (pi - .15, .16, .62), (.3, .06, .74)), 9.5, .17, 5, 2)
-    return b, 9.
-
-
-def silberfarn2(g):
-    b = Builder()
-    farn(b, g, ((.0, .26, 1.), (pi + .1, .30, .85), (.2, .05, .7)), 2.2, .042, 8, 2)
-    return b, 2.1
-
-
-def stachelball(g):
-    """A drop of black oil full of iron: the field pulls it into spikes that rise and fall in waves.  Radius 1, middle at height 1; sway -200 - k = share k of the height of a spike."""
-    b = Builder()
-    n, S = (110, 60, 26)[g], (7, 5, 3)[g]
-    M = Z * 1.0
-    r0 = 2.05 / sqrt(n)
-    lathe(b, (0, 0, 0), Z, [(sin(pi * q / 8) * .985 * .86, 1 - cos(pi * q / 8) * .985 * 1.16) for q in range(9)], (.035, .030, .055), (.035, .030, .055), n=(18, 12, 8)[g], repeat=1, sway=(0, 0), mat=OEL)
-    for i in range(n):
-        z = 1 - 2 * (i + .5) / n
-        a = i * 2.399963
-        pol = .10 + 1.15 * min(1, max(0, (abs(z) - .30) / .45)) ** 1.5      # the field draws it out into a spindle: two crowns of spikes at its poles, a bare waist between them
-        d = V((sqrt(1 - z * z) * cos(a), sqrt(1 - z * z) * sin(a), z))
-        e = d.orthogonal().normalized()
-        f = d.cross(e)
-        v, nn, w = [], [], []
-        for q, h, k in ((1.02, .97, 0.), (.50, 1.05, .10), (.16, 1.17, .45), (.0, 1.30, 1.)):
-            for j in range(S):
-                t = e * cos(j * tau / S) + f * sin(j * tau / S)
-                o = (d + t * r0 * q).normalized() * (.97 + (h - .97) * pol)
-                v.append(M + V((o.x * .86, o.y * .86, o.z * 1.16)))
-                nn.append((d * (1.1 if q > .9 else 1.4 - 1.05 * pol) + t).normalized())
-                w.append((-200 - k * pol, i * .3))
-        b.add(v, nn, [(0, 0)] * len(v), [(.035, .030, .055)] * len(v), w, [(k * S + j, k * S + (j + 1) % S, k * S + S + (j + 1) % S, k * S + S + j) for k in range(3) for j in range(S)], OEL)
-    return b, 2.3
+GOLD = A((.78, .60, .30))
 
 
 def oelkrone(g, R, H, a, n):
@@ -557,7 +473,7 @@ def kugelkette(g):
     return b, 11.
 
 
-KINDS3 = {f.__name__: f for f in (oelkrone1, oelkrone2, silberfarn1, silberfarn2, stachelball, kugelkette, scheibe1, scheibe2, wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
+KINDS3 = {f.__name__: f for f in (oelkrone1, oelkrone2, kugelkette, scheibe1, scheibe2, wismut1, wismut2, filmbaum, trommelbaum, ringbaum, spulenbaum, nadelwaage, perlenstab, bogenlaeufer)}
 
 
 def baue(kind, f):

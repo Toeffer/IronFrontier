@@ -1889,17 +1889,16 @@ null,
 },
 {
 "id": "hand-hammer",
-"lat": 42.1,
-"lon": -21,
-"kurs": 340,
-"nick": -6,
-"stunde": 11,
-"leer": true,
+"lat": 18.5209,
+"lon": 40.13006,
+"kurs": 295.1,
+"nick": -26,
+"stunde": 10.5,
 "fov": 60,
 "haende": "hammer",
 "griff": {
 "t": 2,
-"takt": 0.46
+"takt": 0.56
 }
 },
 {
@@ -1944,12 +1943,11 @@ null,
 },
 {
 "id": "hand-bohrer",
-"lat": 5.8443,
-"lon": 39.3303,
-"kurs": 75,
-"nick": -3,
-"stunde": 16.6,
-"leer": true,
+"lat": 26.3522,
+"lon": -66.31001,
+"kurs": 295.1,
+"nick": -12,
+"stunde": 10.5,
 "fov": 60,
 "haende": "bohrer",
 "griff": {

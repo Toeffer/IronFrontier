@@ -2,6 +2,7 @@
 import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
 import {Ort,hash,json,TAU} from './kugel.js'
 import {Plugin,HAUT} from './shader.js'
+import {Kompass} from './kompass.js'
 import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
 import {NEUE} from './feldtiere2.js'
 const FELDTIERE={...ALTE,...NEUE}
@@ -17,6 +18,7 @@ export class Actor{
     this.meshes=e.rootNodes.flatMap(r=>r.getChildMeshes(false))
     for(const m of this.meshes){m.alwaysSelectAsActiveMesh=true;m.receiveShadows=true;m.isPickable=false}
     this.clips={};for(const g of e.animationGroups){g.stop();this.clips[g.name]={from:g.from,to:g.to,tracks:g.targetedAnimations}}
+    if(kind==='figur_a'){const k=n=>this.root.getChildTransformNodes(false).find(q=>q.name===n),a=k('la2'),b=k('lh');this.meshes.push(...new Kompass(leben.welt,a,b,new Vector3(Math.sign(a.getAbsolutePosition().x)||1,1,0),0,.98).meshes)}
     this.root.scaling.setAll(scale);this.fwd=new Vector3(0,0,1);this.up=new Vector3(0,1,0)
   }
   weg(){this.root.dispose()}

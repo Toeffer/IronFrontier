@@ -619,56 +619,6 @@ def stelzwurz():
 
 
 # ---------------------------------------------------------------- coppice: cut, growing, ripe
-def rutenholz(stage):
-    body, b = Body(.012), Builder()
-    for k in range(6):
-        a = k * tau / 6
-        body.add(egg((cos(a) * .22, sin(a) * .22, .10), (.19, .19, .20)), 'holz', k=.08)
-    body.add(egg((0, 0, .12), (.30, .30, .22)), 'holz', k=.08)
-    rods = [(i * 2.4, .10 + .20 * (i / 17) ** .5) for i in range(17)]
-    for a, r in rods:
-        d = V((cos(a) * .28, sin(a) * .28, 1))
-        p = np.array((cos(a) * r, sin(a) * r, .18))
-        body.add(cone(p, p + np.array(d) * .14, .040, .034), 'holz', k=.02)
-    body.warp(lambda p, n: .010 * noise(p, 9, 3))
-    body.solve()
-
-    def cut(P, N, i, m):
-        top = ramp(N[:, 2], .72, .9) * ramp(P[:, 2], .26, .31)
-        ring = .5 + .5 * np.sin(np.hypot(P[:, 0], P[:, 1]) * 260)
-        if stage == 0:
-            m['color'] = mix(m['color'], mix(hexrgb('#d8b67a'), hexrgb('#b98a4e'), ring), top)
-    stool = bark(f'Rutenholz{stage}', body, 2200, '#94795a', '#3f3024', extra=cut)
-    if stage == 0:
-        for i, (a, r) in enumerate(rods[::3]):
-            p = V((cos(a) * r * 1.3, sin(a) * r * 1.3, .22))
-            for k in range(3):
-                q = a + k * 2
-                blade(b, p, (cos(q) * .5, sin(q) * .5, 1), .16, .035, T('#7f9a3c'), T('#b9c95a'), .1, i, .3, 3)
-        return [stool], b, .4
-    H = (0, 1.15, 2.35)[stage]
-    for i, (a, r) in enumerate(rods):
-        d = V((cos(a) * .24, sin(a) * .24, 1)).normalized()
-        L = H * u(.82, 1.08)
-        p = V((cos(a) * r, sin(a) * r, .26))
-        bow = V((cos(a), sin(a), 0)) * .10 * L
-        pts = [p + d * L * t + bow * t * t for t in (0, .33, .66, 1)]
-        tube(b, pts, [.030 * (.6 + .2 * stage), .026 * (.6 + .2 * stage), .018, .008], 6, T('#7a5636') if stage == 2 else T('#6f7a3c'), sway=(0, .22), phase=i, tip=T('#a88a4a'))
-        for k in range(5 if stage == 1 else 7):
-            t = (.22 if stage == 1 else .34) + .66 * k / (5 if stage == 1 else 7)
-            q = p + d * L * t + bow * t * t
-            for s in (0, pi):
-                w = a + k * 1.9 + s
-                e = V((cos(w), sin(w), .95))
-                g = u(.8, 1.15)
-                card(b, q, e, .46 * (1.1 - .3 * t), .26, 'schmal', Z + e * .4, tuple(np.array(T('#5d7a2b')) * g), .12 + .12 * t, i, .15, 2, tuple(np.array(T('#a9b04a')) * g))
-        if stage == 2:                                         # ripe: golden tassels can be seen from afar
-            for s in (0, pi / 2):
-                w = a + s
-                card(b, pts[-1] - d * .05, d + V((cos(w), sin(w), 0)) * .15, .50, .20, 'quaste', V((-sin(w), cos(w), .3)), T('#d99a35'), .26, i, .10, 2, T('#ffd36b'))
-    return [stool], b, H + .7
-
-
 # ---------------------------------------------------------------- small plants
 def flammenaloe():
     b = Builder()
@@ -784,7 +734,7 @@ def grasbueschel(kind):
 
 
 KINDS = dict(schirmkrone=schirmkrone, federturm=federturm, kelchbaum=kelchbaum, windfaecher=windfaecher, tonnenbaum=tonnenbaum, stelzwurz=stelzwurz,
-             rutenholz0=lambda: rutenholz(0), rutenholz1=lambda: rutenholz(1), rutenholz2=lambda: rutenholz(2),
+             
              flammenaloe=flammenaloe, leuchtfarn=leuchtfarn, laternenschilf=laternenschilf, polsterstern=polsterstern,
              gras_wiese=lambda: grasbueschel('wiese'), gras_trocken=lambda: grasbueschel('trocken'), gras_ufer=lambda: grasbueschel('ufer'))
 

@@ -42,24 +42,25 @@
 {
 "id": "clip-brandung",
 "dauer": 8,
-"lat": 1.9,
-"lon": -10.2,
-"kurs": 215,
-"nick": -9,
+"lat": 1.8134,
+"lon": -8.1701,
+"kurs": 118,
+"nick": -13,
 "stunde": 10,
-"hoehe": 2,
-"fov": 56
+"hoehe": 1.9,
+"fov": 62,
+"t": 300
 },
 {
 "id": "clip-wasserfall",
 "dauer": 8,
 "lat": 24.5,
 "lon": 92,
-"kurs": 210,
-"nick": 0,
+"kurs": 207,
+"nick": 5,
 "y": 70,
-"stunde": 16,
-"fov": 40
+"stunde": 10,
+"fov": 27
 },
 {
 "id": "clip-lava",
@@ -137,13 +138,13 @@
 {
 "id": "clip-wind",
 "dauer": 9,
-"lat": 19.0,
-"lon": -3.6,
-"kurs": 30,
-"nick": -2,
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": -9,
 "stunde": 10,
-"hoehe": 1.5,
-"fov": 52
+"hoehe": 4.2,
+"fov": 56
 },
 {
 "id": "clip-kugelkette",
@@ -238,9 +239,9 @@
 {
 "id": "clip-haende",
 "dauer": 11,
-"lat": 19.0,
-"lon": -3.6,
-"kurs": 95,
+"lat": 28.8191,
+"lon": 1.9974,
+"kurs": 315,
 "nick": -6,
 "stunde": 10,
 "fov": 60,
@@ -271,58 +272,68 @@
 [
 0.3,
 1.4,
-18,
--6
+14,
+-4
 ],
 [
 2.6,
 4.0,
--22,
-4
+-14,
+3
 ]
 ]
 },
 {
 "id": "clip-hammer",
 "dauer": 6,
-"lat": 42.1,
-"lon": -21,
-"kurs": 340,
-"nick": -8,
-"stunde": 11,
+"lat": 18.47696,
+"lon": 40.23018,
+"kurs": 294.9,
+"nick": -14,
+"stunde": 10.5,
 "fov": 60,
 "haende": "hammer",
 "spiel": [
 [
-0.8,
-4.2,
+0.1,
+1.7,
+"KeyW"
+],
+[
+2.1,
+5.6,
 "Maus"
+]
+],
+"maus": [
+[
+1.2,
+2.0,
+17,
+-9
 ]
 ]
 },
 {
 "id": "clip-bohrer",
 "dauer": 6,
-"lat": 5.8443,
-"lon": 39.3303,
-"kurs": 75,
-"nick": -4,
-"stunde": 16.6,
+"lat": 26.30826,
+"lon": -66.20406,
+"kurs": 294.9,
+"nick": -12,
+"stunde": 10.5,
 "fov": 60,
 "haende": "bohrer",
 "spiel": [
 [
-1.0,
-4.2,
-"Maus"
-]
+0.1,
+2.0,
+"KeyW"
 ],
-"maus": [
 [
-4.4,
-5.6,
-14,
-0
+2.0,
+5.4,
+"Maus"
 ]
 ]
 },
@@ -479,12 +490,12 @@
 "mit": [
 null,
 -60,
--14,
-18,
+-46,
+17,
 0
 ],
 "stunde": 16.5,
-"fov": 50
+"fov": 56
 },
 {
 "id": "clip-spanschwarm",

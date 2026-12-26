@@ -87,6 +87,12 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
                 return dict(lat=round(float(np.degrees(np.arcsin(c[1]))), 4), lon=round(float(np.degrees(np.arctan2(c[0], c[2]))), 4)), v
 
 
+def davor(kind, weit, nr=0, hoch=1.7):
+    """A place on foot in front of a big one, looking at it from `weit` metres."""
+    ort, (x, z) = frei(kind, weit, nr, False, hoch)
+    return dict(lat=round(ort['lat'] - float(np.degrees(z / R)), 5), lon=round(ort['lon'] + float(np.degrees(x / R / cos(radians(ort['lat'])))), 5), kurs=round(float(np.degrees(np.arctan2(-x, z))) % 360, 1))
+
+
 def ding(id, kind, weit, hoch, ziel, nr=0, stunde=None, nass=None, **k):
     ort, (x, z) = frei(kind, weit, nr, nass, hoch)
     p(id, **ort, auge=[float(x), hoch, float(z)], ziel=[0, ziel, 0], stunde=stunde or (8.8 if x > 0 else 15.6),   # the sun behind the camera
@@ -220,37 +226,39 @@ p('figur-nah', **F, stunde=10, extra=[f('figur_a', 'Stehen', 0, 0, .5)], auge=[.
 p('figur-gang', **F, stunde=10, extra=[f('figur_a', 'Gehen', -1.6, 0, 1.0, phase=.1), f('figur_a', 'Laufen', 0, -.2, 1.0, phase=.15), f('figur_a', 'Anzeige', 1.6, 0, .4, phase=.4)], auge=[1.6, 1.4, 4.6], ziel=[0, .95, 0], fov=32, t=.4)
 H = dict(lat=19.0, lon=-3.6, kurs=70, nick=-3, stunde=10, leer=True, fov=60)
 p('hand-ruhe', **H, haende='leer', griff=dict(t=3))
-p('hand-hammer', lat=42.1, lon=-21, kurs=340, nick=-6, stunde=11, leer=True, fov=60, haende='hammer', griff=dict(t=2, takt=.46))
+FELS = davor('fels_block1', 2.22), davor('fels_block1', 2.22, 1)
+p('hand-hammer', **FELS[1], nick=-26, stunde=10.5, fov=60, haende='hammer', griff=dict(t=2, takt=.56))
 p('volk-eis', lat=-80.68, lon=-93.39, kurs=0, nick=-20, stunde=11, fov=52, leer=True)
 p('volk-hammer', lat=-1.55, lon=47.3421, kurs=0, nick=-30, stunde=15.5, fov=72, leer=True, haende='hammer', griff=dict(t=2, takt=0))
 p('sand-hammer', lat=-1.3809, lon=46.9885, kurs=130, nick=-32, stunde=15.5, leer=True, fov=66, haende='hammer', griff=dict(t=2, takt=0))
-p('hand-bohrer', lat=5.8443, lon=39.3303, kurs=75, nick=-3, stunde=16.6, leer=True, fov=60, haende='bohrer', griff=dict(t=2, halten=True))
+p('hand-bohrer', **FELS[0], nick=-12, stunde=10.5, fov=60, haende='bohrer', griff=dict(t=2, halten=True))
 p('hand-kabel', **H, haende='kabel', griff=dict(t=2, takt=.2))
 p('hand-schwimmen', lat=-8.813, lon=-34.806, kurs=40, nick=2, stunde=11, hoehe=2.6, fov=60, haende='leer', griff=dict(t=2, nass=True, gang=2.2))
 # ---- films
 film('planet', 11, lat=19.0, lon=-3.6, y=6.5, kurs=66, nick=2, stunde=11, fov=58, bis=dict(y=2300, nick=-86, kurs=66))
 film('sterne', 10, lat=5.8443, lon=39.3303, kurs=75, nick=26, stunde=18.0, hoehe=2, fov=72, phi=-.105, wolken=.2)
 film('fluss', 8, lat=42.8642, lon=23.6604, kurs=218, nick=-7, stunde=10, hoehe=2.6, fov=58)
-film('brandung', 8, lat=1.9, lon=-10.2, kurs=215, nick=-9, stunde=10, hoehe=2, fov=56)
-film('wasserfall', 8, lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=40)
+film('brandung', 8, lat=1.8134, lon=-8.1701, kurs=118, nick=-13, stunde=10, hoehe=1.9, fov=62, t=300)
+film('wasserfall', 8, lat=24.5, lon=92, kurs=207, nick=5, y=70, stunde=10, fov=27)
 film('lava', 8, lat=-30, lon=61.5, kurs=120, nick=2, stunde=17.6, hoehe=4, fov=54)
 film('himmel', 10, lat=24.5, lon=92, y=60, kurs=195, nick=6, stunde=10, fov=56, bis=dict(y=150, nick=-8, kurs=232))
 film('wald', 11, lat=36.3948, lon=36.4298, auge=[1.5, 1.9, 2.6], ziel=[-7.0, 4.4, -12.0], stunde=10, fov=62, bis=dict(auge=[-5.2, 2.0, -7.6], ziel=[-18.0, 4.6, -15.0]))
 film('wald-oben', 9, lat=43.2943, lon=24.3986, kurs=330, nick=-20, stunde=10, y=46, fov=54, bis=dict(y=54, nick=-24, kurs=352))
-film('wind', 9, lat=19.0, lon=-3.6, kurs=30, nick=-2, stunde=10, hoehe=1.5, fov=52)
+film('wind', 9, lat=25.1386, lon=-5.8943, kurs=340, nick=-9, stunde=10, hoehe=4.2, fov=56)
 film('kugelkette', 9, lat=28.4267, lon=51.3221, auge=[0, 2.4, 0], ziel=[-2.6, 4.2, 9.6], stunde=11, fov=60, bis=dict(auge=[-.8, 2.8, 3.0], ziel=[-2.0, 5.0, 12]))
 film('volk', 12, lat=-80.5293, lon=-93.3949, auge=[.6, 1.7, 7.5], ziel=[0, .3, 0], stunde=11, fov=52, bis=dict(auge=[-.2, 1.7, .9], ziel=[-.8, .3, -6]))
 film('riff', 14, lat=-8.813, lon=-34.806, auge=[-1.9, 3, 2.3], ziel=[9.0, 4.5, -10.7], stunde=16.5, fov=62, bis=dict(auge=[16.7, 5.0, -19.9], ziel=[28.9, 4.0, -34.5]))
-film('haende', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=60, haende='leer', spiel=[[1.6, 9.0, 'KeyW'], [4.8, 8.2, 'ShiftLeft'], [6.4, 6.6, 'Space'], [9.4, 9.6, 'Maus']], maus=[[.3, 1.4, 18, -6], [2.6, 4.0, -22, 4]])
-film('hammer', 6, lat=42.1, lon=-21, kurs=340, nick=-8, stunde=11, fov=60, haende='hammer', spiel=[[.8, 4.2, 'Maus']])
-film('bohrer', 6, lat=5.8443, lon=39.3303, kurs=75, nick=-4, stunde=16.6, fov=60, haende='bohrer', spiel=[[1.0, 4.2, 'Maus']], maus=[[4.4, 5.6, 14, 0]])
+film('haende', 11, lat=28.8191, lon=1.9974, kurs=315, nick=-6, stunde=10, fov=60, haende='leer', spiel=[[1.6, 9.0, 'KeyW'], [4.8, 8.2, 'ShiftLeft'], [6.4, 6.6, 'Space'], [9.4, 9.6, 'Maus']], maus=[[.3, 1.4, 14, -4], [2.6, 4.0, -14, 3]])
+ANLAUF = davor('fels_block1', 4.6), davor('fels_block1', 4.6, 1)
+film('hammer', 6, **ANLAUF[1], nick=-14, stunde=10.5, fov=60, haende='hammer', spiel=[[.1, 1.7, 'KeyW'], [2.1, 5.6, 'Maus']], maus=[[1.2, 2.0, 17, -9]])
+film('bohrer', 6, **ANLAUF[0], nick=-12, stunde=10.5, fov=60, haende='bohrer', spiel=[[.1, 2.0, 'KeyW'], [2.0, 5.4, 'Maus']])
 film('kabel', 6, lat=19.0, lon=-3.6, kurs=70, nick=-4, stunde=10, fov=60, haende='kabel', spiel=[[1.0, 1.2, 'Maus'], [2.2, 4.6, 'KeyW']])
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
 film('reifling', 14, herde=['reifling', 0], mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
 film('kettling', 12, herde=['kettling', 0], mit=[0, -50, 6, 8.0, -.9], stunde=15, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
-film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -14, 18, 0], stunde=16.5, fov=50)
+film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
 film('nadelschwarm', 8, herde=['nadelschwarm', 0], mit=[0, -70, 5, 5.5, 0], stunde=11, fov=46)
 film('nordling', 12, herde=['nordling', 1], mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
