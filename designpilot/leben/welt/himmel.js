@@ -107,21 +107,26 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
     vec3 F=uRegen.xyz,A=normalize(cross(F,abs(F.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(F,A);float az=atan(dot(d,A),dot(d,B)),l=dot(d,F),q=l/max(sqrt(1.-l*l),.04),s=vn(vec2(az*38.,q*1.1-uZeit*.5))*.55+vn(vec2(az*121.,q*2.3-uZeit*1.1+5.))*.45;
     vec3 n=uDunst*mix(vec3(1.10,.95,.93),vec3(.50,.35,.40),smoothstep(-.05,.75,up))*(1.18-.62*smoothstep(.42,.72,s));float g=uRegen.w*(.90-.30*smoothstep(.35,.95,vn3(d*2.2+vec3(uZeit*.02))));c=mix(c,n,g);a*=1.-g;}
   if(uFern>.01&&trifft<.5){vec4 v=schleier(o,d,1e6)*uFern;c=c*(1.-v.a)+v.rgb;a*=1.-v.a;}
+  {vec3 g=uDunst*exp(-max(up-tal,0.)*3.6)*.92,L=vec3(.33);float q=smoothstep(1.05,.25,dot(c,L)/max(dot(g,L),1e-4))*(1.-smoothstep(120.,300.,alt));c=mix(c,g,q);a*=1.-.7*q;}   // the shadow of the planet rises behind the haze, it leaves no black gap above the horizon
   c=mix(c,uDunst,rand);a*=1.-rand;gl_FragColor=vec4(c,1.-a*(1.-trifft));}`
 // The sky is drawn at half size and laid over the picture softly: every step of the clouds starts at a random depth, and nine neighbours together hold all depths, so no grain is left
 Effect.ShadersStore.himmelsbildVertexShader=VERTEX
 Effect.ShadersStore.himmelsbildFragmentShader=`precision highp float;uniform sampler2D tBild;uniform vec2 uPx;
 void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=vec4(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)c+=texture2D(tBild,u+vec2(float(i),float(j))*k);gl_FragColor=c/9.;}`
-// Beyond the air: band of the galaxy, ringed planet, two moons.
+// Beyond the air: two knots of stars and the threads between them, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
 Effect.ShadersStore.weltraumFragmentShader=`precision highp float;varying vec3 vD;uniform vec3 uSonne,uRing,uMondA,uMondB;uniform mat4 uStern;uniform float uZeit,uNacht;${NOISE}
 float kreis(vec3 d,vec3 c,float r,out vec3 n,out vec2 q){float m=dot(d,c);vec3 e=normalize(cross(vec3(0.,1.,0.),c)),f=cross(c,e);float t=.42;vec3 X=e*cos(t)+f*sin(t),Y=-e*sin(t)+f*cos(t);
   q=vec2(dot(d,X),dot(d,Y))/max(m,.05)/r;float l=dot(q,q);float z=sqrt(max(1.-l,0.));n=q.x*X+q.y*Y-z*c;return m<.3?0.:smoothstep(1.,1.-fwidth(length(q))*1.5,length(q));}
 void main(){vec3 d=normalize(vD),s=(uStern*vec4(d,0.)).xyz;
-  vec3 pol=normalize(vec3(.42,.55,-.72));float b=dot(s,pol);vec3 e=normalize(cross(pol,vec3(0.,1.,0.)));float lo=atan(dot(s,cross(pol,e)),dot(s,e));
-  float n=fbm3(s*4.),n2=fbm3(s*11.+3.),band=exp(-sq(b/(.17+.10*sin(lo))));
-  float staub=smoothstep(.45,.66,fbm3(s*7.+9.))*exp(-sq(b/.075));
-  vec3 c=band*(.25+1.1*n*n2)*mix(vec3(.42,.52,.95),vec3(1.,.62,.42),smoothstep(.2,1.,cos(lo-1.)*.5+.5*n))*(1.-.85*staub)*.060;
+  vec3 K1=normalize(vec3(.60,-.25,-.80)),K2=normalize(vec3(-.97,.45,-.22)),pol=normalize(cross(K1,K2));float b=dot(s,pol);   // both stand in the sky at midnight
+
+  // no band of milk: two knots of stars a third of the sky apart, and between them the gas hangs in threads along the lines of a field, as iron does between the poles of a magnet
+  vec3 X1=normalize(K2-K1*dot(K1,K2)),X2=normalize(K1-K2*dot(K1,K2));
+  float w1=acos(clamp(dot(s,K1),-1.,1.)),w2=acos(clamp(dot(s,K2),-1.,1.)),psi=atan(b,dot(s,X1))+atan(b,dot(s,X2)),u=log(tan(min(w1*.5+.004,1.56))/tan(min(w2*.5+.004,1.56))),n=fbm3(s*3.);psi+=.22*(n-.5)*smoothstep(.1,.5,min(w1,w2));
+  float strang=fbm2(vec2(psi*8.,u*.55+3.)),fad=vn(vec2(psi*46.,u*1.3)),grob=.5+.5*cos(psi*17.),band=(exp(-sq(psi/1.15))+.45*exp(-sq(psi/2.8)))*smoothstep(3.05,1.9,abs(psi)),riss=1.-.75*exp(-sq((u-.25-.5*(n-.5))/.28));
+  vec3 c=band*riss*(.10+2.3*strang*strang*(.35+.9*fad)*(.35+.65*grob))*mix(vec3(.36,.50,1.05),vec3(1.10,.52,.34),smoothstep(-1.1,1.3,u+1.4*(n-.5)))*.21;
+  c+=vec3(.55,.66,1.2)*(exp(-w1*11.)*.10+exp(-w1*48.)*.9)+vec3(1.25,.70,.42)*(exp(-w2*11.)*.10+exp(-w2*48.)*.9);
   c+=vec3(.55,.16,.42)*.05*smoothstep(.56,.86,fbm3(s*3.1+20.))+vec3(.05,.32,.40)*.05*smoothstep(.58,.86,fbm3(s*2.7+40.));
   float fein=pow(h31(floor(s*420.)),240.);c+=fein*vec3(.5,.55,.65)*(.4+band*2.);c*=uNacht;
   vec3 N;vec2 q;float S=mix(4.6,1.15,uNacht);
@@ -208,10 +213,10 @@ export class Himmel{
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
     const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=[.062+.010*pol,.066+.052*pol,.134+.020*pol]   // the night is never black: light of the galaxy, near the poles the polar light
-    this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.46,.24,.40],dawn*.55)
-    this.dunst=L(L([.024,.022,.052],[.60,.72,.62],day),[.60,.33,.48],dawn*.80)
+    this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.42,.28,.40],dawn*.55)
+    this.dunst=L(L([.024,.022,.052],[.60,.72,.62],day),[.57,.37,.46],dawn*.80)
     this.boden=L([.020,.021,.036],[.13,.105,.10],day)
-    this.sonnenfarbe=L([1,.32,.46],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
+    this.sonnenfarbe=L([1,.50,.43],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
     if(o.farbe)this.dunst=L(this.dunst,o.farbe.map(c=>c*(this.dunst[0]+this.dunst[1]+this.dunst[2])/1.6),o.anteil*(1-.65*dawn))
     const c=Math.cos(phi),q=Math.sin(phi),stern=[c,0,q,0,0,1,0,0,-q,0,c,0,0,0,0,1],back=[c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]
     const ma=phi*.93+1.1,mond=new Vector3(.94*Math.sin(-ma),.30,.94*Math.cos(-ma)).normalize();this.mondA=mond

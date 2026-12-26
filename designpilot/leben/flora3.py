@@ -166,7 +166,13 @@ def spulenbaum(g):
         p, q = at(t), V((cos(tau * turns * t), sin(tau * turns * t), 0))
         L = (.62 + .30 * sin(t * 40)) * (1 - .35 * t)
         wide = r(t) * tau * turns / n * 1.25
-        card(b, p + Z * .02, q * .55 - Z, L, wide, 'band' if g < 2 else 'halm', q, shade((.42, .42, .46)), 0, 0, .05, (3, 2, 1)[g], shade((.95, .92, .98)))
+        if g == 2:
+            card(b, p + Z * .02, q * .55 - Z, L, wide, 'halm', q, shade((.42, .42, .46)), 0, 0, .05, 1, shade((.95, .92, .98)))
+        for j in range((7, 4, 0)[g]):                          # shavings of very different length hang from the wire, some in curls
+            h = lambda k: (sin((i * 7 + j) * 12.9898 + k * 78.233) * 43758.5453) % 1
+            w = tau * turns * (t + (j / 7 + .15 * h(1)) / n)
+            q1, lang = V((cos(w), sin(w), 0)), (.20 + 1.35 * h(2) ** 2.2) * (1 - .4 * t) * (.6 + .4 * sin(t * 40))
+            blade(b, at(t + (j / 7 + .15 * h(1)) / n) + q1 * .02, q1 * (.25 + .5 * h(3)) - Z + V((-q1.y, q1.x, 0)) * (h(4) - .5) * .8, max(.12, lang), .034 + .05 * h(5), shade((.40, .40, .44)), shade((.98, .95, 1.0)), 0, 0, -1.7 if h(6) > .66 else .3 + .6 * h(6), (5, 3)[g], .4, 1.8, 'halm')
         if g == 0 and i % 2:
             card(b, p, q + Z * .5, .34, .20, 'schmal', Z - q * .3, shade((.6, .6, .62)), 0, 0, .3, 2, shade((1, 1, 1)))
     weht(b, a0, lambda p, w: (-1 - .30 * max(0, p[2] / H) ** 1.2, 0))

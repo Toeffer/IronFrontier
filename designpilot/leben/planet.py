@@ -116,6 +116,8 @@ def finer(a, n):
 
 
 # The belt turns around the magnetic axis.  At one place a ridge of iron ends right beside its way, worn off by it: small mountains pass here at the height of the edge.
+# herds whose round led them through water or a hill (serve.mjs pruefen finds them): kind and seed
+SCHLECHT = {('nordling', 217171), ('nordling', 81), ('nordling', 189388), ('reifling', 442180), ('reifling', 546414), ('straehne', 34432), ('straehne', 650610), ('straehne', 744878)}
 STEG = dict(a=2.70, v=-190.0, hoch=46.0, s=.40, m=2)
 
 
@@ -138,6 +140,13 @@ def steg(d, h):
     ziel = STEG['hoch'] * ramp(w, 205, 13) ** 1.1 + 1.3 * noise(d * R, 1 / 14, 2, seed=61) * ramp(w, 8, 30)
     q = ramp(np.abs(u) + 7 * noise(d * R, 1 / 26, 3, seed=62), 24 + .10 * w, 11 + .06 * w) * ramp(w, -1.6, 1.6)
     return h + np.maximum(ziel - h, 0) * q
+
+
+def am_steg(d):
+    v, a = magnetisch(d)
+    w = -(v - STEG['v']) - faehre()[0] - .5
+    u = (np.mod(a - STEG['a'] + pi, tau) - pi) * R
+    return ramp(np.abs(u), 40, 28) * ramp(w, -14, -6) * ramp(w, 60, 30)
 
 
 def away(d, c):
@@ -446,7 +455,7 @@ def seite(face):
     h = h * (1 - k) + np.minimum(h, np.maximum(bank, lev + .35)) * k
     h = np.maximum(h, np.where(sd < 12, lev + .35, -999))
     h = np.where(sd < 1.6, mix(h, lev - np.where(hot, .8, .55 + .22 * wid) * ramp(sd, 0, -.9 * wid), ramp(sd, 1.6, -.2)), h)
-    treppe = w_(f, 'kristall')
+    treppe = np.maximum(w_(f, 'kristall'), am_steg(d))        # steps keep their edges, and so does the ridge where one boards the small mountain
     for _ in range(3):                                         # a crest narrower than the grid would be a saw
         q = np.pad(h, 1, mode='edge')
         q = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
@@ -561,13 +570,13 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
         filmbaum=(on * (.030 * w('grasland') * ramp(B, .05, .35) + .05 * w('steinwald') * ramp(B, -.1, .2)) * ramp(q['L'], 40, 90), (.55, 1.45)),
         trommelbaum=(on * (.012 * w('grasland') * ramp(B, .05, .35) + .09 * w('steinwald') * ramp(B, .2, -.1)) * ramp(q['L'], 40, 90), (.6, 1.35)),
         segel=(on * .04 * w('himmel'), (.5, 1.4)),
-        spulenbaum=((q['h'] > .05) * (q['g'] < .6) * (.05 * w('moor') + .03 * w('himmel')), (.40, 1.65)),
+        spulenbaum=((q['h'] > .05) * (q['g'] < .6) * (.075 * w('moor') + .03 * w('himmel')), (.40, 1.65)),
         nadelwaage=(on * .13 * w('wueste') * ramp(B, -.05, .25), (.6, 1.5)),
         perlenstab=(dry(q, .35, .85) * .22 * w('gebirge') * ramp(q['h'], 70, 45) * ramp(B, -.2, .2), (.5, 1.5)),
         bogenlaeufer=((q['h'] > -.8) * (q['h'] < .9) * (q['L'] < 45) * warm * ramp(A, -.05, .2) * .34 + .05 * w('moor') * (q['h'] < .1) * (q['h'] > -.9), (.45, 1.5)),
         rutenholz2=(on * .02 * w('grasland') * ramp(B, .3, .5), (.7, 1.1)),
         jakob=(on * .13 * w('glut') * ramp(q['h'], 80, 40) * ramp(B, -.1, .3), (.7, 1.4)),
-        tonteller=(on * (.10 * w('eis') * ramp(B, 0, .35) + .03 * w('kristall') * ramp(B, .1, -.2)), (.6, 1.15))))
+        tonteller=(on * (.10 * w('eis') * ramp(B, 0, .35) + .06 * w('kristall') * ramp(B, .1, -.2)), (.6, 1.15))))
     # boulders at the foot of slopes and scattered
     q = sites(6.0, 2)
     w, n = q['w'], q['n']
@@ -615,8 +624,8 @@ def items(face, d, f, h, slope, gu, gv, sd, hot):
     reed = ((q['h'] > -.65) & (q['h'] < .02) & (q['L'] < 60) & (w('eis') < .2) & (w('glut') < .2) & (w('kristall') < .4)) * ramp(A, .05, .25) + ((q['sd'] > -1.6) & (q['sd'] < 1.0) & ~q['hot'] & (q['h'] > 1)) * ramp(A, -.1, .2) * .7
     choose(q, dict(
         laternenschilf=(reed * .75, (.55, 1.1)),
-        uhrfeder=(dry(q, .15, 1.05) * (.34 * w('wald') * ramp(A, -.40, .10) + (.30 * w('himmel') + .15 * w('moor')) * ramp(A, -.15, .25) + .015 * w('grasland') + .012 * w('gebirge') + .02 * w('steinwald')), (.55, 1.9)),
-        polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .05 * w('moor') + .04 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
+        uhrfeder=(dry(q, .15, 1.05) * (.34 * w('wald') * ramp(A, -.40, .10) + (.30 * w('himmel') + .26 * w('moor')) * ramp(A, -.15, .25) + .03 * w('grasland') + .012 * w('gebirge') + .03 * w('steinwald')), (.55, 1.9)),
+        polsterstern=(on * (.24 * w('gebirge') * ramp(q['h'], 80, 55) + .03 * w('wald') + .15 * w('moor') + .10 * w('steinwald')) * ramp(B, -.1, .3), (.6, 1.8)),
         silberfarn2=(riff * .34 * ramp(B, -.3, .2) * (q['lab'] < -.5) + sea(q, -30, -2) * .02, (.5, 1.7)), stachelball=(riff * .15 * ramp(B, .25, -.1) * (q['lab'] > .6) + sea(q, -60, -3) * .012, (.16, 1.0)),
         anemone=(kante * .85, (.5, 1.1)),
         seegras=(sea(q, -9, -1.2) * (w('eis') < .2) * ramp(A, .0, .25) * (.55 - .3 * w('riff')), (.6, 1.3)),
@@ -731,7 +740,10 @@ def zusammen():
     viel = dict(blaetterer=('eis', 130, 4), reifling=('eis', 80, 5), stapfer=('eis', 90, 3), nordling3=('eis', 80, 3), kettling=('kristall', 44, 4), kreisel=('kristall', 34, 3), stapfer6=('kristall', 30, 2), stapfer2=('glut', 36, 3), kettling2=('glut', 36, 4), nordling=('wueste', 36, 3), stapfer3=('wueste', 26, 3),
                 angler=('kueste', 40, 4), kreisel2=('steinwald', 34, 3), kettling3=('steinwald', 24, 4), kreisel3=('himmel', 28, 3), stapfer4=('grasland', 26, 3), nordling2=('himmel', 24, 3), ringauge=('kristall', 16, 2), ringauge2=('eis', 34, 2), kreisel4=('grasland', 18, 3), nordling4=('gebirge', 18, 3), stapfer5=('wald', 20, 3))
     # the same animals in every land, so that wherever one stands something walks within sight
-    for group in (want, more, viel):
+    # and half as many again, so that one meets something at every second look; the first three lists stay as they are, pictures and films count on their order
+    noch = {k: (w0, int(c * 1.45), s) for k, (w0, c, s) in viel.items() if not k.startswith('angler')} | dict(straehne=(None, 120, 4))
+    for group in (want, more, viel, noch):
+        da = np.array([h['d'] for h in herden] or [(9, 0, 0)])
         for kind, (where, count, size) in group.items():
             kind = kind.rstrip('23456')
             got = []
@@ -758,12 +770,12 @@ def zusammen():
                 else:
                     ok = (w(where) > .8) & (h > (.5 if where != 'moor' else .15)) & (flat < .28) & (L > 40)
                 for q, z in zip(d[ok], h[ok]):
-                    if len(got) < count and all(away(q, g) > 85 for g, _ in got) and all(away(q, s['p']).min() > 16 for s in streams().values()):
+                    if len(got) < count and all(away(q, g) > 85 for g, _ in got) and (group is not noch or float((da @ q).max()) < cos(34 / R)) and all(away(q, s['p']).min() > 16 for s in streams().values()):
                         got.append((q, z))
                 if len(got) >= count:
                     break
             neu = [dict(kind=kind, d=unit(q), n=max(1, int(round(size * rng.uniform(.6, 1.3)))), y=round(float(z), 2), seed=int(rng.integers(1e6))) for q, z in got]
-            if group is viel and kind not in ('blaetterer', 'angler'):      # every second herd out there is one of giants: a pair, two to three times as tall
+            if group in (viel, noch) and kind not in ('blaetterer', 'angler', 'straehne'):      # every second herd out there is one of giants: a pair, two to three times as tall
                 for t in neu[::2]:
                     t.update(g=round(float(rng.uniform(1.9, 2.8)), 2), n=min(2, t['n']))
             herden += neu
@@ -783,6 +795,7 @@ def zusammen():
     for h, (m, b) in zip(reiter, frei):
         h.update(d=m, y=round(float(relief(vec(m)[None].astype(F), fields(vec(m)[None].astype(F)))[0]), 2))
     herden = [h for h in herden if h not in reiter[len(frei):]]
+    herden = [h for h in herden if (h['kind'], h['seed']) not in SCHLECHT]
     say('herds', len(herden), 'riders', len(frei))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
     json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=bo, herden=herden, fluss=fl,

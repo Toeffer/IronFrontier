@@ -82,7 +82,7 @@ export class Haende{
     if(wk==='hammer'){
       const aus=k<=0?0:k<.34?weich(k/.34):k<.46?1-((k-.34)/.12)**2.2:k<.56?-.05+.16*raus((k-.46)/.10):k<1?.11*(1-weich((k-.56)/.44)):0,ruheh=k>0?weich(clamp(k/.12,0,1))*(1-weich(clamp((k-.86)/.14,0,1))):0
       const am=this.reich!=null,m1=[-.105,-.145,.560],zi=nrm(HAU).map(x=>x*Math.max(.88,this.reich??1)),auf=nrm(plus(zi,m1,-1)),vz=nrm(misch([.10,-.70,.70],auf,am?1:0)),ran=am?clamp(Math.hypot(...plus(zi,m1,-1))-.262,-.08,.40):.04,m0=plus(m1,vz,ran+.004*Math.max(0,1-Math.abs(k-.48)*22)),ende=plus(m0,nrm(vz),-.100),zz=nrm(vz),hy=senk([-.80,.42,.40],zz),kopf=plus(ende,zz,-.101),treff=plus(kopf,hy,-.262);this.beisst=Math.hypot(...plus(zi,m1,-1))-.262<.42
-      const holen=mix(.40,aus,ruheh),q=-1.10*holen,achse=nrm(kreuz(hy,zz)),y2=dreh(hy,achse,q),z2=dreh(zz,achse,q),hand=plus(treff,[.085*holen+.035*(1-ruheh),.120*holen-.045*(1-ruheh),-.020*holen]) // the arm lifts while the wrist cocks
+      const holen=mix(.40,aus,ruheh),q=-.86*holen,achse=nrm(kreuz(hy,zz)),y2=dreh(hy,achse,q),z2=dreh(zz,achse,q),hand=plus(treff,[.105*holen+.035*(1-ruheh),.085*holen-.045*(1-ruheh),.085*holen]) // the arm lifts while the wrist cocks
       this.stelle('hammer',hand,y2,z2);this.stelle('meissel',m0,zz,[0,.6,.8]);R=griff(1,plus(hand,y2,-.055),y2,plus(z2,y2,.15),.18);L=griff(-1,plus(m0,zz,-.018),zz.map(x=>-x),[.55,.25,.80],.10)
       const zu=smooth(k,.30,.44)*(1-smooth(k,.52,.70));this.r.finger((f,i)=>[['griff',1-.7*zu],['fest',.02+.98*zu],['locker',.18*(1-zu)*smooth(k,.02,.2)*(i>2?1:0)]]);this.l.finger(()=>[['griff',.75],['fest',.25]])
     }else if(wk==='bohrer'){

@@ -12,18 +12,18 @@ const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,34
   fels_platte:[300,60,-.5,3.6],pilzfels:[520,75,-.4,1.6],basalt:[420,420,-.7,3.8],raucher:[110,110,-.4,1.2],sinterkegel:[260,60,-.2,1.6],rippe1:[900,85,-3.3,0],rippe2:[700,70,-.7,0],feldbogen:[1800,170,-.8,0],spangrat:[420,60,-.2,1.5],fels_nadel:[800,95,-.6,2.6],fels_bogen:[800,95,-.6,0],fels_wand:[800,75,-1.4,0],schwebe1:[3200,190,0,0],schwebe2:[3200,190,0,0],schwebe3:[3200,190,0,0],fels_block1_frei:[1200,45,0,0],uhrfeder_weit:[200,30,0,0],gras_buegel_weit:[200,200,0,0],haengeranke:[900,70,0,0],
   laternenschilf:[95,95,0,0],uhrfeder:[62,20,-.02,0],polsterstern:[62,62,-.05,0],anemone:[50,50,-.02,0],seegras:[46,46,-.15,0],leuchtlilie:[75,75,-.03,0]}
 const NEIGT=/^(polster|gras|riffblock|fels_platte|uhrfeder|silberfarn|seegras)/,FELS=/^(fels|rippe|spangrat|feldbogen|basalt|karst|obsidian|pilzfels|raucher|riffblock|sinterkegel|schwebe)/,NASS=/^(kugelkette|silberfarn|stachelball|seegras|anemone|leuchtlilie)/
-const FUSS={rippe1:6.6,rippe2:3.8,obsidian:2.2,spangrat:4.2,scheibe1:5.2,scheibe2:1.3,sinterkegel:2.8}      // ground that must carry the stone, where that is more than its radius for walking
+const FUSS={rippe1:6.6,rippe2:3.8,obsidian:2.2,spangrat:4.2,scheibe1:5.2,scheibe2:1.3,sinterkegel:4.6}      // ground that must carry the stone, where that is more than its radius for walking
 const EISEN=/^(rippe|spangrat|feldbogen)/                      // stone that follows the field: always in line with it
 // share of the angle of the field that a stem takes on, the most it leans in radians, and how far it may turn out of the line of the field (nothing: as it likes)
 // how much of the slope of the field a plant follows, how far at most, how loosely it is turned to it, 1 = only what stands up leans, the feet stay on the ground
 const NEIGUNG={filmbaum:[.55,.5,.35],trommelbaum:[.55,.5,.35],ringbaum:[.8,.5],spulenbaum:[.5,.4],nadelwaage:[0,0,.12],perlenstab:[.6,.4],bogenlaeufer:[0,0,.25],gras_wiese:[.55,.42,.10,1],gras_buegel:[0,0,.10,1],gras_trocken:[.8,.7,.16,1],gras_ufer:[.8,.7,.16,1],gras_reif:[.8,.5,TAU/2,1],gras_perlen:[0,0,.22,1],gras_glas:[.5,.4,.4,1],laternenschilf:[.9,.8],uhrfeder:[.5,.35,.15],segel:[.25,.2],harfe:[.45,.35,.25],jakob:[.5,.4],tonteller:[.9,.75],scheibe1:[.55,.40,.10,1],scheibe2:[.8,.6,.10,1],wismut1:[0,0],wismut2:[0,0],rutenholz2:[.5,.4,.3],seegras:[0,0,.5,1],silberfarn1:[.35,.3,.3,1],silberfarn2:[.35,.3,.5,1],stachelball:[1,1.35],oelkrone1:[.35,.22],oelkrone2:[.3,.12],kugelkette:[.7,.62],basalt:[.6,.5,.4],polsterstern:[0,0],obsidian:[.6,.5]},HOLZ=[.75,.56],KEINE=[0,0]
 const EIGEN=/^(segel|uhrfeder|harfe|jakob|tonteller|oelkrone[12]|scheibe[12]|silberfarn[12]|stachelball|kugelkette|bogenlaeufer|filmbaum|trommelbaum|ringbaum|spulenbaum|nadelwaage|perlenstab|wismut[12]|rutenholz2)/           // plants that bring their own light versions
 const GRUND=/^(kristall[12]|scheibe)/,STUFEN=/^(rippe|spangrat|feldbogen|karst|fels_platte|pilzfels|sinterkegel|fels_nadel|fels_bogen|fels_wand|schwebe|fels_block1_frei)/      // also need firm ground; light versions made by stufen.py
-const RIFF=/^anemone/,EINS=[1,1,1],EIGENTON={seegras:[1.5,.85,1.1]},KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
+const RIFF=/^anemone/,EINS=[1,1,1],EIGENTON={seegras:[1.15,1,1.1]},KORALLEN=[[2.5,.85,.95],[2.6,1.35,.45],[1.35,.75,2.3],[2.3,2.0,.7],[1,1,1],[.8,1.3,2.1]]
 const SCHATTEN=/^(bogen|film|trommel|ring|spulen|nadelw|perlen|rippe|spangrat|feldbogen|schirm|harfe|feder|segel|riesen|tonnen|wind|stelz|ruten|jakob|tonteller|fels|basalt|karst|obsidian|eis|kristall[12]|pilzfels|sinter|flammen|wismut1|silberfarn1|stachelball|kugelkette|oelkrone)/
 // How far a stem leans in a gust or in the current, as a share of its height; the rest follows from the height
 const BIEGE={filmbaum:.048,trommelbaum:.052,ringbaum:.034,windfaecher:.050,harfe:.003,jakob:0,tonteller:0,riesenpilz:.012,tonnenbaum:.007,stelzwurz:.014,segel:.085,uhrfeder:0,haengeranke:.22,kugelkette:.13,silberfarn1:.004,silberfarn2:.004,stachelball:0,oelkrone1:0,oelkrone2:0,seegras:.34,leuchtlilie:.15,anemone:.10,gras_wiese:.13,gras_buegel:.05,gras_trocken:.15,gras_ufer:.02,gras_reif:.01,gras_perlen:0,gras_glas:.12,laternenschilf:.16}
-const GRAS={gras_wiese:[0,330],gras_trocken:[1,220],gras_ufer:[2,90],gras_buegel:[3,270],gras_reif:[4,200],gras_perlen:[5,62],gras_glas:[6,150]},FELD=8,GRASWEIT=42
+const GRAS={gras_wiese:[0,330],gras_trocken:[1,220],gras_ufer:[2,90],gras_buegel:[3,270],gras_reif:[4,120],gras_perlen:[5,62],gras_glas:[6,150]},FELD=8,GRASWEIT=42
 
 export class Dinge{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.modelle={};this.arten={};this.winds=[];this.glueht=[];this.gemeinsam={};this.zeit=[erde.R,0,0,0];this.puls=puls;this.auge=[0,0,0,0];this.zellen=new Map();this.gras=new Map();this.werfer=[];this.unter=0}
@@ -63,7 +63,7 @@ export class Dinge{
     const windig=m=>{const uv=m.getVerticesData('uv2');if(!uv||fels)return
         const P=m.getVerticesData('position'),n=uv.length/2,w=new Float32Array(n*4);for(let i=0;i<n;i++){w[i*4]=uv[i*2]<0?uv[i*2]:uv[i*2]*schwung;w[i*4+1]=uv[i*2+1]*2.4;w[i*4+2]=biegt*Math.pow(Math.abs(P[i*3+1])/H,1.6);w[i*4+3]=takt}
         m.setVerticesData('wind',w,false,4)
-        if(!m.material.windy){m.material.windy=true;const u=[0,m.material.name==='Silber'?6:m.material.name==='Oel'?7:m.material.name==='Blitz'?8:m.material.name==='Teller'?9:m.material.name==='Film'?3:nass?2:m.material.name==='Wismut'?4:m.material.name==='Eishaut'?5:m.material.name==='Span'?1.25:/^(Laub|Glut)$/.test(m.material.name)?1:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,name==='gras_wiese'?'Scheibe':'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},name==='gras_wiese'?SCHEIBE:WIND,['wind'])}}
+        if(!m.material.windy){m.material.windy=true;const u=[0,m.material.name==='Silber'?6:m.material.name==='Oel'?7:m.material.name==='Blitz'?8:m.material.name==='Teller'?9:m.material.name==='Film'?3:nass?(m.material.name==='Glut'?2.05:2):m.material.name==='Wismut'?4:m.material.name==='Eishaut'?5:m.material.name==='Span'?1.25:m.material.name==='Laub'?1:m.material.name==='Glut'?1.05:0,0,GRAS[name]?GRASWEIT:ART[name]?.[0]<=100?q.werte[0]:0];this.winds.push(u);new Plugin(m.material,name==='gras_wiese'?'Scheibe':'Wind',{wt:u,wEye:this.auge,wPuls:this.puls},{},name==='gras_wiese'?SCHEIBE:WIND,['wind'])}}
     if(box.fern&&GRAS[name]){windig(box.fern);q.fern=box.fern}
     for(const m of netze){
       windig(m)
@@ -88,7 +88,7 @@ export class Dinge{
     for(let i=0;i<n;i++){
       const o=(a+i)*3,gx=v.a[o]/65535*N,gy=v.a[o+1]/65535*N,sr=v.a[o+2],s0=v.s[0]+(v.s[1]-v.s[0])*Math.pow((sr>>8)/255,1.4),rot=name.startsWith('wismut')?0:(sr&255)/255*TAU      // bismuth keeps to the grid of its terraces
       e.dir(f,gx,gy,d);let h=e.raw(f,gx,gy);const r1=hash(o,1),r2=hash(o,2),r3=hash(o,3),gr=e.ground(d),bio=e.p.biome[gr[3]]
-      const fuss=FUSS[name]??w[3],reach=(fels||GRUND.test(name))&&fuss?Math.max(.8,fuss*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(EISEN.test(name)?.42:block?.58:name.startsWith('karst')?1.15:.75)||lo<-.5&&name.startsWith('scheibe'))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
+      const fuss=FUSS[name]??w[3],reach=(fels||GRUND.test(name))&&fuss?Math.max(.8,fuss*s0):0;let s=s0;if(reach){let lo=h;for(let k=0;k<6;k++){const t=k/6*TAU;lo=Math.min(lo,e.raw(f,clamp(gx+Math.cos(t)*reach,0,N),clamp(gy+Math.sin(t)*reach,0,N)))}if((h-lo)/reach>(EISEN.test(name)||name==='sinterkegel'?.38:block?.58:name.startsWith('karst')?1.15:.75)||lo<-.5&&name.startsWith('scheibe'))s=0;h=h*.12+lo*.88}                       // no stone on a wall, and none that shows its underside
       if(name==='scheibe1'&&s)s=Math.min(s,Math.max(0,(this.unten(d)-h-3)/18.5))   // no pane reaches into a mountain that passes over it
       const y=h+w[2]*s*(block?0:1)-(block?(name==='fels_block2'?.60:.36)*s:0),x=block?s*(.85+.5*r1):s,yy=block?s*(.7+.4*r2):name==='fels_wand'?s*(.8+.5*r2):s,zz=block?s*(.9+.3*r3):s
       setze(mats,i*16,e,f,gx,gy,d,y,rot,x,yy,zz,neigt?1:block?.8:0,block?(r2-.5)*1.4:0,0,lehnt)
@@ -182,7 +182,7 @@ export class Dinge{
       if(s>.5)for(const p of info.fall.slice(0,s>.8?2:1))this.faelle.push({tief:b.y-34,p:welt(...p),up:c,out:ex.scale(p[0]).add(ez.scale(p[2])).normalize(),w:1.1+1.5*s})
     }
     for(let i=0;i<150;i++){const b=liste[i%liste.length],s=.6+2.6*hash(i,1)**2,a=hash(i,2)*TAU,r=(26+30*hash(i,3))*b.s,c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),d=c.scale(R).add(x.scale(Math.cos(a)*r)).add(z.scale(Math.sin(a)*r)).normalize(),q=Quaternion.RotationYawPitchRoll(hash(i,4)*6,hash(i,5)*6,hash(i,6)*6),p=d.scale(R+b.y+(hash(i,7)*46-34)*b.s)
-      put('fels_block1_frei',Matrix.Compose(new Vector3(s,s*.9,s*1.1),q,p).asArray(),[.42,.42,.40,7.1/8])}
+      put('fels_block1_frei',Matrix.Compose(new Vector3(s,s*.9,s*1.1),q,p).asArray(),[.95,.95,.90,7.1/8])}
     this.inseln=[];for(const[name,q]of Object.entries(je)){const box=await this.art(name),n=q.m.length/16
       this.inseln.push({art:box,far:box.werte[0],nah:box.werte[1],n,m:new Float32Array(q.m),t:new Float32Array(q.t),stufen:box.stufen.map((L,i)=>L.length?{m:new Float32Array(n*16),t:new Float32Array(n*4),netze:L.map(m=>{const k=m.clone(name);k.makeGeometryUnique();k.alwaysSelectAsActiveMesh=true;k.isPickable=false;k.receiveShadows=true;k.parent=g;k.setEnabled(false);if(i<2&&/^(schwebe|segel|kelch)/.test(name))this.werfer.push(k);return k})}:null)})}
   }

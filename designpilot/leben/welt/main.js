@@ -27,6 +27,8 @@ export class Welt{
   constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.puls=[0,0,0,0];this.dunst=[.003,1,1,1,0]}
   async load(sage){
     const e=this.engine,s=this.scene=new Scene(e);s.detachControl();s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
+    // the ground is the dearest thing to shade: it comes last and from near to far, so that nothing of it is worked out behind a plant or a hill
+    const boden=q=>q.getMesh().name==='Boden'?1:0;s.setRenderingOrder(0,(a,b)=>boden(a)-boden(b)||a._distanceToCamera-b._distanceToCamera)
     const cam=this.cam=new FreeCamera('Kamera',new Vector3(0,0,1400),s);cam.minZ=.08;cam.maxZ=5200;cam.inputs.clear();cam.rotationQuaternion=new Quaternion();cam.updateUpVectorFromRotation=true
     sage?.('Lädt den Planeten …');const erde=this.erde=await new Erde().load();erde.p.fabrikDir=new Vector3(...erde.p.fabrik)
     this.gel=new Gelaende(s,erde,this.puls);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
@@ -93,7 +95,7 @@ export class Welt{
   tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
-  async bereit(s=15){const warten=()=>this.scene.meshes.find(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight
+  async bereit(s=60){const warten=()=>this.scene.meshes.find(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true));for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight
   async nach(dt){                                              // small steps every frame while walking
     const c=this.cam.position;if(!this.wahl||Vector3.DistanceSquared(this.wahl,c)>1.5||this.gel.schlange.length){this.wahl=c.clone();this.gel.waehle(c)}
     this.gel.arbeite(3);if(!this.letzte||Vector3.DistanceSquared(this.letzte,c)>64){this.letzte=c.clone();this.dinge.sammle(c);this.leben.sammle(c)}

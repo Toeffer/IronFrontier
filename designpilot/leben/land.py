@@ -309,6 +309,7 @@ def rock(name):
         for i in range(9):
             z = -.9 + i * .34
             b.add(egg((.10 * sin(i), .10 * cos(i * 2), z), (2.6 - .24 * i, 2.5 - .24 * i, .26)), 'fels', None, .10)
+        b.add(egg((.2, -.1, -.55), (3.7, 3.4, .55)), 'fels', None, .35)                        # what ran down has spread at the foot
         b.add(egg((0, 0, 2.2), (.34, .34, .9)), 'schlot', None, .1, True)
         b.warp(lambda p, n: .10 * np.abs(np.sin(np.arctan2(p[:, 1], p[:, 0]) * 14 + 3 * noise(p, .8, 2))) * ramp(np.abs(n[:, 2]), .8, .3) + .05 * noise(p, 3, 3))
     else:                                                      # basalt columns
@@ -363,7 +364,8 @@ def rock(name):
         elif name == 'raucher':
             c = mix(hexrgb('#8c8276'), hexrgb('#e0a35c'), ramp(noise(P, 1.3, 4) + .10 * z - .3, 0, .5))
         elif name == 'sinterkegel':
-            c = mix(hexrgb('#f0e6d4'), hexrgb('#d98f4e'), ramp(noise(P * vec(1, 1, .4), 1.1, 4), -.05, .4))
+            c = mix(hexrgb('#a89a92'), hexrgb('#9c5a32'), ramp(noise(P * vec(1, 1, .4), 1.1, 4), -.05, .4))
+            c = mix(c, hexrgb('#4a4048'), ramp(-z + .5 * noise(P, 1.4, 3), .1, .9))      # the foot has the colour of the ground
         elif name == 'riffblock':
             c = mix(hexrgb('#9b8a80'), hexrgb('#c98a93'), ramp(noise(P, 1.1, 3), -.1, .3))
             c = mix(c, hexrgb('#b9a05a'), ramp(noise(P + 9, 1.6, 3), .1, .35))

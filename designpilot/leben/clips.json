@@ -20,9 +20,9 @@
 "dauer": 10,
 "lat": 5.8443,
 "lon": 39.3303,
-"kurs": 75,
-"nick": 26,
-"stunde": 18.0,
+"kurs": 310,
+"nick": 32,
+"stunde": 18.6,
 "hoehe": 2,
 "fov": 72,
 "phi": -0.105,
@@ -439,14 +439,14 @@
 "dauer": 12,
 "herde": [
 "kettling",
-41
+47
 ],
 "mit": [
 0,
--50,
-6,
+-60,
+7,
 8.0,
--0.9
+0.7
 ],
 "stunde": 15,
 "fov": 44
@@ -733,7 +733,7 @@ null,
 "dauer": 10,
 "herde": [
 "kettling",
-53
+104
 ],
 "treffen": [
 0,
@@ -781,7 +781,7 @@ null,
 "dauer": 12,
 "herde": [
 "reifling",
-13
+211
 ],
 "mit": [
 null,
@@ -792,7 +792,7 @@ null,
 ],
 "finster": -0.03,
 "puls": [
-0.3694,
+0.7448,
 1
 ],
 "fov": 50

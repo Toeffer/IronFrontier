@@ -358,3 +358,27 @@ Neuer Kritiker, gleicher Text, neue Lose. Idee 8, Ausführung 5,5, Zusammenhalt 
 - **Bildzeiten:** Gebirge 10,5, Grasland 9,9, Glut 9,8, Wald 9,4, Eis 8,8, Riff 8,6, Bohrer 8,5, Schlund 8,3, Himmel 8,0, Kristall 6,2 ms.
 - **Vor Urteil 4 (bis 16:10):** Der große Bogen bricht jetzt aus der Kruste, um seinen Fuß lehnen Schollen (`land.py`). Eiswände zeigen in Armlänge Bruchschalen und Blasen statt einer glatten Fläche. Polarlicht halb so hell. Blätter dicht vor den Augen lösen sich auf, statt das Bild zu verstellen.
 - **Begegnungen:** Sechs neue Filme zeigen, was geschieht, wenn jemand kommt: `besuch-…` ist mit den Tasten gelaufen und mit den Augen der Figur gesehen (`treffen` in `welt/main.js`), `puls-reifling` zeigt eine Herde, über die die Pulsfront läuft. Die Tiere konnten das meiste schon, es war nur nirgends zu sehen.
+
+### Urteil 4, 16:30: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose wie zuletzt. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 8, Überraschung 8, Stimmung 7.
+- Fehler: Eiswände mit aufgemaltem Muster, Blatt als Brett vor der Kamera, offener Lavastrang am Obsidian, Sinterkegel und Hangpflanzen ohne Fuß, Beine des kleinen Volks lose, ferne Inseln durchsichtig, Querrippen am Ufer.
+- Schwach: Laub des Spulenbaums als Raster, leere Ebenen, eckige Kugelbögen, Schlundboden wie eine Straße, zu große Funken.
+- Zu irdisch: Schwebeinseln, Stapfer, Riffpflanzen, Silberzweige, Wüste ohne Bögen, Ringwald von fern, Milchstraße.
+- Am meisten fehlen: ruhiger Boden, Leben in jedem zweiten Zufallsbild, tragfähige Nahsicht, Leitfarbe je Landschaft, Gewicht der Tiere.
+- Beste: Sandsturz, Puls über den Reifen, Spanschwarm am Hammer.
+
+**Geändert nach Urteil 4 (bis 19:40):**
+- **Eis:** Die Wände sind jetzt klares, gebrochenes Eis statt einer bemalten Fläche. Statt Silberzweigen stehen aufgefächerte Sechseckplatten aus Eisenreif im Feld, nachts leuchten nur ihre Ränder. Ein Zwischenstand mit Kelchen sah aus wie Blumentöpfe und ist verworfen.
+- **Bodenrauschen aus einer Textur** (`rauschbild` in `welt/shader.js`) statt gerechnet. Die Grafikkarte braucht beim ersten Start 12 statt 21 Sekunden, um den Boden zu übersetzen. Vorher lief die Welt nach 15 Sekunden los, notfalls ohne Boden. Jetzt wartet sie bis zu 60 Sekunden (`bereit`).
+- **Bodenbewuchs** mit Wachstumsringen, Glasperlen mit rundem Glanz, Kiesringe weniger gelb. Je Landschaft eine Leitfarbe (`waerme`).
+- **Ufer und Fluss** ohne Querrippen, mit glattem Wasserrand. Abgeworfene Scheiben treiben vorbei und ziehen eine Welle.
+- **Schlundboden** aus überlappenden Schuppen in Ringen, Glut nur nahe am Kern.
+- **Sternhimmel:** keine Milchstraße mehr. Zwei Sternknoten sind durch Gasfäden entlang des Felds verbunden. Kein schwarzer Streifen mehr am Abendhorizont.
+- **Ferne Schwebeinseln** haben einen geschlossenen Umriss und sind nicht mehr durchsichtig.
+- **Sinterkegel und Spulenbaum** neu, der Kegel steht nur auf ebenem Grund, am Spulenbaum hängen Späne. Seegras aus ineinander stehenden Ringen.
+- **Bewegung:** Das kleine Volk hat richtige Beine, der Stapfer geht schwerer, die Harfensaiten schlagen nacheinander an, der Hammer holt aus und bleibt ganz im Bild, Späne statt großer Funken.
+- **Leere Ebenen:** mehr Pflanzen in Moor, Steinwald, Grasland und Kristallfeld.
+- **Drei Fehler aus der eigenen Prüfung:** Auf dem Grat gab es eine Stufe von 2,8 m, sie kam von der Glättung des Kamms (`am_steg` in `planet.py`). Acht Herden liefen durch Wasser oder Hang und sind entfernt (`SCHLECHT`). Die Reise ins Riff begann ohne Boden.
+- **Rechenzeit:** Der Boden wird zuletzt gezeichnet. Herden außerhalb des Blicks bewegen sich nur in jedem achten Bild, Tiere jenseits von 50 m werfen keinen Schatten. Gebirge 10,5, Glut 10,5, Eis 10,5, Wüste 10,2 ms.
+- **Geänderte Prüfung:** `controls()` läuft jetzt, bevor die vier Nebenseiten öffnen. Neben ihnen kam die Seite auf etwa zwei Bilder je Sekunde, und die Figur erreichte die Flughaltung nicht in 15 Sekunden. Allein bestand sie dreimal von dreimal. Die Grenzwerte sind gleich.
+- **Abendbilder:** Sie entstanden, als die Sonne schon den Horizont berührte, alles lag in gleichmäßigem Grauviolett. Jetzt sind sie eine Dreiviertelstunde früher aufgenommen (Wald eindreiviertel Stunden, dort steht ein Hang davor). Kettling und Eisnacht haben einen neuen Bildausschnitt.

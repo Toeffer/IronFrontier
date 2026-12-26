@@ -12,8 +12,8 @@ function nadel(s){                                             // a compass need
   const tri=(a,b,c,f)=>{const o=P.length/3;P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(...f,1);I.push(o,o+1,o+2)}
   for(const[y,r,f]of R)for(let k=0;k<=K;k++){const a=k/K*TAU;P.push(Math.cos(a)*r*.040,y*L/2,Math.sin(a)*r*.040);const x=Math.min(3.999,f*4),i=x|0;C.push(...[0,1,2].map(j=>mix(F[i][j],F[i+1][j],x-i)),1)}
   for(let j=0;j<R.length-1;j++)for(let k=0;k<K;k++){const o=j*(K+1)+k;I.push(o,o+1,o+K+1,o+1,o+K+2,o+K+1)}
-  for(let k=0;k<5;k++){const a=k/5*TAU+.2,c=Math.cos(a),d=Math.sin(a),q=(r,y,w)=>[c*r-d*w,y*L/2,d*r+c*w],l=.10+.03*hash(k,3);   // legs with a knee
-    tri(q(.02,.10,-.008),q(.02,.10,.008),q(l,.02,.004),F[4]);tri(q(l,.02,-.005),q(l,.02,.005),q(l*1.35,-1,0),F[1])}
+  for(let k=0;k<5;k++){const a=k/5*TAU+.2,c=Math.cos(a),d=Math.sin(a),q=(r,y,w)=>[c*r-d*w,y*L/2,d*r+c*w],l=.095+.03*hash(k,3),bein=(A,B,r0,r1,f)=>{for(let m=0;m<3;m++){const p=(E,r,m)=>{const a=m/3*TAU;return q(E[0]+Math.cos(a)*r,E[1]+Math.sin(a)*r*1.6,E[2]+Math.sin(a+.9)*r)};tri(p(A,r0,m),p(A,r0,m+1),p(B,r1,m),f);tri(p(A,r0,m+1),p(B,r1,m+1),p(B,r1,m),f)}};   // round legs from the hip over a knee to the ground
+    bein([.022,-.10,0],[l,.24,0],.012,.0085,F[3]);bein([l,.24,0],[l*1.45,-1,0],.0085,.003,F[1])}
   for(const v of[-1,1])tri([v*.03,.72*L/2,.030],[v*.05,.58*L/2,.030],[v*.15,1.15*L/2,.05],F[0])                                 // two feelers beside the head
   const m=new Mesh('Nadelvolk',s),d=new VertexData(),N=[];VertexData.ComputeNormals(P,I,N);d.positions=P;d.normals=N;d.indices=I;d.colors=C;d.applyToMesh(m)
   const q=m.material=new PBRMaterial('Nadelvolk',s);q.metallic=.55;q.roughness=.34;q.backFaceCulling=false;q.twoSidedLighting=true;return m

@@ -1,7 +1,7 @@
 // Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
 import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
 import {clamp,smooth,TAU} from './kugel.js'
-import {Plugin,GROUND,SEA,STROM,BILDER} from './shader.js'
+import {Plugin,GROUND,SEA,STROM,BILDER,rauschbild} from './shader.js'
 const Q=32,V=Q+1,TOP=7
 
 async function stapel(scene,suffix){                           // pictures as one array texture
@@ -24,7 +24,7 @@ export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer};new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},this.bilder,GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gHand:this.hand,gHand2:this.hand2,sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},this.bilder,GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:this.stromArt},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.lavaArt},['lauf','weg']);this.glutsee=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.seeGlut},['lauf','weg']);this.fluesse()
   }

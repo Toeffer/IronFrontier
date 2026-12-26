@@ -111,18 +111,18 @@ class Stapfer extends Schar{
     const Z=RINGE*2-1,S=SAUM+1,I=[],F=[];for(let i=0;i<n;i++)for(let k=0;k<Z;k++)for(let j=0;j<S;j++){const q=(i*Z+k)*S+j;F.push(.12+.8*k/Z,.5+.36*(k%2?0:1),hash(H.h.seed,i,9),1);if(k<Z-1&&j<SAUM)I.push(q,q+1,q+S,q+1,q+S+1,q+S)}
     const m=this.haut=new Mesh('Balg',l.s),d=new VertexData();this.P=new Float32Array(n*Z*S*3);this.N=new Float32Array(this.P.length);this.I=I;d.positions=this.P;d.normals=this.N;d.indices=I;d.colors=F;d.applyToMesh(m,true);m.material=l.film??=bandhaut(l.s,l.zeit);m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.receiveShadows=true;this.ort.c.scaleToRef(this.ort.R,m.position);this.meshes.push(m);this.M=Array.from({length:RINGE},()=>null)}
   // the skin follows the matrices of the rings; between two rings it folds inwards, less the more it is stretched
-  balg(i){const Z=RINGE*2-1,S=SAUM+1,p=this.haut.position,P=this.P;for(let k=0;k<Z;k++){const[b,a]=this.M[k>>1],[c,e]=this.M[Math.min(RINGE-1,(k>>1)+(k&1))],q=(r,o,w)=>r[o+w],dx=b[a+12]-c[e+12],dy=b[a+13]-c[e+13],dz=b[a+14]-c[e+14],s=Math.hypot(b[a],b[a+1],b[a+2]),r=.335-(k&1?.16*Math.exp(-Math.hypot(dx,dy,dz)/s*3.2):0)
+  balg(i){const Z=RINGE*2-1,S=SAUM+1,p=this.haut.position,P=this.P;for(let k=0;k<Z;k++){const[b,a]=this.M[k>>1],[c,e]=this.M[Math.min(RINGE-1,(k>>1)+(k&1))],q=(r,o,w)=>r[o+w],dx=b[a+12]-c[e+12],dy=b[a+13]-c[e+13],dz=b[a+14]-c[e+14],s=Math.hypot(b[a],b[a+1],b[a+2]),ga=Math.hypot(dx,dy,dz)/s,r=k&1?mix(.335-.16*Math.exp(-ga*3.2),.02,smooth(ga,.22,.60)):.335
       for(let j=0;j<S;j++){const w=j/SAUM*TAU,co=Math.cos(w)*r*.5,si=Math.sin(w)*r*.5,o=((i*Z+k)*S+j)*3;for(let v=0;v<3;v++)P[o+v]=(b[a+12+v]+c[e+12+v])*.5-(v?v>1?p.z:p.y:p.x)+(b[a+v]+c[e+v])*co+(b[a+8+v]+c[e+8+v])*si}}}
   // One stride: the rings leave the old stack one after the other from the top, all along the same arch, and pile up at the new place.  Which end is up changes with every stride, and every ring keeps its place in the body.
   update(t){
     const z=this.zeit(t),w=this.fest,cam=this.spieler(),K=RINGE-1,p=this.p_??=Array.from({length:RINGE},()=>V(0,0,0));let r=0,e=0
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=1.7*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp(u/Ts-j),nr=c*n+j,weit=1.05*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=3.1*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp(u/Ts-j),nr=c*n+j,weit=1.45*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
       const W=k=>this.w[i].at(k*weit),v=W(nr-1),a=W(nr),b=W(nr+1),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th0=Math.atan2(a[0]-v[0],a[1]-v[1]),th1=Math.atan2(b[0]-a[0],b[1]-a[1]),dth=Math.atan2(Math.sin(th1-th0),Math.cos(th1-th0)),th=th0+dth*(u<0?smooth(seit_,.8,2.4):j?smooth(f,.05,.7):1)
       // weight: it crouches before the leap, gives way when the last ring lands, and swings out
       const last=u<0?Math.exp(-((u/.20)**2))+Math.exp(-seit_*3.4)*Math.cos(seit_*12):Math.exp(-((f*Ts/.20)**2))+Math.exp(-(((1-f)*Ts/.20)**2)),atem=.5+.5*Math.sin(z*2.1+i*2),still=u<0?smooth(-u,0,.8)*smooth(seit_,0,.8):0,dick=.046*s*(1+.45*atem*still-.30*last+2.2*w*(1+.05*Math.sin(this.s*30)))
       // at rest it cranes up like a periscope, leans along the field or towards whoever comes near; at night it sinks into a heap
       const auf=u<0?smooth(-u,0,1.3)*smooth(seit_,.1,1.8):0,wach=auf*(1-this.dunkel)*(1-w),hoch=1+1.25*wach-.30*auf*this.dunkel,dx=cam?cam[0]-a[0]:9,dz=cam?cam[2]-a[1]:9,dc=Math.hypot(dx,dz)||1,nah=1-smooth(dc,4,9),lx=s*wach*(mix(.55*this.feld_[0],.8*dx/dc,nah)+.30*Math.sin(z*.9+i*2)+.12*Math.sin(z*2.3)),lz=s*wach*(mix(.55*this.feld_[1],.8*dz/dc,nah)+.30*Math.cos(z*.7+i))
-      const zuf=hash(this.H.h.seed+i,nr,7),gipfel=(1.42+.35*zuf)*s-.5*K*dick,schwung=(zuf-.5)*.34*s,fx=Math.sin(th1),fz=Math.cos(th1),VOR=.44
+      const zuf=hash(this.H.h.seed+i,nr,7),gipfel=(1.75+.45*zuf)*s-.5*K*dick,schwung=(zuf-.5)*.34*s,fx=Math.sin(th1),fz=Math.cos(th1),VOR=.70
       for(let k=0;k<RINGE;k++){const g=k/K,tau=clamp((f-VOR*(1-g))/(1-VOR)),h=tau*tau*(3-2*tau),wi=PI*h,bo=Math.sin(wi),x=.5-.5*Math.cos(wi)
         p[k].set(mix(a[0],b[0],x)+lx*g*g+fz*bo*schwung,mix(ya+k*dick*hoch,yb+(K-k)*dick,h)+bo*gipfel,mix(a[1],b[1],x)+lz*g*g-fx*bo*schwung)}
       const um=((nr%2)+2)%2,mx=[0,0];for(const v of p){mx[0]+=v.x/RINGE;mx[1]+=v.z/RINGE}
@@ -177,7 +177,7 @@ class Schwarm{
   weg(){this.m.dispose()}
   update(t){const o=this.ort,r=this.r,g=this.nass?.6:1,a=t*.055+r(1)*TAU,W=this.l.welt,s=seit(W.puls,o.c),w=griff(s),R=this.nass?this.kreis:9
     let x=(this.x??0)+R*Math.sin(a)*(1+.3*Math.sin(a*2.3)),z=(this.z??0)+R*Math.cos(a*1.3),G=o.height(x,z),y=this.nass?clamp(G+2.6,this.tief+1.5,-1.9):Math.max(G,0)+3.4+.8*Math.sin(t*.3+r(2)*6),mass=this.nass?Math.min(1,(-G-.6)/4.5):1
-    let ord=clamp(.5+.95*Math.sin(t*.27+r(3)*TAU));ord=Math.max(ord,w)
+    let ord=clamp(.5+.95*Math.sin(t*.44+r(3)*TAU));ord=Math.max(ord,w)
     // iron in the hand of the player draws them near
     const h=W.haende,c=o.erde&&this.l.s.activeCamera?.position,iron=h&&/hammer|bohrer/.test(h.was??'')&&!W.dritte;let zieh=0
     if(c&&iron&&!this.nass){const u=W.fwd,q=c.add(u.scale(1.7)),[ix,iz]=o.local(q.normalizeToNew()),d=Math.hypot(ix-x,iz-z);const nah=1-smooth(d,13,20);this.zug=(this.zug??0)+((nah>0&&Math.abs(q.length()-o.R-y)<7?nah:0)-(this.zug??0))*.018;zieh=smooth(this.zug);if(zieh>.001){x=mix(x,ix,zieh);z=mix(z,iz,zieh);y=mix(y,q.length()-o.R-.35,zieh);ord=mix(ord,1,zieh);mass=mix(mass,.42,zieh)}}else this.zug=(this.zug??0)*.97

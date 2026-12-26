@@ -77,6 +77,8 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
         e /= np.linalg.norm(e)
         so, u = np.cross(e, c), h[i]
         auge = boden((q := c + (e * v[0] + so * v[1]) / R) / np.linalg.norm(q)) + hoch
+        if kind == 'sinterkegel' and max(abs(boden((q := c + (e * sin(w) + so * cos(w)) * r / R) / np.linalg.norm(q)) - u) for w in np.arange(12) * pi / 6 for r in (3, 6)) > .7:
+            continue                                             # it stands on open ground, not at a ledge
         if (auge - hoch < 0) != (u < 0):                          # one stands in the water, the other does not
             continue
         if abs(auge - u) > weit * .35 + 2 or any(boden((q := c + (e * v[0] + so * v[1]) * k / R) / np.linalg.norm(q)) > u + (auge - u) * k + .4 - .3 * k for k in (.2, .4, .6, .8, 1.15)):
@@ -114,7 +116,7 @@ LAND = dict(
     steinwald=dict(lat=14.5075, lon=-142.6248, kurs=120, nick=6, stunde=9, hoehe=2.4),
     eis=dict(lat=74, lon=40, kurs=120, nick=2, stunde=15.5, hoehe=2.4),
     riff=dict(lat=-11.58, lon=-32.632, kurs=220, nick=-12, stunde=11, hoehe=8.6, fov=66))
-def abend(lat):                                               # the sun touches the horizon, as in himmel.js
+def abend(lat):                                               # the sun touches the horizon, as in himmel.js; the pictures are taken three quarters of an hour earlier, in the last grazing light
     c = (.02 - .1735 * sin(radians(lat))) / (.9848 * cos(radians(lat)))
     return round(12 + float(np.degrees(np.arccos(np.clip(c, -1, 1)))) / 15, 2)
 
@@ -122,8 +124,8 @@ def abend(lat):                                               # the sun touches 
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
-    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 18.25 if n == 'eis' else abend(k['lat'])))
-    p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=20, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
+    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.6 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .75)))
+    p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=300, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
 p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
 p('land-tief-lichter', herde=['tiefenreif', 1], mit=[0, -28, 6, 8, 0], stunde=11, fov=62, lampe=False)
 p('land-tief-grund', lat=-37.9954, lon=-78.6242, auge=[8, 3.2, 8.6], ziel=[0, 3.6, 0], stunde=11, fov=62, lampe=True)
@@ -145,7 +147,7 @@ def offen(kind, nr=0, weit=30):
 def w(id, herd, mit, stunde=9.5, **k): p('tier-' + id, herde=herd, mit=mit, stunde=stunde, **dict(dict(fov=40), **k))
 w('reifling', offen('reifling'), [0, -48, 14, 6.0, .1])
 w('reifling-kern', offen('reifling'), [0, -30, 12, 3.0, .0])
-w('kettling', offen('kettling'), [0, -50, 6, 7.0, -.9], 15)
+w('kettling', offen('kettling'), [0, -67, 8, 7.0, .9], 15)
 w('kettling-kopf', offen('kettling'), [0, -24, 4, 2.4, .0], 15)
 w('stapfer', ['stapfer', 0], [0, 80, 8, 5.4, 1.0], 15)
 w('straehne', ['straehne', 3], [0, -60, -14, 12, 0], 16.5)
@@ -208,8 +210,8 @@ p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, p
 p('planet-tag', lat=8, lon=20, y=2300, kurs=0, nick=-88, stunde=12.5, fov=60)
 p('planet-abend', lat=-5, lon=100, y=2300, kurs=20, nick=-86, stunde=18.4, fov=60)
 p('planet-rand', lat=20.3, lon=79, y=150, kurs=75, nick=-9, stunde=9.5, fov=58, wolken=.6)
-p('sterne', lat=5.8443, lon=39.3303, kurs=75, nick=36, stunde=22, hoehe=2, fov=78, wolken=0)
-p('sterne-bilder', lat=5.8443, lon=39.3303, kurs=75, nick=36, stunde=22, hoehe=2, fov=78, linie=1, wolken=0)
+p('sterne', lat=5.8443, lon=39.3303, kurs=318, nick=40, stunde=22, hoehe=2, fov=78, wolken=0)
+p('sterne-bilder', lat=5.8443, lon=39.3303, kurs=318, nick=40, stunde=22, hoehe=2, fov=78, linie=1, wolken=0)
 # ---- floating mountains, water, stones
 p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
@@ -245,7 +247,7 @@ p('hand-kabel', **H, haende='kabel', griff=dict(t=2, takt=.2))
 p('hand-schwimmen', lat=-8.813, lon=-34.806, kurs=40, nick=2, stunde=11, hoehe=2.6, fov=60, haende='leer', griff=dict(t=2, nass=True, gang=2.2))
 # ---- films
 film('planet', 11, lat=19.0, lon=-3.6, y=6.5, kurs=66, nick=2, stunde=11, fov=58, bis=dict(y=2300, nick=-86, kurs=66))
-film('sterne', 10, lat=5.8443, lon=39.3303, kurs=75, nick=26, stunde=18.0, hoehe=2, fov=72, phi=-.105, wolken=.2)
+film('sterne', 10, lat=5.8443, lon=39.3303, kurs=310, nick=32, stunde=18.6, hoehe=2, fov=72, phi=-.105, wolken=.2)
 film('fluss', 8, lat=42.8642, lon=23.6604, kurs=218, nick=-7, stunde=10, hoehe=2.6, fov=58)
 film('brandung', 8, lat=1.8134, lon=-8.1701, kurs=118, nick=-13, stunde=10, hoehe=1.9, fov=62, t=300)
 film('wasserfall', 8, lat=24.5, lon=92, kurs=207, nick=5, y=70, stunde=10, fov=27)
@@ -265,7 +267,7 @@ film('kabel', 6, lat=19.0, lon=-3.6, kurs=70, nick=-4, stunde=10, fov=60, haende
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
 film('reifling', 14, herde=offen('reifling'), mit=[0, -48, 14, 7.0, .1], stunde=9.5, fov=44)
-film('kettling', 12, herde=offen('kettling'), mit=[0, -50, 6, 8.0, -.9], stunde=15, fov=44)
+film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=15, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)

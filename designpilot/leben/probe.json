@@ -240,23 +240,71 @@
   "stunde": 22.5
  },
  {
-  "id": "v-zufall-17",
-  "lat": -77.2642,
-  "lon": -34.1985,
-  "kurs": 126,
+  "id": "v-zufall-07",
+  "lat": -77.9186,
+  "lon": 69.7288,
+  "kurs": 102,
   "nick": 2,
   "hoehe": 1.75,
   "fov": 60,
-  "stunde": 10
+  "stunde": 18.2
  },
  {
-  "id": "v-zufall-06",
-  "lat": -80.4351,
-  "lon": 133.7496,
-  "kurs": 247,
+  "id": "v-clip-wasserfall",
+  "lat": 24.5,
+  "lon": 92,
+  "kurs": 207,
+  "nick": 5,
+  "y": 70,
+  "stunde": 10,
+  "fov": 27
+ },
+ {
+  "id": "v-fels-spiegel",
+  "lat": 70.7397,
+  "lon": 163.7042,
+  "auge": [
+   30.81,
+   1.9,
+   14.37
+  ],
+  "ziel": [
+   0,
+   7,
+   0
+  ],
+  "stunde": 8.8,
+  "fov": 42
+ },
+ {
+  "id": "v-zufall-20",
+  "lat": -2.0881,
+  "lon": -172.8758,
+  "kurs": 312,
   "nick": 2,
   "hoehe": 1.75,
   "fov": 60,
-  "stunde": 14.5
+  "stunde": 22.5
+ },
+ {
+  "id": "v-sterne",
+  "lat": 5.8443,
+  "lon": 39.3303,
+  "kurs": 318,
+  "nick": 40,
+  "stunde": 22,
+  "hoehe": 2,
+  "fov": 78,
+  "wolken": 0
+ },
+ {
+  "id": "v-land-wueste-tag",
+  "fov": 54,
+  "lat": -1.3809,
+  "lon": 46.9885,
+  "kurs": 130,
+  "nick": 3,
+  "stunde": 16.5,
+  "hoehe": 2.4
  }
 ]

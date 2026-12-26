@@ -1,5 +1,5 @@
 // What covers the ground instead of grass.  Everything obeys the field: the x-axis of a tuft lies along it, its y-axis leans with it.
-// color = (light, place in the row of temper colours, 1, 1); uv2 = (how far the wind may move it, phase)
+// color = (light, place in the row of temper colours, how much of that colour it has taken: 0 is white frost, 1); uv2 = (how far the wind may move it, phase)
 import {Mesh,VertexData,PBRMaterial,Color3,Vector3} from '@babylonjs/core'
 import {MAG,TAU,hash} from './kugel.js'
 
@@ -9,10 +9,11 @@ const MQX=Vector3.Cross(MAG,new Vector3(0,1,0)).normalize(),MQY=Vector3.Cross(MA
 // Life stands in strands along the lines of the field, one to two metres apart, like filings on paper: 1 on a strand, 0 between two.  STRANG in shader.js draws the same ones on the ground.
 export function strang(d){const m=Vector3.Dot(d,MAG),n=5120*2**-Math.floor(Math.log2(1/Math.sqrt(Math.max(1-m*m,1e-4)))+.5),x=Math.atan2(Vector3.Dot(d,MQY),Vector3.Dot(d,MQX))/TAU*n+2.6*vn3(d.x*15.6,d.y*15.6,d.z*15.6)+.5*vn3(d.x*143,d.y*143,d.z*143);return(.5+.5*Math.cos(x*TAU))**3}
 
+const nrm3=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)}
 class Bau{
   constructor(n){this.P=[];this.N=[];this.C=[];this.W=[];this.I=[];this.n=n;this.i=0}
   r(){return hash(this.n,this.i++,77)}
-  punkt(p,n,hell,ton,w,ph){this.P.push(...p);const l=Math.hypot(...n)||1;this.N.push(n[0]/l,n[1]/l,n[2]/l);this.C.push(hell,ton,1,1);this.W.push(w,ph);return this.P.length/3-1}
+  punkt(p,n,hell,ton,w,ph){this.P.push(...p);const l=Math.hypot(...n)||1;this.N.push(n[0]/l,n[1]/l,n[2]/l);this.C.push(hell,ton,this.kalt??1,1);this.W.push(w,ph);return this.P.length/3-1}
   // a ribbon along points [x,y,z] with a direction across; colour and light run along it
   band(L,quer,breit,ton,hell,schwung,ph){let a=null;for(const[i,p]of L.entries()){const q=quer(i),b=breit(i/(L.length-1)),v=L[Math.min(i+1,L.length-1)].map((x,k)=>x-L[Math.max(i-1,0)][k]),n=[v[1]*q[2]-v[2]*q[1],v[2]*q[0]-v[0]*q[2],v[0]*q[1]-v[1]*q[0]],t=i/(L.length-1)
       const l=Math.hypot(...n)||1,c=[-1,0,1].map(s=>this.punkt(p.map((x,k)=>x+q[k]*b*s+(s?0:n[k]/l*b*.42)),n.map((x,k)=>x/l+q[k]*s*.75),hell(t)*(s?1:.62),ton(t)+(s?0:.16),schwung(t),ph));if(a)for(const e of[0,1])this.I.push(a[e],a[e+1],c[e],a[e+1],c[e+1],c[e]);a=c}}   // folded along the middle like a blade of sheet metal
@@ -25,7 +26,7 @@ const kragen=(b,x,z,q,r,ton,ph,f)=>{const K=f?5:8,l=Math.hypot(q[0],q[2])||1,qx=
 const ARTEN={
   // compass turf: thin discs of oxide that stand on edge in the ground, one behind the other in rows along the field.  Looking north or south the land is full of colour, looking east or west there are only edges.
   // The mesh is only a shallow bowl of eight corners: pleats, rings, holes and the fine edge come from SCHEIBE in shader.js, which finds its place on the disc in the last two parts of the colour.
-  gras_wiese(b,f){const Z=f?6:11;for(let k=0;k<Z;k++){const r=(.055+.125*b.r()**1.7)*(f?1.3:1)*(k%4===0?1.45:1),x=((k+.5)/Z-.5)*.84+(b.r()-.5)*.05,z=(b.r()-.5)*(.14+.20*b.r()),y=r*(.12+.42*b.r()),ph=b.r(),kip=(b.r()-.5)*.30,neig=(b.r()-.5)*.50,n=[Math.cos(kip)*Math.cos(neig),Math.sin(neig),Math.sin(kip)],u=[-Math.sin(neig),Math.cos(neig),0],q=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],s=b.r()<.5?-1:1,ton=.42+(b.r()<.62?-.12:.16)+.26*b.r(),w=.55*b.r()
+  gras_wiese(b,f){const Z=f?6:11;for(let k=0;k<Z;k++){const r=(.055+.125*b.r()**1.7)*(f?1.3:1)*(k%4===0?1.45:1),x=((k+.5)/Z-.5)*.84+(b.r()-.5)*.05,z=(b.r()-.5)*(.14+.20*b.r()),y=r*(.04+.34*b.r()),ph=b.r(),kip=(b.r()-.5)*.30,neig=(b.r()-.5)*.50,n=[Math.cos(kip)*Math.cos(neig),Math.sin(neig),Math.sin(kip)],u=[-Math.sin(neig),Math.cos(neig),0],q=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],s=b.r()<.5?-1:1,ton=.42+(b.r()<.62?-.12:.16)+.26*b.r(),w=.55*b.r()
       const pkt=(a,R)=>{const c=Math.cos(a)*R,h=Math.sin(a)*R,t=(1-R*R)*r*.26*s,p=[x,y,z].map((e,j)=>e+(q[j]*c+u[j]*h)*r-n[j]*t),i=b.punkt(p,n.map((e,j)=>e+(q[j]*c+u[j]*h)*.52*s),.20+.80*Math.min(1,Math.max(0,p[1]/(r*.62))),ton,w*Math.max(0,h),ph);b.C[i*4+2]=c*.45+.5;b.C[i*4+3]=h*.45+.5;return i}
       const gross=!f&&k%4===0;if(gross)kragen(b,x,z,q,r*.9,ton,ph,f)   // only the big ones are worth more than eight triangles
       const m=pkt(0,0),I=[],O=[];for(let i=0;i<8;i++){const a=i/8*TAU;if(gross)I.push(pkt(a,.55));O.push(pkt(a,1.09))}
@@ -44,13 +45,17 @@ const ARTEN={
       for(let k=0;k<K;k++){const a=k/K*TAU+i;o.push(b.punkt([x+Math.cos(a)*r,-.015,z+Math.sin(a)*r],[Math.cos(a),.30,Math.sin(a)],.05,.92,0,ph))}
       const m=[];for(let k=0;k<K;k++){const a=k/K*TAU+i;m.push(b.punkt([x*(1+h*.8)+Math.cos(a)*r*.38,h*.42,z*(1+h*.8)+Math.sin(a)*r*.38],[Math.cos(a),.22,Math.sin(a)],.22,.80,.12,ph))}
       for(let k=0;k<K;k++){const l=(k+1)%K;b.I.push(o[k],m[k],o[l],o[l],m[k],m[l],m[k],sp,m[l])}}},
-  // frost of iron: feathers of thin needles, every barb at sixty degrees as in all frost, standing up where the snow holds a grain of iron
-  gras_reif(b,f){for(let k=0;k<(f?4:8);k++){const g=f?1.5:1,a=b.r()*TAU,neig=.12+.62*b.r()**1.4,h=(.12+.36*b.r()**1.7)*(k?1:1.35),br=(.008+.007*b.r())*g,x0=Math.cos(a)*.10*b.r(),z0=Math.sin(a)*.10*b.r(),u=[Math.cos(a)*Math.sin(neig),Math.cos(neig),Math.sin(a)*Math.sin(neig)],q=[-Math.sin(a),0,Math.cos(a)],ph=b.r(),ton=1.15+.45*b.r(),at=(s,c=0)=>[x0+u[0]*s+q[0]*c,u[1]*s-.02,z0+u[2]*s+q[2]*c]
-      b.band([at(0),at(h*.45),at(h*.8),at(h)],()=>q,t=>br*(1.05-t),t=>ton-.55*(1-t),t=>.30+1.55*t,t=>t*.5,ph)
-      for(let i=1;i<(f?3:6);i++)for(const s of[-1,1]){const y=h*(.16+.15*i*(f?1.8:1)),l=h*(.34-.045*i*(f?1.8:1)),n=[u[1]*q[2],u[2]*q[0]-u[0]*q[2],-u[1]*q[0]],p=b.punkt(at(y,0),n,.55,ton-.25,.2,ph),r=b.punkt(at(y+br*2.6,0),n,.75,ton-.1,.2,ph),e=b.punkt(at(y+l*.5,s*l*.87),n,1.75,ton+.1,.4,ph);b.I.push(p,r,e)}}},
+  // frost of iron: thin six-sided plates that have grown one night after the other from the same crack, so that they stand open like a fan along the field.  Only the rims have been warm enough to take colour.
+  gras_reif(b,f){for(let k=0;k<(f?1:3);k++){const kl=k?.62:1,M=f?4:Math.round(5+5*b.r()),R=(.075+.13*b.r()**1.6)*kl*(f?1.25:1),x0=k?(b.r()-.5)*.42:0,z0=k?(b.r()-.5)*.30:0,seit=b.r()<.5?-1:1,w0=.10+.25*b.r(),w1=1.35+.95*b.r(),gier=(b.r()-.5)*.6,ph=b.r(),cg=Math.cos(gier),sg=Math.sin(gier)
+      for(let i=0;i<M;i++){const t=i/(M-1),a=w0+(w1-w0)*t+(b.r()-.5)*.10,g=R*(.62+.55*Math.sin(Math.PI*(.15+.7*t)))*(.85+.3*b.r()),d=.10*g+.004,dr=(b.r()-.5)*.35,c=Math.cos(a),s=Math.sin(a)
+        // u runs out along the plate, v across it, n stands on it
+        const legen=(u,v,n)=>{const x=(u*c-n*s)*seit,y=u*s+n*c;return[x0+x*cg-v*sg,y-.012,z0+x*sg+v*cg]},richt=(u,v,n)=>{const x=(u*c-n*s)*seit;return[x*cg-v*sg,u*s+n*c,x*sg+v*cg]}
+        const eck=(r,n)=>[0,1,2,3,4,5].map(m=>{const w=dr+m/6*TAU;return legen(g*.88+Math.cos(w)*g*r,Math.sin(w)*g*r,n)})
+        for(const o of(f?[1]:[1,-1])){b.kalt=.04;const mitte=b.punkt(legen(g*.88,0,d*.10*o),richt(0,0,o),.17+.10*hash(i,k,5),.5,t*.10,ph);b.kalt=.10;const innen=eck(.80,d*.5*o).map((p,m)=>b.punkt(p,richt(Math.cos(dr+m/6*TAU)*-.35,Math.sin(dr+m/6*TAU)*-.35,o),.32+.12*hash(m,i,k),.5,t*.10,ph));b.kalt=.85;const rand=eck(1,d*.28*o).map((p,m)=>b.punkt(p,richt(Math.cos(dr+m/6*TAU),Math.sin(dr+m/6*TAU),o*.6),1.35,.62+.3*t,t*.10,ph));b.kalt=1
+          for(let m=0;m<6;m++){const l=(m+1)%6;b.I.push(mitte,innen[m],innen[l],innen[m],rand[m],innen[l],innen[l],rand[m],rand[l])}}}}},
   // strings of beads: grains of iron that have rolled together along a line of the field and leave the sand with it in low arches, the biggest in the middle
   gras_perlen(b,f){for(let k=0;k<2;k++){const L=(.13+.16*k)*(.8+.5*b.r()),x0=(b.r()-.5)*.24,z0=(k-.5)*.14+(b.r()-.5)*.12,M=f?6:Math.round(6+L*26),ph=b.r(),ton=-.08+.36*b.r(),hoch=1.05+.9*b.r()
-      for(let i=0;i<=M;i++){const t=i/M,s=Math.sin(Math.PI*t),r=(.012+.024*s*Math.sqrt(L/.3))*(f?1.5:1)*(.85+.3*b.r()),c=[x0+(t*2-1)*L*1.25,L*hoch*s*1.05-r*.25,z0],R=f?4:6,H=f?2:3,I=[]
+      for(let i=0;i<=M;i++){const t=i/M,s=Math.sin(Math.PI*t),r=(.012+.024*s*Math.sqrt(L/.3))*(f?1.5:1)*(.85+.3*b.r()),c=[x0+(t*2-1)*L*1.25,L*hoch*s*1.05-r*.25,z0],R=f?5:9,H=f?2:5,I=[]
         for(let v=0;v<=H;v++){I.push([]);for(let w=0;w<R;w++){const p=v/H*Math.PI,a=w/R*TAU,n=[Math.sin(p)*Math.cos(a),Math.cos(p),Math.sin(p)*Math.sin(a)];I[v].push(b.punkt(c.map((e,j)=>e+n[j]*r),n,(.14+.62*(n[1]*.5+.5)**1.6)*(.45+.75*Math.min(1,s*2.2+n[1]*.4+.2)),ton+.75*Math.abs(t-.5)-.10*n[1],.3*s,ph))}}
         for(let v=0;v<H;v++)for(let w=0;w<R;w++){const o=(w+1)%R;b.I.push(I[v][w],I[v][o],I[v+1][w],I[v+1][w],I[v][o],I[v+1][o])}}}},
   // threads of black glass that the wind has drawn out of the lava, each with a drop at its end that has not gone out yet
@@ -62,6 +67,6 @@ const STOFF={gras_wiese:[.0,.55],gras_buegel:[.10,.50],gras_trocken:[.25,.42],gr
 export const RASEN=Object.keys(ARTEN)
 export function rasen(name,scene){                             // the same shape as a loaded model file
   const mat=new PBRMaterial('Span',scene),[me,ro]=STOFF[name],b=new Bau(RASEN.indexOf(name)+3);mat.metallic=me;mat.roughness=ro;mat.albedoColor=new Color3(1,1,1);mat.backFaceCulling=false;mat.twoSidedLighting=true;mat.specularIntensity=name==='gras_ufer'?.6:.30
-  if(name!=='gras_ufer'){mat.subSurface.isTranslucencyEnabled=true;mat.subSurface.translucencyIntensity=.55;mat.subSurface.useAlbedoToTintTranslucency=true;mat.subSurface.tintColor=new Color3(1,1,.85)}
+  if(name!=='gras_ufer'&&name!=='gras_reif'){mat.subSurface.isTranslucencyEnabled=true;mat.subSurface.translucencyIntensity=.55;mat.subSurface.useAlbedoToTintTranslucency=true;mat.subSurface.tintColor=new Color3(1,1,.85)}
   ARTEN[name](b,0);const g=new Bau(RASEN.indexOf(name)+3);ARTEN[name](g,1);return{meshes:[b.netz(name,scene,mat)],materials:[mat],textures:[],fern:g.netz(name+'1',scene,mat)}
 }

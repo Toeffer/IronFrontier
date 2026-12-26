@@ -50,39 +50,33 @@ def rutenholz2(g):
 
 
 def seegras(g):
-    """Loops of thin metal that leave one crust and come back to it, each turned half around itself, a bead of light at the top."""
+    """Rings that stand one in the other, held up by the field alone: heavy at the foot, thin as wire at the top.  In the last link floats a bead of light."""
     b = Builder()
     r = np.random.default_rng(11)
-    lathe(b, (0, 0, -.30), Z, [(.52, 0), (.38, .24), (.22, .34), (.02, .38)], (.34, .26, .34), (.6, .4, .36), 'ader', (14, 9, 6)[g], 4, wave=lambda a, t: 1 + .22 * sin(3 * a) * (1 - t) + .10 * sin(7 * a), mat=RINDE)
-    n = (22, 14, 8)[g]
-    for k in range((14, 8, 5)[g]):
-        H, weit = r.uniform(.40, 1.25), r.uniform(.12, .34)
-        yaw = r.uniform(-.7, .7)
-        U = V((cos(yaw), sin(yaw), 0))
-        o = V((r.uniform(-.07, .07), r.uniform(-.09, .09), .02))
-        neig = V((r.uniform(-.25, .25), r.uniform(-.25, .25), 0))
-        dreh = (1 if k % 2 else -1) * pi * (2 if k % 3 else 3)
-        v, nn, uv, c, w = [], [], [], [], []
-        for i in range(n + 1):
-            t = i / n
-            a = pi * t
-            h = sin(a) ** .8
-            p = o + U * weit * (-cos(a)) * (.12 + .88 * h) + Z * (H * h - .38 * (1 - h) ** 3) + neig * H * h * h
-            d = (U * weit * sin(a) + Z * H * cos(a) * .9 + Z * .001).normalized()
-            q0 = d.cross(U.cross(Z)).normalized()
-            q1 = d.cross(q0)
-            q = q0 * cos(dreh * t + .6) + q1 * sin(dreh * t + .6)
-            br = .027 * (.35 + .75 * sin(a) ** .6)
-            f = np.array((.55, .30, .16)) * (1 - h) + np.array((.42, .34, .95)) * h if k % 3 else np.array((.40, .16, .30)) * (1 - h) + np.array((1.0, .66, .28)) * h
-            for s in (-1, 0, 1):
-                v.append(p + q * s * br)
-                nn.append(d.cross(q) + q * s * .3)
-                uv.append(uvin('ader', s, t))
-                c.append(tuple(f * (1.25 if s else .7)))
-                w.append((.30 * h, k * .4))
-        b.add(v, nn, uv, c, w, [(3 * i + s, 3 * i + s + 1, 3 * i + s + 4, 3 * i + s + 3) for i in range(n) for s in (0, 1)], FILM)
-        bulb(b, o + Z * H + neig * H, .022, (1.0, .75, .35) if k % 2 else (.45, .8, 1.3), .30, k * .4, 1.0, GLUT, (7, 5, 4)[g])
-    return b, 1.3
+    lathe(b, (0, 0, -.30), Z, [(.40, 0), (.30, .24), (.17, .33), (.02, .37)], (.30, .24, .32), (.6, .4, .36), 'ader', (14, 9, 6)[g], 4, wave=lambda a, t: 1 + .22 * sin(3 * a) * (1 - t) + .10 * sin(7 * a), mat=RINDE)
+    m, seiten = (12, 8, 6)[g], (6, 4, 3)[g]
+    for k in range((7, 5, 3)[g]):
+        gr = r.uniform(.62, 1.25)
+        p = V((r.uniform(-.17, .17), r.uniform(-.17, .17), -.03))
+        ax = V((r.uniform(-.22, .22), r.uniform(-.22, .22), 1)).normalized()
+        bieg = V((r.uniform(-.10, .10), r.uniform(-.10, .10), 0))
+        yaw, n = r.uniform(0, tau), int(r.integers(5, 11))
+        for i in range(n):
+            t = i / (n - 1)
+            s = (1.45 - .95 * t) * r.uniform(.82, 1.22)
+            hoch, weit, dick = .088 * gr * s, .074 * gr * s, .0135 * gr * s ** .8 * (1, 1.15, 1.5)[g]
+            q = V((cos(yaw), sin(yaw), 0))
+            q = (q - ax * q.dot(ax)).normalized()
+            c = p + ax * hoch * .80
+            ring = [c + q * weit * np.sign(cos(w)) * abs(cos(w)) ** .90 + ax * hoch * sin(w) + q.cross(ax) * weit * .35 * sin(2 * w) for w in np.linspace(-pi / 2, 1.5 * pi, m + 1)]
+            hell = np.array((.30, .20, .26)) * (1 - t) + np.array((.62, .66, 1.05) if k % 3 else (1.05, .72, .38)) * t
+            tube(b, ring, [dick * (1.0 - .62 * sin(w)) for w in np.linspace(-pi / 2, 1.5 * pi, m + 1)], seiten, tuple(hell), 'ader', sway=(.10 * t + .02, .10 * t + .04), phase=k * .4, mat=RINDE)
+            if i == n - 1:
+                bulb(b, c, .024 * gr, (1.0, .75, .35) if k % 2 else (.45, .8, 1.3), .14, k * .4, 1.25, GLUT, (8, 6, 4)[g])
+            p = p + ax * hoch * 1.52
+            ax = (ax + bieg).normalized()
+            yaw += pi / 2 + r.uniform(-.22, .22)
+    return b, 1.6
 
 
 def anemone(g):
