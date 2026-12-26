@@ -714,7 +714,7 @@ export class AnimatedFactory {
       const lit = litPlate(s, stock[s.of])
       if (!lit) continue
       const o = spin(lit.x, lit.z, b.rotation)
-      ;(s.grow === 'y' ? this.fluidPlate : this.plate).put(b.x * 4 + half + o.x, lit.y, b.z * 4 + half + o.z, ((b.rotation + 1) * Math.PI) / 2, lit.h, lit.w)
+      ;(s.grow === 'y' ? this.fluidPlate : this.plate).put(b.x * 4 + half + o.x, lit.y, b.z * 4 + half + o.z, ((b.rotation + 1 + (s.turn ?? 0)) * Math.PI) / 2, lit.h, lit.w)
     }
   }
   draw(w: Factory, cam: FreeCamera, fraction: number, view?: FactoryView) {
@@ -876,7 +876,7 @@ export class AnimatedFactory {
     for (const b of view?.labKinds.size ? this.shown ?? [] : [])
       if (view!.labKinds.get(b.kind)?.parts.length) {
         const working = this.working.has(b) || this.busy.has(b)
-        view!.animateLab(b, cam.position, working ? time + b.id * 7 : null, working ? (jobCycle(w, b, fraction)?.progress ?? null) : null)
+        view!.animateLab(b, cam.position, time, working, jobCycle(w, b, working ? fraction : 0)?.progress ?? null)
       }
     // The pilot scene keeps the ground readable at dusk; its machines carry their own lamps.
     this.workLight.alpha = (view?.pilotLamps.size ? 0.22 : 0.7) * this.night

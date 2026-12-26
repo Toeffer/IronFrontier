@@ -37,7 +37,7 @@ import { minerFarRig } from './pilot-decor'
 import { pilotMaterials, type V } from './pilot-kit'
 import { pilotKinds, pilotRig } from './pilot-models'
 import { vehicleRig } from './pilot-transport'
-import { labModels, labVehicles, loadLabModel, type LabAxis, type LabModel } from './lab-models'
+import { labModels, labVehicles, loadLabModel, runOn, type LabAxis, type LabModel, type LabRun } from './lab-models'
 import { loadPilotMiner, pilotWorkLight, type PilotMinerModel, type PilotMinerStatus } from './pilot-miner'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
@@ -96,7 +96,7 @@ export class FactoryView {
     return this.units.has(id)
   }
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']> }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']>; run?: LabRun }>()
   private pilotMiner: PilotMinerModel | null = null
   // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
   readonly pilotLamps = new Map<Kind, V | null>()
@@ -113,11 +113,13 @@ export class FactoryView {
     if (moving) this.pilotMiner?.animate(moving, angle, vibration)
   }
   // Parts further away than the near model are not drawn.
-  animateLab(b: Building, eye: Vector3, time: number | null, progress: number | null) {
+  // progress of the job, null without one; a machine that is cut off in the middle of a job waits there.
+  animateLab(b: Building, eye: Vector3, time: number, working: boolean, progress: number | null) {
     const unit = this.units.get(b.id),
       model = this.labKinds.get(b.kind)
     if (!unit?.lab || !model || Vector3.DistanceSquared(unit.mesh.position, eye) > (model.reach + 10) ** 2) return
-    model.animate(unit.lab, time, progress)
+    unit.run = runOn(unit.run, time, working, b.id * 7)
+    model.animate(unit.lab, unit.run.clock, working ? progress : (progress ?? 0))
   }
   syncPilotLights(ids: ReadonlySet<number>, material: Material) {
     for (const [id, mesh] of this.pilotLights) mesh.setEnabled(ids.has(id))
@@ -1181,7 +1183,12 @@ export class FactoryView {
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
     const lab = this.labKinds.has(p.kind) ? 'lab:' : ''
-    if (lab && p.kind !== 'power_pole' && !railKinds.includes(p.kind)) return lab + base
+    if (lab && p.kind !== 'power_pole' && !railKinds.includes(p.kind)) {
+      const model = this.labKinds.get(p.kind)!
+      if (!p.storey || !model.rooted) return lab + base
+      if (!this.templates.has(lab + base + 'Oben')) this.templates.set(lab + base + 'Oben', model.raised)
+      return lab + base + 'Oben'
+    }
     if (p.kind === 'miner' && this.pilotMiner) return 'minerPilot'
     if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {

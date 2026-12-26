@@ -1,5 +1,7 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { AssetContainer } from '@babylonjs/core/assetContainer'
 import type { Scene } from '@babylonjs/core/scene'
@@ -15,7 +17,8 @@ export type LabMotion = { at: V[]; axis: V; path: [number, number, number, numbe
 
 // A lit plate of a display, w wide along z and h high, centred on `at`: the part of stock number `of` between `from` and `to`.
 // It fills steadily along `grow` or, without it, lights as soon as the stock passes `from`.
-export type LabShow = { at: V; w: number; h: number; of: number; from: number; to: number; grow: 'x' | 'y' | null }
+// turn: quarter turns away from the front, only for plates that grow upwards.
+export type LabShow = { at: V; w: number; h: number; of: number; from: number; to: number; grow: 'x' | 'y' | null; turn?: number }
 
 // Models of the design lab (D-98): one packed GLB per kind, written by the lab's spiel.py and spiel_paket.py together with the table.
 // lamp is the foot of the status lamp, head the three terminals of the overhead line.
@@ -46,6 +49,17 @@ export function labPose(path: LabMotion['path'], t: number) {
   return [1, 2, 3, 4].map((k) => a[k] + (b[k] - a[k]) * q)
 }
 
+// Machines have weight: their parts need 1.5 s to reach full speed and 2.5 s to come to rest, and stop where they are.
+// clock is the time in ticks the parts have run; a machine that has not been seen for two seconds is taken as it is.
+export type LabRun = { clock: number; speed: number; now: number }
+export function runOn(run: LabRun | undefined, now: number, working: boolean, offset = 0): LabRun {
+  const goal = working ? 1 : 0
+  if (!run) return { clock: working ? now + offset : 0, speed: goal, now }
+  const passed = Math.max(0, now - run.now),
+    speed = passed > 20 ? goal : working ? Math.min(1, run.speed + passed / 15) : Math.max(0, run.speed - passed / 25)
+  return { clock: run.clock + passed * (passed > 20 ? goal : (run.speed + speed) / 2), speed, now }
+}
+
 export class LabModel {
   private whole: Mesh | null = null
   readonly reach: number
@@ -55,6 +69,8 @@ export class LabModel {
     size: number,
     readonly far: Mesh,
     readonly show: LabShow[] = [],
+    // The model reaches into the ground.
+    readonly rooted = false,
   ) {
     this.reach = 26 + 10 * size
     body.addLODLevel(this.reach, far)
@@ -65,6 +81,21 @@ export class LabModel {
       const copy = mesh.clone(mesh.name + ' Variante', null)
       copy.makeGeometryUnique()
       copy.bakeTransformIntoVertices(change)
+      copy.isVisible = copy.isPickable = false
+      return copy
+    })
+    body.addLODLevel(this.reach, far)
+    return body
+  }
+  // On a deck the foundation has no ground to stand in: what lies below the floor is drawn up to it.
+  get raised() {
+    const [body, far] = [this.body, this.far].map((mesh) => {
+      const copy = mesh.clone(mesh.name + ' oben', null)
+      copy.makeGeometryUnique()
+      const p = copy.getVerticesData(VertexBuffer.PositionKind)!
+      for (let i = 1; i < p.length; i += 3) p[i] = Math.max(p[i], 0)
+      copy.setVerticesData(VertexBuffer.PositionKind, p)
+      copy.refreshBoundingInfo()
       copy.isVisible = copy.isPickable = false
       return copy
     })
@@ -100,7 +131,7 @@ export class LabModel {
         // The far model shows the parts at rest, so they leave the picture exactly when it replaces the building.
         const own = part.getLOD.bind(part)
         // Babylon skips a mesh whose level is null, although its types do not say so.
-        part.getLOD = (camera) => (body.getLOD(camera) === this.body ? own(camera) : null) as AbstractMesh
+        part.getLOD = (camera) => (body.getLOD(camera) === ((body as InstancedMesh).sourceMesh ?? body) ? own(camera) : null) as AbstractMesh
         return part
       }),
     )
@@ -127,13 +158,13 @@ function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: 
     { size, label } = catalog[kind as Kind] ?? { size: 1, label: name },
     motions = labFile(name).moving,
     created: Mesh[] = [],
-    // -2 far model, -1 building, otherwise the number of the moving part
+    // -3 foundation, -2 far model, -1 building, otherwise the number of the moving part
     group = (m: Mesh) => {
       const name = m.name + ' ' + (m.parent?.name ?? '')
-      return name.includes('_Far') ? -2 : Number(/_Move(\d+)/.exec(name)?.[1] ?? -1)
+      return name.includes('_Far') ? -2 : name.includes('_Root') ? -3 : Number(/_Move(\d+)/.exec(name)?.[1] ?? -1)
     },
     bake = (i: number, name: string) => {
-      const parts = meshes.filter((m) => group(m) === i)
+      const parts = meshes.filter((m) => group(m) === i || (i === -1 && group(m) === -3))
       if (!parts.length) throw Error('fehlt: ' + name)
       const mesh = bakeParts(scene, label + ' Labor' + name, parts, created)
       mesh.isVisible = mesh.isPickable = false
@@ -142,13 +173,26 @@ function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: 
     }
   try {
     container.addAllToScene()
+    const box = (i: number) => {
+        const low = new Vector3(Infinity, Infinity, Infinity),
+          high = low.negate()
+        for (const m of meshes.filter((m) => group(m) === i)) {
+          m.computeWorldMatrix(true)
+          low.minimizeInPlace(m.getBoundingInfo().boundingBox.minimumWorld)
+          high.maximizeInPlace(m.getBoundingInfo().boundingBox.maximumWorld)
+        }
+        return { low, high }
+      },
+      fits = (i: number, edge: number, bottom: number, top: number) => {
+        const { low, high } = box(i)
+        // Written so that NaN fails as well.
+        return low.x > -edge && low.z > -edge && high.x < edge && high.z < edge && low.y > bottom && high.y < top
+      },
+      rooted = meshes.some((m) => group(m) === -3)
+    // The foundation lies in the ground: there it may be a little wider than the cell, above it stays low.
+    if (!fits(-1, size * 2 + 0.2, -0.2, 20) || (rooted && !fits(-3, size * 2 + 0.4, -1.5, 0.8))) throw Error('ungültiger Grundriss')
     const near = bake(-1, ''),
-      far = bake(-2, ' fern'),
-      { minimum, maximum } = near.getBoundingInfo().boundingBox,
-      edge = size * 2 + 0.2
-    // Written so that NaN fails as well.
-    if (!(minimum.x > -edge && minimum.z > -edge && maximum.x < edge && maximum.z < edge && minimum.y > -0.2 && maximum.y < 20))
-      throw Error('ungültiger Grundriss')
+      far = bake(-2, ' fern')
     if (meshes.some((m) => group(m) >= motions.length)) throw Error('Bewegung passt nicht zur Tabelle')
     const parts = motions.map((motion, i) => {
       const mesh = bake(i, ' Teil ' + i),
@@ -158,7 +202,7 @@ function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: 
     })
     container.populateRootNodes()
     for (const node of container.rootNodes) node.dispose()
-    return new LabModel(near, parts, size, far, labFile(name).show)
+    return new LabModel(near, parts, size, far, labFile(name).show, rooted)
   } catch (error) {
     for (const mesh of created) if (!mesh.isDisposed()) mesh.dispose()
     container.dispose()

@@ -78,7 +78,11 @@ export function bakeParts(scene: Scene, name: string, parts: Mesh[], created: Me
     mesh.sideOrientation = source.sideOrientation
     return mesh
   })
-  const merged = Mesh.MergeMeshes(baked, true, true, undefined, false, true)
+  // Meshes that share a material become one, so that each material is drawn once.
+  const groups = [...new Set(baked.map((m) => m.material))].map((material) => baked.filter((m) => m.material === material)),
+    single = groups.map((group) => (group.length > 1 ? Mesh.MergeMeshes(group, true, true)! : group[0]))
+  created.push(...single)
+  const merged = Mesh.MergeMeshes(single, true, true, undefined, false, true)
   if (!merged) throw Error('GLB: fehlerhafte Geometrie ' + name)
   created.push(merged)
   merged.name = name

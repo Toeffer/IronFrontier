@@ -12,7 +12,7 @@ import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { AnimatedFactory } from '../../src/rendering/animated'
 import { DeckRails } from '../../src/rendering/deck-rails'
 import { FactoryView } from '../../src/rendering/factory'
-import { labModels, labPose, labVehicles, litPlate, loadLabModel } from '../../src/rendering/lab-models'
+import { labModels, labPose, labVehicles, litPlate, loadLabModel, runOn } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
@@ -122,6 +122,25 @@ it.each(labKinds)('%s: Größe, Fernmodell und Anschlüsse passen zum Spiel', as
   }
 })
 
+it('Maschinen laufen an und aus, halten an Ort und Stelle und stehen bei Pause', () => {
+  let run = runOn(undefined, 100, false, 7)
+  expect(run).toEqual({ clock: 0, speed: 0, now: 100 })
+  for (let now = 101; now <= 105; now++) run = runOn(run, now, true)
+  expect(run.speed).toBeCloseTo(1 / 3)
+  expect(run.clock).toBeCloseTo(5 / 6) // five ticks at a sixth of the speed on average
+  expect(runOn(run, 105, true)).toEqual(run)
+  for (let now = 106; now <= 130; now++) run = runOn(run, now, true)
+  expect(run.speed).toBe(1)
+  const before = run.clock
+  for (let now = 131; now <= 170; now++) run = runOn(run, now, false)
+  expect(run.speed).toBe(0)
+  expect(run.clock - before).toBeCloseTo(12.5) // 25 ticks at half the speed
+  // Out of sight for a while: neither a run-up nor a jump backwards.
+  expect(runOn(run, 400, true)).toEqual({ clock: run.clock + 230, speed: 1, now: 400 })
+  expect(runOn(run, 400, false).clock).toBe(run.clock)
+  expect(runOn(undefined, 100, true, 7).clock).toBe(107)
+})
+
 it('ersetzt das Bausatzmodell erst nach dem Laden und nur mit eingeschaltetem Labor', async () => {
   const fetcher = served()
   vi.stubGlobal('fetch', fetcher)
@@ -153,11 +172,11 @@ it('ersetzt das Bausatzmodell erst nach dem Laden und nur mit eingeschaltetem La
         up = labModels.constructor!.moving[0].at[0][1],
         near = model.position.add(new Vector3(0, 0, -10))
       expect(slide.metadata.building).toBe(b.id)
-      view.animateLab(b, near, 0, 0.5)
+      view.animateLab(b, near, 0, true, 0.5)
       expect(slide.position.y).toBeCloseTo(up - 0.55, 3)
-      view.animateLab(b, near, null, null)
+      view.animateLab(b, near, 0, false, null)
       expect(slide.position.y).toBeCloseTo(up, 3)
-      view.animateLab(b, model.position.add(new Vector3(90, 0, 0)), 0, 0.5)
+      view.animateLab(b, model.position.add(new Vector3(90, 0, 0)), 0, true, 0.5)
       expect(slide.position.y).toBeCloseTo(up, 3)
     }
   } finally {
@@ -190,8 +209,11 @@ it.each([['fuel_miner', (b: Building) => (b.job = { remaining: 20 } as Building[
       anim.draw(w, cam, 0, view)
       expect(poses()).toEqual(rest)
       start(b)
-      w.tick += 1
-      anim.draw(w, cam, 0, view)
+      // They run up from rest and begin with a pause; within three seconds something has moved.
+      for (let i = 0; i < 30; i++) {
+        w.tick += 1
+        anim.draw(w, cam, 0, view)
+      }
       expect(poses()).not.toEqual(rest)
       // From every side the parts change over together with the building.
       for (const distance of [20, view.labKinds.get(kind)!.reach - 1, view.labKinds.get(kind)!.reach + 1, 90])
@@ -287,18 +309,26 @@ it.each([...small])('%s: Bauteil passt zu Anschlüssen, Höhen und Achsen des Sp
 })
 
 it('Anzeigen: Füllstand wächst vom Boden, Felder leuchten nach Vorrat', () => {
-  const tank = labModels.tank!.show[0],
-    foot = tank.at[1] - tank.h / 2
-  expect(litPlate(tank, 0)).toBeNull()
-  expect(litPlate(tank, NaN)).toBeNull()
-  for (const fill of [0.25, 1, 1.2]) {
-    const lit = litPlate(tank, fill)!
-    expect(lit.h).toBeCloseTo(tank.h * Math.min(1, fill))
-    expect(lit.y - lit.h / 2).toBeCloseTo(foot)
-  }
+  expect(litPlate(labModels.tank!.show[0], NaN)).toBeNull()
+  // Tank and storage bank: every plate grows from its lower edge, on each side together exactly as far as the stock.
+  for (const kind of ['tank', 'fuel_storage', 'storage_bank'] as const)
+    for (const turn of [0, 2]) {
+      const plates = labModels[kind]!.show.filter((s) => (s.turn ?? 0) === turn),
+        whole = plates.reduce((sum, s) => sum + s.to - s.from, 0)
+      if (kind !== 'fuel_storage' || !turn) expect(plates.length).toBeGreaterThan(0)
+      for (const fill of [0, 0.25, 0.7, 1, 1.2]) {
+        let share = 0
+        for (const s of plates) {
+          const lit = litPlate(s, fill)
+          if (!lit) continue
+          expect(lit.y - lit.h / 2).toBeCloseTo(s.at[1] - s.h / 2)
+          share += (lit.h / s.h) * (s.to - s.from)
+        }
+        if (whole) expect(share / whole).toBeCloseTo(Math.min(1, fill))
+      }
+    }
   const count = (kind: Kind, stock: number, of = 0) => labModels[kind]!.show.filter((s) => s.of === of && litPlate(s, stock)).length
-  // Nine towers with five drawers; four windows; three columns of four fields.
-  expect([0, 0.01, 0.5, 1].map((s) => count('storage_bank', s))).toEqual([0, 9, 27, 45])
+  // Four windows; three columns of four fields.
   expect([0, 0.01, 0.6, 1].map((s) => count('spent_fuel_store', s))).toEqual([0, 1, 3, 4])
   for (const of of [0, 1, 2]) expect(count('supply_hub', 0.5, of)).toBe(2)
 })
