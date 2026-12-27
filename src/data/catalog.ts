@@ -710,6 +710,8 @@ export const limits = {
   networks: 4096,
   saveBytes: 5 * 1024 * 1024,
 }
+// D-103: civilization worlds of round 2 carry large factories; the numbers are measured under load (BERICHT2.md).
+export const cityLimits = { buildings: 8192, lines: 8192, networks: 8192, saveBytes: 32 * 1024 * 1024 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal
 export const products = Object.keys(goal) as Product[]

@@ -84,6 +84,15 @@ export const civilizationCosts = new Map<Kind, Bag>([
   ['water_treatment', { steel_plate: 10, concrete: 20, iron_rod: 10 }],
   ['food_factory', { steel_plate: 10, iron_plate: 10, concrete: 10 }],
 ])
+// D-102: the first preview lowered the steel for the way to the truck because the deposits ran empty. With the large
+// deposits of the city rules most of it comes back; the truck still drives well before minute 100.
+export const cityCosts = new Map<Kind, Bag>([
+  ...civilizationCosts,
+  ['oil_pump', { steel_beam: 6, steel_plate: 6, iron_rod: 10 }],
+  ['refinery', { steel_beam: 20, steel_plate: 20, concrete: 20 }],
+  ['chemical_plant', { steel_beam: 12, steel_plate: 12, concrete: 10 }],
+  ['freight_depot', { steel_beam: 8, steel_plate: 8, concrete: 10 }],
+])
 
 // Rubber without acid: light oil and salt, so that the first truck needs no sulfur from far away.
 export function civilizationRecipes(base: typeof recipes): typeof recipes {
@@ -137,6 +146,8 @@ export const cityNeeds: readonly CityNeed[] = [
 ]
 // Minutes of stock a new need must have before the settlement grows into it.
 export const cityReserve = 5
+// Inhabitants who stay in every shortage.
+export const cityHold = 30
 // The larger the town, the more power each inhabitant uses: population / 10 kW, at least 1 kW (40 → 160 kW, 250 → 6.25 MW).
 export const cityPower = (people: number) => Math.max(people, Math.floor((people * people) / 10))
 // Recipes for goods that only settlers under the city rules ask for.

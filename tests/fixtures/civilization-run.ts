@@ -424,12 +424,14 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
 }
 
 // Fahrweg auf dem kürzesten freien Weg zwischen den Anschlüssen zweier Depots; jede Zelle gebaut wie von Hand.
-export function road(r: Pick<CivRun, 'w' | 'spec' | 'build' | 'is' | 'shift'>, a: Building, b: Building) {
+export function road(r: Pick<CivRun, 'w' | 'spec' | 'build' | 'is' | 'shift'>, a: Building, b: Building, keep: (x: number, z: number) => boolean = () => false) {
   const { w, spec, build } = r
   const start = anchor(a),
     end = anchor(b),
     key = (x: number, z: number) => z * spec.width + x,
-    free = (x: number, z: number) => w.check({ kind: 'road', x, z, rotation: 0, left: false }, { x, z, range: 0, px: 0, pz: 0 }) === 'ok',
+    // Vorhandener Fahrweg zählt mit und kostet nichts; `keep` hält Zellen für spätere Anlagen frei.
+    laid = (x: number, z: number) => w.at(x, z)?.kind === 'road',
+    free = (x: number, z: number) => laid(x, z) || (!keep(x - r.shift, z - r.shift) && w.check({ kind: 'road', x, z, rotation: 0, left: false }, { x, z, range: 0, px: 0, pz: 0 }) === 'ok'),
     from = new Map<number, number>([[key(start.x, start.z), -1]]),
     queue = [start]
   for (let i = 0; i < queue.length && !from.has(key(end.x, end.z)); i++) {
@@ -445,9 +447,10 @@ export function road(r: Pick<CivRun, 'w' | 'spec' | 'build' | 'is' | 'shift'>, a
   const path: { x: number; z: number }[] = []
   for (let i = key(end.x, end.z); from.has(i) && i >= 0; i = from.get(i)!) path.unshift({ x: i % spec.width, z: Math.floor(i / spec.width) })
   if (path[0]?.x !== start.x || path[0]?.z !== start.z) throw Error('Durchlauf: kein Fahrweg zwischen den Depots')
-  const cost = path.reduce((n, c) => n + (w.buildCost('road', c).concrete ?? 0), 0)
-  is((w.inventory.concrete ?? 0) >= cost, true, 'Beton für ' + path.length + ' Zellen Fahrweg (' + cost + ')')
-  for (const c of path) build('road', c.x - r.shift, c.z - r.shift)
+  const fresh = path.filter((c) => !laid(c.x, c.z)),
+    cost = fresh.reduce((n, c) => n + (w.buildCost('road', c).concrete ?? 0), 0)
+  is((w.inventory.concrete ?? 0) >= cost, true, 'Beton für ' + fresh.length + ' Zellen Fahrweg (' + cost + ')')
+  for (const c of fresh) build('road', c.x - r.shift, c.z - r.shift)
   return path
 }
 

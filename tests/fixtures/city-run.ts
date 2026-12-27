@@ -1,6 +1,8 @@
-import { add, catalog, limits, names, type Bag, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
+import { add, catalog, limits, names, total, type Bag, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { wireSpec } from '../../src/simulation/energy'
 import type { Building, Outlet } from '../../src/simulation/world'
+import { cityNeeds } from '../../src/data/civilization'
+import { activeNeeds, hubStock } from '../../src/simulation/settlement'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { civilizationRun, road, type RunSave } from './civilization-run'
 
@@ -32,6 +34,21 @@ export function lane(points: Cell[], end?: number, start?: number, kind: 'belt' 
   })
 }
 
+// Rohrleitung entlang von Eckpunkten; `tees` ersetzt einzelne Zellen durch Abzweige (Anschlüsse hinten, links, rechts).
+export const pipes = (points: Cell[], end?: number, start?: number, tees: readonly (readonly [number, number, number])[] = []) =>
+  lane(points, end, start, 'pipe').map((p): Part => {
+    const t = tees.find(([x, z]) => x === p[1] && z === p[2])
+    return t ? ['pipe_tee', t[0], t[1], t[2]] : p
+  })
+// Werkstattplatz: Lager → Maschine → Lager, nach Osten. Der Spieler füllt links ein und holt rechts ab.
+export type Shop = { recipe: Recipe; from: Cell; to: Cell }
+const bench = (kind: Kind, recipe: Recipe, x: number, z: number): { parts: Part[]; shop: Shop } => {
+  const big = catalog[kind].size > 1,
+    from: Cell = [x, z + (big ? 1 : 0)],
+    to: Cell = [x + (big ? 3 : 2), z]
+  return { parts: [['storage', from[0], from[1], 1, 'all'], [kind, x + 1, z, 1, recipe], ['storage', to[0], to[1], 1]], shop: { recipe, from, to } }
+}
+
 export function cityRun(from?: RunSave) {
   const r = civilizationRun('standard', undefined, from),
     { w, is, walk, until, tile } = r
@@ -47,25 +64,139 @@ export function cityRun(from?: RunSave) {
   // Fehlendes Material holen: aus den bekannten Lagern, sonst dort warten, bis es gefertigt ist.
   // Längere Beschaffungen, zum Suchen von Engpässen im Durchlauf selbst.
   const trips: { tick: number; ticks: number; what: string }[] = []
+  const shops: Shop[] = []
+  const open = (...list: Shop[]) => {
+    for (const s of list) {
+      shops.push(s)
+      source(Object.keys(w.recipes[s.recipe].output)[0] as Item, s.to)
+    }
+  }
+  const makers = (k: Item) => shops.filter((s) => w.recipes[s.recipe].output[k])
+  // Aus Lagern am Hub lässt der Spieler den Siedlern vier Minuten Vorrat.
+  const spare = (b: Building | undefined, k: Item) => {
+    const s = w.settlements[0],
+      hub = w.buildings.get(s?.hub ?? 0),
+      rate = hub && b?.kind === 'storage' && w.near('storage', hub).includes(b) ? (activeNeeds(w, s.population).find(([c]) => c === k)?.[1] ?? 0) : 0
+    return Math.max(0, stockOf(b, k) - Math.ceil((rate * (s?.population ?? 0) * 4) / 100))
+  }
+  const avail = (k: Item) => (sources.get(k) ?? []).reduce((n, [x, z]) => n + spare(tile(x, z), k), w.inventory[k] ?? 0)
+  // Werkstattauftrag: rechnet die Zwischenteile aus und geht reihum, bis alles gefertigt ist.
+  let chores = () => {},
+    busy = false
+  const tend = () => {
+    if (busy) return
+    busy = true
+    chores()
+    busy = false
+  }
+  let wanting: Bag = {}
+  // Daueraufträge: Waren der Siedler, die nur die Werkstatt fertigt, laufen bei jedem Auftrag mit.
+  const standing = (): Bag => {
+    const s = w.settlements[0],
+      hub = w.buildings.get(s?.hub ?? 0),
+      out: Bag = {}
+    if (hub)
+      for (const n of cityNeeds) {
+        // Konsumgüter brauchen lange Ketten: ein großer Auftrag aus mehreren Werken statt vieler kleiner.
+        if (n.good === 'potable_water' || n.good === 'consumer_goods' || !makers(n.good).length || s.population < n.from - 10) continue
+        const rate = (Math.max(s.population, n.from) * n.per100) / 100
+        if (hubStock(w, hub, n.good) + avail(n.good) < rate * 12) out[n.good] = Math.ceil(rate * 25)
+      }
+    return out
+  }
+  // Warten und dabei jede Minute erledigen, was am Werk anliegt.
+  const spend = (done: () => boolean, what: string, max = 40) => {
+    for (let i = 0; !done() && i < max; i++) {
+      if (i % 10 === 9 && !busy) r.waits.push({ from: w.tick - 6000, ticks: 6000, what })
+      for (let t = 0; t < 600 && !done(); t++) r.run(1)
+      if (done()) break
+      if (!busy && Object.keys(standing()).length) work({}, 'Daueraufträge')
+      tend()
+    }
+    until(done, what, 24000)
+  }
+  const work = (own: Bag, what = 'Werkstatt') => {
+    const outer = wanting,
+      want = { ...standing(), ...own }
+    wanting = own
+    const order: Item[] = [],
+      visit = (k: Item) => {
+        if (order.includes(k) || !makers(k).length) return
+        for (const i of Object.keys(w.recipes[makers(k)[0].recipe].input) as Item[]) visit(i)
+        order.push(k)
+      }
+    for (const k of Object.keys(want) as Item[]) visit(k)
+    const gross: Bag = { ...want },
+      todo = new Map<Item, number>()
+    for (const k of [...order].reverse()) {
+      const recipe = w.recipes[makers(k)[0].recipe],
+        runs = Math.ceil(Math.max(0, (gross[k] ?? 0) - avail(k)) / recipe.output[k]!)
+      todo.set(k, runs)
+      for (const [i, n] of Object.entries(recipe.input) as [Item, number][]) gross[i] = (gross[i] ?? 0) + n * runs
+    }
+    const start = w.tick,
+      ready = () => ![...todo.values()].some(Boolean) && (Object.entries(own) as [Item, number][]).every(([k, n]) => !makers(k).length || avail(k) >= n)
+    let idle = w.tick
+    const rest = () => {
+      if (w.tick - idle > 3000) r.waits.push({ from: idle, ticks: w.tick - idle, what })
+    }
+    while (!ready()) {
+      if (w.tick - start > 72000) throw Error('Durchlauf: Werkstatt ' + what + ' ' + JSON.stringify([...todo]) + ' ' + JSON.stringify(want))
+      const before = w.tick
+      for (const k of [...order].reverse())
+        for (const s of makers(k)) {
+          const recipe = w.recipes[s.recipe],
+            parts = Object.entries(recipe.input) as [Item, number][],
+            each = total(recipe.input),
+            store = tile(s.from[0], s.from[1])!,
+            room = limits.player - total(w.inventory) + parts.reduce((n, [i]) => n + (w.inventory[i] ?? 0), 0)
+          const left = todo.get(k)!,
+            share = Math.ceil(left / makers(k).length),
+            n = Math.min(Math.max(share, Math.min(left, 20)), Math.floor((limits.storage - total(store.input)) / each), Math.floor(room / each), ...parts.map(([i, c]) => Math.floor(avail(i) / c)))
+          if (!left || n < Math.min(left, 20)) continue
+          fetch(Object.fromEntries(parts.map(([i, c]) => [i, c * n])), what)
+          walk(s.from[0], s.from[1])
+          for (const [i, c] of parts) is(w.stow(store, i, c * n), 'ok', 'Werkstatt ' + names[i])
+          todo.set(k, left - n)
+        }
+      tend()
+      if (w.tick === before) r.run(50)
+      else {
+        rest()
+        idle = w.tick
+      }
+    }
+    rest()
+    wanting = outer
+    if (w.tick - start > 300) trips.push({ tick: start, ticks: w.tick - start, what: 'Werkstatt ' + what + ': ' + JSON.stringify(own) })
+  }
+  const craft = (need: Bag, what: string) => {
+    const part = Object.fromEntries((Object.entries(need) as [Item, number][]).filter(([k, n]) => makers(k).length && avail(k) < n)) as Bag
+    if (Object.keys(part).length) work(part, what)
+  }
   const fetch = (need: Bag, what = 'Material') => {
+    craft(need, what)
     const from = w.tick,
       lacking = (Object.entries(need) as [Item, number][]).filter(([k, n]) => n > (w.inventory[k] ?? 0)).map(([k, n]) => n - (w.inventory[k] ?? 0) + ' ' + names[k]).join(', ')
-    gather(need, what)
+    // Nebenarbeiten beim Warten können schon Geholtes verbrauchen: nachfassen, bis alles beisammen ist.
+    const missing = () => (Object.entries(need) as [Item, number][]).some(([k, n]) => (w.inventory[k] ?? 0) < n)
+    for (let i = 0; i < 5 && missing(); i++) gather(need, what)
     if (w.tick - from > 300) trips.push({ tick: from, ticks: w.tick - from, what: what + ': ' + lacking })
   }
   const gather = (need: Bag, what: string) => {
     for (const [k, n] of Object.entries(need) as [Item, number][]) {
       const lack = () => n - (w.inventory[k] ?? 0)
       const places = sources.get(k) ?? []
-      const best = () => places.map(([x, z]) => ({ x, z, b: tile(x, z)! })).filter((p) => p.b).sort((p, q) => stockOf(q.b, k) - stockOf(p.b, k))[0]
+      const best = () => places.map(([x, z]) => ({ x, z, b: tile(x, z)! })).filter((p) => p.b).sort((p, q) => spare(q.b, k) - spare(p.b, k))[0]
       while (lack() > 0) {
         const p = best()
         if (!p) throw Error('Durchlauf: keine Quelle für ' + n + ' ' + names[k] + ' (' + what + ', ' + JSON.stringify(w.inventory) + ')')
         walk(p.x, p.z)
         const free = () => limits.player - Object.values(w.inventory).reduce((s, v) => s + (v ?? 0), 0)
         if (!free()) throw Error('Durchlauf: Inventar voll vor ' + names[k] + ' ' + JSON.stringify(w.inventory))
-        until(() => stockOf(best().b, k) >= Math.min(lack(), 40, free()), Math.min(lack(), 40) + ' ' + names[k] + ' für ' + what, 24000)
-        is(w.withdraw(best().b, k, lack()), 'ok', 'Entnahme ' + names[k])
+        const enough = () => spare(best().b, k) >= Math.min(lack(), best().b.kind === 'storage' || best().b.kind === 'freight_depot' ? 40 : 15, free()) || (spare(best().b, k) > 0 && avail(k) >= n)
+        spend(enough, Math.min(lack(), 40) + ' ' + names[k] + ' für ' + what)
+        is(w.withdraw(best().b, k, Math.min(lack(), spare(best().b, k))), 'ok', 'Entnahme ' + names[k])
       }
     }
   }
@@ -88,7 +219,9 @@ export function cityRun(from?: RunSave) {
     is(w.connect(a.id, b.id, 4), 'ok', 'Leitung ' + a.kind + ' – ' + b.kind)
   }
   const poleAt = (x: number, z: number, grid?: Building) => {
-    fetch({ iron_rod: 2, copper_wire: 6 }, 'Mast')
+    const need: Bag = { ...w.buildCost('power_pole', { x: x + r.shift, z: z + r.shift }) }
+    add(need, { copper_wire: 4 })
+    fetch(need, 'Mast')
     const p = r.build('power_pole', x, z)
     if (grid) link(grid, p)
     return p
@@ -140,7 +273,14 @@ export function cityRun(from?: RunSave) {
   // Leitung vom nächsten Mast mit freiem Anschluss bis zu einer Zelle.
   const extend = (x: number, z: number) => {
     const d = (p: Building) => Math.hypot(p.x - r.shift - x, p.z - r.shift - z)
-    return hookChain(poles().filter((p) => wires(p.id) < wireSpec.poleConnections).sort((p, q) => d(p) - d(q))[0], x, z)
+    const from = poles().filter((p) => wires(p.id) < wireSpec.poleConnections).sort((p, q) => d(p) - d(q))[0],
+      n = Math.ceil(d(from) / 6) + 1
+    // Material für die ganze Strecke auf einmal, sonst läuft der Spieler für jeden Mast zurück.
+    if (n > 3) {
+      tidy()
+      fetch({ iron_rod: 2 * n, copper_wire: 8 * n, concrete: n }, 'Leitung')
+    }
+    return hookChain(from, x, z)
   }
   const free = (x: number, z: number): Cell => {
     for (let n = 0; n < 5; n++)
@@ -152,9 +292,20 @@ export function cityRun(from?: RunSave) {
         }
     throw Error('Durchlauf: kein freier Platz bei ' + x + '/' + z)
   }
+  // Übrige Rohstoffe in die Kiste am Werk, damit das Inventar für Baumaterial frei bleibt.
+  const tidy = () => {
+    const box = tile(chest[1], chest[2]),
+      raw = (['limestone', 'coal', 'salt', 'rare_earth_ore', 'sulfur', 'quartz', 'coke'] as Item[]).filter((k) => w.inventory[k])
+    if (!box || raw.reduce((n, k) => n + w.inventory[k]!, 0) < 60 || total(box.input) > 280) return
+    walk(chest[1], chest[2])
+    for (const k of raw) w.stow(box, k)
+  }
   // Eine Anlage bauen: Material in Etappen holen, setzen, Rezepte wählen, anschließen.
   const raise = (parts: readonly Part[], what: string, power = true) => {
     reserve(parts)
+    tidy()
+    craft(costOf(parts), what)
+    tend()
     const made: Building[] = []
     for (let i = 0; i < parts.length; ) {
       let n = 1
@@ -172,7 +323,11 @@ export function cityRun(from?: RunSave) {
       }
       i += n
     }
-    if (power) for (const b of made) if (catalog[b.kind].mw || w.fuelItem(b) || b.kind === 'reactor') hook(b)
+    const wired = power ? made.filter((b) => catalog[b.kind].mw || w.fuelItem(b) || b.kind === 'reactor') : []
+    // Draht und Stangen für alle Anschlüsse auf einmal mitnehmen.
+    if (wired.length > 3) fetch({ copper_wire: Math.min(240, 9 * wired.length), iron_rod: Math.min(60, 2 * wired.length) }, what)
+    for (const b of wired) hook(b)
+    tend()
     return made
   }
   // Forschung beginnen und nebenher weiterbauen; vor der nächsten wartet der Spieler auf die laufende.
@@ -180,18 +335,20 @@ export function cityRun(from?: RunSave) {
   const done = () => {
     if (w.research) {
       const t = w.research.tech
-      until(() => !w.research, 'Forschung ' + w.techs[t].label, 24000)
+      spend(() => !w.research, 'Forschung ' + w.techs[t].label)
     }
   }
   const begin = (tech: Tech) => {
     done()
-    until(() => w.skilled >= w.techs[tech].people, w.techs[tech].people + ' versorgte Einwohner für ' + w.techs[tech].label, 24000)
+    spend(() => w.skilled >= w.techs[tech].people, w.techs[tech].people + ' versorgte Einwohner für ' + w.techs[tech].label, 120)
     fetch(w.techs[tech].cost, w.techs[tech].label)
+    tend()
     walk(lab[0], lab[1])
     is(w.startResearch(tech, tile(lab[0], lab[1])!.id), 'ok', 'Forschung ' + tech)
     r.mark('Forschung begonnen: ' + w.techs[tech].label)
   }
-  return { ...r, trips, source, fetch, raise, hook, link, poleAt, extend, begin, done, reserve, stockOf, poles, setLab: (c: Cell) => void (lab = c) }
+  const kept = (x: number, z: number) => reserved.has(x + '/' + z)
+  return { ...r, tidy, kept, shops, spend, wants: (k: Item) => wanting[k] !== undefined, open, work, avail, setTend: (f: () => void) => void (chores = f), trips, source, fetch, raise, hook, link, poleAt, extend, begin, done, reserve, stockOf, poles, setLab: (c: Cell) => void (lab = c) }
 }
 export type CityRun = ReturnType<typeof cityRun>
 
@@ -231,13 +388,69 @@ const houses: Part[] = [['housing_module', 52, 48], ['housing_module', 49, 48], 
 const [ox, oz] = [-29, -28]
 const at = (parts: Part[]): Part[] => parts.map(([kind, x, z, ...rest]) => [kind, x + ox, z + oz, ...rest] as Part)
 const oilPump = at([['oil_pump', 13, 13], ['pipe', 13, 14]])
-const oilWorks = at([['refinery', 12, 15, 0, 'refine_crude'], ['pipe', 12, 18], ['pipe_curve', 14, 18], ['pipe', 15, 18, 1], ['pipe_curve', 16, 18, 2],
+const oilWorks = at([['refinery', 12, 15, 0, 'refine_crude'], ['pipe_tee', 12, 18, 1], ['pipe_curve', 14, 18], ['pipe_tee', 15, 18, 0], ['pipe_curve', 16, 18, 2],
   ['chemical_plant', 12, 19, 0, 'make_rubber'], ['chemical_plant', 16, 19, 0, 'fill_canister'], ['storage', 11, 20, 1, 'salt'], ['storage', 15, 20, 1, 'iron_plate'],
   // Ein Band braucht eine Maschine als Antrieb: vom Chemiewerk bis zum Lager, das Lager grenzt ans Depot.
   ...lane([[12, 22], [14, 22]], 0, 0), ['storage', 14, 23, 0, 'rubber'], ...lane([[16, 22], [15, 22]], 0, 0), ['storage', 15, 23, 0, 'fuel_canister']])
+// Kunststoff: zwei Polymeranlagen am Leichtöl, Tanks für Schweröl, eigenes Depot mit Kanisterlager.
+const polymer = at([['tank', 15, 17], ['tank', 15, 16], ['tank', 15, 15], ['pipe_tee', 11, 18, 0], ...pipes([[11, 17], [11, 14]], 3), ['polymer_plant', 8, 17, 3, 'make_plastic'], ['polymer_plant', 8, 13, 3, 'make_plastic'],
+  ['belt', 7, 13, 3], ['curve', 6, 13, 3], ...lane([[6, 14], [6, 16]]), ['belt', 7, 17, 3], ['merger', 6, 17, 0], ...lane([[6, 18], [6, 20]]), ['storage', 6, 21, 0, 'plastic'], ['storage', 7, 21, 0, 'fuel_canister']])
+// Zweite Ölpumpe und zweite Raffinerie nur für Kunststoff; ihr Schweröl braucht niemand, es brennt in der Fackel.
+const polymer2 = at([['oil_pump', 13, 12, 2], ...pipes([[13, 11], [13, 10], [12, 10]], 3, 2), ['refinery', 9, 9, 3, 'refine_crude'], ['pipe', 8, 9, 3], ['pipe', 7, 9, 3], ['polymer_plant', 4, 8, 3, 'make_plastic'],
+  ...lane([[3, 8], [3, 17], [5, 17]], 1, 3)])
+const polymerDepot = at([['freight_depot', 6, 22]])
+// Kunststoffdepot am Hub und daneben die Kleidung: drei Konstruktoren, das Lager liegt am Hub.
+const plasticDepot: Part[] = [['freight_depot', 56, 44]]
+const clothing: Part[] = [...[46, 47, 48].flatMap((z): Part[] => [['splitter', 57, z, 0], ['constructor', 58, z, 1, 'make_clothing']]), ['curve', 59, 46, 1, undefined, true], ['merger', 59, 47, 0], ['merger', 59, 48, 0], ['belt', 59, 49, 0], ['storage', 59, 50, 0]]
+// Koks für Silizium und Aluminium am Ende des Kohlebands.
+const cokeEnd: Part[] = [['splitter', 37, 53, 3], ['belt', 36, 53, 3], ['coke_oven', 35, 53, 3, 'make_coke'], ['storage', 34, 53, 3], ['coke_oven', 37, 54, 0, 'make_coke'], ['storage', 37, 55, 0]]
+// Säure und Halbleiter an der Hauptleitung.
+const acid: Part[] = [['chemical_plant', 100, 20, 1, 'make_acid'], ['storage', 101, 23, 2, 'sulfur'], ['pipe', 103, 20, 1], ['storage', 103, 21, 1, 'all'], ['semiconductor_fab', 104, 20, 1, 'make_semiconductor'], ['storage', 106, 20, 1]]
+const acidShop: Shop = { recipe: 'make_semiconductor', from: [103, 21], to: [106, 20] }
+// Haushaltsgeräte: eine zweite Kupferlinie speist zwei gleiche Gruppen aus Spule, Kabel und Montage; Stangen und Stahlplatten
+// liegen in Lagern daneben.
+const applianceUnit = (x: number, z: number): Part[] => [['splitter', x + 4, z + 1, 3], ['belt', x + 3, z + 1, 3], ['constructor', x + 2, z + 1, 3, 'make_cable'], ['curve', x + 4, z, 2],
+  ['storage', x + 4, z - 1, 3, 'iron_rod'], ['assembler', x + 2, z - 1, 3, 'make_coil'], ['storage', x + 1, z - 1, 0, 'steel_plate'], ['assembler', x, z, 3, 'make_appliance'], ['storage', x - 1, z + 1, 3]]
+const appliances: Part[] = [['miner', 59, 63, 3], ['belt', 58, 63, 3], ['smelter', 57, 63, 3, 'smelt_copper'], ['constructor', 56, 63, 3, 'make_wire'], ['belt', 55, 63, 3], ['belt', 54, 63, 3], ['curve', 53, 63, 3], ['splitter', 53, 64, 0],
+  ['belt', 52, 64, 3], ['belt', 53, 65, 0], ['belt', 53, 66, 0], ['curve', 53, 67, 0, undefined, true], ['belt', 52, 67, 3], ...applianceUnit(47, 63), ...applianceUnit(47, 66)]
+// Vorratslager, die der Spieler nachfüllt, sobald sie zur Neige gehen.
+const larder: readonly (readonly [x: number, z: number, item: Item, fill: number])[] = [[70, 39, 'salt', 100], [70, 37, 'salt', 100], [70, 41, 'salt', 100],
+  [51, 62, 'iron_rod', 120], [51, 65, 'iron_rod', 120], [48, 62, 'steel_plate', 120], [48, 65, 'steel_plate', 120], [101, 23, 'sulfur', 60], [90, 31, 'coke', 150], [95, 31, 'coke', 150]]
+// Aluminium am Bauxit, 32 Zellen östlich des Werks.
+const aluminum: Part[] = [90, 93].flatMap((x, i): Part[] => [['miner', 92 + i, 32, 2], ['belt', 92 + i, 31, 2], ['aluminum_plant', x, 28, 2, 'smelt_aluminum'], ['storage', x + (i ? 2 : 0), 31, 2, 'coke'], ['storage', x + 1, 27, 2]])
+// Drittes Kohlekraftwerk an der Kohle im Osten.
+const powerC: Part[] = [['miner', 167, 47, 3], ['belt', 166, 47, 3], ['miner', 167, 48, 0], ['belt', 167, 49, 0], ['curve', 167, 50, 0, undefined, true], ['belt', 166, 50, 3],
+  ...[47, 50].flatMap((z) => [165, 164, 163, 162].flatMap((x): Part[] => [['splitter', x, z, 3], ['coal_generator', x, z + 1, 0], ['coal_generator', x, z - 1, 2]]))]
+// Kernkraft nahe am See: Brennelementfabrik → Reaktor → Abklinglager, Kühlstation an der Hauptleitung.
+const nuclear: Part[] = [['water_pump', 101, -67], ['pipe_curve', 101, -66, 0, undefined, true], ['cooling_station', 100, -51, 1],
+  ['storage', 103, -50, 1, 'uranium_ore'], ['storage', 103, -52, 1, 'advanced_alloy'], ['fuel_plant', 104, -52, 1, 'make_nuclear_fuel'], ['belt', 107, -51, 1], ['reactor', 108, -52, 1], ['belt', 111, -51, 1], ['spent_fuel_store', 112, -52, 1]]
 const oilDepot = at([['freight_depot', 14, 24]])
 const homeDepot: Part[] = [['freight_depot', 54, 42], ['storage', 55, 44]]
-export const plans = { oilPump, oilWorks, oilDepot, homeDepot, early, ironA, ironB, copperA, hub, concrete, heat, household, coalWest, powerA, west, houses, oreWest, s1: Object.values(steel1).flat(), s2: Object.values(steel2).flat(), s3: Object.values(steel3).flat() }
+// Wasser: zwei Pumpen am See im Südosten, die Hauptleitung läuft nach Norden, an den Höfen vorbei zur Aufbereitung am Hub.
+const waterMain: Part[] = [['water_pump', 99, -68], ['water_pump', 100, -68], ['pipe', 100, -67], ['pipe_tee', 100, -66, 0],
+  ...pipes([[99, -67], [99, 34], [66, 34], [66, 43], [60, 43]], 0, 0, [[99, -66, 3], [99, -50, 3], [99, 22, 3], [90, 34, 2], [86, 34, 2], [82, 34, 2], [64, 43, 2], [62, 43, 2]])]
+const potable: Part[] = [['water_treatment', 60, 44, 0, 'treat_water'], ['water_treatment', 62, 44, 0, 'treat_water'], ['water_treatment', 64, 44, 0, 'treat_water'],
+  ...pipes([[65, 46], [62, 46]], 0, 0, [[63, 46, 0]]).slice(0, -1), ['pipe_tee', 62, 46, 2], ['pipe_curve', 61, 46, 0], ...pipes([[62, 47], [61, 47], [61, 53]], 3, 0)]
+const farms: Part[] = [90, 86, 82].map((x): Part => ['farm', x - 1, 35, 0, 'grow_biomass'])
+const food: Part[] = [['curve', 90, 38, 0, undefined, true], ...lane([[89, 38], [72, 38]], 3).map((p): Part => ([86, 82].includes(p[1]) ? ['merger', p[1], 38, 3] : p)),
+  ['splitter', 71, 38, 3], ['belt', 70, 38, 3], ['belt', 71, 39, 0], ['curve', 71, 40, 0, undefined, true], ['belt', 70, 40, 3], ['belt', 71, 37, 2], ['curve', 71, 36, 2], ['belt', 70, 36, 3],
+  ...[38, 36, 40].flatMap((z): Part[] => [['food_factory', 68, z, 3, 'make_food'], ['storage', 70, z + 1, 3, 'salt']]),
+  ['curve', 67, 37, 3], ...lane([[67, 38], [67, 51], [63, 51]], 3, 0).map((p): Part => (p[1] === 67 && [39, 41].includes(p[2]) ? ['merger', 67, p[2], 0] : p)), ['storage', 62, 51, 3]]
+// Zweites Kraftwerk am vierten Kohlefeld.
+const powerB: Part[] = [['miner', 58, 58, 2], ...lane([[58, 57], [58, 55], [57, 55], [57, 50]], 3, 2), ...[56, 55, 54, 53, 52, 51, 50, 49].flatMap((x): Part[] => [['splitter', x, 50, 3], ['coal_generator', x, 51, 0]])]
+// Werkstatt nördlich der Forschungsstation.
+const benches = {
+  screw: bench('constructor', 'make_screw', 50, 68), gear: bench('constructor', 'make_gear', 50, 70), cable: bench('constructor', 'make_cable', 54, 68), coil: bench('assembler', 'make_coil', 54, 70),
+  frame1: bench('assembler', 'make_frame', 58, 68), frame2: bench('assembler', 'make_frame', 58, 71), rotor: bench('assembler', 'make_rotor', 50, 73), stator: bench('assembler', 'make_stator', 54, 73),
+  motor1: bench('assembler', 'make_motor', 58, 74), motor2: bench('assembler', 'make_motor', 45, 73),
+  silicon: bench('silicon_furnace', 'make_silicon', 50, 77), wafer: bench('wafer_station', 'make_wafer', 55, 77), pcb: bench('pcb_line', 'make_pcb', 60, 77), processor: bench('electronics_assembler', 'make_processor', 45, 83),
+  computer: bench('electronics_assembler', 'make_computer', 50, 80), controller: bench('electronics_assembler', 'make_controller', 55, 80), alloy1: bench('alloy_foundry', 'make_alloy', 60, 80), alloy2: bench('alloy_foundry', 'make_alloy', 50, 86),
+  turbine: bench('alloy_foundry', 'make_turbine_component', 50, 83), shielding1: bench('assembler', 'make_shielding', 55, 83), shielding2: bench('assembler', 'make_shielding', 55, 86), goods: bench('consumer_goods_factory', 'make_consumer_goods', 45, 86),
+  goods2: bench('consumer_goods_factory', 'make_consumer_goods', 45, 80), goods3: bench('consumer_goods_factory', 'make_consumer_goods', 65, 74),
+}
+export type Bench = keyof typeof benches
+const chest: Part = ['storage', 54, 58]
+export const plans = { chest: [chest], powerC, appliances, polymer, polymer2, polymerDepot, plasticDepot, clothing, cokeEnd, acid, aluminum, nuclear, waterMain, potable, farms, food, powerB, workshop: Object.values(benches).flatMap((b) => b.parts), oilPump, oilWorks, oilDepot, homeDepot, early, ironA, ironB, copperA, hub, concrete, heat, household, coalWest, powerA, west, houses, oreWest, s1: Object.values(steel1).flat(), s2: Object.values(steel2).flat(), s3: Object.values(steel3).flat() }
 
 // Abschnitt 1: Handarbeit, zwei Eisenlinien, Kupfer, Lieferung, Forschungsstation.
 export function cityArrival(r: CityRun) {
@@ -302,14 +515,127 @@ export function resume(r: CityRun) {
   r.source('household_goods', [62, 52])
   r.source('coal', [59, 55])
   r.source('iron_ingot', [60, 58], [61, 58], [69, 61])
-  r.source('coke', [50, 54], [45, 54])
+  r.source('coke', [34, 53], [37, 55], [50, 54], [45, 54])
   r.source('steel_ingot', [48, 57], [43, 57], [38, 57])
   r.source('steel_beam', [46, 57], [41, 57], [36, 57])
   r.source('steel_plate', [46, 57], [41, 57], [36, 57])
   r.source('iron_ore', [60, 60], [61, 60], [61, 61])
-  r.source('rubber', [14 + ox, 24 + oz], [14 + ox, 23 + oz])
+  r.source('rubber', [55, 44], [14 + ox, 24 + oz], [14 + ox, 23 + oz])
   r.source('fuel_canister', [14 + ox, 24 + oz], [15 + ox, 23 + oz])
+  r.source('salt', [-29, 32])
+  r.source('appliance', [46, 64], [46, 67])
+  r.source('quartz', [31, -28])
+  r.source('sulfur', [121, 62])
+  r.source('plastic', [56, 44])
+  for (const k of ['rare_earth_ore', 'salt', 'sulfur', 'quartz', 'coke', 'limestone', 'coal'] as Item[]) r.source(k, [54, 58])
+  r.source('copper_ingot', [57, 62], [57, 63])
+  r.source('uranium_ore', [211, 32])
+  r.source('aluminum_ingot', [91, 27], [94, 27])
+  r.source('food', [62, 51])
+  r.source('biomass', [89, 35], [85, 35], [81, 35])
   r.setLab([54, 65])
+  for (const b of Object.values(benches)) if (r.tile(b.shop.from[0], b.shop.from[1])) r.open(b.shop)
+  if (r.tile(103, 21)) r.open(acidShop)
+  r.setTend(() => chores(r))
+}
+// Werkstattplätze einrichten; ab dann gehören sie zu den Quellen und Aufträgen des Spielers.
+function equip(r: CityRun, ...names: Bench[]) {
+  r.raise(names.flatMap((n) => benches[n].parts), 'Werkstatt')
+  r.open(...names.map((n) => benches[n].shop))
+}
+// Nebenbei: was die Siedler nur über die Werkstatt bekommen, trägt der Spieler zum Hub, bevor es knapp wird.
+function chores(r: CityRun) {
+  const { w } = r,
+    s = w.settlements[0],
+    hub = w.buildings.get(s?.hub ?? 0)
+  if (!hub) return
+  const jobs = larder.filter(([x, z, item]) => r.tile(x, z) && (r.tile(x, z)!.input[item] ?? 0) < 25)
+  if (jobs.length) refill(r, larder.filter(([x, z, item]) => jobs.some((j) => j[2] === item) && r.tile(x, z)))
+  // Kanister für die LKW und Platten für das Kanisterwerk am Ölfeld.
+  const field = r.tile(6 + ox, 22 + oz)
+  if (field && (field.input.fuel_canister ?? 0) < 12 && total(w.inventory) > 240) r.tidy()
+  if (field && (field.input.fuel_canister ?? 0) < 12 && r.avail('fuel_canister') >= 60 && total(w.inventory) <= 240) {
+    r.fetch({ iron_plate: 100 }, 'Platten für die Kanister')
+    r.walk(15 + ox, 20 + oz)
+    r.is(w.stow(r.tile(15 + ox, 20 + oz)!, 'iron_plate', 100), 'ok')
+    const n = Math.min(250, r.avail('fuel_canister'))
+    r.fetch({ fuel_canister: n }, 'Kanister für die LKW')
+    r.walk(7 + ox, 21 + oz)
+    r.is(w.stow(r.tile(7 + ox, 21 + oz)!, 'fuel_canister', n), 'ok')
+  }
+  for (const n of cityNeeds) {
+    if (n.good !== 'concrete' && n.good !== 'appliance' && !r.shops.some((b) => w.recipes[b.recipe].output[n.good as Item])) continue
+    const good = n.good as Item
+    if (r.wants(good)) continue
+    const rate = (Math.max(s.population, n.from) * n.per100) / 100,
+      have = hubStock(w, hub, good),
+      give = Math.min(r.avail(good), Math.ceil(rate * 20) - have, limits.player - total(w.inventory))
+    if (have > rate * (good === 'concrete' ? 4 : 8) || give < rate * 2) continue
+    r.fetch({ [good]: give }, 'Versorgung')
+    r.walk(58, 50)
+    r.is(w.stow(hub, good, give), 'ok', 'Hub ' + names[good])
+  }
+}
+// Je Ware ein Gang: holen, was in alle Lager dieser Ware passt, und verteilen.
+function refill(r: CityRun, jobs: typeof larder) {
+  for (const item of new Set(jobs.map((j) => j[2]))) {
+    const list = jobs.filter((j) => j[2] === item),
+      n = Math.min(list[0][3], Math.floor(Math.min(r.avail(item), limits.player - total(r.w.inventory)) / list.length))
+    if (n < 20) continue
+    r.fetch({ [item]: n * list.length }, 'Vorrat')
+    for (const [x, z] of list) {
+      r.walk(x, z)
+      r.is(r.w.stow(r.tile(x, z)!, item, Math.min(n, r.w.inventory[item] ?? 0)), 'ok', 'Vorrat ' + names[item])
+    }
+  }
+}
+// Außenposten: Miner und Lager am Ende einer Stromleitung.
+function outpost(r: CityRun, item: Item, x: number, z: number) {
+  r.fetch({ iron_rod: 6, iron_plate: 12 }, 'Außenposten')
+  r.link(r.extend(x - 1, z - 2), r.raise([['miner', x, z, 3], ['storage', x - 1, z, 3]], 'Außenposten ' + names[item], false)[0])
+  r.mark('Außenposten ' + names[item])
+}
+
+// Kraftwerke geben in der Reihenfolge ihres Baus Strom: neu gesetzte Generatoren laufen als Reserve hinter allen anderen.
+function standby(r: CityRun, cells: Cell[]) {
+  for (const [x, z] of cells) {
+    const old = r.tile(x, z)
+    if (!old) continue
+    r.walk(x, z === 51 ? 52 : 51)
+    r.is(r.w.demolish(old.id, 4), 'ok', 'Abbau')
+    const g = r.raise([['coal_generator', x, z, old.rotation]], 'Reserve')[0]
+    if (r.w.inventory.coal) r.w.refuel(g)
+  }
+}
+// Abschnitt 6: zweites Kohlekraftwerk, drittes Stahlwerk, Wasserleitung, Höfe und Küche.
+export function cityFood(r: CityRun) {
+  const { w, raise, begin, mark, until, is, tile } = r
+  raise([chest], 'Kiste')
+  raise(powerB, 'Kraftwerk 2')
+  is(w.setGridPriority(tile(58, 58)!, 1), 'ok', 'Netzpriorität')
+  // Das ältere Kraftwerk verbrennt sonst zuerst die Kohle, die am selben Band die Koksöfen brauchen: abbauen und als
+  // Reserve hinter Kraftwerk 2 neu setzen.
+  standby(r, [54, 53, 52, 51, 49, 48].map((x): Cell => [x, 52]))
+  mark('Kraftwerk 2 läuft')
+  begin('process_recovery')
+  equip(r, 'screw')
+  begin('assembly')
+  raise([...steel2.next, ...steel3.coke, ...steel3.steel], 'Stahlwerk 3')
+  r.recipe(37, 57, 'steel_plate')
+  mark('Stahlwerk 3 läuft')
+  raise([houses[1]], 'Wohnhaus')
+  for (const [x, z] of [[88, 50], [97, 30], [97, -66]]) r.extend(x, z)
+  raise(waterMain, 'Wasserleitung')
+  mark('Wasserleitung · ' + waterMain.length + ' Teile')
+  raise(potable, 'Trinkwasser')
+  raise(farms, 'Höfe')
+  raise(food, 'Küche')
+  outpost(r, 'salt', -28, 32)
+  until(() => r.avail('salt') >= 240, 'Salz')
+  refill(r, larder.filter((j) => j[2] === 'salt'))
+  const s = w.settlements[0]
+  until(() => s.population > 60, 'Nahrung und Wasser für die Siedlung', 12000)
+  mark('Nahrung und Wasser · ' + s.population + ' Einwohner')
 }
 
 // Biomasse nachlegen, solange noch kein Kohlestrom läuft.
@@ -386,7 +712,7 @@ export function cityIndustry(r: CityRun) {
 export function cityOil(r: CityRun) {
   const { w, raise, begin, done, mark, until, walk, is, mine, tile } = r
   begin('refining')
-  r.fetch({ steel_beam: 32, steel_plate: 40, concrete: 70, iron_rod: 80, iron_plate: 60, copper_wire: 160 }, 'Ölfeld')
+  r.fetch({ steel_beam: 50, steel_plate: 54, concrete: 70, iron_rod: 80, iron_plate: 60, copper_wire: 160 }, 'Ölfeld')
   r.extend(15 + ox, 14 + oz)
   mark('Stromleitung zum Ölfeld')
   raise(oilPump, 'Ölpumpe')
@@ -411,10 +737,10 @@ export function cityTruck(r: CityRun) {
   raise(homeDepot, 'Depot am Werk', false)
   const home = tile(54, 42)!
   is(w.setOutlet(home, 'all'), 'ok')
-  r.fetch({ rubber: 4, steel_beam: 8, steel_plate: 8 }, 'LKW')
+  r.fetch({ rubber: 4, steel_beam: 12, steel_plate: 12 }, 'LKW')
   raise(oilDepot, 'Depot am Ölfeld', false)
   const field = tile(14 + ox, 24 + oz)!
-  const path = road(r, field, home)
+  const path = road(r, field, home, r.kept)
   mark('Fahrweg Ölfeld–Werk · ' + path.length + ' Zellen')
   is(addRoute(w, field.id, home.id, 'rubber', 300), 'ok', 'Strecke')
   const route = w.routes[w.routes.length - 1]
@@ -423,4 +749,128 @@ export function cityTruck(r: CityRun) {
   r.watch(() => route.log.some((n) => (n ?? 0) > 0), () => 'erste LKW-Lieferung am Werk')
   begin('water_and_food')
   until(() => route.log.some((n) => (n ?? 0) > 0), 'erste LKW-Lieferung', 6000)
+  r.run(10)
+}
+
+// Abschnitt 7: Werkstatt mit Rahmen, Spulen und Motoren, Haushaltsgeräte für mehr als 100 Einwohner.
+export function cityElectric(r: CityRun) {
+  const { begin, mark, raise } = r
+  equip(r, 'frame1', 'frame2', 'gear')
+  begin('industrial_electrics')
+  begin('logistics_2')
+  equip(r, 'cable', 'coil', 'rotor', 'stator', 'motor1', 'motor2')
+  mark('Werkstatt für Motoren')
+  begin('industrial_mastery')
+  raise([houses[2]], 'Wohnhaus')
+  raise(appliances, 'Haushaltsgeräte')
+  chores(r)
+  mark('Haushaltsgeräte laufen')
+}
+
+// Abschnitt 8: Ostkraftwerk, Kunststoff am Ölfeld, zweiter LKW, Kleidung am Hub, Silizium und Halbleiter.
+export function cityChips(r: CityRun) {
+  const { w, begin, done, mark, raise, is, tile, walk, mine } = r
+  // Rechtzeitig, bevor die Kohle am Werk knapp wird: Haus und Hochofen brauchen sie noch lange, der Strom kommt von anderswo.
+  r.extend(160, 44)
+  raise(powerC, 'Kraftwerk am Ostfeld')
+  for (const z of [47, 48]) r.is(w.setGridPriority(r.tile(167, z)!, 1), 'ok', 'Netzpriorität')
+  standby(r, [...[56, 55, 54, 53, 52, 51, 50, 49].map((x): Cell => [x, 51]), ...[54, 53, 52, 51, 49, 48, 44, 43, 39, 38].map((x): Cell => [x, 52])])
+  mark('Kraftwerk am Ostfeld schont die Kohle am Werk')
+  begin('polymers')
+  r.work({ frame: 55, electric_motor: 36, cable: 120 }, 'Polymeranlagen')
+  done()
+  raise([...steel3.next.slice(0, 4), ...cokeEnd], 'Koks für die Elektronik')
+  raise(polymer, 'Kunststoff')
+  raise(polymer2, 'Kunststoff 2')
+  raise([...polymerDepot, ...plasticDepot], 'Kunststoffdepots', false)
+  const from = tile(6 + ox, 22 + oz)!,
+    to = tile(56, 44)!
+  r.fetch({ iron_plate: 150 }, 'Platten für die Kanister')
+  walk(15 + ox, 20 + oz)
+  is(w.stow(tile(15 + ox, 20 + oz)!, 'iron_plate', 150), 'ok')
+  r.fetch({ fuel_canister: 20 }, 'Kanister für die LKW')
+  walk(7 + ox, 21 + oz)
+  is(w.stow(tile(7 + ox, 21 + oz)!, 'fuel_canister', 20), 'ok')
+  is(w.setOutlet(to, 'all'), 'ok')
+  r.fetch({ concrete: 120 }, 'Fahrweg')
+  road(r, from, to, r.kept)
+  r.fetch({ rubber: 8, steel_beam: 8, steel_plate: 8 }, 'LKW')
+  is(addRoute(w, from.id, to.id, 'plastic', 300), 'ok', 'Strecke')
+  const route = w.routes[w.routes.length - 1]
+  for (let i = 0; i < 2; i++) is(addVehicle(w, route.id), 'ok', 'LKW')
+  mark('Kunststoff kommt per LKW')
+  begin('industrial_chemistry')
+  raise(clothing, 'Kleidung')
+  mark('Kleidung läuft')
+  begin('silicon_processing')
+  outpost(r, 'quartz', 32, -28)
+  outpost(r, 'sulfur', 122, 62)
+  equip(r, 'silicon', 'wafer')
+  mine('rare_earth_ore', 272, -28, 80)
+  mark('Seltene Erden geholt')
+  r.fetch({ quartz: 180 }, 'Quarz auf Vorrat')
+  r.tidy()
+  begin('semiconductors')
+  raise(acid, 'Säure und Halbleiter')
+  r.fetch({ sulfur: 100 }, 'Säure')
+  walk(101, 23)
+  is(w.stow(tile(101, 23)!, 'sulfur', 100), 'ok')
+  r.open(acidShop)
+  begin('circuit_boards')
+  mark('Halbleiter laufen')
+}
+
+// Abschnitt 9: Computer und Regler, Aluminium und Legierung.
+export function cityAlloys(r: CityRun) {
+  const { w, begin, mark, raise, done } = r
+  equip(r, 'pcb')
+  begin('computing')
+  raise([houses[3]], 'Wohnhaus')
+  r.work({ pcb: 90, semiconductor: 60, frame: 30, cable: 120, electric_motor: 24 }, 'Elektronik')
+  done()
+  equip(r, 'processor', 'computer')
+  begin('programmable_control')
+  begin('advanced_alloys')
+  equip(r, 'controller')
+  mark('Kraftwerk am Ostfeld · ' + [...w.gridPlan.values()].reduce((n, g) => Math.max(n, g.capacity), 0) / 1000 + ' MW')
+  done()
+  raise(aluminum, 'Aluminium')
+  equip(r, 'alloy1', 'alloy2')
+  mark('Aluminium und Legierung laufen')
+}
+
+// Abschnitt 10: Konsumgüter aus drei Werken in einem Auftrag, Computer und Legierung, Wachstum bis 250 Einwohner.
+export function cityWealth(r: CityRun) {
+  const { w, begin, mark, raise, done, spend } = r
+  begin('civic_industry')
+  chores(r)
+  raise([houses[4], houses[5]], 'Wohnhaus')
+  r.work({ computer: 30, advanced_alloy: 60 }, 'Computer und Legierung')
+  equip(r, 'goods', 'goods2', 'goods3')
+  begin('nuclear_fuel')
+  equip(r, 'turbine')
+  done()
+  equip(r, 'shielding1', 'shielding2')
+  r.work({ consumer_goods: 300, turbine_component: 20, shielding: 20 }, 'Konsumgüter')
+  mark('Konsumgüter laufen · ' + w.settlements[0].population + ' Einwohner')
+  chores(r)
+  spend(() => w.skilled >= 250, '250 versorgte Einwohner', 120)
+  mark('250 versorgte Einwohner')
+}
+
+// Abschnitt 11: Uran, Reaktor.
+export function cityReactor(r: CityRun) {
+  const { w, begin, mark, raise, done, until, walk, is, tile } = r
+  begin('fission')
+  outpost(r, 'uranium_ore', 212, 32)
+  r.work({ shielding: 60, turbine_component: 10, advanced_alloy: 60, controller: 16, electric_motor: 6 }, 'Reaktor')
+  done()
+  raise(nuclear, 'Kernkraft')
+  mark('Reaktor gebaut')
+  r.fetch({ uranium_ore: 200, advanced_alloy: 20 }, 'Brennelemente')
+  walk(103, -50)
+  is(w.stow(tile(103, -50)!, 'uranium_ore', 200), 'ok')
+  is(w.stow(tile(103, -52)!, 'advanced_alloy', 20), 'ok')
+  until(() => w.generationCapacity(tile(108, -52)!) > 0, 'Reaktor läuft', 24000)
+  mark('erster Reaktor läuft')
 }

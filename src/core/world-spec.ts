@@ -65,8 +65,11 @@ function known<T extends string>(v: unknown, ids: readonly T[], field: string): 
 }
 
 /** Erzeugt einen eingefrorenen WorldSpec; jede Verletzung wirft einen Error. */
+// D-103: terrain, rocks and deposits are cached per spec object. The same world gives the same object, so the check of
+// every autosave does not build the whole map again (one second on the Standard map).
+let recent: WorldSpec[] = []
 export function createWorldSpec(fields: WorldSpecFields): WorldSpec {
-  return Object.freeze({
+  const spec: WorldSpec = Object.freeze({
     width: integer(fields.width, 'width', 1, MAX_SIDE),
     depth: integer(fields.depth, 'depth', 1, MAX_SIDE),
     seed: integer(fields.seed, 'seed', 0, SEED_MAX),
@@ -75,6 +78,9 @@ export function createWorldSpec(fields: WorldSpecFields): WorldSpec {
     layout: known(fields.layout, LAYOUT_IDS, 'layout'),
     cellMeters: CELL_METERS,
   })
+  const same = recent.find((s) => (Object.keys(s) as (keyof WorldSpec)[]).every((k) => s[k] === spec[k])) ?? spec
+  recent = [same, ...recent.filter((s) => s !== same)].slice(0, 4)
+  return same
 }
 
 /** Die existierende klassische Welt mit den Werten aus src/core/terrain.ts. */

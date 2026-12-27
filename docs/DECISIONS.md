@@ -2058,3 +2058,37 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Verworfen.** Dauerhafter Grundertrag nach dem Leeren (ein Startfeld hat nur vier Zellen, die Fabrik schrumpft trotzdem) und tiefere Förderung mit mehr Strom (verfehlt beide Zielwerte). Höhere Mengen derselben Ware statt neuer Waren: Das hieße, dieselbe Linie zehnmal zu bauen.
 
 **Status:** vorgeschlagen, umgesetzt am 27.12.2026. Messwerte in [FORTSCHRITT2](zivilisation/FORTSCHRITT2.md).
+
+## D-102 Nebenprodukte, Sockel und Stahlkosten der Stadtregeln · vorgeschlagen
+
+**Anlass.** Der Durchlauf bis zur Stadt fand vier Stellen, an denen eine Partie ohne erkennbaren Grund steht: volle Schlacke hielt das Stahlwerk an, voller Rückstand den Kunststoff, ein volles Öl die ganze Raffinerie, und ein mit Ware volles Depot nahm keine Kanister für die LKW mehr an. Ein Stromausfall löschte außerdem die Siedlung aus.
+
+**Geltung.** Nur Welten nach den Stadtregeln (D-101).
+
+**Regel.**
+- **Nebenprodukte halten das Hauptprodukt nicht an.** Volle Schlacke geht auf die Halde. Voller Rückstand der Polymeranlage brennt in der Fackel. In der Raffinerie brennt das volle Öl, solange das andere noch Platz hat; sind beide voll, hält sie an.
+- **Platz für Kanister:** Bänder lassen in einem Depot 100 Plätze für Brennstoffkanister frei.
+- **Sockel:** Mangel nimmt der Siedlung höchstens so viele Einwohner, dass 30 bleiben.
+- **Stahlkosten:** Ölpumpe, Raffinerie, Chemiewerk und Frachtdepot kosten wieder mehr Stahl (`cityCosts`). Die Kosten waren in der ersten Vorschau gesenkt, weil die Lager leer liefen. Gemessen: erster LKW in Minute 85,9 mit den alten und 92,7 mit den neuen Kosten.
+
+**Verworfen.** Nebenprodukte verkaufen oder verschwinden lassen, auch wenn Platz ist: Dann lohnt sich Aufbereiten nicht mehr. Die vollen Kosten des Industrieprofils: Sie verlangen Rahmen und Motoren, die es vor dem LKW nicht gibt.
+
+**Status:** vorgeschlagen, umgesetzt am 27.12.2026.
+
+## D-103 Gebäudegrenze 8.192 in Stadtwelten · vorgeschlagen
+
+**Anlass.** Eine Stadt mit großer Fabrik stößt an 4.096 Gebäude. Der Auftraggeber will die Grenze heben, so weit eine Messung trägt.
+
+**Regel.** Stadtwelten (D-101) tragen 8.192 Gebäude, Leitungen und Netze und Spielstände bis 32 MiB. Alle anderen Welten behalten 4.096 und 5 MiB. Die Platzprüfung rechnet in Stadtwelten mit der wirklichen Größe der Gebäude (etwa 160 Byte je Gebäude) statt mit vollen Lagern. Selbst 8.192 Gebäude mit den größten möglichen Einträgen passen in die Dateigrenze, gebaute Welten laden also immer.
+
+**Für alle Welten schneller, ohne Regeländerung.** Dieselbe Weltbeschreibung liefert dasselbe Objekt, deshalb entsteht die Karte beim Prüfen jedes Autosaves nicht neu (Standardkarte 1.000 → 30 ms). Der Status der Generatoren baut nicht mehr je Bild die ganze Netzliste. Stehende Gebäude rechnen ihre Lage einmal.
+
+**Verworfen.** 16.384 Gebäude: Der Simulationsschritt schafft es, das Bild nicht. Messwerte in [BERICHT2](zivilisation/BERICHT2.md).
+
+**Status:** vorgeschlagen, umgesetzt am 27.12.2026.
+
+## D-104 Warnungen in Stadtwelten · vorgeschlagen
+
+**Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen. Klemmt weiter hinten etwas, warnt dort die Ursache. Andere Welten warnen wie bisher.
+
+**Status:** vorgeschlagen, umgesetzt am 27.12.2026.

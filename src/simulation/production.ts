@@ -27,6 +27,7 @@ import {
   type Item,
   type Kind,
   type Recipe,
+  recipes,
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { depositAt, fluid, ore } from '../core/terrain-access'
@@ -40,6 +41,7 @@ import { stepTrip } from './exploration-trip'
 import { hubGoods, settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
+import { civilizationTruck } from '../data/civilization'
 import { depotSpec, isDepot } from '../data/vehicles'
 import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, spentOutputLimit, spentStoreLimit, type EnergySpec } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
@@ -86,6 +88,13 @@ function atMost(b: Building, key: GridKey) {
 }
 type PumpHistory = { kind: Kind; fluid: Fluid; region: Region; first: number; last: number; samples: Uint16Array }
 
+const heaped = { ...recipes.make_steel, output: { steel_ingot: recipes.make_steel.output.steel_ingot } as Bag }
+const fuelRoom = 100
+// D-102: fluid outputs that burn in the flare as long as another product of the same recipe still has room.
+const flares: Partial<Record<Recipe, Fluid[]>> = { make_plastic: ['residue'], refine_crude: ['light_oil', 'heavy_oil'] }
+export function flareable(recipe: Recipe | null, fluid: Fluid) {
+  return Boolean(recipe && flares[recipe]?.includes(fluid))
+}
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
   return items.some((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
@@ -310,27 +319,32 @@ export class Factory extends World {
     this.power()
     const id = this.network.get(b.id)
     if (id === undefined) return null
+    // Status texts ask every frame for every generator: the two lists over the whole network are built only on demand.
     const generators = this.gridGenerators.get(id)!,
-      consumers = [...this.network]
+      consumers = () => [...this.network]
         .filter(([, n]) => n === id)
         .map(([member]) => this.buildings.get(member)!)
         .filter((m) => catalog[m.kind].mw > 0)
         .sort((x, y) => x.id - y.id),
-      fuelled = generators.filter((g) => generatorEnergy(g, this.foundations, this.energySpec) > 0)
+      fuelled = () => generators.filter((g) => generatorEnergy(g, this.foundations, this.energySpec) > 0).length
     const plan = this.gridPlan.get(id)!,
       load = this.gridLoad.get(id)!,
       banks = this.gridBanks.get(id)!
     return {
       id,
       load,
-      capacity: this.foundations || plan.transfer ? plan.capacity : limits.power * fuelled.length + this.energySpec.reactor * plan.ready.length,
+      capacity: this.foundations || plan.transfer ? plan.capacity : limits.power * fuelled() + this.energySpec.reactor * plan.ready.length,
       transfer: plan.transfer,
       running: this.running.has(id),
       generators,
-      fuelled: fuelled.length,
+      get fuelled() {
+        return fuelled()
+      },
       reactors: this.gridReactors.get(id)!,
       ready: plan.ready,
-      consumers,
+      get consumers() {
+        return consumers()
+      },
       served: plan.served,
       shed: load - plan.served,
       charged: plan.charged,
@@ -418,6 +432,13 @@ export class Factory extends World {
     // D-75: the Kleinminer burns one biomass for five ore in 10 s (30/min).
     if (b.kind === 'fuel_miner')
       return { input: { biomass: 1 } as Bag, output: { [ore(this.spec, b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
+    // D-102: by-products nobody collects never stop the product: slag goes to the heap, residue and spare oil burn in the flare.
+    if (this.cityRules && b.recipe === 'make_steel' && (b.output.slag ?? 0) >= limits.buffer) return heaped
+    if (this.cityRules && b.recipe && flares[b.recipe]) {
+      const r = this.recipes[b.recipe],
+        room = Object.entries(r.fluidOut).filter(([f, ml]) => !flareable(b.recipe, f as Fluid) || (b.fluid?.[f as Fluid] ?? 0) <= ml!)
+      if (total(r.output) + room.length && room.length < Object.keys(r.fluidOut).length) return { ...r, fluidOut: Object.fromEntries(room) as FluidBag }
+    }
     return b.recipe ? this.recipes[b.recipe] : null
   }
   status(b: Building) {
@@ -1229,7 +1250,8 @@ export class Factory extends World {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
-    if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
+    // D-102: belts leave room for the trucks' fuel; a depot full of goods could never send one of them away.
+    if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity - (this.cityRules && item !== civilizationTruck.fuel ? fuelRoom : 0)
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
     const fuels = b.kind === 'fuel_miner' ? ['biomass'] : this.fuelsOf(b)
     if (fuels.length) return fuels.includes(item) && (b.input[item] ?? 0) < limits.fuel

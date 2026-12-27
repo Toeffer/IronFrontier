@@ -1,5 +1,5 @@
 import { add, kitContents, total, type Bag, type Item } from '../data/catalog'
-import { cityNeeds, cityReserve, civilizationSettlement, type CityNeed } from '../data/civilization'
+import { cityHold, cityNeeds, cityReserve, civilizationSettlement, type CityNeed } from '../data/civilization'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
 import { isDepot } from '../data/vehicles'
@@ -392,7 +392,8 @@ function settleMinute(w: SessionWorld, s: Settlement) {
   if (s.short >= settlementSpec.shortStreak) {
     s.attractiveness = Math.max(0, s.attractiveness - settlementSpec.attractiveLoss)
     // D-101: with the city rules a missing later good only takes back the growth it had carried.
-    const keep = w.cityRules && quota.power === 100 ? content(s) : 0
+    // D-102: whatever runs short, even all power, a hamlet stays; shortage slows a town down and does not wipe it out.
+    const keep = w.cityRules ? Math.max(cityHold, content(s)) : 0
     s.population = Math.max(settlementFloor(w), Math.min(s.population, keep), s.population - settlementSpec.decline)
   } else if (s.population > housing) {
     s.population = Math.max(settlementFloor(w), housing, s.population - settlementSpec.decline)

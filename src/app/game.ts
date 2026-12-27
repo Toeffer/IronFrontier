@@ -97,6 +97,7 @@ import {
   shortfall,
   listing,
   handCraftable,
+  cityLimits,
   limits,
   type Bag,
   type Item,
@@ -383,7 +384,7 @@ export async function game() {
       const file = input.files?.[0]
       if (!file) return
       try {
-        if (file.size > MAX_BYTES) throw Error('Datei größer als 5 MiB.')
+        if (file.size > cityLimits.saveBytes) throw Error('Datei größer als 32 MiB.')
         const raw = await file.text()
         decode(raw)
         saves = await listSaves()

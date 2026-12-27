@@ -1,3 +1,4 @@
+import { flareable } from '../simulation/production'
 import { cargoFits, trainConflict } from '../simulation/freight'
 import { lastStage, operations, regrowth, standsOf } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
@@ -30,6 +31,7 @@ import {
   kinds,
   items,
   goal,
+  cityLimits,
   limits,
   products,
   total,
@@ -298,8 +300,9 @@ function building(v: unknown, world: SessionWorld): Building {
       makes: FluidBag = fluidRecipe?.fluidOut ?? {}
     check(
       sameBag(consumed, r.input) &&
-        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer) &&
-        fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f]),
+        // D-102: with the city rules full slag goes to the heap and full residue to the flare; neither stops the job.
+        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer || (k === 'slag' && kind === 'steelworks' && world.cityRules)) &&
+        fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f] || (flareable(recipe, f) && world.cityRules)),
       'Reservierung',
     )
     // V0.10 F05: ein laufender Förderauftrag trägt seine Lagerstätten-Reservierung; Menge und Eigentümer werden gegen
@@ -899,12 +902,8 @@ function motorTest(v: unknown, tick: number): MotorTest {
   return { start, count, streak }
 }
 export function decode(text: string) {
-  check(
-    typeof text === 'string' &&
-      text.length <= MAX_BYTES &&
-      new TextEncoder().encode(text).length <= MAX_BYTES,
-    'Dateigröße',
-  )
+  check(typeof text === 'string' && text.length <= cityLimits.saveBytes, 'Dateigröße')
+  const size = new TextEncoder().encode(text).length
   let o = record(JSON.parse(text), 'Format')
   check(
     o.schemaVersion === 1 ||
@@ -984,6 +983,7 @@ export function decode(text: string) {
     integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   }
   const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD, Boolean(save?.civilization))
+  check(size <= w.bounds.saveBytes, 'Dateigröße')
   // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
   // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
   if (o.deposits !== undefined) {
@@ -1172,8 +1172,8 @@ export function decode(text: string) {
     'Motortest',
   )
   check(
-    Array.isArray(o.buildings) && o.buildings.length <= limits.buildings,
-    Array.isArray(o.buildings) ? `Gebäudeliste · ${o.buildings.length} von höchstens ${limits.buildings} Gebäuden` : 'Gebäudeliste',
+    Array.isArray(o.buildings) && o.buildings.length <= w.bounds.buildings,
+    Array.isArray(o.buildings) ? `Gebäudeliste · ${o.buildings.length} von höchstens ${w.bounds.buildings} Gebäuden` : 'Gebäudeliste',
   )
   for (const entry of o.buildings) {
     const b = building(entry, w)
@@ -1226,7 +1226,7 @@ export function decode(text: string) {
     )
     w.spills.set(key, held)
   }
-  check(Array.isArray(o.lines) && o.lines.length <= limits.lines, 'Leitung')
+  check(Array.isArray(o.lines) && o.lines.length <= w.bounds.lines, 'Leitung')
   for (const line of o.lines) {
     check(
       Array.isArray(line) &&
@@ -1285,7 +1285,7 @@ export function decode(text: string) {
     }
   // Networks and the last consumer each served (D-52, D-57); absent in older saves.
   const grid = o.grid ?? []
-  check(Array.isArray(grid) && grid.length <= limits.networks, 'Netz')
+  check(Array.isArray(grid) && grid.length <= w.bounds.networks, 'Netz')
   for (const entry of grid) {
     check(Array.isArray(entry) && entry.length === 3, 'Netz')
     const id = integer(entry[0], 'Netz'),

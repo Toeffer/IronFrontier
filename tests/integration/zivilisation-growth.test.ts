@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
-import { cityNeeds } from '../../src/data/civilization'
+import { cityHold, cityNeeds } from '../../src/data/civilization'
 import type { Tech } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
 import { activeNeeds, hubGoods, nextNeed, settlementDemand } from '../../src/simulation/settlement'
@@ -83,4 +83,17 @@ it('Spielstand: neue Bedürfnisse laden gleich zurück; Welten der ersten Vorsch
   const all = Object.keys(old.techs) as Tech[]
   old.researched = all
   expect(old.canUseRecipe('make_household_goods')).toBe(false)
+}, 60_000)
+
+it('D-102: auch ein völliger Ausfall löscht die Stadt nicht aus, 30 Einwohner bleiben', () => {
+  const { w, s, power } = town(60)
+  power.input = {}
+  minutes(w, 24)
+  expect(s.last).toMatchObject({ power: 0 })
+  expect(s.population).toBe(cityHold)
+  // Die alte Vorschau schrumpft weiter wie bisher.
+  const old = town(60, WORLD_GENERATOR_VERSION)
+  old.power.input = {}
+  minutes(old.w, 24)
+  expect(old.s.population).toBeLessThan(cityHold)
 }, 60_000)

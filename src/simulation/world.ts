@@ -2,6 +2,7 @@ import {
   add,
   affords,
   catalog,
+  cityLimits,
   items,
   limits,
   portTable,
@@ -14,7 +15,7 @@ import {
   type Recipe,
   type Tech,
 } from '../data/catalog'
-import { civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
+import { cityCosts, civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { CIVILIZATION_GENERATOR_VERSION, SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -402,6 +403,9 @@ export class World {
   get cityRules() {
     return this.civilization && this.spec.generator === 'world' && this.spec.generatorVersion >= CIVILIZATION_GENERATOR_VERSION
   }
+  get bounds() {
+    return this.cityRules ? cityLimits : limits
+  }
   get profile(): RulesProfile {
     return this.#profile
   }
@@ -470,7 +474,7 @@ export class World {
   // FOUNDATION_RISE liegt, brauchen ein Betonfundament (je Zelle ein Beton); Bestand und Testwelt sind eben → 0.
   buildCost(kind: Kind, at?: { x: number; z: number }): Bag {
     const { size, cost } = catalog[kind],
-      out = { ...((this.civilization && civilizationCosts.get(kind)) || cost) },
+      out = { ...((this.civilization && (this.cityRules ? cityCosts : civilizationCosts).get(kind)) || cost) },
       flat = this.foundations && size >= 3 ? size ** 2 : 0,
       terrain = at ? foundationCells(this.spec, footprint({ kind, x: at.x, z: at.z })) : 0,
       concrete = Math.max(flat, terrain)
@@ -612,20 +616,32 @@ export class World {
     return false
   }
   // D-81 A: save bytes the buildings may grow to (entryBytes); summed on demand, at most limits.buildings entries.
+  // D-103: city worlds count what the buildings really take, measured once per game minute; the file limit leaves as
+  // much again for buffers and stores that fill up later.
+  #entrySize = { at: -1, bytes: 0 }
   saveBytes() {
+    if (this.cityRules) {
+      const at = Math.floor(this.tick / 600)
+      if (this.#entrySize.at !== at && this.buildings.size)
+        this.#entrySize = { at, bytes: JSON.stringify([...this.buildings.values()]).length / this.buildings.size }
+      return Math.ceil(this.#entrySize.bytes * this.buildings.size)
+    }
     let n = 0
     for (const b of this.buildings.values()) n += entryBytes(b.kind)
     return n
   }
+  get saveRoom() {
+    return this.cityRules ? cityLimits.saveBytes / 2 : limits.saveBytes - saveReserve
+  }
   // D-81 A: whether count new buildings still fit, with bytes the save bound of all buildings after the build.
   room(count: number, bytes: number): Result {
-    if (this.buildings.size + count > limits.buildings) return 'full'
-    return bytes > limits.saveBytes - saveReserve ? 'saveSize' : 'ok'
+    if (this.buildings.size + count > this.bounds.buildings) return 'full'
+    return bytes > this.saveRoom ? 'saveSize' : 'ok'
   }
   // D-81 A: how many more buildings of this kind fit; shown with 'full' and 'saveSize'.
   free(kind: Kind) {
-    const bytes = Math.floor((limits.saveBytes - saveReserve - this.saveBytes()) / entryBytes(kind))
-    return Math.max(0, Math.min(limits.buildings - this.buildings.size, bytes))
+    const bytes = Math.floor((this.saveRoom - this.saveBytes()) / entryBytes(kind))
+    return Math.max(0, Math.min(this.bounds.buildings - this.buildings.size, bytes))
   }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
@@ -945,7 +961,7 @@ export class World {
     if (!usable(x) || !usable(y)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]
     if (this.lines.some(([p, q]) => p === lo && q === hi)) return 'linked'
-    if (this.lines.length >= limits.lines) return 'lineLimit'
+    if (this.lines.length >= this.bounds.lines) return 'lineLimit'
     const wired = [x, y].some((e) => {
       if (e.kind === 'power_pole' && !this.foundations) return false
       const max = e.kind === 'power_pole' ? wireSpec.poleConnections : 1
