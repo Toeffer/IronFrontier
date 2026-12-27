@@ -92,11 +92,11 @@ class Flatternde extends Schwarm{
 }
 // Small fish: one way for all, each with a place in the shape
 class Schwimmende extends Schwarm{
-  constructor(l,H){super(l,H);this.orte();const P=[],K=[],I=[],N=9,R=6,gelb=this.s%3===0
-    for(let j=0;j<=N;j++){const u=j/N,z=.12-.20*u,h=.034*Math.sin(Math.PI*Math.min(1,u*.93+.03))**.75,w=h*.42;for(let i=0;i<R;i++){const a=i/R*TAU,c=Math.cos(a);P.push(Math.sin(a)*w,c*h,z);const col=Math.abs(c)<.3?(gelb?F.streif:F.silber):c>0?F.ruecken:F.bauch;K.push(...col,1)}}
+  constructor(l,H){super(l,H);this.orte();const P=[],K=[],I=[],N=9,R=8,gelb=this.s%3===0
+    for(let j=0;j<=N;j++){const u=j/N,z=.12-.20*u,h=.034*Math.sin(Math.PI*Math.min(1,u*.93+.03))**.75,w=h*.42;for(let i=0;i<R;i++){const a=i/R*TAU,c=Math.cos(a);P.push(Math.sin(a)*w,c*h,z);const col=j===2&&(i===2||i===6)?F.rand:Math.abs(c)<.3?(gelb?F.streif:F.silber):c>0?F.ruecken:F.bauch;K.push(...col,1)}}
     for(let j=0;j<N;j++)for(let i=0;i<R;i++){const a=j*R+i,b=j*R+(i+1)%R;I.push(a,a+R,b,b,a+R,b+R)}
     const o=P.length/3;P.push(0,0,-.065, 0,.045,-.125, 0,.0,-.105, 0,-.045,-.125, 0,.030,.03, 0,.058,-.015, 0,.022,-.05);for(let i=0;i<7;i++)K.push(...(gelb?F.streif:F.ruecken),1);I.push(o,o+1,o+2,o,o+2,o+3,o+4,o+5,o+6)
-    this.m=netz('fischchen',l.s,P,K,I,.32);this.b=this.puffer(this.m,this.n)
+    this.m=netz('fischchen',l.s,P,K,I,.32);this.m.material.albedoColor.set(1.5,1.5,1.5);this.b=this.puffer(this.m,this.n)
     const tief=this.ort.height(0,0);this.y=clamp(tief*.5,-6,-1.1);this.R=[7,5,3.5,2.2].find(r=>Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.39)*r*1.5,Math.sin(i*.39)*r*1.5)).every(h=>h<this.y-.7))??1.6
     this.p=Array.from({length:this.n},(_,i)=>{const b=Math.cbrt(this.r(i,1)),a=this.r(i,2)*TAU,q=this.r(i,3)*2-1,w=Math.sqrt(1-q*q);return[b*w*Math.cos(a)*.55,b*q*.35,b*w*Math.sin(a)*1.25]})}
   update(t){const z=this.zeit(t);this.halt=0;const R=this.R,m=u=>{const a=u*.55/R*1.6+this.s%7;return[R*(Math.sin(a)+.25*Math.sin(2*a+1)),R*(Math.cos(a)+.25*Math.cos(1.7*a))]},eng=.85+.35*Math.sin(z*.31+this.s)

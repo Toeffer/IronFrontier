@@ -17,8 +17,10 @@ class Bau{
     const A=this.p(...p,n,c0,w,ph),B=this.p(m[0]+s[0]*b,m[1],m[2]+s[2]*b,[n[0]+s[0]*.4,1,n[2]+s[2]*.4],mixc(c0,c1,.6),w,ph),C=this.p(m[0]-s[0]*b,m[1],m[2]-s[2]*b,[n[0]-s[0]*.4,1,n[2]-s[2]*.4],mixc(c0,c1,.6),w,ph),D=this.p(...t,n,c1,w,ph);this.I.push(A,B,C,C,B,D)}
   // a broad leaf near the eye: folded along its rib, widest behind the middle, the tip hangs
   laub(p,d,l,b,c0,c1,w,ph){const c=Math.cos(d),s=Math.sin(d),at=(t,q,y)=>[p[0]+c*l*t-s*q,p[1]+y,p[2]+s*l*t+c*q],hell=.75+.5*this.r(),f=(k,m)=>mixc(c0,c1,m).map(x=>x*k*hell),nr=(q)=>[-s*q+c*.15,1,c*q+s*.15]
-    const A=this.p(...at(0,0,0),nr(0),f(.7,0),w,ph),M=this.p(...at(.52,0,l*.10),nr(0),f(1.15,.9),w,ph),D=this.p(...at(1,0,-l*.10),nr(0),f(.95,.7),w,ph)
-    for(const e of[-1,1]){const B=this.p(...at(.26,e*b*.80,l*.13),nr(-e*.45),f(.85,.35),w,ph),C=this.p(...at(.62,e*b,l*.12),nr(-e*.55),f(.95,.6),w,ph);this.I.push(A,B,M,B,C,M,C,D,M)}}
+    const N=6,yr=t=>l*(.38*t-.48*t*t),br=t=>b*1.02*Math.sin(Math.PI*Math.min(1,t**.8))**.8   // each field between two side veins runs from dark to light, the veins point forward and end in a tooth
+    for(const e of[-1,1])for(let i=0;i<N;i++){const t0=i/N,t1=(i+1)/N,v=Math.min(1,t1+.07),q0=e*br(Math.min(1,t0+.07)),q1=e*br(v),m=.3+.6*t1
+      const A=this.p(...at(t0,0,yr(t0)),nr(-e*.2),f(.80,m),w,ph),B=this.p(...at(t1,0,yr(t1)),nr(-e*.2),f(1.02,m),w,ph),C=this.p(...at(Math.min(1,t0+.07),q0*.9,yr(t0)+Math.abs(q0)*.32),nr(-e*.55),f(.74,m*.7),w,ph),D=this.p(...at(v,q1,yr(t1)+Math.abs(q1)*.30),nr(-e*.40),f(1.06,m),w,ph);this.I.push(A,C,B,B,C,D)}
+    let v;for(let i=0;i<=N;i++){const t=i/N,r=b*.055*(1-.8*t),q=[-r,r].map(q=>this.p(...at(t,q,yr(t)+.004),nr(0),f(1.3,1),w,ph));if(v)this.I.push(v[0],v[1],q[0],q[0],v[1],q[1]);v=q}}
   netz(name,scene,mat){const m=new Mesh(name,scene),v=new VertexData();v.positions=this.P;v.normals=this.N;v.colors=this.C;v.uvs2=this.W;v.indices=this.I;v.applyToMesh(m);m.material=mat;scene.removeMesh(m);return m}
 }
 const im=(b,R)=>{const a=b.r()*TAU,r=R*Math.sqrt(b.r());return[Math.cos(a)*r,Math.sin(a)*r]}
