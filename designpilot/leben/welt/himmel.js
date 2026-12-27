@@ -119,7 +119,7 @@ ${EINS?`
   if(uPuls.y>.01&&trifft<.5)c+=welle(o,d)*a*1.5;`:''}
   float mu=dot(d,uSonne),rw=acos(clamp(dot(d,uRing),-1.,1.)),frei=smoothstep(uRingR-.0005,uRingR+.0015,rw);c+=vec3(${SUN.join(',')})*T*(smoothstep(.99955,.99985,mu)*3.*frei+.02*pow(max(mu,0.),900.)*(1.-uFinst));
   if(uFinst>.01){c*=1.-.93*uFinst*(1.-frei);float r=max(rw-uRingR,0.);c+=T*uFinst*frei*vec3(3.4,1.5,2.2)*(exp(-r*160.)+.16*exp(-r*22.))*(.12+pow(max(mu,0.),40.));}
-  {float in_=1.-smoothstep(uRingR-.004,uRingR,rw),tg=(1.-uNacht)*(1.-smoothstep(150.,600.,alt));c*=1.-${EINS?'.34':'.58*(1.-dw*.6)'}*in_*tg*(1.-uFinst);a=mix(a,min(1.,a*${EINS?'1.25':'1.6'}),in_*tg);}   // by day the other world is a body in the sky, not a veil on it
+  {float in_=1.-smoothstep(uRingR-.004,uRingR,rw),tg=(1.-uNacht)*(1.-smoothstep(150.,600.,alt));c*=1.-${EINS?'.34':'.58*(1.-dw*.6)'}*in_*tg*(1.-uFinst);${EINS?'':'c*=1.-.80*smoothstep(.82,.985,mu)*in_*tg*(1.-uFinst);'}a=mix(a,min(1.,a*${EINS?'1.25':'1.6'}),in_*tg);}   // by day the other world is a body in the sky, not a veil on it
   vec4 w=alt<W1+40.||trifft<.5?wolken(o,d,uSonne,1e6,uHimmel):vec4(0.,0.,0.,1.);if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,smoothstep(150.,10.,th),uFern);w.rgb*=q;w.a=1.-(1.-w.a)*q;}   // from far away no ring of clouds stands off the limb
   c=c*w.a+w.rgb;a*=w.a;
   c*=mix(vec3(1.),vec3(1.02,.93,.84),(1.-uFinst)*pow(max(mu,0.),5.)*(1.-dw));{float gl=dot(c,vec3(.35,.45,.20)),ho=max(dot(d,normalize(o)),0.),so=smoothstep(-.35,.95,mu)*exp(-ho*1.9);c=mix(c,gl*mix(mix(vec3(.86,.56,1.10),vec3(.46,.62,1.12),smoothstep(.05,.60,ho)),vec3(1.95,.70,.30),so),.80*dw)*(1.-dw*mix(.52,.16,so));}   // the day ends in two halves: copper where the sun goes, indigo behind one's back

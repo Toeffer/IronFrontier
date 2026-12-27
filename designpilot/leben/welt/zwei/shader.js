@@ -3,7 +3,7 @@ import {hex} from '../kugel.js'
 import {NOISE,CAUSTIC as ALTES} from '../shader.js'
 // the net of light on the ground of a shallow sea: bright seams between cells that wander, the same size in all directions
 const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`vec2 zelle(vec3 q,float t){vec3 z=floor(q),f=fract(q);float a=9.,b=9.;for(int i=0;i<27;i++){vec3 e=vec3(i%3,(i/3)%3,i/9)-1.,h=vec3(h31(z+e),h31(z+e+37.),h31(z+e+71.)),d=e+.5+.42*sin(t+h*6.283)-f;float l=dot(d,d);if(l<a){b=a;a=l;}else if(l<b)b=l;}return sqrt(vec2(a,b));}
-float kaustik(vec3 p,vec3 u,float t){if(taucht(dot(p,u)-1630.)<=0.)return 0.;vec3 q=p*.62;q+=.35*vec3(vn3(q*1.1+vec3(t*.21,0.,0.)),vn3(q.yzx*1.1+vec3(0.,t*.17,5.)),vn3(q.zxy*1.1+vec3(9.,0.,t*.19)));vec2 a=zelle(q,t*.8);float n=a.y-a.x;return .10+exp(-n*13.)*(.35+1.1*a.x*a.x);}`
+float kaustik(vec3 p,vec3 u,float t){if(taucht(dot(p,u)-1630.)<=0.)return 0.;vec3 q=p*1.05;q+=.35*vec3(vn3(q*1.1+vec3(t*.21,0.,0.)),vn3(q.yzx*1.1+vec3(0.,t*.17,5.)),vn3(q.zxy*1.1+vec3(9.,0.,t*.19)));vec2 a=zelle(q,t*.8);float n=a.y-a.x;return .06+exp(-n*13.)*(.22+.75*a.x*a.x);}`
 // ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
 // a mirror under a red sky shows red, but not signal red
 const RUHIG='{float hr=dot(finalRadianceScaled,vec3(.35,.45,.20)),st=max(finalRadianceScaled.r-finalRadianceScaled.b,0.)/(hr+.02);finalRadianceScaled=mix(finalRadianceScaled,hr*vec3(1.12,.96,.92),.62*smoothstep(.7,2.2,st));}'
