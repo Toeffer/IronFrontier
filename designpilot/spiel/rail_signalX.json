@@ -7,7 +7,7 @@
  "triangles": {
   "rail_signalX": 3000,
   "rail_signalX_Lamp.001": 12,
-  "rail_signalX_Far": 288
+  "rail_signalX_Far": 304
  },
  "before": 6794,
  "low": [
@@ -21,6 +21,7 @@
   4.04
  ],
  "moving": [],
+ "head": [],
  "show": [
   {
    "at": [
@@ -49,5 +50,5 @@
    "to": 1
   }
  ],
- "bytes": 360800
+ "bytes": 410168
 }

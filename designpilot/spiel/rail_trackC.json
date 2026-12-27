@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "rail_trackC": 744,
-  "rail_trackC_Far": 74
+  "rail_trackC_Far": 100
  },
  "before": 744,
  "low": [
@@ -20,6 +20,7 @@
   0.19
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 114932
+ "bytes": 143028
 }

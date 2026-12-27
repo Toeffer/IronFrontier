@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "rail_crossingC": 900,
-  "rail_crossingC_Far": 45
+  "rail_crossingC_Far": 62
  },
  "before": 1096,
  "low": [
@@ -20,6 +20,7 @@
   0.13
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 135056
+ "bytes": 157232
 }

@@ -71,8 +71,13 @@ def steelworks():
     way = arc_points(m, R, 180, 270, X, Z, 40)
     way = [V((-1.10, y0, 4.9)), *way] if abs(way[0].x + 1.10) < .02 else way
     line = Line(way, Y)
-    for a, b, mat in ((0, .36, 'Melt'), (.36, .70, 'Melt_Red'), (.70, 1, 'Melt_Dark')):
-        loft('Strand', line, a, b, lambda s: (.74, .30), mat, .2, 0, 0, 6)
+    loft('Strand bed', line, 0, 1, lambda s: (.60, .16), 'Black_Iron', .2, 0, 0, 8)
+
+    def strand():                              # the mould lets go of one glowing length after the other, they cool on the way down
+        for i in range(6):
+            piece = Line(arc_points(m, R, 180 + 15 * i, 191 + 15 * i, X, Z, 12), Y)
+            loft('Strand', piece, 0, 1, lambda s: (.76, .32), ('Melt', 'Melt', 'Melt_Red', 'Melt_Red', 'Melt_Dark', 'Melt_Dark')[i], .2, .03, 0, 4)
+    bewegung.add(made(strand), m, Y, [(0, 0, 0, 0, 0), (1, 0, 0, 0, -15)], 30)
     spine = Line(arc_points(m, R + .66, 181, 248, X, Z, 40), Y)
     for k in range(5):
         loft('Spine', spine, k / 5 + .008, (k + 1) / 5 - .008, lambda s: (1.24 - .20 * s, .56), 'Ceramic', .30, .05, 0, 7)
@@ -88,14 +93,6 @@ def steelworks():
             o = m + d * (R + q * .245)
             kit.cyl('Guide roll', o - Y * .44, o + Y * .44, .095, 'Machined_Steel', sides=14, bevel=0)
 
-    def scale():                               # flakes of scale show how the strand runs
-        for i in range(10):
-            a = radians(180 + 10 * i - 5)
-            d = V((cos(a), 0, sin(a)))
-            for s, w in ((-1, .16), (1, .10)):
-                kit.box('Scale', m + d * R + Y * s * .376, (.20, .02, w * 2.4), 'Coal', 0, (d, Y, d.cross(Y)))
-            kit.box('Scale', m + d * (R - .156), (.02, .46, .15), 'Coal', 0, (d, Y, d.cross(Y)))
-    bewegung.add(made(scale), m, Y, [(0, 0, 0, 0, 0), (1, 0, 0, 0, -10)], 14)
     # Shear and beams to the outlet in front.
     kit.box('Shear', (2.30, y0, 1.86), (.44, 1.24, 1.50), 'Graphite', .05)
     kit.box('Shear band', (2.30, y0, 2.48), (.48, 1.28, .12), 'Accent', .01)

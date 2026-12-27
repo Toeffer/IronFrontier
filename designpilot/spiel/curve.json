@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "curve": 2400,
-  "curve_Far": 228
+  "curve_Far": 390
  },
  "before": 4248,
  "low": [
@@ -20,6 +20,7 @@
   0.7
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 344176
+ "bytes": 401152
 }

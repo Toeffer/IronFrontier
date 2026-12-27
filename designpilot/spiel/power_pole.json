@@ -7,7 +7,7 @@
  "triangles": {
   "power_pole": 4500,
   "power_pole_Lamp.001": 124,
-  "power_pole_Far": 537
+  "power_pole_Far": 603
  },
  "before": 14996,
  "low": [
@@ -39,5 +39,5 @@
   ]
  ],
  "show": [],
- "bytes": 558984
+ "bytes": 628348
 }

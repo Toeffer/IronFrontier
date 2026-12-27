@@ -7,7 +7,7 @@
  "triangles": {
   "wall": 1800,
   "wall_Lamp.001": 48,
-  "wall_Far": 324
+  "wall_Far": 296
  },
  "before": 6492,
  "low": [
@@ -21,6 +21,7 @@
   3.99
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 275700
+ "bytes": 316592
 }

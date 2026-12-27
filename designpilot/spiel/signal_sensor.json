@@ -11,7 +11,7 @@
  "triangles": {
   "signal_sensor": 3998,
   "signal_sensor_Lamp.001": 666,
-  "signal_sensor_Far": 370
+  "signal_sensor_Far": 527
  },
  "before": 7284,
  "low": [
@@ -25,6 +25,7 @@
   3.3
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 537800
+ "bytes": 599992
 }

@@ -9,7 +9,7 @@
   "vehicle_truck_empty_Lamp.001": 156,
   "vehicle_truck_empty_Move0": 1306,
   "vehicle_truck_empty_Move1": 1306,
-  "vehicle_truck_empty_Far": 962
+  "vehicle_truck_empty_Far": 400
  },
  "before": 11468,
  "low": [
@@ -108,5 +108,5 @@
  ],
  "head": [],
  "show": [],
- "bytes": 563236
+ "bytes": 585464
 }

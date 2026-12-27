@@ -8,7 +8,7 @@
   "vehicle_wagon_empty": 1812,
   "vehicle_wagon_empty_Move0": 586,
   "vehicle_wagon_empty_Move1": 590,
-  "vehicle_wagon_empty_Far": 610
+  "vehicle_wagon_empty_Far": 721
  },
  "before": 7728,
  "low": [
@@ -117,5 +117,5 @@
  ],
  "head": [],
  "show": [],
- "bytes": 402140
+ "bytes": 461540
 }

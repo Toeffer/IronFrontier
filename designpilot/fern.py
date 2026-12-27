@@ -13,6 +13,7 @@ from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 
 NAMES = []                                        # of the parts, for the report
+BAND = 1 / 16                                    # top of the far picture: the colours of the lamps
 TEXTURE = 512                                     # halved by spiel_paket.py
 
 
@@ -142,6 +143,15 @@ def simpler(line, tolerance):
     return np.concatenate([simpler(line[:k + 1], tolerance)[:-1], simpler(line[k:], tolerance)])
 
 
+def level(v):
+    """Equal values become one number; rounding would tear them apart at its limits."""
+    order = np.argsort(v)
+    step = np.concatenate([[0], np.cumsum(np.diff(v[order]) > .004)])
+    out = np.empty(len(v))
+    out[order] = (np.bincount(step, v[order]) / np.bincount(step))[step]
+    return out
+
+
 def turned(co, tri):
     """Finds the axis and the profile of a round part; None for everything else."""
     centre = (co.min(0) + co.max(0)) / 2
@@ -155,7 +165,7 @@ def turned(co, tri):
         d = co - mean
         z = d @ axis
         r = np.linalg.norm(d - z[:, None] * axis, axis=1)
-        key = np.round(np.stack([r, z], 1), 2)
+        key = np.stack([level(r), level(z)], 1)
         nodes, index = np.unique(key, axis=0, return_inverse=True)
         index = index.ravel()
         if len(co) < 7 * len(nodes) * .8 or len(nodes) < 2:
@@ -216,12 +226,16 @@ def honest(co, tri, own, near):
         return False                             # no corner may stick out
     a, b, c = (co[tri[:, i]] for i in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
-    good = total = 0
+    good = smooth = total = 0
     for p, q, r, w in zip(a, b, c, area):
+        n = V(np.cross(q - p, r - p)).normalized()
         for s, t in ((1 / 3, 1 / 3), (.12, .12), (.76, .12), (.12, .76), (.45, .45), (.45, .1), (.1, .45)):
             total += w
-            good += w * (own.find_nearest(V(p + (q - p) * s + (r - p) * t), near)[0] is not None)
-    return good > .93 * total
+            spot, m, _, _ = own.find_nearest(V(p + (q - p) * s + (r - p) * t), near)
+            if spot is not None:
+                good += w
+                smooth += w * (abs(m.dot(n)) > .6)
+    return good > .93 * total and smooth > .80 * total      # splinters lie close to the part, but across it
 
 
 def candidates(co, tri, squeeze, near):
@@ -265,7 +279,10 @@ def candidates(co, tri, squeeze, near):
                 out.append((c, outward(c, t) if hull else t, hull))
             if len(t) < count * .7:
                 break
-    return [q for q in out if honest(q[0], q[1], own, near)]
+    out = [q for q in out if honest(q[0], q[1], own, near)]
+    if len(tri) <= 160 and not any(len(q[1]) > .7 * len(tri) for q in out):
+        out.append((co, tri, False))             # a railing, a cuff: simple already, thinned out it would only break
+    return out
 
 
 # Twelve directions round the building in three heights, as a player on the ground, on a hill and on a roof sees it.
@@ -273,13 +290,15 @@ VIEWS = [V((cos(k * pi / 6 + e) * cos(e), sin(k * pi / 6 + e) * cos(e), sin(e)))
 
 
 def seen(solid, glass, lo, hi, step):
-    """Points of the building that are seen from outside, also through glass, with the number of the triangle; glass has negative ones."""
+    """Points of the building that are seen from outside, also through glass, with the number of the triangle (glass has negative ones)
+    and their weight: what stands against the sky or the ground makes the outline and counts three times."""
     centre, r = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2 + .2
-    points, index = [], []
+    points, index, weight = [], [], []
     for d in VIEWS:
         u = V((0, 0, 1)).cross(d).normalized()
         v = d.cross(u)
         n = int(r / step)
+        hit, spots = np.zeros((2 * n + 3, 2 * n + 3), bool), []
         start = V(centre) + d * (r + 5)
         for i in range(-n, n + 1):
             for j in range(-n, n + 1):
@@ -288,6 +307,8 @@ def seen(solid, glass, lo, hi, step):
                 if t is not None:
                     points.append(p)
                     index.append(t)
+                    spots.append((i + n + 1, j + n + 1))
+                    hit[spots[-1]] = True
                 if glass:
                     way = 0
                     for _ in range(3):           # panes behind panes
@@ -297,7 +318,10 @@ def seen(solid, glass, lo, hi, step):
                             break
                         points.append(p)
                         index.append(-1 - t)
-    return np.array(points), np.array(index)
+                        spots.append((i + n + 1, j + n + 1))
+                        hit[spots[-1]] = True
+        weight += [1 if hit[i - 1, j] and hit[i + 1, j] and hit[i, j - 1] and hit[i, j + 1] else 3 for i, j in spots]
+    return np.array(points), np.array(index), np.array(weight, float)
 
 
 def inside(tree, p):
@@ -369,13 +393,20 @@ def open_faces(bodies, tree):
     return out
 
 
-def choose(made, count, limit):
-    """Greedy cover: most newly covered points per triangle first. A lamp counts more, at night it is all that is left."""
-    free = np.ones(count, bool)
-    worth = lambda k: free[made[k][1]].sum() * (5 if made[k][2][0] and not clear(made[k][2][0]) else 1) / (len(made[k][0][1]) * .6 + 4)
+def choose(made, weight, limit):
+    """Greedy cover: most newly covered points per triangle first. A lamp counts more, at night it is all that is left.
+    A finer body of the same part takes the place of the rougher one, two of them would flicker through each other."""
+    by, chosen, spent = np.zeros(len(weight), int), {}, 0     # by: how many chosen bodies stand for a point
+
+    def worth(k):
+        (_, t), rows, tag, part = made[k]
+        gain = weight[rows][by[rows] == 0].sum()
+        if part in chosen:                       # what only the rougher body showed is lost again
+            last = np.setdiff1d(made[chosen[part]][1], rows)
+            gain -= weight[last][by[last] == 1].sum()
+        return gain * (7 if tag[0] and not clear(tag[0]) else 1) / (len(t) * .6 + 4)
     heap = [(-worth(k), k) for k in range(len(made))]
     heapq.heapify(heap)
-    chosen, spent = [], 0
     while heap:
         _, k = heapq.heappop(heap)
         now = worth(k)
@@ -384,13 +415,39 @@ def choose(made, count, limit):
         if heap and now < -heap[0][0] - 1e-9:
             heapq.heappush(heap, (-now, k))
             continue
-        (c, t), rows, tag = made[k]
-        if spent + len(t) > limit:
+        (_, t), rows, _, part = made[k]
+        old = chosen.get(part)
+        more = len(t) - (0 if old is None else len(made[old][0][1]))
+        if spent + more > limit:
             continue
-        free[rows] = False
-        chosen.append((c, t, tag))
-        spent += len(t)
-    return chosen, free
+        if old is not None:
+            by[made[old][1]] -= 1
+        by[rows] += 1
+        chosen[part] = k
+        spent += more
+    return [(*made[k][0], made[k][2]) for k in chosen.values()], by == 0
+
+
+def band(co, tri):
+    """A ring that is much wider than high."""
+    ring = turned(co, tri)
+    return ring is not None and np.ptp(ring[2][:, 1]) < .6 * ring[2][:, 0].max()
+
+
+def cuffs(parts, tags, names):
+    """The three discs of a red joint become one part: far away they are one cuff, and a single disc left over looks like a splinter."""
+    out, joints = [], []
+    for (c, t), tag, name in zip(parts, tags, names):
+        middle = c.mean(0)
+        joint = next((j for j in joints if np.linalg.norm(j[0] - middle) < .30), None) if name == 'Rib insulator' else None
+        if joint is None:
+            out.append([[c], [t], tag, name])
+            if name == 'Rib insulator':
+                joints.append((middle, out[-1]))
+        else:
+            joint[1][1].append(t + sum(len(q) for q in joint[1][0]))
+            joint[1][0].append(c)
+    return [(np.concatenate(c), np.concatenate(t)) for c, t, _, _ in out], [q[2] for q in out], [q[3] for q in out]
 
 
 def build(body, extras, name, budget, squeeze, root=None, small=False):
@@ -403,6 +460,7 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
             names.append(NAMES[k])
             parts.append((co, tri))
             tags.append((material, spot))
+    parts, tags, names = cuffs(parts, tags, names)
     co = np.concatenate([c for c, _ in parts])
     shift = np.cumsum([0] + [len(c) for c, _ in parts])
     tri = np.concatenate([t + s for (_, t), s in zip(parts, shift)])
@@ -413,7 +471,7 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
     glass = BVHTree.FromPolygons(corners, tri[pane].tolist()) if pane.any() else None
     lo, hi = co.min(0), co.max(0)
     lo[2] = max(lo[2], -.1)
-    points, index = seen(solid, glass, lo, hi, max(.10, float(np.linalg.norm(hi - lo)) / 64))
+    points, index, weight = seen(solid, glass, lo, hi, max(.10, float(np.linalg.norm(hi - lo)) / 64))
     near = .03 if small else .020 + .0055 * float(np.linalg.norm(hi - lo))      # about two pixels at the switching distance
     owner = np.where(index >= 0, who[~pane][np.maximum(index, 0)], who[pane][np.maximum(-1 - index, 0)] if pane.any() else 0)
     glowing = np.array([m is not None and not clear(m) for m, _ in tags])
@@ -428,11 +486,12 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
     if more:
         points, owner = np.concatenate([points, [q for q, _ in more]]), np.concatenate([owner, [k for _, k in more]])
         index = np.concatenate([index, np.zeros(len(more), index.dtype)])
+        weight = np.concatenate([weight, np.ones(len(more))])
     hits = np.bincount(owner, minlength=len(parts))
     lamps, behind = glowing[owner], index < 0
     made = []
     for k, ((c, t), (material, spot)) in enumerate(zip(parts, tags)):
-        if hits[k] < 2:
+        if hits[k] < 2 or glowing[k] and np.ptp(c, axis=0).max() < .12 and hits[k] < .01 * hits[glowing].sum():      # a pilot light would float without its thin mast
             continue
         shine = lamps if not glowing[k] else np.zeros(len(points), bool)
         mine = np.flatnonzero(behind == bool(material is not None and clear(material)))      # glass only stands for glass
@@ -441,6 +500,8 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
             rows, front, bad = covers(shape, faces, closed, points[mine], shine[mine], near)
             if glowing[k] and not small and np.ptp(c, axis=0).min() < .12:      # thin strips of light would vanish behind covers
                 shape = grown(shape, faces, .014 if np.ptp(c, axis=0).max() > .2 else .005)
+            elif glowing[k] and not small and band(c, t):      # a band of light on a drum of another number of corners
+                shape = grown(shape, faces, .045)
             if front > .012 and material is None and not bad:         # the covers of a housing: its core grows until it stands for them
                 bigger = grown(shape, faces, front)
                 more, _, worse = covers(bigger, faces, closed, points[mine], shine[mine], near)
@@ -449,7 +510,7 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
             if rows is not None:
                 rows = rows[lamps[mine][rows] == glowing[k]]          # a housing does not stand for its lamps
                 if len(rows):
-                    found.append((bad, ((shape, faces), mine[rows], (material, spot, names[k]))))
+                    found.append((bad, ((shape, faces), mine[rows], (material, spot, names[k]), k)))
         good = [m for bad, m in found if not bad]
         if not good and found:                   # better a rough body than a hole
             bad, m = min(found, key=lambda f: f[0])
@@ -457,7 +518,7 @@ def build(body, extras, name, budget, squeeze, root=None, small=False):
         made += good
     limit = budget * 1.5
     for _ in range(3):                           # hidden faces are only known afterwards, so the budget is filled in rounds
-        chosen, free = choose(made, len(points), limit)
+        chosen, free = choose(made, weight, limit)
         left = free.mean()
         c = np.concatenate([q[0] for q in chosen])
         s = np.cumsum([0] + [len(q[0]) for q in chosen])
@@ -505,8 +566,10 @@ def clear(material):
     return material.surface_render_method == 'BLENDED'
 
 
-def paint(far, near, name, base):
-    """Bakes colour and surface of the finished near model onto the far one."""
+def paint(parts, near, name, base):
+    """Bakes colour and surface of the finished near model onto the far one. Its lamps join it, so that the game draws both in
+    one call; glass stays on its own. Returns what is left."""
+    far, lamp = parts[0], next((o for o in parts if o.name.endswith('_Lamp')), None)
     me = far.data
     me.materials.clear()
     bpy.ops.object.select_all(action='DESELECT')
@@ -517,6 +580,16 @@ def paint(far, near, name, base):
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=1.1, island_margin=.004)
     bpy.ops.object.mode_set(mode='OBJECT')
+    colours, power = {}, 0
+    if lamp:
+        nodes = lamp.data.materials[0].node_tree.nodes
+        colours = {k: strip_row(n.image) for n in nodes if n.type == 'TEX_IMAGE' for k in ('color', 'glow') if '_' + k in n.image.name}
+        colours['orm'] = np.tile((1, .5, 0, 1), (64, 1))
+        power = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value if 'glow' in colours else 0
+        for q in me.uv_layers['Atlas'].data:
+            q.uv.y *= 1 - 1.25 * BAND
+        for q in lamp.data.uv_layers['Atlas'].data:
+            q.uv.y = 1 - BAND / 2
     scene = bpy.context.scene
     own = near.data.materials[0]
     textures = [n for n in own.node_tree.nodes if n.type == 'TEX_IMAGE']
@@ -547,7 +620,10 @@ def paint(far, near, name, base):
         me.materials.clear()
         me.materials.append(holder)
         bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.14, max_ray_distance=.50, use_clear=True, margin=0)
-        maps[kind] = base.store(fill(target), f'{name.lower()}_far_{kind}')
+        fill(target)
+        if lamp:
+            swatches(target, colours[kind])
+        maps[kind] = base.store(target, f'{name.lower()}_far_{kind}')
     near.data.materials[0] = own
     me.materials.clear()
     maps['normal'] = maps['orm']
@@ -555,10 +631,39 @@ def paint(far, near, name, base):
     s = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
     for link in list(s.inputs['Normal'].links):
         m.node_tree.links.remove(link)
+    if power:
+        t = m.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image = bpy.data.images.new(name + '_far_glow', 64, 64)
+        swatches(t.image, colours['glow'])
+        t.image.file_format = 'PNG'
+        t.image.pack()
+        m.node_tree.links.new(t.outputs[0], s.inputs['Emission Color'])
+        s.inputs['Emission Strength'].default_value = power
     me.materials.append(m)
     bpy.ops.object.select_all(action='DESELECT')
     far.select_set(True)
+    if lamp:
+        lamp.data.materials[0] = m
+        lamp.select_set(True)
+        bpy.ops.object.join()
     bpy.ops.object.shade_smooth_by_angle(angle=.75)
+    return [o for o in parts if o is not lamp]
+
+
+def strip_row(image):
+    a = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(a)
+    return a.reshape(image.size[1], -1, 4)[0]
+
+
+def swatches(image, colours):
+    w, h = image.size
+    a = np.empty(w * h * 4, np.float32)
+    image.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)
+    a[h - round(h * BAND):] = colours[np.arange(w) * len(colours) // w]
+    a[..., 3] = 1
+    image.pixels.foreach_set(a.ravel())
 
 
 def fill(image):

@@ -7,7 +7,7 @@
  "triangles": {
   "rail_crossing": 700,
   "rail_crossing_Lamp.001": 96,
-  "rail_crossing_Far": 54
+  "rail_crossing_Far": 116
  },
  "before": 900,
  "low": [
@@ -21,6 +21,7 @@
   0.13
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 129476
+ "bytes": 154964
 }

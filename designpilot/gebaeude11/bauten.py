@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent)]
 import teile as T
 from teile import *
+from schale import curve, rib
 
 finishes = T.finishes
 PORTS = {
@@ -130,6 +131,11 @@ def housing():
             kit.box('Window bar', (cx + cw * .18, y - d / 2 - .03, z + h * .52), (.03, .03, h * .50), 'Graphite', 0)
             if i in lit:
                 kit.box('Curtain', (cx - cw * .33, y - d / 2 - .022, z + h * .52), (cw * .26, .012, h * .45), ('Cream', 'Teal', 'Accent')[(i + int(z)) % 3], 0)
+        for i in range(max(1, n - 1)):         # the rear has rooms too: a long window and a square one
+            cw = (w - .9) * ((.62, .38) if n > 2 else (1,))[i] - .16
+            cx = x + w / 2 - .45 - cw / 2 if i == 0 else x - w / 2 + .45 + cw / 2
+            kit.ring('Window frame', (cx, y + d / 2 + .02, z + h * .52), kit.cutrect(cw + .10, h * .50, .10), kit.cutrect(cw - .02, h * .50 - .12, .08), .10, 'Accent' if i else 'Graphite', -X, Z, .015)
+            kit.plate('Window', (cx, y + d / 2, z + h * .52), kit.cutrect(cw, h * .50 - .10, .08), .03, 'Warm' if i not in lit or n < 3 else 'Black_Iron', -X, Z, 0)
         if side:
             for yy in (-d * .22, d * .22):
                 kit.ring('Round frame', (x + side * (w / 2 + .02), y + yy, z + h * .55), g.circle(.34, 40), g.circle(.26, 40), .08, 'Accent', Y * side, Z, .012)
@@ -139,11 +145,22 @@ def housing():
         for y in (-1.9, 2.6):
             bar('House post', (x, y, F), (x, y, 5.1 if x < 3 else 3.2), .22, .22, 'Graphite', .02)
             kit.box('Post shoe', (x, y, .78), (.38, .38, .16), 'Accent', .025)
+            for i in range(3):
+                kit.box('Post cuff', (x, y, 2.74 + i * .09), (.34, .34, .05), 'Accent', .012)
     pod_home(-1.45, .35, .95, 3.4, 4.3, 1.85, 3, -1, lit=(0, 2))
     pod_home(2.05, .75, .95, 2.9, 3.6, 1.85, 2, 1, lit=(1,))
     pod_home(1.35, .15, 2.98, 3.9, 4.3, 1.85, 3, 1, lit=(0, 1))
     pod_home(-2.15, .75, 2.98, 2.5, 3.6, 1.85, 2, -1, lit=(1,))
     pod_home(-1.35, .55, 5.0, 3.8, 3.8, 1.85, 3, -1, lit=(0, 2))
+    # Behind: a shaft for air and water ties the pods together, green climbs up beside it.
+    rib([(.42, 2.76, F - .1), (.42, 2.76, 3.1), (.05, 2.70, 5.6), (-.25, 2.30, 7.05)], (.62, .44), (.34, .30), X, (.30, .62), (2,), bolts=False)
+    for x in (1.35, 2.75):
+        kit.box('Trellis post', (x, 2.62, 1.95), (.07, .07, 2.0), 'Graphite', .01)
+    for i in range(4):
+        kit.box('Trellis bar', (2.05, 2.62, 1.25 + i * .48), (1.46, .05, .05), 'Graphite', 0)
+        for k in range(5):
+            plant((1.45 + k * .30 + (i % 2) * .12, 2.68, 1.10 + i * .48), .30, 'Leaf' if (i + k) % 3 else 'Salad')
+    kit.box('Trellis bed', (2.05, 2.78, F + .16), (1.7, .46, .40), 'Shell', .04)
     # Balconies with planting.
     def balcony(x, y, z, w, d):
         kit.box('Balcony', (x, y, z), (w, d, .12), 'Machined_Steel', .02)

@@ -8,7 +8,8 @@
   "pipe": 1600,
   "pipe_Lamp.001": 210,
   "pipe_Glass": 56,
-  "pipe_Far": 154
+  "pipe_Far": 382,
+  "pipe_Far_Glass": 14
  },
  "before": 3840,
  "low": [
@@ -22,6 +23,7 @@
   1.19
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 269544
+ "bytes": 314916
 }

@@ -7,7 +7,7 @@
  "triangles": {
   "pipe_tee": 2200,
   "pipe_tee_Lamp.001": 366,
-  "pipe_tee_Far": 212
+  "pipe_tee_Far": 499
  },
  "before": 6196,
  "low": [
@@ -21,6 +21,7 @@
   1.31
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 375272
+ "bytes": 429076
 }

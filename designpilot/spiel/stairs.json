@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "stairs": 2596,
-  "stairs_Far": 463
+  "stairs_Far": 526
  },
  "before": 9488,
  "low": [
@@ -20,6 +20,7 @@
   5.05
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 405592
+ "bytes": 474556
 }

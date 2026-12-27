@@ -23,7 +23,7 @@ SMALL = folder.name == 'klein'                    # belts, pipes, tracks ...: al
 OFFSET, SINK, PIPE = (0, 0, .90) if SMALL else (.55, .77, .90)      # line beside the cell centre, belt height difference, pipe height in the game
 NEAR = cells if SMALL else {1: 14000, 2: 24000, 3: 36000}[cells]     # triangles; small parts have their own number in spiel.json
 FAR = max(120, min(880, NEAR // 6) if kind[:4] != 'vehi' else NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
-FAR = dict(smelter=1800, oil_pump=1900, deck_rail=260, stairs=560, pipe=360, pipe_tee=520, refinery=5100, polymer_plant=4300, rail_station=4800, chemical_plant=4700, alloy_foundry=3300, freight_depot=3000, storage_bank=3000, wafer_station=3000, electronics_assembler=3000, semiconductor_fab=3200, steelworks=3400, water_treatment=3000).get(kind, FAR)      # thin rails and posts need a little more
+FAR = dict(smelter=1800, coal_generator=1800, oil_pump=1900, deck_rail=260, stairs=560, pipe=420, power_poleGrid=980, pipe_tee=520, refinery=4900, polymer_plant=4300, rail_station=4800, chemical_plant=4700, alloy_foundry=3300, assembler=3300, freight_depot=3700, storage_bank=3300, wafer_station=3300, electronics_assembler=3300, semiconductor_fab=3200, steelworks=3400, water_treatment=3000).get(kind, FAR)      # thin rails and posts need a little more
 if SMALL:
     cells = 1
 EDGE = 2 * cells - .03
@@ -395,7 +395,7 @@ if lamps:
     held.remove(lamps)
     held += glow(lamps)
 distant = fern.build(raw, [o for o in held if o is not body], part, FAR, depth, root, SMALL)
-fern.paint(distant[0], body, part, base)
+distant = fern.paint(distant, body, part, base)
 bpy.data.objects.remove(raw)
 firsts, moving, count = {}, [], len(held)
 for i, p in enumerate(PARTS):

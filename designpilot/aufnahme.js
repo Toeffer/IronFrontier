@@ -437,6 +437,18 @@ function compare(near, far, W, H) {
       if (best > q + 0.45) hole++
     }
   }
+  // Splinters: the far surface stands clearly in front of everything the near one shows around that pixel.
+  // Fine: posts, railings and masts, all that an opening by one pixel takes away from the outline.
+  let proud = 0, fine = 0, lost = 0
+  const shrink = (m) => grow(m.map((v) => 1 - v)).map((v) => 1 - v), open = grow(shrink(a))
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x
+    if (a[i] && !open[i]) { fine++; if (!gb[i]) lost++ }
+    if (!a[i] || !b[i]) continue
+    let front = 1e9
+    for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (a[i + v * W + u]) front = Math.min(front, metres(near.depth, i + v * W + u))
+    if (metres(far.depth, i) < front - 0.12) proud++
+  }
   // Colours in blocks of 8 x 8 pixels where both show the building.
   let blocks = 0, colour = 0, lampNear = 0, lampFar = 0
   for (let y = 0; y < H; y += 8)
@@ -455,7 +467,7 @@ function compare(near, far, W, H) {
       blocks++
       colour += Math.hypot(s[0] - t[0], s[1] - t[1], s[2] - t[2]) / n
     }
-  return { missing: missing / area, extra: extra / area, hole: hole / area, colour: colour / Math.max(1, blocks), lampNear: lampNear / area, lampFar: lampFar / area }
+  return { missing: missing / area, extra: extra / area, hole: hole / area, proud: proud / area, lost: fine > 40 ? lost / fine : 0, colour: colour / Math.max(1, blocks), lampNear: lampNear / area, lampFar: lampFar / area }
 }
 
 window.api = api

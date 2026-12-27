@@ -7,7 +7,7 @@
  "triangles": {
   "merger": 4944,
   "merger_Lamp.001": 72,
-  "merger_Far": 462
+  "merger_Far": 811
  },
  "before": 12932,
  "low": [
@@ -21,6 +21,7 @@
   2.22
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 547324
+ "bytes": 637676
 }

@@ -7,7 +7,7 @@
  "triangles": {
   "road": 684,
   "road_Lamp.001": 96,
-  "road_Far": 60
+  "road_Far": 106
  },
  "before": 684,
  "low": [
@@ -21,6 +21,7 @@
   0.11
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 117224
+ "bytes": 137696
 }

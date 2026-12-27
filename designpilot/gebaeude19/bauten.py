@@ -21,6 +21,7 @@ def finishes():
     M['Hot_Thread'] = base.lamp('Hot_Thread', (1.0, .45, .10), 1.1)
     M['Warm_Thread'] = base.lamp('Warm_Thread', (.95, .72, .42), .55)
     M['Cool_Thread'] = base.lamp('Cool_Thread', (.28, .62, .80), .40)
+    M['Sun_Foil'] = base.finish('Sun_Foil', (.012, .035, .11), .3, .22, 'plain', .0004, 0, .2)
     M['Tent_Light'] = base.lamp('Tent_Light', (1.0, .70, .36), .75)
     M['Food_Sign'] = base.lamp('Food_Sign', (.16, .75, .10), .9)
 
@@ -266,18 +267,25 @@ def hub():
     """First thing settlers put up together: tents on masts. Below them the market, above them the couriers."""
     p = PORTS['Versorgung']
     item_ports(p)
-    tents = [((-1.45, 1.05), 3.95, 3.45, 9.9, 12, ('Ceramic', 'Ceramic', 'Ceramic', 'Accent')), ((2.35, -1.95), 3.20, 3.05, 7.7, 10, ('Ceramic', 'Accent', 'Ceramic', 'Ceramic', 'Ceramic')), ((2.15, 2.20), 2.55, 2.75, 6.1, 9, ('Ceramic', 'Ceramic', 'Accent', 'Ceramic', 'Ceramic', 'Ceramic', 'Ceramic', 'Ceramic', 'Ceramic'))]
-    for (x, y), R, z0, z1, n, mats in tents:
+    tents = [((-1.45, 1.05), 3.95, 3.45, 9.9, 12, 3), ((2.35, -1.95), 3.20, 3.05, 7.7, 10, 6), ((2.15, 2.20), 2.55, 2.75, 6.1, 9, 1)]      # last number: first of the gores with sun foil
+    for (x, y), R, z0, z1, n, sun in tents:
         c = V((x, y, 0))
         h = z1 - z0
         shape = [(R, z0), (R * .80, z0 + h * .075), (R * .58, z0 + h * .20), (R * .38, z0 + h * .40), (R * .22, z0 + h * .66), (R * .12, z0 + h * .95)]
         for k in range(n):
-            petals(c, shape, 1, mats[k % len(mats)], .07, .07, 360 / n * k, 360 / n * (k + 1), 3, 'Tent')
+            foil_ = (k - sun) % n < n // 3
+            petals(c, shape, 1, 'Ceramic', .07, .07, 360 / n * k, 360 / n * (k + 1), 3, 'Tent')
+            if foil_:                          # three cells on every gore that looks at the sun, they feed the market
+                for i in range(3):
+                    (r0, h0), (r1, h1) = shape[i], shape[i + 1]
+                    cut = lambda f, r0=r0, h0=h0, r1=r1, h1=h1: (r0 + (r1 - r0) * f + .035, h0 + (h1 - h0) * f + .03)
+                    petals(c, [cut(.08), cut(.92)], 1, 'Sun_Foil', .34 - .06 * i, .03, 360 / n * k, 360 / n * (k + 1), 3, 'Sun foil')
         petals(c, [(r - .09, z - .02) for r, z in shape[:5]], n, 'Tent_Light', .34, .02, 0, 360, 2, 'Tent lining')
         socle(c, .62, .30, 3, .10, 9)
         lathe('Tent mast', c + Z * (G + .2), Z, [(0, .30), (.10, .34), (.40, .26), (z1 - G + .55, .15), (z1 - G + .60, .10)], 'Graphite', 24)
         lathe('Mast collar', c + Z * (z1 - h * .08), Z, [(0, R * .12 + .06), (.06, R * .12 + .14), (.24, R * .12 + .14), (.30, R * .12)], 'Accent', 28)
-        lathe('Mast lamp', c + Z * (z1 + .78), Z, [(0, .12), (.05, .24), (.30, .24), (.40, .10)], 'Tent_Light', 20)
+        lathe('Mast tip', c + Z * (z1 + .72), Z, [(0, .12), (.06, .20), (.14, .20), (.22, .05), (.95, .03)], 'Graphite', 16)
+        lathe('Mast light', c + Z * (z1 + .80), Z, [(0, .205), (.05, .205)], 'Status', 16)
         for k in range(n):                     # hem with poles; ropes hold the tent to the ground
             a = radians(360 / n * k)
             d = V((cos(a), sin(a), 0))

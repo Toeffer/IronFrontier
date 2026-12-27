@@ -345,11 +345,24 @@ def spent_store():
         kit.cyl('Rack post', c + Z * (z0 + .34), c + Z * (z0 + 2.4), .20, 'Graphite', sides=20)
     bewegung.add(made(racks), c, Z, turn_, 120)
     bubbles(c, .60, z0 + .4, z1 - .4, 5, .085, 26)
-    # Lid with the grab: it lowers an element into the free place.
-    lathe('Well head', c + Z * (z1 - .06), Z, [(0, R + .12), (.06, R + .30), (.30, R + .30), (.36, R + .14)], 'Graphite', 56)
-    petals(c, [(R + .26, z1 + .26), (R + .10, z1 + .62), (R * .72, z1 + .98), (R * .36, z1 + 1.16)], 8, 'Ceramic', .06, .10, 22.5, 382.5, 3)
-    lathe('Lid core', c + Z * (z1 + .20), Z, [(0, R), (.40, R - .10), (.74, R * .62), (.90, R * .30)], 'Graphite', 40)
-    lathe('Lid cap', c + Z * (z1 + 1.08), Z, [(0, .58), (.06, .66), (.30, .66), (.38, .46), (.62, .40), (.66, .22)], 'Accent', 36)
+    # Cooling canopy: steam from the well condenses under the wide roof and runs back through copper pipes, without any pump.
+    lathe('Well head', c + Z * (z1 - .06), Z, [(0, R + .10), (.06, R + .22), (.24, R + .22), (.30, R + .08)], 'Graphite', 48)
+    roof = [(3.42, z1 - .92), (3.20, z1 - .46), (2.62, z1 + .12), (1.86, z1 + .62), (1.10, z1 + 1.00), (.58, z1 + 1.20)]
+    petals(c, roof, 14, 'Ceramic', .10, .10, 0, 360, 2, 'Canopy')
+    lathe('Canopy lining', c, Z, [(z - .13, r - .09) for r, z in roof], 'Graphite', 42)
+    for r, z in ((2.62, z1 + .08), (1.86, z1 + .58)):
+        lathe('Canopy seam', c + Z * (z - .03), Z, [(0, r + .05), (.09, r + .02)], 'Copper', 42)
+    for k in range(6):                         # struts from the head of the well carry the roof
+        d = V((cos(tau * k / 6 + .26), sin(tau * k / 6 + .26), 0))
+        bar('Canopy strut', c + d * (R + .06) + Z * (z1 - .10), c + d * 2.72 + Z * (z1 - .14), .16, .20, 'Accent', .03, Z.cross(d))
+    lathe('Canopy light', c + Z * (z1 - .80), Z, [(0, 3.20), (.05, 3.17)], 'Cherenkov', 42)
+    lathe('Gutter', c + Z * (z1 - 1.06), Z, [(0, 3.36), (0, 3.56), (.10, 3.60), (.20, 3.56), (.20, 3.44)], 'Copper', 42)
+    for k in range(8):
+        a = tau * (k + .5) / 8 + .02
+        d = V((cos(a), sin(a), 0))
+        kit.hose('Return pipe', [c + d * 3.46 + Z * (z1 - 1.0), c + d * 3.44 + Z * (z1 - 1.55), c + d * 3.16 + Z * (z1 - 2.5), c + d * 2.62 + Z * 2.66, c + d * 2.05 + Z * 2.24], .095, 'Copper')
+        lathe('Return collar', c + d * 2.24 + Z * 2.38, V((d.x * .80, d.y * .80, .60)).normalized(), [(0, .13), (.02, .18), (.16, .18), (.18, .13)], 'Accent', 14)
+    lathe('Lid cap', c + Z * (z1 + 1.08), Z, [(0, .62), (.06, .74), (.34, .74), (.44, .52), (.80, .46), (.86, .26)], 'Accent', 36)
 
     def grab():                                # the bell hangs on three ropes and puts the next element down
         for k in range(3):
@@ -359,26 +372,17 @@ def spent_store():
         kit.cyl('Grab rod', c + Z * (z1 - 1.92), c + Z * (z1 - .72), .24, 'Ceramic', sides=16, bevel=0)
         kit.cyl('Grab core', c + Z * (z1 - 1.72), c + Z * (z1 - .96), .262, 'Cherenkov', sides=16, bevel=0)
     bewegung.add(made(grab), c + Z * z1, Z, there_and_back((0, 0, -1.15), out=.28, hold=.42, back=.60), 120)
-    # Basalt: the well was set into a gap of the rock and is held by it.
+    # Basalt: low columns hold the foot of the well, open towards the lanes.
     q_ = kit.RNG
-    for ring, (rr, base_, n) in enumerate(((2.42, 5.6, 15), (3.10, 3.9, 19))):
+    for ring, (rr, n) in enumerate(((2.44, 15), (3.02, 19))):
         for k in range(n):
-            a = 360 * k / n + (9 if ring else 0)
-            back = cos(radians(a - 78))        # highest behind the well
-            d = V((cos(radians(a)), sin(radians(a)), 0))
-            q = c + d * (rr + q_.uniform(-.06, .10))
-            if abs(q.y - 1.45) < 1.02 + .02 * ring and abs(q.x) > 1.2 and ring or (q.x < -1.2 and abs(q.y + 2.55) < 1.1) or q.y > 3.2:
-                h = 0
-            else:
-                h = max(0, .55 + base_ * max(0, back) ** 1.35 * q_.uniform(.80, 1.0) - G * 0 + (.5 if back > -.35 else 0) * q_.uniform(.4, 1.4))
-            if h < .5 or back < -.55:
+            a = radians(360 * k / n + (9 if ring else 0))
+            q = c + V((cos(a), sin(a), 0)) * (rr + q_.uniform(-.06, .10))
+            if q.x < -.9 and abs(q.y + 2.55) < 1.15 or abs(q.x) > .9 and abs(q.y - 1.45) < 1.15 or sin(a) < -.62 or q.y > 2.9:
                 continue
-            r = q_.uniform(.46, .60)
-            top_ = G + h + (.75 if not ring else 0)
+            r = q_.uniform(.40, .54)
+            top_ = G + q_.uniform(.80, 1.30) * (.62 if ring else 1)
             kit.plate('Basalt', V((q.x, q.y, (G - .1 + top_) / 2)), [(cos(radians(60 * j + 13 * k)) * r, sin(radians(60 * j + 13 * k)) * r) for j in range(6)], top_ - G + .1, 'Cast', X, Y, .05)
-    for a in (20, 80, 140):                    # anchors from the rock to the head of the well
-        d = V((cos(radians(a)), sin(radians(a)), 0))
-        bar('Anchor', c + d * (R + .05) + Z * (z1 + .06), c + d * 2.55 + Z * (z1 - .75), .42, .22, 'Accent', .04, Z.cross(d))
     # Stock: four fields over the rock.
     y = c.y - R - .62
     kit.box('Stock board', ((c.x + .68), y + .05, z0 - .36), (2.72, .26, .58), 'Ceramic', .06)
@@ -442,9 +446,9 @@ def waterworks():
         drop = z - .10 - (below - .14)
         o = lip + d * .29
         way = lambda f, out=0.0: o - d * .10 + d * (.26 * f ** .5 + out) - Z * drop * f
-        for s, w, f1, out in ((0, .62, 1, 0), (-.30, .34, .93, .035), (.31, .32, .97, .03), (.02, .26, .86, .06)):   # one sheet and three strands before it
-            path = [way(f1 * j / 9, out) + side * s * wide * (1 - .18 * j / 9) for j in range(10)]
-            loft('Fall', Line(path, side), 0, 1, lambda q: (wide * w * (1 - .30 * q), .07 - .03 * q), water, .3, .01, 0, 12)
+        for s, w, out in ((-.41, .13, .0), (-.26, .19, .07), (-.08, .15, -.02), (.09, .21, .05), (.27, .14, -.01), (.40, .18, .06)):   # round jets that spread on the way, no sheet
+            path = [way(j / 9, out * (j / 9) ** .5) + side * s * wide * (1 + .16 * j / 9) for j in range(10)]
+            loft('Fall', Line(path, side), 0, 1, lambda q, w=w: (wide * w * (.95 - .35 * q), wide * w * (.80 - .30 * q)), water, .3, .01, 0, 14)
         step = drop / 3
 
         def streaks():                         # long drops slide down, every one takes the place of the next

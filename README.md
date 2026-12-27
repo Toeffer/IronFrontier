@@ -12,6 +12,7 @@ Die Ergebnisse stehen in `results/`; der Bericht liegt im jüngsten Ergebnisordn
 | `shared/` | Gemeinsame Quellen. Blender-Skripte (`blender/`), daraus gebaute GLBs (`assets/`), Weltgenerator `gen_world.py` → `world/world.json` (Seed 9146). `sync.py` kopiert beides in die Apps und vergleicht SHA-256 (`SHA256SUMS.txt`). |
 | `godot/` | Godot-Projekt: Welt, Linie, Spieler, Licht, Benchmarkfeld, Tests (`tests/run_tests.gd`). |
 | `babylon/` | Babylon-App (Vite + TS), gleiche Welt und Linie, Modi `play` / `shot` / `bench`. Dazu `tools/run.mjs` (Edge über Playwright) und `tools/godot-web.mjs` (Web-Export-Test). |
+| `designpilot/` | Entwürfe der Gebäude, Bauteile und Fahrzeuge für das Spiel (Blender-Skripte, Prüfungen, Abnahmeseiten), siehe [designpilot/README.md](designpilot/README.md). |
 | `builds/<lauf>/` | Godot-Exporte (Windows, Web). |
 | `results/<lauf>/` | Logs, Bilder, Messdaten; Rohdaten bleiben erhalten. |
 

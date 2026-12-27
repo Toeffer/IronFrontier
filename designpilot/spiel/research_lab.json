@@ -9,21 +9,23 @@
   -0.099
  ],
  "triangles": {
-  "Forschung": 13924,
+  "Forschung": 13488,
   "Forschung_Lamp.001": 2226,
   "Forschung_Glass": 832,
-  "Forschung_Move0": 70,
-  "Forschung_Far": 1167
+  "Forschung_Move0": 76,
+  "Forschung_Root": 430,
+  "Forschung_Far": 1486,
+  "Forschung_Far_Glass": 178
  },
- "before": 36273,
+ "before": 33488,
  "low": [
   -1.97,
-  -1.89,
+  -1.7,
   -0.08
  ],
  "high": [
-  1.89,
-  1.89,
+  0.7,
+  1.66,
   3.61
  ],
  "moving": [
@@ -59,7 +61,6 @@
    ]
   }
  ],
- "bytes": 1277984,
  "head": [
   [
    1.258,
@@ -76,5 +77,7 @@
    1.605,
    1.22
   ]
- ]
+ ],
+ "show": [],
+ "bytes": 1362820
 }

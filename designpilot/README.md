@@ -2,6 +2,24 @@
 
 Stand 23.12.2026. [Vergleich.html](Vergleich.html) lässt sich direkt im Browser öffnen. Die Linie, der Miner und das Flusstal sind aus drei festen Blickwinkeln aufgenommen. Die Trennlinie zeigt jeweils zwei Renderer. Unter den Bildern ist der angenommene Spielstand D-93 als separate Archivaufnahme verlinkt. Er hat eine andere Kamera und eine andere Welt.
 
+## Gebäude für das Spiel, Runde 2 (27.12.2026)
+
+Ansehen und entscheiden: [GEBAEUDE_Abnahme.html](GEBAEUDE_Abnahme.html) im Browser öffnen. Im Spiel: `Gebaeude ansehen.cmd` starten und dort den Spielstand `Gebaeude-Rundgang.json` importieren. Auftrag, Ablauf und Urteile stehen in [GEBAEUDE.md](GEBAEUDE.md), [GEBAEUDE_FORTSCHRITT.md](GEBAEUDE_FORTSCHRITT.md) und [GEBAEUDE_KRITIK.md](GEBAEUDE_KRITIK.md).
+
+| Datei | Aufgabe |
+|---|---|
+| `schale.py` | gemeinsame Formen: Rippen, Schalen, Rollen, Wege, Geländer, Stromanschluss, Warenfluss |
+| `gebaeude14` bis `gebaeude21` | die Gebäude der zweiten Runde; Farm, Wohnmodul, Koksofen, Ölpumpe und Forschungsstation liegen in den älteren Ordnern |
+| `grund.py` | Fundament aus Gestein, das dem Grundriss folgt und in den Boden reicht |
+| `fern.py` | Fernmodelle aus einfachen Körpern |
+| `bewegung.py` | bewegte Teile mit Drehpunkt, Achse und Bahn |
+| `spiel.py` | baut ein Modell für das Spiel: `blender --background --factory-startup --python spiel.py -- <Art> <Ordner> <Atlasgröße>` |
+| `spiel_paket.py` | packt alles und legt es im Spielordner ab: `python spiel_paket.py <Spielordner> [Arten]` |
+| `aufnahme.mjs` | Bilder und Prüfung: `node aufnahme.mjs <blatt, nah, fern, bewegung, film, reihe, umrisse, klotz, pruefen> [--dir=spiel] [--out=out/bilder] [Arten]` |
+| `entwuerfe/` | Klotzentwürfe, aus denen die Formen ausgewählt wurden |
+
+`pruefen` vergleicht nah und fern im Umschaltabstand und endet mit Fehlercode 1, wenn ein Fernmodell abweicht.
+
 ## Ergebnis
 
 Die Form des Bohrers, seine blanken Kolben, die Leitungen an der Wartungsseite und der Glutbereich der Schmelze bleiben in beiden Echtzeitansichten erkennbar. Im Nahbild fallen die Unterschiede im Metallglanz und in den Kontaktschatten auf. Im Tal sind kantige Baumkronen, die sich wiederholenden Steine und das einfache Wasser die auffälligsten Grenzen dieses Entwurfs. Für IronFrontier bietet sich zuerst eine optimierte Version des Miners in Babylon.js an.

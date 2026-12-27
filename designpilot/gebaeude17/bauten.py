@@ -202,12 +202,22 @@ def polymer_depot():
             kit.box('Gondola leg', c + d * .70 + Z * (zg - .12), (.12, .12, .80), 'Ceramic', .02, (d, Z.cross(d), Z))
             cable('Rigging', [c + d * .74 + Z * (zg + .34), c + d * 1.02 + Z * (zg + 1.10), c + d * 1.46 + Z * (zg + 2.20)], .028, 'Graphite')
         for s in (-1, 1):                      # two small propellers hold it against the wind
-            kit.box('Prop arm', c + V((s * .82, 0, zg + .40)), (.60, .10, .10), 'Graphite', .02)
-            lathe('Prop duct', c + V((s * 1.14, -.11, zg + .40)), Y, [(0, .30), (0, .34), (.22, .34), (.22, .30), (0, .30)], 'Accent', 28)
+            kit.box('Prop arm', c + V((s * 1.10, 0, zg + 1.10)), (1.10, .10, .10), 'Graphite', .02)
+            lathe('Prop duct', c + V((s * 1.62, -.11, zg + 1.10)), Y, [(0, .30), (0, .34), (.22, .34), (.22, .30), (0, .30)], 'Accent', 28)
             for j in range(3):
                 b = radians(120 * j)
-                kit.box('Prop blade', c + V((s * 1.14, 0, zg + .40)) + V((cos(b), 0, sin(b))) * .14, (.26, .02, .09), 'Machined_Steel', 0, (V((cos(b), 0, sin(b))), Y, V((-sin(b), 0, cos(b)))))
-        kit.cyl('Rope', pivot - Z * .30, c + Z * (zg + .2), .035, 'Graphite', sides=10, bevel=0)
+                kit.box('Prop blade', c + V((s * 1.62, 0, zg + 1.10)) + V((cos(b), 0, sin(b))) * .14, (.26, .02, .09), 'Machined_Steel', 0, (V((cos(b), 0, sin(b))), Y, V((-sin(b), 0, cos(b)))))
+        for k in range(4):                     # four ropes make the shaft the crates climb in
+            d = V((cos(radians(45 + 90 * k)), sin(radians(45 + 90 * k)), 0))
+            kit.cyl('Rope', pivot - Z * .10 + d * .60, c + d * .60 + Z * (zg + .2), .045, 'Graphite', sides=8, bevel=0)
+        for z in (2.35, 3.25, 4.15):
+            kit.ring('Rope frame', c + Z * z, kit.cutrect(1.02, 1.02, .16), kit.cutrect(.90, .90, .12), .06, 'Accent', X, Y, 0)
+        for level, z in enumerate((zg + .02, zg + .60)):   # the stock hangs round the gondola
+            for k in range(8 if level == 0 else 5):
+                a = radians(45 * k + 22.5 * level + 11)
+                d = V((cos(a), sin(a), 0))
+                kit.box('Stock crate', c + d * (1.12 - .10 * level) + Z * z, (.52, .56, .50), 'Safety_Yellow' if (k + level) % 3 else 'Teal', .03, (d, Z.cross(d), Z))
+                kit.box('Stock strap', c + d * (1.12 - .10 * level) + Z * z, (.54, .10, .52), 'Graphite', 0, (d, Z.cross(d), Z))
     sway = lambda t: 1.5 * sin(tau * t)
     keys = [k / 16 for k in range(17)]
     bewegung.add(made(balloon), pivot, Y, [(t, 0, 0, .05 * sin(2 * tau * t), sway(t)) for t in keys], 160)

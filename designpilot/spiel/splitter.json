@@ -7,7 +7,7 @@
  "triangles": {
   "splitter": 4944,
   "splitter_Lamp.001": 356,
-  "splitter_Far": 435
+  "splitter_Far": 794
  },
  "before": 12648,
  "low": [
@@ -21,6 +21,7 @@
   2.11
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 573080
+ "bytes": 660552
 }

@@ -8,7 +8,8 @@
   "lift": 6248,
   "lift_Lamp.001": 276,
   "lift_Glass": 72,
-  "lift_Far": 835
+  "lift_Far": 832,
+  "lift_Far_Glass": 24
  },
  "before": 41476,
  "low": [
@@ -22,6 +23,7 @@
   8.39
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 728696
+ "bytes": 801316
 }

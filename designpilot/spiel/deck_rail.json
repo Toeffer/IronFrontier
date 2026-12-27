@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "deck_rail": 376,
-  "deck_rail_Far": 64
+  "deck_rail_Far": 166
  },
  "before": 376,
  "low": [
@@ -22,5 +22,5 @@
  "moving": [],
  "head": [],
  "show": [],
- "bytes": 82852
+ "bytes": 103164
 }

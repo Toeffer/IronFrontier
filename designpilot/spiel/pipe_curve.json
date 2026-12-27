@@ -7,7 +7,7 @@
  "triangles": {
   "pipe_curve": 1600,
   "pipe_curve_Lamp.001": 266,
-  "pipe_curve_Far": 146
+  "pipe_curve_Far": 254
  },
  "before": 3460,
  "low": [
@@ -21,6 +21,7 @@
   1.19
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 243088
+ "bytes": 274392
 }

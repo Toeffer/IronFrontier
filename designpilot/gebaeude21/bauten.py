@@ -50,11 +50,11 @@ def spiral():
             bar('Spiral arm', c, c.lerp(p, .70), .08, .10, 'Graphite', .01, u)
         kit.cyl('Shaft', a - u * .30, b + u * .20, .12, 'Machined_Steel', sides=20)
         lathe('Scoop', at_(0) - tube(0)[1] * .16, tube(0)[1], [(0, .29), (.03, .32), (.18, .25), (.18, .18), (.04, .26), (0, .29)], 'Accent', 20)
-    bewegung.add(made(screw), a, u, [(0, 0, 0, 0, 0), (1, 0, 0, 0, -360)], 36)
+    bewegung.add(made(screw), a, u, [(0, 0, 0, 0, 0), (1, 0, 0, 0, -360)], 48)
     for i in range(turns):                     # one mouthful of water in every turn
         q0 = low + tau * i
         lump_ = made(lambda: loft('Mouthful', Line([at_(q0 + radians(w)) for w in range(-66, 67, 12)], u), 0, 1, lambda s: (.455, .455), 'Pool', .30, .04, 0, 20))
-        bewegung.add(lump_, at_(q0), Z, [(0, 0, 0, 0, 0), (1, *(u * pitch), 0)], 36, ('mouthful',))
+        bewegung.add(lump_, at_(q0), Z, [(0, 0, 0, 0, 0), (1, *(u * pitch), 0)], 48, ('mouthful',))
 
     # Head drum: motor ring round the upper end, the water falls out of it into the tank.
     f = b - u * .52
@@ -192,28 +192,28 @@ def bow():
     y, c = MID, V((0, MID, 0))
     x, yy, z = p['head']
     path = [(-1.26, y, G - .05), (-1.52, y, G + 1.25), (-1.54, y, G + 2.55), (-1.28, y, G + 3.62), (-.74, y, G + 4.24), (.12, y, G + 4.22)]
-    line = rib(curve(path), (1.24, .80), (.64, .54), Y, (.10, .36, .62, .82), (1, 4), bolts=False)
+    line = rib(curve(path), (1.44, .92), (.72, .60), Y, (.10, .36, .62, .82), (1, 4), bolts=False)
     for s in (-1, 1):                          # energy runs up both flanks
-        strip(line, .14, .58, lambda q, s=s: s * ((1.24 - .44 * q) * .5 - .18), lambda q: -.322 + .05 * q, 'Cyan', .06, .03)
+        strip(line, .14, .58, lambda q, s=s: s * ((1.44 - .52 * q) * .5 - .20), lambda q: -.362 + .06 * q, 'Cyan', .06, .03)
     kit.box('Line plate', (x, yy, z - .06), (.50, 1.10, .16), 'Graphite', .04)
     g.line_head(x, yy, z)
     display((-1.42, y - .66, G + 1.55), .40, .30)
     # Tip of the bow with the head of the string.
     lathe('String head', V((0, y, G + 3.72)), Z, [(0, .20), (.06, .34), (.26, .36), (.32, .30), (.62, .30)], 'Graphite', 36)
     lathe('String cap', V((0, y, G + 3.80)), Z, [(0, .345), (.01, .39), (.11, .39), (.12, .345)], 'Accent', 36)
-    kit.box('Rod bridge', (0, y, G + 3.92), (.30, 2.14, .24), 'Graphite', .04)
+    kit.box('Rod bridge', (0, y, G + 3.92), (.36, 2.48, .28), 'Graphite', .04)
     for s in (-1, 1):
-        r = V((0, y + s * .93, 0))
-        kit.cyl('Guide rod', r + Z * (G + .40), r + Z * (G + 3.90), .070, 'Chrome', sides=18)
-        lathe('Rod cap', r + Z * (G + 4.0), Z, [(0, .12), (.10, .12), (.16, .07)], 'Accent', 20)
+        r = V((0, y + s * 1.07, 0))
+        kit.cyl('Guide rod', r + Z * (G + .40), r + Z * (G + 3.90), .085, 'Chrome', sides=18)
+        lathe('Rod cap', r + Z * (G + 4.0), Z, [(0, .15), (.10, .15), (.18, .08)], 'Accent', 20)
     kit.cyl('Feed rod', c + Z * (G + 2.35), c + Z * (G + 3.80), .10, 'Chrome', sides=24)
 
     # Collar on the ground: rods, bow and outlet hang on it.
-    kit.ring('Collar', c + Z * (G + .36), g.circle(1.04, 40), g.circle(.82, 40), .30, 'Graphite', X, Y, .03)
+    kit.ring('Collar', c + Z * (G + .36), g.circle(1.16, 40), g.circle(.92, 40), .30, 'Graphite', X, Y, .03)
     for i in range(9):
         a = radians(40 + i * 40)
         d, t = V((cos(a), sin(a), 0)), V((-sin(a), cos(a), 0))
-        kit.box('Collar plate', c + d * .985 + Z * (G + .36), (.58, .12, .25), 'Ceramic' if i % 3 else 'Accent', .03, (t, d, Z))
+        kit.box('Collar plate', c + d * 1.10 + Z * (G + .36), (.66, .12, .25), 'Ceramic' if i % 3 else 'Accent', .03, (t, d, Z))
     for s in (-1, 1):
         bar('Collar arm', (-.80, y + s * .34, G + .34), (-1.34, y + s * .34, G + .42), .20, .22, 'Graphite', .03)
         # Long toes left and right of the bow; screw anchors hold them in the ground.
@@ -222,7 +222,7 @@ def bow():
         lathe('Anchor', q - Z * .03, Z, [(0, .30), (.09, .30), (.16, .17), (.34, .15), (.40, .09)], 'Accent', 24)
         a = radians(s * 52)                    # short legs under the open side of the collar
         d = V((cos(a), sin(a), 0))
-        bar('Collar leg', c + d * .98 + Z * (G + .36), c + d * 1.42 + Z * (G + .02), .20, .18, 'Graphite', .03)
+        bar('Collar leg', c + d * 1.10 + Z * (G + .36), c + d * 1.42 + Z * (G + .02), .20, .18, 'Graphite', .03)
         lathe('Leg pad', c + d * 1.44 + Z * (G - .03), Z, [(0, .20), (.08, .20), (.13, .12)], 'Graphite', 20)
     # Loose rock slides from the collar into the outlet.
     kit.box('Chute floor', (1.10, y, G + .40), (.78, .62, .06), 'Machined_Steel', .01)
@@ -230,39 +230,54 @@ def bow():
         kit.box('Chute wall', (1.08, y + s * .34, G + .52), (.74, .07, .30), 'Graphite', .02)
     flow(lambda e: lumps(e, ('Ore_Slate', 'Ore_Slate', 'Black_Iron'), .13, (.14, .18), 5), (.72, y, G + .47), (.42, 0, .03), 2, None, 20)
 
-    r_ = kit.RNG                               # broken rock of the vein round the collar
+    # Bank of broken rock round the hole, open towards the bow and the outlet.
+    r_ = kit.RNG
+    for a0, a1 in ((44, 150), (210, 316)):
+        n_, prof, verts = 11, [(1.14, -.10), (1.20, .30), (1.44, .40), (1.74, .16), (1.98, -.12)], []
+        for i in range(n_ + 1):
+            a, end = radians(a0 + (a1 - a0) * i / n_), min(1, .25 + min(i, n_ - i) * .5)
+            for j, (rr, h) in enumerate(prof):
+                rr = rr + (r_.uniform(-.06, .06) if 0 < j < 4 else 0)
+                verts.append((cos(a) * rr, y + max(-1.96, min(1.96, sin(a) * rr)), G + (h * end + r_.uniform(-.05, .07) if 0 < j < 4 else h)))
+        k = len(prof)
+        kit.mesh('Spoil', verts, [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(n_) for j in range(k - 1)], 'Cast')
     for i in range(26):
         a = radians(r_.uniform(42, 318))
-        d = r_.uniform(1.12, 1.62)
-        size = r_.uniform(.12, .25) * (1.75 - d)
+        d = r_.uniform(1.30, 1.72)
+        size = r_.uniform(.16, .26) * (2.0 - d)
         if abs(sin(a)) > .42:
             lump((cos(a) * d, y + sin(a) * d, G + size * .5), size * 1.5, ('Ore_Slate', 'Ore_Rock', 'Ore_Slate')[i % 3], 'Vein')
 
     def housing():
         k = c + Z * G
-        lathe('Drive core', k, Z, [(2.12, .34), (2.16, .60), (3.14, .60), (3.26, .42), (3.38, .24)], 'Graphite', 40)
-        petals(k, [(.62, 2.62), (.72, 2.72), (.72, 3.06), (.52, 3.28)], 6, 'Ceramic', .05, .09, 0, 360, 5)
-        lathe('Drive belt', k + Z * 2.50, Z, [(0, .60), (.01, .73), (.11, .73), (.12, .60)], 'Accent', 40)
+        lathe('Drive core', k, Z, [(2.12, .40), (2.16, .72), (3.14, .72), (3.30, .50), (3.44, .26)], 'Graphite', 40)
+        petals(k, [(.74, 2.62), (.86, 2.72), (.86, 3.06), (.62, 3.34)], 6, 'Ceramic', .05, .09, 0, 360, 5)
+        lathe('Drive belt', k + Z * 2.50, Z, [(0, .72), (.01, .87), (.11, .87), (.12, .72)], 'Accent', 40)
         for i in range(16):                    # open windings
             a = tau * i / 16
-            kit.box('Winding', k + V((cos(a) * .61, sin(a) * .61, 2.34)), (.11, .16, .27), 'Copper', .02, (V((cos(a), sin(a), 0)), V((-sin(a), cos(a), 0)), Z))
-        lathe('Drive light', k + Z * 2.17, Z, [(0, .60), (.005, .645), (.055, .645), (.06, .60)], 'Status', 40)
+            kit.box('Winding', k + V((cos(a) * .735, sin(a) * .735, 2.34)), (.12, .19, .27), 'Copper', .02, (V((cos(a), sin(a), 0)), V((-sin(a), cos(a), 0)), Z))
+        lathe('Drive light', k + Z * 2.17, Z, [(0, .72), (.005, .77), (.055, .77), (.06, .72)], 'Status', 40)
         for s in (-1, 1):
-            kit.cyl('Slide', k + V((0, s * .93, 2.30)), k + V((0, s * .93, 3.14)), .155, 'Machined_Steel', sides=20)
-            bar('Slide arm', k + V((0, s * .50, 2.92)), k + V((0, s * .90, 2.92)), .34, .22, 'Graphite', .03, Z)
+            kit.cyl('Slide', k + V((0, s * 1.07, 2.30)), k + V((0, s * 1.07, 3.14)), .18, 'Machined_Steel', sides=20)
+            bar('Slide arm', k + V((0, s * .60, 2.92)), k + V((0, s * 1.04, 2.92)), .40, .26, 'Graphite', .03, Z)
             for h in (2.30, 3.06):
-                lathe('Slide collar', k + V((0, s * .93, h)), Z, [(0, .15), (.01, .205), (.09, .205), (.10, .15)], 'Accent', 20)
+                lathe('Slide collar', k + V((0, s * 1.07, h)), Z, [(0, .18), (.01, .235), (.09, .235), (.10, .18)], 'Accent', 20)
 
     def auger():
         k = c + Z * G
         lathe('Drill string', k, Z, [(.06, .02), (.24, .17), (2.06, .17), (2.08, .27), (2.20, .27)], 'Machined_Steel', 24)
-        flight(k + Z * .18, k + Z * 1.96, .15, .72, 3.5, 'Machined_Steel', .09, 22)
-        flight(k + Z * .18, k + Z * 1.96, .69, .77, 3.5, 'Accent', .13, 22, 'Screw edge')
+        flight(k + Z * .18, k + Z * 1.96, .15, .82, 3, 'Machined_Steel', .10, 22)
+        flight(k + Z * .18, k + Z * 1.96, .79, .88, 3, 'Accent', .15, 22, 'Screw edge')
+        r_ = kit.RNG                           # what it brings up lies on the turns
+        for i in range(13):
+            q = i / 13 * 2.5 + .25
+            a = tau * q
+            lump(k + V((cos(a) * .56, sin(a) * .56, .18 + 1.78 * q / 3 + .13)), r_.uniform(.13, .20), ('Ore_Slate', 'Ore_Rock', 'Ore_Slate')[i % 3], 'Core')
         for i in range(3):
             a = tau * i / 3
             d = V((cos(a), sin(a), 0))
             bar('Tooth', k + d * .16 + Z * .16, k + d * .58 + Z * .04, .12, .16, 'Accent', .02)
-    fall = 1.16
+    fall = 1.42
     way = eased((0, 0, 0, 0, 0), (.64, 0, 0, -fall, 0), (.70, 0, 0, -fall, 0), (.95, 0, 0, 0, 0), (1, 0, 0, 0, 0))
     bewegung.add(made(housing), c + Z * (G + 2.7), Z, way, 160)
     spin_ = lambda t: 360 * (5 * min(t, .70) / .70 + max(0, t - .70) / .30)

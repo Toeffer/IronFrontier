@@ -7,7 +7,7 @@
  "triangles": {
   "power_poleGrid": 6000,
   "power_poleGrid_Lamp.001": 168,
-  "power_poleGrid_Far": 611
+  "power_poleGrid_Far": 978
  },
  "before": 20212,
  "low": [
@@ -39,5 +39,5 @@
   ]
  ],
  "show": [],
- "bytes": 678996
+ "bytes": 770440
 }

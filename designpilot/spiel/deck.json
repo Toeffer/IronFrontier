@@ -7,7 +7,7 @@
  "triangles": {
   "deck": 2324,
   "deck_Lamp.001": 24,
-  "deck_Far": 401
+  "deck_Far": 250
  },
  "before": 19680,
  "low": [
@@ -23,5 +23,5 @@
  "moving": [],
  "head": [],
  "show": [],
- "bytes": 380136
+ "bytes": 439360
 }

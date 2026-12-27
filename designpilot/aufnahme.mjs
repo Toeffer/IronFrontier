@@ -71,14 +71,14 @@ try {
       rows[kind] = await page.evaluate(([d, k, s]) => window.api.messen(d, k, s), [dir, kind, process.argv.includes('--selbst')])
     })))
     if (mode === 'pruefen') {
-      // The worst direction counts. Limits: outline 2 %, surface 6 %, colour 22 of 255, lamps between half and double.
-      console.log('Art'.padEnd(26), 'fehlt %  zu viel %  Löcher %  Farbe  Lampen nah/fern')
+      // The worst direction counts. Limits: outline 2 %, surface 6 %, splinters 3 %, posts and railings 45 % (mean), colour 22 of 255, lamps between half and double.
+      console.log('Art'.padEnd(26), 'fehlt %  zu viel %  Löcher %  Splitter %  Feines %  Farbe  Lampen nah/fern')
       for (const kind of kinds) {
         const r = rows[kind], worst = (k) => Math.max(...r.map((q) => q[k])), mean = (k) => r.reduce((s, q) => s + q[k], 0) / r.length,
           lamps = [mean('lampNear'), mean('lampFar')], dark = lamps[0] > 4 && !(lamps[1] > lamps[0] / 2 && lamps[1] < lamps[0] * 2),
-          bad = [worst('missing') > 0.02 && 'Umriss', worst('extra') > 0.03 && 'Überstand', worst('hole') > 0.06 && 'Löcher', mean('colour') > 22 && 'Farbe', dark && 'Lampen'].filter(Boolean)
+          bad = [worst('missing') > 0.02 && 'Umriss', worst('extra') > 0.03 && 'Überstand', worst('hole') > 0.06 && 'Löcher', worst('proud') > 0.03 && 'Splitter', mean('lost') > 0.45 && 'Feines', mean('colour') > 22 && 'Farbe', dark && 'Lampen'].filter(Boolean)
         if (bad.length) failed++
-        console.log(kind.padEnd(26), (worst('missing') * 100).toFixed(1).padStart(7), (worst('extra') * 100).toFixed(1).padStart(9), (worst('hole') * 100).toFixed(1).padStart(9), mean('colour').toFixed(0).padStart(6), lamps.map((v) => v.toFixed(0)).join('/').padStart(10), bad.length ? '  FEHLER: ' + bad.join(', ') : '  ok')
+        console.log(kind.padEnd(26), (worst('missing') * 100).toFixed(1).padStart(7), (worst('extra') * 100).toFixed(1).padStart(9), (worst('hole') * 100).toFixed(1).padStart(9), (worst('proud') * 100).toFixed(1).padStart(9), (mean('lost') * 100).toFixed(0).padStart(7), mean('colour').toFixed(0).padStart(6), lamps.map((v) => v.toFixed(0)).join('/').padStart(10), bad.length ? '  FEHLER: ' + bad.join(', ') : '  ok')
       }
       console.log(failed ? `${failed} von ${kinds.length} Fernmodellen fehlerhaft` : `Alle ${kinds.length} Fernmodelle bestehen`)
     }

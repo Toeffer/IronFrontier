@@ -6,7 +6,7 @@
  "lamp": null,
  "triangles": {
   "belt": 1764,
-  "belt_Far": 206
+  "belt_Far": 176
  },
  "before": 4904,
  "low": [
@@ -20,6 +20,7 @@
   0.7
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 271356
+ "bytes": 313984
 }

@@ -7,7 +7,7 @@
  "triangles": {
   "belt_mk2": 2200,
   "belt_mk2_Lamp.001": 24,
-  "belt_mk2_Far": 316
+  "belt_mk2_Far": 187
  },
  "before": 7404,
  "low": [
@@ -21,6 +21,7 @@
   0.7
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 350396
+ "bytes": 393156
 }

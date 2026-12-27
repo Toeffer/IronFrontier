@@ -2,44 +2,78 @@
  "kind": "fuel_storage",
  "part": "Brennstoff",
  "cells": 1,
- "depth": 0.945,
+ "depth": 0.954,
  "lamp": [
-  0.198,
-  3.324,
-  -0.67
+  0.048,
+  4.55,
+  -0.0
  ],
  "triangles": {
-  "Brennstoff": 13999,
-  "Brennstoff_Lamp.001": 568,
-  "Brennstoff_Far": 1117
+  "Brennstoff": 13184,
+  "Brennstoff_Lamp.001": 484,
+  "Brennstoff_Move0": 314,
+  "Brennstoff_Root": 502,
+  "Brennstoff_Far": 1769
  },
- "before": 21509,
+ "before": 14350,
  "low": [
   -1.97,
-  -1.89,
-  -0.07
+  -1.86,
+  -0.05
  ],
  "high": [
-  1.89,
-  1.89,
-  3.51
+  1.59,
+  1.86,
+  4.91
  ],
- "moving": [],
+ "moving": [
+  {
+   "at": [
+    [
+     -0.2862,
+     0.9,
+     0.0
+    ]
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "period": 22,
+   "path": [
+    [
+     0,
+     0.0,
+     0,
+     0,
+     0.0
+    ],
+    [
+     1,
+     0.0,
+     0,
+     0,
+     6.2832
+    ]
+   ]
+  }
+ ],
+ "head": [],
  "show": [
   {
    "at": [
-    0.406,
-    2.29,
-    0
+    -1.499,
+    2.85,
+    0.0
    ],
-   "w": 1.2,
-   "h": 0.14,
+   "w": 0.34,
+   "h": 1.78,
    "of": 0,
-   "grow": "x",
+   "grow": "y",
    "from": 0,
    "to": 1
   }
  ],
- "bytes": 1091032,
- "head": []
+ "bytes": 1237560
 }

@@ -5,6 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent)]
+import bewegung
 import schale as S
 import teile as T
 from teile import *
@@ -76,6 +77,23 @@ def farm():
         kit.box('Harvester mast', (x, y, 2.45), (.16, .16, 1.4), 'Shell', .02)
         kit.box('Harvester arm', (x, y + s * .37, 1.85), (.12, .75, .12), 'Graphite', .015)
         kit.box('Harvester grip', (x, y + s * .72, 1.75), (.34, .12, .26), 'Machined_Steel', .015)
+    # A bow as wide as the house runs along the vault: it washes the dust off the glass and lights the beds below.
+    x, r = -2.62, R + .42
+    for y in (cy - r, cy + r):
+        kit.box('Bow rail', ((x0 + x1) / 2 + .1, y, F + .10), (x1 - x0 + .5, .16, .20), 'Machined_Steel', .015)
+        for i in range(6):
+            kit.box('Bow sleeper', (x0 + .3 + i * 1.44, y, F + .02), (.26, .44, .14), 'Graphite', .02)
+
+    def bow():
+        line = [(x, cy - r * cos(i * tau / 48), foot - .35 + (3.9 + .42 + .35) * sin(i * tau / 48)) for i in range(25)]
+        S.rib(S.curve(line), (.62, .62), (.34, .34), X, (.12, .37, .63, .88), (1, 4), bolts=False)
+        S.strip(S.Line([V(q) for q in line], X), .06, .94, 0, -.20, 'Grow', .20, .05)
+        for y in (cy - r, cy + r):
+            kit.box('Bow truck', (x, y, F + .42), (1.10, .40, .44), 'Accent', .05)
+            for s in (-1, 1):
+                kit.cyl('Bow wheel', (x + s * .36, y - .10, F + .28), (x + s * .36, y + .10, F + .28), .14, 'Graphite', sides=16)
+    way = x1 - .5 - x
+    bewegung.add(S.made(bow), (x, cy, 3), Z, bewegung.eased((0, 0, 0, 0, 0), (.06, 0, 0, 0, 0), (.48, way, 0, 0, 0), (.56, way, 0, 0, 0), (1, 0, 0, 0, 0)), 260)
     # Water: buffer tank, dosing, lines to the beds.
     tank(-4.55, -.55 + 1.35, .68, F, 3.7, 'Water', .8)
     pipe_in(3, 1, 'Water', (-4.9, -.55, PORT), (-4.55, .20, PORT), end=False)

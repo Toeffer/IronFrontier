@@ -11,7 +11,7 @@
  "triangles": {
   "signal_controller": 3992,
   "signal_controller_Lamp.001": 666,
-  "signal_controller_Far": 359
+  "signal_controller_Far": 447
  },
  "before": 7676,
  "low": [
@@ -25,6 +25,7 @@
   3.25
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 505668
+ "bytes": 567380
 }

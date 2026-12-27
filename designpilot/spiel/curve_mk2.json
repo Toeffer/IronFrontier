@@ -7,7 +7,7 @@
  "triangles": {
   "curve_mk2": 3000,
   "curve_mk2_Lamp.001": 280,
-  "curve_mk2_Far": 284
+  "curve_mk2_Far": 445
  },
  "before": 5596,
  "low": [
@@ -21,6 +21,7 @@
   0.71
  ],
  "moving": [],
+ "head": [],
  "show": [],
- "bytes": 431004
+ "bytes": 489464
 }
