@@ -341,8 +341,9 @@ export function cityRun(from?: RunSave) {
   const begin = (tech: Tech) => {
     done()
     spend(() => w.skilled >= w.techs[tech].people, w.techs[tech].people + ' versorgte Einwohner für ' + w.techs[tech].label, 120)
-    fetch(w.techs[tech].cost, w.techs[tech].label)
+    // Erst die Nebenarbeiten: Sie könnten das Forschungsmaterial wieder verteilen.
     tend()
+    fetch(w.techs[tech].cost, w.techs[tech].label)
     walk(lab[0], lab[1])
     is(w.startResearch(tech, tile(lab[0], lab[1])!.id), 'ok', 'Forschung ' + tech)
     r.mark('Forschung begonnen: ' + w.techs[tech].label)

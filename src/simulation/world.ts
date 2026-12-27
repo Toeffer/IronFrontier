@@ -730,10 +730,15 @@ export class World {
   }
   private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
     this.spend(this.buildCost(p.kind, p), stores)
+    // D-103: the base fields in one fixed order, as the save loader lists them; a leading spread made every field slow to read.
     this.index({
-      ...p,
-      ...(storey ? { storey } : {}),
       id: this.nextId++,
+      kind: p.kind,
+      x: p.x,
+      z: p.z,
+      rotation: p.rotation,
+      left: p.left,
+      ...(storey ? { storey } : {}),
       recipe: null,
       input: {},
       output: {},
