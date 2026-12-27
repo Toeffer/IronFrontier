@@ -138,7 +138,7 @@ void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=ve
 // Beyond the air: two knots of stars and the threads between them, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
 Effect.ShadersStore.weltraumFragmentShader=`precision highp float;precision highp sampler2DArray;varying vec3 vD;uniform vec3 eye,uSonne,uMondA,uC;uniform mat3 uPM;uniform mat4 uStern;uniform float uZeit,uNacht;${NOISE}${STERNRAUM}${KOERPER.replace('uniform highp sampler2DArray tFern1,tFern2;uniform vec3 uAnker[2];','uniform highp sampler2DArray tFern;uniform vec3 uAnker[2];').replaceAll('tFern1','tFern').replaceAll('tFern2','tFern')}
-void main(){vec3 d=normalize(vD);float S=mix(5.6,${ID===2?"4.6":"1.7"},uNacht);vec4 B=koerper(eye,d,uC,${planet(ANDERER).radius}.,uPM,${ANDERER}.,uSonne,vec3(0.),${RADIUS}.,uZeit,0.);
+void main(){vec3 d=normalize(vD);float S=mix(${ID===2?"3.1,4.6":"5.6,1.7"},uNacht);vec4 B=koerper(eye,d,uC,${planet(ANDERER).radius}.,uPM,${ANDERER}.,uSonne,vec3(0.),${RADIUS}.,uZeit,0.);
   vec3 c=vec3(0.);if(B.a<.999){c=uNacht>.01?sternraum((uStern*vec4(d,0.)).xyz,uNacht):vec3(0.);
     float mr=.030,mw=dot(d,uMondA);if(mw>cos(mr)){vec3 q=d-uMondA*mw,n=normalize(q/mr-uMondA*sqrt(max(1.-dot(q,q)/(mr*mr),0.)));c=mix(c,vec3(.80,.78,.74)*(clamp(dot(n,uSonne)*1.3,0.,1.)*(.55+.75*fbm3(n*5.))+.004)*S,smoothstep(mr,mr*.96,length(q)));}}
   gl_FragColor=vec4(c*(1.-B.a)+B.rgb*S,1.);}`
@@ -213,6 +213,7 @@ export class Himmel{
     const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=(o.nachtton??(ID===1?[.255,.330,.640]:[.235,.285,.760])).map((v,i)=>v+[.010,.090,.020][i]*pol)   // the night is never black: light of the galaxy, near the poles the polar light
     this.himmelLicht=L(L(nl,ID===1?[.28,.43,.40]:[.335,.405,.500],day),[.37,.24,.45],dawn*.75)
     this.dunst=L(L([.098+.004*pol,.105+.034*pol,.270+.006*pol],[.60,.72,.62],day),[.40,.23,.31],dawn*.80)
+    if(ID===2&&f>0)this.dunst=L(this.dunst,[.92,.40,.20],.62*smooth(f,.55,1))      // in the shadow of the sister it is still day all round beyond the edge: the horizon glows
     this.boden=ID===1?L([.075,.060,.100],[.13,.105,.10],day):L([.070,.075,.095],[.36,.35,.25],day*(1-.9*f))   // the bright meadow throws light up from below
     this.sonnenfarbe=L([1,.43,.26],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
     this.scheinlicht=new Vector3(...(ID===1?[.10,.16,.26]:[.30,.26,.20]).map(v=>v*this.schein*this.nacht*(1-f)))

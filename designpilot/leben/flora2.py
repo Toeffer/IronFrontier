@@ -174,7 +174,7 @@ def baum(name, stufe, regel, staemme, rinde_, zweige, blatt):
         laub(b, enden, mitte, je, gross, cell, tint, tip, blatt.get('sway', .3), blatt.get('haengt', .2), flach=blatt.get('flach', 0))
     else:
         # fewer tufts, each as large as those it stands for together
-        teil = {1: 2, 2: 8}[stufe]
+        teil = ({1: 1, 2: 3} if name == 'riese' else {1: 2, 2: 8})[stufe]      # a giant stands alone on open land and is looked at from far away
         wenig = enden[::teil] if len(enden) > teil * 3 else enden
         n = max(1, round(je * (1, .75, .5)[stufe]))
         f = sqrt_(len(enden) * je / (len(wenig) * n)) * (1, .92, .88)[stufe]

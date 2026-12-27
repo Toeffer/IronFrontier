@@ -62,3 +62,10 @@
 - Fehler gefunden: Der kleine Zusatzschatten rechnet mit verkehrter Tiefe und wirft falsche Schatten vor die Füße. Auf Planet 2 behoben. Auf Planet 1 besteht er weiter, weil dort nichts ungefragt anders werden soll (Vorschlag in der Abnahme).
 - Prüfungen Planet 2 (System, Tiere, Steine, Hart, Klang, Füße, Tasten, Fluss): kein FALSCH. Bildzeit Planet 2, zehn Orte, je dreimal, 9001 MHz: 4,7 bis 8,6 ms. Die Lagune ist jetzt gültig (4,7).
 - Nächster Schritt: der andere Planet am Taghimmel, danach Blickfänge in mittlerer Entfernung.
+
+### Runde 8: Blickfänge, Finsternis, Probefahrt (23:31 bis 23:45)
+- Einzelne Riesen, mehr Einzelbäume und Findlinge als Ziele in mittlerer Entfernung (Planet 2 neu gebaut). Ferne Kronen der Riesen sind dichter.
+- Während der Finsternis glüht der Horizont rundum.
+- Die Prüfung der Probefahrt meldete zweimal FALSCH bei der Drehung. Ursache war die Messung (`acos` nahe 1 hat keine Stellen mehr). Sie rechnet jetzt über die Sehne, die Grenze blieb: dreimal 0,047° bei erlaubten 0,1°.
+- 24 Lose auf Planet 1 angesehen: unverändert.
+- Nächster Schritt: Urteil mit neuen Losen (Saat 61).
