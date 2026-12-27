@@ -921,6 +921,43 @@ null,
 ]
 },
 {
+"id": "clip-bluete",
+"dauer": 15,
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 9,
+"stunde": 10,
+"hoehe": 1.75,
+"fov": 66,
+"bluete": [
+0.6,
+2
+],
+"spiel": [
+[
+1.5,
+4.5,
+"KeyW"
+]
+]
+},
+{
+"id": "clip-bluete-nacht",
+"dauer": 15,
+"lat": -39.641,
+"lon": 54.2906,
+"kurs": 66.8,
+"nick": 4,
+"stunde": 22.5,
+"hoehe": 1.75,
+"fov": 62,
+"bluete": [
+0.6,
+0
+]
+},
+{
 "id": "clip-schritte-wald",
 "dauer": 11,
 "lat": 43.2943,

@@ -63,9 +63,11 @@ Effect.ShadersStore.himmelVertexShader=VERTEX
 Effect.ShadersStore.himmelFragmentShader=`${KOPF}
 float licht(vec3 o,vec3 d,out vec3 c){                         // curtains of polar light
   c=vec3(0.);vec2 a=kugel(o,d,R+470.),b=kugel(o,d,R+640.);if(a.y<0.)return 0.;float s=0.;
-  for(int i=0;i<13;i++){float q=(float(i)+streu(gl_FragCoord.xy))/13.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float mw=abs(dot(u,MAGN)),la=smoothstep(.62,.86,mw)*smoothstep(1.,.93,mw);
+  for(int i=0;i<24;i++){float q=(float(i)+streu(gl_FragCoord.xy))/24.;vec3 p=o+d*mix(a.y,b.y,q);vec3 u=normalize(p);float mw=abs(dot(u,MAGN)),la=smoothstep(.62,.86,mw)*smoothstep(1.,.93,mw);if(la<.01)continue;
     vec3 az=normalize(u-MAGN*dot(u,MAGN));float br=dot(u,MAGN)*7.+.55*vn3(az*2.3+uZeit*.03),band=abs(vn3(az*.9+MAGN*br*1.6+vec3(0.,uZeit*.02,0.))-.5)+.30*abs(vn3(az*5.+MAGN*br*3.+vec3(uZeit*.05,0.,0.))-.5);
-    float v=smoothstep(.15,.0,band)*la*(.35+.65*vn3(az*46.+uZeit*.2))*smoothstep(.25,.6,vn3(az*2.1-uZeit*.013));float h=length(p)-R;h=(h-470.)/170.;c+=v*mix(vec3(.95,.17,.15),vec3(.34,.20,1.0),smoothstep(.10,.62,h))*exp(-h*1.6)/13.;}
+    float r1=vn3(az*70.+uZeit*.10),r2=vn3(az*230.-uZeit*.22),st=pow(r1*.55+r2*.45,2.2)*2.6,h=(length(p)-R-470.)/170.,hoch=.16+.95*r1*r1+.25*r2;   // thin sheets, folded, and in every sheet the rays stand along the field, each of its own height
+    float v=(exp(-band*band*900.)+.16*exp(-band*band*60.))*la*st*smoothstep(.25,.55,vn3(az*2.1-uZeit*.013))*smoothstep(0.,.035,h)*exp(-h/hoch*1.5);
+    c+=v*mix(mix(vec3(1.9,1.1,1.0),vec3(.95,.14,.46),smoothstep(.01,.09,h)),vec3(.24,.16,1.05),smoothstep(.10,.60,h))/8.;}
   return 1.;}
 vec3 welle(vec3 o,vec3 d){                                    // the front of the daily wave: a curtain of light from horizon to horizon, rays behind it along the lines of the field
   vec2 a=kugel(o,d,R+130.),b=kugel(o,d,R+470.);if(b.y<0.)return vec3(0.);float von=length(o)<R+130.?a.y:0.;vec3 c=vec3(0.);
@@ -90,7 +92,7 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
     vec4 v=schleier(o,d,g.x)*k;w.rgb+=w.a*v.rgb;w.a*=1.-v.a;
     vec3 krone=vec3(0.);if(k>.01){vec3 u=normalize(o+d*g.x);float m=dot(u,MAGN),cw=sqrt(max(1.-m*m,1e-5)),fa=vn3(u*5.+uZeit*.02);vec3 az=(u-MAGN*m)/cw;float ov=exp(-sq((abs(m)-.875-.05*(fa-.5))/.016))+.45*exp(-sq((abs(m)-.835-.09*(fa-.5))/.010));   // the crowns of light round both poles of the field
       krone=w.a*k*ov*(.25+1.1*pow(vn3(az*38.+uZeit*.15),2.))*mix(vec3(.16,.95,.72),vec3(1.05,.22,.95),smoothstep(.3,.7,vn3(az*3.+4.)))*mix(1.5,.30,smoothstep(-.05,.35,dot(u,uSonne)));}
-    l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(324.,400.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(324.,400.,alt):0.)+krone,1.-ts*w.a);return;}
+    l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(330.,640.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(330.,640.,alt):0.)+krone,1.-ts*w.a);return;}
   if(trifft>.5&&alt<150.&&uFern<.01){gl_FragColor=vec4(uDunst,1.);return;}   // below the horizon land or sea covers everything
   vec3 T;vec4 l=luft(o,d,uSonne,trifft>.5?g.x:1e6,T);float mu0=dot(normalize(o),uSonne),dw=exp(-sq((mu0-.01)/.15))*(1.-uFinst)*(1.-smoothstep(150.,600.,alt));vec3 c=l.rgb*mix(vec3(1.),vec3(1.24,.60,.96),dw*.80);float a=dot(T,vec3(.25,.45,.30));
   if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,exp(-max(th,0.)/62.)*1.25,uFern);c*=q;a=mix(1.,a,min(q,1.));}   // from space the air is a thin skin
@@ -188,8 +190,8 @@ export class Himmel{
       const q=dome(d.name+'fläche'),m=new ShaderMaterial(q.name,scene,'himmelsbild',{attributes:['position'],uniforms:['viewProjection','eye','uPx'],samplers:['tBild'],needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=Constants.ALPHA_PREMULTIPLIED;m.alpha=.999;m.setTexture('tBild',b)
       if(index===1000)m.depthFunction=Constants.ALWAYS;q.material=m;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.alphaIndex=index;q.onBeforeRenderObservable.add(()=>{m.setVector3('eye',scene.activeCamera.globalPosition);m.setVector2('uPx',{x:1/this.e.getRenderWidth(true),y:1/this.e.getRenderHeight(true)})});return{q,b,d}})
     // light of the sky for all materials
-    const probe=this.probe=new ReflectionProbe('Himmelslicht',64,scene,true,true);probe.renderList.push(this.dom);probe.refreshRate=0;scene.environmentTexture=probe.cubeTexture;probe.cubeTexture.lodGenerationScale=.8
-    probe.cubeTexture.onBeforeRenderObservable.add(()=>{this.imLicht=true;mats[3].setFloat('uWolken',.2)});probe.cubeTexture.onAfterRenderObservable.add(()=>{mats[3].setFloat('uWolken',this.wolken)})
+    const probe=this.probe=new ReflectionProbe('Himmelslicht',256,scene,true,true);probe.renderList.push(this.dom);probe.refreshRate=0;scene.environmentTexture=probe.cubeTexture;probe.cubeTexture.lodGenerationScale=.8
+    probe.cubeTexture.onBeforeRenderObservable.add(()=>{this.imLicht=true;mats[3].setFloat('uWolken',.75*this.wolken)});probe.cubeTexture.onAfterRenderObservable.add(()=>{mats[3].setFloat('uWolken',this.wolken)})
   }
   punkte(){
     const P=[],U=[],C=[],I=[];let k=0
@@ -215,7 +217,7 @@ export class Himmel{
     const winkel=Math.acos(clamp(Vector3.Dot(s,this.ring),-1,1)),f=this.finst=1-smooth(winkel,.126,.184),dawn=Math.exp(-Math.pow((mu-.02)/.16,2))*(1-f),day=smooth(mu,-.12,.35)*(1-.93*f)   // f: how far the ringed planet covers the sun
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
-    const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=[.255+.010*pol,.330+.090*pol,.640+.020*pol]   // the night is never black: light of the galaxy, near the poles the polar light
+    const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=(o.nachtton??[.255,.330,.640]).map((v,i)=>v+[.010,.090,.020][i]*pol)   // the night is never black: light of the galaxy, near the poles the polar light
     this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.37,.24,.45],dawn*.75)
     this.dunst=L(L([.098+.004*pol,.105+.034*pol,.270+.006*pol],[.60,.72,.62],day),[.40,.23,.31],dawn*.80)
     this.boden=L([.075,.060,.100],[.13,.105,.10],day)

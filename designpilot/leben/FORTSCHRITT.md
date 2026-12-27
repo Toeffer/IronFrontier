@@ -427,3 +427,10 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8, Ausführung 6, Zusammenha
 - **Standbilder:** Zwölf Aufnahmen haben einen neuen Standpunkt oder eine andere Uhrzeit, weil Tier oder Pflanze im Gegenlicht oder verdeckt war. Die ausgelosten Orte sind unverändert dieselben.
 - **Geänderte Prüfungen:** Zählende Teile laufen auf fünf Seiten nebeneinander, zeitabhängige Teile (`tasten`, `fluss`, `orte`) danach einzeln und jeder auf einer eigenen Seite. Eine zweite Welt auf derselben Seite war langsamer als die erste und verfälschte die Messung. Fehlende Dateien meldet die Prüfung jetzt mit Adresse. Neu ist „Jeder Schritt schickt Strom in den Boden“. Kein Grenzwert ist geändert.
 - **Prüfung 27.12., 02:00:** 40 zählende Punkte, 26 zur Bedienung, 13 Orte im Spiel (69–180 Bilder je Sekunde) und 13 Orte gemessen (5,1–10,4 ms), alles in Ordnung. Moor und Schrittlicht auf hellem Grund kamen danach dazu, sie sind am Ende noch einmal zu messen.
+
+### Urteil 7, 27.12., 03:10: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 7,5, Überraschung 8, Stimmung 7. „Die Höhepunkte liegen bei 8, das einfache Losgehen bei 5,5 bis 6.“
+- Fehler: Pflanzen ohne Bodenkontakt, Eiskristalle mit Schnittkante, Bewuchs verschwindet beim Aufstieg, Reifling ohne Kontakt, Fels am Werkzeug verwaschen, Naht im Schlund.
+- Schwach: Meer liest sich als Sand, Eisland in Augenhöhe, Glutboden als Pflaster, Wald als Herbstwald, Polarlicht als Wurst, Tiefsee zu schwarz.
+- Am meisten fehlen: ein Ereignis an jedem gewöhnlichen Ort, glaubwürdiger Boden, ein Meer als fremde Flüssigkeit, Feldrichtung überall, Farbruhe.
+- Beste: Spanschwarm am Hammer, Sandsturz, Schlund.

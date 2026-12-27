@@ -171,6 +171,9 @@ p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, f
 
 p('glut-bogen', lat=-23.2362, lon=80.9908, kurs=63.5, nick=7, hoehe=1.9, stunde=15, fov=54)
 p('glut-abend', lat=-46.6437, lon=66.8941, kurs=53.6, nick=4.7, hoehe=1.9, stunde=18.2, fov=54)
+p('bluete-bogen', lat=-4.6634, lon=120.0196, kurs=249, stunde=16.5, nick=4, fov=62, bluete=[8, 0])
+p('bluete-fontaene', **dict(LAND['wueste'], hoehe=1.75, fov=64), bluete=[8, 1])
+p('bluete-riss', **dict(LAND['steinwald'], stunde=22.5, nick=4, hoehe=1.75, fov=62), bluete=[13.35, 1])
 p('schritt-wald', **dict(LAND['wald'], kurs=60, stunde=22.5, nick=-12, fov=58), dritte=1)
 p('schritt-eis', **dict(LAND['eis'], nick=-26, fov=62), dritte=1)
 p('faeden-kueste', **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
@@ -300,6 +303,8 @@ film('jakob', 8, **{k: v for k, v in next(b for b in B if b['id'] == 'pflanze-ja
 film('tonteller', 14, **dict(VORN, nick=-22, pflanzen=[dict(name='tonteller', x=0, z=-3, s=1, rot=0)]))
 film('schlund', 14, lat=50.75, lon=-28.6, kurs=150, nick=8, stunde=22, hoehe=2.2, fov=70)
 film('schritte', 11, lat=19.0, lon=-3.6, kurs=95, stunde=22.5, nick=-12, fov=58, dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 8.4, 'ShiftLeft']], maus=[[1.2, 3.0, -30, 0], [4.4, 6.0, -22, 0]])
+film('bluete', 15, **dict(LAND['grasland'], hoehe=1.75, fov=66, nick=9), bluete=[.6, 2], spiel=[[1.5, 4.5, 'KeyW']])
+film('bluete-nacht', 15, **dict(LAND['glut'], stunde=22.5, nick=4, fov=62, hoehe=1.75), bluete=[.6, 0])
 film('schritte-wald', 11, **dict(LAND['wald'], stunde=22.5, nick=-12, fov=58, kurs=60), dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 7.4, 'ShiftLeft']], maus=[[2, 4.4, -26, 0]])
 film('naht', 12, lat=-5, lon=-57, kurs=70, stunde=11, nick=-6, hoehe=2.9, fov=66, spiel=[[.6, 2.4, 'KeyW'], [2.6, 10, 'Space']], maus=[[2.4, 8, 40, -16], [8, 11.6, 26, 6]])
 film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))

@@ -757,6 +757,47 @@ null,
 "fov": 54
 },
 {
+"id": "bluete-bogen",
+"lat": -4.6634,
+"lon": 120.0196,
+"kurs": 249,
+"stunde": 16.5,
+"nick": 4,
+"fov": 62,
+"bluete": [
+8,
+0
+]
+},
+{
+"id": "bluete-fontaene",
+"lat": -1.3809,
+"lon": 46.9885,
+"kurs": 130,
+"nick": 3,
+"stunde": 16.5,
+"hoehe": 1.75,
+"fov": 64,
+"bluete": [
+8,
+1
+]
+},
+{
+"id": "bluete-riss",
+"lat": 14.5075,
+"lon": -142.6248,
+"kurs": 120,
+"nick": 4,
+"stunde": 22.5,
+"hoehe": 1.75,
+"fov": 62,
+"bluete": [
+13.35,
+1
+]
+},
+{
 "id": "schritt-wald",
 "lat": 43.2943,
 "lon": 24.3986,

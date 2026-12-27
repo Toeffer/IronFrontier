@@ -140,6 +140,11 @@ async function gurt(page){
     const weit=V.Distance(p0,w.pos),fuss=w.pos.length()-R-1.75;w.him.finst=1;const vor=w.wG;w.gurt(130);w.gurt(130.5);return{eng,platte,stufe,auf,oben,weit,fuss,zug:wege[0][3].filter((_,i)=>i%4===0).join(' '),steht:w.wG===vor}})
   ok('Gürtel frei über dem Land',r.eng>2,`engste Stelle ${r.eng.toFixed(1)} m`);ok('Eisplatten bleiben unter den Bergen',r.platte>1,`engste Stelle ${r.platte.toFixed(1)} m`);ok('Vom Steg auf den kleinen Berg',r.auf&&r.stufe<1.1,`höchste Stufe ${r.stufe.toFixed(2)} m, Höhen ${r.zug}`)
   ok('Der Berg nimmt den Spieler mit',r.oben&&r.weit>30,`${r.weit.toFixed(0)} m in 20 s, Füße auf ${r.fuss.toFixed(1)} m`);ok('Der Gürtel steht in der Finsternis',r.steht)
+  // the filings that rise from the ground: often, but not all the time, always on dry ground, never in a herd, and they go again
+  const e=await page.evaluate(async()=>{const{w,Vector3:V}=window.leben,b=w.bluete,o={da:0,alle:0,lose:0,tier:0,an:0,mal:0};for(const r of window.leben.REISE.slice(0,10)){await window.leben.shot({lat:r[2],lon:r[3],kurs:r[4],stunde:r[6],nick:0,frames:1});b.platz=0
+    for(let n=0;n<40;n++){for(const q of b.b)q.n=null;b.update(n*11+5);for(const q of b.b)if(q.n===n){o.alle++;if(q.da){o.da++;const d=q.ort.normalizeToNew();if(Math.abs(q.ort.length()-w.erde.R-w.erde.height(d))>.05||w.erde.height(d)<.3)o.lose++;for(const H of w.leben.aktiv.values())for(const a of H?.list??[])if(a.lokal&&V.Distance(H.ort.point(...a.lokal),q.ort)<7)o.tier++}}}
+    for(let t=0;t<44;t+=2){b.update(t);o.mal++;if(b.b.some(q=>q.m.isEnabled()))o.an++}}return o})
+  ok('Eisenblüten steigen auf festem Boden und nicht in Herden',e.da>40&&e.da<e.alle*.6&&!e.lose&&!e.tier&&e.an<e.mal,`${e.da} von ${e.alle} Gelegenheiten, zu ${(e.an/e.mal*100).toFixed(0)} % der Zeit ist eine zu sehen`)
 }
 // No stone may show its underside: the ground at its rim has to lie above its lower edge.
 async function steine(page){
