@@ -3,6 +3,7 @@ import {Engine,Scene,Vector3,Vector2,Color4,FreeCamera,Quaternion,Matrix,Effect,
 import {NOISE} from './shader.js'
 import {KOERPER,SYSTEM,ABSTAND,TAG,planet,anker,partner,sonne,sonnenwinkel,mond,MATRIX,wohin} from './system.js'
 import {STERNRAUM} from './sterne.js'
+import {fernbilder} from './fern.js'
 const V=a=>new Vector3(...a),RAD=Math.PI/180
 Effect.ShadersStore.doppelVertexShader='precision highp float;attribute vec3 position;uniform mat4 viewProjection;uniform vec3 eye;varying vec3 vD;void main(){vD=position;vec4 q=viewProjection*vec4(eye+position*10.,1.);gl_Position=vec4(q.xy,q.w*.5,q.w);}'
 Effect.ShadersStore.doppelFragmentShader=`precision highp float;precision highp sampler2DArray;varying vec3 vD;uniform vec3 uAuge,uSonne,uMond,uC2;uniform vec4 uZahl;uniform mat3 uM2;uniform mat4 uStern;uniform vec2 uR;
@@ -23,15 +24,25 @@ export class Aussen{
     const m=this.mat=new ShaderMaterial('doppel',s,'doppel',{attributes:['position'],uniforms:['viewProjection','eye','uAuge','uSonne','uMond','uC2','uZahl','uM2','uStern','uR','uAnker'],samplers:['tFern1','tFern2']});m.backFaceCulling=false;m.disableDepthWrite=true
     const b=MeshBuilder.CreateBox('Raum',{size:2},s);b.material=m;b.alwaysSelectAsActiveMesh=true;m.setVector3('eye',Vector3.Zero());m.setVector3('uC2',V(partner(1)));m.setVector2('uR',new Vector2(planet(1).radius,planet(2).radius));m.setMatrix3x3('uM2',new Float32Array(MATRIX(1,2).flat()));m.setArray3('uAnker',[...anker(1),...anker(2)])
     for(const k of['tFern1','tFern2'])m.setTexture(k,leer(s,12));this.fov=45;this.grau=0;this.lift=0}
+  async load(){const[a,b]=await Promise.all([1,2].map(i=>fernbilder(this.scene,i)));this.mat.setTexture('tFern1',a);this.mat.setTexture('tFern2',b);await this.mat.forceCompilationAsync(this.scene.meshes[0]);return this}
   auf(von,nach,oben=[0,1,0]){const f=V(nach).subtract(V(von)).normalize(),r=Vector3.Cross(f,V(oben)).normalize(),u=Vector3.Cross(r,f),b=f.scale(-1);this.ort=von;Quaternion.FromRotationMatrixToRef(Matrix.FromValues(r.x,r.y,r.z,0,u.x,u.y,u.z,0,b.x,b.y,b.z,0,0,0,0,1),this.cam.rotationQuaternion)}
   zeichne(zeit){const m=this.mat,phi=sonnenwinkel(zeit,1),c=Math.cos(phi),q=Math.sin(phi);m.setVector3('uAuge',V(this.ort));m.setVector3('uSonne',V(sonne(phi)));m.setVector3('uMond',V(mond(zeit,1)));m.setVector4('uZahl',{x:zeit,y:this.grau,z:this.lift,w:2*Math.tan(this.fov*RAD/2)/this.engine.getRenderHeight()});m.setMatrix('uStern',Matrix.FromArray([c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]));this.cam.fov=this.fov*RAD;this.scene.render()}
   // A picture: system = 'aussen' (from: longitude and height angle about the middle of both, distance) or 'anker1' / 'anker2' (looking up at the other one)
   bild(s){const zeit=(s.anteil??0)*TAG,z=V(partner(1)).normalize(),m=z.scale(ABSTAND*.5);this.fov=s.fov??45;this.grau=s.grau??0;this.lift=s.lift??0
-    if(s.system==='aussen'){const a=(s.von?.[0]??90)*RAD+planet(1).anker.laenge*RAD,e=(s.von?.[1]??25)*RAD,l=s.von?.[2]??15000;this.auf([m.x+Math.sin(a)*Math.cos(e)*l,m.y+Math.sin(e)*l,m.z+Math.cos(a)*Math.cos(e)*l],m.asArray())}
+    if(s.system==='aussen'){const a=(s.von?.[0]??90)*RAD+planet(1).anker.laenge*RAD+(s.sterne?sonnenwinkel(zeit,1)-sonnenwinkel(0,1):0),e=(s.von?.[1]??25)*RAD,l=s.von?.[2]??15000;this.auf([m.x+Math.sin(a)*Math.cos(e)*l,m.y+Math.sin(e)*l,m.z+Math.cos(a)*Math.cos(e)*l],m.asArray())}
     else{const id=s.system==='anker2'?2:1,u=id===1?z:z.scale(-1),fuss=(id===1?Vector3.Zero():V(partner(1))).add(u.scale(planet(id).radius+2)),e=Vector3.Cross(new Vector3(0,1,0),u).normalize(),n=Vector3.Cross(u,e),k=(s.kurs??0)*RAD,h=(s.nick??55)*RAD,f=n.scale(Math.cos(k)).add(e.scale(Math.sin(k)));this.auf(fuss.asArray(),fuss.add(f.scale(Math.cos(h))).add(u.scale(Math.sin(h))).asArray(),u.asArray())}
     this.zeichne(zeit)}
 }
+// The page ?system: both worlds go round each other, the stars stand still.  Drag to look around, wheel for the distance.
 export async function start(canvas){
-  const engine=new Engine(canvas,true,{alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true}),A=new Aussen(engine);await A.mat.forceCompilationAsync(A.scene.meshes[0])
-  for(const n of document.querySelectorAll('#stand,#hilfe,#ort'))n.hidden=true;window.leben={A,shot:async s=>{engine.resize();A.bild(s);await new Promise(requestAnimationFrame);A.bild(s)}}
+  const engine=new Engine(canvas,true,{alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true}),A=await new Aussen(engine).load()
+  for(const n of document.querySelectorAll('#hilfe,#ort'))n.hidden=true
+  const say=document.querySelector('#stand'),q=new URLSearchParams(location.search);say.hidden=true
+  window.leben={A,shot:async s=>{engine.stopRenderLoop();engine.resize();A.bild(s);await new Promise(requestAnimationFrame);A.bild(s)}}
+  if(q.has('fest'))return
+  const v={a:70,e:18,l:14000,zeit:0,lauf:1},liste=document.querySelector('#reise'),knopf=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;liste.append(b);return b};liste.hidden=false
+  for(const i of[1,2])knopf(`Zum ${planet(i).name}en`,()=>location.href='?planet='+i);const halt=knopf('Anhalten',()=>{v.lauf=1-v.lauf;halt.textContent=v.lauf?'Anhalten':'Weiter'})
+  canvas.addEventListener('pointerdown',e=>canvas.setPointerCapture(e.pointerId));canvas.addEventListener('pointermove',e=>{if(e.buttons&1){v.a-=e.movementX*.2;v.e=Math.max(-85,Math.min(85,v.e+e.movementY*.2))}})
+  canvas.addEventListener('wheel',e=>{e.preventDefault();v.l=Math.max(4800,Math.min(40000,v.l*Math.exp(e.deltaY*.001)))},{passive:false});addEventListener('resize',()=>engine.resize())
+  let last=performance.now();engine.runRenderLoop(()=>{const n=performance.now();v.zeit+=v.lauf*Math.min(.1,(n-last)/1000)*TAG/60;last=n;A.bild({system:'aussen',von:[v.a,v.e,v.l],anteil:v.zeit/TAG,sterne:1})})
 }

@@ -31,6 +31,14 @@ export const phase=(phi,id=ID)=>{const s=sonne(phi),a=anker(id);return .5-.5*(s[
 // The pulse of planet 1 starts when the shadow has just become full at its anchor: seconds since then, once in every orbit
 const VOLL=(()=>{const p=anker(1).map(x=>x*planet(1).radius);let s=0;while(s<TAG/4&&bedeckt(p,sonnenwinkel(TAG-s,1),1)>.97)s++;return s-1})()
 export const seitFinsternis=zeit=>((anteil(zeit)*TAG+VOLL)%TAG+TAG)%TAG
+// The trial ride from anchor to anchor, s from 0 to 1, for someone who leaves planet `von` looking along f (level, in the coordinates of planet 1, like everything that comes back).
+// Up is always the way the feet do not point.  It turns over once, about the axis across the look: first the eyes rise to the world overhead, in the middle they rest on it, then it comes up from below as the new ground.
+export const STRECKE=ABSTAND-planet(1).radius-planet(2).radius,FAHRZEIT=80
+const weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*x*(x*(x*6-15)+10)}
+export function fahrt(s,von,f){
+  const a1=anker(1),z=von===1?a1:a1.map(x=>-x),k=f[0]*z[0]+f[1]*z[1]+f[2]*z[2],v=f.map((x,i)=>x-z[i]*k),l=Math.hypot(...v)||1,n=v.map(x=>x/l),h=1.75+(STRECKE-3.5)*weich(s)
+  const w=Math.PI*.5*(weich((s-.08)/.36)+weich((s-.56)/.36)),c=Math.cos(w),q=Math.sin(w),fuss=von===1?0:ABSTAND
+  return{hoehe:h,drueben:STRECKE-h,ort:z.map((x,i)=>x*(planet(von).radius+h)+a1[i]*fuss),blick:z.map((x,i)=>n[i]*c+x*q),oben:z.map((x,i)=>x*c-n[i]*q),kippen:w}}
 export const MATRIX=(von,nach)=>[[1,0,0],[0,1,0],[0,0,1]].map(v=>wohin(v,von,nach))     // columns
 
 // ---------------------------------------------------------------- both of them as a picture: used by the sky of either planet and by the view from outside

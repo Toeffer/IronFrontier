@@ -20,6 +20,7 @@ import {Sand} from './sand.js'
 import {Nadelvolk} from './nadelvolk.js'
 import {Fest} from './fest.js'
 import {Zug} from './zug.js'
+import {Aufwind} from './aufwind.js'
 import {Kontakt} from './kontakt.js'
 import {Bluete} from './bluete.js'
 import {start as aussen} from './aussen.js'
@@ -53,7 +54,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e,this.sonne)
-    sage?.('Lädt Pflanzen und Tiere …');if(EINS){await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this)}await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');if(EINS){await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this)}this.aufwind=new Aufwind(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -87,7 +88,7 @@ export class Welt{
     h.update(c,this.t,this.phi,{zeit:this.zeit,tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),nachtton:this.nachtton,anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=h.ring,auf=smooth(Vector3.Dot(mond,u),.0,.25)*smooth(h.schein,.03,.30),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // when the other planet is dark or below the horizon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
-    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+1.9*h.schein)*h.nacht}
+    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+(EINS?1.9:3.2)*h.schein)*h.nacht}
     this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
@@ -113,7 +114,7 @@ export class Welt{
     if(s&&alt>=0&&alt<(m==='gehen'?2.8:1.7)&&(m!=='gehen'||Vector3.Distance(this.pos,s.p)<(this.tempo>3.5?1.7:.8)))return
     const u=this.pos.normalizeToNew(),p=this.pos.subtract(u.scale(m==='gehen'?1.75:.4)).addInPlace(Vector3.Cross(this.fwd,u).scale((this.fuss=-(this.fuss??.13))))
     for(const i of[2,1])TRITTE[i].splice(0,4,...TRITTE[i-1]);TRITTE[0].splice(0,4,p.x,p.y,p.z,s?t:t-.3);this.sT={t,p:this.pos.clone()}}
-  tick(t){this.t=t;if(EINS){this.sandfeld(t);this.tritt(t);this.gurt(t)}if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);this.fabrikNode?.setEnabled(Vector3.DistanceSquared(this.cam.position,this.fabrikNode.position)<900**2);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t);this.zug?.update(t);this.bluete?.update(t)}
+  tick(t){this.t=t;if(EINS){this.sandfeld(t);this.tritt(t);this.gurt(t)}if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);this.fabrikNode?.setEnabled(Vector3.DistanceSquared(this.cam.position,this.fabrikNode.position)<900**2);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t);this.zug?.update(t);this.aufwind?.update(t);this.bluete?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(s=60){const warten=()=>this.scene.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true))[0];for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight; asks all of them, not only up to the first, or the card translates one program after the other

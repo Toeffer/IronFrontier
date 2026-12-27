@@ -39,7 +39,7 @@ def fields(d):
     """Signed distance to the coast, one weight per region, the lagoon."""
     P = d * R
     own = [r - away(d, dir_(la, lo)) + 190 * noise(P, 1 / 340, 5, seed=i + 101) for i, (la, lo, r) in enumerate(LAND.values())]
-    ice = np.maximum(470 - away(d, (0, 1, 0)), 560 - away(d, (0, -1, 0))) + 90 * noise(P, 1 / 260, 4, seed=120)
+    ice = np.maximum(440 - away(d, (0, 1, 0)), 470 - away(d, (0, -1, 0))) + 90 * noise(P, 1 / 260, 4, seed=120)
     land = own + [ice]
     k = 30.0
     L = k * np.log(np.sum([np.exp(np.clip(q / k, -20, 30)) for q in land], 0) + 1e-9) - 6
@@ -49,6 +49,11 @@ def fields(d):
     w /= w.sum(-1, keepdims=True)
     lag = ramp(620 - away(d, dir_(-34, 18)) + 120 * noise(P, 1 / 200, 3, seed=121), 0, 160)
     return np.concatenate([L[..., None], w, lag[..., None], np.full((*L.shape, 1), 9999, F)], -1).astype(F)
+
+
+def wehen(P):
+    """Where the wind lays the snow down: long drifts across it, 0 bare to 1 deep."""
+    return ramp(noise(P * vec(1, 2.2, 1), 1 / 62, 3, seed=401) + .5 * noise(P * vec(1, 2.6, 1), 1 / 17, 2, seed=402), .10, .24)
 
 
 w_ = lambda f, k: f[..., 1 + (list(LAND) + ['firn']).index(k)]
@@ -89,7 +94,7 @@ def relief(d, f):
         return 5 + 3.5 * N3(p, 1 / 170, 2, 27) + (15 * ramp(t + .10 * r, .215, .262) + 13 * ramp(t + .10 * r, .335, .375)) * ramp(L, 60, 180) + 2.4 * ramp(t, .10, .22) + .4 * N3(p, 1 / 20, 2, 28)
     region('steppe', tafeln)
     region('heide', lambda p, d, L: 7 + 8 * N3(p, 1 / 230, 3, 31) + 3.2 * N3(p, 1 / 60, 3, 32) - 4.5 * ramp(N3(p, 1 / 44, 2, 33), .20, .42) + .4 * N3(p, 1 / 14, 2, 34))
-    region('firn', lambda p, d, L: 9 + 13 * N3(p, 1 / 240, 3, 38) + 1.3 * np.sin((p @ vec(.8, .1, .6)) / 9 + 3 * N3(p, 1 / 70, 2, 39)) * .35 + 16 * np.clip(1 - np.abs(N3(p, 1 / 150, 3, 40)) * 3, 0, 1) ** 2 * ramp(L, 70, 220))
+    region('firn', lambda p, d, L: 9 + 13 * N3(p, 1 / 240, 3, 38) + 1.3 * np.sin((p @ vec(.8, .1, .6)) / 9 + 3 * N3(p, 1 / 70, 2, 39)) * .35 + 16 * np.clip(1 - np.abs(N3(p, 1 / 150, 3, 40)) * 3, 0, 1) ** 2 * ramp(L, 70, 220) + .55 * wehen(p) + .35 * N3(p, 1 / 12, 2, 41))
     h = h + acc * inner
     D = -L
     tief = -(.060 * np.clip(D, 0, 40) + 9 * ramp(D, 26, 160) + 30 * ramp(D, 190, 520)) + 6 * n(1 / 90, 4, 43) * ramp(D, 30, 130)
@@ -122,18 +127,18 @@ def cover(P, f, h, slope, sd):
             q *= (1 - m)[..., None]
             q[..., G[g]] += m
         w[...] += q * w_(f, k)[..., None]
-    fels = ramp(slope + .16 * a, .62, .86)
+    fels = ramp(slope + .20 * a, .78, 1.02)
     ring = ramp(np.cos(away(d, ANKER) / 79 * tau + 3.0 * c), .15, .75)      # bright grass and dark grass lie in rings around the anchor
     add('anger', ('wiese', 1), ('lichtgras', .92 * ring), ('moos', .6 * ramp(c, .22, .5)), ('erde', .7 * ramp(a, .34, .55)), ('fels', fels))
     add('forst', ('waldboden', 1), ('moos', ramp(b + .8 * c, -.05, .30)), ('wiese', ramp(n(1 / 75, 2, 31), -.40, -.58)), ('fels', fels))
-    add('hochland', ('wiese', 1), ('lichtgras', ramp(c, .0, .3)), ('geroell', ramp(slope + .30 * a + .0035 * (h - 60), .42, .62)), ('fels', ramp(slope + .22 * a, .60, .80)), ('schnee', ramp(h + 16 * a, 88, 102) * ramp(slope, 1.15, .8)))
+    add('hochland', ('wiese', 1), ('lichtgras', ramp(c, .0, .3)), ('geroell', ramp(slope + .34 * a + .0035 * (h - 60), .56, .78)), ('fels', ramp(slope + .24 * a, .74, .96)), ('schnee', ramp(h + 16 * a, 88, 102) * ramp(slope, 1.15, .8)))
     add('marsch', ('marsch', 1), ('moos', ramp(h + .5 * a, 1.0, 1.9)), ('wiese', ramp(h + .5 * a, 2.4, 3.6)))
     add('steppe', ('steppe', 1), ('erde', ramp(a, .16, .4)), ('lichtgras', .8 * ramp(c, .1, .38)), ('kies', ramp(slope, .3, .5)), ('fels', ramp(slope + .10 * a, .52, .72)))
     add('heide', ('heide', 1), ('moos', ramp(b + .5 * c, .12, .42)), ('geroell', .9 * ramp(a + .4 * c, .26, .46)), ('fels', fels))
-    add('firn', ('schnee', 1), ('eis', ramp(a + .5 * c, .24, .46)), ('fels', ramp(slope + .2 * a, .55, .75)))
+    add('firn', ('moos', 1), ('heide', ramp(c + .4 * b, -.05, .2)), ('steppe', .8 * ramp(b + .5 * a, .2, .42)), ('geroell', ramp(a + .5 * slope - .3 * c, .12, .34)), ('fels', ramp(slope + .24 * a, .66, .9)), ('schnee', np.maximum(wehen(P), ramp(h + 10 * a, 26, 34)) * ramp(slope, 1.0, .7)), ('eis', ramp(a + .5 * c, .40, .55) * ramp(slope, .25, .1)))
     top = lambda g, m: (w.__imul__((1 - np.clip(m, 0, 1))[..., None]), w[..., G[g]].__iadd__(np.clip(m, 0, 1)))
     warm = 1 - w_(f, 'firn')
-    top('strand', ramp(h + .45 * b, 2.0, 1.2) * ramp(L, 70, 44) * warm * (1 - w_(f, 'marsch') * ramp(h, -.5, .1)))
+    top('strand', ramp(h + .55 * b + .3 * a, 1.75, 1.05) * ramp(L, 60, 34) * warm * (1 - w_(f, 'marsch') * ramp(h, -.5, .1)))
     top('kies', ramp(b + .6 * a, .28, .46) * ramp(h, 1.6, .5) * ramp(L, 60, 40) * warm * (1 - w_(f, 'marsch')) * .8)
     deep = ramp(-L, 4, 40)
     top('strand', deep * f[..., FLAG])
@@ -235,20 +240,20 @@ def items(face, d, f, h, slope, sd):
     choose(q, dict(
         busch=(dry(q, .8, .8) * (.10 * w('anger') * ramp(B, .18, .4) + .13 * w('forst') + .10 * w('hochland') * (q['h'] < 70) * ramp(B, .05, .3) + .06 * w('steppe') * ramp(B, .1, .35) + .05 * w('marsch') * (q['h'] > .8)), (.55, 1.35)),
         jungbaum=(dry(q, .8, .8) * (.13 * w('forst') + .03 * w('anger') * ramp(B, .15, .35)), (.5, 1.3)),
-        glockenbusch=(dry(q, .8, .7) * .17 * w('heide') * ramp(B, .0, .25), (.55, 1.3))))
+        glockenbusch=(dry(q, .8, .7) * (.17 * w('heide') * ramp(B, .0, .25) + .10 * w('firn') * ramp(B, .05, .3) * (1 - wehen(q['P']))), (.45, 1.3))))
     # stones
     q = sites(7.5)
     w, n = q['w'], q['n']
     B = n(1 / 40, 2, 7)
     foot = ramp(q['g'], .32, .8) * ramp(q['g'], 1.7, 1.1)
     land = (q['h'] > -.8) & (q['sd'] > -2)
-    p = land * (.004 + .16 * foot + .05 * ramp(B, .28, .5) + .10 * w('hochland') * ramp(B, .05, .4) + .07 * w('heide') * ramp(B, .05, .4) + .12 * (np.abs(q['h']) < .9) * (np.abs(q['L']) < 50) * ramp(B, .0, .3)) * (w('marsch') < .5) + (q['L'] < 0) * (q['h'] < -1) * .02
+    p = land * (.004 + .16 * foot + .05 * ramp(B, .28, .5) + .10 * w('hochland') * ramp(B, .05, .4) + .07 * w('heide') * ramp(B, .05, .4) + .10 * w('firn') * ramp(B, -.05, .3) + .12 * (np.abs(q['h']) < .9) * (np.abs(q['L']) < 50) * ramp(B, .0, .3)) * (w('marsch') < .5) + (q['L'] < 0) * (q['h'] < -1) * .02
     choose(q, dict(fels_block1=(p * .5, (.35, 1.7)), fels_block2=(p * .5, (.35, 1.7))))
     q = sites(30)
     w, n = q['w'], q['n']
     ok = (q['h'] > 1.2) & (q['sd'] > 9) & (q['g'] < .55)
     choose(q, dict(fels_platte=(ok * (.10 * w('hochland') + .10 * w('heide') + .05 * w('steppe') + .02 * w('anger') * (q['ferne'] > 160)), (.7, 1.6)),
-                   findling=(ok * (.10 * w('heide') + .06 * w('hochland') + .05 * w('firn') + .035 * w('anger') * (q['ferne'] > 160)), (.6, 1.6))))
+                   findling=(ok * (.10 * w('heide') + .06 * w('hochland') + .09 * w('firn') + .035 * w('anger') * (q['ferne'] > 160)), (.6, 1.6))))
     # undergrowth
     q = sites(2.6)
     w, n = q['w'], q['n']
@@ -257,8 +262,8 @@ def items(face, d, f, h, slope, sd):
     reed = ((q['h'] > -.7) & (q['h'] < .25) & (q['L'] < 200) & (w('firn') < .2)) * ramp(A, .02, .22) * (.25 + .75 * w('marsch')) + ((q['sd'] > -1.4) & (q['sd'] < 1.6) & (q['h'] > 1)) * ramp(A, -.05, .2) * .7
     choose(q, dict(
         rohr=(reed * .7, (.6, 1.25)),
-        farn=(on * (.42 * w('forst') * ramp(A, -.35, .1) + .05 * w('anger') * ramp(A, .2, .4) + .06 * w('hochland') * (q['h'] < 60) * ramp(A, .1, .3)), (.5, 1.5)),
-        sternblume=(on * (.14 * w('heide') * ramp(B, .0, .3) + .02 * w('firn') * 0), (.6, 1.5)),
+        farn=((on | (q['h'] > 1) & (q['g'] < 1.3) & (A > .1)) * (.42 * w('forst') * ramp(A, -.35, .1) + .05 * w('anger') * ramp(A, .2, .4) + .10 * w('hochland') * (q['h'] < 75) * ramp(A, .05, .3)), (.5, 1.5)),
+        sternblume=(on * (.14 * w('heide') * ramp(B, .0, .3) + .30 * w('firn') * ramp(B, .0, .3) * (1 - wehen(q['P']))), (.6, 1.5)),
         laterne=(on * (.05 * w('forst') + .07 * w('heide') * ramp(A, .1, .3) + .05 * w('marsch') * (q['h'] > .5)) * ramp(B, .1, .3), (.5, 1.4)),
         tang=(((q['h'] < -1.6) & (q['h'] > -13) & (q['L'] < 0)) * (w('firn') < .3) * ramp(A, .05, .25) * .42, (.6, 1.6))))
     for kind, parts in found.items():
