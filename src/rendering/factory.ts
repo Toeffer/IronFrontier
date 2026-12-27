@@ -96,7 +96,7 @@ export class FactoryView {
     return this.units.has(id)
   }
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']>; run?: LabRun }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']>; run?: LabRun; jobs?: boolean }>()
   private pilotMiner: PilotMinerModel | null = null
   // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
   readonly pilotLamps = new Map<Kind, V | null>()
@@ -114,12 +114,14 @@ export class FactoryView {
   }
   // Parts further away than the near model are not drawn.
   // progress of the job, null without one; a machine that is cut off in the middle of a job waits there.
+  // Stores and the like never have a job: they come to rest wherever their parts are.
   animateLab(b: Building, eye: Vector3, time: number, working: boolean, progress: number | null) {
     const unit = this.units.get(b.id),
       model = this.labKinds.get(b.kind)
     if (!unit?.lab || !model || Vector3.DistanceSquared(unit.mesh.position, eye) > (model.reach + 10) ** 2) return
     unit.run = runOn(unit.run, time, working, b.id * 7)
-    model.animate(unit.lab, unit.run.clock, working ? progress : (progress ?? 0))
+    if (progress !== null) unit.jobs = true
+    model.animate(unit.lab, unit.run.clock, progress ?? (working || !unit.jobs ? null : 0))
   }
   syncPilotLights(ids: ReadonlySet<number>, material: Material) {
     for (const [id, mesh] of this.pilotLights) mesh.setEnabled(ids.has(id))
@@ -1239,7 +1241,7 @@ export class FactoryView {
   private model(p: Placement) {
     this.requestLab(p.kind)
     const lab = this.labKinds.get(p.kind)
-    if (lab?.parts.length) return lab.ghost
+    if (lab?.parts.length && !(p.storey && lab.rooted)) return lab.ghost
     if (p.kind === 'miner' && this.pilotMiner) return this.pilotMiner.ghost
     return this.templates.get(this.modelKey(null, p))!
   }

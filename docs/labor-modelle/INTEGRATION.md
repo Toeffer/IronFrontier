@@ -1,6 +1,6 @@
 # Labormodelle im Spiel
 
-Stand 24.12.2026 · Zweig `design/labor-modelle`, auf Stand 0.11.5 (c8a79bd). Nichts davon ist auf `main`.
+Stand 27.12.2026 · Zweig `gebaeude-runde2-spiel` (zweite Runde der Gebäude), abgezweigt von `design/labor-modelle` auf Stand 0.11.5 (c8a79bd). Nichts davon ist auf `main`, nichts ist veröffentlicht. Die Abnahme der zweiten Runde steht aus.
 
 Regel, Geltung und Laden stehen in [D-98](../DECISIONS.md).
 
@@ -11,15 +11,21 @@ Quelle ist `designpilot/spiel.py`, die Zuordnung steht in `spiel.json` daneben, 
 | Unterschied | Labor | Spiel | Lösung im Export |
 |---|---|---|---|
 | Drehsinn | rechtshändig, Anschlüsse gespiegelt | linkshändig | Modell gespiegelt, Schrift vorher gegengespiegelt |
-| Bandhöhe | 1,38 m | 0,61 m | 0,77 m abgesenkt, Teile im Boden entfernt, flache Bodenplatte ergänzt |
+| Bandhöhe | 1,38 m | 0,61 m | 0,77 m abgesenkt, Teile im Boden entfernt, Fundament aus Gestein ergänzt (`grund.py`): folgt dem Grundriss, läuft flach aus und reicht 1,3 m in den Boden |
 | Lage der Linie | 0,55 m neben der Zellmitte | Zellmitte | verschoben; Gebäude mit einer Zelle werden in der Tiefe bis auf rund 80 % gestaucht |
 | Rohrhöhe | 1,06 m | 0,90 m | Rohranschlüsse neu verlegt |
 | Fronteinlässe | auf der Laborlinie | Zellmitte | versetzt, Lücke mit einem Bandtrog geschlossen |
-| Beschriftung | englisch mit Nummer | deutsch | Name aus dem Katalog |
+| Beschriftung | englisch mit Nummer | keine | entfällt an allen Gebäuden |
 | Dreiecke | 30.000 bis 260.000 | höchstens 14.000 / 24.000 / 36.000 für 1 / 4 / 9 Zellen, dazu Leuchten und Glas | Schrauben entfernt, vereinfacht, danach neu gebacken |
-| Entfernung | ein Modell | Fernmodell ab 36 / 46 / 56 m | zweites Netz mit denselben Texturen |
+| Entfernung | ein Modell | Fernmodell ab 36 / 46 / 56 m | eigenes, einfach gebautes Netz mit eigener Textur (`fern.py`), rund 1.700 / 2.700 / 3.900 Dreiecke, einzelne große Anlagen bis 4.900; das Spiel erlaubt 5.000 |
 | Texturen | 4096² | 512² für eine Zelle, sonst 1024² | WebP in der GLB, beim Packen halbiert |
 | Hinterer Überstand | ragt über die Grundfläche | endet an der Grundfläche | hinten eingeschoben |
+
+### Fernmodelle
+
+Die Fernmodelle der ersten Runde entstanden durch Ausdünnen des Nahmodells und verloren dabei Flächen. `designpilot/fern.py` baut sie neu: Jedes Bauteil wird durch einen einfachen geschlossenen Körper ersetzt (Quader, Drehkörper, Hülle oder das Bauteil selbst). Ausgewählt wird nach dem, was aus 36 Richtungen zu sehen ist, Umrisse zählen dreifach.
+
+`node aufnahme.mjs pruefen --dir=<Ordner> [Arten]` vergleicht im Labor nah und fern im Umschaltabstand aus 16 Richtungen: Umriss, Löcher, Splitter, feine Teile, Farbe und Lampen. Ein fehlerhaftes Modell beendet den Aufruf mit Fehlercode 1. Vom Stand der ersten Runde fallen 75 von 76 Modellen durch.
 
 ### Kleine Bauteile
 
@@ -37,7 +43,7 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 
 - **Mast:** Die mittlere Klemme sitzt auf 6,30 m, der Leitungshöhe des Spiels. Ein Mast mit Netzkupplung (`power_poleGrid`) trägt einen Trafo auf einer Konsole, mit Zuleitungen vom Querträger. Es gibt keine Kabel am Boden.
 - **Freileitungen:** Jedes Labormodell mit Stromanschluss nennt in `lab-models.json` seine drei Klemmen (`head`). Das Spiel zieht drei Leiter von Klemme zu Klemme statt eines Leiters in die Gebäudemitte. `spiel.py` mit Atlasgröße −1 trägt die Klemmen in einen vorhandenen Export nach.
-- **Bohrturm:** ersetzt den Miner aus `miner-pilot.glb` und steht ohne Bodenplatte über dem Vorkommen. Der Auslass liegt auf Bandhöhe. Bohrstrang und Antrieb drehen und senken sich nur im Betrieb. Lädt die Datei nicht, bleibt der bisherige Miner.
+- **Bohrturm:** ersetzt den Miner aus `miner-pilot.glb`, steht ohne Fundament auf dem Vorkommen und kommt seit der zweiten Runde aus `gebaeude21/bauten.py`. Der Auslass liegt auf Bandhöhe. Schnecke und Antrieb bewegen sich nur im Betrieb. Lädt die Datei nicht, bleibt der bisherige Miner.
 - **Fahrzeuge:** LKW und Waggon beladen und leer, dazu die Lokomotive, auf 3,6 bis 3,8 m Länge neu aufgebaut, weil die Laborfahrzeuge 5 bis 6,4 m lang sind. Züge stehen auf den Schienen (0,19 m), LKW auf der Fahrbahn (0,105 m). Die Räder rollen nach der gefahrenen Strecke, ihr Umfang steht als `period` in Metern in `lab-models.json`. Alle fünf laden zusammen, sobald ein Fahrzeug zu sehen ist.
 - **Geländer der Bühnen:** `deck_rail` ersetzt in `deck-rails.ts` das gelbe Geländer an freien Kanten.
 - Wagen, die am Bahnhof noch im Feld ihres Vordermanns stehen (D-50), sind mit Labormodellen ausgeblendet.
@@ -48,11 +54,11 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 
 | Bauteil | Anzeige |
 |---|---|
-| Tank | Flüssigkeit hinter dem Fenster steigt mit dem Füllstand |
-| Brennstofflager | Streifen in der oberen Trommel, die untere verdecken Rohre |
-| Speicherbank | je Turm fünf Felder, eines je angefangenes Fünftel |
-| Abklinglager | ein Licht über jedem der vier Fenster, je angefangenes Viertel |
-| Versorgungshub | Tafel neben der Treppe: Nahrung grün, Wasser blau, Güter gelb, je vier Felder |
+| Tank | Flüssigkeit steigt mit dem Füllstand, von mehreren Seiten zu sehen |
+| Brennstofflager | senkrechter Streifen steigt mit dem Füllstand |
+| Speicherbank | 16 Felder an den Türmen, der Reihe nach |
+| Abklinglager | Tafel vorn mit vier Feldern, je angefangenes Viertel |
+| Versorgungshub | drei Säulen: Nahrung grün, Wasser blau, Güter gelb, je vier Felder |
 | Ventil, Blocksignal | Balken auf dem Antrieb, Lampen in den Blenden |
 
 ## Im Spiel
@@ -60,14 +66,38 @@ Auch sie baut `designpilot/klein/bauten.py` in Spielmaßen.
 - `src/rendering/lab-models.ts` lädt und prüft eine Datei, `lab-models.json` nennt Datei, Lampenfuß und Bewegungen je Art. Ausgepackt wird mit dem `DecompressionStream` des Browsers, ohne neue Bibliothek.
 - Die Modelle laden nacheinander. Im Startmenü lädt das Spiel schon die Arten aus dem Spielstand, den „Fortsetzen“ öffnet. Der Ladeweg des Miners (`pilot-miner.ts`) ist dafür in zwei gemeinsame Funktionen aufgeteilt.
 - `FactoryView` wechselt nach dem Laden Gebäude und Bauvorschau aus.
-- 34 der 41 Arten haben bewegliche Teile: Lüfter, Roboter, Krane, Regalbediengeräte, Rührer, Schnecken, Presse, Elektroden, Ofentür, Karusselle, Pumpengestänge und weitere. Jedes Teil hat Drehpunkt, Achse und eine Bahn aus Stützstellen. Das Spiel fährt sie im Takt des Auftrags oder mit fester Umlaufzeit ab, nur bei arbeitenden Gebäuden und nur im Nahbereich. Lager, Depots und Bahnhof bewegen sich, solange Ware darin liegt. Bei Pause stehen sie still.
-- Das Spiel stellt die Wasserpumpe auf den Gewässergrund, bis 1,4 m unter den Spiegel. Ihr Labormodell steht deshalb auf Pfählen mit dem Deck darüber; ein Ansaugkorb hängt im Wasser, das Druckrohr führt durch das Deck zur Rohrhöhe des Spiels (`pump()` in `spiel.py`). Bild mit Ufer und Rohr: `IF_KINDS=water_pump:side,water_pump:out`.
+- 40 der 42 Arten haben bewegliche Teile, nur Tank und Wohnmodul nicht. Jedes Teil hat Drehpunkt, Achse und eine Bahn aus Stützstellen. Das Spiel fährt sie im Takt des Auftrags oder mit fester Umlaufzeit ab, nur bei arbeitenden Gebäuden und nur im Nahbereich. Lager, Depots und Bahnhof bewegen sich, solange Ware darin liegt. Bei Pause stehen sie still. Bewegungen laufen beim Start an und beim Stillstand aus, statt zu springen.
+- Das Spiel stellt die Wasserpumpe auf den Gewässergrund, bis 1,4 m unter den Spiegel. Ihr Labormodell steht deshalb auf langen Beinen im Wasser, das Druckrohr liegt auf der Rohrhöhe des Spiels. Bild mit Ufer und Rohr: `IF_KINDS=water_pump:side,water_pump:out`.
 - `AnimatedFactory` zeichnet bei Labormodellen keine Teile des Bausatzes, weil sie an dessen Maßen hängen.
 - Bewegungen ohne Texturberechnung ansehen: `spiel.py` mit Atlasgröße 0 zeigt Ruhe- und Endstellung nebeneinander.
 - `tests/unit/lab-models.test.ts` prüft für jede Datei Größe, Fernmodell und ob an jedem Anschluss der Porttabelle mittig eine Öffnung sitzt, dazu Bewegungen (Rückkehr in die Ruhestellung, Grundriss), Vorschau, Laden, Wechsel und Ausfall.
 - Kleine Bauteile im Verbund: `IF_KINDS=klein:band,klein:lift,klein:rohr,klein:gleis` und weitere Ansichten aus `tests/fixtures/small-parts.ts`.
 - Masten, Leitungen und Fahrzeuge: `IF_KINDS=netz:mast,netz:leitung,netz:kupplung,netz:lkw,netz:zug` aus `tests/fixtures/network.ts`, dazu `miner:out` und `miner:side`.
 - Bilder: `IF_WORKS=<name> IF_KINDS=smelter:in,smelter:out npx playwright test -c review.config.ts tests/review/works.spec.ts`. `:in`, `:out` und `:side` zeigen das Gebäude allein mit Bändern und Rohren an allen Anschlüssen, `IF_ROTATION` dreht es, `IF_LATER=1` macht zwei Sekunden später ein zweites Bild, `IF_WAIT` verlängert die Wartezeit vor der Messung. `tests/review/lab-loading.spec.ts` misst Aussetzer beim Laden.
+
+## Messung vom 27.12.2026, zweite Gestaltungsrunde
+
+Profil Hoch, 1280 × 720, dicht bebaute Prüfszene, WebGL 2 auf AMD Radeon 610M, 12 s nach Spielbeginn, kein anderer Lauf auf dem Rechner. Median / p95 in ms, je zwei Läufe; „vorher“ ist der Stand vor der zweiten Runde (a637140).
+
+| Zustand | Aluminiumwerk | Stahlwerk | Elektronikassembler |
+|---|---|---|---|
+| vorher | 18,6–19,6 / 20,0–21,1 | 12,0–12,4 / 12,7–14,4 | 22,7–23,0 / 25,0–26,6 |
+| nachher | 18,0–18,1 / 19,0–19,5 | 9,2–9,5 / 10,4–10,5 | 16,7–17,1 / 18,1–18,6 |
+| Draw Calls vorher / nachher | 239 / 299 | 168 / 187 | 263 / 287 |
+
+Zuerst war die Bildzeit um 35 bis 75 % gestiegen: 243 statt 75 bewegliche Teile, und jede Lampe, Scheibe und jedes Kleinteil wurde auch in der Schattenkarte gezeichnet. Zwei Änderungen haben das behoben:
+
+- `castsShadow` in `lab-models.ts` hält Lampen, Glas und bewegte Teile unter 0,4 m Radius aus der Schattenkarte.
+- Das Leuchten der Fernmodelle steckt in ihrer eigenen Textur (`paint` in `designpilot/fern.py`). Ein Fernmodell ist damit ein Zeichenaufruf, mit Glas zwei. `lab-models.test.ts` prüft beides.
+
+Alle Modelldateien zusammen sind 40 MB groß, vorher 33 MB.
+
+| Prüfung vom 27.12.2026 | Ergebnis |
+|---|---|
+| typecheck, lint, build | ohne Fehler |
+| `npm test` | 1223 bestanden, 22 übersprungen |
+| Browsertests, `npx playwright test --fully-parallel --workers=3` | 137 von 138 bestanden, 9,5 min. `energy.spec.ts` scheiterte an einem Wettlauf im Test, den es schon vor der Runde gab (2 von 16 Läufen): „Fortsetzen“ kam vor dem Ende des Imports. Der Test wartet jetzt darauf, danach 20 von 20 |
+| Spieldurchlauf, Desktop-Paket | mit den neuen Modellen nicht wiederholt |
 
 ## Messung vom 24.12.2026
 
@@ -118,9 +148,9 @@ Die Werte stammen von vor den rollenden Rädern. Mit Rädern, LKW-Szene: Labor 1
 
 ## Offen bis zur Übernahme
 
-1. **Bewegung.** Ohne bewegliche Teile sind Tank, Brennstofflager, Polymerdepot, Siliziumofen, Reaktor, Wohnmodul und Durchgangslager. Lichtbogen, Glut und Bänder in den Gebäuden sind unbewegt.
+1. **Bewegung.** Ohne bewegliche Teile sind Tank und Wohnmodul. Lichtbogen und Bänder in den Gebäuden sind unbewegt.
 2. **Farbe der Flüssigkeit.** Tank und Rohre zeigen jede Flüssigkeit im selben Blau.
 3. **Leitungen.** Sie sind weiterhin ein Pixel breit.
 4. **Erstes Gebäude einer Art.** Wer im Spiel eine neue Art baut, sieht beim Laden ihres Modells noch einen kurzen Aussetzer und den Wechsel vom Bausatzmodell.
-5. **Quellen.** Das Labor ist kein Git-Repository. Vor der Übernahme gehören Skripte und Export nach `art/blender/`.
+5. **Quellen.** Skripte und Export liegen im Laborzweig `gebaeude-runde2`. Vor der Übernahme ist zu klären, ob sie nach `art/blender/` gehören.
 

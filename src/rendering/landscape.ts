@@ -18,6 +18,7 @@ import '@babylonjs/core/Culling/ray'
 import '@babylonjs/core/Rendering/outlineRenderer'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { castsShadow } from './lab-models'
 import { skyDome } from './sky'
 import type { Daylight } from './daylight'
 import { environment } from './light'
@@ -494,6 +495,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   const shadow = new ShadowGenerator(1024, sun)
   shadow.usePercentageCloserFiltering = true
   shadow.bias = 0.001
+  shadow.customAllowRendering = castsShadow
   // 0.9.7-A (D-72): pbr adds the sky light and tunes the shadows. A failed environment keeps the standard kit.
   const quality: MaterialQuality = materialQuality(profile, style) === 'pbr' && environment(s) ? 'pbr' : 'standard'
   if (quality === 'pbr') {

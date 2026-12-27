@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Ray } from '@babylonjs/core/Culling/ray'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
@@ -12,7 +13,7 @@ import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
 import { AnimatedFactory } from '../../src/rendering/animated'
 import { DeckRails } from '../../src/rendering/deck-rails'
 import { FactoryView } from '../../src/rendering/factory'
-import { labModels, labPose, labVehicles, litPlate, loadLabModel, runOn } from '../../src/rendering/lab-models'
+import { castsShadow, labModels, labPose, labVehicles, litPlate, loadLabModel, runOn } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
@@ -76,8 +77,12 @@ it.each(labKinds)('%s: Größe, Fernmodell und Anschlüsse passen zum Spiel', as
       p = near.getVerticesData(VertexBuffer.PositionKind)!
     expect(near.getTotalIndices() / 3).toBeLessThanOrEqual([0, 17500, 29000, 43000][size])
     expect(far.getTotalIndices() / 3).toBeLessThanOrEqual(5000)
+    // Every material is a draw call of its own: the far model is one body and at most its glass, and lamps and glass cast no shadow.
+    expect(far.subMeshes.length).toBeLessThanOrEqual(2)
+    expect(near.subMeshes.filter(castsShadow)).toHaveLength(1)
     // Every part returns to its rest position, stays inside the footprint and leaves the picture with the near model.
     for (const { mesh, motion } of model.parts) {
+      if (mesh.getBoundingInfo().boundingSphere.radius < 0.4) expect(mesh.subMeshes.filter(castsShadow)).toEqual([])
       const [first, last] = [motion.path[0], motion.path.at(-1)!]
       expect([first[0], last[0]]).toEqual([0, 1])
       for (const pose of [first.slice(1), last.slice(1)]) {
@@ -184,6 +189,30 @@ it('ersetzt das Bausatzmodell erst nach dem Laden und nur mit eingeschaltetem La
   }
 })
 
+it('auf der Stahlbühne: nichts hängt unter dem Boden, die Teile bleiben zu sehen', async () => {
+  vi.stubGlobal('fetch', served())
+  const engine = new NullEngine()
+  try {
+    const scene = new Scene(engine),
+      view = new FactoryView(scene, land(), 'concept', true, true),
+      { w, b } = world('constructor'),
+      cam = camera(scene)
+    b.storey = 1
+    view.sync(w, cam)
+    await vi.waitFor(() => expect(view.labKinds.has('constructor')).toBe(true), 20000)
+    view.sync(w, cam)
+    const body = scene.getMeshByName('Maschine ' + b.id) as InstancedMesh,
+      low = (mesh: AbstractMesh) => Array.from(mesh.getVerticesData(VertexBuffer.PositionKind)!).reduce((min, v, i) => (i % 3 === 1 ? Math.min(min, v) : min), Infinity)
+    expect(low(view.labKinds.get('constructor')!.body)).toBeLessThan(-1)
+    for (const mesh of [body.sourceMesh, body.sourceMesh.getLODLevels()[0].mesh!, view['model'](b)]) expect(low(mesh)).toBeGreaterThanOrEqual(0)
+    cam.position.copyFrom(body.getBoundingInfo().boundingSphere.centerWorld).addInPlaceFromFloats(0, 0, -15)
+    cam.computeWorldMatrix()
+    expect(body.getChildMeshes().map((part) => part.getLOD(cam) !== null)).toEqual(labModels.constructor!.moving.flatMap((m) => m.at.map(() => true)))
+  } finally {
+    engine.dispose()
+  }
+})
+
 // These kinds have no status lamp; the parts must still move while the building is in use, and rest otherwise.
 it.each([['fuel_miner', (b: Building) => (b.job = { remaining: 20 } as Building['job'])], ['freight_depot', (b: Building) => (b.input = { iron_plate: 5 })]] as [Kind, (b: Building) => void][])(
   '%s: bewegt sich nur im Betrieb und verschwindet mit dem Nahmodell',
@@ -215,6 +244,21 @@ it.each([['fuel_miner', (b: Building) => (b.job = { remaining: 20 } as Building[
         anim.draw(w, cam, 0, view)
       }
       expect(poses()).not.toEqual(rest)
+      // Without its job the miner returns to rest; the depot never has one and stops where it is.
+      const stand = () => {
+        w.tick += 30
+        anim.draw(w, cam, 0, view)
+        return poses()
+      }
+      b.job = null
+      b.input = {}
+      for (let i = 0; i < 30; i++) {
+        w.tick += 1
+        anim.draw(w, cam, 0, view)
+      }
+      const stopped = poses()
+      expect(stand()).toEqual(stopped)
+      if (kind === 'freight_depot') expect(stopped).not.toEqual(rest)
       // From every side the parts change over together with the building.
       for (const distance of [20, view.labKinds.get(kind)!.reach - 1, view.labKinds.get(kind)!.reach + 1, 90])
         for (const [dx, dz] of directions) {

@@ -4,6 +4,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { AssetContainer } from '@babylonjs/core/assetContainer'
+import type { SubMesh } from '@babylonjs/core/Meshes/subMesh'
 import type { Scene } from '@babylonjs/core/scene'
 import { catalog, type Kind } from '../data/catalog'
 import { bakeParts, loadModel } from './pilot-miner'
@@ -209,6 +210,10 @@ function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: 
     throw error
   }
 }
+
+// Lamps, panes and small moving parts would each cost a draw call in the shadow map and hardly show there.
+export const castsShadow = (part: SubMesh) =>
+  !/_(Lamp|Glass)/.test(part.getMaterial()?.name ?? '') && !(part.getMesh().name.includes(' Labor Teil ') && part.getMesh().getBoundingInfo().boundingSphere.radius < 0.4)
 
 const pending = new WeakMap<Scene, Map<LabName, Promise<LabModel | null>>>(),
   queue = new WeakMap<Scene, Promise<unknown>>()
