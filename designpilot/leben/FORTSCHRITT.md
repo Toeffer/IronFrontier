@@ -504,4 +504,8 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusamm
 **Vorerst angehalten auf Wunsch des Nutzers.** Zehn Urteile lagen zwischen 6,5 und 7, das Ziel 9 ist nicht erreicht.
 
 **Prüfungen nach der letzten Änderung, 27.12., 09:23 bis 09:32:** Zählteile 41 ok, Tasten 27 ok. `orte` ist **ungültig** (bis 58 ms), weil ab 09:29 sechs fremde Blender-Prozesse liefen, `fluss` deshalb abgebrochen. Letzte gültige Messung (08:55, vor der Einsparung unter Felswänden): 12 von 13 Orten ok, Gebirge am Tag 12,6 ms statt höchstens 11 (Abend 10,0, Nacht 10,6). `orte` und `fluss` sind ohne Blender zu wiederholen.
-**Offen:** `Abnahme.html` und `README.md` nachziehen, die neuen Filme (`abnahme/*.webm`) sichern, Durchsicht des Codes, eigene Zwischendateien in `out/` löschen.
+**10:22 bis 10:25 wiederholt, Blender lief in Schüben:** Gebirge jetzt 10,1 / 9,7 / 10,2 ms und damit in Ordnung, ebenso Grasland, Himmel, Moor, Kristall, Riff und Tiefe. Wald, Wüste, Küste, Glut, Steinwald und Eis lagen gestört über 11 ms; ungestört um 08:55 waren sie darunter.
+
+**Abnahmeseite und README, 27.12., 10:30:** auf den heutigen Stand gebracht. 69 Vorschläge, 52 davon offen. Neu sind Falträder, Eisenblüten, Stromschritt, Boden und Bewuchs, Reifkrone. Die Gebiete der Tiere sind aus den Planetendaten gezählt, die alten Angaben stimmten bei acht Arten nicht mehr.
+
+**Offen:** `orte` und `fluss` ohne Blender wiederholen, Durchsicht des Codes, eigene Zwischendateien in `out/` löschen.
