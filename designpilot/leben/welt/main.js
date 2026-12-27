@@ -91,7 +91,7 @@ export class Welt{
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=h.ring,auf=smooth(Vector3.Dot(mond,u),.0,.25)*smooth(h.schein,.03,.30),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // when the other planet is dark or below the horizon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+(EINS?1.9:3.2)*h.schein)*h.nacht}
-    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht
+    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht;if(!EINS)this.kontakt.wurf*=smooth(Vector3.Dot(sd,u),.06,.30)   // in a grazing light it would draw the triangles of the ground
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}

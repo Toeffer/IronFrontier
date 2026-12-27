@@ -6,9 +6,10 @@ import {rundweg,rampe} from '../feldtiere.js'
 import {bedeckt} from '../system.js'
 const V=(x,y,z)=>new Vector3(x,y,z),OBEN=V(0,1,0),um=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
+export const ZWEITES=['sanftling','wolkenhals']               // these have a second coat
 class Herde{
   constructor(l,H){this.l=l;this.H=H;this.ort=H.ort;this.kind=H.h.kind;this.s=H.h.seed;this.n=H.h.n;this.r=(...k)=>hash(this.s,...k);this.meshes=[];this.list=[];this.t0=null;this.tz=0;this.dunkel=0;this.fin=0}
-  wesen(scale){this.list=Array.from({length:this.n},(_,i)=>({a:new Actor(this.l,this.kind,this.ort,scale(i))}));this.meshes=this.list.flatMap(q=>q.a.meshes)}
+  wesen(scale){this.list=Array.from({length:this.n},(_,i)=>({a:Object.assign(new Actor(this.l,ZWEITES.includes(this.kind)&&i%2?this.kind+'_b':this.kind,this.ort,scale(i)),{kind:this.kind})}));this.meshes=this.list.flatMap(q=>q.a.meshes)}
   weg(){for(const q of this.list)q.a.weg?.();for(const m of this.eigene??[])m.dispose()}
   // own time, which passes slower at night, and what the light does here: dark, and how far the sister stands before the sun
   zeit(t){const w=this.l.welt,h=w.him,dt=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0;this.sprung=dt==null;this.dt=dt??0;this.t0=t;this.dunkel=h.s_||h.sonne?smooth(-Vector3.Dot(this.ort.c,h.sonne(w.phi)),.0,.14):0
@@ -38,12 +39,12 @@ class Huepfende extends Herde{
   update(t){const z=this.zeit(t);this.halt=.75*this.dunkel+(this.fin>.6?.9*(1-this.dunkel):0);const cam=this.spieler()
     for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*(L+.12),q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/(L+.12))),v=u<0?0:Math.min(1,(u-j*(L+.12))/L),f=clamp((v-.22)/.56,0,1),weit=a.info.schritt*a.scale*(.7+.5*this.r(90+i)),s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
       if(cam&&this.dt&&u<0){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
-      const hoch=.42*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
+      const hoch=.80*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
 }
 // A flock is one shape that bends: all follow the same way through the air, each a little later, and in a turn they show their silver side together
 class Ziehende extends Herde{
-  constructor(l,H){super(l,H);this.wesen(i=>1.15+.25*this.r(30+i));this.hoch=16+16*this.r(4);this.rad=26+16*this.r(5);this.frei=Math.max(0,this.ort.height(0,0),...Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.785)*(i%2?40:22),Math.sin(i*.785)*(i%2?40:22))));this.p=this.list.map((_,i)=>{const r=Math.sqrt(i/this.n)*4.6,a=i*2.4;return[Math.cos(a)*r*1.5,(this.r(i,6)-.5)*2.4,Math.sin(a)*r]})}
-  mitte(u){const R=this.rad,a=u*7.5/R+this.s%7;return V(R*(Math.sin(a)+.42*Math.sin(2*a+1.3)),this.hoch+5*Math.sin(a*1.7+2)+3*Math.sin(a*.6),R*(Math.cos(a)+.34*Math.cos(3*a+.4)))}
+  constructor(l,H){super(l,H);this.wesen(i=>1.15+.25*this.r(30+i));this.hoch=16+16*this.r(4);this.rad=26+16*this.r(5);this.frei=Math.max(0,this.ort.height(0,0),...Array.from({length:240},(_,i)=>{const m=this.mitte(i/120*Math.PI*this.rad/7.5),k=[1,.7,1.3,.85,1.15][i%5];return this.ort.height(m.x*k,m.z*k)}));this.p=this.list.map((_,i)=>{const r=Math.sqrt(i/this.n)*4.6,a=i*2.4;return[Math.cos(a)*r*1.5,(this.r(i,6)-.5)*2.4,Math.sin(a)*r]})}
+  mitte(u){const a=u*7.5/this.rad+this.s%7,R=this.rad*(1+.26*Math.sin(2*a+1.3)+.10*Math.cos(3*a+.4));return V(R*Math.sin(a),this.hoch+5*Math.sin(a*1.7+2)+3*Math.sin(a*.6),R*Math.cos(a))}
   update(t){const z=this.zeit(t);this.halt=0
     for(let i=0;i<this.n;i++){const a=this.list[i].a,p=this.p[i],u=z-(p[2]+5)*.06,c=this.mitte(u),d=this.mitte(u+.25),e=this.mitte(u+.5),f=d.subtract(c),l=f.length(),g=e.subtract(d);f.scaleInPlace(1/l);const kr=um(Math.atan2(g.x,g.z)-Math.atan2(f.x,f.z))/.25,q=V(f.z,0,-f.x).normalize(),wog=.4*Math.sin(z*.9+i*1.7)
       const x=c.x+q.x*(p[0]+wog)+f.x*p[2]*.4,zz=c.z+q.z*(p[0]+wog)+f.z*p[2]*.4,y=Math.max(this.frei+c.y+p[1]+.3*Math.sin(z*1.3+i*2.1),this.ort.height(x,zz)+4),schraeg=clamp(-kr*1.35,-1.25,1.25),auf=V(q.x*-Math.sin(schraeg),Math.cos(schraeg),q.z*-Math.sin(schraeg)),gl=smooth(Math.sin(z*.55+i*.35+this.s),.1,.6)*(f.y<.10?1:.2)
@@ -77,7 +78,7 @@ class Flatternde extends Schwarm{
     P.push(-.003,.002,.024,.003,.002,.024,0,.002,-.030);K.push(...F.rand,1,...F.rand,1,...F.rand,1);const o=P.length/3-3;I.push(o,o+1,o+2)
     this.m=netz('falter',l.s,P,K,I);this.b=this.puffer(this.m,this.n*2)}
   update(t){const z=this.zeit(t),still=Math.max(this.dunkel,smooth(this.fin,.3,.8)),o=this.ort
-    for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),q=z+r(2)*S,c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1)*(1-still),fl=Math.sin(Math.PI*f)
+    for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),uhr=(this.uhr??=[]),q=uhr[i]=uhr[i]==null||this.sprung?z+r(2)*S:uhr[i]+(still>.3&&uhr[i]/S-Math.floor(uhr[i]/S)<.35?0:this.dt),c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1),fl=Math.sin(Math.PI*f)
       const at=f=>{const e=Math.sin(Math.PI*f);return[mix(p[0],n[0],f)+e*.5*Math.sin(t*2.1+i),mix(p[1],n[1],f)+e*.5*Math.cos(t*1.7+i*2)]},[x,zz]=at(f),h=Math.max(0,o.height(x,zz)),y=h+.34+.12*r(4)+fl*(.7+.5*r(3))+fl*.12*Math.sin(t*5.3+i*3),th=Math.atan2(n[0]-p[0],n[1]-p[1])+fl*.7*Math.sin(t*1.9+i*2)
       const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.32-.25*Math.sin(t*.9+i)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=.9+.5*r(7)
       for(const w of[-1,1]){const cw=Math.cos(schlag),sw=Math.sin(schlag),X=V(fz*w*cw,sw,-fx*w*cw),Y=V(-fz*w*sw,cw,fx*w*sw);this.setz(this.b,i*2+(w>0?1:0),x,y,zz,X,Y,Z,s)}this.merke(i,x,y,zz,th)}

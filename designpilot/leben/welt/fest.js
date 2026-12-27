@@ -4,6 +4,7 @@ import {clamp} from './kugel.js'
 
 const WEICH=/^(Laub|Glut|Blitz)$/,DUENN=/^(Film|Eishaut)$/              // leaves and lights give way; a skin has no inside and stops from both sides
 const SANFT=/^(straehne|spanschwarm|nadelschwarm|sandschreiber)$/          // ribbons, clouds and what dives into the sand are no obstacle
+const HART2=/^(sanftling|wolkenhals|huepfer|stelzer)$/                    // the walkers of the second planet
 const DIN=(i,j,k)=>i+512+(j+512)*1024+(k+512)*1048576
 
 // The triangles of a model in a grid, so that a ball only asks the few around it.  rein: matrix into the coordinates of the model
@@ -32,7 +33,10 @@ export class Fest{
   netz(q){let g=this.netze.get(q.name);if(!g)this.netze.set(q.name,g=gitter(q.stufen[0].reduce((n,m)=>n+m.getTotalIndices()/3,0)>12000&&q.stufen[1].length?q.stufen[1]:q.stufen[0]));return g}
   // Animals are solid too, and they move: asked anew for every step.
   tiere(p){
-    const L=this.leb=[];for(const H of this.l?.aktiv.values()??[])for(const a of H?.list??[]){if(!a.teile||SANFT.test(a.kind))continue
+    const L=this.leb=[];for(const H of this.l?.aktiv.values()??[])for(const a of H?.list??[]){
+      // shortcut: a body with bones is solid in its pose of rest, the swing of legs and neck is not followed, change it if somebody notices
+      if(!a.teile&&HART2.test(a.kind)){for(const{a:q}of a.list){if(Vector3.DistanceSquared(q.root.position,p)>900)continue;const M=q.root.computeWorldMatrix(true);let g=this.netze.get(a.kind);if(!g)this.netze.set(a.kind,g=gitter(q.meshes,M.clone().invert()));L.push(ding(g,M.m,0))}continue}
+      if(!a.teile||SANFT.test(a.kind))continue
       for(const[name,q]of Object.entries(a.teile)){const b=q.b;let g=null;for(let o=0;o<q.n*16;o+=16){const d=Math.hypot(b[o+12]-p.x,b[o+13]-p.y,b[o+14]-p.z);if(d>30)continue
           if(!g){const k=a.kind+' '+name;g=this.netze.get(k);if(!g)this.netze.set(k,g=gitter([q.m]))}
           if(d<g.r*Math.max(Math.hypot(b[o],b[o+1],b[o+2]),Math.hypot(b[o+4],b[o+5],b[o+6]),Math.hypot(b[o+8],b[o+9],b[o+10]))+3)L.push(ding(g,b,o))}}}

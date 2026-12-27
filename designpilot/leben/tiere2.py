@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 from fauna import *
 
 T_ = np.array
+B_ = sys.argv[-1].endswith('_b') or any(a.endswith('_b') for a in sys.argv)          # the second coat of the same animal: no herd wears one pattern
 SEIT = (-1, 'l'), (1, 'r')
 
 
@@ -79,10 +80,10 @@ def sanftling():
 
     def paint(P, N, i):
         w = i['tags']
-        m = fell(P, N, i, hexrgb('#8a5f3c'), hexrgb('#f0e2c8'), hexrgb('#5d3b26'))
+        m = fell(P, N, i, *((hexrgb('#74503a'), hexrgb('#e6d8c0'), hexrgb('#452c20')) if B_ else (hexrgb('#8f6340'), hexrgb('#f0e2c8'), hexrgb('#5d3b26'))))
         flanke = ramp(np.abs(N[:, 0]), .3, .8) * ramp(P[:, 2], .72, .95) * ramp(P[:, 1], -.75, -.45)
-        r = np.linalg.norm((P[:, 1:] - vec(.10, 1.08)) * vec(1, 1.15), axis=1) + .05 * noise(P, 5, 2)
-        put(m, flanke * ramp(np.sin(r * 34), .15, .75) * ramp(r, .80, .45) * .85, color=hexrgb('#f3e6cb') * (.5 + .5 * i['ao'])[:, None])   # pale rings on the flanks, wide apart like rings on water
+        r = np.linalg.norm((P[:, 1:] - (vec(-.12, 1.16) if B_ else vec(.10, 1.08))) * (vec(.8, 1.3) if B_ else vec(1, 1.15)), axis=1) + (.10 if B_ else .06) * noise(P + 7 * B_, 4, 2) * (1 + .5 * np.sign(P[:, 0]))
+        put(m, flanke * ramp(np.sin(r * (27 if B_ else 34) + 1.5 * B_), .15, .75) * ramp(r, .80, .45) * .85, color=hexrgb('#f3e6cb') * (.5 + .5 * i['ao'])[:, None])   # pale rings on the flanks, wide apart like rings on water
         put(m, ramp(P[:, 2], .60, .30) * .75, color=hexrgb('#3b2a20') * (.5 + .5 * i['ao'])[:, None])
         put(m, ramp(N[:, 2], .5, .9) * ramp(np.abs(P[:, 0]), .07, .03) * ramp(P[:, 1], -1.0, -.8), color=hexrgb('#3a271b'))
         put(m, w['schweif'] * ramp(P[:, 2], .80, .66), color=hexrgb('#f5ead6'))
@@ -126,30 +127,33 @@ def wolkenhals():
     b.add(egg((0, -.95, 5.05), (.82, 1.05, 1.02)), 'skin', 'brust', .5)
     b.add(egg((0, .10, 4.95), (.90, 1.35, 1.00)), 'skin', 'mitte', .5)
     b.add(egg((0, 1.25, 4.70), (.74, .90, .88)), 'skin', 'becken', .5)
-    b.path([(0, -1.55, 5.45, .62), (0, -2.15, 6.45, .43), (0, -2.45, 7.45, .34)], 'skin', 'hals1', .3)
-    b.path([(0, -2.45, 7.40, .34), (0, -2.60, 8.45, .275), (0, -2.75, 9.35, .235)], 'skin', 'hals2', .15)
-    b.path([(0, -2.72, 9.38, .27), (0, -3.05, 9.52, .27), (0, -3.45, 9.40, .20), (0, -3.72, 9.28, .165)], 'skin', 'kopf', .12)
+    b.path([(0, -1.50, 5.30, .66), (0, -2.30, 5.75, .50), (0, -2.75, 6.55, .40), (0, -2.62, 7.45, .33)], 'skin', 'hals1', .3)          # the neck of a swan, not of a mast
+    b.path([(0, -2.62, 7.40, .33), (0, -2.42, 8.25, .285), (0, -2.45, 8.95, .26), (0, -2.72, 9.38, .27)], 'skin', 'hals2', .15)
+    b.path([(0, -2.70, 9.38, .30), (0, -3.05, 9.46, .33), (0, -3.45, 9.30, .25), (0, -3.78, 9.02, .17), (0, -3.95, 8.62, .125), (0, -3.98, 8.22, .10), (0, -4.08, 7.96, .085)], 'skin', 'kopf', .12)      # a long soft lip
     for s, q in SEIT:
-        b.path([(s * .20, -2.75, 9.55, .09), (s * .50, -2.62, 9.72, .12), (s * .82, -2.50, 9.62, .09), (s * 1.05, -2.42, 9.38, .03)], 'ohr', 'ohr' + q, .05)
-        b.path([(s * .13, -2.95, 9.72, .055), (s * .17, -2.85, 9.98, .045), (s * .24, -2.80, 10.18, .060)], 'horn', 'kopf', .04)
-    augen(b, 'kopf', ((.215, -3.10, 9.60, .055),), .05)
+        b.path([(s * .24, -2.72, 9.58, .08), (s * .55, -2.55, 9.66, .16), (s * .88, -2.38, 9.38, .15), (s * 1.08, -2.28, 8.98, .09), (s * 1.12, -2.24, 8.66, .03)], 'ohr', 'ohr' + q, .05)
+    for k, (y, z, l) in enumerate(((-2.34, 5.32, 1.0), (-2.72, 5.62, 1.25), (-2.98, 6.02, 1.3), (-3.10, 6.48, 1.1), (-3.06, 6.95, .9), (-2.92, 7.40, .7))):          # lichens hang from the throat
+        for x in (-.16, .02, .17):
+            f = l * (.75 + .25 * sin(k * 2.3 + x * 19))
+            b.path([(x, y + .18, z + .05, .07), (x * 1.2, y, z - f * .5, .055), (x * 1.1, y + .05 * sin(k + x * 9), z - f, .014)], 'bart', 'hals1', .05)
+    augen(b, 'kopf', ((.275, -3.12, 9.52, .058),), .05)
     b.path([(0, 2.05, 4.85, .20), (0, 2.45, 4.20, .11), (0, 2.55, 3.30, .07), (0, 2.58, 2.70, .13), (0, 2.60, 2.35, .03)], 'schweif', 'schwanz', .12)
-    legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .52, .05)), .235, .27)
-    for k, (x, y) in enumerate(((.1, -1.0), (-.35, -.3), (.35, .1), (-.1, .6), (.25, 1.0), (-.3, 1.3), (0, -.2))):                     # cushions of moss
-        b.add(egg((x, y, 5.86 - .10 * abs(y - .1) - .25 * x * x), (.34, .40, .16)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .12)
-    b.warp(lambda p, n: .030 * noise(p, 1.6, 3) + .010 * noise(p, 6, 2))
+    legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .10, .05)), .25, .34)
+    for k, (x, y, r) in enumerate(((.1, -1.15, .5), (-.38, -.35, .55), (.36, .05, .6), (-.1, .55, .62), (.28, 1.05, .5), (-.3, 1.35, .45), (0, -.45, .6))):                     # the garden on its back
+        b.add(egg((x, y, 5.88 - .13 * abs(y - .1) - .25 * x * x), (r, r * 1.15, .13)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .2)
+    b.warp(lambda p, n: .018 * noise(p, 1.4, 3))
     b.solve()
 
     def paint(P, N, i):
         w = i['tags']
-        m = skin(P, N, i, hexrgb('#5b6a63'), hexrgb('#cfd3c4'), hexrgb('#34433f'), 9, .010, mottle=.7)
-        f1, f2, who = cells(P * vec(1, 1, .75), .95)
-        netz = ramp(f2 - f1 + .05 * noise(P, 4, 3), .10, .20)                                          # large plates with pale seams, no two alike
-        put(m, (1 - netz) * .75, color=hexrgb('#d8d2b4') * (.45 + .55 * i['ao'])[:, None])
-        m['color'] = m['color'] * (.80 + .45 * who)[:, None]
+        m = fell(P * vec(1, 1, .6), N, i, hexrgb('#56646e'), hexrgb('#d9d6c8'), hexrgb('#2f3b46'), 11)
+        m['height'] = m['height'] * 1.6
+        bogen = np.abs(np.sin((4.1 if B_ else 5.2) * np.sqrt((P[:, 1] + .2) ** 2 * .8 + (P[:, 2] - 6.9) ** 2) + .8 * noise(P + 5 * B_, 1.3, 3)))                 # pale arcs as rain draws them on a slope
+        put(m, ramp(bogen, .80, .97) * ramp(P[:, 2], 3.2, 4.4) * .8, color=hexrgb('#e4dfca') * (.45 + .55 * i['ao'])[:, None])
+        put(m, w['bart'], color=mix(hexrgb('#7f9a6a'), hexrgb('#c6cfa2'), .5 + noise(P * vec(6, 6, .8), 5, 3)) * (.35 + .65 * i['ao'])[:, None], rough=.95, height=.012 * noise(P * vec(8, 8, .7), 5, 3))
         put(m, ramp(P[:, 2], 2.2, .6) * .65, color=hexrgb('#4a4236') * (.5 + .5 * i['ao'])[:, None])
         gr = np.maximum(w['moos'], ramp(N[:, 2] + .5 * noise(P, 2.2, 3), .72, 1.0) * ramp(P[:, 1], -2.4, -1.8) * .9)
-        put(m, gr, color=mix(hexrgb('#5f7a2b'), hexrgb('#a9b84a'), .5 + noise(P, 5, 3)) * (.45 + .55 * i['ao'])[:, None] * (1 + .5 * noise(P, 22, 2))[:, None], rough=.95, height=.020 * noise(P, 16, 3))
+        put(m, gr, color=mix(hexrgb('#5f7a2b'), hexrgb('#a9b84a'), .5 + noise(P, 5, 3)) * (.45 + .55 * i['ao'])[:, None] * (1 + .5 * noise(P, 22, 2))[:, None], rough=.95, height=.014 * noise(P, 16, 3))
         put(m, w['horn'], color=hexrgb('#3b3026'), rough=.7)
         put(m, w['ohr'] * ramp(-N[:, 1], .1, .6), color=hexrgb('#c98f86'))
         put(m, w['lid'], color=hexrgb('#20201a'), rough=.5)
@@ -327,8 +331,8 @@ def stelzer():
         b.path([(s * .05, .34, .98, .03), (s * .05, .50, .90, .016), (s * .04, .58, .84, .005)], 'fluegel', 'rumpf', .02)
     legs = {}
     for s, q in SEIT:
-        hip, k, a = (s * .07, .08, .93), (s * .075, .17, .50), (s * .075, .06, .035)
-        legs[q] = ('rumpf', hip, k, a, (s * .075, -.05, .01), .5 if s > 0 else 0, (0, 1, 0))
+        hip, k, a = (s * .07, .08, .93), (s * .082, .17, .50), (s * .088, .06, .035)
+        legs[q] = ('rumpf', hip, k, a, (s * .088, -.05, .01), .5 if s > 0 else 0, (0, 1, 0))
         b.path([(*hip, .055), (*(T_(hip) * .6 + T_(k) * .4), .030), (*k, .016)], 'skin', q + '_1', .03)
         b.path([(*k, .019), (*(T_(k) * .5 + T_(a) * .5), .011), (*a, .012)], 'bein', q + '_2', .008)
         for e in (-.55, 0, .55):
@@ -378,7 +382,7 @@ if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:]
     kind = args[0]
     clean()
-    rig, obs, info = globals()[kind]()
+    rig, obs, info = globals()[kind.removesuffix('_b')]()
     info['tris'] = export(kind, [rig.o, *obs])
     clips = {s.name: s.strips[0].action_frame_end / 30 for s in rig.o.animation_data.nla_tracks}
     (HERE / 'modelle' / (kind + '.json')).write_text(json.dumps(dict(clips=clips, **{k: round(float(v), 4) for k, v in info.items()})))

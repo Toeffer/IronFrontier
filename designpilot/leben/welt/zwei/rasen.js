@@ -15,6 +15,10 @@ class Bau{
   // a small leaf or petal: a folded diamond from p along d
   blatt(p,d,l,b,c0,c1,w,ph,hoch=.3){const L=Math.hypot(...d)||1,e=d.map(x=>x/L),q=[-e[2],0,e[0]],k=Math.hypot(...q)||1,s=q.map(x=>x/k),n=[-e[0]*e[1]+.0,1,-e[2]*e[1]],m=[0,1,2].map(i=>p[i]+e[i]*l*.5),t=[0,1,2].map(i=>p[i]+e[i]*l);m[1]+=hoch*b
     const A=this.p(...p,n,c0,w,ph),B=this.p(m[0]+s[0]*b,m[1],m[2]+s[2]*b,[n[0]+s[0]*.4,1,n[2]+s[2]*.4],mixc(c0,c1,.6),w,ph),C=this.p(m[0]-s[0]*b,m[1],m[2]-s[2]*b,[n[0]-s[0]*.4,1,n[2]-s[2]*.4],mixc(c0,c1,.6),w,ph),D=this.p(...t,n,c1,w,ph);this.I.push(A,B,C,C,B,D)}
+  // a broad leaf near the eye: folded along its rib, widest behind the middle, the tip hangs
+  laub(p,d,l,b,c0,c1,w,ph){const c=Math.cos(d),s=Math.sin(d),at=(t,q,y)=>[p[0]+c*l*t-s*q,p[1]+y,p[2]+s*l*t+c*q],hell=.75+.5*this.r(),f=(k,m)=>mixc(c0,c1,m).map(x=>x*k*hell),nr=(q)=>[-s*q+c*.15,1,c*q+s*.15]
+    const A=this.p(...at(0,0,0),nr(0),f(.7,0),w,ph),M=this.p(...at(.52,0,l*.10),nr(0),f(1.15,.9),w,ph),D=this.p(...at(1,0,-l*.10),nr(0),f(.95,.7),w,ph)
+    for(const e of[-1,1]){const B=this.p(...at(.26,e*b*.80,l*.13),nr(-e*.45),f(.85,.35),w,ph),C=this.p(...at(.62,e*b,l*.12),nr(-e*.55),f(.95,.6),w,ph);this.I.push(A,B,M,B,C,M,C,D,M)}}
   netz(name,scene,mat){const m=new Mesh(name,scene),v=new VertexData();v.positions=this.P;v.normals=this.N;v.colors=this.C;v.uvs2=this.W;v.indices=this.I;v.applyToMesh(m);m.material=mat;scene.removeMesh(m);return m}
 }
 const im=(b,R)=>{const a=b.r()*TAU,r=R*Math.sqrt(b.r());return[Math.cos(a)*r,Math.sin(a)*r]}
@@ -34,7 +38,7 @@ const ARTEN={
   gras_schilf(b,f){for(let k=0;k<(f?6:13);k++){const[x,z]=im(b,.26),h=.75+.75*b.r();b.halm(x,z,b.r()*TAU,h,h*(.12+.34*b.r()),(f?.020:.011)*(.8+.4*b.r()),F.fuss,mixc(F.schilf,F.spitze,b.r()*.6),f?3:5,2.2)}
     for(let k=0;k<2;k++){const[x,z]=im(b,.2),h=1.15+.4*b.r(),e=b.halm(x,z,b.r()*TAU,h,.10,.004,F.fuss,F.schilf,2,2),K=f?3:6,o=[];for(let j=0;j<=3;j++){o.push([]);for(let i=0;i<K;i++){const w=i/K*TAU,r=[.004,.017,.017,.004][j];o[j].push(b.p(e[0]+Math.cos(w)*r,e[1]-.16+[0,.015,.13,.145][j],e[2]+Math.sin(w)*r,[Math.cos(w),.2,Math.sin(w)],F.kolben,1,e[3]))}}for(let j=0;j<3;j++)for(let i=0;i<K;i++){const m=(i+1)%K;b.I.push(o[j][i],o[j+1][i],o[j][m],o[j][m],o[j+1][i],o[j+1][m])}}},
   // the floor of the forest: broad leaves in whorls that catch what the crowns let through
-  gras_laub(b,f){for(let k=0;k<(f?2:4);k++){const[x,z]=im(b,.26),h=.09+.13*b.r(),ph=b.r(),n=5,l=.12+.09*b.r();b.halm(x,z,0,h,.01,.004,F.fuss,F.laub,1);for(let i=0;i<n;i++){const w=i/n*TAU+k;b.blatt([x,h,z],[Math.cos(w),.22,Math.sin(w)],l,l*.30,F.laub,mixc(F.laub,F.laubhell,b.r()),.35,ph,.5)}}
+  gras_laub(b,f){for(let k=0;k<(f?2:4);k++){const[x,z]=im(b,.26),h=.09+.13*b.r(),ph=b.r(),n=5,l=.12+.09*b.r();b.halm(x,z,0,h,.01,.004,F.fuss,F.laub,1);for(let i=0;i<n;i++){const w=i/n*TAU+k;const L=l*(.7+.5*b.r());f?b.blatt([x,h,z],[Math.cos(w),.22,Math.sin(w)],l,l*.30,F.laub,mixc(F.laub,F.laubhell,b.r()),.35,ph,.5):b.laub([x,h+.015*i,z],w+.5*(b.r()-.5),L,L*.27,mixc(F.laub,F.fuss,.35),mixc(F.laub,F.laubhell,b.r()*.7),.35,ph)}}
     if(!f)for(let k=0;k<5;k++){const[x,z]=im(b,.34),a=b.r()*TAU;b.blatt([x,.012,z],[Math.cos(a),.05,Math.sin(a)],.07,.022,F.rost,F.strohfuss,0,0)}}
 }
 export const RASEN=Object.keys(ARTEN)

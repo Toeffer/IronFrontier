@@ -1,6 +1,8 @@
 // How the second planet looks: ground, water, leaves, stone and hide.  Its one law: everything has two faces, one for the sun and one for the light of the sister.
 import {hex} from '../kugel.js'
-import {NOISE,CAUSTIC} from '../shader.js'
+import {NOISE,CAUSTIC as ALTES} from '../shader.js'
+// the net of light on the ground of a shallow sea: bright seams between cells that wander, the same size in all directions
+const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`float kaustik(vec3 p,vec3 u,float t){vec3 q=p*.55;q+=.55*vec3(vn3(q*1.3+vec3(t*.23,0.,0.)),vn3(q.yzx*1.3+vec3(0.,t*.19,5.)),vn3(q.zxy*1.3+vec3(9.,0.,t*.21)));float a=vn3(q*1.9+vec3(0.,t*.16,0.)),b=vn3(q*2.6+vec3(t*.14,0.,7.));return pow(max(0.,1.-abs(a-b)*2.1),6.)*1.1;}`
 // ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
 const BODEN=[['wiese','leafy_grass',2.3,'#50682f',.94,.25],['lichtgras','leafy_grass',2.9,'#7a8344',.94,.2],['waldboden','forest_ground_04',2.6,'#665038',.95,.45],['moos','mossy_rock',2.2,'#4d602b',.96,.2],['erde','brown_mud_leaves_01',2.4,'#64553c',.95,.35],['steppe','gravelly_sand',2.8,'#b99f66',.95,.3],
   ['strand','gravelly_sand',2.4,'#c6ae7e',.93,.3],['kies','dry_river_pebbles',2.0,'#a39c8d',.80,.5],['geroell','rocky_gravel',2.6,'#948d80',.88,.5],['fels','cliff_side',5.5,'#9b9285',.86,.4],['schnee','snow_02',3.2,'#d9e3ee',.72,.1],['eis','snow_02',6.0,'#a9cfe6',.22,.1],
@@ -147,7 +149,7 @@ export const WIND={vertex:{
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+`varying float vBoe,vEigen,vHoch;varying vec3 vWuchs;float gWende=0.,gGlimm=0.;`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));vec3 V=normalize(vEyePosition.xyz-vPositionW);
-  float na=distance(vPositionW,vEyePosition.xyz);if(wt.y>.5&&wt.y<1.1&&na<1.25&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.95,1.25,na))discard;
+  float na=distance(vPositionW,vEyePosition.xyz);if(wt.y>.5&&na<1.25&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.95,1.25,wt.y<1.1?na:na+.42))discard;
   if(wt.y>.9&&wt.y<1.5){                                       // the leaf turns: by day its green face looks up, a gust shows the pale one, and at dusk all of them turn over, not all at once
     float g=smoothstep(.62,1.,vBoe+.30*(vEigen-.5))*.55,n=smoothstep(vEigen*.7,vEigen*.7+.3,wt.z);gWende=max(g*(1.-n*.7),n);
     vec3 gr=surfaceAlbedo*mix(vec3(1.),vWuchs,wt.y>1.1?.95:.55),si=mix(vec3(.62,.66,.60),vec3(.80,.72,.74),vEigen)*(.25+1.9*l);surfaceAlbedo=mix(gr,si,gWende*(wt.y>1.1?.55*smoothstep(.05,.45,vHoch):.85));}
