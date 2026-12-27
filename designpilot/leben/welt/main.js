@@ -47,9 +47,13 @@ export class Welt{
     const s=this.scene=new Scene(e);s.detachControl();s.useRightHandedSystem=true;s.skipPointerMovePicking=true;s.autoClear=true;s.clearColor=new Color4(0,0,0,1)
     // the ground is the dearest thing to shade: it comes last and from near to far, so that nothing of it is worked out behind a plant or a hill
     const boden=q=>q.getMesh().name==='Boden'?1:0;s.setRenderingOrder(0,(a,b)=>boden(a)-boden(b)||a._distanceToCamera-b._distanceToCamera)
+    // Babylon asks every single patch of ground in every picture whether its program still fits.  Once in thirty pictures is enough, and at once when it was told that something changed
+    this.seltener=m=>{const fragt=m.isReadyForSubMesh.bind(m);m.isReadyForSubMesh=(n,q,i)=>{const d=q.materialDefines,jetzt=s.getFrameId();if(d&&!d.isDirty&&q.effect?.isReady()&&jetzt-q.gefragt<30)return true;const r=fragt(n,q,i);q.gefragt=r?jetzt+(n.uniqueId%15):-99;return r}}
+    // and only what is switched on needs to be looked at: most patches rest
+    const an={data:[],length:0};s.getActiveMeshCandidates=()=>{const L=s.meshes;let k=0;for(let i=0;i<L.length;i++)if(L[i]._nodeDataStorage._isEnabled)an.data[k++]=L[i];an.length=k;return an}
     const cam=this.cam=new FreeCamera('Kamera',new Vector3(0,0,1400),s);cam.minZ=.08;cam.maxZ=5200;cam.inputs.clear();cam.rotationQuaternion=new Quaternion();cam.updateUpVectorFromRotation=true
     sage?.('Lädt den Planeten …');const erde=this.erde=await new Erde().load();erde.p.fabrikDir=new Vector3(...erde.p.fabrik)
-    this.gel=new Gelaende(s,erde,this.puls);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()])
+    this.gel=new Gelaende(s,erde,this.puls);this.him=new Himmel(s,e);await Promise.all([this.gel.load(),this.him.load()]);this.seltener(this.gel.boden);this.seltener(this.gel.wasser)
     const lampe=this.lampe=new SpotLight('Helmlampe',new Vector3(0,1310,0),new Vector3(0,-1,0),1.25,7,s);lampe.diffuse.set(1,.93,.80);lampe.intensity=0;lampe.range=60;this.lampeAn=null   // null: switches itself on in deep water
     const sun=this.sonne=new DirectionalLight('Sonne',new Vector3(0,-1,0),s)
     const sh=this.schatten=new CascadedShadowGenerator(2048,sun);sh.numCascades=3;sh.lambda=.88;sh.shadowMaxZ=130;sh.cascadeBlendPercentage=.08;sh.usePercentageCloserFiltering=true;sh.bias=.006;sh.normalBias=.022;sh.stabilizeCascades=true;sh.depthClamp=true;sh.autoCalcDepthBounds=false

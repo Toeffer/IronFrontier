@@ -177,7 +177,7 @@ export class Himmel{
     this.dom=dome('Himmel');mat('himmel',['position'],['tWolke'],Constants.ALPHA_DISABLE,3,this.dom)
     this.decke=dome('Decke');mat('himmel',['position'],['tWolke'],Constants.ALPHA_DISABLE,1000,this.decke)
     this.bilder2=[[this.dom,3],[this.decke,1000]].map(([d,index])=>{d.layerMask=0x10000000   // seen by the small picture only
-      const b=new RenderTargetTexture(d.name+'sbild',{ratio:.5},scene,{generateMipMaps:false,type:Constants.TEXTURETYPE_HALF_FLOAT,samplingMode:Texture.BILINEAR_SAMPLINGMODE,generateDepthBuffer:false});b.wrapU=b.wrapV=Texture.CLAMP_ADDRESSMODE;b.renderList=[d];b.clearColor=new Color4(0,0,0,0);b.ignoreCameraViewport=true;scene.customRenderTargets.push(b)
+      const b=new RenderTargetTexture(d.name+'sbild',{ratio:.42},scene,{generateMipMaps:false,type:Constants.TEXTURETYPE_HALF_FLOAT,samplingMode:Texture.BILINEAR_SAMPLINGMODE,generateDepthBuffer:false});b.wrapU=b.wrapV=Texture.CLAMP_ADDRESSMODE;b.renderList=[d];b.clearColor=new Color4(0,0,0,0);b.ignoreCameraViewport=true;scene.customRenderTargets.push(b)
       const q=dome(d.name+'fläche'),m=new ShaderMaterial(q.name,scene,'himmelsbild',{attributes:['position'],uniforms:['viewProjection','eye','uPx'],samplers:['tBild'],needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=Constants.ALPHA_PREMULTIPLIED;m.alpha=.999;m.setTexture('tBild',b)
       if(index===1000)m.depthFunction=Constants.ALWAYS;q.material=m;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.alphaIndex=index;q.onBeforeRenderObservable.add(()=>{m.setVector3('eye',scene.activeCamera.globalPosition);m.setVector2('uPx',{x:1/this.e.getRenderWidth(true),y:1/this.e.getRenderHeight(true)})});return{q,b,d}})
     // light of the sky for all materials

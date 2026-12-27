@@ -132,7 +132,7 @@ class Stapfer extends Schar{
         const S=V(Math.cos(th),0,-Math.sin(th)),Z=Vector3.Cross(S,T).normalize(),X=Vector3.Cross(T,Z);this.M[kb]=end?[this.teile.Ende.b,e*16]:[this.teile.Ring.b,r*16];end?this.setz('Ende',e++,p[k].x,p[k].y+.04*s,p[k].z,X,T,Z,s*TAILLE[k]):this.setz('Ring',r++,p[k].x,p[k].y+.04*s,p[k].z,X,T,Z,s*TAILLE[k])}
       const g0=this.ort.height(...mx);this.merke(i,mx[0],g0+.04,mx[1],th,g0+.04)
       this.balg(i)}
-    VertexData.ComputeNormals(this.P,this.I,this.N);this.haut.updateVerticesData('position',this.P);this.haut.updateVerticesData('normal',this.N);this.fertig()}
+    if((this.nr=(this.nr??0)+1)%(this.H.fern>18?3:2)===1)VertexData.ComputeNormals(this.P,this.I,this.N);this.haut.updateVerticesData('position',this.P);this.haut.updateVerticesData('normal',this.N);this.fertig()}
 }
 
 // ---------------------------------------------------------------- the ribbon: follows its own head through the air, along the lines of the field and back
@@ -166,7 +166,7 @@ class Straehne{
           this.P[n]=px+ex.x*f*breit+ey.x*h+ez.x*vz;this.P[n+1]=py+ex.y*f*breit+ey.y*h+ez.y*vz;this.P[n+2]=pz+ex.z*f*breit+ey.z*h+ez.z*vz}
         if(!j){const a=g;a.lokal=c;a.kurs=Math.atan2(T.x,T.z);a.root.position.set(px+p.x,py+p.y,pz+p.z)}
         if(j===5)for(const f of[-1,1]){const k=(i*2+(f>0?1:0))*16,d=.075*g.scale,b=this.ab,q=.56*f,vz=lapp*(Math.pow(.56,1.6)-.25),h=hub_(q)+.004*g.scale;b.fill(0,k,k+16);b[k]=b[k+5]=b[k+10]=d;b[k+15]=1;b[k+12]=px+p.x+ex.x*q*breit+ey.x*h+ez.x*vz;b[k+13]=py+p.y+ex.y*q*breit+ey.y*h+ez.y*vz;b[k+14]=pz+p.z+ex.z*q*breit+ey.z*h+ez.z*vz}}}
-    if(!(this.H.fern>45)||(this.nr=(this.nr??0)+1)%2)VertexData.ComputeNormals(this.P,this.I,this.N);this.m.updateVerticesData('position',this.P);this.m.updateVerticesData('normal',this.N);this.augen.thinInstanceBufferUpdated('matrix')}
+    if((this.nr=(this.nr??0)+1)%(this.H.fern>45?4:2)===1)VertexData.ComputeNormals(this.P,this.I,this.N);this.m.updateVerticesData('position',this.P);this.m.updateVerticesData('normal',this.N);this.augen.thinInstanceBufferUpdated('matrix')}
 }
 
 // ---------------------------------------------------------------- living filings: thousands of splinters that draw the lines of a magnet into the air, and are drawn to iron in the hand

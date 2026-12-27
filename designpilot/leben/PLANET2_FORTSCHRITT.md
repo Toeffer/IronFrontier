@@ -28,3 +28,20 @@
 - Die Schwester ist auch am Tag ein Körper. Nachtwolken bekommen ihr Licht, über dem Anker ist der Himmel offen.
 - `anker.py`: Platz auf Planet 1 eingeebnet (0° N, 28° O, Stand 7,64 m), 22 Herden umgezogen, auf beiden Planeten wächst am Anker etwas vom anderen. Eine Säule aus Leichtem steigt auf, von weitem sichtbar.
 - Bildzeit: noch nicht gemessen (Sperre). Nächster Schritt: Probefahrt und Wechsel zwischen den Planeten.
+
+### Runde 3: Fahrt hinüber, Prüfungen, Regen (21:20 bis 21:44)
+- Probefahrt von Anker zu Anker in beide Richtungen, live und ohne sichtbares Laden. Reiseliste mit „Fahrt hinüber“, „Gleich zum …“ und „Beide von außen“.
+- `pruefen` hat einen Teil `system` (Umlauf, Ankerseite, Finsternis, Puls, Fahrt, Platz an den Ankern) und läuft für beide Planeten.
+- Regen nach der Finsternis mit nassem Boden und Dampf, eigene Stimmen für Planet 2, Farben der Nacht.
+- Eigenes Urteil zu 24 neuen Losen: eines schwach (Schnee am Wasser), vorher zwei.
+
+### Runde 4: Tiere, Nahsicht, Prüfungen für Planet 2 (21:31 bis 21:56)
+- Das hohe Tier sah aus wie eine Giraffe und hat jetzt eine eigene Gestalt und Passgang. Zwei Arten haben ein zweites Fell. Halme direkt vor den Augen weichen, Bodenblätter sind gefaltet statt flach, das Licht unter Wasser ist ein Netz statt langer Striche.
+- Beim ersten Lauf der Prüfungen auf Planet 2 gefunden und behoben: Falter sprangen in der Dämmerung, Vögel wurden in engen Kurven zu schnell und stießen an Berge, laufende Tiere waren nicht fest, zwei Arten setzten die Füße zu eng. Danach alles ohne FALSCH.
+
+### Runde 5: Bildzeit (21:56 bis 23:00)
+- Ursache gefunden: Nach etwa 3 s Volllast fällt der Speichertakt der Karte von 12251 auf 9001 MHz. Alle Werte ab hier gelten für den niedrigen Takt, also den ungünstigen Fall.
+- Die Karte liest eine gerade erst gezeichnete Schattenkarte sehr langsam. `welt/schattenkopie.js` kopiert sie einmal (0,6 ms). Im Forst fällt die Zeit für die Welt von 9,6 auf 3,5 ms, das ganze Bild von 14 auf 8 ms.
+- Planet 1 hatte bei Eis und Glut zu viel Arbeit im Prozessor: weniger Rückfragen je Bodenstück, seltener neue Flächennormalen für Bänder und Raupen, entfernte Herden seltener. Wolken werden mit 42 statt 50 % der Bildbreite gerechnet.
+- Alle Orte beider Planeten bis 10,9 ms. Offen: Lagune nachts, ein Wert von 12,9 bei nur 1290 MHz, wird wiederholt.
+- Nächster Schritt: Ankerplätze und Aussicht noch einmal ansehen, die schwächsten Bilder verbessern.
