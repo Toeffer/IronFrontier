@@ -291,6 +291,8 @@ export const errors = {
   researched: 'Bereits erforscht',
   researching: 'Es läuft bereits eine Forschung',
   lab: 'Forschungsstation fehlt',
+  // D-100 (Z3): skilled workers are supplied inhabitants.
+  people: 'Zu wenige versorgte Einwohner',
   materials: 'Material fehlt in Inventar und Lagern',
   line: 'Leitungen verbinden einen Strommast mit einem Mast, Verbraucher oder Kohlegenerator',
   reach: 'Leitung länger als 32 m',

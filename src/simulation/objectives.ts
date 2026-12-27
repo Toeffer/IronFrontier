@@ -34,13 +34,14 @@ import {
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented } from '../data/tech'
+import { civilizationSettlement } from '../data/civilization'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { buildLocked, regionIds, regionOf, regionsFor, type Region } from '../data/regions'
-import { advanceSettlement, hubGoods, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
+import { advanceSettlement, hubGoods, newSettlement, skilledWorkers, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
 import { regionalAllowance } from './regional'
@@ -207,6 +208,7 @@ export class SessionWorld extends Factory {
     if (this.research) return 'researching'
     if (!this.sorted().some((b) => b.kind === 'research_lab')) return 'lab'
     if (this.civilization && !this.labSite(lab)) return 'lab'
+    if (this.techs[tech].people > this.skilled) return 'people'
     if (total(this.researchShortage(tech, lab))) return 'materials'
     // Inventory first, then storages in ascending building ID.
     const stores = this.near('storage', this.labSite(lab))
@@ -226,6 +228,14 @@ export class SessionWorld extends Factory {
     }
     this.research = { tech, remaining: this.techs[tech].ticks }
     return 'ok'
+  }
+  // D-100 (Z3): supplied inhabitants count as skilled workers; always 0 outside the civilization profile.
+  get skilled() {
+    return this.civilization ? skilledWorkers(this) : 0
+  }
+  // Extra research progress per 100 ticks: +1 % per skilled worker, at most +100 % (double speed).
+  get researchBonus() {
+    return Math.min(civilizationSettlement.speedMax, this.skilled * civilizationSettlement.speedPerPerson)
   }
   // D-100 (Z1): why a fast travel is refused, or null.
   travelBlocked(): string | null {
@@ -291,8 +301,10 @@ export class SessionWorld extends Factory {
   get won() {
     return products.every((k) => (this.delivered[k] ?? 0) === goal[k])
   }
+  // D-100 (Z3): in the civilization profile the one-time orders after the first delivery give way to the settlers'
+  // needs per minute and to buildings that stay (hub, housing); no phases, follow-ups or contracts.
   get phase() {
-    return this.won ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
+    return this.won && !this.civilization ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
   }
   setOutlet(b: Building, value: Outlet): Result {
     if (this.buildings.get(b.id) !== b || (b.kind !== 'storage' && !isDepot(b.kind))) return 'missing'
@@ -303,7 +315,7 @@ export class SessionWorld extends Factory {
     return 'ok'
   }
   get nextFollowUp() {
-    return this.won ? followUpAt(this.completedFollowUps.length) : undefined
+    return this.won && !this.civilization ? followUpAt(this.completedFollowUps.length) : undefined
   }
   acceptFollowUp() {
     const order = this.nextFollowUp
@@ -322,6 +334,8 @@ export class SessionWorld extends Factory {
     this.motors = 0
     this.completePhase()
     if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.runs(b))) {
+      // D-100 (Z3): skilled workers speed research up; the bonus is a share of ticks, so nothing extra is saved.
+      if (this.civilization && this.tick % 100 < this.researchBonus) this.research.remaining = Math.max(1, this.research.remaining - 1)
       if (--this.research.remaining <= 0) {
         this.researched.push(this.research.tech)
         this.research = null
@@ -476,7 +490,7 @@ export class SessionWorld extends Factory {
     return stores + (this.civilization ? (this.inventory[k] ?? 0) : 0)
   }
   get canDeliverChemistry() {
-    return this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
+    return !this.civilization && this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
   }
   get chemistryComplete() {
     return this.chemistry.polymers.plastic === polymerGoal.plastic &&

@@ -190,3 +190,36 @@ export function settle(r: CivRun, a: ReturnType<typeof arrival>) {
   mark('erste versorgte Siedlung · ' + s.population + ' Einwohner')
   return { hub, coal, settlement: s }
 }
+
+// Abschnitt 3, die Siedlung gibt zurück: Wohnhaus, Kohlestrom, Wachstum. Ab 10 versorgten Einwohnern öffnen sich Kohle
+// und Stromnetz, mit 40 Einwohnern später die Frachtfahrzeuge.
+export function grow(r: CivRun, a: ReturnType<typeof arrival>, z: ReturnType<typeof settle>) {
+  const { w, build, mine, make, research, until, walk, wire, mark, is } = r
+  walk(60, 57)
+  r.switchTo(60, 57, 'make_rod')
+  mine('limestone', 62, 59, 60)
+  make('make_concrete', 30)
+  until(() => (a.store.input.iron_rod ?? 0) >= 60, '60 Stangen')
+  walk(60, 56)
+  r.switchTo(60, 57, 'make_plate')
+  is(w.withdraw(a.store), 'ok')
+  walk(57, 58)
+  research('housing', a.lab)
+  research('surveying', a.lab)
+  mine('iron_ore', 61, 61, 20)
+  research('coal_processing', a.lab)
+  mine('coal', 58, 58, 40)
+  research('power_grid', a.lab)
+  // Wohnhaus und Kohlegenerator bilden ein eigenes Netz: der Mast an der Forschungsstation hat keinen Anschluss mehr frei.
+  const house = build('housing_module', 54, 50),
+    pole = build('power_pole', 56, 53),
+    coalPower = build('coal_generator', 55, 54)
+  wire(pole, house, coalPower)
+  mark('Wohnhaus steht · Wohnraum ' + (20 + 50))
+  walk(55, 54)
+  is(w.refuel(coalPower), 'ok')
+  mark('Kohlegenerator läuft')
+  until(() => w.skilled >= 40, '40 versorgte Einwohner', 12000)
+  mark(w.skilled + ' versorgte Einwohner (Siedlung ' + z.settlement.population + ') · Forschung +' + w.researchBonus + ' %')
+  return { house, pole, coalPower }
+}

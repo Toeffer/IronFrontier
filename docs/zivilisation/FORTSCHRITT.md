@@ -14,6 +14,26 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 12:41 | Z0: Entwurf, D-100, Profil „Zivilisation“ (Inhaltsversion 25), Durchlauf bis zur Forschungsstation |
 | 12:44 | Z1: Waren müssen ankommen (Station, Forschung, Schnellreise) |
 | 12:48 | Z2: frühe Siedlung am Werk |
+| 13:03 | Z3: Siedlung gibt zurück (Fachkräfte) |
+
+### Z3 · Siedlung gibt zurück
+
+Zu prüfen danach: Versorgte Einwohner sind Fachkräfte. Eine Siedlung zählt, sobald sie fünf volle Minuten in Folge versorgt war. Spätere Forschungen brauchen eine Mindestzahl Fachkräfte (z. B. Wohnraum 10, Frachtfahrzeuge 40, Polymere 60, Zivilindustrie 150, planetare Koordination 400). Jede Fachkraft beschleunigt die Forschung um 1 %, höchstens um 100 %. Die einmaligen Aufträge entfallen im Zivilisationsprofil. Die Station zeigt dafür die Siedlungen, die Fachkräfte und die nächste Schwelle („Alle Phasen abgeschlossen“ erscheint dort nicht mehr). Das Forschungsfenster nennt den Grund: „Braucht N versorgte Einwohner, du hast M“. Betroffen: `src/simulation/objectives.ts`, `settlement.ts`, `world.ts`, `src/app/game.ts`; Test `tests/integration/zivilisation-return.test.ts`.
+
+Zeitleiste nachher (Durchlauf, Spielminuten):
+
+| Spielminute | Schritt |
+|---:|---|
+| 42,0 | erste versorgte Siedlung · 15 Einwohner |
+| 47,2 | Forschung Wohnraum (braucht 10 Fachkräfte) |
+| 49,7 | Forschung Kohleaufbereitung |
+| 52,3 | Forschung Stromnetz |
+| 52,6 | Wohnhaus und Kohlegenerator stehen, Wohnraum 70 |
+| 61,0 | 40 versorgte Einwohner · Forschung +40 % |
+
+Wartezeiten über 5 Minuten: 10,2 min auf die erste Lieferung (Z0, unverändert), 5,2 min auf fünf versorgte Minuten, 8,4 min auf das Wachstum von 15 auf 40. Die beiden letzten sind gewollt: Der Spieler kann in der Zeit den Westen erkunden. Mehrfach gebraucht: die Eisenlinie (Platten und Stangen im Wechsel, dreimal umgestellt) und der Kalkstein von Hand (30 + 60). Beides ist ein Kandidat für Z6: eine zweite Eisenlinie oder ein Kalksteinminer früher.
+
+Durchlauf-Fund: Ein Strommast hat nur 4 Anschlüsse. Der Mast an der Forschungsstation ist mit Generator, Labor, Kohleminer und Hub voll, das Wohnhaus bekommt ein eigenes Netz mit dem Kohlegenerator.
 
 ### Z2 · Frühe Siedlung
 

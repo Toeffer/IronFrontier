@@ -263,6 +263,15 @@ function poweredNow(w: SessionWorld, s: Settlement) {
   return true
 }
 
+// D-100 (Z3): skilled workers are the inhabitants of settlements whose last minute was fully supplied.
+export function fullySupplied(s: Settlement) {
+  const q = s.last
+  return Boolean(q) && [q!.food, q!.potable_water, q!.power, q!.consumer_goods ?? 100, q!.coal ?? 100, q!.iron_rod ?? 100].every((n) => n === 100)
+}
+export function skilledWorkers(w: { settlements: readonly Settlement[] }) {
+  return w.settlements.reduce((n, s) => n + (fullySupplied(s) ? s.population : 0), 0)
+}
+
 // Called after every tick of the factory. Power is counted per tick; the demand model runs once per minute.
 export function advanceSettlement(w: SessionWorld) {
   for (const s of w.settlements) advance(w, s)

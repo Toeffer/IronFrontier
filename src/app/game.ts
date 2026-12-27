@@ -71,7 +71,7 @@ import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  assignSettlementRoute, emergencySupply, hubGoods, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
+  assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
@@ -577,6 +577,23 @@ export async function game() {
       '</div>'
     )
   }
+  // D-100 (Z3): after the first delivery the station reports on the settlers instead of handing out orders.
+  function civilizationPanel() {
+    const rows = world.settlements.map((s) => {
+      const hub = world.buildings.get(s.hub ?? 0)
+      return '<li>Siedlung ' + regionTable()[s.region].label + ' · ' + s.population + ' Einwohner · Wohnraum ' + settlementHousing(world, s) +
+        ' · ' + (fullySupplied(s) ? 'voll versorgt' : s.last ? 'nicht voll versorgt' : 'erste Minute läuft') + (hub ? '' : ' · Hub fehlt') + '</li>'
+    })
+    const next = (Object.keys(world.techs) as Tech[]).filter((t) => implemented.includes(t) && !world.researched.includes(t) && world.techs[t].people > world.skilled)
+      .sort((a, b) => world.techs[a].people - world.techs[b].people)[0]
+    return '<h2>Siedler</h2>' +
+      (rows.length
+        ? '<ul>' + rows.join('') + '</ul>'
+        : '<p>Erforsche „' + world.techs.settlement_services.label + '“ und baue einen Versorgungshub. Dann kommen die ersten ' + civilizationSettlement.start + ' Siedler.</p>') +
+      '<p>Fachkräfte · ' + world.skilled + ' versorgte Einwohner' + (world.researchBonus ? ' · Forschung +' + world.researchBonus + ' % schneller' : '') + '</p>' +
+      (next ? '<p>Nächste Schwelle · ' + world.techs[next].label + ' braucht ' + world.techs[next].people + ' versorgte Einwohner.</p>' : '') +
+      '<p class="slot-hint">Siedler brauchen Waren jede Minute. Versorgte Einwohner sind Fachkräfte: Sie schalten Forschung frei und beschleunigen sie. Wohnhäuser schaffen Platz für mehr.</p>'
+  }
   function station() {
     const list = world.checklist()
     const history = world.completedFollowUps.length
@@ -597,7 +614,9 @@ export async function game() {
     menu(
       'station',
       'Versorgungsstation',
-      (world.won
+      (world.won && world.civilization
+        ? civilizationPanel()
+        : world.won
         ? (world.phase ? phasePanel() : (world.electronicsComplete ? energyPanel() : '') + (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
         // D-100 (Z1): where the station takes its goods from in the civilization profile.
@@ -1625,7 +1644,10 @@ export async function game() {
       'Forschung',
       '<p>' + (world.runs(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
-        (world.civilization ? '<p class="slot-hint">Kosten kommen aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um diese Forschungsstation.</p>' : '') +
+        (world.civilization
+          ? '<p>Fachkräfte · ' + world.skilled + ' versorgte Einwohner · Forschung ' + (world.researchBonus ? '+' + world.researchBonus + ' % schneller' : 'ohne Bonus') + '</p>' +
+            '<p class="slot-hint">Kosten kommen aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um diese Forschungsstation.</p>'
+          : '') +
         (active
           ? '<p>Läuft · ' + world.techs[active.tech].label + ' · ' + done + ' / ' + world.techs[active.tech].ticks +
             ' Ticks · ' + Math.floor((done * 100) / world.techs[active.tech].ticks) + ' %</p>' +
@@ -1639,6 +1661,8 @@ export async function game() {
               missing = [...new Set(open)].map((p) => world.techs[p].label),
               reason = missing.length
                 ? 'Voraussetzung fehlt · ' + missing.join(', ')
+                : t.people > world.skilled
+                  ? 'Braucht ' + t.people + ' versorgte Einwohner, du hast ' + world.skilled
                 : world.research
                   ? 'Es läuft bereits eine Forschung'
                   : total(shortage)
@@ -1651,7 +1675,7 @@ export async function game() {
                 : button('research/' + tech, 'Erforschen', Boolean(reason)) +
                   (reason ? '<small>' + reason + '</small>' : '')
             return (
-              '<div class="tech"><strong>' + t.label + '</strong><small>Schaltet frei · ' +
+              '<div class="tech"><strong>' + t.label + '</strong>' + (t.people ? '<small>Fachkräfte · ' + t.people + ' versorgte Einwohner</small>' : '') + '<small>Schaltet frei · ' +
               (unlocks(tech, (k) => world.unlockOf(k), world.recipes).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
               ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
             )
