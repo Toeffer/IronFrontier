@@ -1,6 +1,6 @@
 # Bericht: erster Umbau „Zivilisation“ (Z0 bis Z6)
 
-Zweig `zivilisation`, 27.12.2026, 12:29 bis {ENDE}. Auftrag: Teil 2 von `ZIVILISATION.md`. Regeln in [D-100](../DECISIONS.md), Entwurf in [ENTWURF](ENTWURF.md), Verlauf mit Zeiten in [FORTSCHRITT](FORTSCHRITT.md), Spieltest in [SPIELTEST](SPIELTEST.md).
+Zweig `zivilisation`, 27.12.2026, 12:29 bis 15:35. Auftrag: Teil 2 von `ZIVILISATION.md`. Regeln in [D-100](../DECISIONS.md), Entwurf in [ENTWURF](ENTWURF.md), Verlauf mit Zeiten in [FORTSCHRITT](FORTSCHRITT.md), Spieltest in [SPIELTEST](SPIELTEST.md).
 
 ## Ergebnis
 
@@ -41,6 +41,9 @@ Mehrfach gebraucht: die Eisenlinie (dreimal umgestellt), Kalkstein von Hand (vie
   - Kanisterrezepte gibt es nur noch im Zivilisationsprofil. Neu ist ein Rezept aus raffiniertem Brennstoff.
   - Generatoren warnen, bevor der Brennstoff ausgeht.
   - Die Zielzeile nennt im Zivilisationsprofil Siedler statt Chemieauftrag.
+- **Gefunden im vollen e2e-Lauf:**
+  - Rückschritt aus Z2: Alte Stände verlangten für den planetaren Auftrag einen Hub am Werk, und das Regionsmenü zeigte drei Siedlungen. Behoben, die Heimatsiedlung zählt nur im Zivilisationsprofil.
+  - Vorbestehender Fehler: Ein Doppelklick auf „Neues Spiel“ erzeugte die Welt zweimal, der zweite Start nahm die Maus. Er schlug auch auf dem Stand vor Z0 fehl und ist behoben.
 
 ## Entscheidungen für den Auftraggeber
 
@@ -78,7 +81,20 @@ Vorschlag:
 
 ## Prüfungen nach der letzten Änderung
 
-{PRUEFUNGEN}
+Geprüft am 27.12.2026, 15:07 bis 15:33, auf dem Stand 8e5f300:
+- `npm run typecheck`: ohne Fehler.
+- `npm run lint`: ohne Fehler.
+- `npm test`: 173 Dateien, 1.243 Tests bestanden, 22 übersprungen. Darin der Durchlauf und der Erreichbarkeitstest.
+- `npm run build`: ohne Fehler.
+- `npm run test:e2e`: 138 von 138 in Edge.
+- Alte Spielstände: `tests/fixtures/saves` ist seit dem Ausgangsstand unverändert. Die 30 Testdateien, die diese Stände laden, bestehen (177 Tests, 6 übersprungen).
+
+Nicht geprüft: `test:playthrough`, `test:desktop`, WebGPU und die Spielerabnahme.
+
+Unterwegs gefunden:
+- Der erste volle e2e-Lauf nach Z6 fand vier Fehler. Ein Rückschritt aus Z2 (Heimatsiedlung in alten Ständen) war die Ursache für zwei davon, die doppelte Überschrift aus Befund 8 für einen.
+- Der vierte Fehler (Doppelklick) schlug schon vor Z0 fehl.
+- Alle vier sind behoben. Kein Test wurde gelöscht, übersprungen oder aufgeweicht. Zwei Erwartungen sind geändert: `complete.spec.ts` (Befund 8, jetzt strenger) und `fluids.test.ts` (zwölf statt elf Fluidrezepte, Planerwahl bei Alternativen).
 
 ## Gemessen und menschliches Urteil
 

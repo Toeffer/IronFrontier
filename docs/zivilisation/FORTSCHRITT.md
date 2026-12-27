@@ -20,7 +20,8 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 13:59 | Z6 Teil 2: Zielzeile im Zivilisationsprofil, Aufnahmen aus dem laufenden Spiel |
 | 14:31 | Z6 Teil 3: Brennstoff knapp, Rückschritt Heimatsiedlung in alten Ständen, Befund-8-Überschrift |
 | 14:38 | Spieltest-Spielstände, Messung der Gebäudegrenze |
-| 15:15 | Doppelklick auf „Neues Spiel“ erzeugte die Welt zweimal (vorbestehend) |
+| 15:07 | Doppelklick auf „Neues Spiel“ erzeugte die Welt zweimal (vorbestehend) |
+| 15:33 | Schlussprüfung: typecheck, lint, npm test (1.243), build, test:e2e 138 von 138; Bericht und Projektdokumente nachgetragen |
 
 ### Z6 · Rundgang
 

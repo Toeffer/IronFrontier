@@ -2,6 +2,20 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## Zweig zivilisation · Regelprofil Zivilisation (Vorschau) · 27.12.2026
+
+Bestanden haben Typecheck, Lint, 1.243 bestanden, 22 übersprungen und 138 von 138. **Kein Release**, nur lokale Commits im Zweig `zivilisation`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
+
+- **Zivilisation:** Unter „Neue Welt“ wählbar. Nach zwei Forschungen kommen Siedler ans Werk. Sie brauchen jede Minute Kohle, Eisenstangen und Strom, später Nahrung, Wasser und Konsumgüter.
+- **Fachkräfte:** Versorgte Einwohner schalten Forschung frei und machen sie schneller, bis doppelt so schnell.
+- **Waren müssen ankommen:** Station und Forschung nehmen nur aus Lagern bis 16 m und aus dem Inventar. Schnellreise geht nur mit höchstens 50 Teilen im Inventar.
+- **Erster LKW:** Aus Stahl und Kautschuk, er fährt mit Brennstoffkanistern aus dem Chemiewerk.
+- **Energie:** Station und Statistik zeigen genutzte Leistung und Stufe 1. Kohlegeneratoren verbrennen Kanister, wenn die Kohle ausgeht, und warnen vorher.
+- **Alle Profile:** Nach Phase C steht „Freies Spiel“ erst, wenn kein Auftrag mehr offen ist.
+- **Spielstände:** Zivilisationsstände haben Inhaltsversion 25 und öffnen sich in älteren Versionen nicht. Alle anderen Stände laden und spielen wie bisher.
+
+Regeln in [D-100](DECISIONS.md), vorgeschlagen.
+
 ## V0.11.5 · Schienen, Forschung und neue Startkarte · 24.12.2026
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.139 Vitest-Tests (22 übersprungen), 137 Edge-Tests, alle 4 Spieldurchläufe sowie je sieben Tests der Desktop-Hülle und der portablen App. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
