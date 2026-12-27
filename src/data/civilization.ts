@@ -105,10 +105,6 @@ export function stageOneKw(spec: { width: number; cellMeters: number }) {
   const r = (spec.width * spec.cellMeters) / (2 * Math.PI)
   return (solarConstant * Math.PI * r * r) / 1000
 }
-// Z5: a fuel canister in the coal generator: 25 L of fuel, about 21 kg at 43 MJ/kg and 40 % → 360 MJ (J, like coalFuel).
-// Coal runs out with its deposit; canisters come from oil, which a pump draws without end. Then nuclear power.
-export const canisterFuel = 360_000_000
-
 // Needs of the settlers per 100 inhabitants and minute, by the research that brings them (D-100).
 export const civilizationSettlement = {
   start: 10,

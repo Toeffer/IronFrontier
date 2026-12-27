@@ -13,6 +13,7 @@ import type { Item } from '../data/catalog'
 import { regionOf } from '../data/regions'
 import { biomeAtCell, HOME_STAND_OFFSETS, standCellKey } from './world-biome'
 import {
+  CIVILIZATION_GENERATOR_VERSION,
   footprintRise as footprintRiseOf,
   heightAt,
   isWaterCell,
@@ -248,6 +249,13 @@ export const DEPOSIT_SPAN = 16
 // Paketprüfung F (Entscheidung des Auftraggebers 21.12.2026): 20-fach gegenüber dem ersten Entwurf, damit ein Startfeld
 // rund 15 min und eine reiche Lagerstätte rund 50 min Miner-I-Betrieb trägt.
 export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 2400, copper_ore: 1800, limestone: 2800, coal: 2800, ...Object.fromEntries(LATE_ITEMS.map((k) => [k, 2400])) }
+// D-101: in Zivilisationswelten trägt ein Startlager vier Miner mindestens fünf Stunden, ein fernes reiches Lager mehr als
+// doppelt so viel. Späte Rohstoffe braucht die Fabrik in kleineren Mengen.
+export const RICH_STOCK = { early: 180_000, late: 120_000 }
+function baseStock(spec: WorldSpec, item: Item) {
+  if (spec.generatorVersion < CIVILIZATION_GENERATOR_VERSION) return BASE_STOCK[item] ?? 120
+  return START_ITEMS.includes(item) ? RICH_STOCK.early : RICH_STOCK.late
+}
 /** Fördergrenze: Anteil des Vorrats, der höchstens förderbar ist (Rest bleibt im Boden). */
 export const RECOVERY = 0.8
 /** Vorratszuwachs je Meter Tiefe über 1. */
@@ -306,7 +314,7 @@ function depositBook(spec: WorldSpec): DepositBook {
       home = group.some((f) => f.far) ? ITEM_BIOME[anchor.item] : biome,
       site = home === 'mountains' ? BIOME_SITE.mountains : home === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
       depth = 1 + Math.min(DEPTH_MAX - 1, Math.floor(DEPTH_MAX * sample(spec.seed, DEPOSIT_PURPOSE, anchor.x, anchor.z, 3))),
-      stock = Math.round((BASE_STOCK[anchor.item] ?? 120) * group.length * (1 + DEPTH_STOCK * (depth - 1)) * site.richness),
+      stock = Math.round(baseStock(spec, anchor.item) * group.length * (1 + DEPTH_STOCK * (depth - 1)) * site.richness),
       id = standCellKey(anchor.x, anchor.z),
       deposit: Deposit = {
         id,

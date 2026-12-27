@@ -2,7 +2,7 @@
 // freigegebenen Kartenstufen; der Testgenerator und das Testgitter sind von hier aus nicht wählbar.
 import { startProblem } from '../core/world-check'
 import { CELL_METERS, createWorldSpec, SEED_MAX, type WorldSpec } from '../core/world-spec'
-import { WORLD_GENERATOR_VERSION } from '../core/world-terrain'
+import { CIVILIZATION_GENERATOR_VERSION, WORLD_GENERATOR_VERSION } from '../core/world-terrain'
 import { enabledMapSizes, type MapSizeId } from '../data/maps'
 
 export type NewWorld = { size: MapSizeId; profile: 'industrial' | 'classic' | 'civilization'; seed: string }
@@ -31,7 +31,7 @@ export function readNewWorld(d: NewWorld): { spec: WorldSpec } | { error: string
     depth: size.depth,
     seed: Number(text),
     generator: 'world',
-    generatorVersion: WORLD_GENERATOR_VERSION,
+    generatorVersion: d.profile === 'civilization' ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION,
     layout: 'testgrid',
   })
   const problem = startProblem(spec)
@@ -58,7 +58,9 @@ export function newWorldPanel(d: NewWorld) {
     '"></label></div><p id="world-hint">' +
     count(size.width * CELL_METERS) + ' × ' + count(size.depth * CELL_METERS) +
     ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p>' +
-    (size.id === 'tutorial'
+    (d.profile === 'civilization'
+      ? '<p>Lagerstätten sind hier groß: Ein Startlager trägt vier Miner mindestens fünf Stunden. Ferne Lager sind reicher und fördern schneller.</p>'
+      : size.id === 'tutorial'
       ? '<p>Zum Einstieg gedacht: Eisen und Kohle reichen hier nicht für alle Forschungen und Aufträge. Für eine ganze Partie nimm „Standard“.</p>'
       : size.id === 'small'
         ? '<p>Eisen und Kohle sind hier knapp und reichen je nach Startwert nicht für alle Forschungen, Aufträge und Gebäude. Für eine ganze Partie nimm „Standard“.</p>'

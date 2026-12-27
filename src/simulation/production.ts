@@ -41,7 +41,6 @@ import { hubGoods, settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
 import { depotSpec, isDepot } from '../data/vehicles'
-import { canisterFuel } from '../data/civilization'
 import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, spentOutputLimit, spentStoreLimit, type EnergySpec } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
 export type Handoff = { from: Building; to: Building; direction: number; item: Item; x: number; z: number }
@@ -69,7 +68,7 @@ function generatorEnergy(g: Building, foundations: boolean, spec: EnergySpec) {
 function storedFuel(g: Building, spec: EnergySpec) {
   const biomass = g.kind === 'generator'
   return {
-    fuel: biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel + (g.input.fuel_canister ?? 0) * canisterFuel,
+    fuel: biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel + (g.input.fuel_canister ?? 0) * spec.canisterFuel,
     tickLimit: (biomass ? spec.biomass : spec.coal) * KJ_PER_MW_TICK,
   }
 }
@@ -411,8 +410,11 @@ export class Factory extends World {
   }
   process(b: Building) {
     // D-75: Miner I mines 60 ore/min in the industrial profile, 30 elsewhere.
-    if (b.kind === 'miner')
-      return { input: {}, output: { [ore(this.spec, b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? 10 : 20, fluidIn: {}, fluidOut: {} }
+    // D-101: with the city rules a richer deposit is mined faster: 60/min at 50 %, 86 at 70 %, 100 at 80 %.
+    if (b.kind === 'miner') {
+      const conc = this.cityRules ? (depositAt(this.spec, b.x, b.z)?.conc ?? 50) : 50
+      return { input: {}, output: { [ore(this.spec, b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? Math.round(500 / conc) : 20, fluidIn: {}, fluidOut: {} }
+    }
     // D-75: the Kleinminer burns one biomass for five ore in 10 s (30/min).
     if (b.kind === 'fuel_miner')
       return { input: { biomass: 1 } as Bag, output: { [ore(this.spec, b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
@@ -612,7 +614,7 @@ export class Factory extends World {
       let remaining = g.burn ?? 0
       if (remaining < used) {
         const item = this.fuelItem(g)!
-        remaining += item === 'biomass' ? this.energySpec.biomassFuel : item === 'fuel_canister' ? canisterFuel : this.energySpec.coalFuel
+        remaining += this.fuelEnergy(item)
         add(g.input, { [item]: 1 }, -1)
       }
       g.burn = remaining - used

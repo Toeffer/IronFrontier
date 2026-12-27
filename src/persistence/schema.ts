@@ -84,7 +84,7 @@ export function encode(w: SessionWorld, pose: Pose) {
       worldSave && w.trip
         ? { x: w.trip.x, z: w.trip.z, path: w.trip.path.map((c) => [c.x, c.z]), phase: w.trip.phase, at: w.trip.at, since: w.trip.since }
         : null
-  if (world) decodeWorld(world)
+  if (world) decodeWorld(world, w.civilization)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
     // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
@@ -385,9 +385,11 @@ function building(v: unknown, world: SessionWorld): Building {
   if (kind !== 'reactor') check(o.tripped === undefined, 'Abschaltung')
   const fuel = world.fuelItem({ kind })
   if (world.foundations && fuel) {
-    check(Object.keys(input).every((k) => k === fuel), 'Eingangsware')
+    // D-100 (Z5): the civilization coal generator also holds canisters; their ember lasts longer than that of coal.
+    const fuels = world.fuelsOf({ kind })
+    check(Object.keys(input).every((k) => fuels.includes(k as Item)), 'Eingangsware')
     if (o.burn !== undefined) {
-      fields.burn = integer(o.burn, 'Restenergie', (fuel === 'coal' ? world.energySpec.coalFuel : world.energySpec.biomassFuel) - 1)
+      fields.burn = integer(o.burn, 'Restenergie', Math.max(...fuels.map((k) => world.fuelEnergy(k))) - 1)
     }
   } else if (kind === 'coal_generator') {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')

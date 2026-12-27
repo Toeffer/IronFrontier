@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
 import { decode, encode } from '../../src/persistence/schema'
+import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { stageOneKw } from '../../src/data/civilization'
 import { arrival, chemistry, civilizationRun, grow, settle, steel, truck, type CivRun } from '../fixtures/civilization-run'
 
@@ -12,8 +13,9 @@ function timeline(r: CivRun) {
   return ['| Spielminute | Schritt |', '|---:|---|', ...rows, ...waits].join('\n')
 }
 
-it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten versorgten Siedlung und zum ersten LKW, ohne geschenkte Waren', () => {
-  const r = civilizationRun()
+it('D-100: Partie aus der ersten Vorschau des Zivilisationsprofils vom leeren Start bis zur ersten versorgten Siedlung und zum ersten LKW, ohne geschenkte Waren', () => {
+  // Eine Welt aus der ersten Vorschau (Version 3): ihre Vorräte und Regeln gelten weiter (D-101).
+  const r = civilizationRun('tutorial', WORLD_GENERATOR_VERSION)
   expect(r.w.civilization).toBe(true)
   const a = arrival(r)
   expect(r.w.won).toBe(true)

@@ -24,7 +24,7 @@ export function busyMachines(w: SessionWorld, people: number) {
   }, 0)
 }
 
-it.fails('Rohstoffe: 600 Eisenerz je Minute laufen mindestens 20 Stunden, das Startlager trägt vier Miner mindestens fünf Stunden', () => {
+it('Rohstoffe: 600 Eisenerz je Minute laufen mindestens 20 Stunden, das Startlager trägt vier Miner mindestens fünf Stunden', () => {
   const w = world(),
     iron = deposits(w.spec).filter((d) => d.item === 'iron_ore')
   expect(iron.reduce((n, d) => n + pieces(d), 0)).toBeGreaterThanOrEqual(600 * 60 * 20)

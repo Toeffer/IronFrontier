@@ -292,6 +292,12 @@ export function steel(r: CivRun, a: ReturnType<typeof arrival>, g: ReturnType<ty
   wire(steelPole, works, maker)
   // Koks von Hand ans Stahlwerk: das Lager mit Ausgabe „Koks“ nimmt nur Koks.
   const haul = () => {
+    // D-101: mit den Stadtregeln verbrennt der Generator am Stahlwerk spürbar Kohle; der Spieler füllt ihn mit nach.
+    if (w.cityRules && (power.input.coal ?? 0) < 15) {
+      mine('coal', 58, 58, 20)
+      walk(61, 62)
+      is(w.refuel(power), 'ok')
+    }
     walk(55, 59)
     is(w.withdraw(cokeStore), 'ok')
     walk(63, 62)
@@ -352,11 +358,11 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
   research('refining', a.lab)
   mark('Material für die Chemie')
   // Eisen- und Kohlefeld am Werk sind ausgefördert: der Abbau der leeren Miner bringt Stangen, Platten und Draht zurück.
-  for (const [x, z] of [[60, 60], [61, 61], [62, 61], [58, 59], [59, 58], [62, 57]]) {
+  if (!w.cityRules) for (const [x, z] of [[60, 60], [61, 61], [62, 61], [58, 59], [59, 58], [62, 57]]) {
     walk(x, z)
     is(w.demolish(r.tile(x, z)!.id, 4), 'ok', 'Abbau ' + x + '/' + z)
   }
-  mark('erschöpfte Miner abgebaut')
+  if (!w.cityRules) mark('erschöpfte Miner abgebaut')
   walk(55, 62)
   is(w.withdraw(a.wireStore), 'ok')
   // Westen: erst die Anlagen, dann Kohle und Salz von Hand. Jedes Chemiewerk nimmt sein Öl am ersten Fluideingang:

@@ -16,12 +16,12 @@ import {
 } from '../data/catalog'
 import { civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
-import { SLOPE_LIMIT } from '../core/world-terrain'
+import { CIVILIZATION_GENERATOR_VERSION, SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
-import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
+import { cityEnergy, industrialEnergy, legacyEnergy, wireSpec } from './energy'
 import { StockBook, type Reservation } from './deposits'
 import { Exploration } from './exploration'
 import type { Trip } from './exploration-trip'
@@ -397,6 +397,11 @@ export class World {
     this.exploration = new Exploration(this.spec)
     this.inventory = foundations ? {} : { ...starter }
   }
+  // D-101: rules of round 2 (large deposits, growing needs) hold only in civilization worlds begun with them; worlds from
+  // the first preview keep their stocks and their needs.
+  get cityRules() {
+    return this.civilization && this.spec.generator === 'world' && this.spec.generatorVersion >= CIVILIZATION_GENERATOR_VERSION
+  }
   get profile(): RulesProfile {
     return this.#profile
   }
@@ -418,7 +423,7 @@ export class World {
     return this.powerOf(b.kind)
   }
   get energySpec() {
-    return this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
+    return this.cityRules ? cityEnergy : this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
   }
   // Planner inputs that depend on the profile: power per kind, generator size and miner output per minute (D-75, D-76).
   get planning() {
@@ -989,6 +994,10 @@ export class World {
     if (this.civilization && b.kind === 'coal_generator') return ['coal', civilizationTruck.fuel]
     const item = this.fuelItem(b)
     return item ? [item] : []
+  }
+  // Energy of one piece of fuel, in the store unit of the profile (100 per power unit and tick).
+  fuelEnergy(k: Item) {
+    return k === 'biomass' ? this.energySpec.biomassFuel : k === civilizationTruck.fuel ? this.energySpec.canisterFuel : this.energySpec.coalFuel
   }
   fuelItem(b: { kind: Kind; input?: Bag }): Item | null {
     if (b.kind === 'coal_generator')
