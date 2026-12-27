@@ -80,3 +80,12 @@
 - Der Kasten um den Hüpferschatten stammte aus einem Streifen von vor der Korrektur, neu aufgenommen ist er weg.
 - `pruefen system tiere steine hart` für Planet 2: kein FALSCH.
 - Nächster Schritt: Bildzeit am Anker und im Forst, dann Tiere und Nachtwolken.
+
+### Runde 10: Zwei Versprechen aus VISION2 eingelöst (23:53 bis 00:11)
+- Bildzeit Planet 2 nach Runde 9, je dreimal, 9001 MHz: Anger 6,8, Forst 9,0, Heide 7,3 ms.
+- **Gemeinschaftsbaum** (`halle` in `flora2.py`): sechs Stämme, eine Krone, darunter ein Raum, nachts mit Lampen. 35 Stück als Ziele im offenen Land. Planet 2 dafür neu gebaut.
+- **Das Land dampft nach dem Mittagsschatten:** Schwaden stehen fest am Ort und vergehen nach drei Minuten. Die Bilder der Finsternis standen vorher in falscher Reihenfolge, deshalb konnte der Kritiker den Dampf nicht sehen.
+- Wolkenhals mit Knien und Fesseln statt Säulenbeinen. Nachtwolken haben eine helle Seite zur Schwester hin. Fels und Kies brennen in der Sonne nicht mehr aus.
+- `pruefen hart` meldete zweimal FALSCH. Ursache war der Startpunkt der Versuche: einmal im Stammkreis des neuen Baums, einmal im Hals eines Herdennachbarn. Große Dinge bekommen 15 m Anlauf, und jeder Versuch beginnt an einer freien Stelle. Zahl und Strenge der Versuche sind unverändert (140 und 316), beide Planeten bestehen.
+- 24 neue Lose (Saat 73) angesehen: keines schwach, vier gewöhnlich.
+- Nächster Schritt: Schlussphase vorbereiten, Lose auf beiden Planeten, letztes Urteil.

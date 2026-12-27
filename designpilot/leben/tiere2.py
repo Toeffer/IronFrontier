@@ -32,7 +32,7 @@ def fell(P, N, i, oben, unten, dunkel, laenge=26):
     return dict(color=c, rough=.82 + .1 * h, height=.0026 * h, glow=np.zeros((len(P), 3), F))
 
 
-def beine(b, plan, dick, huf, tag='skin'):
+def beine(b, plan, dick, huf, tag='skin', knie=1):
     """plan: name -> (parent, x, y, height of the hip, knee (y, z), ankle (y, z), phase).  Returns the legs for legs_pose"""
     legs = {}
     for m, (par, x, y, h, kn, an, ph, breit) in plan.items():
@@ -41,9 +41,13 @@ def beine(b, plan, dick, huf, tag='skin'):
             toe = (a[0], a[1] - huf * 1.2, .02)
             legs[m + q] = (par, hip, k, a, toe, ph + (.5 if s > 0 else 0), (0, 1 if kn[0] > 0 else -1, 0))
             r = dick
-            b.path([(*hip, r * 1.75), (*(T_(hip) * .5 + T_(k) * .5), r * 1.25), (*k, r * .92)], tag, m + q + '_1', r * .8)
-            b.path([(*k, r * .90), (*(T_(k) * .55 + T_(a) * .45), r * .62), (*a, r * .66)], tag, m + q + '_2', r * .35)
+            b.path([(*hip, r * 1.75), (*(T_(hip) * .5 + T_(k) * .5), r * 1.25 / knie ** .5), (*k, r * .92 / knie ** .5)], tag, m + q + '_1', r * .8)
+            b.path([(*k, r * .90 / knie ** .5), (*(T_(k) * .55 + T_(a) * .45), r * .62 / knie), (*a, r * .66 / knie ** .5)], tag, m + q + '_2', r * .35)
             b.path([(*a, r * .66), (a[0], a[1] - huf * .3, huf * .55, r * .80)], tag, m + q + '_3', r * .3)
+            if knie > 1:                                       # heavy legs: knobs of bone at knee and ankle, slim between them
+                w = 1 if kn[0] > 0 else -1
+                b.add(egg((k[0], k[1] + w * r * .22, k[2]), (r * .98, r * 1.05, r * 1.35)), tag, m + q + '_1', r * .22)
+                b.add(egg((a[0], a[1] - w * r * .10, a[2] + r * .1), (r * .86, r * .98, r * .95)), tag, m + q + '_2', r * .18)
             for e in (-1, 1):
                 b.add(egg((a[0] + e * huf * .32, a[1] - huf * .55, huf * .34), (huf * .32, huf * .62, huf * .38)), 'horn', m + q + '_3', .01)
     return legs
@@ -138,7 +142,7 @@ def wolkenhals():
             b.path([(x, y + .18, z + .05, .07), (x * 1.2, y, z - f * .5, .055), (x * 1.1, y + .05 * sin(k + x * 9), z - f, .014)], 'bart', 'hals1', .05)
     augen(b, 'kopf', ((.275, -3.12, 9.52, .058),), .05)
     b.path([(0, 2.05, 4.85, .20), (0, 2.45, 4.20, .11), (0, 2.55, 3.30, .07), (0, 2.58, 2.70, .13), (0, 2.60, 2.35, .03)], 'schweif', 'schwanz', .12)
-    legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .10, .05)), .25, .34)
+    legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .10, .05)), .27, .34, knie=1.35)
     for k, (x, y, r) in enumerate(((.1, -1.15, .5), (-.38, -.35, .55), (.36, .05, .6), (-.1, .55, .62), (.28, 1.05, .5), (-.3, 1.35, .45), (0, -.45, .6))):                     # the garden on its back
         b.add(egg((x, y, 5.90 - .23 * (y - .1) ** 2 - .32 * x * x), (r * .9, r * 1.05, .17)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .2)
     b.warp(lambda p, n: .018 * noise(p, 1.4, 3))

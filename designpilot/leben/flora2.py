@@ -177,7 +177,7 @@ def baum(name, stufe, regel, staemme, rinde_, zweige, blatt):
     dick = max(h[0][0][3] for h in holz)
     for pts, t in holz:
         r = pts[0][3]
-        if stufe and r < dick * ((.045, .14) if name == 'riese' else (.10, .30))[stufe - 1]:
+        if stufe and r < dick * ((.045, .14) if name in ('riese', 'halle') else (.10, .30))[stufe - 1]:
             continue
         s = max(4, min(20, round((7 + 13 * r / dick) / (1, 1.7, 2.6)[stufe])))
         dicht = r > dick * .14
@@ -191,7 +191,7 @@ def baum(name, stufe, regel, staemme, rinde_, zweige, blatt):
         laub(b, enden, mitte, je, gross, cell, tint, tip, blatt.get('sway', .3), blatt.get('haengt', .2), flach=blatt.get('flach', 0))
     else:
         # fewer tufts, each as large as those it stands for together
-        teil = ({1: 1, 2: 3} if name == 'riese' else {1: 2, 2: 8})[stufe]      # a giant stands alone on open land and is looked at from far away
+        teil = ({1: 1, 2: 3} if name in ('riese', 'halle') else {1: 2, 2: 8})[stufe]      # a giant stands alone on open land and is looked at from far away
         wenig = enden[::teil] if len(enden) > teil * 3 else enden
         n = max(1, round(je * (1, .75, .5)[stufe]))
         f = sqrt_(len(enden) * je / (len(wenig) * n)) * (1, .92, .88)[stufe]
@@ -227,6 +227,43 @@ def wendebaum(s):
     st = [((.12 * cos(a), .12 * sin(a), -.3), (cos(a) * .30, sin(a) * .30, 1), 3.6 + .5 * k, .26 - .03 * k, 4) for k, a in enumerate((.4, 2.6, 4.6))]
     return baum('wendebaum', s, dict(krumm=.6, licht=.42, last=.10, gabel=(3, .58, .66, .74), duenn=.66, wulst=.35), st, (T('#a39a86'), T('#8d8068')), None,
                 dict(je=3, gross=1.10, cell=('breit', 'breit2'), tint=T('#4b7327'), tip=T('#9db544'), haengt=.22, tief=1.6)), 11
+
+
+def halle(s):
+    """Six trees that have grown into one: their stems stand in a ring, lean together and carry a single crown.  Below it is a room."""
+    N_ = 6
+    ring = [(k * tau / N_ + .22 * sin(k * 4.1), 6.3 + .9 * sin(k * 2.3 + 1)) for k in range(N_)]
+
+    def mehr(b, enden, s):
+        for k, (a, R) in enumerate(ring):
+            d, q = V((cos(a), sin(a), 0)), V((-sin(a), cos(a), 0))
+            dr = .55 * (1 if k % 2 else -1)                    # neighbours turn round each other where they meet
+            pts = [(*(d * R - Z * 1.6), .62), (*(d * (R + .35) + Z * 1.2), .50), (*(d * R * .93 + q * dr * .4 + Z * 4.3), .43), (*(d * R * .62 + q * dr + Z * 7.2), .40), (*(d * R * .26 + q * dr * 1.4 + Z * 9.2), .38), (*(d * .5 - q * dr + Z * 10.6), .30)]
+            stamm(b, weich(pts, 4, 0) if s == 0 else pts if s == 1 else pts[::2] + [pts[-1]], (13, 7, 4)[s], T('#8a7d6a'), T('#7b7058'), (0, .02), k, .7)
+            if s == 2:
+                continue
+            for j in range(3):                                 # roots
+                w = a + (j - 1) * 1.1
+                e = V((cos(w), sin(w), 0))
+                f = d * (R + .1)
+                stamm(b, [(*(f + e * .25 + Z * 1.1), .20), (*(f + e * .8 + Z * .22), .21), (*(f + e * 1.7 - Z * .15), .15), (*(f + e * 2.6 - Z * .9), .08)], 7 if s == 0 else 4, T('#6d6250'), T('#5d5a40'))
+        if s == 2:
+            return
+        for k, (a, R) in enumerate(ring):                      # moss under the arches, and seed pods on threads that glow at night
+            d, q, dr = V((cos(a), sin(a), 0)), V((-sin(a), cos(a), 0)), .55 * (1 if k % 2 else -1)
+            for j in range(5):
+                t = j / 4
+                p = d * R * (.86 - .52 * t) + q * dr * (.6 + .8 * t) + Z * (4.7 + 3.9 * t ** .8)
+                h = (.9 + 1.5 * ((k * 5 + j) * .37 % 1)) * (.6 + .6 * t)
+                if j % 2 == 0:
+                    card(b, p, (0, 0, -1), h, .5 if s == 0 else .9, 'moos', V((sin(a), -cos(a), .3)), T('#7f8f55'), .3, k + j, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
+                else:
+                    u_ = p - Z * h * 1.2
+                    tube(b, [p, u_], [.012, .008], 3, T('#5d5a40'), sway=(0, .12), phase=k + j)
+                    tube(b, [u_, u_ - Z * .10, u_ - Z * .24, u_ - Z * .40], [.02, .085, .10, .01], (8, 5)[s], (1.0, .86, .60), 'glut', (.12, .15), k + j, 1, (1.0, .74, .50))
+    aeste = [((cos(a + .5) * .55, sin(a + .5) * .55, 9.6), (cos(a + .5) * 1.15, sin(a + .5) * 1.15, .55), 5.2, .34, 3) for a, _ in ring]
+    return baum('halle', s, dict(krumm=.6, licht=.28, last=.22, gabel=(3, .66, .68, .72), duenn=.70), aeste, (T('#7b7058'), T('#80735c')), mehr,
+                dict(je=6, gross=2.0, cell=('breit', 'breit2'), tint=T('#3d6424'), tip=T('#93ad42'), haengt=.25, flach=.5, tief=4)), 17
 
 
 def spindel(s):
@@ -405,7 +442,7 @@ def findling(s):
     return b, 3.6
 
 
-FERN = 'riese wendebaum spindel schirm stelze nachtkerze busch jungbaum glockenbusch'.split()
+FERN = 'riese halle wendebaum spindel schirm stelze nachtkerze busch jungbaum glockenbusch'.split()
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:]
     kind = args[0]

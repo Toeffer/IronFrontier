@@ -235,7 +235,7 @@ def items(face, d, f, h, slope, sd):
     w, n = q['w'], q['n']
     offen = dry(q, 1.4, .4) * ramp(q['L'], 30, 70)
     kuppe = offen * ramp(n(1 / 105, 3, 3), .10, -.05) * (q['ferne'] > 240)                     # a giant alone on open land, a mark to walk to
-    choose(q, dict(riese=(kuppe * (.045 * w('anger') + .035 * w('heide') + .03 * w('hochland') * (q['h'] < 50)), (.85, 1.35)), wendebaum=(offen * (.46 * w('anger') + .12 * w('hochland') * (q['h'] < 50)) * (q['ferne'] > 175), (.8, 1.35)), schirm=(offen * .40 * w('steppe'), (.8, 1.3)), nachtkerze=(offen * .38 * w('heide'), (.8, 1.3))))
+    choose(q, dict(riese=(kuppe * (.045 * w('anger') + .035 * w('heide') + .03 * w('hochland') * (q['h'] < 50)), (.85, 1.35)), halle=(offen * (q['g'] < .22) * (q['ferne'] > 130) * (.022 * w('anger') + .020 * w('heide') + .02 * w('steppe') + .03 * w('hochland') * (q['h'] < 50)), (.8, 1.25)), wendebaum=(offen * (.46 * w('anger') + .12 * w('hochland') * (q['h'] < 50)) * (q['ferne'] > 175), (.8, 1.35)), schirm=(offen * .40 * w('steppe'), (.8, 1.3)), nachtkerze=(offen * .38 * w('heide'), (.8, 1.3))))
     # bushes, young trees
     q = sites(5.2)
     w, n = q['w'], q['n']
