@@ -1,6 +1,7 @@
+import { decode, encode } from '../../src/persistence/schema'
 import { ore, spawnPose, stationCell } from '../../src/core/terrain-access'
 import { createWorldSpec } from '../../src/core/world-spec'
-import { catalog, names, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
+import { catalog, names, type Bag, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { blows, blowTicks, harvest, standAt, startWork } from '../../src/simulation/fieldwork'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -25,23 +26,31 @@ const maps = {
   tutorial: { seed: '7', shift: 0, oil: [13, 13], coal: [9, 12], salt: [9, 15], iron: [75, 12] },
   standard: { seed: '2', shift: 448, oil: [-16, -15], coal: [167, 47], salt: [-28, 32], iron: [-43, -43] },
 } as const
-export function civilizationRun(size: RunMap = 'tutorial', version?: number) {
+// Stand am Ende einer Etappe: Spielstand, Ort des Spielers und Zeitleiste. Spätere Messungen beginnen hier.
+export type RunSave = { raw: string; at: { x: number; z: number }; marks: Mark[]; waits: Wait[]; hand: Bag }
+export function civilizationRun(size: RunMap = 'tutorial', version?: number, from?: RunSave) {
   const map = maps[size],
     o = map.shift
   const read = readNewWorld({ ...newWorldDraft(), size, seed: map.seed, profile: 'civilization' })
   if ('error' in read) throw Error(read.error)
   const spec = version === undefined ? read.spec : createWorldSpec({ ...read.spec, generatorVersion: version })
-  const w = new SessionWorld(true, 'industrial', spec, true)
-  is(Object.keys(w.inventory).length, 0, 'leeres Inventar')
+  const w = from ? decode(from.raw).world : new SessionWorld(true, 'industrial', spec, true)
+  if (!from) is(Object.keys(w.inventory).length, 0, 'leeres Inventar')
   const cm = spec.cellMeters,
     metres = 4.5 // Gehen ohne Umschalttaste
   const tile = (x: number, z: number) => w.at(x + o, z + o)
-  let at = { x: spawnPose(spec).x, z: spawnPose(spec).z }
-  const marks: Mark[] = [],
-    waits: Wait[] = []
+  let at = from ? { ...from.at } : { x: spawnPose(spec).x, z: spawnPose(spec).z }
+  const marks: Mark[] = from ? [...from.marks] : [],
+    waits: Wait[] = from ? [...from.waits] : []
   const mark = (step: string) => marks.push({ tick: w.tick, step })
+  // Ereignisse, die nebenher eintreten, während der Spieler baut (etwa 40 versorgte Einwohner).
+  let watched: { done: () => boolean; step: () => string }[] = []
+  const watch = (done: () => boolean, step: () => string) => void watched.push({ done, step })
   const run = (n: number) => {
-    for (let i = 0; i < n; i++) w.step()
+    for (let i = 0; i < n; i++) {
+      w.step()
+      if (watched.length && w.tick % 10 === 0) watched = watched.filter((e) => !e.done() || (mark(e.step()), false))
+    }
   }
   // Warten, bis etwas eintritt. Wartezeiten über fünf Minuten ohne andere Aufgabe kommen in die Zeitleiste.
   const until = (done: () => boolean, what: string, max = 12000) => {
@@ -57,7 +66,10 @@ export function civilizationRun(size: RunMap = 'tutorial', version?: number) {
     at = to
     w.exploration.reveal(at.x, at.z)
   }
+  // Von Hand geschlagen oder gefertigt, für das Ziel „höchstens 100 Teile Kalkstein und Beton“.
+  const hand: Bag = from ? { ...from.hand } : {}
   const mine = (item: Item, x: number, z: number, n: number) => {
+    hand[item] = (hand[item] ?? 0) + n
     walk(x, z)
     is(ore(spec, x + o, z + o), item)
     for (let i = 0; i < n; i++) {
@@ -72,16 +84,17 @@ export function civilizationRun(size: RunMap = 'tutorial', version?: number) {
     is(harvest(w, x + o, z + o, 2.7), 'ok')
   }
   const make = (id: Parameters<typeof startWork>[1], n = 1) => {
+    if (id === 'make_concrete') hand.concrete = (hand.concrete ?? 0) + n
     for (let left = n; left > 0; left -= 10) {
       is(startWork(w, id, Math.min(10, left)), 'ok', id)
       const job = w.work.job!
       run(job.ticks * job.count)
     }
   }
-  const build = (kind: Kind, x: number, z: number, rotation = 0) => {
+  const build = (kind: Kind, x: number, z: number, rotation = 0, left = false) => {
     // Bei größeren Gebäuden steht der Spieler links neben der Grundfläche.
     walk(x - (catalog[kind].size > 1 ? catalog[kind].size : 0), z)
-    const result = w.place({ kind, x: x + o, z: z + o, left: false, rotation }, { x: x + o, z: z + o, px: at.x + 2, pz: at.z, range: 4.7 })
+    const result = w.place({ kind, x: x + o, z: z + o, left, rotation }, { x: x + o, z: z + o, px: at.x + 2, pz: at.z, range: 4.7 })
     is(result, 'ok', kind + ' ' + x + '/' + z)
     return tile(x, z)!
   }
@@ -97,8 +110,9 @@ export function civilizationRun(size: RunMap = 'tutorial', version?: number) {
     mark('Forschung ' + w.techs[tech].label)
   }
   return {
-    w, spec, cm, marks, waits, mark, run, until, walk, mine, cut, make, build, recipe, switchTo, wire, research, is, map, tile, shift: o,
+    w, spec, cm, marks, waits, hand, mark, watch, run, until, walk, mine, cut, make, build, recipe, switchTo, wire, research, is, map, tile, shift: o,
     at: () => at,
+    save: (): RunSave => ({ raw: encode(w, { ...spawnPose(spec), ...at, yaw: 0, pitch: 0 }), at, marks, waits, hand }),
     station: { x: stationCell(spec)!.x - o, z: stationCell(spec)!.z - o },
   }
 }
@@ -410,7 +424,7 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
 }
 
 // Fahrweg auf dem kürzesten freien Weg zwischen den Anschlüssen zweier Depots; jede Zelle gebaut wie von Hand.
-function road(r: CivRun, a: Building, b: Building) {
+export function road(r: Pick<CivRun, 'w' | 'spec' | 'build' | 'is' | 'shift'>, a: Building, b: Building) {
   const { w, spec, build } = r
   const start = anchor(a),
     end = anchor(b),

@@ -62,7 +62,7 @@ it('D-100 Z6: im Zivilisationsprofil hat jede Ware einen Verwendungszweck', () =
   // Brennstoffe: Kohle und Kanister im Kohlegenerator, Biomasse im Biomassegenerator, Kernbrennstoff im Reaktor.
   for (const fuel of ['coal', civilizationTruck.fuel, 'biomass', 'nuclear_fuel']) used.add(fuel)
   // Die Siedler und die Aufträge der Station.
-  for (const k of hubGoods({ civilization: true })) used.add(k)
+  for (const k of [...hubGoods({ civilization: true }), ...hubGoods({ civilization: true, cityRules: true })]) used.add(k)
   take(settlementSpec.demand)
   // Regionen: das Terminal kostet ein Infrastrukturmodul, die Überlandleitung Netzmodule, der Hub packt Versorgungspakete aus.
   take(terminalCost)

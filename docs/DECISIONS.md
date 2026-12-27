@@ -2039,3 +2039,22 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Was die Siedlung zurückgibt.** Fachkräfte: Forschung verlangt eine Mindestzahl versorgter Einwohner und läuft mit mehr Einwohnern schneller. Verworfen wurden Abgaben als Währung (ein Laden wie in Satisfactory) und Arbeitskräfte als Maschinenbesatzung (bestraft große Fabriken, bricht alte Stände).
 
 **Status:** vorgeschlagen. Z0 bis Z6 sind am 27.12.2026 umgesetzt, Bericht in [BERICHT](zivilisation/BERICHT.md). Die Spielerabnahme steht aus.
+
+## D-101 Stadtregeln: große Lager, wachsender Bedarf · vorgeschlagen
+
+**Anlass.** Nach der ersten Runde war die Welt für eine große Fabrik zu arm, und 100 Einwohner ließen sich mit einem Miner und einem Konstruktor versorgen (`ZIVILISATION2.md`).
+
+**Geltung.** Nur für neue Welten im Zivilisationsprofil. Sie tragen die Generatorversion 4. Klassik, Industrieprofil und Welten der ersten Vorschau (Version 3) spielen und laden unverändert.
+
+**Regel.**
+- **Lagerstätten:** Grundmenge 180.000 (frühe) und 120.000 (späte Rohstoffe). Orte, Gehalt und Tiefe bleiben. Reiche Lager fördern schneller: 60 je Minute bei 50 % Gehalt, 86 bei 70 %, 100 bei 80 %.
+- **Kohle im Generator:** 8 MJ je Stück, also 7,5 Kohle je Minute und MW. Ein Kanister gibt 11 MJ.
+- **Bedarf:** Bedürfnisse beginnen mit der Einwohnerzahl. Ein neues ist erst Wunsch, dann Bedarf. Drei neue Waren: Haushaltswaren, Haushaltsgerät, Kleidung. Zahlen in `src/data/civilization.ts` (`cityNeeds`).
+- **Mangel:** Fehlt eine spätere Ware, zählen die Einwohner bis zu ihrer Schwelle weiter als Fachkräfte.
+- **Lager am Hub:** Der Hub nimmt aus Lagern bis 16 m.
+- **Strom:** Je Einwohner Einwohnerzahl ÷ 10 kW.
+- **Lagerausgang „Alle Waren“:** gibt die erste Ware, die das nächste Gebäude annimmt.
+
+**Verworfen.** Dauerhafter Grundertrag nach dem Leeren (ein Startfeld hat nur vier Zellen, die Fabrik schrumpft trotzdem) und tiefere Förderung mit mehr Strom (verfehlt beide Zielwerte). Höhere Mengen derselben Ware statt neuer Waren: Das hieße, dieselbe Linie zehnmal zu bauen.
+
+**Status:** vorgeschlagen, umgesetzt am 27.12.2026. Messwerte in [FORTSCHRITT2](zivilisation/FORTSCHRITT2.md).

@@ -59,6 +59,7 @@ import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal
 import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
 import { hubGoods, settlementFloor, settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { Exploration } from '../simulation/exploration'
+import { cityNeeds } from '../data/civilization'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = limits.saveBytes
@@ -219,7 +220,7 @@ function building(v: unknown, world: SessionWorld): Building {
         : machine
           ? limits.buffer * items.length
           : world.fuelItem({ kind }) || kind === 'reactor' || kind === 'fuel_miner'
-            ? limits.fuel
+            ? limits.fuel * Math.max(1, world.fuelsOf({ kind }).length)
             : kind === 'spent_fuel_store'
               ? spentStoreLimit
               : 0,
@@ -806,6 +807,8 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
     }
     // D-100: the early needs of the civilization profile.
     if (w.civilization) Object.assign(last, { coal: integer(q.coal, 'Siedlung', 100), iron_rod: integer(q.iron_rod, 'Siedlung', 100) })
+    // D-101: goods of the growing town, present once the settlement has asked for them.
+    if (w.cityRules) for (const { good } of cityNeeds) if (typeof q[good] === 'number') last[good] = integer(q[good], 'Siedlung', 100)
   }
   const settlement: Settlement = {
     region,
@@ -819,6 +822,7 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
       potable_water: integer(acc.potable_water, 'Siedlung', 99),
       consumer_goods: integer(acc.consumer_goods, 'Siedlung', 99),
       ...(w.civilization ? { coal: integer(acc.coal, 'Siedlung', 99), iron_rod: integer(acc.iron_rod, 'Siedlung', 99) } : {}),
+      ...(w.cityRules ? Object.fromEntries(cityNeeds.filter((n) => acc[n.good] !== undefined).map((n) => [n.good, integer(acc[n.good], 'Siedlung', 99)])) : {}),
     },
     powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
     last,

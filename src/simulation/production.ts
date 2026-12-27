@@ -1032,8 +1032,8 @@ export class Factory extends World {
           port = ports[index],
           dir = port.dir,
           [dx, dz] = directions[dir],
-          item = this.portItem(b, port),
-          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey)
+          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey),
+          item = this.offered(b, port, dest)
         if (
           !item ||
           !dest ||
@@ -1210,6 +1210,12 @@ export class Factory extends World {
     if (b.kind === 'storage' || b.kind === 'spent_fuel_store' || isDepot(b.kind)) return this.outletItem(b)
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
+  }
+  // D-101 (G2): with the city rules a storage that gives out all goods offers the first one the next building takes, so one
+  // store feeds a machine with several ingredients. Before, the first good in the list blocked the outlet.
+  private offered(b: Building, port: Port, dest: Building | undefined | null) {
+    if (this.cityRules && dest && b.kind === 'storage' && b.outlet === 'all') return items.find((k) => b.input[k] && this.canReceive(dest, k)) ?? null
+    return this.portItem(b, port)
   }
   private outletItem(b: Building): Item | null {
     // D-48: reserved goods of a freight depot never leave by belt.

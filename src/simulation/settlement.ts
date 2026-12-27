@@ -1,12 +1,13 @@
 import { add, kitContents, total, type Bag, type Item } from '../data/catalog'
-import { civilizationSettlement } from '../data/civilization'
+import { cityNeeds, cityReserve, civilizationSettlement, type CityNeed } from '../data/civilization'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
 import { isDepot } from '../data/vehicles'
 import { emergencyDeparture, orderState, vehicleState } from './freight'
 import type { SessionWorld } from './objectives'
 import { expectedStock } from './regional'
-import { accepts, directions, outPorts, type Route } from './world'
+import { accepts, directions, outPorts, type Building, type Route } from './world'
+import { implemented } from '../data/tech'
 
 // V0.8 (D-58): starting values, balanced later. Demand is per 100 inhabitants per minute (600 ticks).
 export const settlementSpec = {
@@ -27,10 +28,13 @@ export const settlementSpec = {
 }
 
 // D-100: the civilization profile adds the early needs coal (heat) and iron rods (tools).
-export type Need = keyof typeof settlementSpec.demand | 'coal' | 'iron_rod'
-type World = { civilization: boolean; researched: readonly string[] }
-// Units per 100 inhabitants and minute of every need that applies now, in booking order.
-export function activeNeeds(w: World): [Need, number][] {
+// D-101: the city rules add concrete, household goods, appliances and clothing.
+export type Need = keyof typeof settlementSpec.demand | CityNeed['good']
+type World = { civilization: boolean; cityRules?: boolean; researched: readonly string[] }
+// Units per 100 inhabitants and minute of every need that applies now, in booking order. With the city rules the size of
+// the settlement decides; otherwise the research does.
+export function activeNeeds(w: World, people = Infinity): [Need, number][] {
+  if (w.cityRules) return cityNeeds.filter((n) => people > n.from).map((n) => [n.good, people > 100 ? (n.above100 ?? n.per100) : n.per100])
   const later: [Need, number][] = [
     ...(!w.civilization || w.researched.includes('water_and_food')
       ? ([['food', settlementSpec.demand.food], ['potable_water', settlementSpec.demand.potable_water]] as [Need, number][])
@@ -40,7 +44,8 @@ export function activeNeeds(w: World): [Need, number][] {
   return w.civilization ? [...(Object.entries(civilizationSettlement.early) as [Need, number][]), ...later] : later
 }
 // Goods the hub takes by belt, truck or hand.
-export function hubGoods(w: { civilization: boolean }): Item[] {
+export function hubGoods(w: { civilization: boolean; cityRules?: boolean }): Item[] {
+  if (w.cityRules) return cityNeeds.flatMap((n) => (n.good === 'potable_water' ? [] : [n.good]))
   return w.civilization ? ['coal', 'iron_rod', 'food', 'consumer_goods'] : ['food', 'consumer_goods']
 }
 export const settlementStart = (w: { civilization: boolean }) => (w.civilization ? civilizationSettlement.start : settlementSpec.start)
@@ -62,7 +67,7 @@ export function settlementStage(population: number) {
 }
 export type SettlementGood = typeof settlementGoods[number]
 // D-100: coal and iron_rod only in the civilization profile; food and water read 100 there before they are needed.
-export type Quota = { food: number; potable_water: number; consumer_goods: number | null; power: number; coal?: number; iron_rod?: number }
+export type Quota = { food: number; potable_water: number; consumer_goods: number | null; power: number } & Partial<Record<CityNeed['good'], number | null>>
 // V0.9 (D-64): one settlement per region; the array order is east before north. D-100: the home region only in the
 // civilization profile, where the first settlers come to the factory.
 export type SettlementRegion = 'home' | 'east' | 'north'
@@ -109,14 +114,42 @@ export function settlementHousing(w: SessionWorld, s: Settlement) {
 
 // Units needed in the next minute per class, without moving the accumulators. Consumer goods only after civic_industry.
 export function settlementDemand(w: SessionWorld, s: Settlement) {
-  const rates = new Map(activeNeeds(w))
+  const rates = new Map(activeNeeds(w, s.population))
   const need = (c: Need) => Math.floor(((s.population * (rates.get(c) ?? 0)) + (s.acc[c] ?? 0)) / 100)
   return {
     food: need('food'),
     potable_water: need('potable_water'),
-    consumer_goods: w.researched.includes('civic_industry') ? need('consumer_goods') : null,
+    ...(w.cityRules ? Object.fromEntries([...rates.keys()].map((c) => [c, need(c)])) : {}),
+    consumer_goods: rates.has('consumer_goods') ? need('consumer_goods') : null,
     ...(w.civilization ? { coal: need('coal'), iron_rod: need('iron_rod') } : {}),
-  } as { food: number; potable_water: number; consumer_goods: number | null; coal?: number; iron_rod?: number }
+  } as { food: number; potable_water: number; consumer_goods: number | null } & Partial<Record<CityNeed['good'], number | null>>
+}
+
+// D-101: with the city rules the hub also takes its goods from stores within 16 m, like the station and the lab.
+export function hubStores(w: SessionWorld, hub: Building) {
+  return w.cityRules ? w.near('storage', hub) : []
+}
+export function hubStock(w: SessionWorld, hub: Building | undefined, c: Need) {
+  if (!hub) return 0
+  if (c === 'potable_water') return hub.fluid?.potable_water ?? 0
+  return hubStores(w, hub).reduce((n, b) => n + (b.input[c] ?? 0), hub.input[c] ?? 0)
+}
+
+// D-101: the next need of a growing settlement: what it asks for, how much must be in stock, which research makes it and
+// which research its additional inhabitants open. Null once every need is met.
+export function nextNeed(w: SessionWorld, s: Settlement) {
+  if (!w.cityRules) return null
+  const from = cityNeeds.find((n) => n.from >= s.population)?.from
+  if (from === undefined) return null
+  const people = from + settlementSpec.grow,
+    hub = w.buildings.get(s.hub ?? 0),
+    goods = cityNeeds.filter((n) => n.from === from).map((n) => ({ ...n, have: hubStock(w, hub, n.good), want: Math.ceil((people * n.per100 * cityReserve) / 100) })),
+    until = cityNeeds.find((n) => n.from > from)?.from ?? Infinity
+  return {
+    from, until, goods,
+    ready: goods.every((g) => g.have >= g.want),
+    opens: implemented.filter((t) => !w.researched.includes(t) && w.techs[t].people > from && w.techs[t].people <= until),
+  }
 }
 
 // The quotas of the last full minute, or null before the first one.
@@ -153,7 +186,7 @@ export function settlementRoutes(w: SessionWorld, s: Settlement, good: Settlemen
 // Potable water has no delivery check yet, so only food and consumer goods are listed.
 export function missingSettlementRoutes(w: SessionWorld, s: Settlement): SettlementGood[] {
   if (s.hub === null) return []
-  if (kitRoutes(w, s).length) return []
+  if (w.cityRules || kitRoutes(w, s).length) return [] // city rules: stores near the hub count, a route is one way of many
   const demand = settlementDemand(w, s)
   return settlementGoods.filter((good) => (demand[good] ?? 0) > 0 && settlementRoutes(w, s, good).length === 0)
 }
@@ -179,7 +212,7 @@ export function supplyForecast(w: SessionWorld, region: SettlementRegion) {
     if (people > housing) people = Math.max(settlementFloor(w), housing, people - settlementSpec.decline)
   }
   const missing = (item: Need & keyof typeof settlementSpec.demand, stock = 0) =>
-    Math.max(0, Math.floor(((s.acc[item] ?? 0) + personMinutes * settlementSpec.demand[item]) / 100) - stock)
+    Math.max(0, Math.floor(((s.acc[item] ?? 0) + personMinutes * needRate(w, s, item)) / 100) - stock)
   const food = missing('food', hub.input.food)
   const goods = w.researched.includes('civic_industry') ? missing('consumer_goods', hub.input.consumer_goods) : 0
   const water = missing('potable_water', hub.fluid?.potable_water)
@@ -188,6 +221,11 @@ export function supplyForecast(w: SessionWorld, region: SettlementRegion) {
     (hub.input.consumer_goods ?? 0) + kitContents.consumer_goods > settlementSpec.stock.item
   return { population: s.population, people, full: s.full, powered: poweredNow(w, s),
     food, goods, water, kits, blocked, routes: kitRoutes(w, s).map((r) => r.id) }
+}
+
+// Rate of a class for one settlement; with the city rules 0 until the settlement is large enough.
+export function needRate(w: SessionWorld, s: Settlement, item: keyof typeof settlementSpec.demand) {
+  return w.cityRules ? (activeNeeds(w, s.population).find(([c]) => c === item)?.[1] ?? 0) : settlementSpec.demand[item]
 }
 
 export function assignSettlementRoute(w: SessionWorld, s: Settlement, good: SettlementGood, id: number | null) {
@@ -220,7 +258,7 @@ function routeAllowance(w: SessionWorld, s: Settlement, good: SettlementGood, ro
   const { stock: depotStock, inbound, space } = expectedStock(w, route.destination, good)
   const beltStock = belt.reduce((n, b) => n + [...b.slots, ...(b.queue ?? [])].filter((item) => item === good).length, 0)
   const target = Math.min(settlementSpec.stock.item, Math.floor(
-    (s.population * settlementSpec.demand[good] * (urgent ? 1 : 10) + (s.acc[good] ?? 0)) / 100,
+    (s.population * needRate(w, s, good) * (urgent ? 1 : 10) + (s.acc[good] ?? 0)) / 100,
   ))
   return Math.max(0, Math.min(
     target - ((hub.input[good] ?? 0) + depotStock + beltStock + inbound),
@@ -270,10 +308,15 @@ function poweredNow(w: SessionWorld, s: Settlement) {
 // D-100 (Z3): skilled workers are the inhabitants of settlements whose last minute was fully supplied.
 export function fullySupplied(s: Settlement) {
   const q = s.last
-  return Boolean(q) && [q!.food, q!.potable_water, q!.power, q!.consumer_goods ?? 100, q!.coal ?? 100, q!.iron_rod ?? 100].every((n) => n === 100)
+  return Boolean(q) && Object.values(q!).every((n) => (n ?? 100) === 100)
 }
-export function skilledWorkers(w: { settlements: readonly Settlement[] }) {
-  return w.settlements.reduce((n, s) => n + (fullySupplied(s) ? s.population : 0), 0)
+// D-101: when a later need runs short, only the inhabitants who came with it fall out; the smaller town is still content.
+function content(s: Settlement) {
+  if (!s.last || s.last.power < 100) return 0
+  return Math.min(s.population, ...cityNeeds.filter((n) => (s.last![n.good] ?? 100) < 100).map((n) => n.from))
+}
+export function skilledWorkers(w: { settlements: readonly Settlement[]; cityRules?: boolean }) {
+  return w.settlements.reduce((n, s) => n + (w.cityRules ? content(s) : fullySupplied(s) ? s.population : 0), 0)
 }
 
 // Called after every tick of the factory. Power is counted per tick; the demand model runs once per minute.
@@ -293,20 +336,33 @@ function advance(w: SessionWorld, s: Settlement) {
   if (w.tick % settlementSpec.minute === 0) settleMinute(w, s)
 }
 
+// D-101: inhabitants the settlement may still gain before a need begins whose goods are not in stock yet.
+function growthRoom(w: SessionWorld, s: Settlement) {
+  const next = nextNeed(w, s)
+  return !next || next.ready ? Infinity : next.from - s.population
+}
+
 function settleMinute(w: SessionWorld, s: Settlement) {
   const hub = s.hub === null ? undefined : w.buildings.get(s.hub)
   const consumed: Bag = {}
   const fluidIn: FluidBag = {}
   const quota: Quota = { food: 100, potable_water: 100, consumer_goods: null, power: 0 }
-  for (const [c, rate] of activeNeeds(w)) {
+  for (const [c, rate] of activeNeeds(w, s.population)) {
     const sum = s.population * rate + (s.acc[c] ?? 0)
     const need = Math.floor(sum / 100)
     s.acc[c] = sum % 100
     // Bookings are real: the units leave the hub stock. No hub means nothing is booked.
-    const stock = !hub ? 0 : c === 'potable_water' ? (hub.fluid?.potable_water ?? 0) : (hub.input[c as Item] ?? 0)
+    const stock = hubStock(w, hub, c)
     const booked = Math.min(need, stock)
     if (hub && booked && c === 'potable_water') addFluid(hub.fluid!, { potable_water: booked }, -1)
-    else if (hub && booked) add(hub.input, { [c]: booked }, -1)
+    else if (hub && booked) {
+      let left = booked
+      for (const b of [hub, ...hubStores(w, hub)]) {
+        const n = Math.min(left, b.input[c as Item] ?? 0)
+        if (n) add(b.input, { [c]: n }, -1)
+        left -= n
+      }
+    }
     if (c === 'potable_water') fluidIn.potable_water = booked
     else consumed[c as Item] = booked
     const level = need ? Math.floor((booked * 100) / need) : 100
@@ -319,7 +375,7 @@ function settleMinute(w: SessionWorld, s: Settlement) {
   s.powered = 0
   s.last = quota
 
-  const levels = [quota.food, quota.potable_water, quota.power, quota.consumer_goods ?? 100, quota.coal ?? 100, quota.iron_rod ?? 100]
+  const levels = Object.values(quota).map((q) => q ?? 100)
   const full = levels.every((q) => q === 100)
   const short = levels.some((q) => q < 100)
   if (s.goal && s.goal.minutes < settlementGoal.minutes)
@@ -330,12 +386,14 @@ function settleMinute(w: SessionWorld, s: Settlement) {
   if (full) {
     s.attractiveness = Math.min(100, s.attractiveness + settlementSpec.attractiveGain)
     if (s.full >= settlementSpec.fullStreak && s.population < housing)
-      s.population += Math.min(settlementSpec.grow, housing - s.population)
+      s.population += Math.min(settlementSpec.grow, housing - s.population, growthRoom(w, s))
   }
   // One decline of 2 per minute at most, whether the shortage or the lost housing causes it.
   if (s.short >= settlementSpec.shortStreak) {
     s.attractiveness = Math.max(0, s.attractiveness - settlementSpec.attractiveLoss)
-    s.population = Math.max(settlementFloor(w), s.population - settlementSpec.decline)
+    // D-101: with the city rules a missing later good only takes back the growth it had carried.
+    const keep = w.cityRules && quota.power === 100 ? content(s) : 0
+    s.population = Math.max(settlementFloor(w), Math.min(s.population, keep), s.population - settlementSpec.decline)
   } else if (s.population > housing) {
     s.population = Math.max(settlementFloor(w), housing, s.population - settlementSpec.decline)
   }

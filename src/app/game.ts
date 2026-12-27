@@ -71,8 +71,8 @@ import { electronicsGoal } from '../data/electronics'
 import { afterPhases, phasesDoneTitle, phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
-  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
+  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
+  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
 import { civilizationOnly, civilizationSettlement, stageOneKw } from '../data/civilization'
@@ -563,6 +563,19 @@ export async function game() {
       deliveryRows(phase.goal, world.phaseDelivered, 'deliver-phase', locked)
     )
   }
+  // D-101 (G2): move goods in amounts, only in the civilization profile; the other profiles keep their single buttons.
+  function goodsRows(b: Building) {
+    if (!world.civilization) return ''
+    const row = (verb: 'take' | 'put', k: Item, n: number) =>
+      '<li><span>' + names[k] + ' · ' + n + '</span>' +
+      [10, 50].map((m) => button(verb + '/' + k + '/' + m, String(m), n < m)).join('') +
+      button(verb + '/' + k, 'alle') + '</li>'
+    const out = items.filter((k) => (b.input[k] ?? 0) + (b.output[k] ?? 0) > 0)
+    const put = b.kind === 'supply_hub' ? hubGoods(world) : b.kind === 'storage' || b.kind === 'hand_cart' ? items : []
+    const own = put.filter((k) => world.inventory[k])
+    return (b.kind !== 'supply_hub' && out.length ? '<p><b>Entnehmen</b></p><ul class="goods">' + out.map((k) => row('take', k, (b.input[k] ?? 0) + (b.output[k] ?? 0))).join('') + '</ul>' : '') +
+      (own.length ? '<p><b>Aus dem Inventar einlagern</b></p><ul class="goods">' + own.map((k) => row('put', k, world.inventory[k]!)).join('') + '</ul>' : '')
+  }
   function outletRows(b: Building) {
     if (!world.researched.includes('logistics_1'))
       return '<p>Lagerausgang: Forschung Logistik I</p>'
@@ -592,6 +605,22 @@ export async function game() {
     return '<p>Energie · genutzt ' + watt(used) + ' · Stufe 1: ' + gw + ' · ' +
       share.toLocaleString('de-DE', { maximumSignificantDigits: 2 }) + ' %</p><p class="slot-hint">' + way + '</p>'
   }
+  const amount = (c: Need, n: number) => (c === 'potable_water' ? fmt(n / 1000) + ' L' : fmt(n))
+  const needName = (c: Need) => (c === 'potable_water' ? 'Trinkwasser' : names[c])
+  // D-101 (G3): what the settlement wants next, and what the player gets for it.
+  function nextNeedRows(s: Settlement) {
+    if (!world.cityRules) return ''
+    const next = nextNeed(world, s)
+    if (!next) return '<p>Alle Bedürfnisse sind bekannt. Jeder weitere Einwohner ist eine Fachkraft mehr, solange die Waren reichen.</p>'
+    const room = settlementHousing(world, s)
+    const goods = next.goods.map((g) => '<li>' + (g.have >= g.want ? '✓ ' : '') + needName(g.good) + ' (' + g.use + ') · Vorrat ' + amount(g.good, g.have) + ' von ' + amount(g.good, g.want) +
+      ' · danach ' + amount(g.good, ((next.from + settlementSpec.grow) * g.per100) / 100) + '/min' +
+      (g.tech && !world.researched.includes(g.tech) ? ' · zuerst „' + world.techs[g.tech].label + '“ erforschen' : '') + '</li>').join('')
+    return '<p><b>Nächstes Bedürfnis ab ' + next.from + ' Einwohnern</b>' + (next.ready ? ' · bereit' : '') + '</p><ul>' + goods + '</ul>' +
+      '<p>Dafür bekommst du: Wachstum ' + (next.until === Infinity ? 'über ' + next.from : 'bis ' + next.until) + ' Einwohner' +
+      (next.opens.length ? ' und Fachkräfte für ' + next.opens.map((t) => world.techs[t].label + ' (' + world.techs[t].people + ')').join(', ') : '') + '.</p>' +
+      (room <= next.from && s.population >= room ? '<p>Der Wohnraum ist mit ' + room + ' Plätzen voll. Baue ein Wohnmodul.</p>' : '')
+  }
   // The next research that waits for more supplied inhabitants (D-100, Z3).
   function nextThreshold() {
     return (Object.keys(world.techs) as Tech[]).filter((t) => implemented.includes(t) && !world.researched.includes(t) && world.techs[t].people > world.skilled)
@@ -601,7 +630,7 @@ export async function game() {
     const rows = world.settlements.map((s) => {
       const hub = world.buildings.get(s.hub ?? 0)
       return '<li>Siedlung ' + regionTable()[s.region].label + ' · ' + s.population + ' Einwohner · Wohnraum ' + settlementHousing(world, s) +
-        ' · ' + (fullySupplied(s) ? 'voll versorgt' : s.last ? 'nicht voll versorgt' : 'erste Minute läuft') + (hub ? '' : ' · Hub fehlt') + '</li>'
+        ' · ' + (fullySupplied(s) ? 'voll versorgt' : s.last ? 'nicht voll versorgt' : 'erste Minute läuft') + (hub ? '' : ' · Hub fehlt') + nextNeedRows(s) + '</li>'
     })
     const next = nextThreshold()
     return '<h2>Siedler</h2>' +
@@ -1754,15 +1783,20 @@ export async function game() {
     const people = s.population
     const housing = settlementHousing(world, s)
     // D-100 (Z2): the early needs of the civilization profile; food and water only once water_and_food is researched.
-    const early = world.civilization ? ([['coal', 'Kohle (Wärme)'], ['iron_rod', 'Eisenstangen (Werkzeug)']] as const) : []
-    const fed = !world.civilization || world.researched.includes('water_and_food')
+    const early = world.civilization && !world.cityRules ? ([['coal', 'Kohle (Wärme)'], ['iron_rod', 'Eisenstangen (Werkzeug)']] as const) : []
+    const fed = !world.cityRules && (!world.civilization || world.researched.includes('water_and_food'))
+    // D-101: with the city rules every need is a row, and stores within 16 m of the hub count as its stock.
+    const city = world.cityRules ? activeNeeds(world, people) : []
+    const cityProblems = city.filter(([k]) => hubStock(world, b, k) < (need[k] ?? 0)).map(([k]) => needName(k) + (k === 'potable_water'
+      ? ' fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.' : ' fehlt. Per Band, LKW oder von Hand in den Hub oder in ein Lager bis ' + supplyRange + ' m daneben bringen.'))
     const earlyProblems = early.filter(([k]) => (b.input[k] ?? 0) < (need[k] ?? 0)).map(([, label]) =>
       label + ' fehlt. Per Band, LKW oder von Hand (E am Hub) bringen.')
     const problems = [
+      ...cityProblems,
       ...earlyProblems,
       ...(fed && food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
       ...(fed && water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
-      ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
+      ...(!world.cityRules && need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
       ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regionTable()[s.region].label),
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
     ]
@@ -1770,17 +1804,20 @@ export async function game() {
       '<p>Siedlung ' + regionTable()[s.region].label + ' · ' + people + ' Einwohner · ' + settlementStages[settlementStage(people)].label + ' · Wohnraum ' + housing +
       ' · Attraktivität ' + s.attractiveness + ' %</p>' +
       '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
+        world.cityRules && s.population === nextNeed(world, s)?.from && !nextNeed(world, s)!.ready ? 'Zufrieden · wächst erst mit dem nächsten Bedürfnis' :
         s.full >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
           'Voll versorgte Minuten bis zum Wachstum · ' + s.full + '/' + settlementSpec.fullStreak) + '</p>' +
       (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
       '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
+      city.map(([k, rate]) => line(needName(k), amount(k, (people * rate) / 100) + '/min', amount(k, hubStock(world, b, k)), hubStock(world, b, k), (people * rate) / 100, s.last?.[k])).join('') +
       early.map(([k, label]) => line(label, average(civilizationSettlement.early[k]!) + '/min', (b.input[k] ?? 0) + ' / ' + settlementSpec.stock.item,
         b.input[k] ?? 0, people * civilizationSettlement.early[k]! / 100, s.last?.[k])).join('') +
       (fed ? line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
         line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) : '') +
-      (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
-      line('Strom', watt(houses.length * world.powerOf('housing_module')), watt((houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
-      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
+      (world.cityRules || need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
+      line('Strom', watt(world.cityRules ? houses.reduce((n, h) => n + world.loadOf(h), 0) : houses.length * world.powerOf('housing_module')),
+        watt(world.cityRules ? houses.reduce((n, h) => n + (unpowered.includes(h) ? 0 : world.loadOf(h)), 0) : (houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
+      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf' + (world.cityRules ? '. Zum Vorrat zählen Lager bis ' + supplyRange + ' m um den Hub' : '') + '</p>' + nextNeedRows(s)
   }
   function hubMenu(b: Building) {
     const s = settlementAt(b)
@@ -1806,7 +1843,7 @@ export async function game() {
       catalog[b.kind].label,
       '<div id="hub-status"></div>' +
         // D-100 (Z2): settlers' goods by hand in the civilization profile.
-        (world.civilization ? button('stow', 'Siedlungswaren abladen', !hubGoods(world).some((k) => world.inventory[k])) : '') +
+        (world.civilization ? button('stow', 'Siedlungswaren abladen', !hubGoods(world).some((k) => world.inventory[k])) : '') + goodsRows(b) +
         shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
     )
     refreshHub(b)
@@ -2174,7 +2211,7 @@ export async function game() {
         button('depot/apply', 'Einstellungen übernehmen') +
         outletRows(b) +
         '<p class="machine-note">Reservierte Ware bleibt bis zum Laden im Depot und geht nie über den Ausgang. Der Mindestpuffer bleibt in der Region. Abriss nur ohne offene Aufträge.</p>' +
-        button('withdraw', 'Waren entnehmen', free <= 0) +
+        button('withdraw', 'Waren entnehmen', free <= 0) + goodsRows(b) +
         button('play', 'Zurück ins Spiel')
     )
   }
@@ -2452,7 +2489,7 @@ export async function game() {
           : '') +
         (b.kind === 'power_pole'
           ? ''
-          : button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output))) +
+          : button('withdraw', world.civilization ? 'Alles entnehmen' : 'Waren entnehmen', !total(b.input) && !total(b.output)) + goodsRows(b)) +
         button('play', 'Zurück ins Spiel'),
     )
     factory.showArea(b.kind === 'power_pole' ? b : null)
@@ -3691,6 +3728,15 @@ export async function game() {
         const r = world.withdraw(b)
         inspect(b)
         feedback(r === 'ok' ? 'Übernommen' : why(r))
+      }
+    }
+    if (verb === 'take' || verb === 'put') {
+      const b = world.buildings.get(inspected),
+        n = Number(action.split('/')[2] ?? Infinity)
+      if (b) {
+        const r = verb === 'take' ? world.withdraw(b, id as Item, n) : world.stow(b, id as Item, n)
+        inspect(b)
+        feedback(r === 'ok' ? (verb === 'take' ? 'Übernommen · ' : 'Eingelagert · ') + names[id as Item] : why(r))
       }
     }
     if (verb === 'stow') {

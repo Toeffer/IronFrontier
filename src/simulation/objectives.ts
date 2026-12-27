@@ -34,7 +34,7 @@ import {
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented } from '../data/tech'
-import { civilizationOnly, civilizationSettlement } from '../data/civilization'
+import { cityOnly, cityPower, civilizationOnly, civilizationSettlement } from '../data/civilization'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
@@ -166,7 +166,7 @@ export class SessionWorld extends Factory {
     )
   }
   canUseRecipe(id: Recipe) {
-    if (!this.civilization && civilizationOnly.has(id)) return false
+    if ((!this.civilization && civilizationOnly.has(id)) || (!this.cityRules && cityOnly.has(id))) return false
     const tech = this.recipes[id].unlock
     return !tech || this.researched.includes(tech)
   }
@@ -328,7 +328,8 @@ export class SessionWorld extends Factory {
   loadOf(b: { kind: Kind; id: number }) {
     const own = this.powerOf(b.kind)
     if (!this.civilization || b.kind !== 'supply_hub') return own
-    return own + (this.settlements.find((s) => s.hub === b.id)?.population ?? 0) * civilizationSettlement.kwPerPerson
+    const people = this.settlements.find((s) => s.hub === b.id)?.population ?? 0
+    return own + (this.cityRules ? cityPower(people) : people * civilizationSettlement.kwPerPerson)
   }
   step() {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
@@ -445,19 +446,20 @@ export class SessionWorld extends Factory {
   }
   // D-100 (Z2): settlers take their goods by hand, too: the hub takes what it needs from the inventory, up to its stock.
   // Z4: a storage with a single outlet good takes only that good, so feeding a machine by hand keeps the rest in the inventory.
-  stow(b: Building): Result {
-    if (this.civilization && b.kind === 'storage' && b.outlet && b.outlet !== 'all' && this.buildings.get(b.id) === b) {
+  stow(b: Building, item?: Item, max = Infinity): Result {
+    if (this.civilization && !item && b.kind === 'storage' && b.outlet && b.outlet !== 'all' && this.buildings.get(b.id) === b) {
       const n = Math.min(this.inventory[b.outlet] ?? 0, this.storeCapacity(b) - total(b.input))
       if (n <= 0) return 'storeFull'
       add(this.inventory, { [b.outlet]: n }, -1)
       add(b.input, { [b.outlet]: n })
       return 'ok'
     }
-    if (!this.civilization || b.kind !== 'supply_hub') return super.stow(b)
+    if (!this.civilization || b.kind !== 'supply_hub') return super.stow(b, item, max)
     if (this.buildings.get(b.id) !== b) return 'missing'
     let moved = 0
     for (const k of hubGoods(this)) {
-      const n = Math.min(this.inventory[k] ?? 0, settlementSpec.stock.item - (b.input[k] ?? 0))
+      if (item && k !== item) continue
+      const n = Math.min(max, this.inventory[k] ?? 0, settlementSpec.stock.item - (b.input[k] ?? 0))
       if (n <= 0) continue
       add(this.inventory, { [k]: n }, -1)
       add(b.input, { [k]: n })

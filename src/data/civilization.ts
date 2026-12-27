@@ -120,6 +120,28 @@ export const civilizationSettlement = {
   speedMax: 100,
 }
 
+// D-101: the needs of a growing town (city rules only). A need begins once the settlement is larger than `from`. Until its
+// goods are in stock the settlement simply stops growing there: a new wish is no shortage. Rates are pieces (water: mL) per
+// 100 inhabitants and minute; above 100 inhabitants simple goods are needed less, because better ones replace them.
+export type CityNeed = { good: Item | 'potable_water'; from: number; per100: number; above100?: number; tech?: Tech; use: string }
+export const cityNeeds: readonly CityNeed[] = [
+  { good: 'coal', from: 0, per100: 30, use: 'Wärme' },
+  { good: 'iron_rod', from: 0, per100: 20, use: 'Werkzeug' },
+  { good: 'concrete', from: 20, per100: 30, above100: 10, tech: 'civil_works', use: 'Wege und Häuser' },
+  { good: 'household_goods', from: 30, per100: 30, above100: 10, tech: 'housing', use: 'Haushalt' },
+  { good: 'food', from: 60, per100: 12, tech: 'water_and_food', use: 'Mahlzeiten' },
+  { good: 'potable_water', from: 60, per100: 20_000, tech: 'water_and_food', use: 'Küche und Bad' },
+  { good: 'appliance', from: 100, per100: 5, tech: 'industrial_electrics', use: 'Komfort' },
+  { good: 'clothing', from: 150, per100: 6, tech: 'polymers', use: 'Kleidung' },
+  { good: 'consumer_goods', from: 200, per100: 4, tech: 'civic_industry', use: 'Wohlstand' },
+]
+// Minutes of stock a new need must have before the settlement grows into it.
+export const cityReserve = 5
+// The larger the town, the more power each inhabitant uses: population / 10 kW, at least 1 kW (40 → 160 kW, 250 → 6.25 MW).
+export const cityPower = (people: number) => Math.max(people, Math.floor((people * people) / 10))
+// Recipes for goods that only settlers under the city rules ask for.
+export const cityOnly = new Set<Recipe>(['make_household_goods', 'make_appliance', 'make_clothing'])
+
 export function civilizationUnlock(kind: Kind): Tech | undefined {
   return civilizationUnlocks.has(kind) ? civilizationUnlocks.get(kind) : catalog[kind].unlock
 }

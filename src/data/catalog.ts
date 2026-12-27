@@ -64,6 +64,10 @@ export const names = {
   regional_supply_kit: 'Versorgungspaket',
   // D-100: fuel of the simple truck in the civilization profile, filled at the chemical plant.
   fuel_canister: 'Brennstoffkanister',
+  // D-101: goods for the settlers of a growing town.
+  household_goods: 'Haushaltswaren',
+  appliance: 'Haushaltsgerät',
+  clothing: 'Kleidung',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -346,6 +350,10 @@ export const recipes = {
   fill_canister_fuel: recipe('Raffinierten Brennstoff abfüllen', 'chemical_plant', { iron_plate: 2 }, { fuel_canister: 4 }, 200, 'refining', {
     fluidIn: { fuel: 20000 },
   }),
+  // D-101: goods for the settlers, only with the city rules.
+  make_household_goods: recipe('Haushaltswaren pressen', 'constructor', { iron_plate: 1 }, { household_goods: 1 }, 120, 'housing'),
+  make_appliance: recipe('Haushaltsgerät montieren', 'assembler', { copper_coil: 1, steel_plate: 1, cable: 1 }, { appliance: 1 }, 120, 'industrial_electrics'),
+  make_clothing: recipe('Kleidung aus Kunstfaser nähen', 'constructor', { plastic: 2 }, { clothing: 1 }, 120, 'polymers'),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -546,7 +554,7 @@ export const itemGroups: [string, Item[]][] = [
     'Zwischenprodukte',
     ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire', 'coke', 'concrete', 'steel_ingot', 'slag', 'aggregate', 'steel_plate', 'steel_beam', 'aluminum_ingot', 'cable', 'screw', 'gear', 'frame', 'copper_coil', 'rotor', 'stator', 'bearing', 'silicon', 'silicon_wafer', 'semiconductor', 'plastic', 'rubber', 'pcb', 'advanced_alloy', 'turbine_component', 'shielding', 'spent_fuel', 'nuclear_fuel'],
   ],
-  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister']],
+  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister', 'household_goods', 'appliance', 'clothing']],
   ['Fluide/Kanister', []], // fluids are not inventory items; the group stays empty and is hidden
   ['Werkzeuge', ['construction_kit', 'infrastructure_module', 'grid_module', 'regional_supply_kit']],
 ]

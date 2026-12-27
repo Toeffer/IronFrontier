@@ -12,6 +12,7 @@ Auftrag: `ZIVILISATION2.md` (Pakete G0 bis G6), Zweig `zivilisation2` (von `zivi
 | 2026-12-27 17:06:33 | Start, Zweig angelegt, Dokumente und Code gelesen |
 | 17:13 | G0: Durchlauf auf der Standardkarte gemessen, Zielwerte als Test |
 | 17:22 | G1: große Lagerstätten, Kohleverbrauch, Ladefehler bei Kanistern behoben |
+| 17:47 | G2 und G3: Mengen, Betonlinie, Bedarf nach Größe; neuer Durchlauf `city-run.ts` |
 
 ## G0 · Ausgangswerte
 
@@ -55,5 +56,51 @@ Drei Ansätze, gerechnet auf der Standardkarte (48 Eisenlager, 192 Minerzellen, 
 - Zeitleiste nach G1: bis Minute 71,1 (erste Stahlplatten) dieselben Zeiten wie vorher. Danach fällt die Siedlung aus, weil der von Hand gefüllte Generator am Wohnhaus leer ist. Der Durchlauf braucht ab hier Kohle per Band; das kommt mit G2.
 - Der Durchlauf der ersten Vorschau (Tutorialkarte, Version 3) bleibt als Test erhalten.
 
+## G2 · Bedienung
+
+- Entnehmen und Einlagern in Mengen: je Ware 10, 50 oder alle. Das gibt es in Lagern, Maschinen, Depots und am Hub, nur im Zivilisationsprofil.
+- Lagerausgang „Alle Waren“: gibt der nächsten Maschine, was sie braucht. Vorher blockierte die erste Ware der Liste den Ausgang.
+- Die Betonlinie (ein Miner, zwei Konstruktoren) steht im Durchlauf in Minute 30,9, noch vor dem Hub. Von Hand bleiben 14 Kalksteine für Brennofen und Esse, kein Beton.
+- Ein Spielstand mit 30 Kohle und 30 Kanistern im Generator lädt wieder.
+
+## G3 · Bedarf wächst mit
+
+Bedürfnisse beginnen mit der Größe der Siedlung, nicht mit der Forschung. Ein neues Bedürfnis ist zuerst ein Wunsch: Die Siedlung bleibt zufrieden bei ihrer Größe stehen, bis ein Vorrat für fünf Minuten da ist. Fehlt später eine Ware, fallen nur die Fachkräfte aus, die mit ihr kamen, und die Siedlung schrumpft höchstens bis zu dieser Schwelle.
+
+| ab Einwohnern | Ware | je 100 Einwohner und Minute | über 100 |
+|---:|---|---:|---:|
+| 0 | Kohle · Eisenstangen | 30 · 20 | gleich |
+| 20 | Beton | 30 | 10 |
+| 30 | Haushaltswaren (neu: Eisenplatte) | 30 | 10 |
+| 60 | Nahrung · Trinkwasser | 12 · 20 L | gleich |
+| 100 | Haushaltsgeräte (neu: Kupferspule, Stahlplatte, Kabel) | – | 5 |
+| 150 | Kleidung (neu: Kunststoff) | – | 6 |
+| 200 | Konsumgüter | – | 4 |
+
+- Der Hub nimmt Waren auch aus Lagern bis 16 m, wie Station und Forschungsstation.
+- Strom je Einwohner: Einwohnerzahl ÷ 10 in kW (40 Einwohner 160 kW, 250 Einwohner 6,25 MW).
+- Hub und Station nennen das nächste Bedürfnis, den nötigen Vorrat und was der Spieler dafür bekommt (Wachstum und Forschungen).
+
+Neue Zeitleiste neben der vorigen, Standardkarte:
+
+| Schritt | vorher | nach G3 |
+|---|---:|---:|
+| erste Lieferung an der Station | 32,2 | 26,3 |
+| Versorgungshub steht | 36,4 | 32,2 |
+| erste versorgte Siedlung | 42,0 | 38,0 |
+| Stahlwerk läuft | 67,1 | 57,2 |
+| 40 versorgte Einwohner | 61,0 | 59,0 |
+| Chemie am Ölfeld läuft | 116,2 | 82,8 |
+| Forschung Frachtfahrzeuge begonnen | – | 88,2 |
+| erster LKW | 171,4 | **97,3** |
+| erste LKW-Lieferung | 184,6 | **99,0** |
+| Wartezeiten über 5 Minuten | 4 | **0** |
+| Kalkstein und Beton von Hand | 580 + 290 (Tutorial) | **14 + 0** |
+
+Der Durchlauf ist neu geschrieben (`tests/fixtures/city-run.ts`): Er baut Bandlinien und holt sein Material aus Lagern. Das Ziel „LKW vor Minute 100“ prüft `zivilisation-city-run.test.ts`.
+
 ## Annahmen
+
+- Mengenknöpfe erscheinen nur im Zivilisationsprofil, damit Klassik und Industrieprofil unverändert bleiben.
+- Die alte Vorschau (Generatorversion 3) behält ihre Bedürfnisse, ihren Kohleverbrauch und ihre Vorräte.
 

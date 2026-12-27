@@ -512,12 +512,13 @@ export class World {
     return pool
   }
   // D-77: the player puts the whole inventory into a store, as far as it has room.
-  stow(b: Building): Result {
+  // D-101 (G2): with an item only that good moves, up to n pieces.
+  stow(b: Building, item?: Item, max = Infinity): Result {
     if (this.buildings.get(b.id) !== b || this.#profile !== 'industrial' || (b.kind !== 'storage' && b.kind !== 'hand_cart')) return 'missing'
     let room = this.storeCapacity(b) - total(b.input)
     if (room <= 0) return 'storeFull'
-    for (const k of items) {
-      const n = Math.min(room, this.inventory[k] ?? 0)
+    for (const k of item ? [item] : items) {
+      const n = Math.min(room, max, this.inventory[k] ?? 0)
       if (n <= 0) continue
       add(this.inventory, { [k]: n }, -1)
       add(b.input, { [k]: n })
@@ -1020,12 +1021,15 @@ export class World {
     if (this.foundations) this.revision++
     return 'ok'
   }
-  withdraw(b: Building): Result {
+  // D-101 (G2): with an item only that good moves, up to n pieces.
+  withdraw(b: Building, item?: Item, n = Infinity): Result {
     let room = limits.player - total(this.inventory)
     if (!room) return 'space'
+    if (item && !b.output[item] && !b.input[item]) return 'missing'
+    room = Math.min(room, n)
     const reserved = this.reserved(b.id)
     for (const bag of [b.output, b.input])
-      for (const k of items) {
+      for (const k of item ? [item] : items) {
         const keep = bag === b.input ? (reserved[k] ?? 0) : 0
         const n = Math.min(room, (bag[k] ?? 0) - keep)
         if (n > 0) {
