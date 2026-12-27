@@ -19,6 +19,8 @@ Auftrag: `ZIVILISATION2.md` (Pakete G0 bis G6), Zweig `zivilisation2` (von `zivi
 | 22:12 | G4: voller Durchlauf vom leeren Start bis zum Reaktor, 944,3 Spielminuten |
 | 22:15 | `test:e2e` 138 von 138 |
 | 22:22 | G6: Warnungen, Listen, Spieltest und Spielstände |
+| 22:31 | `npm test`: 1.277 bestanden, 23 übersprungen |
+| 23:18 | `test:playthrough` 4 von 4; zweiter voller Durchlauf bestanden, gleiche Zeitleiste |
 
 ## G0 · Ausgangswerte
 

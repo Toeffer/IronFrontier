@@ -6,7 +6,7 @@ Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOV
 
 Neue Zivilisationswelten (Generatorversion 4) haben große Lagerstätten, einen Bedarf, der mit der Stadt wächst, und bis zu 8.192 Gebäude ([D-101 bis D-104](DECISIONS.md), vorgeschlagen; [Bericht](zivilisation/BERICHT2.md), [Spieltest](zivilisation/SPIELTEST.md)). Der automatische Durchlauf (`tests/fixtures/city-run.ts`) spielt die Standardkarte vom leeren Start bis zum ersten nötigen Reaktor (Spielminute 944,3), ohne geschenkte Waren und ohne Leerlauf über fünf Minuten. Der volle Lauf braucht rund 25 Minuten: `IRON_FRONTIER_CIV_FULL=1 npx vitest run tests/integration/zivilisation-city-run.test.ts`, mit `IRON_FRONTIER_CIV_SAVE=1` legt er Endstand und Spielstände neu ab. Zielwerte prüfen `zivilisation-goals`, `zivilisation-city-run` und `zivilisation-nuclear`.
 
-PRUEFREL Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Nur lokale Commits, nicht gepusht, nicht in `main`.
+Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Nur lokale Commits, nicht gepusht, nicht in `main`.
 
 ## Zweig `zivilisation` · Regelprofil Zivilisation, Z0 bis Z6 (27.12.2026)
 

@@ -78,7 +78,15 @@ Bei 40 Einwohnern ist das Ziel nur knapp erreicht. Der volle Durchlauf braucht r
 
 ## Prüfungen nach der letzten Änderung
 
-PRUEFUNGEN
+Der Quelltext ist seit 21:24 unverändert, alle Läufe unten sind neuer.
+
+- `npm run typecheck`, `npm run lint`, `npm run build`: ohne Fehler.
+- `npm test`: 180 Dateien, 1.277 Tests bestanden, 23 übersprungen (22 wie bisher, dazu der volle Durchlauf auf Wunsch). Im Lauf davor überschritt ein Test (E02) unter Last seine Zeitgrenze von 60 Sekunden. Einzeln brauchte er 21.
+- `npm run test:e2e`: 138 von 138.
+- `npm run test:playthrough`: 4 von 4.
+- Voller Durchlauf vom leeren Start: bestanden, 21,5 Minuten Rechenzeit. Zwei Läufe ergaben dieselbe Zeitleiste.
+- Alte Spielstände: `tests/fixtures/saves`, `siedlung.json` und `lkw.json` sind unverändert und laden.
+- Kein bestehender Test wurde gelöscht, übersprungen oder aufgeweicht.
 
 Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme.
 

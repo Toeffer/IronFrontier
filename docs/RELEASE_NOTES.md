@@ -4,7 +4,7 @@
 
 ## Zweig zivilisation2 · Zivilisation, Runde 2 (Vorschau) · 27.12.2026
 
-PRUEFREL **Kein Release**, nur lokale Commits im Zweig `zivilisation2`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
+Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. **Kein Release**, nur lokale Commits im Zweig `zivilisation2`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
 
 Für neue Welten im Profil „Zivilisation“:
 - **Rohstoffe:** Lagerstätten reichen für große Fabriken. Reiche Lager in der Ferne fördern schneller.
