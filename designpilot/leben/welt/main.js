@@ -45,7 +45,7 @@ export class Welt{
     this.dinge=new Dinge(s,erde,this.puls);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.puls);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.leben.welt=this;this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
-    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e)
+    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e,this.sonne)
     sage?.('Lädt Pflanzen und Tiere …');await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
@@ -76,15 +76,16 @@ export class Welt{
   licht(sofort){                                               // sun, haze, exposure for where the camera is
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio;const nt=NACHTTON[bio]??[.255,.33,.64];this.nachtton=(this.nachtton??nt).map((v,i)=>v+(nt[i]-v)*k)
-    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.022+.202*dk,.014+.058*dk,.050+.026*dk].map((x,i)=>(x*(.40+.60*wd)+[.012,.040,.105][i]*(1-wd)*dk)*(.26+.74*dk)+[.011,.034,.066][i]*(1-dk))
+    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.022+.202*dk,.014+.058*dk,.050+.026*dk].map((x,i)=>(x*(.40+.60*wd)+[.030,.052,.150][i]*(1-wd)*dk)*(.26+.74*dk)+[.013,.044,.082][i]*(1-dk))
     h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),nachtton:this.nachtton,anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(mond,u),auf=smooth(hoch,.0,.25),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // without a moon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
-    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+1.7*auf)*h.nacht}
+    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+1.7*auf)*h.nacht}
+    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
-    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)+(tief?0:.0032*Math.exp(-Math.pow((alt-360)/55,2)))
+    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)+(tief?0:.0009*Math.exp(-Math.pow((alt-360)/55,2)))
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
     const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+2.6*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.10*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
@@ -92,7 +93,7 @@ export class Welt{
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
   // The pulse: when the ringed planet covers the sun, a wave of the field runs from the magnetic north pole to the south pole, once a day in about a minute.
-  schlage(t){const f=this.him.finst??0;if(f>.97&&!this.verfinstert)this.pulsT=t;this.verfinstert=f>.5;const x=this.pulsT==null?9:(t-this.pulsT-6)*.052;this.puls[0]=x;this.puls[1]=x>0&&x<3.6?smooth(x,0,.05)*smooth(x,3.6,3.2):0;this.puls[3]=x<3.6?smooth(t-this.pulsT,0,3.5):0}
+  schlage(t){const f=this.him.finst??0;if(f>.97&&!this.verfinstert)this.pulsT=t;this.verfinstert=f>.5;const x=this.pulsT==null?99:(t-this.pulsT-6)*.052;this.puls[0]=x;this.puls[1]=x>0&&x<3.6?smooth(x,0,.05)*smooth(x,3.6,3.2):0;this.puls[3]=x<3.6?smooth(t-this.pulsT,0,3.5):0}
   // The belt of mountains goes round at walking pace and stands still while the sun is covered.  Whoever stands on it is carried along.
   gurt(t){const dt=t-(this.tG??t);this.tG=t;if(this.festerPuls)this.wG=t*GURT;else if(dt>0&&dt<1){const dw=dt*GURT*(1-(this.him.finst??0));this.wG=(this.wG??0)+dw
       if(this.modus==='gehen'&&this.erde.auf){const q=Quaternion.RotationAxis(MAG,dw);for(const v of[this.pos,this.fwd])v.rotateByQuaternionToRef(q,v)}}
@@ -196,7 +197,7 @@ async function start(){
   const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
   window.leben={w,reise,Ort,Vector3,Quaternion,MAG,richtung,REISE,
     async shot(s){                                             // one deterministic picture
-      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;w.da=!!(s.dritte||s.spiel);w.sT=null;for(const x of TRITTE)x[3]=-99;const d=this.platz(s);w.setze({...s,d});w.bluete.neu(d,s.bluete);w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
+      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;w.da=!!(s.dritte||s.spiel);w.sT=null;for(const x of TRITTE)x[3]=-99;const d=this.platz(s);w.setze({...s,d});w.bluete.neu(d,s.bluete);w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[0]=99;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
       await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)for(let i=0;i<60;i++)w.figurTick(.05)
       this.vs=0;if(s.auftritt){this.vs=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]).list[0].auftritt(w.t)-w.t;w.t+=this.vs;w.tick(w.t)}   // a film that waits for the moment of its animal

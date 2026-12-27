@@ -1115,6 +1115,21 @@ null,
 ]
 },
 {
+"id": "clip-wende",
+"dauer": 14,
+"lat": 37.0,
+"lon": 22.5,
+"kurs": 306,
+"nick": -10,
+"hoehe": 46,
+"finster": -0.03,
+"puls": [
+0.26,
+1
+],
+"fov": 64
+},
+{
 "id": "clip-puls",
 "dauer": 14,
 "lat": 2.5,

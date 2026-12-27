@@ -62,7 +62,7 @@ def stamm(b, pts, radii, sides, foot=5, reach=1.0, sway=(0, .05), k0=0):
 def filmbaum(g):
     """Butterfly of nested field lines around a short stem, skins between them."""
     b = Builder()
-    n = (26, 14, 8)[g]
+    n = (52, 28, 12)[g]
     c = V((0, 0, 3.0))
     stamm(b, [(0, 0, -.3), (.05, 0, .8), (-.06, .02, 1.9), (0, 0, 3.0), (.02, 0, 3.9)], [.30, .21, .17, .20, .05], (9, 6, 4)[g], 5 if g < 2 else 0)
     for side, sizes, yaw in ((1, (1.5, 2.7, 3.9, 5.0), .10), (-1, (1.3, 2.3, 3.4, 4.3), -.16)):
@@ -73,14 +73,14 @@ def filmbaum(g):
             drop = V((0, 0, 1)) * -.02 * S * S
             line = [c + U * S * sin(t) ** 3 + Z * S * 1.12 * sin(t) ** 2 * cos(t) + drop * sin(t) + V((0, 1, 0)) * .05 * S * sin(2 * t + i) for t in w]
             ph = i * .5 + side
-            tube(b, line, [.040 + .012 * S * (1 - .6 * sin(t)) for t in w], (6, 4, 3)[g], IRON, sway=(.02 * i, .02 * i), phase=ph, mat=RINDE, tip=RUST)
+            tube(b, line, [.040 + .012 * S * (1 - .6 * sin(t)) for t in w], (8, 5, 3)[g], IRON, sway=(.02 * i, .02 * i), phase=ph, mat=RINDE, tip=RUST)
             if i == 0:
                 haut(b, line, [c + U * .25] * (n + 1), (3, 2, 1)[g], .10, .10, ph, t0=.75)
             elif i != 2 or side > 0:
                 haut(b, line, old, (4, 2, 1)[g], .16 * (-1) ** i, .16, ph, t0=.0 + .22 * (3 - i), t1=.22 * (4 - i))
             old = line
             if g == 0:
-                for k in range(3, n - 2, 2):
+                for k in range(6, n - 4, 4):
                     d = (line[k] - c).normalized()
                     tube(b, [line[k], line[k] + d * u(.16, .42)], [.020, .002], 4, IRON, mat=RINDE, tip=(.9, .7, .45), sway=(.02 * i, .02 * i), phase=ph)
     return b, 5.4

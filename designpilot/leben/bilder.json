@@ -46,7 +46,7 @@
 "lon": 24.3986,
 "kurs": 15,
 "nick": 5,
-"stunde": 16.78,
+"stunde": 17.03,
 "hoehe": 2.0
 },
 {
@@ -166,7 +166,7 @@
 "lon": 86,
 "kurs": 190,
 "nick": 14,
-"stunde": 17.46,
+"stunde": 17.810000000000002,
 "hoehe": 2
 },
 {
@@ -226,7 +226,7 @@
 "lon": 54.2906,
 "kurs": 66.8,
 "nick": 7.6,
-"stunde": 16.59,
+"stunde": 16.94,
 "hoehe": 2
 },
 {
@@ -347,7 +347,7 @@
 "lon": -32.632,
 "kurs": 220,
 "nick": -12,
-"stunde": 16.9,
+"stunde": 17.6,
 "hoehe": 8.6
 },
 {
@@ -1189,6 +1189,32 @@ null,
 "puls": [
 0.44,
 1
+]
+},
+{
+"id": "puls-danach-wiese",
+"lat": 25.1386,
+"lon": -5.8943,
+"kurs": 340,
+"nick": 3,
+"stunde": 11,
+"hoehe": 2.4,
+"puls": [
+5,
+0
+]
+},
+{
+"id": "puls-danach-wald",
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 15,
+"nick": 5,
+"stunde": 11,
+"hoehe": 2.0,
+"puls": [
+5,
+0
 ]
 },
 {

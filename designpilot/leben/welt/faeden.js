@@ -13,7 +13,7 @@ void main(){float s=vL.x,e=vL.z,t=uTakt.x,k=s*.045+t*.35+e*40.;
   float f=exp(-x1*x1*90.)*(.65+.35*cos(k))+exp(-x2*x2*90.)*(.65-.35*cos(k))+.6*exp(-x3*x3*140.)+.13*exp(-vX*vX*5.);
   float z=fract(s*.0042-t*.17*(.6+e)+e*7.),perle=(exp(-pow((z-.5)*40.,2.))+.45*exp((z-.5)*9.)*step(z,.5))*3.4+.55*pow(vn(vec2(s*.03-t*1.6,e*90.)),2.);
   vec3 c=mix(vec3(.26,1.05,.74),vec3(.46,.34,1.25),smoothstep(.05,.75,vK.x));c=mix(c,vec3(1.1,.30,.72),smoothstep(.9,2.6,vK.x)*.7);
-  float a=f*(.30+perle)*(wach+2.5*vK.z)*vK.y*(1.-smoothstep(.86,1.,abs(vX)))*(1.+1.4*exp(-vK.x*42.*1.));gl_FragColor=vec4(c*a*uTakt.y,1.);}`
+  float a=f*(.30+perle)*(wach+2.5*vK.z)*vK.y*(1.-smoothstep(.86,1.,abs(vX)))*(1.+1.4*exp(-vK.x*42.))*smoothstep(-.001,.016,vK.x);gl_FragColor=vec4(c*a*uTakt.y,1.);}`
 
 export class Faeden{
   constructor(w){

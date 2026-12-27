@@ -124,7 +124,7 @@ def abend(lat):                                               # the sun touches 
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
-    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.95 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .4 if n in ('kueste', 'wueste', 'kristall', 'grasland') else .75)))
+    p(f'land-{n}-abend', **dict(k, stunde=17.6 if n == 'riff' else 17.95 if n == 'eis' else abend(k['lat']) - (1.5 if n == 'wald' else .4 if n in ('kueste', 'wueste', 'kristall', 'grasland', 'himmel', 'glut') else .75)))
     p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=300, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
 p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
 p('land-tief-lichter', herde=['tiefenreif', 5], mit=[None, 60, 8, 14, 0], stunde=11, fov=62)
@@ -209,6 +209,8 @@ p('sand-sturz', lat=7.0, lon=46.6, kurs=50, finster=-.03, nick=10, hoehe=1.8, fo
 p('puls-wiese', **dict(LAND['grasland'], finster=-.03, puls=[.66, 1]))
 p('puls-wald', **dict(LAND['wald'], finster=-.03, puls=[.80, 1]))
 p('puls-front', **dict(LAND['grasland'], finster=-.03, puls=[.44, 1]))
+p('puls-danach-wiese', **dict(LAND['grasland'], stunde=11, puls=[5, 0]))      # the land stays turned over for five minutes
+p('puls-danach-wald', **dict(LAND['wald'], stunde=11, puls=[5, 0]))
 p('puls-kueste', lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.93, 1], fov=54)
 
 # ---- the planet
@@ -312,6 +314,7 @@ film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=2, fov=74), spiel=[[
 film('sand', 14, lat=7.0, lon=46.6, kurs=50, stunde=9.5, nick=10, hoehe=1.8, fov=68)
 film('sandsturz', 16, lat=7.0, lon=46.6, kurs=50, finster=-.03, nick=10, hoehe=1.8, fov=68, puls=[1.36, 1])
 film('pulswiese', 14, **dict(LAND['grasland'], finster=-.03, puls=[.36, 1]))
+film('wende', 14, lat=37.0, lon=22.5, kurs=306, nick=-10, hoehe=46, finster=-.03, puls=[.26, 1], fov=64)
 film('puls', 14, lat=2.5, lon=-10, kurs=200, nick=-3, hoehe=3.4, finster=-.03, puls=[.70, 1], fov=54)
 json.dump(B, open(here / 'bilder.json', 'w'), indent=0)
 json.dump(C, open(here / 'clips.json', 'w'), indent=0)

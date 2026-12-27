@@ -449,3 +449,25 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammen
 - **Fernsicht:** Ab etwa 40 m nimmt der Boden die Farbe seines Bewuchses an, damit beim Aufstieg nichts verschwindet.
 - **Entfernt:** das schwarze Ufergras. Seinen Platz haben die Perlenbögen.
 - **Neue Prüfung** „Eisenblüten steigen auf festem Boden und nicht in Herden“: Die Blüten suchen sich ihren Platz selbst, darum muss geprüft sein, dass keine im Wasser, am Steilhang oder mitten in einer Herde entsteht. Kein Grenzwert ist geändert.
+- **Prüfung 27.12., 05:50:** 40 zählende Punkte in Ordnung, alle 13 Orte 5,6–10,7 ms, im Spiel 64–164 Bilder je Sekunde. Zwei frühere Läufe von „Im Spiel“ brachen auf 23–56 ein und sind verworfen: dieselbe Fassung lief zweimal allein gemessen normal, die Störung kam von außen.
+
+### Urteil 8, 27.12., 06:05: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 9, Ausführung 6,5, Zusammenhalt 7,5, Bewegung 6,5, Fremdheit 8, Überraschung 8, Stimmung 7,5.
+- Fehler: Eisboden in der Nähe pixelig und mit Linealkanten, der Aufstieg ins All verschwindet eine Sekunde im Dunst, Schlundboden flimmert und die Lichtsäule endet an einer Kante, Klangfiguren in groben Bildpunkten, Sichelbaum eckig, blasse Fläche in der Tiefsee, Blüte schießt durch die Figur.
+- Schwach: Fluss und Brandung, gleichmäßig gestreuter Bewuchs, Fels wie Karostoff, Tiefsee zu dunkel, Stapfer ohne Gewicht, Kettling zu ruhig, der Puls ändert nichts Bleibendes.
+- Am meisten fehlen: Boden in Augenhöhe, der Puls als echter Umschlag, Verteilung mit Grund, Gewicht der Tiere, klar getrennte Tageszeiten. Außerdem zu viel Blauviolett, zu wenig Stroh und Bronze.
+- Beste: Sandsturz, Puls beim Reifling, Eisenblüte.
+
+### Geändert nach Urteil 8, 27.12., 06:00 bis 07:05
+- **Eis:** Nähte wandern und sind ausgebrochen, Reif wächst als Nadeln aus ihnen, Bruchflächen und Blasen in zwei Tiefen, vom Wind gekämmte Kämme, Körner blitzen im Gehen. Keine braunen Krümel mehr an den Wänden.
+- **Farben der Regionen (`waerme`):** Grasland kupfern, Himmelsland und Steinwald golden, Wald stahlblau. Vorher war fast alles blauviolett.
+- **Verteilung mit Grund:** Nester von 25 m mit dichten Horsten, dazwischen freies Eisen. `halme()` in `dinge.js` und der Boden in `shader.js` benutzen dieselbe Zahl (`feld`): Im Nest liegt eine Haut aus Schuppen, daneben ziehen Eisenspäne den Feldlinien nach.
+- **Puls als Umschlag (`gewendet`, `wenden`):** Hinter der Front dreht alles seine Farbe um, Kupfer wird blau, Stahl wird golden. Das hält etwa fünf Minuten, dann kehrt eins nach dem anderen zurück. Neue Bilder `puls-danach-…`, neuer Film `wende`.
+- **Fluss:** schweres spiegelndes Metall, sieht am Ufer Stämme und Kronen gespiegelt; treibende Scheiben (wirkten wie Löcher) entfernt. **Brandung:** Stacheln sehr verschiedener Höhe.
+- **Kristallebene:** jedes Wachstumszentrum hat eine eigene Anlassfarbe.
+- **Fels:** dünne Nickellamellen in Körnern statt breiter Farbstreifen; das Bohrloch hat Tiefe, Gewinde und Grat.
+- **Abende:** die Färbung beginnt früher. **Riff bei Nacht:** Lichtwellen laufen durch die Stäbe. Tiefsee etwas heller.
+- **Stapfer** duckt sich, fällt beschleunigt, staucht sich beim Aufsetzen. **Kettling** wiegt sich und atmet.
+- Dunst beim Aufstieg auf ein Drittel, Schlundboden ohne Flimmern und vom Strahl beleuchtet, Klangfiguren aus Körnern, Sichelbaum mit doppelt so vielen Punkten je Ring, Eisenblüten nie im Weg der Figur.
+- Kontaktschatten jetzt auch in der Ich-Sicht, dazu Sonnenschatten im Bildraum für kleine Dinge.
+- **Bildzeiten 06:55 (ohne Blender):** Grasland 7,9, Wald 9,2, Gebirge 10,6, Wüste 7,4, Küste 6,7, Himmel 9,3, Moor 6,8, Glut 10,2, Kristall 8,7, Steinwald 7,0, Eis 10,6, Riff 6,9, Tiefe 7,5 ms (jeweils der langsamste von Tag, Abend, Nacht).

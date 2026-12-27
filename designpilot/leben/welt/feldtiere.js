@@ -91,14 +91,16 @@ class Kettling extends Schar{
   update(t){
     const z=this.zeit(t),w=this.fest;let gl=0
     for(let i=0;i<this.n;i++){const st=this.st[i],s=this.list[i].a.scale;let q=this.uhr(i,z)+st.ph+st.vor+1000,c=0
-      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0;this.ruht(i,.86*smooth(u,2,4)*smooth(steh-u,1,3));st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
+      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0,wieg=smooth(u,.4,2.6)*smooth(steh-u,.3,1.6)*(1-.75*this.dunkel)*(1-w);this.ruht(i,.86*smooth(u,2,4)*smooth(steh-u,1,3));st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
       for(let k=0;k<PERLEN.length;k++){const a=Math.max(0,kopf-st.o[k]);let j=st['j'+k]??0;if(!(W.S[j]<=a))j=0;while(j<W.S.length-2&&W.S[j+1]<a)j++;st['j'+k]=j
         const g=(a-W.S[j])/Math.max(1e-6,W.S[j+1]-W.S[j]),P=W.Q[j],R=W.Q[j+1],x=mix(P[0],R[0],g),zz=mix(P[2],R[2],g);let y=mix(P[1],R[1],g)+.045*s*(1+k*.3)*Math.sin(z*.95-k*.75+i);const g0=this.ort.height(x,zz)
         if(w>0)y+=w*(st.o[k]*.55+.10*Math.sin(this.s*16+k))
+        // standing it is never still: a slow wave climbs from bead to bead, the whole column leans over and back like a snake before its charmer, and with every breath the gaps open and close
+        const wq=z*1.25-k*.72+i*2,wa=wieg*s*k*(.13+.06*Math.sin(z*.31+i)),wr=z*.23+i*1.7,sx=wa*Math.sin(wq)*Math.cos(wr)+wieg*s*k*k*.022*Math.sin(z*.37),sz=wa*Math.sin(wq)*Math.sin(wr);y+=wieg*s*k*.075*(1+Math.sin(z*1.05+i*3))-.02*s*k*k*wieg*Math.sin(z*.37)**2
         y=Math.max(y,g0+.36*s*PERLEN[k])
-        const hx=mix(P[3],R[3],g),hz=mix(P[4],R[4],g);let th=Math.atan2(R[0]-P[0]+hx*.02,R[2]-P[2]+hz*.02);if(ruht)th=Math.atan2(hx,hz)+.35*Math.sin(z*.23+i)*(k?0:1)
-        const nick=clamp((R[1]-P[1])/Math.max(.05,Math.hypot(R[0]-P[0],R[2]-P[2])),-1,1)*.45*(1-ruht),Z=V(Math.sin(th)*Math.cos(nick),Math.sin(nick),Math.cos(th)*Math.cos(nick)),X=Vector3.Cross(UP,Z).normalize(),Y=Vector3.Cross(Z,X)
-        k?this.setz('Glied',gl++,x,y,zz,X,Y,Z,s*PERLEN[k]):this.setz('Kopf',i,x,y,zz,X,Y,Z,s)
+        const hx=mix(P[3],R[3],g),hz=mix(P[4],R[4],g);let th=Math.atan2(R[0]-P[0]+hx*.02,R[2]-P[2]+hz*.02);if(ruht)th=Math.atan2(hx,hz)+(k?.5*wieg*Math.sin(z*.6-k*.5+i):.9*Math.sin(z*.41+i)+.35*Math.sin(z*1.3+i))
+        const nick=clamp((R[1]-P[1])/Math.max(.05,Math.hypot(R[0]-P[0],R[2]-P[2])),-1,1)*.45*(1-ruht),Z=V(Math.sin(th)*Math.cos(nick),Math.sin(nick),Math.cos(th)*Math.cos(nick)),ne=wieg*(k?.34:.12)*Math.cos(wq),O=V(ne*Math.cos(wr),1,ne*Math.sin(wr)).normalize(),X=Vector3.Cross(O,Z).normalize(),Y=Vector3.Cross(Z,X)
+        k?this.setz('Glied',gl++,x+sx,y,zz+sz,X,Y,Z,s*PERLEN[k]):this.setz('Kopf',i,x,y,zz,X,Y,Z,s)
         if(!k)this.merke(i,x,y,zz,th)}}
     this.fertig()}
   scare(t,cam){const[x,z]=this.ort.local(cam.normalizeToNew());for(let i=0;i<this.n;i++){const p=this.list[i].a.lokal,st=this.st[i];if(st.u<st.steh-.2&&Math.hypot(p[0]-x,p[2]-z)<5.5&&Math.abs(cam.length()-this.ort.R-p[1])<6)st.vor+=st.steh-st.u}}
@@ -116,14 +118,14 @@ class Stapfer extends Schar{
   // One stride: the rings leave the old stack one after the other from the top, all along the same arch, and pile up at the new place.  Which end is up changes with every stride, and every ring keeps its place in the body.
   update(t){
     const z=this.zeit(t),w=this.fest,cam=this.spieler(),K=RINGE-1,p=this.p_??=Array.from({length:RINGE},()=>V(0,0,0));let r=0,e=0
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=3.1*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f=u<0?0:clamp(u/Ts-j),nr=c*n+j,weit=1.45*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=3.6*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,seit_0=ruhe+u,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f0=u<0?0:clamp(u/Ts-j),f=clamp((f0-.13)/.70),tl=u<0?seit_0+.17*Ts:(f0-.83)*Ts,nr=c*n+j,weit=1.45*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
       const W=k=>this.w[i].at(k*weit),v=W(nr-1),a=W(nr),b=W(nr+1),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th0=Math.atan2(a[0]-v[0],a[1]-v[1]),th1=Math.atan2(b[0]-a[0],b[1]-a[1]),dth=Math.atan2(Math.sin(th1-th0),Math.cos(th1-th0)),th=th0+dth*(u<0?smooth(seit_,.8,2.4):j?smooth(f,.05,.7):1)
       // weight: it crouches before the leap, gives way when the last ring lands, and swings out
-      const last=u<0?Math.exp(-((u/.20)**2))+Math.exp(-seit_*3.4)*Math.cos(seit_*12):Math.exp(-((f*Ts/.20)**2))+Math.exp(-(((1-f)*Ts/.20)**2)),atem=.5+.5*Math.sin(z*2.1+i*2),still=u<0?smooth(-u,0,.8)*smooth(seit_,0,.8):0,dick=.046*s*(1+.45*atem*still-.30*last+2.2*w*(1+.05*Math.sin(this.s*30)))
+      const last=(u<0?Math.exp(-(((u-.13*Ts)/.24)**2)):1.15*Math.exp(-(((f0*Ts-.12*Ts)/.24)**2)))+(tl>0?1.5*Math.exp(-tl*4.2)*Math.cos(tl*13):0),atem=.5+.5*Math.sin(z*2.1+i*2),still=u<0?smooth(-u,0,.8)*smooth(seit_,0,.8):0,dick=.046*s*(1+.45*atem*still-.36*last+2.2*w*(1+.05*Math.sin(this.s*30)))
       // at rest it cranes up like a periscope, leans along the field or towards whoever comes near; at night it sinks into a heap
       const auf=u<0?smooth(-u,0,1.3)*smooth(seit_,.1,1.8):0,wach=auf*(1-this.dunkel)*(1-w),hoch=1+1.25*wach-.30*auf*this.dunkel,dx=cam?cam[0]-a[0]:9,dz=cam?cam[2]-a[1]:9,dc=Math.hypot(dx,dz)||1,nah=1-smooth(dc,4,9),lx=s*wach*(mix(.55*this.feld_[0],.8*dx/dc,nah)+.30*Math.sin(z*.9+i*2)+.12*Math.sin(z*2.3)),lz=s*wach*(mix(.55*this.feld_[1],.8*dz/dc,nah)+.30*Math.cos(z*.7+i))
       const zuf=hash(this.H.h.seed+i,nr,7),gipfel=(1.75+.45*zuf)*s-.5*K*dick,schwung=(zuf-.5)*.34*s,fx=Math.sin(th1),fz=Math.cos(th1),VOR=.70
-      for(let k=0;k<RINGE;k++){const g=k/K,tau=clamp((f-VOR*(1-g))/(1-VOR)),h=tau*tau*(3-2*tau),wi=PI*h,bo=Math.sin(wi),x=.5-.5*Math.cos(wi)
+      for(let k=0;k<RINGE;k++){const g=k/K,tau=clamp((f-VOR*(1-g))/(1-VOR)),h=mix(tau*tau*(3-2*tau),tau**2.3,.62*tau),wi=PI*h,bo=Math.sin(wi),x=.5-.5*Math.cos(wi)
         p[k].set(mix(a[0],b[0],x)+lx*g*g+fz*bo*schwung,mix(ya+k*dick*hoch,yb+(K-k)*dick,h)+bo*gipfel,mix(a[1],b[1],x)+lz*g*g-fx*bo*schwung)}
       const um=((nr%2)+2)%2,mx=[0,0];for(const v of p){mx[0]+=v.x/RINGE;mx[1]+=v.z/RINGE}
       for(let k=0;k<RINGE;k++){let T=p[Math.min(K,k+1)].subtract(p[Math.max(0,k-1)]).normalize();const kb=um?K-k:k,end=kb===0||kb===K;if(um)T.scaleInPlace(-1);if(kb===0)T.scaleInPlace(-1)   // the eyes look outwards at both ends

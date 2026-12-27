@@ -165,11 +165,11 @@ export class Dinge{
       const m=[],c=[],heiss=Math.cos(78/e.R);for(let i=0;i<dichte;i++){
         const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);if(Vector3.Dot(d,MAG)>heiss)continue;const g=e.ground(d),q=g[0],z=g[1],w=k=>(q===k?1-g[2]:0)+(z===k?g[2]:0)
         const s0=Math.abs(Vector3.Dot(d,MAG)),pol=smooth(s0,.36,.52);const zone=t>6?vn3(d.x*24,d.y*24,d.z*24):0;let p=t===0||t===3?(w(0)*1.25+w(2)*(t===3?1.15:.55)+w(3)*(t===3?.55:.30)+w(12)*(t===3?1.1:.5)+w(5)*(t===3?.20:.10))*(t===3?1-pol:pol):t===1?w(13)*1.1+w(1)*.75+w(4)*.05+w(3)*.10:t===4?(w(8)*.55+w(9)*.16)*smooth(Math.abs(vn3(d.x*31+5,d.y*31,d.z*31)-.5),.10,.18):t===5?w(4)*.50+w(5)*.60+w(6)*.45+w(7)*.45+w(11)*.30+w(12)*.75+w(2)*.20:t===6?w(10)*.75+w(11)*.10:t===7?w(8)*.85*smooth(zone,.50,.62)+w(9)*.55*smooth(zone,.56,.40):0;if(r(3)>p*1.9)continue
-        const horst=smooth(vn3(d.x*231+t*9,d.y*231,d.z*231),.28,.72);p*=.30+1.35*horst   // everything grows in clumps, the tallest in their middle, with bare ground between them
+        const horst=smooth(vn3(d.x*231+t*9,d.y*231,d.z*231),.30,.70),feld=t===4||t===7?1:smooth(vn3(d.x*52,d.y*52,d.z*52),.29,.50);p*=(.10+1.9*horst**1.5)*(.05+1.25*feld)   // everything grows in clumps, the tallest in their middle, and the clumps in wide nests with bare ground between them: GROUND in shader.js draws the same nests
         if(r(3)>p*(t>3?.55+.9*strang(d):.16+1.75*strang(d)))continue
         const h=e.raw(f,gx,gy);if(h<.3||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
         if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue
-        const sc=((t===0?.60:t===3?.50:t>3?.62:.42)+(t===0?.95:.72)*r(4)**(t===0?3.2:2))*(.72+.62*horst),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.014-.045*sc,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,1,1)}
+        const sc=((t===0?.60:t===3?.50:t>3?.62:.42)+(t===0?.95:.72)*r(4)**(t===0?3.2:2))*(.62+.80*horst)*(.70+.30*feld),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.014-.045*sc,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,1,1)}
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}
     return out}
   // The floating mountains with everything that grows, hangs and falls on them.
