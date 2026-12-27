@@ -29,6 +29,7 @@ Im Schwarzbild ohne Namen: 17 von 41 sicher erkannt, 4 halb, 20 falsch.
 | fuel_storage|4|5|3|2|3|4|3|5|4|neben der Platte|
 | generator|5|5|3|3|6|5|6|6|5|Spule, Trichter|
 | housing_module|7|8|7|4|5|6|6|7|6|Kapselstapel|
+| miner|7|4|6|3|4|6|4|5|4|Bohrturm ohne Erzweg (nachgeholt am 27.12., 12:22 Uhr, am alten Modell)|
 | oil_pump|8|8|3|3|2|5|3|6|5|Pferdekopf, Erde|
 | pcb_line|2|2|2|3|2|3|2|4|3|Kastensammlung|
 | polymer_depot|5|5|4|3|3|5|4|5|4|Silos|
@@ -57,7 +58,7 @@ Die drei wichtigsten Schwächen: 1. Der Wechsel in die Ferne zerlegt das Gebäud
 
 ## Ende (27.12.2026, 10:34 Uhr, alle 42 Gebäude)
 
-Zwei Kritiker mit derselben Rolle, je 21 Gebäude, ohne Hinweis darauf, was neu ist. Die beiden letzten Spalten nennen die Werte vom Anfang; der Bohrturm fehlte in der Tabelle vom Anfang.
+Zwei Kritiker mit derselben Rolle, je 21 Gebäude, ohne Hinweis darauf, was neu ist. Die beiden letzten Spalten nennen die Werte vom Anfang; der Bohrturm fehlte am Anfang, sein Urteil ist nachgeholt (Gesamt 4).
 
 | Gebäude | U | F | Gr | V | E | Fa | I | A | G | G Anfang | U Anfang |
 |---|--|--|--|--|--|--|--|--|--|--|--|
