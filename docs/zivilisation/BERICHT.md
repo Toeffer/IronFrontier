@@ -55,7 +55,26 @@ Mehrfach gebraucht: die Eisenlinie (dreimal umgestellt), Kalkstein von Hand (vie
 
 ## Grenze von 4.096 Gebäuden
 
-{GRENZE}
+Gemessen am 27.12.2026 auf dem Entwicklungsrechner, ohne Browser. Standardkarte (1024 × 1024), Grenzen nur im Messlauf angehoben. Gebaut wurden Lager mit Ausgang und je sechs Bänder dazwischen, ohne Strom, also im Leerlauf. Der Messlauf ist nicht eingecheckt.
+
+| Gebäude | davon Bänder | Simulation je Takt | Spielstand | Speichern | Laden |
+|---:|---:|---:|---:|---:|---:|
+| 1.004 | 752 | 0,17 ms | 0,16 MB | 28 ms | 0,98 s |
+| 4.100 | 3.077 | 1,26 ms | 0,62 MB | 33 ms | 1,23 s |
+| 10.006 | 7.492 | 3,11 ms | 1,52 MB | 36 ms | 1,11 s |
+| 20.007 | 14.972 | 6,29 ms | 3,04 MB | 44 ms | 1,19 s |
+
+Was begrenzt:
+- **Simulation:** Sie wächst gleichmäßig mit, rund 0,3 ms je 1.000 Gebäude und Takt. Bei 10 Takten je Sekunde sind 20.000 Gebäude im Leerlauf 6 % eines Kerns. Laufende Maschinen und Bänder unter Last sind nicht gemessen. Bänder brauchen im Industrieprofil Strom, und das Verkabeln tausender Linien (4 Anschlüsse je Mast) sprengte den Messlauf.
+- **Spielstand:** Ein Gebäude kostet tatsächlich etwa 150 Byte, 20.000 passen in 3 MB. Die Bauprüfung rechnet aber mit dem schlimmsten Fall: etwa 520 Byte je Band und 2,4 KB je Lager, mit 1 MiB Reserve. Mit 5 MiB ist darum heute schon bei rund 8.000 Bändern oder 1.700 Lagern Schluss, nicht erst bei 4.096 Gebäuden.
+- **Laden:** Etwa 1,1 s, fast nur das Erzeugen der Karte. Die Zahl der Gebäude spielt kaum eine Rolle.
+- **Bild:** Nicht gemessen. Ein Spielstand über 4.096 Gebäuden lässt sich im Spiel nicht öffnen.
+
+Vorschlag:
+1. Die Grenze für neue Welten auf 20.000 Gebäude heben und den Spielstand auf 16 MiB.
+2. Die Bauprüfung mit der tatsächlichen Größe rechnen statt mit dem schlimmsten Fall, etwa geschätzt aus dem letzten Speichern.
+3. Vorher zwei Messungen: eine Fabrik unter Last (Strom, laufende Maschinen) und das Bild im Browser mit 20.000 Gebäuden, über einen Testschalter, der die Ladegrenze aufhebt.
+4. Danach, wie in `ZIVILISATION.md` vorgesehen: ganze Werke aus gespeicherten Baugruppen setzen.
 
 ## Prüfungen nach der letzten Änderung
 

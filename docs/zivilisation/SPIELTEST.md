@@ -17,7 +17,7 @@ Fragen:
 ## 2 · Die erste Siedlung (10 Minuten)
 
 1. Hauptmenü → **Spielstand importieren** → `siedlung.json` (Spielminute 42, die Siedlung am Werk ist gerade versorgt).
-2. Öffne die Station (E). Das Fenster „Siedler“ nennt Einwohner, Fachkräfte und die nächste Schwelle.
+2. Oben links steht „Siedler · 15 Einwohner · 15 Fachkräfte · …“. Geh zur Versorgungsstation (orange, Schild „VERSORGUNG“) und öffne sie mit E. Das Fenster „Siedler“ nennt Einwohner, Fachkräfte und die nächste Schwelle.
 3. Öffne den Versorgungshub. Er braucht jede Minute Kohle und Eisenstangen und zieht Strom.
 4. Erforsche **Wohnraum** und baue ein Wohnhaus. Sieh zu, wie die Siedlung wächst.
 5. Öffne die Forschungsstation. Gesperrte Forschungen nennen den Grund: „Braucht N versorgte Einwohner, du hast M.“
