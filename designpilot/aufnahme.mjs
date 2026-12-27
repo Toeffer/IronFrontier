@@ -1,5 +1,5 @@
 // Pictures and measurements of finished game models without baking anything again.
-//   node aufnahme.mjs <blatt|nah|fern|bewegung|reihe|umrisse|klotz|pruefen> [--dir=spiel] [--out=out/bilder] [kinds ...]
+//   node aufnahme.mjs <blatt|nah|fern|bewegung|film|reihe|umrisse|klotz|pruefen> [--dir=spiel] [--out=out/bilder] [kinds ...]
 // klotz draws the block sketches of entwuerfe/<kind>.mjs, three or more outlines per building.
 // --dir takes the folder with <kind>.glb and <kind>.json, for "reihe" a kind may be written as folder:kind.
 // pruefen compares near and far models at the switching distance and ends with 1 if one of them has holes;
@@ -60,7 +60,7 @@ const save = async (name, url) => { await mkdir(out, { recursive: true }); await
 let failed = 0
 try {
   if (mode === 'klotz') {
-    await worker([...rest], async (page, kind) => save('entwurf-' + kind, await page.evaluate(([d, n]) => window.api.klotz(d, n), [(await import(new URL(`entwuerfe/${kind}.mjs`, import.meta.url))).default, cells[kind][2]])))
+    await worker([...rest], async (page, kind) => save('entwurf-' + kind, await page.evaluate(([d, n]) => window.api.klotz(d, n), [(await import(new URL(`entwuerfe/${kind}.mjs`, import.meta.url))).default, big(kind) ? cells[kind][2] : 1])))
   } else if (mode === 'reihe' || mode === 'umrisse') {
     const list = kinds.map((k) => (k.includes(':') ? k.split(':') : [dir, k]))
     await worker([1], async (page) => save(option('name', mode), await page.evaluate(([m, l, t]) => window.api[m](l, t), [mode, list, !process.argv.includes('--stumm')])))

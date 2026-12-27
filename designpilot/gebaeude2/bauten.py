@@ -186,7 +186,6 @@ def lab():
         kit.ring('Door eye frame', (0, -1.560, 2.28), g.circle(.20, 36), g.circle(.145, 36), .035, 'Accent', bevel=.006)
         kit.plate('Door eye', (0, -1.552, 2.28), g.circle(.15, 36), .014, 'Cyan', bevel=0)
         kit.box('Lock sill', (0, -1.60, .89), (1.02, .30, .06), 'Machined_Steel', .010)
-    name_plate('RESEARCH 06', (-.46, -1.40, .93), 1.42, .16, .30, .12)
     # Power and cooling module behind.
     pod((1.22, 1.22, 1.34), (.80, .84, 1.28), ((X, 1, 2), (Y, 1, 2), (-Y, 1, 2), (Z, 1, 1)))
     g.fan((1.63, 1.22, 1.66), X, .22)

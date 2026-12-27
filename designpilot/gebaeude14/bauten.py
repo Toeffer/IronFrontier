@@ -12,7 +12,7 @@ finishes = S.finishes
 PORTS = {
     'Montage': dict(n=2, items=[(0, 0, 2, 'steel'), (1, 0, 2, 'crate'), (0, 0, 3, 'wire')], out=[1], head=(-3.36, 2.70, 4.79)),
     'Elektronik': dict(n=2, items=[(0, 0, 2, 'pcb'), (1, 0, 2, 'chip'), (0, 0, 3, 'crate')], out=[1], head=(-.4, 3.0, 3.15)),
-    'Siliziumofen': dict(n=2, items=[(0, 0, 2, 'quartz'), (1, 0, 2, 'coke')], out=[1], head=(1.2, 2.95, 5.35)),
+    'Siliziumofen': dict(n=2, items=[(0, 0, 2, 'quartz'), (1, 0, 2, 'coke')], out=[1], head=(1.2, 3.04, 5.35)),
     'Wafer': dict(n=2, items=[(0, 0, 2, 'silicon'), (1, 0, 2, 'earth')], out=[1], head=(-.4, 2.95, 2.75)),
 }
 MID = -.55                                     # the middle of the footprint lies here, belts run at -2.55 and 1.45
@@ -257,8 +257,7 @@ def electronics():
     for n in (X, -X, Y, Z):
         panel(V((c.x + .06, 1.34, 1.62)) + V((n.x * .33, n.y * .42, n.z * .42)), .60 if n.y or n.z else .76, .76 if not n.z else .76, (Z.cross(n) if not n.z else X), (Z if not n.z else Y), 'Ceramic', cut=.10)
     display((c.x + .06, 1.80, 1.75), .40, .30, Y)
-    cabinet(-.4, 3.05, 1.7, .60, 3.15 - G, z=G)
-    g.line_head(*p['head'])
+    head_cabinet(p)
     kit.box('Desk', (2.9, -2.9, G + .50), (.80, .56, 1.0), 'Graphite', .05)
     panel((2.9, -3.18, G + .55), .72, .80, X, Z, 'Ceramic', cut=.08)
     display((2.9, -2.95, 1.92), .66, .44)
@@ -316,6 +315,9 @@ def silicon_furnace():
         kit.box('Slit light', c + d * (r + .045) + Z * (z0 + z1) / 2, (.02, .035, z1 - z0 - .3), 'Cyan', 0, (d, Z.cross(d), Z))
     for z in (6.575, 8.075):
         S.li.arc('Tube band', r - .02, r + .05, z - .06, z + .06, slit, 360 - slit, 'Accent', 0)
+    # Walkway round the back of the tube, the slit in front stays free; a ladder leads on to the crown.
+    ring_walk(c, r + .06, 6.58, .62, -26, 206)
+    ladder(c + Y * (r + .02), Y, 6.60, z1)
     # Crown: cutting head and the big winding wheel that draws the crystals, held by two cheeks that do not touch.
     lathe('Crown', c + Z * z1, Z, [(0, .86), (.08, 1.12), (.22, 1.18), (.62, 1.18), (.74, 1.02), (.80, .70)], 'Ceramic', 64)
     for z, m in ((z1 + .20, 'Graphite'), (z1 + .50, 'Accent')):
@@ -533,8 +535,7 @@ def wafer():
     for n in (Y, -Y):
         window(V((.80, 1.45, 1.62)) + n * .46, .36, .40, 'Pool', n)
     panel((.80, 1.45, 2.00), .56, .86, X, Y, 'Ceramic', cut=.08)
-    cabinet(-.4, 3.05, 1.7, .60, 2.75 - G, z=G)
-    g.line_head(*p['head'])
+    head_cabinet(p)
     display((3.0, -3.40, 1.6), .5, .4)
     kit.box('Desk', (3.0, -3.1, G + .42), (.62, .56, .84), 'Graphite', .05)
 

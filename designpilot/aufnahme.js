@@ -127,7 +127,7 @@ async function load(dir, kind) {
   // Fill displays 60 % full, as the game draws them; the lamps of the block signals are drawn by the game alone.
   for (const s of info.show ?? []) {
     const q = Math.min(1, (0.6 - (s.from ?? 0)) / ((s.to ?? 1) - (s.from ?? 0)))
-    if (!s.grow || !(q > 0)) continue
+    if (!(q > 0) || (!s.grow && /^(rail_signal|valve)/.test(kind))) continue
     const w = s.grow === 'x' ? s.w * q : s.w, h = s.grow === 'y' ? s.h * q : s.h, m = MeshBuilder.CreatePlane('Show', { width: w, height: h, sideOrientation: 2 }, scene)
     m.material = plate
     m.rotation.y = ((s.turn ?? 0) + 1) * Math.PI / 2
@@ -260,6 +260,20 @@ const api = {
     return done()
   },
   // Two large pictures from close by: standing in front of it, and from a roof beside it. t: moment of the round.
+  // Six by six pictures over one round, for the flip book of GEBAEUDE_Abnahme.html.
+  async film(dir, kind) {
+    const model = await load(dir, kind), w = 480, h = 320, put = begin(6, 6, w, h), n = model.size * 2, mid = Math.max(1.4, model.top * 0.46)
+    clear(); flat = false; shape(true); show(model, 'near'); stand(null); light(false)
+    const longest = Math.max(...model.info.moving.map((m) => m.period || 100), 1), d = Math.max(n * 1.25, model.top * 0.62) / Math.tan(0.4), [x, z] = around(-0.5, d * 0.99)
+    for (let i = 0; i < 36; i++) {
+      for (const p of model.parts) pose({ parts: [p] }, (((i / 36) * longest) % (p.motion.period || 100)) / (p.motion.period || 100))
+      look([x, mid + d * 0.13, z], [0, mid, 0], 0.8)
+      await frame(w, h)
+      put(i, '')
+    }
+    pose(model, 0)
+    return done()
+  },
   async nah(dir, kind, _, t = 0.3) {
     const model = await load(dir, kind), w = 960, h = 860, put = begin(2, 1, w, h), n = model.size * 2, mid = Math.max(1.6, model.top * 0.46)
     clear(); flat = false; shape(true); show(model, 'near'); pose(model, t); stand(null); light(false)
@@ -294,7 +308,7 @@ const api = {
   async bewegung(dir, kind, a = -0.45) {
     const model = await load(dir, kind), w = 480, h = 300, put = begin(4, 3, w, h)
     clear(); flat = false; shape(true); stand(null); show(model, 'near')
-    eye(model, a, false, 0.86)
+    eye(model, a, false, Math.max(0.86, model.top / (model.size * 4)))
     const longest = Math.max(...model.info.moving.map((m) => m.period || 100), 1)
     for (let i = 0; i < 12; i++) {
       const tick = (i / 12) * longest

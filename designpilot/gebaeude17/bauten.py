@@ -21,7 +21,7 @@ def finishes():
 g.finishes = finishes
 
 PORTS = {
-    'Presse': dict(n=1, items=[(0, 0, 2, 'ingot')], out=[0], head=(0, 1.02, 5.42)),
+    'Presse': dict(n=1, items=[(0, 0, 2, 'ingot')], out=[0], head=(-1.15, .64, 4.16)),
     'Tank': dict(n=1),
     'Polymerlager': dict(n=1, items=[(0, 0, 2, 'plastic')]),
     'Kleinminer': dict(n=1, items=[(0, 0, 2, 'biomass')], out=[0]),
@@ -59,7 +59,10 @@ def constructor():
     kit.box('Frame tie', (0, 1.02, 2.05), (1.90, .26, .26), 'Graphite', .04)
     panel((0, .62, 5.10), 1.46, .34, X, Z, 'Ceramic', cut=.07)
     lathe('Cylinder', (0, .66, 4.94), -Z, [(0, .24), (.05, .26), (.34, .26), (.40, .19)], 'Accent', 28)
-    g.line_head(*p['head'])
+    hx, hy, hz = p['head']
+    bar('Line arm', (-.72, 1.0, hz - .42), (hx, hy + .02, hz - .16), .34, .24, 'Accent', .04, Y)
+    kit.box('Line plate', (hx, hy, hz - .07), (.90, .38, .14), 'Graphite', .03)
+    g.line_head(hx, hy, hz)
     # Slide: carriage with the axle. It is the first moving part, its stroke is .55 m.
     beat = [(0, 0, 0), (.10, 0, 0), (.17, 1, 0), (.24, 1, 0), (.34, 0, 0), (.44, 0, 60), (.50, 1, 60), (.57, 1, 60), (.67, 0, 60), (.80, 0, 120), (1, 0, 120)]
 
@@ -527,8 +530,9 @@ def station():
                 kit.cyl('Crab rope', (s * .36, yr + k * .30, 3.35), (s * .36, yr + k * .30, zr + .1), .028, 'Machined_Steel', sides=8, bevel=0)
         kit.box('Crab frame', (0, yr, 3.32), (1.60, .96, .16), 'Accent', .03)
         cargo((0, yr, 2.18), (1.90, 1.04, 1.05), 'Safety_Yellow')
-    with at(-2.3):
-        bewegung.add(made(crab), (-2.3, yr, zr), Z, there_and_back((5.2, 0, 0), out=.42, hold=.55, back=.97), 260)
+    for x, way in ((-3.0, 2.35), (3.7, -2.35)):    # two crabs meet in the middle and part again
+        with at(x):
+            bewegung.add(made(crab), (x, yr, zr), Z, there_and_back((way, 0, 0), out=.42, hold=.55, back=.97), 160)
     # Yard behind: containers and the lane to the outlet.
     colors = ('Teal', 'Ceramic', 'Accent', 'Ceramic', 'Safety_Yellow', 'Ceramic', 'Teal')
     for i, (x, h) in enumerate(((-3.1, 2), (-.95, 1), (1.25, 2), (3.45, 1))):

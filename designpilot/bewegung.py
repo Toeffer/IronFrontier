@@ -111,42 +111,16 @@ def pick(kind):
     elif kind == 'coke_oven':
         moving = ('Door', 'Door strap', 'Door shoe', 'Door lug')
         add(those(*moving), (0, -.20, 3.24), Z, there_and_back((0, 0, -.30), out=.25, hold=.75, back=1))
-    elif kind == 'steelworks':
-        add(those('Shear blade', 'Blade holder'), (2.245, 0, 1.9), Z, eased((0, 0, 0, 0, 0), (.7, 0, 0, 0, 0), (.8, 0, 0, -.13, 0), (.9, 0, 0, 0, 0), (1, 0, 0, 0, 0)))
-        lance = those('Lance carriage', 'Oxygen lance')
-        add(lance, centre[lance[0]], Z, there_and_back((0, 0, .45), out=.12, hold=.3, back=.45))
-    elif kind == 'miner':                        # the string turns while the top drive feeds it slowly down and lifts it again
-        path = lambda turns: [(0, 0, 0, 0, 0), (.85, 0, 0, -.15, 306 * turns), (1, 0, 0, 0, 360 * turns)]
-        add(those('Drill string', 'Auger flight', 'Drill chuck'), (0, 0, 0), Z, path(10), 120)
-        drive = ('Motor core', 'Status ring', 'Motor band', 'Cover', 'Bolt recess', 'Cooling fin', 'Winding', 'Carriage block', 'Carriage arm', 'Feed rod')
-        add(those(*drive, where=lambda c: c.xy.length < .80 and 2.3 < c.z < 3.95), (0, 0, 2.9), Z, path(0), 120)
     elif kind.startswith('vehicle_'):            # the period of a wheel is its circumference in metres: it rolls with the way driven
         for hub in those('Tyre', 'Train wheel'):
             c, r = centre[hub], .32 if kind[8] != 't' else hub.dimensions.z / 2
             wheel = those('Tyre', 'Tread', 'Wheel dish', 'Wheel ring', 'Wheel spoke', 'Wheel hub', 'Train wheel', 'Wheel hole', where=lambda q: (q - c).length < .40 and q.y * c.y > 0)
             add(wheel, c, Y, TURN, round(2 * 3.14159265 * r, 4), ('wheel', c.y > 0))
-    elif kind == 'water_pump':
-        wheel = those('Pump shaft', 'Impeller blade')
-        add(wheel, centre[those('Pump shaft')[0]], Z, TURN, 9)
-    elif kind == 'polymer_plant':
-        add(those('Screw core', 'Screw flight'), centre[those('Screw core')[0]], X, TURN, 14)
-    elif kind == 'coal_generator':
-        add(those('Screw shaft', 'Screw flight'), centre[those('Screw shaft')[0]], X, TURN, 18)
-    elif kind == 'water_treatment':
-        c, wide = centre[those('Bridge')[0]], those('Bridge')[0].dimensions.x / 2 + .1
-        add(those('Bridge', 'Bridge beam', 'Rail post', 'Handrail', 'Bridge drive', 'Scraper', where=lambda q: (q - c).length < wide), c, Z, TURN, 200)
-    elif kind == 'aluminum_plant':
-        trolley = those('Trolley', 'Trolley rod', 'New anode', where=lambda c: abs(c.x + 1.9) < .1 and c.z > 3.0)
-        add(trolley, (-1.9, 0, 3.8), Z, there_and_back((4.4, 0, 0)), 160)
     elif kind == 'farm':
         for front in (True, False):
             s = 1 if front else -1
             parts = those('Harvester', 'Harvester mast', 'Harvester arm', 'Harvester grip', where=lambda c: (c.y < .5) == front)
             add(parts, (0, 0, 3), Z, there_and_back((s * 2.6, 0, 0)), 300)
-    elif kind == 'supply_hub':
-        for guard in those('Rotor guard'):
-            c = centre[guard]
-            add(those('Rotor blade', where=near(c, .33)), c, Z, TURN, 5, 'rotor')
     elif kind == 'oil_pump':
         oil_pump(those, centre)
 

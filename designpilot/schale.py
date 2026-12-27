@@ -248,6 +248,58 @@ def ladder(p, n, z0, z1, w=.42):
             kit.box('Ladder tie', p + n * .08 + u * s * w / 2 + Z * z, (.03, .16, .05), 'Graphite', 0, (u, n, Z))
 
 
+def rail(name, points, closed, w, h, mat):
+    """One bar of rectangular section along level points, mitred at the corners."""
+    p, verts, faces = [V(q) for q in points], [], []
+    n = len(p)
+    for i, q in enumerate(p):
+        u = (q - p[i - 1]).normalized() if i or closed else (p[1] - q).normalized()
+        v = (p[(i + 1) % n] - q).normalized() if i < n - 1 or closed else u
+        t = (u + v).normalized()
+        side = t.cross(Z).normalized() * (w / 2 / max(.5, t.dot(u)))
+        verts += [q - side - Z * h / 2, q + side - Z * h / 2, q + side + Z * h / 2, q - side + Z * h / 2]
+    for i in range(n if closed else n - 1):
+        a, b = 4 * i, 4 * ((i + 1) % n)
+        faces += [(a + j, b + j, b + (j + 1) % 4, a + (j + 1) % 4)[::-1] for j in range(4)]
+    if not closed:
+        faces += [(0, 1, 2, 3), (4 * n - 1, 4 * n - 2, 4 * n - 3, 4 * n - 4)]
+    return kit.mesh(name, verts, faces, mat)
+
+
+def railing(points, h=1.02):
+    """Handrail of a walkway: with the ladder and the door the measure for everything around it. Three bodies in all, cheap enough for the far model.
+    It never closes: a steel ring would burn through in the daily pulse, the gap from the last point to the first is the way in."""
+    p, verts, faces = [V(q) for q in points], [], []
+    for q in p:
+        k = len(verts)
+        verts += [q + V((x, y, z)) for z in (0, h) for x, y in ((-.03, -.03), (.03, -.03), (.03, .03), (-.03, .03))]
+        faces += [(k + j, k + (j + 1) % 4, k + 4 + (j + 1) % 4, k + 4 + j) for j in range(4)]
+    kit.mesh('Rail posts', verts, faces, 'Graphite')
+    rail('Hand rail', [q + Z * h for q in p], False, .075, .075, 'Accent')
+    rail('Knee rail', [q + Z * h * .5 for q in p], False, .04, .04, 'Machined_Steel')
+
+
+def ring_walk(c, r, z, w=.85, a0=0, a1=360):
+    """Walkway round a vertical axis, from radius r to r + w, on brackets, with a railing outside and at open ends."""
+    c, full = V((c[0], c[1], 0)), a1 - a0 >= 360
+    n = max(4, ceil(radians(a1 - a0) * (r + w) / 1.15))
+    d = [V((cos(radians(a0 + (a1 - a0) * i / n)), sin(radians(a0 + (a1 - a0) * i / n)), 0)) for i in range(n + (not full))]
+    verts, faces = [], []
+    for e in d:
+        verts += [c + e * r + Z * (z - .07), c + e * (r + w) + Z * (z - .07), c + e * (r + w) + Z * z, c + e * r + Z * z]
+    for i in range(n):
+        a, b = 4 * i, 4 * ((i + 1) % len(d))
+        faces += [(a + j, b + j, b + (j + 1) % 4, a + (j + 1) % 4)[::-1] for j in range(4)]
+    if not full:
+        faces += [(3, 2, 1, 0), tuple(4 * n + j for j in range(4))]
+    kit.mesh('Walkway', verts, faces, 'Graphite')
+    rail('Walkway edge', [c + e * (r + w) + Z * (z - .03) for e in d], full, .05, .16, 'Ceramic')
+    for e in d[::2]:
+        bar('Walkway bracket', c + e * (r + .02) + Z * (z - .62), c + e * (r + w - .10) + Z * (z - .08), .09, .09, 'Graphite', 0, Z.cross(e))
+    line = [c + e * (r + w - .05) + Z * z for e in d]
+    railing(line if full else [c + d[0] * (r + .06) + Z * z, *line, c + d[-1] * (r + .06) + Z * z])
+
+
 def hatch(c, n, w=.86, h=1.90, lamp='Warm'):
     """Door in human size: the measure for everything around it."""
     c, n = V(c), V(n).normalized()
@@ -469,8 +521,22 @@ def loop(points, steps):
 
 # ---------------------------------------------------------------- shared stations
 def head_cabinet(p, w=1.7, d=.60):
+    """Transformer between two ribs that carries the end of the overhead line; the third argument stays for older calls."""
     x, y, z = p['head']
-    cabinet(x, y + .05, w, d, z - G, z=G)
+    r, m = .37, G + (z - G) * .50
+    slab((x, y, G + .05), w + .34, .84, .26, .14, 'Cast', .03, 'Head foot')
+    for s in (-1, 1):
+        rib(curve([(x + s * w * .47, y, G + .06), (x + s * w * .50, y, m), (x + s * w * .33, y, z - .20)]), (.30, .44), (.30, .40), Y, (.34,), (1,), bolts=False)
+    lathe('Coil body', (x - w * .36, y, m), X, [(0, r * .62), (.06, r * .86), (w * .72 - .06, r * .86), (w * .72, r * .62)], 'Ceramic', 24)
+    n = max(4, round(w * .72 / .17))
+    for i in range(n):
+        q = V((x - w * .36 + w * .72 * (i + .5) / n, y, m))
+        kit.cyl('Coil fin', q - X * .026, q + X * .026, r, 'Accent' if i in (1, n - 2) else 'Graphite', sides=20, bevel=0)
+    kit.box('Coil light', (x, y - r - .012, m), (w * .40, .02, .05), 'Cyan', 0)
+    bar('Head beam', (x - w * .42, y, z - .12), (x + w * .42, y, z - .12), .46, .24, 'Graphite', .05, Y)
+    slab((x, y, z - .02), w * .78, .40, .04, .08, 'Ceramic', .01, 'Head plate')
+    for i in (-1, 0, 1):
+        cable('Coil lead', curve([(x + i * w * .22, y + .02, m + r * .9), (x + i * w * .24, y + .10, (m + r + z - .24) / 2), (x + i * w * .20, y, z - .22)], 10), .035, 'Copper')
     g.line_head(x, y, z)
 
 
@@ -492,7 +558,7 @@ def lift(x, y, z0, z1, goods, count, side=.46, open_=-Y):
     for s in (-1, 1):
         q = V((x, y, (z0 + z1) / 2)) + u * s * (side - .02) + back * side * .55
         kit.box('Lift rail', q, (.15, .22, z1 - z0 + .10), 'Ceramic', .03, (u, back, Z))
-        kit.box('Lift light', q - back * .118, (.05, .012, z1 - z0 - .10), 'Cyan', 0, (u, back, Z))
+        kit.box('Lift light', q - back * .118, (.022, .012, z1 - z0 - .10), 'Cyan', 0, (u, back, Z))
     for k in range(max(2, round((z1 - z0) / .9))):
         kit.box('Lift rung', V((x, y, z0 + .30 + k * .9)) + back * side * .72, (side * 1.8, .07, .12), 'Graphite', .01, (u, back, Z))
     pitch = (z1 - z0 + .55) / count

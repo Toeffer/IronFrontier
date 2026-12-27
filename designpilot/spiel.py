@@ -22,8 +22,8 @@ folder = ROOT / folder
 SMALL = folder.name == 'klein'                    # belts, pipes, tracks ...: already in the measures of the game
 OFFSET, SINK, PIPE = (0, 0, .90) if SMALL else (.55, .77, .90)      # line beside the cell centre, belt height difference, pipe height in the game
 NEAR = cells if SMALL else {1: 14000, 2: 24000, 3: 36000}[cells]     # triangles; small parts have their own number in spiel.json
-FAR = max(120, min(880, NEAR // 6) if kind[:4] not in ('mine', 'vehi') else NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
-FAR = dict(deck_rail=260, stairs=560, pipe=360, pipe_tee=520, refinery=4300).get(kind, FAR)      # thin rails and posts need a little more
+FAR = max(120, min(880, NEAR // 6) if kind[:4] != 'vehi' else NEAR // 6) if SMALL else {1: 1700, 2: 2700, 3: 3900}[cells]
+FAR = dict(smelter=1800, oil_pump=1900, deck_rail=260, stairs=560, pipe=360, pipe_tee=520, refinery=5100, polymer_plant=4300, rail_station=4800, chemical_plant=4700, alloy_foundry=3300, freight_depot=3000, storage_bank=3000, wafer_station=3000, electronics_assembler=3000, semiconductor_fab=3200, steelworks=3400, water_treatment=3000).get(kind, FAR)      # thin rails and posts need a little more
 if SMALL:
     cells = 1
 EDGE = 2 * cells - .03
@@ -69,7 +69,9 @@ write_label = kit.label
 
 
 def label(text, c, size, u=V((1, 0, 0)), v=V((0, 0, 1))):
-    """German name in the width of the lab's English one, mirrored in itself: it reads correctly once the building is mirrored."""
+    """Buildings are told apart by their shape, only small parts keep a label. It is mirrored in itself: it reads correctly once the part is mirrored."""
+    if not SMALL:
+        return
     before = set(bpy.data.objects)
     if len(text) > 6:
         size, text = size * min(1, len(text) / len(title)), title
@@ -89,9 +91,6 @@ def side_ports():
         if m.__name__ == 'teile' and hasattr(m, 'pose'):
             pose = m.pose
             m.pose = lambda n, u, v, side: Matrix.Translation(turned.get(side, V())) @ pose(n, u, v, side)
-        if kind == 'supply_hub' and hasattr(m, 'pipe_in'):            # its pipe leaves the moved port straight before it turns
-            pipe_in = m.pipe_in
-            m.pipe_in = lambda n, u, mat, *points, **kw: pipe_in(n, u, mat, *([V((0, points[0][1], points[0][2]))] if kw.get('side') == 1 else []), *points, **kw)
         if Path(m.__file__).parent.name == 'gebaeude3' and hasattr(m, 'posed'):        # the assembler places its front inlet itself
             posed = m.posed
             m.posed = lambda t: posed(Matrix.Translation(turned[3]) @ t if t.to_euler().z > 1.5 and t.translation.xy == V((-2, -2)) else t)
@@ -273,44 +272,6 @@ def smelter():
     g.outlet()
 
 
-def pump():
-    """The pump stands on piles: the game puts it on the river bed, up to 1.4 m under water. Its deck lies above, the intake
-    basket hangs in the river, and the pressure pipe goes through the deck down to the pipe height of the game."""
-    lift, pipe = 1.80, bauten.pipe
-    bed, port = SINK - lift, PIPE + SINK - lift              # river bed and pipe height, seen from the raised pump
-    routes = {'Pressure pipe': [(.62, -.55, 1.06), (1.48, -.55, 1.06), (1.48, -.55, port), (1.86, -.55, port)],
-              'Suction pipe': [(-1.16, .18, 1.02), (-1.16, .64, 1.02), (-1.16, .64, bed + .72)]}
-    bauten.pipe = lambda name, points, *rest: pipe(name, routes.get(name, points), *rest)
-    foot, g.m3.landing_foot = g.m3.landing_foot, lambda *a, **k: None
-    bauten.PARTS[part]()
-    g.m3.landing_foot = foot
-    for o in bpy.data.objects:
-        if o.name.startswith(('Valve body', 'Valve stem', 'Hand wheel', 'Wheel spoke')):
-            o.location.x -= .29
-    up, lathe = V((0, 0, 1)), bauten.lathe
-    for x, y, r in ((1.48, -.55, .20), (-1.16, .64, .19)):
-        lathe('Deck collar', V((x, y, .69)), up, [(0, r + .01), (.01, r + .11), (.06, r + .11), (.09, r + .01)], 'Accent', 40)
-    for x, y in g.FEET:
-        kit.cyl('Pile', (x, y, bed), (x, y, .56), .12, 'Graphite', sides=20)
-        lathe('Pile shoe', V((x, y, bed - .02)), up, [(0, .30), (.06, .30), (.16, .14)], 'Graphite', 28)
-        lathe('Pile band', V((x, y, .30)), up, [(0, .121), (.01, .150), (.09, .150), (.10, .121)], 'Accent', 28)
-    xs, ys = (sorted({q[i] for q in g.FEET}) for i in (0, 1))
-    for y in (ys[0], ys[-1]):
-        bauten.bar('Pile brace', (xs[0], y, bed + .20), (xs[-1], y, .40), .08, .08, 'Graphite', .010)
-    for x in (xs[0], xs[-1]):
-        bauten.bar('Pile brace', (x, ys[0], .40), (x, ys[-1], bed + .20), .08, .08, 'Graphite', .010)
-    basket = V((-1.16, .64, bed))
-    lathe('Intake cap', basket + up * .66, up, [(0, .30), (.05, .32), (.10, .30), (.16, .20)], 'Accent', 32)
-    lathe('Intake floor', basket + up * .20, up, [(0, .28), (.02, .31), (.06, .31), (.08, .28)], 'Graphite', 32)
-    for i in range(16):
-        d = V((cos(i * tau / 16), sin(i * tau / 16), 0)) * .28
-        kit.cyl('Intake bar', basket + d + up * .24, basket + d + up * .68, .016, 'Machined_Steel', sides=8, bevel=0)
-    bpy.context.view_layer.update()
-    for o in bpy.data.objects:
-        if o.parent is None:
-            o.location.z += lift
-
-
 def closed(path):
     """The game wants every path to end where it began: a flow that ends one piece further jumps back at the very end, unseen."""
     t, *last = path[-1]
@@ -343,11 +304,11 @@ kit.RNG.seed(500 + len(part))
 side_ports()
 if not SMALL:
     bewegung.watch(found, kind)
-{'smelter': smelter, 'water_pump': pump}.get(kind, bauten.PARTS.get(part))()
+{'smelter': smelter}.get(kind, bauten.PARTS.get(part))()
 bridges()
 bpy.context.view_layer.update()
 # Where the overhead line ends: the three terminals on the roof or on the arm of the mast.
-ends = ('Busbar',) if kind == 'generator' else ('Line terminal', 'Line clamp')
+ends = ('Line terminal', 'Line clamp')
 HEAD = [o.matrix_world @ (sum((V(c) for c in o.bound_box), V()) / 8) for o in bpy.data.objects if o.name.split('.')[0] in ends]
 bewegung.pick(kind)
 SHOW = getattr(bauten, 'SHOW', None) or anzeigen.displays(kind, kit, base.lamp)      # the newer buildings bring their own
@@ -391,7 +352,7 @@ body.name = part
 for o in held:
     into_game(o)
 root = None
-if not SMALL and kind != 'water_pump':              # the pump stands on piles
+if not SMALL and kind not in ('water_pump', 'miner'):      # the pump stands on piles, the drill goes into the open vein
     before = set(bpy.data.objects)
     root = grund.build([body], cells, kit, len(part) * 7 + cells)
     cast = [o for o in bpy.data.objects if o not in before]

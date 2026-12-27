@@ -24,27 +24,6 @@ def plate(x, y, z, w, h, start=0, end=1, grow=None, of=0):
 
 
 def displays(kind, kit, lamp):
-    if kind == 'spent_fuel_store':               # one light over each window of the pool
-        out = []
-        for i in range(4):
-            x = -1.75 + (i + .5) * 1.025
-            kit.box('Stock field', (x, -2.862, 2.59), (.80, .02, .10), 'Black_Iron', 0)
-            out.append(plate(x, -2.876, 2.59, .72, .055, i / 4, (i + 1) / 4))
-        return out
-    if kind == 'supply_hub':                     # board beside the steps: food, water, goods
-        x0, y = 2.85, -4.95
-        kit.M['Food_Sign'] = lamp('Food_Sign', (.16, .75, .10), .9)
-        kit.box('Board foot', (x0, y, .76), (1.30, .50, .12), 'Graphite', .03)
-        kit.box('Board', (x0, y, 1.86), (1.24, .22, 2.10), 'Shell', .05)
-        kit.box('Board cap', (x0, y, 2.94), (1.30, .28, .10), 'Accent', .02)
-        kit.box('Board field', (x0, y - .112, 1.80), (1.10, .02, 1.72), 'Black_Iron', 0)
-        out = []
-        for of, mat in enumerate(('Food_Sign', 'Pool', 'Amber')):
-            x = x0 + (of - 1) * .34
-            kit.box('Board sign', (x, y - .124, 2.46), (.26, .012, .16), mat, 0)
-            for i in range(4):
-                out.append(plate(x, y - .130, 1.12 + i * .32, .26, .22, i / 4, (i + 1) / 4, of=of))
-        return out
     if kind == 'valve':                          # the bar on the motor: along the pipe when open, across when closed
         return [plate(0, 0, 2.20, .20, .13)]
     if kind.startswith('rail_signal'):           # halt, clear; these face -x

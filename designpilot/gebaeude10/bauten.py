@@ -5,10 +5,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent)]
+import schale as S
 import teile as T
 from teile import *
 
-finishes = T.finishes
+finishes = S.finishes
 PORTS = {
     'Farm': dict(n=3, h=6.0, out=[1], pipes=[(1, 2, None, 0)], head=(-4.4, 4.6, 2.65)),
     'Wasserwerk': dict(n=2, h=5.0, pipes=[(0, 2, None, 0), (1, 0, None, 1)], head=(-2.5, 3.0, 2.75)),
@@ -93,11 +94,7 @@ def farm():
         tray((x, y, 1.29), 'Leaf' if full else None, .66, .66)
         for m in range(6 * full):
             plant((x + (m % 3 - 1) * .2, y + (m // 3 - .5) * .3, 1.42), .16, 'Salad')
-    cabinet(-4.4, 4.6, 1.5, .8, 1.95)
-    g.line_head(*p['head'])
-    for x in (-1.6, 2.6):
-        post(x, -4.75, F, 2.2, .18)
-    name_plate('FARM 35', (.5, -4.78, 2.35), 4.6, .22, .56, .32)
+    S.head_cabinet(p, 1.5)
     for x in (-2.8, 3.8):
         kit.box('Planter', (x, -4.75, .92), (1.5, .55, .42), 'Shell', .04)
         for i in range(6):

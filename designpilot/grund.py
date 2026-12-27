@@ -6,12 +6,12 @@ from math import cos, pi, sin
 
 import numpy as np
 from mathutils import Vector as V
-from mathutils.geometry import tessellate_polygon
+from mathutils.geometry import delaunay_2d_cdt
 
-STEP, TOP, DEEP = .25, .12, -1.3
+STEP, TOP, DEEP = .25, .06, -1.3
 Z = V((0, 0, 1))
-# Height, how far out, how uneven: three printed layers, the last flank stays in the ground.
-LAYERS = [(TOP, -.05, 0), (TOP - .035, 0, 0), (-.05, .02, .01), (-.06, .07, .01), (-.22, .09, .02), (-.23, .14, .02), (-.42, .17, .03), (DEEP, .28, .08)]
+# Height, how far out, how uneven: a low apron runs out into the ground without an edge; on a slope the printed layers below it show.
+LAYERS = [(TOP, -.10, 0), (TOP - .02, .02, .02), (-.02, .27, .07), (-.12, .36, .05), (-.13, .41, .03), (-.34, .44, .03), (-.35, .49, .03), (DEEP, .62, .08)]
 
 
 def standing(objects, half, low, high):
@@ -118,7 +118,6 @@ def offset(line, d):
 def solid(outlines, rings):
     """Cap and flanks: rings is a list of (height, how far out, noise)."""
     verts, faces = [], []
-    tops = []
     for line, noise in outlines:
         base = len(verts)
         for k, (z, d, rough) in enumerate(rings):
@@ -130,14 +129,28 @@ def solid(outlines, rings):
             for i in range(n):
                 a, b = base + k * n + i, base + k * n + (i + 1) % n
                 faces.append((a, a + n, b + n, b))
-        tops.append([verts[base + i] for i in range(n)])
-    flat, where, start = [], [], 0
+    # Cap: every triangle between the outlines whose middle lies inside; tessellate_polygon put plates over open tracks.
+    where, edges, starts, start, size = [], [], [], 0, 0
     for line, _ in outlines:
-        where += [start + i for i in range(len(line))]
-        start += len(line) * len(rings)
-    for t in tessellate_polygon([[V((p.x, p.y, 0)) for p in line] for line in tops]):
-        a, b, c = (verts[where[i]] for i in t)
-        faces.append(tuple(where[i] for i in (t if (b - a).cross(c - a).z > 0 else t[::-1])))
+        n = len(line)
+        starts.append(start)
+        edges += [(len(where) + i, len(where) + (i + 1) % n) for i in range(n)]
+        where += range(start, start + n)
+        start += n * len(rings)
+    flat = [verts[i].xy for i in where]
+    points, _, cap, origin, _, _ = delaunay_2d_cdt(flat, edges, [], 0, 1e-5)
+    for k in range(len(points)):
+        if not origin[k]:                           # two outlines cross here
+            verts.append(V((*points[k], rings[0][0])))
+    extra = iter(range(len(verts) - sum(not o for o in origin), len(verts)))
+    index = [where[o[0]] if o else next(extra) for o in origin]
+    for t in cap:
+        m = sum((points[i] for i in t), V((0, 0))) / 3
+        if sum((flat[a].y > m.y) != (flat[b].y > m.y) and m.x < flat[a].x + (m.y - flat[a].y) / (flat[b].y - flat[a].y) * (flat[b].x - flat[a].x) for a, b in edges) % 2:
+            faces.append(tuple(index[i] for i in t))
+            size += (points[t[1]] - points[t[0]]).cross(points[t[2]] - points[t[0]]) / 2
+    want = sum(area([verts[start + i] for i in range(len(line))]) for start, (line, _) in zip(starts, outlines))
+    assert abs(size - want) < .3, f'cap of the foundation covers {size:.1f} instead of {want:.1f} square metres'
     return verts, faces
 
 
@@ -148,7 +161,7 @@ def build(objects, cells, kit, seed):
     g = standing(objects, half, -.09, .30)
     g = spread(g)
     big = np.pad(g, 5)
-    g = ~spread(~spread(big, 4), 4)[5:-5, 5:-5]    # gaps narrower than two metres are cast over
+    g = ~spread(~spread(big, 2), 2)[5:-5, 5:-5]    # gaps narrower than one metre are cast over, wider ones stay open ground
     lines = []
     for line in loops(g, half):
         a = area(line)
@@ -166,12 +179,12 @@ def build(objects, cells, kit, seed):
             k = max(1, round((b - a).length / 1.7))
             more += [a.lerp(b, i / k) for i in range(k)]
         fine.append((more, r.uniform(-1, 1, (len(more), 3))))
-    plain = [(line, np.zeros((len(line), 3))) for line in map(coarse, shaped) if abs(area(line)) > .5]
+    plain = [(line, np.zeros((len(line), 3))) for line in (coarse(q, .09) for q in shaped) if abs(area(line)) > .5]
     verts, faces = solid(fine, LAYERS)
     kit.mesh('Cast foundation', verts, faces, 'Cast')
     rods(objects, shaped, half, kit)
     spatter(shaped, half, kit, r)
-    c, f = solid(plain, [(TOP, 0, 0), (-.4, .15, 0), (DEEP, .22, 0)][::1 if cells == 1 else 2])
+    c, f = solid(plain, [(TOP, .02, 0), (-.02, .31, 0), (-.22, .45, 0), (DEEP, .60, 0)])
     tri = [t for q in f for t in ([q] if len(q) == 3 else [(q[0], q[1], q[2]), (q[0], q[2], q[3])])]
     return np.array([tuple(p) for p in c]), np.array(tri)
 
@@ -181,7 +194,7 @@ def spatter(outlines, half, kit, r):
     for line in outlines:
         if area(line) < 1.2:
             continue
-        rim = offset(line, .10)
+        rim = offset(line, .24)
         for a, b in zip(rim, [*rim[1:], rim[0]]):
             for k in range(round((b - a).length / .85)):
                 p = a.lerp(b, r.uniform()) + V((r.uniform(-.10, .10), r.uniform(-.10, .10)))

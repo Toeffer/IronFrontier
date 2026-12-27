@@ -4,7 +4,7 @@ Every part of the building becomes a candidate: a box, a small convex hull or it
 find what is seen of the building; then the candidates that cover the most of it for the fewest triangles are taken, faces
 nobody can see are dropped and the picture of the near model is baked onto the rest. Lamps and glass keep their colour strips."""
 import heapq
-from math import cos, pi, sin
+from math import ceil, cos, pi, sin
 
 import bmesh
 import bpy
@@ -360,8 +360,8 @@ def open_faces(bodies, tree):
             if n.length < 1e-7:
                 continue
             n.normalize()
-            m = (a + b + c) / 3
-            spots = [m, (m + a * 2) / 3, (m + b * 2) / 3, (m + c * 2) / 3]
+            k = min(9, max(2, ceil(max((b - a).length, (c - b).length, (a - c).length) / .22)))      # a long face may only show between two rings
+            spots = [a + (b - a) * (i + .33) / k + (c - a) * (j + .33) / k for i in range(k) for j in range(k - i)]
             if any(tree.ray_cast(q + n * .03, d)[0] is None for d in VIEWS if d.dot(n) > .02 for q in spots):
                 keep.append(t)
         if keep:

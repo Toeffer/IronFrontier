@@ -180,10 +180,6 @@ def housing():
         kit.box('Planter', (x, -2.9, .92), (.9, .5, .42), 'Shell', .04)
         for i in range(4):
             plant((x - .28 + i * .19, -2.9, 1.12), .32, 'Leaf')
-    base_y = -1.40
-    name_plate('HABITAT 39', (-1.35, base_y - .12, 6.86), 2.7, .20, .48, .27)
-    for x in (-2.2, -.5):
-        bar('Plate stay', (x, -.9, 6.80), (x, base_y - .1, 6.80), .08, .08, 'Graphite', .01)
     for i in range(3):
         kit.plate('Solar panel', (-.2, .15 + i * .95, 7.02), kit.cutrect(1.7, .88, .03), .04, 'Blue', X, V((0, .95, .30)).normalized(), .006)
         bar('Solar stay', (-.2, .15 + i * .95, 6.82), (-.2, .15 + i * .95, 7.0), .08, .08, 'Graphite', .01)

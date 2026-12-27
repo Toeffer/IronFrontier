@@ -17,12 +17,6 @@ PORTS = {
 MID = -.55
 
 
-def head_cabinet(p, w=1.7, d=.60):
-    x, y, z = p['head']
-    cabinet(x, y + .05, w, d, z - G, z=G)
-    g.line_head(x, y, z)
-
-
 def desk(x, y):
     socle((x, y), .46, .12, 2, .08)
     cabinet(x, y, .74, .54, 1.15, z=G + .05)
@@ -173,6 +167,7 @@ def fab():
             kit.box('Mullion', c + a.lerp(b, j / m) + Z * 4.50 + n * .0, (.09, .14, .66), 'Graphite', .015, (u, n, Z))
     slab(c + Z * 5.88, w - .5, d - .5, .46, .85, 'Ceramic', .10)
     slab(c + Z * 6.18, w - 1.3, d - 1.3, .24, .70, 'Graphite')
+    railing([c + V((x, y, 6.10)) for x, y in kit.cutrect(w - .66, d - .66, .80)])
     # Clean air: four fans in the roof.
     for sx in (-1, 1):
         for sy in (-1, 1):

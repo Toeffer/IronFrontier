@@ -24,7 +24,7 @@ PORTS = {
     'Konsumgueter': dict(n=2, items=[(0, 0, 2, 'plastic'), (1, 0, 2, 'aluminium'), (0, 0, 3, 'pcb')], out=[1], head=(-.6, 3.0, 2.85)),
     'Frachtdepot': dict(n=2, items=[(0, 0, 2, 'crate'), (1, 0, 2, 'crate')], out=[1]),
     'Nahrung': dict(n=2, items=[(0, 0, 2, 'biomass'), (1, 0, 2, 'salt')], out=[1], head=(1.6, 3.0, 2.75)),
-    'Lager': dict(n=1, items=[(0, 0, 2, 'crate')], out=[0], head=(.45, .793, 4.26)),
+    'Lager': dict(n=1, items=[(0, 0, 2, 'crate')], out=[0], head=(.45, 1.369, 4.26)),
     'Brennstoff': dict(n=1, pipes=[(0, 2, None, 0), (0, 0, None, 1)]),
     'Durchgangslager': dict(n=1, items=[(0, 0, 2, 'crate')], out=[0]),
 }
@@ -279,6 +279,10 @@ def food():
         q = c + d * 2.33 + Z * 3.22
         kit.ring('Pot window', q + d * .05, kit.cutrect(.62, .92, .16), kit.cutrect(.44, .74, .12), .12, 'Graphite', Z.cross(d), Z, .015)
         kit.plate('Pot glass', q + d * .035, kit.cutrect(.46, .76, .12), .03, 'Broth', Z.cross(d), Z, 0)
+    # Walkway in front of the sight windows.
+    ring_walk(c, 2.28, 2.60, .64, 234, 410)
+    d = V((cos(radians(322)), sin(radians(322)), 0))
+    ladder(c + d * 2.90, d, G + .05, 2.62)
     # Arch from behind carries the drive.
     foot = c + V((-.55, 2.72, 0))
     socle(foot, .62, .36, 3, .10)
@@ -402,7 +406,9 @@ def store():
     table(-.95, .82, MID, .80)
     hx, hy, hz = p['head']
     g.line_head(*p['head'])
-    kit.box('Head post', (hx, hy, (hz + 3.3) / 2), (.30, .74, hz - 3.3 - .02), 'Ceramic', .04)
+    kit.box('Head post', (hx, .793, (hz + 3.3) / 2 - .10), (.30, .74, hz - 3.3 - .22), 'Ceramic', .04)
+    bar('Head arm', (hx, .50, hz - .12), (hx, hy + .20, hz - .12), .34, .22, 'Accent', .04, X)
+    kit.box('Head plate', (hx, hy, hz - .03), (.90, .36, .08), 'Graphite', .02)
 
 
 def fuel():
