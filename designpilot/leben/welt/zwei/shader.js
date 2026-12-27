@@ -44,7 +44,7 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   {vec3 P=vPositionW,U=normalize(P),N=normalize(vNormalW),dPx=dFdx(P),dPy=dFdy(P);float alt=length(P)-gBasis.x,dist=distance(P,vEyePosition.xyz),steil=1.-dot(N,U);
   vec2 q=vKarte,dx=dFdx(q),dy=dFdy(q);float det=dx.x*dy.y-dx.y*dy.x;vec3 TX=(dPx*dy.y-dPy*dx.y)/(abs(det)<1e-9?1e-9:det),TY=(dPy*dx.x-dPx*dy.x)/(abs(det)<1e-9?1e-9:det);
   float W[16]=float[16](vW0.x,vW0.y,vW0.z,vW0.w,vW1.x,vW1.y,vW1.z,vW1.w,vW2.x,vW2.y,vW2.z,vW2.w,vW3.x,vW3.y,vW3.z,vW3.w);
-  float n1=vn3(P*.33),n2=vn3(P*.071+9.),n3=vn3(P*1.7+4.),misch=n1*.6+n2*.4;
+  float n1=vn3(P*.33),n2=vn3(P*.071+9.),n3=vn3(P*1.7+4.),misch=n1*.6+n2*.4;{float k=max(.03,1.-smoothstep(.14,.30,steil+.30*(n3-.5)+.20*(n1-.5)));float vor=W[0]+W[1]+W[3];W[0]*=k;W[1]*=k;W[3]*=mix(k,1.,.25);W[8]+=vor-W[0]-W[1]-W[3];}   // turf does not hold on a steep slope: it breaks up between the stones
   // the three strongest kinds of ground are drawn, chosen first, so that the graphics card gets no pictures inside of a loop
   vec3 c=vec3(0.);vec2 sl=vec2(0.);float ws=0.,ro=0.,leb=0.;ivec3 I=ivec3(0);vec3 G=vec3(0.);
   for(int i=0;i<16;i++){float w=W[i];if(w>G.x){G=vec3(w,G.xy);I=ivec3(i,I.xy);}else if(w>G.y){G=vec3(G.x,w,G.y);I=ivec3(I.x,i,I.y);}else if(w>G.z){G.z=w;I.z=i;}}
@@ -52,12 +52,15 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+G*(1.-G)*(.45*(n3-.5)+1.3*(n1-.5));vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);G=max(G-max(G.x,max(G.y,G.z))+mix(.40,.80,smoothstep(.2,.7,min(lb.x,lb.y))),0.)*step(.03,G);
   c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
   c/=max(ws,1e-4);sl/=max(ws,1e-4);ro/=max(ws,1e-4);leb/=max(ws,1e-4);
+  // scree is no carpet of equal pebbles: fine earth fills the gaps first and then whole patches, and the stones stand out of it
+  {float kw=(I.x==7||I.x==8?G.x:0.)+(I.y==7||I.y==8?G.y:0.)+(I.z==7||I.z==8?G.z:0.);kw/=max(ws,1e-4);if(kw>.05){float hl=lu(c)/.33,fuell=smoothstep(.46,.60,vn3(P*.9+3.)*.5+vn3(P*3.7)*.3+vn3(P*13.)*.2-.16*(hl-1.));c*=mix(1.,.62+.40*hl,kw*smoothstep(70.,20.,dist));c=mix(c,vec3(.335,.285,.215)*(.62+.5*n1+.35*vn3(P*27.)*smoothstep(20.,6.,dist)),fuell*kw*.88);sl*=mix(1.,mix(1.7,.35,fuell),kw);}}
   // snow: the wind has cut it into long steps with sharp edges, blue in the hollows; near the eye it has a grain and single crystals flash
   float wehe=W[11]>.01?smoothstep(.50,.68,vn3(P*vec3(.09,.13,.09)+5.)*.7+.3*vn3(P*.8+2.)):0.,sn=W[10]+W[11]*wehe;if(sn>.03){vec3 wd=normalize(cross(U,vec3(.3,.8,-.52))),wq=cross(wd,U);float e=.09;
     #define GRAT(p) (1.-abs(vn3(vec3(dot(p,wd)*.55+n1*1.6,dot(p,wq)*2.3,dot(p,U)*.6))*2.-1.))
     #define KORN(p) (vn3(p*9.)*.5+vn3(p*23.)*.5)
-    float g0=GRAT(P),gx=GRAT(P+wd*e),gz=GRAT(P+wq*e),nah=smoothstep(14.,2.,dist);vec3 gr=(wd*(gx-g0)+wq*(gz-g0))*3.4;if(nah>.01){float k0=KORN(P);gr+=(wd*(KORN(P+wd*.03)-k0)+wq*(KORN(P+wq*.03)-k0))*.38*nah;}
-    float h1=smoothstep(.25,.95,g0)*.62+.38*(vn3(P*.21+3.)*.25+vn3(P*.83+n2*2.)*.35+n3*.4);c=mix(c,mix(vec3(.25,.33,.47),vec3(.47,.51,.57),h1),sn*.9);gS=gr*smoothstep(110.,10.,dist)*sn;
+    float g0=GRAT(P),gx=GRAT(P+wd*e),gz=GRAT(P+wq*e),nah=smoothstep(14.,2.,dist);vec3 gr=(wd*(gx-g0)+wq*(gz-g0))*3.4;if(nah>.01){float k0=KORN(P);gr+=(wd*(KORN(P+wd*.03)-k0)+wq*(KORN(P+wq*.03)-k0))*.62*nah;}
+    float h1=smoothstep(.25,.95,g0)*.62+.38*(vn3(P*.21+3.)*.25+vn3(P*.83+n2*2.)*.35+n3*.4);c=mix(c,mix(vec3(.25,.33,.47),vec3(.47,.51,.57),h1),sn*.9);gS=gr*smoothstep(110.,10.,dist)*sn;c*=mix(1.,(.70+.46*g0)*(nah>.01?mix(1.,.60+.80*KORN(P),nah):1.)*mix(1.,mix(.84,1.12,smoothstep(.76,.84,g0+.10*(n3-.5))),smoothstep(60.,20.,dist)),sn*smoothstep(160.,30.,dist));   // seen in a soft light too, when no edge throws a shadow
+    
     vec3 zf=floor(P*42.);float fz=fract(sin(dot(zf,vec3(12.99,78.23,37.72)))*4375.85),bl=fract(fz*7.3+dot(normalize(vEyePosition.xyz-P),vec3(3.1,2.3,4.7)));c+=sn*step(.985,fz)*smoothstep(.90,1.,bl)*smoothstep(16.,3.,dist)*2.2;}
   // ice: dark and clear where the wind keeps it bare, white cracks on several depths, bubbles below, thin drifts on top
   if(W[11]>.03){vec3 V=normalize(vEyePosition.xyz-P),tief=(V-U*dot(V,U))/max(dot(V,U),.25);float fern=smoothstep(160.,25.,dist);vec3 aP=abs(P),Q=P+.9*(vn3(P*.45)-.5),Q2=P-tief*.12+.35*(vn3(P*1.3)-.5);
@@ -74,8 +77,8 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   float fw=W[9];if(fw>.02){
     // the layers lie level where they are, not along the axes of the world, and sag a little
     vec3 T1=normalize(TX-U*dot(TX,U)),T2=normalize(TY-U*dot(TY,U)),F=vec3(q.x*SCHRITT,alt+5.*n2+1.1*n1,q.y*SCHRITT),Fx=dFdx(F),Fy=dFdy(F),k=pow(abs(vec3(dot(N,T1),dot(N,U)*.62,dot(N,T2))),vec3(6.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};vec4 a=wand(F,k,Fx,Fy,.115,FW,g1),b=wand(F+7.,k,Fx,Fy,.031,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.);
-    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,.62)*(.55+.45*n1+.45*rinne)*.78;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.115,.170,.045)*wuchs(P)*(.55+.9*n3);
-    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,.35+.75*lm,nahe);moos=mix(moos,smoothstep(.25,.75,moos+.35*(lm-1.)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
+    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,.62)*(.55+.45*n1+.45*rinne)*.78;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.098,.128,.045)*mix(vec3(1.),wuchs(P),.6)*(.55+.9*n3);
+    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,(.30+.60*lm)*(.45+1.1*vn3(P*31.)),nahe);moos=mix(moos,smoothstep(.62,.84,moos*.9*smoothstep(.45,.95,fw)+.30*(lm-1.)+1.1*(vn3(P*2.9)*.5+vn3(P*8.3)*.5-.5)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
     st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.30*smoothstep(.62,.80,vn3(P*.9+20.)*.6+.25*vn3(P*5.3)+.15*vn3(P*17.)+.12*(l-1.)));
     vec3 gf=g1*1.25+g2*1.1;float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(T1*gf.x+U*gf.y+T2*gf.z)*smoothstep(700.,90.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been

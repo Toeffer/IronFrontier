@@ -104,6 +104,22 @@ def stamm(b, pts, sides, tint, tip=None, sway=(0, 0), phase=0, wulst=0, m=2):
     b.add(v, n, uv, c, w, f, m)
 
 
+def weich(pts, je, kragen):
+    """The same branch bent softly instead of in corners; where it leaves its parent it is thicker, like grown wood."""
+    A = [np.array(p, float) for p in pts]
+    A = [2 * A[0] - A[1], *A, 2 * A[-1] - A[-2]]
+    out = []
+    for i in range(1, len(A) - 2):
+        a, b, c, d = A[i - 1:i + 3]
+        for k in range(je):
+            t = k / je
+            q = .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+            q[3] = b[3] + (c[3] - b[3]) * t
+            q[3] *= 1 + kragen * max(0, 1 - (i - 1 + t) * 1.6) ** 2 + .05 * sin(i * 2.7 + t * 5)
+            out.append(tuple(q))
+    return out + [tuple(A[-2])]
+
+
 def zufall(r=1):
     q = V((RNG.gauss(0, 1), RNG.gauss(0, 1), RNG.gauss(0, 1)))
     return q.normalized() * r
@@ -161,11 +177,12 @@ def baum(name, stufe, regel, staemme, rinde_, zweige, blatt):
     dick = max(h[0][0][3] for h in holz)
     for pts, t in holz:
         r = pts[0][3]
-        if stufe and r < dick * (.10 if stufe == 1 else .30):
+        if stufe and r < dick * ((.045, .14) if name == 'riese' else (.10, .30))[stufe - 1]:
             continue
-        s = max(4, min(16, round((7 + 9 * r / dick) / (1, 1.7, 2.6)[stufe])))
-        q = pts if stufe == 0 else [pts[0], pts[len(pts) // 2], pts[-1]]
-        hoch = min(1, pts[0][2] / 8)
+        s = max(4, min(20, round((7 + 13 * r / dick) / (1, 1.7, 2.6)[stufe])))
+        dicht = r > dick * .14
+        q = weich(pts, 3 if dicht else 1, .55 if pts[0][2] > .2 else 0) if stufe == 0 else [pts[0], pts[len(pts) // 2], pts[-1]]
+        q = [*q[:-1], (*q[-1][:3], q[-1][3] * (.3 if t == 0 else .8 if stufe else 1))]   # a twig ends in a point, not in a cut
         stamm(b, q, s, rinde_[0], rinde_[1], (0, 0) if t > 1 else (0, .05), u(0, 6), regel.get('wulst', 0) if pts[0][2] < .2 else 0)
     mitte = np.mean([tuple(e[0]) for e in enden], 0) - np.array((0, 0, blatt.get('tief', 1.5)))
     je, gross, cell, tint, tip = blatt['je'], blatt['gross'], blatt['cell'], blatt['tint'], blatt['tip']

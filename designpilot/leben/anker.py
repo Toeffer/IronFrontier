@@ -16,10 +16,11 @@ OUT, R = HERE / P['daten'], P['radius']
 a, o = np.radians([P['anker']['breite'], P['anker']['laenge']])
 A = np.array([np.cos(a) * np.sin(o), np.sin(a), np.cos(a) * np.cos(o)])
 OST, NORD = np.cross((0, 1, 0), A), np.cross(A, np.cross((0, 1, 0), A))
+HOHE = ('riese', 'wendebaum', 'spindel', 'schirm', 'stelze', 'nachtkerze', 'jungbaum')   # they would hide the arms
 PLATZ, SAUM = 48, 135                                             # level up to here, untouched from there on
 # kind: smallest and largest size; what stands where comes from muster()
 FREMD = {'1': dict(wendebaum=(.55, 1.0), busch=(.5, 1.1), farn=(.6, 1.4), sternblume=(.7, 1.5), jungbaum=(.6, 1.2)),
-         '2': dict(spulenbaum=(.8, 1.7), nadelwaage=(.8, 1.6), wismut2=(.8, 1.6), uhrfeder=(1.2, 2.6))}[ID]
+         '2': dict(spulenbaum=(1.0, 5.4), nadelwaage=(1.0, 3.0), uhrfeder=(1.2, 3.2))}[ID]
 
 
 def ramp(x, a, b):
@@ -51,10 +52,10 @@ def muster(rng):
         for i in range(46):
             t = i / 45
             r, w = 57 + 75 * t, arm / 3 * tau + 2.3 * t
-            k = 'spulenbaum' if i % 4 == 2 else 'nadelwaage' if i % 5 == 4 else 'wismut2' if i % 10 == 0 else 'uhrfeder'
-            out[k].append((r + rng.normal(0, 1.6), w + rng.normal(0, .02)))
+            k = 'spulenbaum' if i % 3 == 2 else 'nadelwaage' if i % 5 == 4 else 'uhrfeder'
+            out[k].append((r + rng.normal(0, 1.6), w + rng.normal(0, .02), np.clip(t + rng.normal(0, .04), 0, 1)))   # the arms rise outwards, so that the spiral can be read from the ground
             for _ in range(5):
-                out['uhrfeder'].append((r + rng.normal(0, 4.5), w + rng.normal(0, .05)))
+                out['uhrfeder'].append((r + rng.normal(0, 4.5), w + rng.normal(0, .05), rng.uniform(0, .5)))
     return out
 
 
@@ -98,7 +99,7 @@ print('Stand', stand, 'Unterschied auf 256 m', round(float(np.ptp(h[r < 128])), 
 blob, rng = alt('gegenstaende.bin'), np.random.default_rng(28)
 teile, at, neu = [], 0, {}
 orte = muster(rng)
-for kind in [*(k for k in W['items'] if k not in FREMD or ID == '1'), *(k for k in FREMD if ID == '2' or k not in W['items'])]:
+for kind in [*(k for k in W['items'] if k != 'wismut2' and k not in FREMD or ID == '1'), *(k for k in FREMD if ID == '2' or k not in W['items'])]:
     q = W['items'].get(kind)
     n, l = np.zeros(6 * C * C, int), np.zeros((0, 3), np.uint16)
     if q and not (ID == '2' and kind in FREMD):
@@ -106,7 +107,7 @@ for kind in [*(k for k in W['items'] if k not in FREMD or ID == '1'), *(k for k 
         n, l = np.diff(z.astype(int)), np.frombuffer(blob, '<u2', q['count'] * 3, q['at'] + 4 * (6 * C * C + 1)).reshape(-1, 3)
         zelle = np.repeat(np.arange(6 * C * C), n)
         p = l / 65535 * (N - 1)
-        weg = (zelle // (C * C) == face) & (np.arccos(np.clip(richtungen(face, p[:, 0], p[:, 1]) @ A, -1, 1)) * R < (PLATZ + 6 if ID == '2' else SAUM - 8))
+        weg = (zelle // (C * C) == face) & (np.arccos(np.clip(richtungen(face, p[:, 0], p[:, 1]) @ A, -1, 1)) * R < ((132 if kind in HOHE else PLATZ + 6) if ID == '2' else SAUM - 8))
         l, zelle = l[~weg], zelle[~weg]
     else:
         zelle = np.zeros(0, int)
@@ -116,7 +117,7 @@ for kind in [*(k for k in W['items'] if k not in FREMD or ID == '1'), *(k for k 
         v = A * np.cos(t)[:, None] + (OST * np.cos(e[:, 1])[:, None] + NORD * np.sin(e[:, 1])[:, None]) * np.sin(t)[:, None]
         f1, f2, c = (np.array(x, float) for x in W['faces'][face])
         u = np.stack([np.arctan((v @ f) / (v @ c)) / (pi / 2) + .5 for f in (f1, f2)], -1)
-        l = np.concatenate([l, np.column_stack([np.round(u * 65535), rng.integers(0, 65536, len(u))]).astype(np.uint16)])
+        l = np.concatenate([l, np.column_stack([np.round(u * 65535), np.round(e[:, 2] * 65535) if e.shape[1] > 2 else rng.integers(0, 65536, len(u))]).astype(np.uint16)])
         zelle = np.concatenate([zelle, face * C * C + (u[:, 1] * C).astype(int) * C + (u[:, 0] * C).astype(int)])
     i = np.argsort(zelle, kind='stable')
     s = np.concatenate([[0], np.cumsum(np.bincount(zelle, minlength=6 * C * C))]).astype('<u4').tobytes() + l[i].astype('<u2').tobytes()

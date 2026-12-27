@@ -69,3 +69,14 @@
 - Die Prüfung der Probefahrt meldete zweimal FALSCH bei der Drehung. Ursache war die Messung (`acos` nahe 1 hat keine Stellen mehr). Sie rechnet jetzt über die Sehne, die Grenze blieb: dreimal 0,047° bei erlaubten 0,1°.
 - 24 Lose auf Planet 1 angesehen: unverändert.
 - Nächster Schritt: Urteil mit neuen Losen (Saat 61).
+
+### Runde 9: Drittes Urteil und Antwort darauf (23:45 bis 23:53)
+- **Drittes Urteil des planet2-kritiker (23:47): Idee 8, Ausführung 6** (vorher 7,5 und 5). Vertrautheit 6,5, Eigenständigkeit 6, Unterschied 9, Boden 5, Natürlichkeit 5,5, Tiere 6,5, anderer Planet 6,5, Ankerplatz 6.
+- Die Schwester ist am Taghimmel ein fester Körper, keine durchscheinende Folie mehr.
+- Grüne Schmierflecken: Das Moos des Felsens lief über ihn hinaus. Es wächst nur noch auf Fels und bricht auf. Geröll hat Feinerde zwischen den Steinen, Schnee hat Kanten und Korn.
+- Bäume: runde, weich gebogene Stämme mit Wulst am Astansatz, spitze Zweige. Die ferne Fassung der Riesen behält ihre dünnen Äste, Blätter schweben dort nicht mehr.
+- Kolben im Schilf sitzen auf sichtbaren Halmen und sind rund.
+- Ankerplatz Planet 2: Die Arme steigen nach außen an, das Zeichen ist vom Boden aus zu lesen. Verdeckende Bäume und die unfertig wirkenden Würfel sind weg.
+- Der Kasten um den Hüpferschatten stammte aus einem Streifen von vor der Korrektur, neu aufgenommen ist er weg.
+- `pruefen system tiere steine hart` für Planet 2: kein FALSCH.
+- Nächster Schritt: Bildzeit am Anker und im Forst, dann Tiere und Nachtwolken.
