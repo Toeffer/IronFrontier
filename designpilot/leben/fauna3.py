@@ -26,34 +26,29 @@ def anlass(t):
 
 def reifling():
     """A living hoop: rolls on its plated rim; the core with the eyes floats in the middle and always stays upright."""
-    R, n = .78, 30
     b = Body(.0085)
-
-    def ring(p):
-        r, a = np.hypot(p[..., 1], p[..., 2]), np.arctan2(p[..., 2], p[..., 1])
-        u = (a / tau * n) % 1
-        q = np.sqrt(((r - R) / .105) ** 2 + (p[..., 0] / .155) ** 2)
-        plate = .020 * u - .030 * ramp(u, .90, 1.0)
-        kamm = .022 * np.exp(-(np.abs(np.abs(p[..., 0]) - .075) / .022) ** 2) * (r > R)
-        return (q - 1) * .100 - plate * ramp(r, R - .06, R + .02) - kamm
-    b.add((ring, vec(-.20, -.95, -.95), vec(.20, .95, .95)), 'platte', k=0)
-    for i in range(60):                                        # feelers of the inner rim reach for the core
-        a = (i + .5 * (i % 2)) * tau / 60
-        L, x = .15 + .05 * sin(i * 2.4), .06 * (-1) ** i
-        c, s = cos(a), sin(a)
-        c2, s2 = cos(a + .10), sin(a + .10)
-        b.path([(x, c * (R - .08), s * (R - .08), .017), (x * .8, c2 * (R - .10 - L * .5), s2 * (R - .10 - L * .5), .011), (x * .3, c * (R - .10 - L), s * (R - .10 - L), .007)], 'fuehler', k=.012, n=2)
+    b.add((lambda p: np.hypot(np.hypot(p[..., 1], p[..., 2]) - .775, p[..., 0]) - .026, vec(-.04, -.82, -.82), vec(.04, .82, .82)), 'reif', k=0)
+    for i in range(22):                                        # sickles of horn, eleven to the left and eleven to the right, woven into a hoop that one can look through
+        s, a0 = (-1) ** i, (i // 2 + .25 * (i % 2)) * tau / 11
+        pts = []
+        for t in np.linspace(0, 1, 9):
+            a, r = a0 + s * 1.42 * t, .47 + .375 * sin(pi / 2 * min(1, t * 1.45)) ** .9 + .05 * t ** 6
+            pts.append((s * (.030 + .050 * sin(pi * t)), cos(a) * r, sin(a) * r, max(.007, .048 * (1 - t ** 2.4) * (.55 + .45 * min(1, t * 4)))))
+        b.path(pts, 'sichel', k=.022, n=4)
+    for i in range(22):                                        # each one ends inside in a feeler that reaches for the core
+        a = ((i // 2) + .25 * (i % 2)) * tau / 11
+        s = (-1) ** i
+        b.path([(s * .030, cos(a) * .48, sin(a) * .48, .022), (s * .02, cos(a - s * .16) * .40, sin(a - s * .16) * .40, .012), (s * .01, cos(a - s * .36) * .345, sin(a - s * .36) * .345, .006)], 'fuehler', k=.012, n=3)
     b.solve()
 
     def paint(P, N, i):
-        a = np.arctan2(P[:, 2], P[:, 1])
-        h = horn(P, i, hexrgb('#6a6474'), STAHL, rings=30, bump=.0012)
+        a, r = np.arctan2(P[:, 2], P[:, 1]), np.hypot(P[:, 1], P[:, 2])
+        h = horn(P, i, hexrgb('#6a6474'), STAHL, rings=46, bump=.0010)
         lauf = .5 + .5 * np.cos(a + .5 * noise(P, 2.5, 2))     # one side of the hoop is tempered brighter: shows every turn
-        c = mix(h['color'], anlass(.05 + .95 * lauf) * (.45 + .55 * i['ao'])[:, None], .30 + .62 * ramp(np.abs(P[:, 0]), .055, .12))
-        c = mix(c, STROH * 1.1, .8 * ramp(i['edge'], .25, .7))
+        c = mix(h['color'] * 1.2, anlass(1.05 - 1.05 * ramp(r, .50, .90) + .25 * (lauf - .5)) * (.95 + .75 * i['ao'])[:, None], .72)
+        c = mix(c, STROH * 1.25, .85 * ramp(r, .845, .90))
         f = i['tags'].get('fuehler', np.zeros(len(P)))
-        r = np.hypot(P[:, 1], P[:, 2])
-        c = mix(c, mix(PURPUR, hexrgb('#e9b9c4'), ramp(r, R - .12, R - .28)), f)
+        c = mix(c, mix(PURPUR, hexrgb('#e9b9c4'), ramp(r, .47, .36)), f)
         return dict(color=c, rough=h['rough'] * .75, height=h['height'], glow=np.zeros((len(P), 3), F))
     o1 = b.light('Reif', 7000)
     bake(o1, paint, 2048, b)

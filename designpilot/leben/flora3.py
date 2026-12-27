@@ -375,9 +375,21 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
         for i in range(m + 1):
             q = i / m
             v.append((a + (e - a) * q, x + .10 * sin(3 * t + ph) + .05 * sin(5 * q + ph), -tief + (H + tief) * t))
-            c.append((min(1., min(q, 1 - q) * 2 * min(1, (e - a) / (1.2 * B)) + 0 * t, (1 - t) * 1.6), (seed * .37) % 1, t))
+            z = -tief + (H + tief) * t                       # .3 = where it leaves the ground
+            c.append((min(1., min(q, 1 - q) * 2 * min(1, (e - a) / (1.2 * B)), (1 - t) * 1.6), (seed * .37) % 1, .3 + (.3 * z / tief if z < 0 else .7 * z / H)))
             w.append((.05 * t * t, ph))
     b.add(v, [(0, -1, 0)] * len(v), [(0, 0)] * len(v), c, w, [(j * (m + 1) + i, j * (m + 1) + i + 1, (j + 1) * (m + 1) + i + 1, (j + 1) * (m + 1) + i) for j in range(n) for i in range(m)], EISHAUT)
+    # firn that has drifted against its foot: no pane ends in a straight line on the ground
+    K, a_, q_, ho = (14, 10, 7)[g], B * .62 + .22, .26 + .030 * H, .14 + .022 * H
+    v, nn, c = [], [], []
+    for t, hoch in ((0., 1.), (.45, .80), (.80, .34), (1., .0), (1.12, -.9)):
+        for j in range(K):
+            w_, f_ = j * tau / K, 1 + .22 * sin(j * 2.4 + ph) * t
+            y_, x_ = cos(w_) * a_ * t * f_, sin(w_) * q_ * t * f_ * (1 + .5 * (sp > .5) * (sin(w_) > 0))
+            v.append((y0 + y_, x + x_, hoch * ho * (1 + .25 * sin(j * 1.7 + ph) * t) if hoch >= 0 else hoch))
+            nn.append(V((cos(w_) * t * .7, sin(w_) * t, 1.1 - .5 * t)).normalized())
+            c.append((.5, (seed * .37) % 1, .02))
+    b.add(v, nn, [(0, 0)] * len(v), c, [(0, ph)] * len(v), [(h * K + j, h * K + K + j, h * K + K + (j + 1) % K, h * K + (j + 1) % K) for h in range(4) for j in range(K)], EISHAUT)
     if g == 2:
         return
     # the pane breaks out of a crowd of splinters: short thick crystals, frosted where they leave the ground, most of them along its foot
@@ -394,7 +406,7 @@ def scheibe(b, g, x, y0, H, B, lean, seed, ph):
                 a = (e * cos(j * tau / S) * .55 + f * sin(j * tau / S)) * dick * u_ * (1 + .25 * r.uniform(-1, 1) * (t > .5))
                 v.append(p + d * L * t + a)
                 nn.append((a.normalized() + d * .3).normalized())
-                c.append((.12 + .5 * (j % 2), (seed * .37 + i * .13) % 1, .04 + .24 * max(0, t - 1.1)))
+                c.append((.12 + .5 * (j % 2), (seed * .37 + i * .13) % 1, .22 + .45 * max(0, t - 1.1)))
                 w.append((0, ph))
         b.add(v, nn, [(0, 0)] * len(v), c, w, [(h * S + j, h * S + (j + 1) % S, h * S + S + (j + 1) % S, h * S + S + j) for h in range(3) for j in range(S)], EISHAUT)
 

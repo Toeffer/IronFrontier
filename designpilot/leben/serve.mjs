@@ -1,6 +1,6 @@
 // Serves the living landscape on this computer only.  node serve.mjs            -> opens the browser
 //                                                      node serve.mjs bilder [part of a name ...]   -> pictures of bilder.json
-//                                                      node serve.mjs pruefen                       -> self-check: controls, way around the planet, solid things, feet, animals, stones, all places
+//                                                      node serve.mjs pruefen [part ...]            -> self-check; parts: steine fuesse gurt klang tiere hart (count things), tasten fluss orte (depend on speed: nothing else may run)
 //                                                      node serve.mjs clips [part of a name ...]    -> short films of clips.json
 //                                                      node serve.mjs gang <animal> [clip ...]      -> twelve pictures over exactly one cycle, fixed camera, as a sheet out/gang-<animal>-<clip>.jpg
 //                                                      node serve.mjs gang <picture> <seconds> [from] -> the same for a place of bilder.json over that many seconds
@@ -25,7 +25,7 @@ async function controls(page){
   const da=()=>page.evaluate(()=>{const w=window.leben.w,a=q=>[q.x,q.y,q.z];return{p:a(w.pos),f:a(w.fwd),nick:w.nick,modus:w.modus,phi:w.phi,t:w.t,hoch:w.pos.length()-w.erde.R}}),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],minus=(a,b)=>a.map((v,i)=>v-b[i]),kreuz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
   const hold=async(k,ms=600)=>{const a=await da();await page.keyboard.down(k);await page.waitForTimeout(ms);await page.keyboard.up(k);const b=await da();return{a,b,d:minus(b.p,a.p)}},bis=(f,arg)=>page.waitForFunction(f,arg,{timeout:15000}).then(()=>true,()=>false)
   const rechts=a=>kreuz(a.f,a.p).map(v=>v/Math.hypot(...a.p))
-  await page.waitForTimeout(1500);const w=await hold('w',1000),d=await hold('d',1000);ok('W geht nach vorn',dot(w.d,w.a.f)>.3);ok('D geht nach rechts',dot(d.d,rechts(d.a))>.3)
+  await page.waitForTimeout(1500);const w=await hold('w',1000),d=await hold('d',1000);ok('W geht nach vorn',dot(w.d,w.a.f)>.3);ok('Jeder Schritt schickt Strom in den Boden',await page.evaluate(()=>{const w=window.leben.w;return w.sT.t>0&&w.t-w.sT.t<3&&w.sT.p.subtract(w.pos).length()<1.2}));ok('D geht nach rechts',dot(d.d,rechts(d.a))>.3)
   // the real mouse: a click catches it, then its way turns the view
   const{width:bx,height:by}=page.viewportSize();let mx=bx/2,my=by/2;await page.mouse.click(mx,my);ok('Klick fängt die Maus',await bis(()=>document.pointerLockElement===document.querySelector('canvas')))
   const maus=async(x,y)=>{const a=await da();await page.mouse.move(mx+=x,my+=y);await page.waitForTimeout(150);return[a,await da()]}
@@ -53,6 +53,11 @@ async function controls(page){
 async function fluss(page){
   for(const[id,,lat,lon,kurs]of await page.evaluate(()=>window.leben.REISE)){const n=await page.evaluate(async({lat,lon,kurs})=>{const l=window.leben,g=Math.PI/180,warte=s=>new Promise(r=>setTimeout(r,s*1000));await l.reise(new l.Vector3(Math.cos(lat*g)*Math.sin(lon*g),Math.sin(lat*g),Math.cos(lat*g)*Math.cos(lon*g)),{kurs});await warte(1.2)
       let n=0;const a=performance.now();while(performance.now()-a<1500){await new Promise(r=>requestAnimationFrame(r));n++}return n/(performance.now()-a)*1000},{lat,lon,kurs});ok('Im Spiel '+id,n>=45,n.toFixed(0)+' Bilder je Sekunde');await page.waitForTimeout(700)}
+}
+// Every place still, by day, in the evening and at night: how long the card needs for a picture.
+async function orte(page,errors){
+  for(const[id,,lat,lon,kurs,nick,,mehr]of await page.evaluate(()=>window.leben.REISE)){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}
+    ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)')}
 }
 // Nobody gets through what looks solid: walks and flies at two of every kind and at the factory; the way of the body must not cross a triangle.
 async function hart(page){
@@ -182,14 +187,16 @@ else{
     await page.goto(check?url:url+'?fest=1')
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
-    if(check&&want.includes('klang')){await klang(page)}else if(check&&want.includes('fuesse')){await nadeln(page);await feet(page)}else if(check&&want.includes('gurt')){await gurt(page)}else if(check&&want.includes('hart')){await hart(page)}else if(check&&want.includes('tasten')){await controls(page)}else if(check&&want.includes('fluss')){await fluss(page)}else if(check){
-      await controls(page)   // before the other pages open: next to four busy ones it runs at two frames a second, and nobody plays like that
-      await page.reload();await page.waitForFunction(()=>window.leben,null,{timeout:120000});await fluss(page)
-      const neben=await Promise.all([0,1,2,3].map(async()=>{const p=await browser.newPage({viewport:{width:640,height:360}});p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?fest=1');await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}))
-      const[,r1,r2]=await Promise.all([steine(neben[0]).then(()=>feet(neben[0])).then(()=>nadeln(neben[0])).then(()=>gurt(neben[0])).then(()=>klang(neben[0])),...[1,2].map(i=>animals(neben[i],i-1,2)),hart(neben[3])]),r=[r1,r2],zahl={},out=r.flatMap(q=>q.out);for(const q of r)for(const k in q.zahl)zahl[k]=(zahl[k]??0)+q.zahl[k]
-      for(const k in zahl){const l=out.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
-      for(const p of neben)await p.close()
-      const orte=await page.evaluate(()=>window.leben.REISE);for(const[id,,lat,lon,kurs,nick,,mehr]of orte){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)'+(errors.length?' FEHLER '+[...new Set(errors)].slice(0,2).join(' | '):''));bad+=errors.length;errors=[]}}
+    if(check){
+      // Five pages side by side do what only counts; what depends on speed has the computer to itself afterwards, each part in a page of its own (a second world in one page is slower than the first).
+      const seite=async(w=1920,h=1080,mehr='')=>{const p=await browser.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});p.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load'))errors.push(m.text().slice(0,600))});await p.goto(url+mehr);await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}
+      const TEILE={fuesse:async p=>{await nadeln(p);await feet(p)},steine,gurt,klang,hart},ZEIT={tasten:controls,fluss,orte:p=>orte(p,errors)},will=n=>!want.length||want.includes(n);await page.close()
+      const zahl={},falsch=[],tiere=i=>async p=>{const r=await animals(p,i,2);falsch.push(...r.out);for(const k in r.zahl)zahl[k]=(zahl[k]??0)+r.zahl[k]}
+      const spuren=[...[['steine','gurt','klang'],['fuesse']].map(l=>l.filter(will).map(n=>TEILE[n])),will('tiere')?[tiere(0)]:[],will('tiere')?[tiere(1)]:[],will('hart')?[hart]:[]].filter(l=>l.length)
+      await Promise.all(spuren.map(async l=>{const p=await seite(640,360,'?fest=1');for(const f of l)await f(p);await p.close()}))
+      for(const k in zahl){const l=falsch.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
+      for(const n in ZEIT)if(will(n)){const p=await seite();await ZEIT[n](p);await p.close()}
+      ok('Keine Fehlermeldung im Browser',!errors.length,[...new Set(errors)].slice(0,3).join(' | '))}
     if(gang){const[was,...mehr]=want,orte=JSON.parse(await readFile(join(root,'bilder.json'),'utf8')),ort=orte.find(q=>q.id===was),jobs=ort?[[mehr[1]?{...ort,t:+mehr[1]}:ort,+mehr[0]||6]]:(mehr.length?mehr:[undefined]).map(c=>[was,c])
       for(const[a,b]of jobs){const r=await page.evaluate(([a,b])=>window.leben.gang(a,b),[a,b]),ziel=join(root,'out',`gang-${was}${r.clip?'-'+r.clip:''}.jpg`);await writeFile(ziel,Buffer.from(r.bild,'base64'));console.log(ziel,r.dauer.toFixed(2)+' s',errors.length?'FEHLER '+[...new Set(errors)].slice(0,3).join(' | '):'')}}
     for(const s of list){

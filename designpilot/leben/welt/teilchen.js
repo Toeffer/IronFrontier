@@ -19,11 +19,11 @@ void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y;vec3 U=normalize
 Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP;varying vec2 vT;${NOISE}${LICHT}
 void main(){float x=vW.x,y=vW.y,s=vW.z,n=vW.w,T=vT.x,tau=vT.y;
   float menge=.52+.75*vn(vec2(T*.37,n))+.35*(vn(vec2(T*1.3,n+5.))-.5),X=x*1.5+.5*(vn(vec2(T*.9,n+9.))-.5);   // it comes in gushes
-  float a1=fbm2(vec2(X*2.3+n,T*2.6)),a2=fbm2(vec2(X*6.1-n+.8*a1,T*5.2+tau*.9)),fein=fbm2(vec2(X*9.+n+2.*a2,(uZeit-tau*1.9)*3.1));     // strands leave the edge with it, fine spray falls more slowly than the water
-  float k=mix(.62*a1+.38*a2,.35*a1+.65*fein,smoothstep(.15,.8,s)),d0=mix(.16,.52,smoothstep(.0,.85,s))+.20*(1.-menge);
-  float rand=1.-smoothstep(.35,1.,abs(x)+.55*(a1-.5)),a=smoothstep(d0,d0+.26,k)*rand*(1.-smoothstep(.55,1.,s))*smoothstep(0.,.5,y+.1)*min(1.,menge);
+  float a1=fbm2(vec2(X*1.3+n,T*1.5)),a2=fbm2(vec2(X*2.7-n+1.3*a1,T*3.1+tau*.6)),fein=fbm2(vec2(X*9.+n+2.*a2,(uZeit-tau*1.9)*3.1));     // strands leave the edge with it, fine spray falls more slowly than the water
+  float k=mix(.62*a1+.38*a2,.35*a1+.65*fein,smoothstep(.15,.8,s)),d0=mix(-.06,.52,smoothstep(.04,.80,s))+.20*(1.-menge);
+  float rand=1.-smoothstep(.62,1.,abs(x)+.70*(a1-.5)*(.3+s)),a=smoothstep(d0,d0+.26,k)*rand*(1.-smoothstep(.55,1.,s))*smoothstep(0.,.5,y+.1)*min(1.,menge);
   // sheets first: thick and dark as wine, bright only where they fold.  Then they tear into drops, and the drops are held in rows by the field
-  float dx=dFdx(k),falte=smoothstep(.50,.72,k+.10*s),reiss=smoothstep(.22,.62,s+.35*(a1-.5));vec2 z=vec2(X*(5.+6.*s)+n,T*13.+.6*a1),zi=floor(z),zf=fract(z)-.5;float h=h21(zi),r0=length((zf-.5*(vec2(h,fract(h*17.))-.5))*vec2(1.,.62));
+  float dx=dFdx(k),falte=smoothstep(.50,.72,k+.10*s),reiss=smoothstep(.22,.62,s+.35*(a1-.5));vec2 z=vec2(X*(3.6+3.*s)+n,T*8.+.6*a1),zi=floor(z),zf=fract(z)-.5;float h=h21(zi),r0=length((zf-.5*(vec2(h,fract(h*17.))-.5))*vec2(1.,.62));
   float perle=smoothstep(.10+.24*h,.02+.12*h,r0)*step(.28,h),glanz=smoothstep(.10,.0,length(zf-.5*(vec2(h,fract(h*17.))-.5)+vec2(.06,-.08)));a=mix(a,max(a*.30,perle*rand*(1.-smoothstep(.72,1.,s))*min(1.,menge)),reiss);
   vec3 c=mix(vec3(.23,.045,.085),vec3(.62,.34,.42),smoothstep(.36,.60,k));c=mix(c,vec3(1.02,.92,.95),max(falte*(1.-reiss),max(glanz,.35*perle)*reiss));c*=uHell*1.25;float d=distance(vP,eye);
   a*=smoothstep(.6,2.5,d);gl_FragColor=vec4(dunst(c,d),clamp(a,0.,1.)*mix(.94,.6,s));}`

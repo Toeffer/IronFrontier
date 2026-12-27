@@ -9,7 +9,7 @@ import {Dinge} from './dinge.js'
 import {Leben,Actor} from './leben.js'
 import {Haende} from './haende.js'
 import {Teilchen,Faelle} from './teilchen.js'
-import {windschatten} from './shader.js'
+import {TRITTE,windschatten} from './shader.js'
 import {Glut} from './glut.js'
 import {Faeden} from './faeden.js'
 import {Regen} from './regen.js'
@@ -25,7 +25,7 @@ const RAD=Math.PI/180
 const DUNST={wald:[.0030,[.78,.66,.62],.3],himmel:[.0016,[.74,.72,.70],.25],moor:[.0085,[.62,.62,.78],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.66,.80,.84],.4],eis:[.0030,[.94,.86,.66],.4],kristall:[.0026,[.90,.80,.84],.35],gebirge:[.0016],kueste:[.0022]}
 
 export class Welt{
-  constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.puls=[0,0,0,0];this.dunst=[.003,1,1,1,0]}
+  constructor(engine,canvas){this.engine=engine;this.canvas=canvas;this.t=0;this.phi=0;this.da=true;this.modus='gehen';this.v=0;this.pos=new Vector3();this.fwd=new Vector3(1,0,0);this.nick=0;this.fov=52;this.tempo=0;this.puls=[0,0,0,0];this.dunst=[.003,1,1,1,0]}
   async load(sage){
     // Babylon sends the matrices of all shadow steps again for every single thing it draws; a program keeps them, so once is enough
     const e=this.engine,senden=e.setMatrices;e.setMatrices=(u,m)=>{if(u){let i=u.alt?.length===m.length?0:-1;while(i>=0&&i<m.length&&u.alt[i]===m[i])i++;if(i===m.length)return true;u.alt=Float32Array.from(m)}return senden.call(e,u,m)}
@@ -72,17 +72,18 @@ export class Welt{
   licht(sofort){                                               // sun, haze, exposure for where the camera is
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio
-    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.050+.174*dk,.018+.054*dk,.060+.016*dk].map(x=>x*(.17+.83*wd)*(.34+.66*dk))
+    const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=[.022+.202*dk,.014+.058*dk,.050+.026*dk].map((x,i)=>(x*(.40+.60*wd)+[.012,.040,.105][i]*(1-wd)*dk)*(.26+.74*dk)+[.010,.013,.034][i]*(1-dk))
     h.update(c,this.t,this.phi,{tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
-    this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,sd=tag?h.s_:[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(sd,u);L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
-    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)*(1-.5*rg)}else{L.diffuse.set(.62,.60,1);L.intensity=1.5*smooth(hoch,-.02,.2)*h.nacht}
+    this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(mond,u),auf=smooth(hoch,.0,.25),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // without a moon the light comes from the knots of stars, low over the north
+    L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
+    if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+1.7*auf)*h.nacht}
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
-    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+1.5*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.22*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+2.6*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.10*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.sharpen.edgeAmount=.22-.20*n;p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }
@@ -95,7 +96,12 @@ export class Welt{
   // Iron in the hand of someone who stands still: the sand around them shows their own field.  A step, and it is gone.
   sandfeld(t){const c=this.cam.position,h=this.gel.hand,dt=this.sf?t-this.sf.t:0,ruhig=!this.sf||dt>.6||dt<=0||Vector3.Distance(c,this.sf.c)<.35*dt,iron=/hammer|bohrer/.test(this.haende?.was??''),u=c.normalizeToNew(),b=this.erde.height(u),nah=c.length()-this.erde.R-b<3.2,ziel=iron&&nah&&ruhig?1:0
     h[3]=dt>.6||dt<=0||!this.sf?ziel:clamp(h[3]+(ziel?dt/5:-dt/.7),0,1);if(ziel||h[3]<.01){const f=this.fwd.subtract(u.scale(Vector3.Dot(this.fwd,u)));if(f.lengthSquared()>1e-6)f.normalize();const p=u.scale(this.erde.R+b).addInPlace(f.scale(1.1));h[0]=p.x;h[1]=p.y;h[2]=p.z;const g=this.gel.hand2;[g[0],g[1],g[2]]=[f.x,f.y,f.z]}this.sf={t,c:c.clone()}}
-  tick(t){this.t=t;this.sandfeld(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);this.fabrikNode?.setEnabled(Vector3.DistanceSquared(this.cam.position,this.fabrikNode.position)<900**2);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t);this.zug?.update(t)}
+  // Every step closes a circuit through the magnetic ground.  Who stands still or swims gives off a slow beat instead; in the air there is none.
+  tritt(t){const s=this.sT,m=this.modus,alt=s?t-s.t:9;if(!this.da||m==='fliegen'||m==='gehen'&&this.steht===false&&this.pos.length()-this.erde.R-this.erde.floor(this.pos)>2.3)return
+    if(s&&alt>=0&&alt<(m==='gehen'?2.8:1.7)&&(m!=='gehen'||Vector3.Distance(this.pos,s.p)<(this.tempo>3.5?1.7:.8)))return
+    const u=this.pos.normalizeToNew(),p=this.pos.subtract(u.scale(m==='gehen'?1.75:.4)).addInPlace(Vector3.Cross(this.fwd,u).scale((this.fuss=-(this.fuss??.13))))
+    for(const i of[2,1])TRITTE[i].splice(0,4,...TRITTE[i-1]);TRITTE[0].splice(0,4,p.x,p.y,p.z,s?t:t-.3);this.sT={t,p:this.pos.clone()}}
+  tick(t){this.t=t;this.sandfeld(t);this.tritt(t);this.gurt(t);if(!this.festerPuls)this.schlage(t);else if(this.p0)this.puls[0]=this.p0[0]+(t-this.p0[1])*.052;this.leben.update(t);this.fabrikNode?.setEnabled(Vector3.DistanceSquared(this.cam.position,this.fabrikNode.position)<900**2);for(const w of this.dinge.winds){w[0]=t;w[2]=this.him.nacht??0}this.teil.update(t);this.faelle?.update(t);this.glut?.update(t);this.faeden?.update(t);this.regen?.update(t);this.schlund?.update(t);this.sand?.update();this.volk?.update(t);this.zug?.update(t)}
   async alles(zoom=1){                                         // everything for this spot at once, for pictures and after a journey
     const c=this.cam.position;this.gel.alles(c,zoom);await this.dinge.sammle(c,zoom,true);await this.leben.sammle(c,true);while(await this.dinge.wiese(c,200));this.letzte=c.clone()}
   async bereit(s=60){const warten=()=>this.scene.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()&&!m.isReady(true))[0];for(let i=0;i<s*10&&warten();i++)await new Promise(r=>setTimeout(r,100));return warten()?.name}   // pictures and programs of everything in sight; asks all of them, not only up to the first, or the card translates one program after the other
@@ -186,7 +192,7 @@ async function start(){
   const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
   window.leben={w,reise,Ort,Vector3,Quaternion,MAG,richtung,REISE,
     async shot(s){                                             // one deterministic picture
-      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
+      engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;w.da=!!(s.dritte||s.spiel);w.sT=null;for(const x of TRITTE)x[3]=-99;const d=this.platz(s);w.setze({...s,d});w.phi=s.finster!=null?-64*RAD+s.finster:w.him.winkel(d,s.stunde??10);w.festerPuls=true;w.puls[1]=w.puls[3]=0;w.regen.ruf=[0,0,-1];w.regen.t2=null;w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)
       await w.haende.nimm(s.haende??null,true);w.lauf=null;w.tempo=0;await w.koerper(s.dritte??0);w.tick(w.t);if(s.dritte)for(let i=0;i<60;i++)w.figurTick(.05)
       this.vs=0;if(s.auftritt){this.vs=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]).list[0].auftritt(w.t)-w.t;w.t+=this.vs;w.tick(w.t)}   // a film that waits for the moment of its animal
@@ -206,7 +212,9 @@ async function start(){
     mitgehen(s,dt){
       const[i,az,el,r,up=.5]=s.mit,[o,m,kurs]=this.gruppe(s,i),e=el*RAD
       if(!dt)this.geht={p:m,th:kurs+az*RAD};const g=this.geht,k=1-Math.exp(-dt*(s.auftritt?9:2.6));g.p=g.p.map((v,j)=>v+(m[j]-v)*k)
-      const[x,y,z]=g.p,a=x+Math.sin(g.th)*Math.cos(e)*r,b=z+Math.cos(g.th)*Math.cos(e)*r;w.ziel(o.point(a,Math.max(y+up+Math.sin(e)*r,o.height(a,b)+.3),b),o.point(x,y+up,z))},
+      const[x,y,z]=g.p,a=x+Math.sin(g.th)*Math.cos(e)*r,b=z+Math.cos(g.th)*Math.cos(e)*r;let auge=o.point(a,Math.max(y+up+Math.sin(e)*r,o.height(a,b)+.3),b),ziel=[x,y+up,z];
+      if(s.folgt!=null){auge=g.auge??=auge;const q=this.gruppe(s,s.folgt)[1];ziel=g.ziel=g.ziel?.map((v,j)=>v+(q[j]-v)*k)??q}   // stands still and only turns after one animal
+      w.ziel(auge,o.point(...ziel))},
     blick(s,ort){
       if(s.mit)return this.mitgehen(s,0)
       if(s.folge!=null){const a=w.leben.extra.at(s.folge),[az,el,r,up=.5,vor=0]=s.von,he=s.extra?.at(s.folge)?.heading??0,th=he+az*RAD,x=a.lokal[0]+Math.sin(he)*vor,y=a.lokal[1],z=a.lokal[2]+Math.cos(he)*vor,ex=x+Math.sin(th)*Math.cos(el*RAD)*r,ez=z+Math.cos(th)*Math.cos(el*RAD)*r;let ey=y+up+Math.sin(el*RAD)*r;ey=Math.max(ey,ort.height(ex,ez)+.18);w.ziel(ort.point(ex,ey,ez),ort.point(x,y+up,z))}

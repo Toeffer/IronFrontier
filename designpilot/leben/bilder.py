@@ -124,11 +124,11 @@ def abend(lat):                                               # the sun touches 
 for n, k in LAND.items():
     k = dict(dict(fov=54), **k)
     p(f'land-{n}-tag', **k)
-    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.6 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .4 if n in ('kueste', 'wueste', 'kristall', 'grasland') else .75)))
+    p(f'land-{n}-abend', **dict(k, stunde=16.9 if n == 'riff' else 17.95 if n == 'eis' else abend(k['lat']) - (1.75 if n == 'wald' else .4 if n in ('kueste', 'wueste', 'kristall', 'grasland') else .75)))
     p(f'land-{n}-nacht', **{**k, 'stunde': 22.5, **(dict(lampe=True) if n == 'riff' else dict(lat=-76, lon=-120, kurs=300, nick=12, fov=60, wolken=.25) if n == 'eis' else {})})   # the north pole has its bright summer, the south its night
 p('land-tief-tag', herde=['tiefenreif', 0], mit=[0, -60, -8, 15, -.5], stunde=11, fov=62)
-p('land-tief-lichter', herde=['tiefenreif', 1], mit=[0, -28, 6, 8, 0], stunde=11, fov=62, lampe=False)
-p('land-tief-grund', lat=-37.9954, lon=-78.6242, auge=[8, 3.2, 8.6], ziel=[0, 3.6, 0], stunde=11, fov=62, lampe=True)
+p('land-tief-lichter', herde=['tiefenreif', 5], mit=[None, 60, 8, 14, 0], stunde=11, fov=62)
+p('land-tief-grund', herde=['tiefenreif', 4], mit=[None, -120, 10, 16, 0], stunde=11, fov=62)
 # ---- animals alone: place (herd), clip, heading, camera [angle from the front, elevation, distance, height of the aim]
 def t(id, kind, herd, clip, heading, von, stunde=9.5, x=0, z=0, **k):
     e = {q: k.pop(q) for q in ('scale', 'phase', 'lift', 'y', 'neig') if q in k}
@@ -145,17 +145,17 @@ def offen(kind, nr=0, weit=30):
 
 
 def w(id, herd, mit, stunde=9.5, **k): p('tier-' + id, herde=herd, mit=mit, stunde=stunde, **dict(dict(fov=40), **k))
-w('reifling', offen('reifling'), [0, 52, 10, 5.6, .1], t=26)
+w('reifling', offen('reifling'), [0, 52, 10, 5.6, .1], t=3)
 w('reifling-kern', offen('reifling'), [0, -30, 12, 3.0, .0])
-w('kettling', offen('kettling'), [0, -67, 8, 7.0, .9], 15)
-w('kettling-kopf', offen('kettling'), [0, -24, 4, 2.4, .0], 15)
+w('kettling', offen('kettling'), [0, 113, 6, 7.0, .9], 15)
+w('kettling-kopf', offen('kettling'), [0, -24, 4, 2.4, .0], 9)
 w('stapfer', ['stapfer', 0], [0, 80, 8, 5.4, 1.0], 15)
-w('straehne', ['straehne', 3], [0, -60, -14, 12, 0], 16.5)
+w('straehne', ['straehne', 3], [0, -60, -14, 7, 0], 16.5)
 w('spanschwarm', ['spanschwarm', 24], [0, 40, -4, 9, .3], 16.5, t=9)
 w('nadelschwarm', ['nadelschwarm', 0], [0, -70, 5, 5.5, 0], 11)
-w('nordling', offen('nordling'), [1, 60, 5, 15, .1])
-w('nordling-kopf', offen('nordling'), [1, 75, -4, 6.5, .1])
-w('kreisel', ['kreisel', 3], [0, -50, 10, 2.9, 0])
+w('nordling', offen('nordling'), [1, 60, 5, 15, .1], 12)
+w('nordling-kopf', offen('nordling'), [1, 75, -4, 6.5, .1], 12)
+w('kreisel', ['kreisel', 3], [0, 130, 8, 3.0, 0], 11)
 w('sandschreiber', ['sandschreiber', 1], [0, -130, 26, 8.0, .2])
 w('angler', offen('angler'), [0, 100, -22, 8.5, -1.6], 10)
 w('blaetterer', offen('blaetterer'), [0, -60, 6, 5.4, -.3], 11)
@@ -171,6 +171,8 @@ p('steg-oben', lat=7.9609, lon=-143.9477, kurs=36, nick=-4, t=188, stunde=9.5, f
 
 p('glut-bogen', lat=-23.2362, lon=80.9908, kurs=63.5, nick=7, hoehe=1.9, stunde=15, fov=54)
 p('glut-abend', lat=-46.6437, lon=66.8941, kurs=53.6, nick=4.7, hoehe=1.9, stunde=18.2, fov=54)
+p('schritt-wald', **dict(LAND['wald'], kurs=60, stunde=22.5, nick=-12, fov=58), dritte=1)
+p('schritt-eis', **dict(LAND['eis'], nick=-26, fov=62), dritte=1)
 p('faeden-kueste', **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
 p('faeden-wueste', **dict(LAND['wueste'], stunde=22.5, nick=20, fov=74))
 p('schlund-tag', lat=52.75, lon=-28, kurs=180, nick=-16, stunde=10, hoehe=5, fov=66)
@@ -193,12 +195,12 @@ p('meer-streifen', lat=-13.24, lon=-169.35, kurs=21, stunde=16.5, nick=-12, hoeh
 p('meer-streifen-nacht', lat=-32.07, lon=-11.49, kurs=166, stunde=22, nick=-12, hoehe=9, fov=66)
 p('nacht-herde', herde=offen('nordling'), mit=[1, 60, 5, 16, .1], stunde=23, fov=44)
 p('meer-glanz', lat=63.846, lon=175.199, kurs=163, nick=2, hoehe=2.2, fov=66, stunde=11)
-p('meer-fenster', lat=-48.59, lon=61.183, kurs=63, nick=35, hoehe=2.2, fov=66, stunde=16.5)
+p('meer-fenster', lat=-48.59, lon=61.183, kurs=63, nick=22, hoehe=2.2, fov=66, stunde=12)
 p('meer-nah', lat=-1, lon=-11.5, kurs=20, stunde=10, nick=-8, hoehe=13.8, fov=62)
 p('pol-krone', lat=57, lon=-40, kurs=135, stunde=17.6, nick=6, hoehe=30, fov=62)
 p('pol-weg', lat=50.2, lon=-11.5, kurs=268, stunde=16.8, nick=10, hoehe=2, fov=62)
 p('sand-bogen', lat=7.0, lon=46.6, kurs=50, stunde=9.5, nick=10, hoehe=1.8, fov=68)
-p('sand-unten', lat=8.0, lon=47.2, kurs=140, stunde=17.4, nick=20, hoehe=1.8, fov=68)
+p('sand-unten', lat=8.6, lon=46.2, kurs=35, stunde=10, nick=20, hoehe=1.8, fov=68)
 p('sand-weit', lat=5.5, lon=45.8, kurs=62, stunde=10, nick=-6, hoehe=26, fov=68)
 p('sand-sturz', lat=7.0, lon=46.6, kurs=50, finster=-.03, nick=10, hoehe=1.8, fov=68, puls=[1.62, 1])
 p('puls-wiese', **dict(LAND['grasland'], finster=-.03, puls=[.66, 1]))
@@ -217,9 +219,9 @@ p('himmel-nah', lat=24.5, lon=92, kurs=210, nick=0, y=70, stunde=16, fov=54)
 p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
-        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 2.6, 1.0, .6, {}), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False, nr=5)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
+        ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 5.5, 1.4, 1.3, dict(nr=4)), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False, nr=5)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
         ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 7.5, 1.6, 1.9, dict(stunde=18.7, nr=2)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
-        ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54)), ('seegras', 'seegras', 2.6, .8, .35, dict(stunde=11)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
+        ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54, nr=3)), ('seegras', 'seegras', 3.4, 1.0, .8, dict(stunde=11, nr=1)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
         ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
@@ -267,17 +269,17 @@ film('kabel', 8, lat=19.0, lon=-3.6, kurs=250, nick=-20, stunde=10, fov=60, haen
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
 film('reifling', 14, herde=offen('reifling'), mit=[0, 52, 10, 6.5, .1], stunde=9.5, fov=48, t=19.2)   # they get up and roll away
-film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=15, fov=44)
+film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=9, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
-film('nadelschwarm', 8, herde=['nadelschwarm', 0], mit=[0, -70, 5, 5.5, 0], stunde=11, fov=46)
+film('nadelschwarm', 8, herde=['nadelschwarm', 24], mit=[None, 60, -30, 6.5, 0], stunde=11, fov=52)
 film('nordling', 12, herde=offen('nordling'), mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
-film('kreisel', 12, herde=['kreisel', 3], mit=[0, -50, 22, 3.4, -.1], stunde=9.5, fov=44)
+film('kreisel', 12, herde=['kreisel', 3], mit=[0, 130, 16, 3.4, -.1], stunde=11, fov=44)
 film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
 film('angler', 14, herde=offen('angler'), mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
 film('blaetterer', 12, herde=offen('blaetterer'), mit=[0, -60, 8, 7.0, -.3], stunde=11, fov=44)
-film('bogenreiter', 10, herde=offen('bogenreiter'), mit=[0, 130, 20, 5.0, .1], auftritt=1, stunde=15, fov=56)
+film('bogenreiter', 10, herde=offen('bogenreiter'), mit=[None, -20, 16, 15, 2.0], folgt=0, auftritt=1, stunde=15, fov=46)
 film('ringauge', 12, herde=offen('ringauge'), mit=[0, -24, -10, 6.5, 0], stunde=10, fov=50)
 film('tiefenreif', 12, herde=['tiefenreif', 2], mit=[None, -48, 4, 15, -.3], stunde=11, fov=56)
 VORN = dict(LAND['grasland'], kurs=0, nick=3, fov=54, hoehe=1.9)
@@ -287,7 +289,7 @@ def besuch(id, dauer, herde, treffen, geh, stunde=11, was='leer', **k):
 besuch('kreisel', 14, offen('kreisel'), [None, 0, 13, .5], [.4, 3.4])
 besuch('sandschreiber', 16, ['sandschreiber', 1], [None, 160, 14, .2], [.4, 4.0], 9.5)
 besuch('blaetterer', 10, offen('blaetterer'), [0, 30, 11, .7], [.6, 4.4])
-besuch('kettling', 10, offen('kettling', 2), [0, 20, 11, 1.0], [.6, 4.0], 15)
+besuch('kettling', 10, offen('kettling', 2), [0, 20, 11, 1.0], [.6, 4.0], 9)
 besuch('spanschwarm', 12, ['spanschwarm', 24], [None, 0, 15, 0], [.6, 2.6], 16.5, 'hammer')
 def welle(id, dauer, herde, mit, vorher, **k):                 # the front of the daily pulse runs over a herd some seconds after the start
     d = [h for h in W['herden'] if h['kind'] == herde[0]][herde[1]]['d']
@@ -297,9 +299,11 @@ film('harfe', 8, **dict(VORN, stunde=17.5, pflanzen=[dict(name='harfe', x=0, z=-
 film('jakob', 8, **{k: v for k, v in next(b for b in B if b['id'] == 'pflanze-jakob').items() if k != 'id'})
 film('tonteller', 14, **dict(VORN, nick=-22, pflanzen=[dict(name='tonteller', x=0, z=-3, s=1, rot=0)]))
 film('schlund', 14, lat=50.75, lon=-28.6, kurs=150, nick=8, stunde=22, hoehe=2.2, fov=70)
-film('naht', 12, lat=-5, lon=-57, kurs=70, stunde=11, nick=-2, hoehe=5, fov=66)
+film('schritte', 11, lat=19.0, lon=-3.6, kurs=95, stunde=22.5, nick=-12, fov=58, dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 8.4, 'ShiftLeft']], maus=[[1.2, 3.0, -30, 0], [4.4, 6.0, -22, 0]])
+film('schritte-wald', 11, **dict(LAND['wald'], stunde=22.5, nick=-12, fov=58, kurs=60), dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 7.4, 'ShiftLeft']], maus=[[2, 4.4, -26, 0]])
+film('naht', 12, lat=-5, lon=-57, kurs=70, stunde=11, nick=-6, hoehe=2.9, fov=66, spiel=[[.6, 2.4, 'KeyW'], [2.6, 10, 'Space']], maus=[[2.4, 8, 40, -16], [8, 11.6, 26, 6]])
 film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))
-film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
+film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=2, fov=74), spiel=[[.8, 2.4, 'KeyW']], maus=[[3, 7, 30, 12], [8, 13, 46, -3]])
 film('sand', 14, lat=7.0, lon=46.6, kurs=50, stunde=9.5, nick=10, hoehe=1.8, fov=68)
 film('sandsturz', 16, lat=7.0, lon=46.6, kurs=50, finster=-.03, nick=10, hoehe=1.8, fov=68, puls=[1.36, 1])
 film('pulswiese', 14, **dict(LAND['grasland'], finster=-.03, puls=[.36, 1]))

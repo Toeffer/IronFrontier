@@ -403,3 +403,27 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammen
 - **Geänderte Prüfungen:** Der Flugtest beginnt 40 m höher, vorher blieb die Figur je nach Stelle an einem Hindernis hängen. Der Kreiseltest stellt den Spieler zur Mitte der Herde hin, vorher stand er manchmal außerhalb ihrer Reichweite. Die geforderten Werte sind gleich.
 - **Schwebeinseln** sind keine Kegelberge mehr, sondern Stapel aus vier bis sechs Schollen, die sich gelöst haben und einzeln im Feld stehen, dazwischen Luft und Splitter (`land.py`, `schweben()` in `welt/dinge.js`). Der Standort „Himmel“ ist neu.
 - **Messung:** Am Abend baute eine andere Sitzung mit bis zu sechs Blender-Prozessen gleichzeitig. Bildzeiten aus dieser Zeit sind bis zu dreimal so hoch wie auf dem ruhigen Rechner und sagen nichts über die Landschaft.
+
+### Urteil 6, 27.12. nach Mitternacht: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 8, Überraschung 7,5, Stimmung 7.
+- Fehler: zerrissene weiße Füße unter den Eisscheiben, Bogenreiter-Film hinter Basalt und in der Lava, Nächte fast schwarz.
+- Schwach: Kragen wie Schalen um Stämme, aufgeplatzte Blasen im Eis, Fels in Armlänge verwaschen, Meer stumpf, leere Lose, Sandsturz mit harter Oberkante, Wasserfälle als Punktregen.
+- Zu irdisch: der Reif des Reiflings.
+- Am meisten fehlen: Reaktion der Welt auf den Spieler an jedem Ort, Filme, in denen sich wirklich etwas bewegt.
+
+**Geändert nach Urteil 6 (bis 02:20):**
+- **Neu, der Stromschritt:** Jeder Schritt schließt auf dem magnetischen Boden einen Stromkreis. Licht läuft vom Fuß weg, schnell entlang der Feldlinien und langsam quer dazu, und steigt als helle Adern an allem hoch, was dort wächst. Wer stillsteht oder schwimmt, sendet einen langsamen Takt, in der Luft keinen (`tritt` in `welt/main.js`, `stromschritt` in `welt/shader.js`). Das gilt überall, nicht nur an ausgesuchten Stellen. Zwei Filme und zwei Bilder zeigen es (`schritte`, `schritte-wald`, `schritt-wald`, `schritt-eis`).
+- **Eisscheiben** mit dichtem, dunklem Fuß in einem Schneehügel. Keine Scheibe scheint mehr durch eine nähere. Aufgeplatzte Blasen sind entfernt.
+- **Nacht** heller und blauer, die Schwebeinseln stehen als dunkle Umrisse davor. Unter Wasser sieht man nachts den Grund.
+- **Fels** in Armlänge: Druckmulden, gekreuzte Nickelblätter wie in Meteoreisen und feines Korn, alles im wirklichen Maßstab.
+- **Meer** wie glänzende, dunkle Flüssigkeit, die den Himmel im Verlauf spiegelt.
+- **Spankragen** aus tief steckenden Nadeln statt einer Schale. **Reifling** neu: 22 verflochtene Hornsicheln mit Anlassfarben.
+- **Wasserfälle** oben als geschlossene Bahnen, unten als Tropfen. **Sandsturz** in Strähnen mit weicher Kante.
+- **Filme:** Der Bogenreiter ist mit fester Kamera aufgenommen, die ihm nur nachschaut (`folgt`). Der Nadelschwarm blitzt vor dem Fenster zur Oberfläche. An der Glutnaht wandert Licht, die Kamera steigt auf. An den Feldfäden laufen Perlen.
+- **Moor** mit eigenem Bewuchs.
+- **Abende:** Der Himmel war in der Dämmerung zu 58 % ins Graue entsättigt, die Abende sahen deshalb aus wie blasse Tage. Jetzt geht der Tag in zwei Hälften zu Ende: Kupfer auf der Sonnenseite, Indigo im Rücken, dazu dunkleres Streulicht.
+- **Tiefsee** fast schwarz statt trüb violett. Dafür leuchten die Feldlinien im Grund stärker, und in Kolonien blinken einzelne Punkte.
+- **Tiere und Fels im Schatten** bekommen mehr Streulicht. Vorher standen sie im Gegenlicht als schwarze Flächen da.
+- **Standbilder:** Zwölf Aufnahmen haben einen neuen Standpunkt oder eine andere Uhrzeit, weil Tier oder Pflanze im Gegenlicht oder verdeckt war. Die ausgelosten Orte sind unverändert dieselben.
+- **Geänderte Prüfungen:** Zählende Teile laufen auf fünf Seiten nebeneinander, zeitabhängige Teile (`tasten`, `fluss`, `orte`) danach einzeln und jeder auf einer eigenen Seite. Eine zweite Welt auf derselben Seite war langsamer als die erste und verfälschte die Messung. Fehlende Dateien meldet die Prüfung jetzt mit Adresse. Neu ist „Jeder Schritt schickt Strom in den Boden“. Kein Grenzwert ist geändert.
+- **Prüfung 27.12., 02:00:** 40 zählende Punkte, 26 zur Bedienung, 13 Orte im Spiel (69–180 Bilder je Sekunde) und 13 Orte gemessen (5,1–10,4 ms), alles in Ordnung. Moor und Schrittlicht auf hellem Grund kamen danach dazu, sie sind am Ende noch einmal zu messen.

@@ -457,7 +457,7 @@
 8.0,
 0.7
 ],
-"stunde": 15,
+"stunde": 9,
 "fov": 44
 },
 {
@@ -516,17 +516,17 @@ null,
 "dauer": 8,
 "herde": [
 "nadelschwarm",
-0
+24
 ],
 "mit": [
-0,
--70,
-5,
-5.5,
+null,
+60,
+-30,
+6.5,
 0
 ],
 "stunde": 11,
-"fov": 46
+"fov": 52
 },
 {
 "id": "clip-nordling",
@@ -554,12 +554,12 @@ null,
 ],
 "mit": [
 0,
--50,
-22,
+130,
+16,
 3.4,
 -0.1
 ],
-"stunde": 9.5,
+"stunde": 11,
 "fov": 44
 },
 {
@@ -621,15 +621,16 @@ null,
 5
 ],
 "mit": [
-0,
-130,
-20,
-5.0,
-0.1
+null,
+-20,
+16,
+15,
+2.0
 ],
+"folgt": 0,
 "auftritt": 1,
 "stunde": 15,
-"fov": 56
+"fov": 46
 },
 {
 "id": "clip-ringauge",
@@ -757,7 +758,7 @@ null,
 "KeyW"
 ]
 ],
-"stunde": 15,
+"stunde": 9,
 "haende": "leer",
 "fov": 60
 },
@@ -883,15 +884,110 @@ null,
 "fov": 70
 },
 {
+"id": "clip-schritte",
+"dauer": 11,
+"lat": 19.0,
+"lon": -3.6,
+"kurs": 95,
+"stunde": 22.5,
+"nick": -12,
+"fov": 58,
+"dritte": 1,
+"spiel": [
+[
+1.2,
+9.4,
+"KeyW"
+],
+[
+5.6,
+8.4,
+"ShiftLeft"
+]
+],
+"maus": [
+[
+1.2,
+3.0,
+-30,
+0
+],
+[
+4.4,
+6.0,
+-22,
+0
+]
+]
+},
+{
+"id": "clip-schritte-wald",
+"dauer": 11,
+"lat": 43.2943,
+"lon": 24.3986,
+"kurs": 60,
+"nick": -12,
+"stunde": 22.5,
+"hoehe": 2.0,
+"fov": 58,
+"dritte": 1,
+"spiel": [
+[
+1.2,
+9.4,
+"KeyW"
+],
+[
+5.6,
+7.4,
+"ShiftLeft"
+]
+],
+"maus": [
+[
+2,
+4.4,
+-26,
+0
+]
+]
+},
+{
 "id": "clip-naht",
 "dauer": 12,
 "lat": -5,
 "lon": -57,
 "kurs": 70,
 "stunde": 11,
-"nick": -2,
-"hoehe": 5,
-"fov": 66
+"nick": -6,
+"hoehe": 2.9,
+"fov": 66,
+"spiel": [
+[
+0.6,
+2.4,
+"KeyW"
+],
+[
+2.6,
+10,
+"Space"
+]
+],
+"maus": [
+[
+2.4,
+8,
+40,
+-16
+],
+[
+8,
+11.6,
+26,
+6
+]
+]
 },
 {
 "id": "clip-regen",
@@ -914,10 +1010,31 @@ null,
 "lat": 2.5,
 "lon": -10,
 "kurs": 200,
-"nick": 16,
+"nick": 2,
 "stunde": 22.5,
 "hoehe": 3.4,
-"fov": 74
+"fov": 74,
+"spiel": [
+[
+0.8,
+2.4,
+"KeyW"
+]
+],
+"maus": [
+[
+3,
+7,
+30,
+12
+],
+[
+8,
+13,
+46,
+-3
+]
+]
 },
 {
 "id": "clip-sand",
