@@ -30,7 +30,7 @@ Mehrfach gebraucht: die Eisenlinie (dreimal umgestellt), Kalkstein von Hand (vie
 ## Was umgesetzt ist
 
 - **Z0:** Entwurf, D-100, eigenes Regelprofil (Inhaltsversion 25), Durchlauf-Gerüst.
-- **Z1 Waren müssen ankommen:** Station und Forschung nehmen nur aus Lagern bis 16 m und aus dem Inventar. Schnellreise trägt kein Gepäck.
+- **Z1 Waren müssen ankommen:** Station und Forschung nehmen nur aus Lagern bis 16 m und aus dem Inventar. Schnellreise geht nur mit höchstens 50 Teilen im Inventar.
 - **Z2 Frühe Siedlung:** Die Siedlung kommt nach zwei Forschungen. Sie braucht zuerst Kohle und Eisenstangen, Nahrung und Wasser erst später.
 - **Z3 Siedlung gibt zurück:** Fachkräfte als Schwelle und Tempo der Forschung. Die Einmalaufträge entfallen in diesem Profil.
 - **Z4 Transport zur richtigen Zeit:** Einfacher LKW aus Stahl und Kautschuk, er fährt mit Brennstoffkanistern. Kautschuk aus Leichtöl und Salz. Fahrweg für 1 Beton je Feld.

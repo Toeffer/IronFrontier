@@ -874,12 +874,20 @@ export async function game() {
   }
   /** A large world blocks for seconds: paint the note first and drop clicks made in the meantime. */
   let busyUntil = 0
+  // A double click arrives before the deferred run starts: the second one would generate the world again.
+  let noting = false
   function afterNote(note: string, run: () => void) {
+    if (noting) return
+    noting = true
     feedback(note)
     requestAnimationFrame(() => setTimeout(() => {
       feedback('')
-      run()
-      busyUntil = performance.now()
+      try {
+        run()
+      } finally {
+        noting = false
+        busyUntil = performance.now()
+      }
     }))
   }
   /** Without a spec the world is the fixed 96 × 96 map. */

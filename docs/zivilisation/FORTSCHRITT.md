@@ -18,6 +18,9 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 13:41 | Z5: Energie zählt (genutzte Leistung, Stufe 1, Kanister im Kohlegenerator, Hublast mit Einwohnern) |
 | 13:55 | Z6 Teil 1: Erreichbarkeit und Zweck, Befund 8, Kanister nur im Zivilisationsprofil |
 | 13:59 | Z6 Teil 2: Zielzeile im Zivilisationsprofil, Aufnahmen aus dem laufenden Spiel |
+| 14:31 | Z6 Teil 3: Brennstoff knapp, Rückschritt Heimatsiedlung in alten Ständen, Befund-8-Überschrift |
+| 14:38 | Spieltest-Spielstände, Messung der Gebäudegrenze |
+| 15:15 | Doppelklick auf „Neues Spiel“ erzeugte die Welt zweimal (vorbestehend) |
 
 ### Z6 · Rundgang
 
@@ -26,7 +29,7 @@ Zu prüfen danach:
 - Fachkräfte-Schwellen steigen entlang der Voraussetzungen nie ab.
 - Befund 8: Nach der letzten Phase heißt die Überschrift unter dem offenen Auftrag nur „Alle Phasen abgeschlossen“. „· Freies Spiel“ kommt erst dazu, wenn kein Auftrag mehr offen ist. Die Meldung nach der letzten Lieferung nennt den offenen Auftrag („Chemieauftrag offen“). `tests/e2e/complete.spec.ts` erwartete den alten Text und prüft jetzt Chemieauftrag und Überschrift, ohne „Freies Spiel“. Der erste Entwurf nannte den Auftrag in der Überschrift noch einmal. Das war doppelt, und `electronics-contract.spec.ts` fand dadurch zwei Überschriften.
 - Rückschritt aus Z2, gefunden im ersten vollen e2e-Lauf: Die Heimatsiedlung stand in der gemeinsamen Liste der Siedlungsregionen. Alte Stände verlangten dadurch einen Hub am Werk für den planetaren Auftrag, und das Regionsmenü zeigte drei Siedlungen. Jetzt gilt `settlementRegionsOf(w)`, das Werk zählt nur im Zivilisationsprofil (`tests/unit/zivilisation-legacy.test.ts` mit `v23-240-planetary-goal.json`).
-- Vorbestehend, nicht geändert: `new-world.spec.ts` „Neues Spiel bleibt nach Doppelklick …“ scheitert auch auf dem Ausgangsstand vor Z0 (eigener Arbeitsbaum, gleicher Rechner). Das Spiel läuft, statt im Pausenmenü auf die Maus zu warten.
+- Vorbestehender Fehler, behoben: `new-world.spec.ts` „Neues Spiel bleibt nach Doppelklick …“ scheiterte auch auf dem Ausgangsstand vor Z0 (eigener Arbeitsbaum, gleicher Rechner). Ursache: Beide Klicks eines Doppelklicks kommen an, bevor das Erzeugen beginnt. Die Welt wurde zweimal erzeugt, und der zweite Start nahm die Maus. Jetzt nimmt `afterNote` keinen zweiten Start an, solange einer aussteht.
 - Brennstoff (Fluid) hatte im Zivilisationsprofil keinen Zweck. Neu: „Raffinierten Brennstoff abfüllen“ im Chemiewerk, 20 L Brennstoff + 2 Eisenplatten → 4 Kanister. Aus Schweröl direkt sind es 2 Kanister je 20 L. Die zweite Raffinerie lohnt sich also, ist aber keine Pflicht.
 - Die Kanisterrezepte gibt es nur im Zivilisationsprofil. Seit Z0 bot das Chemiewerk sie auch in Industrie- und Altpartien an, und der Planer listete Kanister, die dort niemand braucht.
 - Kohlegenerator: Das Fenster zeigt die Kanister. Der Notstart nimmt Kohle oder Kanister. Der Hinweis „Brennstoff fehlt“ kommt nicht mehr, solange Kanister im Generator liegen.
