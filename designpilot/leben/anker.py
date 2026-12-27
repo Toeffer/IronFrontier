@@ -81,6 +81,18 @@ if ID == '1':
     b.tofile(OUT / f'boden_{face}.bin')
 else:
     stand = W['anker']['stand']
+    # The three arms go on in the ground, right up to the stand: heather, with a seam of light grass.
+    b = np.frombuffer(alt(f'boden_{face}.bin'), np.uint8).reshape(M, M, 4).copy()
+    r2, w2 = r[::2, ::2], wk[::2, ::2]
+    q = (w2 - 2.3 * (r2 - 57) / 75) % (tau / 3)
+    weg = np.minimum(q, tau / 3 - q) * r2 + 1.2 * np.sin(r2 * .37) * np.sin(w2 * 11)
+    breit = 1.5 + 6.5 * ramp(r2, 10, 60)
+    G = {n: i for i, n in enumerate(W['ground'])}
+    m = (weg < breit + 5) & (r2 > 11) & (r2 < 136)
+    k = ramp(weg, breit - 2, breit + 2)                            # 0 in the arm, 1 in the seam
+    b[..., 0] = np.where(m, np.where(k < .5, G['heide'] * 16 + G['lichtgras'], G['lichtgras'] * 16 + G['heide']), b[..., 0])
+    b[..., 1] = np.where(m, 255 * np.where(k < .5, k, 1 - k), b[..., 1])
+    b.tofile(OUT / f'boden_{face}.bin')
 print('Stand', stand, 'Unterschied auf 256 m', round(float(np.ptp(h[r < 128])), 1))
 
 blob, rng = alt('gegenstaende.bin'), np.random.default_rng(28)

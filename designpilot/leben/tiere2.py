@@ -140,7 +140,7 @@ def wolkenhals():
     b.path([(0, 2.05, 4.85, .20), (0, 2.45, 4.20, .11), (0, 2.55, 3.30, .07), (0, 2.58, 2.70, .13), (0, 2.60, 2.35, .03)], 'schweif', 'schwanz', .12)
     legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .10, .05)), .25, .34)
     for k, (x, y, r) in enumerate(((.1, -1.15, .5), (-.38, -.35, .55), (.36, .05, .6), (-.1, .55, .62), (.28, 1.05, .5), (-.3, 1.35, .45), (0, -.45, .6))):                     # the garden on its back
-        b.add(egg((x, y, 5.88 - .13 * abs(y - .1) - .25 * x * x), (r, r * 1.15, .13)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .2)
+        b.add(egg((x, y, 5.90 - .23 * (y - .1) ** 2 - .32 * x * x), (r * .9, r * 1.05, .17)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .2)
     b.warp(lambda p, n: .018 * noise(p, 1.4, 3))
     b.solve()
 

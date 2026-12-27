@@ -138,7 +138,7 @@ void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=ve
 // Beyond the air: two knots of stars and the threads between them, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
 Effect.ShadersStore.weltraumFragmentShader=`precision highp float;precision highp sampler2DArray;varying vec3 vD;uniform vec3 eye,uSonne,uMondA,uC;uniform mat3 uPM;uniform mat4 uStern;uniform float uZeit,uNacht;${NOISE}${STERNRAUM}${KOERPER.replace('uniform highp sampler2DArray tFern1,tFern2;uniform vec3 uAnker[2];','uniform highp sampler2DArray tFern;uniform vec3 uAnker[2];').replaceAll('tFern1','tFern').replaceAll('tFern2','tFern')}
-void main(){vec3 d=normalize(vD);float S=mix(5.6,1.7,uNacht);vec4 B=koerper(eye,d,uC,${planet(ANDERER).radius}.,uPM,${ANDERER}.,uSonne,vec3(0.),${RADIUS}.,uZeit,0.);
+void main(){vec3 d=normalize(vD);float S=mix(5.6,${ID===2?"4.6":"1.7"},uNacht);vec4 B=koerper(eye,d,uC,${planet(ANDERER).radius}.,uPM,${ANDERER}.,uSonne,vec3(0.),${RADIUS}.,uZeit,0.);
   vec3 c=vec3(0.);if(B.a<.999){c=uNacht>.01?sternraum((uStern*vec4(d,0.)).xyz,uNacht):vec3(0.);
     float mr=.030,mw=dot(d,uMondA);if(mw>cos(mr)){vec3 q=d-uMondA*mw,n=normalize(q/mr-uMondA*sqrt(max(1.-dot(q,q)/(mr*mr),0.)));c=mix(c,vec3(.80,.78,.74)*(clamp(dot(n,uSonne)*1.3,0.,1.)*(.55+.75*fbm3(n*5.))+.004)*S,smoothstep(mr,mr*.96,length(q)));}}
   gl_FragColor=vec4(c*(1.-B.a)+B.rgb*S,1.);}`

@@ -45,3 +45,9 @@
 - Planet 1 hatte bei Eis und Glut zu viel Arbeit im Prozessor: weniger Rückfragen je Bodenstück, seltener neue Flächennormalen für Bänder und Raupen, entfernte Herden seltener. Wolken werden mit 42 statt 50 % der Bildbreite gerechnet.
 - Alle Orte beider Planeten bis 10,9 ms. Offen: Lagune nachts, ein Wert von 12,9 bei nur 1290 MHz, wird wiederholt.
 - Nächster Schritt: Ankerplätze und Aussicht noch einmal ansehen, die schwächsten Bilder verbessern.
+
+### Runde 6: Nacht, Schnee, Ankerplatz (23:00 bis 23:10)
+- Die Nacht auf Planet 2 ist silberblau, die Schwester gibt sichtbar Licht. Der Schnee hat Windstufen, Korn und Glitzer und brennt am Tag nicht mehr aus.
+- Der Ankerplatz auf Planet 2 war am Tag zu gewöhnlich: Ein großes Zeichen liegt jetzt auch im Boden, die Säule ist am Tag deutlich kräftiger. Aus der Höhe und auf Augenhöhe angesehen, trägt.
+- Eigenes Urteil zu 24 neuen Losen (Saat 23): keines schwach, zwei gewöhnlich.
+- Bildzeit: unverändert, Schlussmessung folgt. Nächster Schritt: knallroter Wasserstreifen bei Sonnenuntergang, Steppe zu gleichmäßig.

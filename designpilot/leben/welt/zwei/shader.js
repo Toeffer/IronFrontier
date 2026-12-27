@@ -48,8 +48,13 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+.35*G*(1.-G)*(n3-.5);vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);G=max(G-max(G.x,max(G.y,G.z))+mix(.16,.75,smoothstep(.2,.7,min(lb.x,lb.y))),0.)*step(.03,G);
   c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
   c/=max(ws,1e-4);sl/=max(ws,1e-4);ro/=max(ws,1e-4);leb/=max(ws,1e-4);
-  float sn=W[10]+W[11]*.4;if(sn>.03){float r1=vn3(P*vec3(.55,2.6,.8)+n1*2.),r2=vn3(P*vec3(1.6,7.,2.3)+n3),e=.12;vec3 gs=vec3(vn3((P+vec3(e,0.,0.))*vec3(.55,2.6,.8)+n1*2.),vn3((P+vec3(0.,e,0.))*vec3(.55,2.6,.8)+n1*2.),vn3((P+vec3(0.,0.,e))*vec3(.55,2.6,.8)+n1*2.))-r1;
-    c=mix(c,mix(vec3(.52,.64,.82),vec3(.80,.84,.88),clamp(r1*.7+r2*.3+.15*lu(c),0.,1.)),W[10]*.85);gS=gs*2.2*smoothstep(90.,8.,dist)*W[10];}
+  // snow: the wind has cut it into long steps with sharp edges, blue in the hollows; near the eye it has a grain and single crystals flash
+  float sn=W[10]+W[11]*.4;if(sn>.03){vec3 wd=normalize(cross(U,vec3(.3,.8,-.52))),wq=cross(wd,U);float e=.09;
+    #define GRAT(p) (1.-abs(vn3(vec3(dot(p,wd)*.55+n1*1.6,dot(p,wq)*2.3,dot(p,U)*.6))*2.-1.))
+    #define KORN(p) (vn3(p*9.)*.5+vn3(p*23.)*.5)
+    float g0=GRAT(P),gx=GRAT(P+wd*e),gz=GRAT(P+wq*e),nah=smoothstep(14.,2.,dist);vec3 gr=(wd*(gx-g0)+wq*(gz-g0))*3.4;if(nah>.01){float k0=KORN(P);gr+=(wd*(KORN(P+wd*.03)-k0)+wq*(KORN(P+wq*.03)-k0))*.38*nah;}
+    float h1=smoothstep(.25,.95,g0)*.6+.4*vn3(P*.21+3.);c=mix(c,mix(vec3(.36,.47,.66),vec3(.64,.68,.74),h1),W[10]*.9);gS=gr*smoothstep(110.,10.,dist)*W[10];
+    vec3 zf=floor(P*42.);float fz=fract(sin(dot(zf,vec3(12.99,78.23,37.72)))*4375.85),bl=fract(fz*7.3+dot(normalize(vEyePosition.xyz-P),vec3(3.1,2.3,4.7)));c+=W[10]*step(.985,fz)*smoothstep(.90,1.,bl)*smoothstep(16.,3.,dist)*2.2;}
   c*=.82+.36*n2;c*=mix(1.,.80+.42*n3,smoothstep(60.,12.,dist));
   // far away a meadow is not lawn: tufts and hollows give it a grain that stays visible
   float korn=vn3(P*.62)*.6+vn3(P*1.9)*.4;c*=mix(1.,.72+.56*korn,leb*smoothstep(8.,40.,dist)*smoothstep(400.,90.,dist));

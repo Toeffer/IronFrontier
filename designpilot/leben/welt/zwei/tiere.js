@@ -80,7 +80,7 @@ class Flatternde extends Schwarm{
   update(t){const z=this.zeit(t),still=Math.max(this.dunkel,smooth(this.fin,.3,.8)),o=this.ort
     for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),uhr=(this.uhr??=[]),q=uhr[i]=uhr[i]==null||this.sprung?z+r(2)*S:uhr[i]+(still>.3&&uhr[i]/S-Math.floor(uhr[i]/S)<.35?0:this.dt),c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1),fl=Math.sin(Math.PI*f)
       const at=f=>{const e=Math.sin(Math.PI*f);return[mix(p[0],n[0],f)+e*.5*Math.sin(t*2.1+i),mix(p[1],n[1],f)+e*.5*Math.cos(t*1.7+i*2)]},[x,zz]=at(f),h=Math.max(0,o.height(x,zz)),y=h+.34+.12*r(4)+fl*(.7+.5*r(3))+fl*.12*Math.sin(t*5.3+i*3),th=Math.atan2(n[0]-p[0],n[1]-p[1])+fl*.7*Math.sin(t*1.9+i*2)
-      const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.32-.25*Math.sin(t*.9+i)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=.9+.5*r(7)
+      const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.32-.25*Math.sin(t*.9+i)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=1.5+.8*r(7)
       for(const w of[-1,1]){const cw=Math.cos(schlag),sw=Math.sin(schlag),X=V(fz*w*cw,sw,-fx*w*cw),Y=V(-fz*w*sw,cw,fx*w*sw);this.setz(this.b,i*2+(w>0?1:0),x,y,zz,X,Y,Z,s)}this.merke(i,x,y,zz,th)}
     this.m.thinInstanceBufferUpdated('matrix')}
 }
