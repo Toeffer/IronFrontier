@@ -107,7 +107,8 @@ it('A15: ungültige Randpositionen, Raster und Kollisionen werden gegen die gela
   // Widersprüchliche Paare: alte Kopfschlüssel im 26er-Stand, fremde Inhaltsversion oder Profil.
   expect(() => decode(JSON.stringify({ ...raw, seed: 9146 }))).toThrow('Weltbeschreibung')
   expect(() => decode(JSON.stringify({ ...raw, terrainVersion: 6 }))).toThrow('Weltbeschreibung')
-  for (const contentVersion of [21, 25, '22'])
+  // D-100: 25 gehört dem Zivilisationsprofil; 26 ist unbekannt.
+  for (const contentVersion of [21, 26, '22'])
     expect(() => decode(JSON.stringify({ ...raw, contentVersion })), String(contentVersion)).toThrow('Inhaltsversion')
   // Industrie-Inhalte bauen die Welt mit Industrieprofil und der Welt des Kopfes.
   const industrial = new SessionWorld(true, 'industrial', world512)

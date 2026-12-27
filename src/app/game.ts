@@ -843,6 +843,8 @@ export async function game() {
   }
   /** Without a spec the world is the fixed 96 × 96 map. */
   function newSession(profile: NewWorld['profile'], spec?: WorldSpec) {
+    // D-100: Zivilisation gibt es nur auf neuen Welten; auf der festen Karte gilt dafür das Industrieprofil.
+    if (profile === 'civilization') return new SessionWorld(true, 'industrial', spec, Boolean(spec))
     return profile === 'industrial' ? new SessionWorld(true, 'industrial', spec) : new SessionWorld(false, 'legacy', spec)
   }
   function startWorld() {
@@ -861,7 +863,7 @@ export async function game() {
     menu(
       'pause',
       'Pause',
-      '<p>Regelprofil ' + (world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
+      '<p>Regelprofil ' + (world.civilization ? 'Zivilisation' : world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
         button('play', 'Fortsetzen', Boolean(graphicsError)) +
         button('save', 'Speichern') +
         button('saves', 'Spielstände') +
@@ -1230,7 +1232,7 @@ export async function game() {
     if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
     if (k === 'merger') return 'Folgeauftrag oder Logistik I'
-    const tech = catalog[k].unlock
+    const tech = world.unlockOf(k)
     return tech ? 'Forschung: ' + techs[tech].label : 'Freischaltung per Folgeauftrag'
   }
   // Baukatalog (V0.9.6-B): search, category chips, favourites and the quick slots 1–0.
@@ -1611,23 +1613,23 @@ export async function game() {
     inspected = b.id
     const active = world.research,
       labPowered = world.sorted().some((x) => x.kind === 'research_lab' && world.runs(x))
-    const done = active ? techs[active.tech].ticks - active.remaining : 0
+    const done = active ? world.techs[active.tech].ticks - active.remaining : 0
     menu(
       'research',
       'Forschung',
       '<p>' + (world.runs(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
         (active
-          ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
-            ' Ticks · ' + Math.floor((done * 100) / techs[active.tech].ticks) + ' %</p>' +
+          ? '<p>Läuft · ' + world.techs[active.tech].label + ' · ' + done + ' / ' + world.techs[active.tech].ticks +
+            ' Ticks · ' + Math.floor((done * 100) / world.techs[active.tech].ticks) + ' %</p>' +
             (labPowered ? '' : '<p>pausiert – keine Forschungsstation mit Strom</p>')
           : '') +
-        Object.entries(techs)
+        Object.entries(world.techs)
           .map(([id, t]) => {
             const tech = id as Tech,
               shortage = world.researchShortage(tech),
-              open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched)],
-              missing = [...new Set(open)].map((p) => techs[p].label),
+              open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched, world.recipes)],
+              missing = [...new Set(open)].map((p) => world.techs[p].label),
               reason = missing.length
                 ? 'Voraussetzung fehlt · ' + missing.join(', ')
                 : world.research
@@ -1643,7 +1645,7 @@ export async function game() {
                   (reason ? '<small>' + reason + '</small>' : '')
             return (
               '<div class="tech"><strong>' + t.label + '</strong><small>Schaltet frei · ' +
-              (unlocks(tech).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
+              (unlocks(tech, (k) => world.unlockOf(k), world.recipes).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
               ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
             )
           })

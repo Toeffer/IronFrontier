@@ -1,4 +1,4 @@
-import { catalog, recipes, type Bag, type Item, type Tech } from './catalog'
+import { catalog, recipes, type Bag, type Item, type Kind, type Tech } from './catalog'
 
 // ticks = seconds × 10. base_industry is implicit: requires [] means only base_industry.
 export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; ticks: number; extras: string[] }> = {
@@ -265,9 +265,9 @@ export const techs: Record<Tech, { label: string; requires: Tech[]; cost: Bag; t
  * Unresearched technologies without which none of these items can be made. `requires` cannot name them:
  * older saves hold grid_storage without them and would stop loading (D-99).
  */
-export function itemTechs(items: Bag, researched: readonly Tech[]): Tech[] {
+export function itemTechs(items: Bag, researched: readonly Tech[], table: typeof recipes = recipes): Tech[] {
   const open = (Object.keys(items) as Item[]).flatMap((item) => {
-    const made = Object.values(recipes).filter((r) => item in r.output)
+    const made = Object.values(table).filter((r) => item in r.output)
     return made.some((r) => !r.unlock || researched.includes(r.unlock)) ? [] : made.slice(0, 1).map((r) => r.unlock!)
   })
   return [...new Set(open)]
@@ -313,8 +313,9 @@ export const implemented: Tech[] = [
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.
-export function unlocks(tech: Tech): string[] {
-  const buildings = Object.values(catalog).filter((b) => b.unlock === tech).map((b) => b.label)
-  const rec = Object.values(recipes).filter((r) => r.unlock === tech).map((r) => r.label)
+// D-100: the civilization profile passes its own unlocks and recipe table.
+export function unlocks(tech: Tech, unlockOf = (k: Kind) => catalog[k].unlock, table: typeof recipes = recipes): string[] {
+  const buildings = (Object.keys(catalog) as Kind[]).filter((k) => unlockOf(k) === tech).map((k) => catalog[k].label)
+  const rec = Object.values(table).filter((r) => r.unlock === tech).map((r) => r.label)
   return [...buildings, ...rec, ...techs[tech].extras]
 }

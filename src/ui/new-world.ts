@@ -5,7 +5,7 @@ import { CELL_METERS, createWorldSpec, SEED_MAX, type WorldSpec } from '../core/
 import { WORLD_GENERATOR_VERSION } from '../core/world-terrain'
 import { enabledMapSizes, type MapSizeId } from '../data/maps'
 
-export type NewWorld = { size: MapSizeId; profile: 'industrial' | 'classic'; seed: string }
+export type NewWorld = { size: MapSizeId; profile: 'industrial' | 'classic' | 'civilization'; seed: string }
 export const newWorldDraft = (): NewWorld => {
   const size = enabledMapSizes()[0]
   return { size: size.id, profile: 'industrial', seed: String(size.seeds[0]) }
@@ -51,6 +51,8 @@ export function newWorldPanel(d: NewWorld) {
     '</select></label><label>Regelprofil<select id="world-profile">' +
     option('industrial', 'Industrie · leeres Inventar', d.profile === 'industrial') +
     option('classic', 'Klassik · Bauteile und Funkstrom', d.profile === 'classic') +
+    // D-100: Vorschau bis zur Abnahme; nur auf neuen Welten, nicht auf der festen Karte.
+    option('civilization', 'Zivilisation · Siedler als Kunden (Vorschau)', d.profile === 'civilization') +
     '</select></label><label>Startwert<input id="world-seed" inputmode="numeric" autocomplete="off" maxlength="10" aria-describedby="world-hint" value="' +
     d.seed.replace(/[^\w .,-]/g, '') +
     '"></label></div><p id="world-hint">' +

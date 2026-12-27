@@ -2022,3 +2022,18 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Spielstand.** Das Format ist unverändert, alte Stände laden. Ein Stand, in dem vor „Schienenverkehr“ schon Schienen gewalzt werden, lässt sich in 0.11.4 nicht öffnen.
 
 **Status:** umgesetzt.
+
+## D-100 Regelprofil Zivilisation: Siedler als Kunden · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 27.12.2026 das Leitbild „Fabrik versorgt Siedlung, Siedlung bringt die Fabrik voran“ (`ZIVILISATION.md`) beschlossen und den ersten Umbau beauftragt, Pakete Z0 bis Z6.
+
+**Regel.** Ein eigenes Regelprofil „Zivilisation“ für neue Welten. Es baut auf dem Industrieprofil auf und wird mit Inhaltsversion 25 gespeichert. Klassik- und Industriestände laden und spielen unverändert. Ältere Programmversionen lehnen Zivilisationsstände ab. „Neues Spiel“ bleibt beim Industrieprofil. Unter „Neue Welt“ heißt das Profil „Zivilisation · Siedler als Kunden (Vorschau)“. Auf der festen Karte gilt dafür das Industrieprofil.
+
+**Inhalt.**
+- **Ablauf, Bedarf und Reihenfolge der Forschung:** [Entwurf](zivilisation/ENTWURF.md).
+- **Abweichungen vom Industrieprofil:** stehen als Daten in `src/data/civilization.ts`.
+- **Neue Ware „Brennstoffkanister“:** Sie wird an der Raffinerie aus Schweröl abgefüllt. Ware und Rezept gibt es in allen Profilen, verbraucht wird der Kanister nur vom einfachen LKW des Zivilisationsprofils.
+
+**Was die Siedlung zurückgibt.** Fachkräfte: Forschung verlangt eine Mindestzahl versorgter Einwohner und läuft mit mehr Einwohnern schneller. Verworfen wurden Abgaben als Währung (ein Laden wie in Satisfactory) und Arbeitskräfte als Maschinenbesatzung (bestraft große Fabriken, bricht alte Stände).
+
+**Status:** in Arbeit (Z0 bis Z6).

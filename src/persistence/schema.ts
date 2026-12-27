@@ -17,6 +17,7 @@ import {
   TRIP_SCHEMA_VERSION,
   encodeWorld,
   INDUSTRIAL_CONTENT,
+  CIVILIZATION_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
   needsWorldHeader,
   WORLD_SCHEMA_VERSION,
@@ -89,7 +90,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
     // V0.10 F03: mit Lagerstätten-Abweichungen Schema 27 (D-82: `deposits`).
     schemaVersion: worldSave ? (trip ? TRIP_SCHEMA_VERSION : exploration ? EXPLORATION_SCHEMA_VERSION : stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
-    contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
+    contentVersion: w.civilization ? CIVILIZATION_CONTENT : w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
     ...(stock.length ? { deposits: stock } : {}),
@@ -200,7 +201,7 @@ function building(v: unknown, world: SessionWorld): Building {
     recipe === null ||
       (typeof recipe === 'string' &&
         Object.hasOwn(recipes, recipe) &&
-        recipes[recipe].machine === kind &&
+        world.recipes[recipe].machine === kind &&
         world.canUseRecipe(recipe)),
     'Rezept',
   )
@@ -232,7 +233,7 @@ function building(v: unknown, world: SessionWorld): Building {
       machine || kind === 'miner' || kind === 'fuel_miner' ? limits.buffer : kind === 'reactor' ? spentOutputLimit : 0,
     )
   const r = recipe
-    ? recipes[recipe]
+    ? world.recipes[recipe]
     : kind === 'miner' || kind === 'fuel_miner'
       ? world.process({ kind, x, z, recipe: null } as unknown as Building)!
       : null
@@ -249,7 +250,7 @@ function building(v: unknown, world: SessionWorld): Building {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
     }
-  const fluidRecipe = recipe ? recipes[recipe] : null
+  const fluidRecipe = recipe ? world.recipes[recipe] : null
   let fluid: FluidBag | undefined
   if (holdsFluid(kind)) {
     const pump = pumpFluid[kind]
@@ -731,7 +732,7 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
   const done: Tech[] = []
   for (const tech of researched) {
     check(
-      !done.includes(tech) && techs[tech].requires.every((p) => done.includes(p)),
+      !done.includes(tech) && w.techs[tech].requires.every((p) => done.includes(p)),
       'Forschung',
     )
     done.push(tech)
@@ -743,12 +744,12 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     isTech(active.tech) &&
       implemented.includes(active.tech) &&
       !done.includes(active.tech) &&
-      techs[active.tech].requires.every((p) => done.includes(p)),
+      w.techs[active.tech].requires.every((p) => done.includes(p)),
     'Laufende Forschung',
   )
   w.research = {
     tech: active.tech,
-    remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
+    remaining: integer(active.remaining, 'Laufende Forschung', w.techs[active.tech].ticks, 1),
   }
 }
 // V0.9 (D-61, D-62): the unlocked regions follow research and are no longer written. A schema 19 field is still checked:
@@ -940,7 +941,7 @@ export function decode(text: string) {
     maximum = 1
   } else if (worldSave) {
     minimum = CONTENT_VERSION
-    maximum = industrialContent
+    maximum = CIVILIZATION_CONTENT
   }
   const contentVersion = integer(
     implicitContent && o.contentVersion === undefined ? 1 : o.contentVersion,
@@ -973,7 +974,7 @@ export function decode(text: string) {
     check(o.seed === SEED, 'Geländeversion')
     integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   }
-  const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD)
+  const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD, Boolean(save?.civilization))
   // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
   // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
   if (o.deposits !== undefined) {

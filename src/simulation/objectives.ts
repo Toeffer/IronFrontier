@@ -18,7 +18,6 @@ import { ore } from '../core/terrain-access'
 import { ore as legacyOre } from '../core/terrain'
 import {
   add,
-  catalog,
   goal,
   handCraftable,
   items,
@@ -32,7 +31,7 @@ import {
   type Tech,
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
-import { implemented, techs } from '../data/tech'
+import { implemented } from '../data/tech'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
@@ -151,7 +150,7 @@ export class SessionWorld extends Factory {
     if (kind === 'hand_cart') return this.profile === 'industrial'
     if (this.foundations && (kind === 'miner' || kind === 'fuel_miner')) return this.work.stage >= 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
-    const tech = catalog[kind].unlock
+    const tech = this.unlockOf(kind)
     if (tech) return this.researched.includes(tech)
     const reward = followUps.find((order) => 'unlock' in order && order.unlock === kind)
     if (!reward) return true
@@ -169,7 +168,7 @@ export class SessionWorld extends Factory {
   researchShortage(tech: Tech): Bag {
     const shortage: Bag = {}
     for (const k of items) {
-      const need = techs[tech].cost[k] ?? 0
+      const need = this.techs[tech].cost[k] ?? 0
       if (!need) continue
       const have = this.inStorage(k) + (this.inventory[k] ?? 0)
       if (need > have) shortage[k] = need - have
@@ -182,13 +181,13 @@ export class SessionWorld extends Factory {
   startResearch(tech: Tech): Result {
     if (!implemented.includes(tech)) return 'prerequisite'
     if (this.researched.includes(tech)) return 'researched'
-    if (!techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
+    if (!this.techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
     if (this.research) return 'researching'
     if (!this.sorted().some((b) => b.kind === 'research_lab')) return 'lab'
     if (total(this.researchShortage(tech))) return 'materials'
     // Inventory first, then storages in ascending building ID.
     for (const k of items) {
-      let need = techs[tech].cost[k] ?? 0
+      let need = this.techs[tech].cost[k] ?? 0
       const fromInventory = Math.min(need, this.inventory[k] ?? 0)
       if (fromInventory) add(this.inventory, { [k]: fromInventory }, -1)
       need -= fromInventory
@@ -202,7 +201,7 @@ export class SessionWorld extends Factory {
         }
       }
     }
-    this.research = { tech, remaining: techs[tech].ticks }
+    this.research = { tech, remaining: this.techs[tech].ticks }
     return 'ok'
   }
   setRecipe(b: Building, id: Recipe, clearBuffers = false) {

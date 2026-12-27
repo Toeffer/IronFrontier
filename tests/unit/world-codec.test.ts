@@ -6,6 +6,7 @@ import {
   decodeWorldSave,
   encodeWorld,
   INDUSTRIAL_CONTENT,
+  CIVILIZATION_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
   needsWorldHeader,
   profileFor,
@@ -86,9 +87,11 @@ it('A14: die Inhaltsversion bestimmt Profil und Foundations vor dem Weltaufbau',
   expect(profileFor(CONTENT_VERSION)).toEqual({ profile: 'legacy', foundations: false })
   expect(profileFor(LEGACY_FOUNDATIONS_CONTENT)).toEqual({ profile: 'legacy', foundations: true })
   expect(profileFor(INDUSTRIAL_CONTENT)).toEqual({ profile: 'industrial', foundations: true })
-  for (const bad of [21, 25, 1, '22', undefined, null, 22.5]) expect(profileFor(bad)).toBeNull()
+  // D-100: 25 ist das Zivilisationsprofil, 26 ist unbekannt.
+  expect(profileFor(CIVILIZATION_CONTENT)).toEqual({ profile: 'industrial', foundations: true, civilization: true })
+  for (const bad of [21, 26, 1, '22', undefined, null, 22.5]) expect(profileFor(bad)).toBeNull()
   expect(decodeWorldSave(header, CONTENT_VERSION)).toEqual({ profile: 'legacy', foundations: false, spec: wide })
   expect(decodeWorldSave(header, INDUSTRIAL_CONTENT)).toEqual({ profile: 'industrial', foundations: true, spec: wide })
-  for (const bad of [21, 25, '24', undefined]) expect(() => decodeWorldSave(header, bad)).toThrow('Inhaltsversion')
+  for (const bad of [21, 26, '24', undefined]) expect(() => decodeWorldSave(header, bad)).toThrow('Inhaltsversion')
   expect(() => decodeWorldSave(undefined, CONTENT_VERSION)).toThrow('Weltbeschreibung')
 })

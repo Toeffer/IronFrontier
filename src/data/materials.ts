@@ -67,6 +67,7 @@ export const materialSpecs: Readonly<Record<Item, Payload>> = {
   infrastructure_module: { kg: 390, litres: 640 },
   grid_module: { kg: 240, litres: 320 },
   regional_supply_kit: { kg: 165, litres: 330 },
+  fuel_canister: { kg: 19, litres: 25 },
 }
 
 type MaterialClass = 'Erz' | 'Mineral' | 'Brennstoff' | 'Metall' | 'Baustoff' | 'Bauteil' | 'Baugruppe' |
@@ -154,6 +155,7 @@ export const industrialMaterials: Readonly<Record<Item, IndustrialMaterial>> = {
   grid_module: bundle(510_000, 10_000, 310_000, 1, 'Baugruppe', 'Palette'),
   // Fünf Lebensmittelboxen und zwei Konsumgüterkisten behalten ihre Verpackung. Dazu kommen 2 kg Ladungsträger.
   regional_supply_kit: bundle(102_500, 7_500, 170_000, 1, 'Baugruppe', 'Palette'),
+  fuel_canister: bundle(17_000, 2_000, 25_000, 1, 'Brennstoff', 'Kiste'),
 }
 
 const industrialPayloads: typeof materialSpecs = Object.fromEntries(items.map((item) => {

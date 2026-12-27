@@ -35,11 +35,13 @@ export const TRIP_SCHEMA_VERSION = 29
 /** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
 export const LEGACY_FOUNDATIONS_CONTENT = 23
 export const INDUSTRIAL_CONTENT = 24
-export const WORLD_CONTENTS: readonly number[] = [CONTENT_VERSION, LEGACY_FOUNDATIONS_CONTENT, INDUSTRIAL_CONTENT]
+/** D-100: Zivilisationsprofil (Industrie mit Siedlern als Kunden), nur neue Welten; ältere Fassungen lehnen es ab. */
+export const CIVILIZATION_CONTENT = 25
+export const WORLD_CONTENTS: readonly number[] = [CONTENT_VERSION, LEGACY_FOUNDATIONS_CONTENT, INDUSTRIAL_CONTENT, CIVILIZATION_CONTENT]
 /** Kleinste Kante des Testgeländes: Layout-Annahme aus `src/core/test-terrain.ts` (width, depth ≥ 24). */
 const TEST_MIN_SIDE = 24
 export type WorldProfile = 'legacy' | 'industrial'
-export type SaveProfile = { profile: WorldProfile; foundations: boolean }
+export type SaveProfile = { profile: WorldProfile; foundations: boolean; civilization?: boolean }
 /** Der Weltkopf, wie er im Spielstand steht. */
 export type WorldHeader = {
   width: number
@@ -60,6 +62,7 @@ export function profileFor(contentVersion: unknown): SaveProfile | null {
   if (contentVersion === CONTENT_VERSION) return { profile: 'legacy', foundations: false }
   if (contentVersion === LEGACY_FOUNDATIONS_CONTENT) return { profile: 'legacy', foundations: true }
   if (contentVersion === INDUSTRIAL_CONTENT) return { profile: 'industrial', foundations: true }
+  if (contentVersion === CIVILIZATION_CONTENT) return { profile: 'industrial', foundations: true, civilization: true }
   return null
 }
 

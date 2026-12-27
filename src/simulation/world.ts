@@ -12,7 +12,9 @@ import {
   type Kind,
   type Item,
   type Recipe,
+  type Tech,
 } from '../data/catalog'
+import { civilizationCosts, civilizationTable, civilizationTechs, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -384,8 +386,10 @@ export class World {
   readonly exploration: Exploration
   // V0.10 G05: laufende Erkundungsfahrt des Wagens (eigener Zustand, unabhängig von Fracht und Fahrzeugen).
   trip: Trip | null = null
-  constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
+  // D-100: the civilization profile builds on the industrial one (content 25, new worlds only).
+  constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD, readonly civilization = false) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
+    if (civilization && profile !== 'industrial') throw Error('Zivilisation erfordert das Industrieprofil')
     this.#profile = profile
     this.stock = new StockBook(this.spec)
     this.exploration = new Exploration(this.spec)
@@ -395,7 +399,13 @@ export class World {
     return this.#profile
   }
   get recipes() {
-    return recipesFor(this.#profile)
+    return this.civilization ? civilizationTable : recipesFor(this.#profile)
+  }
+  get techs(): Record<Tech, CivTech> {
+    return this.civilization ? civilizationTechs : plainTechs
+  }
+  unlockOf(kind: Kind): Tech | undefined {
+    return this.civilization ? civilizationUnlock(kind) : catalog[kind].unlock
   }
   // Power demand of a kind in the grid unit of the profile (MW or kW, D-76).
   powerOf(kind: Kind) {
@@ -449,7 +459,7 @@ export class World {
   // FOUNDATION_RISE liegt, brauchen ein Betonfundament (je Zelle ein Beton); Bestand und Testwelt sind eben → 0.
   buildCost(kind: Kind, at?: { x: number; z: number }): Bag {
     const { size, cost } = catalog[kind],
-      out = { ...cost },
+      out = { ...((this.civilization && civilizationCosts.get(kind)) || cost) },
       flat = this.foundations && size >= 3 ? size ** 2 : 0,
       terrain = at ? foundationCells(this.spec, footprint({ kind, x: at.x, z: at.z })) : 0,
       concrete = Math.max(flat, terrain)

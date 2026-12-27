@@ -46,7 +46,7 @@ const indexOf = (value: unknown): Index => (value && typeof value === 'object' ?
 function describeWorld(w: SessionWorld) {
   const minutes = Math.floor(w.tick / 600)
   return [
-    w.profile === 'industrial' ? 'Industrie' : w.foundations ? 'Foundations' : 'Klassik',
+    w.civilization ? 'Zivilisation' : w.profile === 'industrial' ? 'Industrie' : w.foundations ? 'Foundations' : 'Klassik',
     ...(w.spec.generator === 'world' ? [w.spec.width + ' × ' + w.spec.depth, 'Startwert ' + w.spec.seed] : []),
     Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0') + ' min gespielt',
   ].join(' · ')

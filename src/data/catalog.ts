@@ -62,6 +62,8 @@ export const names = {
   infrastructure_module: 'Infrastrukturmodul',
   grid_module: 'Netzmodul',
   regional_supply_kit: 'Versorgungspaket',
+  // D-100: fuel of the simple truck in the civilization profile, filled at the refinery.
+  fuel_canister: 'Brennstoffkanister',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -214,6 +216,10 @@ export const recipes = {
   make_fuel: recipe('Brennstoff raffinieren', 'refinery', {}, {}, 200, 'refining', {
     fluidIn: { heavy_oil: 20000 },
     fluidOut: { fuel: 20000 },
+  }),
+  // D-100: heavy oil filled into canisters, the fuel of the simple truck (civilization profile).
+  fill_canister: recipe('Brennstoff abfüllen', 'refinery', { iron_plate: 1 }, { fuel_canister: 2 }, 200, 'refining', {
+    fluidIn: { heavy_oil: 20000 },
   }),
   recover_residue: recipe('Restfluid aufbereiten', 'refinery', {}, {}, 200, 'polymers', {
     fluidIn: { residue: 20000 },
@@ -536,7 +542,7 @@ export const itemGroups: [string, Item[]][] = [
     'Zwischenprodukte',
     ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire', 'coke', 'concrete', 'steel_ingot', 'slag', 'aggregate', 'steel_plate', 'steel_beam', 'aluminum_ingot', 'cable', 'screw', 'gear', 'frame', 'copper_coil', 'rotor', 'stator', 'bearing', 'silicon', 'silicon_wafer', 'semiconductor', 'plastic', 'rubber', 'pcb', 'advanced_alloy', 'turbine_component', 'shielding', 'spent_fuel', 'nuclear_fuel'],
   ],
-  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods']],
+  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister']],
   ['Fluide/Kanister', []], // fluids are not inventory items; the group stays empty and is hidden
   ['Werkzeuge', ['construction_kit', 'infrastructure_module', 'grid_module', 'regional_supply_kit']],
 ]

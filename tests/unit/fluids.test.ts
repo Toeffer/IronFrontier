@@ -319,12 +319,12 @@ describe('Maschinen mit Fluidrezept', () => {
 })
 
 describe('Fluidrezepte in Planung und Statistik', () => {
-  it('berücksichtigt alle zehn Fluidrezepte in Planung und Statistik', () => {
+  it('berücksichtigt alle elf Fluidrezepte in Planung und Statistik', () => {
     const fluidIds = (Object.keys(recipes) as Recipe[]).filter(
       (id) => Object.keys(recipes[id].fluidIn).length || Object.keys(recipes[id].fluidOut).length,
     )
-    // V0.8 (D-58) adds grow_biomass and treat_water.
-    expect(fluidIds).toHaveLength(10)
+    // V0.8 (D-58) adds grow_biomass and treat_water, D-100 fill_canister.
+    expect(fluidIds).toHaveLength(11)
     for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[])
       expect(plan(item, 1).machines.some((m) => m.recipe === id)).toBe(true)
     expect(plan('fuel', 10, { heavy_oil: 'recover_residue' }).machines.map((m) => m.recipe)).toContain('recover_residue')
@@ -340,6 +340,7 @@ describe('Fluidrezepte in Planung und Statistik', () => {
       [50, 40],
       [30, 10],
       [44, 44],
+      [50, 10],
     ]
     fluidIds.forEach((id, i) => {
       put(w, recipes[id].machine, spots[i][0], spots[i][1]).recipe = id

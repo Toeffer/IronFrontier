@@ -1,0 +1,117 @@
+// D-100: the civilization rules profile (ZIVILISATION.md, part 2). It builds on the industrial profile and changes only
+// what is listed here: research order and costs, skilled workers per research, a few unlocks and building costs, the
+// recipe for rubber and the needs of the settlers. Everything else reads the shared tables.
+import { catalog, type recipes, type Bag, type Item, type Kind, type Recipe, type Tech } from './catalog'
+import { techs } from './tech'
+import { recipesFor } from './industrial'
+
+type TechEntry = (typeof techs)[Tech]
+type Override = Partial<Pick<TechEntry, 'requires' | 'cost' | 'ticks'>> & { people?: number }
+
+// Supplied inhabitants a research needs (D-100: the settlement gives back skilled workers). Missing = 0.
+const techChanges: Partial<Record<Tech, Override>> = {
+  // Ankunft: the first settlers and their housing.
+  settlement_services: { requires: ['civil_works'], cost: { iron_plate: 20, iron_rod: 20 }, ticks: 300 },
+  housing: { requires: ['settlement_services'], cost: { iron_plate: 20, iron_rod: 10, concrete: 10 }, ticks: 300, people: 10 },
+  // Industrie: coal and steel, then fluids, oil and fuel right after the steel.
+  coal_processing: { people: 10 },
+  power_grid: { people: 10 },
+  steelmaking: { people: 15 },
+  advanced_fabrication: { people: 15 },
+  process_recovery: { people: 20 },
+  fluid_handling: { requires: ['advanced_fabrication', 'civil_works'], cost: { steel_ingot: 20, iron_plate: 20 }, people: 20 },
+  oil_extraction: { cost: { steel_beam: 10, steel_plate: 10, concrete: 10 }, people: 25 },
+  refining: { cost: { steel_plate: 20, steel_beam: 10, concrete: 10 }, people: 30 },
+  // Transport right after the refinery: the simple truck runs on canisters and rubber tyres.
+  freight_vehicles: { requires: ['refining', 'logistics_1'], cost: { steel_beam: 20, rubber: 10, fuel_canister: 5 }, people: 40 },
+  water_and_food: { requires: ['fluid_handling', 'housing'], cost: { concrete: 40, steel_plate: 10, iron_rod: 20 }, people: 30 },
+  assembly: { people: 30 },
+  logistics_2: { people: 30 },
+  industrial_electrics: { people: 40 },
+  industrial_mastery: { people: 50 },
+  polymers: { requires: ['refining', 'industrial_mastery'], people: 60 },
+  industrial_chemistry: { people: 70 },
+  silicon_processing: { people: 80 },
+  semiconductors: { people: 90 },
+  circuit_boards: { people: 100 },
+  computing: { people: 120 },
+  programmable_control: { people: 140 },
+  civic_industry: { requires: ['water_and_food', 'circuit_boards', 'advanced_alloys'], people: 150 },
+  depots: { people: 120 },
+  rail_transport: { people: 150 },
+  regional_dispatch: { people: 160 },
+  advanced_alloys: { people: 140 },
+  grid_storage: { people: 150 },
+  nuclear_fuel: { people: 200 },
+  fission: { people: 250 },
+  urban_planning: { people: 200 },
+  regional_mapping: { people: 200 },
+  interregional_exchange: { people: 250 },
+  planetary_grid: { people: 300 },
+  planetary_coordination: { people: 400 },
+}
+
+export type CivTech = TechEntry & { people: number }
+export const civilizationTechs = Object.fromEntries(
+  (Object.keys(techs) as Tech[]).map((t) => {
+    const { people = 0, ...change } = techChanges[t] ?? {}
+    return [t, { ...techs[t], ...change, people }]
+  }),
+) as Record<Tech, CivTech>
+
+// Unlocks that move with the new order: the depot comes with the trucks, the chemical plant with the refinery (rubber).
+// A Map, because an object literal answers 'constructor' with Object.prototype.constructor.
+export const civilizationUnlocks = new Map<Kind, Tech>([
+  ['freight_depot', 'freight_vehicles'],
+  ['chemical_plant', 'refining'],
+])
+
+// Buildings of the early settlement and the first chemistry are made of what the factory has by then (no frames,
+// motors or controllers). Foundations under 3 × 3 buildings come on top as before.
+export const civilizationCosts = new Map<Kind, Bag>([
+  ['supply_hub', { iron_plate: 40, iron_rod: 30, concrete: 10 }],
+  ['housing_module', { iron_plate: 20, iron_rod: 20, concrete: 10 }],
+  ['water_pump', { steel_beam: 4, iron_rod: 6, copper_wire: 6 }],
+  ['oil_pump', { steel_beam: 6, steel_plate: 6, iron_rod: 10 }],
+  ['refinery', { steel_beam: 20, steel_plate: 20, concrete: 20 }],
+  ['chemical_plant', { steel_beam: 20, steel_plate: 20, concrete: 10 }],
+  ['fuel_storage', { steel_plate: 20, steel_beam: 8 }],
+  ['freight_depot', { steel_beam: 20, steel_plate: 20, concrete: 20 }],
+  ['farm', { iron_plate: 20, iron_rod: 20, concrete: 20 }],
+  ['water_treatment', { steel_plate: 10, concrete: 20, iron_rod: 10 }],
+  ['food_factory', { steel_plate: 10, iron_plate: 10, concrete: 10 }],
+])
+
+// Rubber without acid: light oil and salt, so that the first truck needs no sulfur from far away.
+export function civilizationRecipes(base: typeof recipes): typeof recipes {
+  return {
+    ...base,
+    make_rubber: { ...base.make_rubber, unlock: 'refining', fluidIn: { light_oil: 10000 } },
+  }
+}
+
+// The simple truck: steel and rubber, one fuel canister per started 100 path steps (instead of battery cells).
+export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 6, rubber: 4 } as Bag, fuel: 'fuel_canister' as Item }
+
+// Needs of the settlers per 100 inhabitants and minute, by the research that brings them (D-100).
+export const civilizationSettlement = {
+  start: 10,
+  floor: 5,
+  // The early needs: heat and tools. Food and water come with water_and_food, consumer goods with civic_industry.
+  early: { coal: 10, iron_rod: 5 } as Partial<Record<Item, number>>,
+  // Electric demand per inhabitant in kW (Z5); the hub draws it on top of its own 10 kW.
+  kwPerPerson: 1,
+  // Research speed: +10 % per 10 supplied inhabitants, at most double.
+  speedPerPerson: 1,
+  speedMax: 100,
+}
+
+export function civilizationUnlock(kind: Kind): Tech | undefined {
+  return civilizationUnlocks.has(kind) ? civilizationUnlocks.get(kind) : catalog[kind].unlock
+}
+export const civilizationTable = civilizationRecipes(recipesFor('industrial'))
+export function civilizationRecipe(id: Recipe) {
+  return civilizationTable[id]
+}
+// The shared table with no skilled-worker threshold, for the other profiles.
+export const plainTechs = Object.fromEntries((Object.keys(techs) as Tech[]).map((t) => [t, { ...techs[t], people: 0 }])) as Record<Tech, CivTech>
