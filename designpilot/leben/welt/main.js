@@ -23,6 +23,7 @@ import {Zug} from './zug.js'
 import {Schauer} from './schauer.js'
 import {Aufwind} from './aufwind.js'
 import {Kontakt} from './kontakt.js'
+import {schattenkopie} from './schattenkopie.js'
 import {Bluete} from './bluete.js'
 import {start as aussen} from './aussen.js'
 import {fahren} from './reise.js'
@@ -55,7 +56,7 @@ export class Welt{
     this.dinge=new Dinge(s,erde,this.puls);this.dinge.werfer={push:m=>sh.addShadowCaster(m,false)};windschatten(sh,()=>this.t??0,this.puls,WEHEN2);await this.dinge.load();this.leben=new Leben(s,erde,this.dinge,sh);this.leben.welt=this;this.haende=new Haende(this);this.teil=new Teilchen(this)
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
-    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e,this.sonne)
+    const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e,this.sonne);if(!schattenkopie(s,e,sh))console.warn('Schattenkarte ohne Kopie, der Wald wird langsamer')
     sage?.('Lädt Pflanzen und Tiere …');if(EINS){await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this)}else{this.regen=new Schauer(this);ip.colorCurves=new ColorCurves();ip.colorCurvesEnabled=true}this.aufwind=new Aufwind(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
