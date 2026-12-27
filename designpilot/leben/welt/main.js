@@ -24,7 +24,8 @@ import {Aufwind} from './aufwind.js'
 import {Kontakt} from './kontakt.js'
 import {Bluete} from './bluete.js'
 import {start as aussen} from './aussen.js'
-import {ID,TAG,anker,sonnenwinkel,seitFinsternis} from './system.js'
+import {fahren} from './reise.js'
+import {ID,ANDERER,TAG,planet,ort as umrechnen,wohin,fahrt,anker,sonnenwinkel,seitFinsternis} from './system.js'
 const EINS=ID===1
 
 const RAD=Math.PI/180
@@ -188,6 +189,9 @@ async function start(){
   if(!fest){
     const liste=document.querySelector('#reise');for(const r of REISE){const b=document.createElement('button');b.textContent=r[1];b.onclick=()=>{liste.hidden=true;hin(r);canvas.focus()};liste.append(b)}
     const orbit=document.createElement('button');orbit.textContent='Von oben';orbit.onclick=()=>{liste.hidden=true;reise(w.pos.normalizeToNew(),{y:1900,nick:-70,kurs:0});canvas.focus()};liste.append(orbit)
+    const knopf=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{liste.hidden=true;f()};liste.append(b)}
+    knopf('Zum Ankerplatz',()=>{hin(['anker','',-1.6*(EINS?1:.8),planet(ID).anker.laenge-3.4,64,16,9]);canvas.focus()});knopf('Fahrt hinüber zum '+planet(ANDERER).name+'en',async()=>{await hin(['anker','',0,planet(ID).anker.laenge,20,4,9]);await new Promise(r=>setTimeout(r,1200));top.leben.fahren(window).catch(e=>{console.error(e);sage('Die Fahrt ist abgebrochen: '+e.message)})})
+    knopf('Gleich zum '+planet(ANDERER).name+'en',()=>top.location.href='/?planet='+ANDERER);knopf('Beide von außen',()=>top.location.href='/?system')
     const zeug=['leer','hammer','bohrer','kabel'];
     const ton=()=>w.klang??=new Klang(w);addEventListener('pointerdown',ton);   // browsers allow sound only after a first touch
     addEventListener('keydown',e=>{if(e.repeat)return;ton();keys.add(e.code);if(e.code==='KeyN')w.klang.an=!w.klang.an;if(e.code==='Space')e.preventDefault()
@@ -198,12 +202,18 @@ async function start(){
       if(e.code==='KeyK')w.him.linie=w.him.linie?0:1;if(e.code==='KeyP')pause=!pause;if(e.code==='KeyM'){liste.hidden=!liste.hidden;if(!liste.hidden){document.exitPointerLock?.();liste.querySelector('button').focus()}}})
     addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());canvas.addEventListener('mousedown',()=>{if(document.pointerLockElement!==canvas)canvas.requestPointerLock()?.catch(()=>{});else w.haende.schlag(true)});addEventListener('mouseup',()=>w.haende.schlag(false))
     addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas&&!(e.buttons&1))return;const u=w.pos.normalizeToNew(),a=-e.movementX*.0022;w.fwd=w.fwd.scale(Math.cos(a)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(a)));w.nick=clamp(w.nick-e.movementY*.0022,-1.5,1.5);w.haende.stoss(e.movementX,e.movementY)})
-    await hin(REISE.find(r=>r[0]===q.get('ort'))??REISE[0]);await w.haende.nimm('leer')
+    if(q.has('ankunft')){w.haende.zeige(false);const d=new Vector3(...anker(ID));await reise(d,{kurs:0,y:400});engine.stopRenderLoop();await reise(d);engine.stopRenderLoop()}else await hin(REISE.find(r=>r[0]===q.get('ort'))??REISE[0]);await w.haende.nimm('leer')
     const ort=document.querySelector('#ort'),z=(x,a,b)=>Math.abs(x).toFixed(1).replace('.',',')+'° '+(x<0?b:a);setInterval(()=>{const u=w.pos.normalizeToNew(),h=w.him.stunde(u,w.phi);ort.textContent=`${NAMEN[w.erde.biome(u)]} · ${z(Math.asin(u.y)/RAD,'Nord','Süd')}, ${z(Math.atan2(u.x,u.z)/RAD,'Ost','West')} · ${h|0}:${String(h%1*60|0).padStart(2,'0')} Uhr`},500)
   }
   addEventListener('resize',()=>engine.resize())
   const gl=canvas.getContext('webgl2'),px=new Uint8Array(4),fertig=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
-  window.leben={w,reise,Ort,Vector3,Quaternion,MAG,richtung,REISE,
+  const A3=v=>[v.x,v.y,v.z]
+  window.leben={w,reise,ID,fahren,da:q.has('ankunft'),
+    // the ride: what this world has to do for it.  All places and directions come and go in the coordinates of planet 1
+    richtungHier:()=>wohin(A3(w.fwd),ID,1),halt(){engine.stopRenderLoop();w.haende.zeige(false);w.haende.update(0);document.body.classList.add('fahrt')},weg(){engine.stopRenderLoop();w.klang?.ende?.();w.scene.dispose();engine.dispose();canvas.hidden=true;for(const n of document.querySelectorAll('#hilfe,#ort,#reise,#stand'))n.hidden=true},
+    fahrtbild(q,zeit,dt){const p=umrechnen(q.ort,1,ID),b=wohin(q.blick,1,ID),o=wohin(q.oben,1,ID);w.zeit=zeit;w.pos.set(...p);w.modus='fliegen';w.tick(w.t+dt);const e=new Vector3(...p);w.cam.fov=w.fov*RAD;w.ziel(e,e.add(new Vector3(...b)),new Vector3(...o));w.licht();w.nach(dt);w.haende.zeige(false);w.haende.update(0);document.body.classList.add('fahrt');w.scene.render()
+      const n=v=>wohin(A3(w.cam.getDirection(v)),ID,1);return{ort:umrechnen(A3(w.cam.position),ID,1),blick:n(new Vector3(0,0,-1)),oben:n(new Vector3(0,1,0))}},
+    weiter(f){w.fwd.set(...wohin(f,1,ID));w.nick=0;w.modus='gehen';w.v=0;w.haende.zeige(true);document.body.classList.remove('fahrt');canvas.focus();lauf()},Ort,Vector3,Quaternion,MAG,richtung,REISE,
     async shot(s){                                             // one deterministic picture
       engine.stopRenderLoop();say.hidden=true;w.leben.leer();w.t=s.t??6;w.da=!!(s.dritte||s.spiel);w.sT=null;for(const x of TRITTE)x[3]=-99;const d=this.platz(s);w.setze({...s,d});w.bluete?.neu(d,s.bluete);w.zeit=s.zeit??0;w.phi=s.finster!=null?sonnenwinkel(0)+s.finster:s.zeit!=null?w.phi:w.him.hell(d,s.stunde??10);w.festerPuls=true;w.puls[0]=99;w.puls[1]=w.puls[3]=0;if(w.regen){w.regen.ruf=[0,0,-1];w.regen.t2=null}w.p0=null;if(s.puls){w.puls.splice(0,2,...s.puls);w.puls[3]=1;w.p0=[s.puls[0],s.t??6]}w.fov=s.fov??50;w.wolken=s.wolken;w.lampeAn=s.lampe??null;w.him.linie=s.linie??0;w.kamera();if(s.zoom)w.gel.fein=2.3*s.zoom
       const ort=new Ort(w.erde,d);if(!s.leer)await w.leben.sammle(w.cam.position,true);for(const x of s.extra??[])await w.leben.dazu(x,ort)

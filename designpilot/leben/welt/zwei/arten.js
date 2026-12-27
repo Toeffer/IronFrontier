@@ -1,6 +1,6 @@
 // What grows on the second planet.  ART: range in metres, reach of the full model, lift, radius for walking
 export const ARTEN2={
-  ART:{riese:[760,60,-.3,2.2],wendebaum:[560,38,-.2,.55],spindel:[560,40,-.2,.5],schirm:[620,55,-.2,.8],stelze:[480,45,-.3,1.4],nachtkerze:[420,40,-.1,.45],busch:[190,24,-.08,.5],jungbaum:[240,26,-.08,.15],glockenbusch:[190,24,-.08,.4],findling:[420,60,-.5,2.6],rohr:[110,110,-.1,0],farn:[75,75,-.05,0],sternblume:[60,60,-.03,0],laterne:[90,90,-.03,0],tang:[50,50,-.1,0],
+  ART:{riese:[760,26,-.3,2.2],wendebaum:[560,28,-.2,.55],spindel:[560,40,-.2,.5],schirm:[620,55,-.2,.8],stelze:[480,45,-.3,1.4],nachtkerze:[420,40,-.1,.45],busch:[190,24,-.08,.5],jungbaum:[240,26,-.08,.15],glockenbusch:[190,24,-.08,.4],findling:[420,60,-.5,2.6],rohr:[110,110,-.1,0],farn:[75,75,-.05,0],sternblume:[60,60,-.03,0],laterne:[90,90,-.03,0],tang:[50,50,-.1,0],
     gras_halm:[42,18,0,0],gras_licht:[42,18,0,0],gras_bluete:[42,18,0,0],gras_steppe:[42,18,0,0],gras_heide:[42,18,0,0],gras_schilf:[42,18,0,0],gras_laub:[42,18,0,0]},
   EIGEN:/^(riese|wendebaum|spindel|schirm|stelze|nachtkerze|busch|jungbaum|glockenbusch)$/,
   SCHATTEN:/^(riese|wendebaum|spindel|schirm|stelze|nachtkerze|busch|jungbaum|glockenbusch|findling|fels|farn|laterne)/,

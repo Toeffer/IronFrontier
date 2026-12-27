@@ -26,6 +26,7 @@ export class Aussen{
     for(const k of['tFern1','tFern2'])m.setTexture(k,leer(s,12));this.fov=45;this.grau=0;this.lift=0}
   async load(){const[a,b]=await Promise.all([1,2].map(i=>fernbilder(this.scene,i)));this.mat.setTexture('tFern1',a);this.mat.setTexture('tFern2',b);await this.mat.forceCompilationAsync(this.scene.meshes[0]);return this}
   auf(von,nach,oben=[0,1,0]){const f=V(nach).subtract(V(von)).normalize(),r=Vector3.Cross(f,V(oben)).normalize(),u=Vector3.Cross(r,f),b=f.scale(-1);this.ort=von;Quaternion.FromRotationMatrixToRef(Matrix.FromValues(r.x,r.y,r.z,0,u.x,u.y,u.z,0,b.x,b.y,b.z,0,0,0,0,1),this.cam.rotationQuaternion)}
+  lage(){const a=v=>[v.x,v.y,v.z];return{ort:this.ort,blick:a(this.cam.getDirection(new Vector3(0,0,-1))),oben:a(this.cam.getDirection(new Vector3(0,1,0)))}}
   zeichne(zeit){const m=this.mat,phi=sonnenwinkel(zeit,1),c=Math.cos(phi),q=Math.sin(phi);m.setVector3('uAuge',V(this.ort));m.setVector3('uSonne',V(sonne(phi)));m.setVector3('uMond',V(mond(zeit,1)));m.setVector4('uZahl',{x:zeit,y:this.grau,z:this.lift,w:2*Math.tan(this.fov*RAD/2)/this.engine.getRenderHeight()});m.setMatrix('uStern',Matrix.FromArray([c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]));this.cam.fov=this.fov*RAD;this.scene.render()}
   // A picture: system = 'aussen' (from: longitude and height angle about the middle of both, distance) or 'anker1' / 'anker2' (looking up at the other one)
   bild(s){const zeit=(s.anteil??0)*TAG,z=V(partner(1)).normalize(),m=z.scale(ABSTAND*.5);this.fov=s.fov??45;this.grau=s.grau??0;this.lift=s.lift??0
