@@ -73,9 +73,15 @@ class Schwarm extends Herde{
 const A=V(0,0,0),B=V(0,0,0),C=V(0,0,0),D=V(0,0,0)
 // Butterflies: from flower to flower, wings shut while they sit; in the hour of the shadow all of them sit
 class Flatternde extends Schwarm{
-  constructor(l,H){super(l,H);this.orte();const c=[F.weiss,F.gelb,F.rose,F.blau][this.s%4],P=[],K=[],I=[],zug=(pts,col)=>{const o=P.length/3;P.push(0,0,pts[0][1]*.4);K.push(...col.map(x=>x*.5),1);for(const[x,z,rand]of pts){P.push(x,0,z);K.push(...(rand?F.rand:col),1)}for(let i=1;i<pts.length;i++)I.push(o,o+i,o+i+1)}
-    zug([[0,.010],[.020,.040],[.052,.058,1],[.066,.046,1],[.056,.020],[.030,.0]],c);zug([[0,.004],[.032,.001],[.050,-.012],[.048,-.034,1],[.030,-.046,1],[.010,-.034],[0,-.012]],c.map((x,i)=>x*.8+F.rose[i]*.15))
-    P.push(-.003,.002,.024,.003,.002,.024,0,.002,-.030);K.push(...F.rand,1,...F.rand,1,...F.rand,1);const o=P.length/3-3;I.push(o,o+1,o+2)
+  constructor(l,H){super(l,H);this.orte();const c=[F.weiss,F.gelb,F.rose,F.blau][this.s%4],P=[],K=[],I=[],mal=(a,b,t)=>a.map((x,k)=>x+(b[k]-x)*t)
+    // a wing: a rounded outline from the shoulder, dark veins, a dark hem with a row of light spots, on the hind wing an eye
+    const flug=(rand,col,auge)=>{const o=P.length/3,M=rand.length*3-2,R=[.14,.34,.54,.70,.82,.90,.96,1],um=k=>{const f=k/3,n=Math.min(rand.length-2,Math.floor(f)),u=f-n,q=d=>rand[clamp(n+d,0,rand.length-1)];return[0,1].map(e=>{const[a,b,c,d]=[q(-1)[e],q(0)[e],q(1)[e],q(2)[e]];return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u)})}
+      for(let r=0;r<R.length;r++)for(let k=0;k<M;k++){const[x,z]=um(k),f=R[r];P.push(x*f,.0035*Math.sin(f*Math.PI)*(1+.5*Math.cos(k*2.1)),z*f+rand[0][1]*.2*(1-f));let c=mal(mal(col,F.rand,.55),col,smooth(f,.1,.5));if(k%3===1&&f<.85)c=mal(c,F.rand,.38);if(f>.80)c=F.rand;if(r===5&&k%3===2)c=F.weiss;if(auge){const d=Math.hypot(k-M*.55,(r-3)*1.6);c=d<.9?F.blau:d<2.1?F.rand:c}K.push(...c,1)}
+      for(let r=1;r<R.length;r++)for(let k=1;k<M;k++){const a=o+(r-1)*M+k-1,b=a+M;I.push(a,b,a+1,a+1,b,b+1)}}
+    flug([[.004,.014],[.026,.044],[.054,.060],[.069,.050],[.064,.030],[.050,.012],[.028,.001],[.004,.002]],c);flug([[.004,.003],[.030,.003],[.049,-.006],[.055,-.022],[.047,-.038],[.031,-.048],[.016,-.042],[.004,-.016]],c.map((x,i)=>x*.8+F.rose[i]*.15),true)
+    const o=P.length/3,L=[[.026,.0015],[.020,.0040],[.013,.0030],[.004,.0050],[-.010,.0036],[-.030,.0012]];for(const[z,r]of L)for(let k=0;k<5;k++){const a=k/5*TAU;P.push(Math.cos(a)*r,Math.sin(a)*r-.001,z);K.push(...mal(F.rand,c,k===1||k===2?.25:0),1)}
+    for(let n=1;n<L.length;n++)for(let k=0;k<5;k++){const a=o+(n-1)*5+k,b=o+(n-1)*5+(k+1)%5;I.push(a,a+5,b,b,a+5,b+5)}
+    for(const e of[-1,1]){const n=P.length/3;P.push(e*.001,.003,.024,e*.0022,.003,.024,e*.014,.013,.050,e*.0155,.0125,.052);for(let k=0;k<4;k++)K.push(...F.rand,1);I.push(n,n+1,n+2,n+1,n+3,n+2)}
     this.m=netz('falter',l.s,P,K,I);this.b=this.puffer(this.m,this.n*2)}
   update(t){const z=this.zeit(t),still=Math.max(this.dunkel,smooth(this.fin,.3,.8)),o=this.ort
     for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),uhr=(this.uhr??=[]),q=uhr[i]=uhr[i]==null||this.sprung?z+r(2)*S:uhr[i]+(still>.3&&uhr[i]/S-Math.floor(uhr[i]/S)<.35?0:this.dt),c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1),fl=Math.sin(Math.PI*f)

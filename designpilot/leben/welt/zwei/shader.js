@@ -4,13 +4,17 @@ import {NOISE,CAUSTIC as ALTES} from '../shader.js'
 // the net of light on the ground of a shallow sea: bright seams between cells that wander, the same size in all directions
 const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`float kaustik(vec3 p,vec3 u,float t){vec3 q=p*.55;q+=.55*vec3(vn3(q*1.3+vec3(t*.23,0.,0.)),vn3(q.yzx*1.3+vec3(0.,t*.19,5.)),vn3(q.zxy*1.3+vec3(9.,0.,t*.21)));float a=vn3(q*1.9+vec3(0.,t*.16,0.)),b=vn3(q*2.6+vec3(t*.14,0.,7.));return pow(max(0.,1.-abs(a-b)*2.1),6.)*1.1;}`
 // ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
+// a mirror under a red sky shows red, but not signal red
+const RUHIG='{float hr=dot(finalRadianceScaled,vec3(.35,.45,.20)),st=max(finalRadianceScaled.r-finalRadianceScaled.b,0.)/(hr+.02);finalRadianceScaled=mix(finalRadianceScaled,hr*vec3(1.12,.96,.92),.62*smoothstep(.7,2.2,st));}'
 const BODEN=[['wiese','leafy_grass',2.3,'#50682f',.94,.25],['lichtgras','leafy_grass',2.9,'#7a8344',.94,.2],['waldboden','forest_ground_04',2.6,'#665038',.95,.45],['moos','mossy_rock',2.2,'#4d602b',.96,.2],['erde','brown_mud_leaves_01',2.4,'#64553c',.95,.35],['steppe','gravelly_sand',2.8,'#b99f66',.95,.3],
-  ['strand','gravelly_sand',2.4,'#c6ae7e',.93,.3],['kies','dry_river_pebbles',2.0,'#a39c8d',.80,.5],['geroell','rocky_gravel',2.6,'#948d80',.88,.5],['fels','cliff_side',5.5,'#9b9285',.86,.4],['schnee','snow_02',3.2,'#d9e3ee',.72,.1],['eis','snow_02',6.0,'#a9cfe6',.22,.1],
+  ['strand','gravelly_sand',2.4,'#c6ae7e',.93,.3],['kies','dry_river_pebbles',2.0,'#a39c8d',.80,.5],['geroell','rocky_gravel',2.6,'#948d80',.88,.5],['fels','cliff_side',5.5,'#9b9285',.86,.4],['schnee','snow_02',3.2,'#aab7c8',.80,.1],['eis','snow_02',6.0,'#a9cfe6',.22,.1],
   ['marsch','brown_mud_leaves_01',2.6,'#454f2e',.80,.3],['heide','mossy_rock',2.4,'#5a4a50',.95,.12],['grund','coast_sand_rocks_02',3.0,'#8fa08a',.92,.4],['schlick','brown_mud_leaves_01',3.0,'#4f5a58',.85,.2]]
 export const BILDER=[...new Set(BODEN.map(b=>b[1]).filter(b=>b!=='cliff_side')),'cliff_side']
 const vec=(v,n=4)=>v.map(x=>x.toFixed(n)).join(',')
 // The colour of living ground, the same for the soil, for the blades that stand in it and for the far hills: patches of old and young growth, a few hundred metres and a few metres wide
 export const TON=`
+// distance to the nearest edge between plates
+float bruch(vec2 p){vec2 i=floor(p),f=p-i;float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),q=i+g,h=fract(sin(vec2(dot(q,vec2(12.7,31.1)),dot(q,vec2(26.9,18.3))))*4375.85);float d=length(g+h-f);if(d<a){b=a;a=d;}else b=min(b,d);}return b-a;}
 vec3 wuchs(vec3 P){float a=vn3(P*.0085+3.),b=vn3(P*.045+11.),c=vn3(P*.21+5.);return mix(vec3(.80,.95,.84),vec3(1.30,1.10,.66),smoothstep(.25,.80,a*.55+b*.30+c*.15))*(.80+.40*b);}`
 // What stands in the way of the night: the haze in front of a dark hill is dark
 const NACHT=`
@@ -26,7 +30,7 @@ export const GROUND={vertex:{
 const vec4 TONE[16]=vec4[16](${BODEN.map(b=>`vec4(${vec(hex(b[3]))},${b[4].toFixed(2)})`).join(',')});
 const vec3 ART[16]=vec3[16](${BODEN.map(b=>`vec3(${BILDER.indexOf(b[1])}.,${(1/b[2]).toFixed(4)},${b[5].toFixed(2)})`).join(',')});
 const float LEBT[16]=float[16](1.,1.,.25,.8,.1,.35,0.,0.,0.,0.,0.,0.,.8,.55,0.,0.);
-vec3 gN,gGlut,gS=vec3(0.);float gRough;float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
+const float SCHRITT=${(1630*Math.PI/2/2560).toFixed(4)};vec3 gN,gGlut,gS=vec3(0.);float gRough;float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
 // one kind of ground: its picture twice, turned and at another size, so that no tile can be counted.  rgb, a = height for the seams; n = slope
 vec4 lage(int i,vec2 p,vec2 dx,vec2 dy,float misch,out vec2 n){vec3 A=ART[i];float s=A.y;mat2 m=mat2(.788,-.616,.616,.788)*.43;vec2 u=p*s,v=m*p*s+.37;
   vec4 a=textureGrad(tFarbe,vec3(u,A.x),dx*s,dy*s),b=textureGrad(tFarbe,vec3(v,A.x),m*dx*s,m*dy*s);vec2 na=textureGrad(tNormal,vec3(u,A.x),dx*s,dy*s).xy*2.-1.,nb=(textureGrad(tNormal,vec3(v,A.x),m*dx*s,m*dy*s).xy*2.-1.)*m;
@@ -45,35 +49,44 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   vec3 c=vec3(0.);vec2 sl=vec2(0.);float ws=0.,ro=0.,leb=0.;ivec3 I=ivec3(0);vec3 G=vec3(0.);
   for(int i=0;i<16;i++){float w=W[i];if(w>G.x){G=vec3(w,G.xy);I=ivec3(i,I.xy);}else if(w>G.y){G=vec3(G.x,w,G.y);I=ivec3(I.x,i,I.y);}else if(w>G.z){G.z=w;I.z=i;}}
   vec4 L0,L1=vec4(0.),L2=vec4(0.);vec2 S0,S1=vec2(0.),S2=vec2(0.);L0=lage(I.x,q,dx,dy,misch,S0);if(G.y>.03)L1=lage(I.y,q,dx,dy,misch,S1);if(G.z>.06)L2=lage(I.z,q,dx,dy,misch,S2);else G.z=0.;
-  G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+.35*G*(1.-G)*(n3-.5);vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);G=max(G-max(G.x,max(G.y,G.z))+mix(.16,.75,smoothstep(.2,.7,min(lb.x,lb.y))),0.)*step(.03,G);
+  G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+G*(1.-G)*(.45*(n3-.5)+1.3*(n1-.5));vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);G=max(G-max(G.x,max(G.y,G.z))+mix(.40,.80,smoothstep(.2,.7,min(lb.x,lb.y))),0.)*step(.03,G);
   c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
   c/=max(ws,1e-4);sl/=max(ws,1e-4);ro/=max(ws,1e-4);leb/=max(ws,1e-4);
   // snow: the wind has cut it into long steps with sharp edges, blue in the hollows; near the eye it has a grain and single crystals flash
-  float sn=W[10]+W[11]*.4;if(sn>.03){vec3 wd=normalize(cross(U,vec3(.3,.8,-.52))),wq=cross(wd,U);float e=.09;
+  float wehe=W[11]>.01?smoothstep(.50,.68,vn3(P*vec3(.09,.13,.09)+5.)*.7+.3*vn3(P*.8+2.)):0.,sn=W[10]+W[11]*wehe;if(sn>.03){vec3 wd=normalize(cross(U,vec3(.3,.8,-.52))),wq=cross(wd,U);float e=.09;
     #define GRAT(p) (1.-abs(vn3(vec3(dot(p,wd)*.55+n1*1.6,dot(p,wq)*2.3,dot(p,U)*.6))*2.-1.))
     #define KORN(p) (vn3(p*9.)*.5+vn3(p*23.)*.5)
     float g0=GRAT(P),gx=GRAT(P+wd*e),gz=GRAT(P+wq*e),nah=smoothstep(14.,2.,dist);vec3 gr=(wd*(gx-g0)+wq*(gz-g0))*3.4;if(nah>.01){float k0=KORN(P);gr+=(wd*(KORN(P+wd*.03)-k0)+wq*(KORN(P+wq*.03)-k0))*.38*nah;}
-    float h1=smoothstep(.25,.95,g0)*.6+.4*vn3(P*.21+3.);c=mix(c,mix(vec3(.36,.47,.66),vec3(.64,.68,.74),h1),W[10]*.9);gS=gr*smoothstep(110.,10.,dist)*W[10];
-    vec3 zf=floor(P*42.);float fz=fract(sin(dot(zf,vec3(12.99,78.23,37.72)))*4375.85),bl=fract(fz*7.3+dot(normalize(vEyePosition.xyz-P),vec3(3.1,2.3,4.7)));c+=W[10]*step(.985,fz)*smoothstep(.90,1.,bl)*smoothstep(16.,3.,dist)*2.2;}
+    float h1=smoothstep(.25,.95,g0)*.62+.38*(vn3(P*.21+3.)*.25+vn3(P*.83+n2*2.)*.35+n3*.4);c=mix(c,mix(vec3(.25,.33,.47),vec3(.47,.51,.57),h1),sn*.9);gS=gr*smoothstep(110.,10.,dist)*sn;
+    vec3 zf=floor(P*42.);float fz=fract(sin(dot(zf,vec3(12.99,78.23,37.72)))*4375.85),bl=fract(fz*7.3+dot(normalize(vEyePosition.xyz-P),vec3(3.1,2.3,4.7)));c+=sn*step(.985,fz)*smoothstep(.90,1.,bl)*smoothstep(16.,3.,dist)*2.2;}
+  // ice: dark and clear where the wind keeps it bare, white cracks on several depths, bubbles below, thin drifts on top
+  if(W[11]>.03){vec3 V=normalize(vEyePosition.xyz-P),tief=(V-U*dot(V,U))/max(dot(V,U),.25);float fern=smoothstep(160.,25.,dist);vec3 aP=abs(P),Q=P+.9*(vn3(P*.45)-.5),Q2=P-tief*.12+.35*(vn3(P*1.3)-.5);
+    vec2 q1=aP.y>max(aP.x,aP.z)?Q.xz:aP.x>aP.z?Q.yz:Q.xy,q2=aP.y>max(aP.x,aP.z)?Q2.xz:aP.x>aP.z?Q2.yz:Q2.xy;float r1=bruch(q1*.13),r2=bruch(q2*.42+7.);
+    float riss=max(smoothstep(.030,.004,r1),.55*smoothstep(.030,.0,r2)*fern*smoothstep(.35,.6,vn3(P*.31+30.))),hof=.40*smoothstep(.22,.0,r1),blase=smoothstep(.76,.81,vn3(P*13.-tief*2.4))*smoothstep(.55,.7,vn3(P*.9+4.))*smoothstep(12.,3.,dist);
+    vec3 e=mix(vec3(.022,.060,.085),vec3(.085,.170,.205),vn3(P*.21+13.)*.7+hof);e=mix(e,vec3(.36,.45,.50),clamp(riss*.8+blase*.4,0.,1.));
+    float bar=W[11]*(1.-wehe);c=mix(c,e,bar);ro=mix(ro,.18+.25*riss,bar);}
   c*=.82+.36*n2;c*=mix(1.,.80+.42*n3,smoothstep(60.,12.,dist));
   // far away a meadow is not lawn: tufts and hollows give it a grain that stays visible
   float korn=vn3(P*.62)*.6+vn3(P*1.9)*.4;c*=mix(1.,.72+.56*korn,leb*smoothstep(8.,40.,dist)*smoothstep(400.,90.,dist));
   c*=mix(1.,.62,leb*smoothstep(34.,10.,dist));                   // between the blades it is darker
   float kraft=smoothstep(140.,20.,dist)*.85;gN=normalize(N-(normalize(TX)*sl.x+normalize(TY)*sl.y)*kraft*.75-gS);
   // stone: walls show the picture of a cliff from three sides, in layers, with moss where it can hold
-  float fw=W[9];if(fw>.02){vec3 k=pow(abs(N),vec3(5.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};vec4 a=wand(P,k,dPx,dPy,.17,FW,g1),b=wand(P+7.,k,dPx,dPy,.043,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.);
+  float fw=W[9];if(fw>.02){
+    // the layers lie level where they are, not along the axes of the world, and sag a little
+    vec3 T1=normalize(TX-U*dot(TX,U)),T2=normalize(TY-U*dot(TY,U)),F=vec3(q.x*SCHRITT,alt+5.*n2+1.1*n1,q.y*SCHRITT),Fx=dFdx(F),Fy=dFdy(F),k=pow(abs(vec3(dot(N,T1),dot(N,U)*.62,dot(N,T2))),vec3(6.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};vec4 a=wand(F,k,Fx,Fy,.115,FW,g1),b=wand(F+7.,k,Fx,Fy,.031,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.);
     vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,.62)*(.55+.45*n1+.45*rinne)*.78;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.115,.170,.045)*wuchs(P)*(.55+.9*n3);
-    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(P,k,dPx,dPy,.62,FW,g3),m=wand(P,k,dPx,dPy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,.35+.75*lm,nahe);moos=mix(moos,smoothstep(.25,.75,moos+.35*(lm-1.)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
-    st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.35*smoothstep(.62,.72,vn3(P*.9+20.)));
-    float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(g1*.9+g2*.8)*smoothstep(500.,60.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
+    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,.35+.75*lm,nahe);moos=mix(moos,smoothstep(.25,.75,moos+.35*(lm-1.)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
+    st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.30*smoothstep(.62,.80,vn3(P*.9+20.)*.6+.25*vn3(P*5.3)+.15*vn3(P*17.)+.12*(l-1.)));
+    vec3 gf=g1*1.25+g2*1.1;float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(T1*gf.x+U*gf.y+T2*gf.z)*smoothstep(700.,90.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
   float nass=max(max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt)),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
   if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}
   gGlut=c*kaustik(P,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.)*1.2;
+  c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.80,.95,1.30),.72*gNass.y);   // by night the eye sees no colours in the ground
   surfaceAlbedo=c;gRough=ro;}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=gN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=gRough;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.55;finalEmissive+=gGlut;',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:`${RUHIG}finalRadianceScaled*=.55;finalEmissive+=gGlut;`,
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT+`
 #ifdef FOG
   {vec3 U=normalize(vPositionW),L=-normalize(light0.vLightData.xyz),n=normalize(vNormalW);finalColor.rgb+=vFogColor*(1.-fog)*step(-1.,length(vPositionW)-gBasis.x)*(.55*clamp(dot(n,L)-dot(U,L),-.5,.4));}
@@ -115,7 +128,7 @@ vec3 kraus(vec3 p,vec3 A,vec3 B,float t,float f){vec3 g=vec3(0.);float k=1.9,a=.
   if(mArt.z>.5){wN=-wN;float ct=abs(dot(V,U)),f=smoothstep(.62,.74,ct+.09*(vn3(p*1.2+A*t*.5)-.5));surfaceAlbedo=mix(vec3(.01,.09,.13),vec3(.35,.75,.85),f)*.6;alpha=.9;wRough=.3;}}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'if(mArt.z>.5)finalEmissive+=surfaceAlbedo*mBasis.z*.5;{float gs=max(finalSpecularScaled.r,max(finalSpecularScaled.g,finalSpecularScaled.b));finalSpecularScaled/=1.+.35*max(gs-.4,0.);}'
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:`if(mArt.z>.5)finalEmissive+=surfaceAlbedo*mBasis.z*.5;${RUHIG}{float gs=max(finalSpecularScaled.r,max(finalSpecularScaled.g,finalSpecularScaled.b));finalSpecularScaled/=1.+.35*max(gs-.4,0.);}`
 }}
 // rivers and lakes: clear water that runs over the stones; vWeg = (across, along) in metres, vLauf = (depth, pace, fall, half width)
 export const STROM={vertex:{CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 lauf;attribute vec2 weg;varying vec4 vLauf;varying vec2 vWeg;',CUSTOM_VERTEX_MAIN_END:'vLauf=lauf;vWeg=weg;'},fragment:{
@@ -154,11 +167,16 @@ export const WIND={vertex:{
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+`varying float vBoe,vEigen,vHoch;varying vec3 vWuchs;float gWende=0.,gGlimm=0.;`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));vec3 V=normalize(vEyePosition.xyz-vPositionW);
-  float na=distance(vPositionW,vEyePosition.xyz);if(wt.y>.5&&na<1.25&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.95,1.25,wt.y<1.1?na:na+.42))discard;
+  float na=distance(vPositionW,vEyePosition.xyz);if(wt.y>.5&&na<1.25&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(1.02,1.10,wt.y<1.1?na:na+.42))discard;
   if(wt.y>.9&&wt.y<1.5){                                       // the leaf turns: by day its green face looks up, a gust shows the pale one, and at dusk all of them turn over, not all at once
     float g=smoothstep(.62,1.,vBoe+.30*(vEigen-.5))*.55,n=smoothstep(vEigen*.7,vEigen*.7+.3,wt.z);gWende=max(g*(1.-n*.7),n);
     vec3 gr=surfaceAlbedo*mix(vec3(1.),vWuchs,wt.y>1.1?.95:.55),si=mix(vec3(.62,.66,.60),vec3(.80,.72,.74),vEigen)*(.25+1.9*l);surfaceAlbedo=mix(gr,si,gWende*(wt.y>1.1?.55*smoothstep(.05,.45,vHoch):.85));}
-  else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),V)),w=vHoch*.16+1.4*(1.-k)+vEigen*.8;surfaceAlbedo=mix(vec3(l),mix(mix(vec3(.62,.27,.12),vec3(.34,.14,.42),smoothstep(.2,.8,.5+.5*sin(w*3.1))),vec3(.10,.34,.40),.75*smoothstep(.55,1.,.5+.5*sin(w*2.3+2.)))*(.25+2.4*l),.88);}   // came over from the sister: metal in the colours of heated steel
+  else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),V)),w=vHoch*.16+1.4*(1.-k)+vEigen*.8;surfaceAlbedo=mix(vec3(l),mix(mix(vec3(.62,.27,.12),vec3(.34,.14,.42),smoothstep(.2,.8,.5+.5*sin(w*3.1))),vec3(.10,.34,.40),.75*smoothstep(.55,1.,.5+.5*sin(w*2.3+2.)))*(.25+2.4*l),.88);surfaceAlbedo=mix(vec3(.23,.125,.065)*(.55+.9*vn3(vPositionW*vec3(2.3))),surfaceAlbedo,smoothstep(.02,.09,l));
+    // they have stood here long: dulled and pitted, rain has drawn streaks, and the moss of this land climbs them from the foot and lies on every ledge
+    vec3 P=vPositionW,U=normalize(P),N=normalize(vNormalW);float ob=dot(N,U)*(gl_FrontFacing?1.:-1.),n1=vn3(P*1.3+vEigen*9.),n2=vn3(P*6.1),n3=vn3(P*27.),nah=smoothstep(30.,6.,na),alt=smoothstep(.40,.66,n1*.55+n2*.45);
+    vec3 Q=P-U*dot(P,U)*.93;surfaceAlbedo*=mix(1.,.62+.50*vn3(Q*9.),.8)*mix(1.,.70+.60*n3,nah);surfaceAlbedo=mix(surfaceAlbedo,vec3(.15,.115,.085)*(.6+.8*n2),.72*alt);
+    float fl=smoothstep(.60,.68,vn3(P*3.1+40.)*.65+n2*.2+n3*.15);surfaceAlbedo=mix(surfaceAlbedo,vec3(.40,.42,.30)*(.6+.6*n3),fl*.75);
+    float mo=smoothstep(.35,.75,1.05-vHoch*.62+.9*(n1-.5)+.5*(n2-.5))+smoothstep(.55,.85,ob+.5*(n2-.5))*smoothstep(.38,.60,n1)*.9;surfaceAlbedo=mix(surfaceAlbedo,vec3(.085,.135,.030)*(.45+1.2*n3)*vWuchs,clamp(mo,0.,1.)*.92);}   // came over from the sister: metal in the colours of heated steel
   else if(wt.y<.5)surfaceAlbedo*=.85+.3*vn3(vPositionW*.8);
   gGlimm=wt.y>2.5&&wt.y<3.5?l*wt.z:0.;}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.7*sin(wt.x*.7+vEigen*20.));',

@@ -89,7 +89,7 @@ export class Leben{
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)
     a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,({Laufen:a.info.run,Springen:a.info.leap}[spec.clip]??a.info.speed)*t):[spec.x,spec.z,spec.heading]
-      a.pose([[spec.clip,t/c+(spec.phase??0),1]]);if(spec.y!=null)a.place(x,spec.y,z,new Vector3(Math.sin(th),spec.neig??0,Math.cos(th)).normalize(),Vector3.Up());else a.stand(x,z,th,spec.lift??0,spec.kind.startsWith('figur')?0:1)}
+      a.pose([[spec.clip,t/c+(spec.phase??0),1]]);if(spec.y!=null)a.place(x,spec.y,z,new Vector3(Math.sin(th),spec.neig??0,Math.cos(th)).normalize(),Vector3.Up());else a.stand(x,z,th,(spec.lift??0)+(spec.sprung?spec.sprung(t/c%1):0),spec.kind.startsWith('figur')?0:1)}
     this.extra.push(a);this.schattenwurf(a);return a
   }
 }

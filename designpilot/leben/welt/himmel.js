@@ -67,7 +67,7 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
     float l=0.;if(S.x+S.y+S.z>.004)for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;   // no sun, no shadow
-    vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.30+.60*h)+uSchein*(.25+.75*h)*(.6+.4*exp(-w*2.));li*=mix(${ID===1?'vec3(.52,.34,.56),vec3(1.12,.80,.62)':'vec3(.55,.60,.74),vec3(1.16,1.10,1.03)'},clamp(exp(-l*.05)*.8+.3*h,0.,1.));
+    vec3 li=S*hg*(exp(-l*.085)+${EINS?'.28':'.46'}*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*${EINS?'(.30+.60*h)':'(.44+.66*h)*mix(vec3(1.),vec3(1.22,1.04,.90),1.-uNacht)*(1.30-.60*w)'}+uSchein*(.25+.75*h)*(.6+.4*exp(-w*2.));li*=mix(${ID===1?'vec3(.52,.34,.56),vec3(1.12,.80,.62)':'vec3(.74,.77,.85),vec3(1.16,1.10,1.03)'},clamp(exp(-l*.05)*.8+.3*h,0.,1.));
     float e=exp(-w*dt*.075);L+=T*(1.-e)*li;mitte+=t*T*(1.-e);sw+=T*(1.-e);T*=e;}
   if(sw<.001)return vec4(0.,0.,0.,1.);T=max((T-.05)/.95,0.);mitte/=sw;vec3 Tl;vec4 il=luft(o,d,s,mitte,Tl);return vec4(L*Tl+il.rgb*(1.-T)${EINS?'':'+(1.-Tl)*uHimmel*.55*uNacht*(1.-T)'},T);}`
 const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=${RADIUS}.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uFern,uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing,uSchein;uniform float uRingR;uniform vec2 uPuls;uniform vec4 uRegen;uniform vec2 uGurt;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);${NOISE}${SCHLEIER}${AIR}${CLOUD}`
@@ -210,8 +210,8 @@ export class Himmel{
     const ort=cam.asArray(),SI=sicht(ort),f=this.hier=bedeckt(ort,phi);this.finst=bedeckt(ANKERORT,phi);this.ring.set(...SI.d);this.ringR=SI.r;const hoch=Vector3.Dot(up,this.ring),schein=this.schein=phase(phi)**1.3*smooth(hoch,-SI.r*.8,SI.r*.9)*Math.min(1.4,(SI.r/.36)**2),dawn=Math.exp(-Math.pow((mu-.04)/(mu>.04?.27:.17),2))*(1-f),day=smooth(mu,-.12,.35)*(1-.93*f)   // f: how far the ringed planet covers the sun
     // Colours of light and haze follow the height of the sun.
     const L=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
-    const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=(o.nachtton??[.255,.330,.640]).map((v,i)=>v+[.010,.090,.020][i]*pol)   // the night is never black: light of the galaxy, near the poles the polar light
-    this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.37,.24,.45],dawn*.75)
+    const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=(o.nachtton??(ID===1?[.255,.330,.640]:[.235,.285,.760])).map((v,i)=>v+[.010,.090,.020][i]*pol)   // the night is never black: light of the galaxy, near the poles the polar light
+    this.himmelLicht=L(L(nl,ID===1?[.28,.43,.40]:[.335,.405,.500],day),[.37,.24,.45],dawn*.75)
     this.dunst=L(L([.098+.004*pol,.105+.034*pol,.270+.006*pol],[.60,.72,.62],day),[.40,.23,.31],dawn*.80)
     this.boden=ID===1?L([.075,.060,.100],[.13,.105,.10],day):L([.070,.075,.095],[.36,.35,.25],day*(1-.9*f))   // the bright meadow throws light up from below
     this.sonnenfarbe=L([1,.43,.26],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)

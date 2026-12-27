@@ -129,13 +129,15 @@ def cover(P, f, h, slope, sd):
         w[...] += q * w_(f, k)[..., None]
     fels = ramp(slope + .20 * a, .78, 1.02)
     ring = ramp(np.cos(away(d, ANKER) / 79 * tau + 3.0 * c), .15, .75)      # bright grass and dark grass lie in rings around the anchor
-    add('anger', ('wiese', 1), ('lichtgras', .92 * ring), ('moos', .6 * ramp(c, .22, .5)), ('erde', .7 * ramp(a, .34, .55)), ('fels', fels))
+    add('anger', ('wiese', 1), ('lichtgras', .92 * ring), ('moos', .6 * ramp(c, .22, .5)), ('erde', .5 * ramp(a + 1.2 * slope, .60, 1.0)), ('fels', fels))
     add('forst', ('waldboden', 1), ('moos', ramp(b + .8 * c, -.05, .30)), ('wiese', ramp(n(1 / 75, 2, 31), -.40, -.58)), ('fels', fels))
     add('hochland', ('wiese', 1), ('lichtgras', ramp(c, .0, .3)), ('geroell', ramp(slope + .34 * a + .0035 * (h - 60), .56, .78)), ('fels', ramp(slope + .24 * a, .74, .96)), ('schnee', ramp(h + 16 * a, 88, 102) * ramp(slope, 1.15, .8)))
     add('marsch', ('marsch', 1), ('moos', ramp(h + .5 * a, 1.0, 1.9)), ('wiese', ramp(h + .5 * a, 2.4, 3.6)))
-    add('steppe', ('steppe', 1), ('erde', ramp(a, .16, .4)), ('lichtgras', .8 * ramp(c, .1, .38)), ('kies', ramp(slope, .3, .5)), ('fels', ramp(slope + .10 * a, .52, .72)))
-    add('heide', ('heide', 1), ('moos', ramp(b + .5 * c, .12, .42)), ('geroell', .9 * ramp(a + .4 * c, .26, .46)), ('fels', fels))
-    add('firn', ('moos', 1), ('heide', ramp(c + .4 * b, -.05, .2)), ('steppe', .8 * ramp(b + .5 * a, .2, .42)), ('geroell', ramp(a + .5 * slope - .3 * c, .12, .34)), ('fels', ramp(slope + .24 * a, .66, .9)), ('schnee', np.maximum(wehen(P), ramp(h + 10 * a, 26, 34)) * ramp(slope, 1.0, .7)), ('eis', ramp(a + .5 * c, .40, .55) * ramp(slope, .25, .1)))
+    add('steppe', ('steppe', 1), ('erde', .8 * ramp(.35 * a - c, .06, .42)), ('lichtgras', .85 * ramp(c + .15 * a, .04, .42)), ('kies', ramp(slope, .3, .5)), ('fels', ramp(slope + .10 * a, .52, .72)))
+    add('heide', ('heide', 1), ('moos', ramp(.35 * b - c, .10, .45)), ('geroell', .9 * ramp(.7 * a + .7 * slope + .35 * c, .30, .62)), ('fels', fels))
+    # one order from the wet hollow to the dry knoll: ice, moss, pale grass, heath; only the snow goes where the wind wants it
+    k = c + .22 * b + .10 * a
+    add('firn', ('moos', 1), ('lichtgras', .85 * ramp(k, -.10, .16)), ('heide', ramp(k, .10, .40)), ('geroell', ramp(.7 * a + .9 * slope, .34, .66)), ('fels', ramp(slope + .24 * a, .66, .9)), ('schnee', np.maximum(wehen(P), ramp(h + 10 * a, 26, 34)) * ramp(slope, 1.0, .7)), ('eis', ramp(k, -.24, -.34) * ramp(slope, .30, .12)))
     top = lambda g, m: (w.__imul__((1 - np.clip(m, 0, 1))[..., None]), w[..., G[g]].__iadd__(np.clip(m, 0, 1)))
     warm = 1 - w_(f, 'firn')
     top('strand', ramp(h + .55 * b + .3 * a, 1.75, 1.05) * ramp(L, 60, 34) * warm * (1 - w_(f, 'marsch') * ramp(h, -.5, .1)))

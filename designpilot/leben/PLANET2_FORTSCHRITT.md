@@ -51,3 +51,14 @@
 - Der Ankerplatz auf Planet 2 war am Tag zu gewöhnlich: Ein großes Zeichen liegt jetzt auch im Boden, die Säule ist am Tag deutlich kräftiger. Aus der Höhe und auf Augenhöhe angesehen, trägt.
 - Eigenes Urteil zu 24 neuen Losen (Saat 23): keines schwach, zwei gewöhnlich.
 - Bildzeit: unverändert, Schlussmessung folgt. Nächster Schritt: knallroter Wasserstreifen bei Sonnenuntergang, Steppe zu gleichmäßig.
+
+### Runde 7: Zwischenurteil und Antwort darauf (23:10 bis 23:31)
+- **Zweites Urteil des planet2-kritiker (23:11): Idee 7,5, Ausführung 5** (erstes: 7 und 4). Vertrautheit 6, Eigenständigkeit 5,5, Unterschied 8, Boden 4,5, Natürlichkeit 4, Tiere 5,5, anderer Planet 6, Ankerplatz 5.
+- Fels: Die Schichten lagen an Weltachsen und liefen auf der Kugel schief. Sie liegen jetzt waagrecht zum Ort, ohne glatte Ovale.
+- Bodenflecken: Kältezone, Steppe und Heide folgen einem Feuchteverlauf statt sechs unabhängiger Muster. Planet 2 dafür neu gebaut (4 min).
+- Eis hat Tiefe, eckige Risse und Verwehungen. Heide ist dicht. Wolken haben einen Körper. Schatten sind neutral statt grünlich, Sand ist nachts nicht mehr gelb, Wasser und Eis spiegeln kein Signalrot mehr.
+- Fremde Dinge am Anker sind verwittert und bemoost, die Samen steigen auch am Tag sichtbar.
+- Falter mit richtigen Flügeln. Zwei Streifen waren falsch aufgenommen (Hüpfer ohne Sprunghöhe, Segler im Boden), das Werkzeug ist berichtigt.
+- Fehler gefunden: Der kleine Zusatzschatten rechnet mit verkehrter Tiefe und wirft falsche Schatten vor die Füße. Auf Planet 2 behoben. Auf Planet 1 besteht er weiter, weil dort nichts ungefragt anders werden soll (Vorschlag in der Abnahme).
+- Prüfungen Planet 2 (System, Tiere, Steine, Hart, Klang, Füße, Tasten, Fluss): kein FALSCH. Bildzeit Planet 2, zehn Orte, je dreimal, 9001 MHz: 4,7 bis 8,6 ms. Die Lagune ist jetzt gültig (4,7).
+- Nächster Schritt: der andere Planet am Taghimmel, danach Blickfänge in mittlerer Entfernung.
