@@ -62,7 +62,7 @@ import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { monitored, statistics, type StatWindow } from '../simulation/statistics'
-import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
+import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, warningStatus, type Neighbour, type WarningGroup } from '../simulation/inspector'
 import { alternatives, defaultRecipe, plan, rawForecast, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
@@ -653,7 +653,7 @@ export async function game() {
   function currentWarnings() {
     return groupWarnings([...world.buildings.values()]
       .filter((b) => monitored(b.kind))
-      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
+      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: warningStatus(world, b) })))
   }
   function feedback(value: string) {
     const out = panel.querySelector('.feedback')
@@ -987,9 +987,10 @@ export async function game() {
     const rate = (n: number) => cell(rateText(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
     // 0.9.6-F: warnings are the machines whose status has a hint, grouped by reason.
-    warningGroups = groupWarnings(s.machines.map((m) => ({
-      id: m.id, kind: m.kind, x: world.buildings.get(m.id)!.x, z: world.buildings.get(m.id)!.z, status: m.status,
-    })))
+    warningGroups = groupWarnings(s.machines.map((m) => {
+      const b = world.buildings.get(m.id)!
+      return { id: m.id, kind: m.kind, x: b.x, z: b.z, status: m.status === 'Liefert Strom' ? warningStatus(world, b) : m.status }
+    }))
     return {
       note: s.warming
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'

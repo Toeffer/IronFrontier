@@ -14,7 +14,7 @@ import { energyGoal } from '../../src/simulation/objectives'
 import { settlementGoal } from '../../src/simulation/settlement'
 import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs, regionTechs, settlementPlayableTechs } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
-import { phasesDoneTitle, phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
+import { afterPhases, phasesDoneTitle, phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
 import { motorWindows, SessionWorld } from '../../src/simulation/objectives'
 
 const saves = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves')
@@ -185,17 +185,20 @@ describe('H00: Phasenziele je Welt und Kenntnisstand', () => {
 })
 
 // Befund 8 (ZIVILISATION.md): nach Phase C stand „Freies Spiel“ über der Station, obwohl der Chemieauftrag wartete.
-it('Befund 8: nach den Phasen nennt die Station den offenen Auftrag statt „Freies Spiel“', () => {
+it('Befund 8: nach den Phasen steht „Freies Spiel“ erst, wenn kein Auftrag mehr offen ist; die Meldung nennt den offenen', () => {
   const w = wonFreshWorld()
   w.completedPhases = phases.map((p) => p.id)
   expect(w.phase).toBeUndefined()
-  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Chemieauftrag offen')
+  expect(afterPhases(w)).toBe('Chemieauftrag offen')
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
   w.chemistry = { polymers: { ...polymerGoal }, fuelMl: fuelGoal }
-  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Elektronikauftrag offen')
+  expect(afterPhases(w)).toBe('Elektronikauftrag offen')
   w.electronics.delivered = { ...electronicsGoal }
-  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Energieauftrag offen')
+  expect(afterPhases(w)).toBe('Energieauftrag offen')
   w.energy.delivered = { ...energyGoal }
-  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Siedlungsauftrag offen')
+  expect(afterPhases(w)).toBe('Siedlungsauftrag offen')
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
   w.settlements.push({ region: 'east', goal: { minutes: settlementGoal.minutes } } as (typeof w.settlements)[number])
+  expect(afterPhases(w)).toBe('Freies Spiel')
   expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Freies Spiel')
 })

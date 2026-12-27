@@ -10,13 +10,35 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | Zeit | Schritt |
 |---|---|
 | 2026-12-27 12:29:32 | Start, Zweig angelegt, Dokumente und Code gelesen |
-
 | 12:41 | Z0: Entwurf, D-100, Profil „Zivilisation“ (Inhaltsversion 25), Durchlauf bis zur Forschungsstation |
 | 12:44 | Z1: Waren müssen ankommen (Station, Forschung, Schnellreise) |
 | 12:48 | Z2: frühe Siedlung am Werk |
 | 13:03 | Z3: Siedlung gibt zurück (Fachkräfte) |
 | 13:33 | Z4: einfacher LKW mit Kanistern und Kautschuk, Durchlauf bis zur ersten LKW-Lieferung |
 | 13:41 | Z5: Energie zählt (genutzte Leistung, Stufe 1, Kanister im Kohlegenerator, Hublast mit Einwohnern) |
+| 13:55 | Z6 Teil 1: Erreichbarkeit und Zweck, Befund 8, Kanister nur im Zivilisationsprofil |
+| 13:59 | Z6 Teil 2: Zielzeile im Zivilisationsprofil, Aufnahmen aus dem laufenden Spiel |
+
+### Z6 · Rundgang
+
+Zu prüfen danach:
+- `tests/unit/zivilisation-reachability.test.ts`: Im Zivilisationsprofil ist aus Rohstoffen jede Forschung, jedes Gebäude, jede Ware und jedes Fluid erreichbar. Jede Ware und jedes Fluid hat einen Verbraucher: ein Rezept, Baukosten, Forschung, Fahrzeug, Brennstoff, Siedlerbedarf oder Region (Terminal, Überlandleitung, Versorgungspaket). Herstellende Gebäude haben ein Rezept. Die Aufträge der Station zählen nicht, denn das Zivilisationsprofil zeigt sie nicht.
+- Fachkräfte-Schwellen steigen entlang der Voraussetzungen nie ab.
+- Befund 8: Nach der letzten Phase heißt die Überschrift unter dem offenen Auftrag nur „Alle Phasen abgeschlossen“. „· Freies Spiel“ kommt erst dazu, wenn kein Auftrag mehr offen ist. Die Meldung nach der letzten Lieferung nennt den offenen Auftrag („Chemieauftrag offen“). `tests/e2e/complete.spec.ts` erwartete den alten Text und prüft jetzt Chemieauftrag und Überschrift, ohne „Freies Spiel“. Der erste Entwurf nannte den Auftrag in der Überschrift noch einmal. Das war doppelt, und `electronics-contract.spec.ts` fand dadurch zwei Überschriften.
+- Rückschritt aus Z2, gefunden im ersten vollen e2e-Lauf: Die Heimatsiedlung stand in der gemeinsamen Liste der Siedlungsregionen. Alte Stände verlangten dadurch einen Hub am Werk für den planetaren Auftrag, und das Regionsmenü zeigte drei Siedlungen. Jetzt gilt `settlementRegionsOf(w)`, das Werk zählt nur im Zivilisationsprofil (`tests/unit/zivilisation-legacy.test.ts` mit `v23-240-planetary-goal.json`).
+- Vorbestehend, nicht geändert: `new-world.spec.ts` „Neues Spiel bleibt nach Doppelklick …“ scheitert auch auf dem Ausgangsstand vor Z0 (eigener Arbeitsbaum, gleicher Rechner). Das Spiel läuft, statt im Pausenmenü auf die Maus zu warten.
+- Brennstoff (Fluid) hatte im Zivilisationsprofil keinen Zweck. Neu: „Raffinierten Brennstoff abfüllen“ im Chemiewerk, 20 L Brennstoff + 2 Eisenplatten → 4 Kanister. Aus Schweröl direkt sind es 2 Kanister je 20 L. Die zweite Raffinerie lohnt sich also, ist aber keine Pflicht.
+- Die Kanisterrezepte gibt es nur im Zivilisationsprofil. Seit Z0 bot das Chemiewerk sie auch in Industrie- und Altpartien an, und der Planer listete Kanister, die dort niemand braucht.
+- Kohlegenerator: Das Fenster zeigt die Kanister. Der Notstart nimmt Kohle oder Kanister. Der Hinweis „Brennstoff fehlt“ kommt nicht mehr, solange Kanister im Generator liegen.
+- Generator läuft leer (Z4-Fund 2): Im Zivilisationsprofil meldet ein laufender Generator „Brennstoff knapp“, wenn sein Vorrat bei voller Leistung keine 2 Minuten mehr reicht. Die Meldung steht in Warnzeile und Warnliste, mit Hinweis. Sein Zustand bleibt „Liefert Strom“, Lampen und andere Profile ändern sich nicht (`tests/integration/zivilisation-energy.test.ts`).
+- Zielzeile oben links: Im Zivilisationsprofil stand nach der ersten Lieferung „Chemieauftrag · Kunststoff 0/100 …“, obwohl das Profil keine Aufträge zeigt. Jetzt: „Siedler · 70 Einwohner · 70 Fachkräfte · Siliziumverarbeitung ab 80“.
+
+Rundgang im laufenden Spiel (Spielstand vom Ende des Durchlaufs, Edge headless, 1280 × 720): Siedlerfenster, Zielzeile, Statistik mit Stromnetzen und Warnungen angesehen.
+- Siedlerfenster: Siedlung, Fachkräfte, nächste Schwelle, Energiezeile und Weg zum nächsten Brennstoff sind lesbar. „Stufe 1 28,39 MW“ las sich wie eine Zahl und heißt jetzt „Stufe 1: 28,39 MW“.
+- Warnungen am Ende des Durchlaufs: Die Raffinerie im Westen steht („Fluidausgang blockiert“), weil dem Kautschukwerk das Salz ausging und das Leichtöl sich staut. Damit steht auch das Kanisterwerk. Die Warnliste nennt Grund und Abhilfe. Das ist bestehende Spielmechanik und bleibt so.
+- Fünf Schmelzer ohne Strom stehen am erschöpften Heimatfeld. Der Durchlauf baut sie nicht ab.
+
+Leerlauf im Durchlauf: Der Durchlauf arbeitet nacheinander, ein Spieler arbeitet nebeneinander. Die Wartezeiten über 5 Minuten (40 Einwohner 8,3, 45 Stahlträger 5,4, fünf volle Minuten 5,2) füllt ein Spieler mit Bauen. Die Handarbeit ist dagegen echte Zeit: 580 Kalkstein und 290 Beton von Hand (84,8 → 99,2 und vor dem Fahrweg). Eine Betonlinie spart sie. Der Durchlauf baut keine, weil „Entnehmen“ alles aus dem Lager nimmt und das Inventar (500) dann voll ist.
 
 ### Z5 · Energie zählt
 
@@ -139,6 +161,8 @@ Geprüft nach Z0: `ENTWURF.md`, D-100, Auswahl „Zivilisation“ unter „Neue 
 - Z4: Der frühe Siedlerbedarf (Kohle 10 → 4, Stangen 5 → 2 je 100 Einwohner) ist eine Abwägung gegen „Zwang, der nur nervt“; der Auftraggeber sollte das im Spieltest beurteilen.
 - Z5: Der Kanister brennt im vorhandenen Kohlegenerator statt in einem neuen Dieselgenerator. So braucht es kein neues 3D-Modell.
 - Z5: Gemessen ist der Verbrauch nur bis zum ersten LKW (6,3 % von Stufe 1). Ob Kernkraft später wirklich gebraucht wird, zeigt erst eine längere Partie.
+- Z6: Ein Stationsauftrag zählt im Zivilisationsprofil nicht als Verwendungszweck, weil die Station dort keine Aufträge zeigt.
+- Z6: Die alte Erwartung in `tests/e2e/complete.spec.ts` („Freies Spiel“ nach Phase C) war genau der Fehler aus Befund 8. Sie prüft jetzt den richtigen Text, ebenso streng.
 
 - Auf der festen Karte (96 × 96) gibt es kein Zivilisationsprofil. Der Weltkopf fehlt dort, und die Inhaltsversion 25 bleibt neuen Welten vorbehalten. Wer dort „Zivilisation“ wählt, spielt Industrie.
 - Der Brennstoffkanister ist eine Ware, kein Fluid. So kann der LKW ihn wie bisher die Batteriezelle aus dem Depot laden, ohne Fluidanschluss am Depot.

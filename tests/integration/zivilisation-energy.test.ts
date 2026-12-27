@@ -3,6 +3,7 @@ import { type Bag, type Kind, type Tech } from '../../src/data/catalog'
 import { stageOneKw } from '../../src/data/civilization'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { settlementSpec } from '../../src/simulation/settlement'
+import { statusHint, warningStatus } from '../../src/simulation/inspector'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 
 // D-100 (Z5): Energie zählt. Genutzt ist, was die Netze wirklich liefern; Stufe 1 ist die Sonnenleistung auf den
@@ -113,4 +114,27 @@ it('Z5: der Kohlegenerator verbrennt im Zivilisationsprofil auch Brennstoffkanis
     expect(w.refuel(power)).toBe('ok')
     expect(power.input).toEqual({ fuel_canister: 3, coal: 5 })
   }
+})
+
+it('Z6: ein Generator meldet „Brennstoff knapp“, zwei Minuten bevor er stillsteht (nur im Zivilisationsprofil)', () => {
+  for (const civilization of [true, false]) {
+    const w = world(civilization)
+    const power = put(w, 'coal_generator', 60, 40, { coal: 1 }),
+      pole = put(w, 'power_pole', 62, 40),
+      smelter = put(w, 'smelter', 64, 40)
+    expect(w.setRecipe(smelter, 'smelt_iron')).toBe('ok')
+    smelter.input = { iron_ore: 200 }
+    wire(w, pole, power, smelter)
+    run(w, 5)
+    expect(w.status(power)).toBe('Liefert Strom')
+    // Eine Kohle trägt 262,5 MJ: bei voller Leistung (1 000 kW) 4,4 Minuten. Gezählt wird mit voller Leistung.
+    expect(w.fuelTicks(power)).toBeGreaterThan(1200)
+    expect(warningStatus(w, power)).toBe('Liefert Strom')
+    let n = 0
+    while (w.fuelTicks(power) >= 1200 && n++ < 40000) w.step()
+    expect(w.fuelTicks(power)).toBeGreaterThan(0)
+    expect(w.status(power)).toBe('Liefert Strom')
+    expect(warningStatus(w, power)).toBe(civilization ? 'Brennstoff knapp' : 'Liefert Strom')
+  }
+  expect(statusHint('Brennstoff knapp')).toContain('nachfüllen')
 })

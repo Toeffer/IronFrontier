@@ -4,7 +4,7 @@ import { regions, type Region } from '../data/regions'
 import type { SessionWorld } from '../simulation/objectives'
 import { defaultRecipe } from '../simulation/planner'
 import { regionalPlan, regionalProduction } from '../simulation/regional'
-import { forecastMinutes, settlementRegions, supplyForecast } from '../simulation/settlement'
+import { forecastMinutes, settlementRegionsOf, supplyForecast } from '../simulation/settlement'
 import { planetaryPanel } from './planetary-goal'
 import { powerText } from '../simulation/energy'
 
@@ -75,7 +75,7 @@ function productionText(menu: HTMLElement, w: SessionWorld) {
 }
 
 function forecastText(w: SessionWorld) {
-  return settlementRegions.map((region) => {
+  return settlementRegionsOf(w).map((region) => {
     const f = supplyForecast(w, region)
     const title = '<strong>' + regions[region].label + '</strong>'
     if (!f) return '<article>' + title + '<p>Versorgungshub errichten</p></article>'

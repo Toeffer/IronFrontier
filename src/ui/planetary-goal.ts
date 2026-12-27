@@ -13,7 +13,8 @@ function prerequisite(w: SessionWorld) {
   if (w.settlements.find((s) => s.region === 'east')?.goal?.minutes !== settlementGoal.minutes)
     return 'Siedlungsauftrag in der Ostregion abschließen'
   if (!w.researched.includes('planetary_coordination')) return 'Planetare Koordination erforschen'
-  const missing = settlementRegions.find((id) => !w.settlements.find((s) => s.region === id)?.hub)
+  // The planetary goal asks for the east and north settlements in every profile; the civilization home settlement is extra.
+  const missing = settlementRegions.filter((id) => id !== 'home').find((id) => !w.settlements.find((s) => s.region === id)?.hub)
   return missing ? 'Versorgungshub in der ' + regions[missing].label + ' bauen' : ''
 }
 

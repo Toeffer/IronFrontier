@@ -62,10 +62,16 @@ function generatorEnergy(g: Building, foundations: boolean, spec: EnergySpec) {
     const fuelled = g.kind === 'generator' || g.burn || g.input.coal
     return fuelled ? limits.power * KJ_PER_MW_TICK : 0
   }
-  const biomass = g.kind === 'generator',
-    fuel = biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel + (g.input.fuel_canister ?? 0) * canisterFuel,
-    tickLimit = (biomass ? spec.biomass : spec.coal) * KJ_PER_MW_TICK
+  const { fuel, tickLimit } = storedFuel(g, spec)
   return Math.min(tickLimit, (g.burn ?? 0) + fuel)
+}
+// Energy in the fuel buffer of a foundations generator, and what it burns per tick at full output.
+function storedFuel(g: Building, spec: EnergySpec) {
+  const biomass = g.kind === 'generator'
+  return {
+    fuel: biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel + (g.input.fuel_canister ?? 0) * canisterFuel,
+    tickLimit: (biomass ? spec.biomass : spec.coal) * KJ_PER_MW_TICK,
+  }
 }
 function conveyor(b: Building) {
   return b.slots.length > 0 || b.kind === 'buffer'
@@ -334,6 +340,12 @@ export class Factory extends World {
       storedMax: banks.length * this.energySpec.bank.capacity,
       banks,
     }
+  }
+  // Z6: ticks a generator still runs at full output on its ember and buffer; Infinity for everything else.
+  fuelTicks(b: Building) {
+    if (!this.foundations || (b.kind !== 'generator' && b.kind !== 'coal_generator')) return Infinity
+    const { fuel, tickLimit } = storedFuel(b, this.energySpec)
+    return ((b.burn ?? 0) + fuel) / tickLimit
   }
   generationCapacity(b: Building) {
     this.power()

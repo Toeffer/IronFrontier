@@ -159,8 +159,10 @@ export function afterPhases(w: SessionWorld) {
     : east?.goal?.minutes !== settlementGoal.minutes ? 'Siedlungsauftrag' : null
   return open ? open + ' offen' : 'Freies Spiel'
 }
+// The open order stands as its own panel above the heading, so the heading does not repeat it.
 export function phasesDoneTitle(w: SessionWorld) {
-  return 'Alle Phasen abgeschlossen · ' + afterPhases(w)
+  const next = afterPhases(w)
+  return 'Alle Phasen abgeschlossen' + (next === 'Freies Spiel' ? ' · ' + next : '')
 }
 
 // Steps of the current phase, derived from saved state only. Empty once every phase is complete.

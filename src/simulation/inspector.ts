@@ -192,6 +192,7 @@ const hints: Record<string, string> = {
   'Ohne Leitung': 'Ohne Leitung → Strommast anschließen',
   'Überlast': 'Überlast → Verbraucher abschalten oder Leistung erhöhen',
   'Kein Brennstoff': 'Kein Brennstoff → Zuführung oder Vorrat prüfen',
+  'Brennstoff knapp': 'Brennstoff reicht keine 2 Minuten mehr → nachfüllen oder Zuführung anschließen',
   'Kühlung fehlt': 'Kühlung fehlt → Kühlstation in Reichweite mit Wasser und Strom versorgen',
   'Abgeschaltet – Kühlung fehlte': 'Reaktor abgeschaltet → Kühlung sichern, dann im Inspektor wieder anfahren',
   'Kein Wasser': 'Kein Wasser → Wasserleitung anschließen',
@@ -210,6 +211,12 @@ export type WarningRow = { id: number; kind: Kind; x: number; z: number; status:
 export type WarningGroup = { reason: string; hint: string; ids: number[]; first: WarningRow }
 
 // Buildings with a status that has a hint, grouped by that reason. Largest group first, first building by id.
+// Z6 (civilization profile): a running generator with less than two minutes of fuel warns before it stops.
+export const lowFuelTicks = 1200
+export function warningStatus(w: Factory, b: Building) {
+  const status = w.status(b)
+  return w.civilization && status === 'Liefert Strom' && w.fuelTicks(b) < lowFuelTicks ? 'Brennstoff knapp' : status
+}
 export function groupWarnings(rows: WarningRow[]): WarningGroup[] {
   const groups = new Map<string, WarningGroup>()
   for (const row of [...rows].sort((x, y) => x.id - y.id)) {

@@ -40,5 +40,7 @@ test('Letzte Lieferung von Phase C beendet die Fabrik und das freie Spiel bleibt
   await expect(panel).toBeHidden()
   await station()
   // Befund 8 (D-100, Z6): nach Phase C wartet der Chemieauftrag; „Freies Spiel“ steht erst, wenn kein Auftrag mehr offen ist.
-  await expect(panel).toContainText('Alle Phasen abgeschlossen · Chemieauftrag offen')
+  await expect(panel.getByRole('heading', { name: 'Chemieauftrag', exact: true })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Alle Phasen abgeschlossen', exact: true })).toBeVisible()
+  await expect(panel).not.toContainText('Freies Spiel')
 })

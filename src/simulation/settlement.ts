@@ -67,6 +67,10 @@ export type Quota = { food: number; potable_water: number; consumer_goods: numbe
 // civilization profile, where the first settlers come to the factory.
 export type SettlementRegion = 'home' | 'east' | 'north'
 export const settlementRegions: readonly SettlementRegion[] = ['home', 'east', 'north']
+// The regions with a settlement in this profile; the other profiles keep east and north (as before D-100).
+export function settlementRegionsOf(w: { civilization: boolean }): readonly SettlementRegion[] {
+  return w.civilization ? settlementRegions : settlementRegions.filter((r) => r !== 'home')
+}
 export type Settlement = {
   region: SettlementRegion
   hub: number | null

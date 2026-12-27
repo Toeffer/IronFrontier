@@ -2032,8 +2032,10 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Inhalt.**
 - **Ablauf, Bedarf und Reihenfolge der Forschung:** [Entwurf](zivilisation/ENTWURF.md).
 - **Abweichungen vom Industrieprofil:** stehen als Daten in `src/data/civilization.ts`.
-- **Neue Ware „Brennstoffkanister“:** Sie wird an der Raffinerie aus Schweröl abgefüllt. Ware und Rezept gibt es in allen Profilen, verbraucht wird der Kanister nur vom einfachen LKW des Zivilisationsprofils.
+- **Neue Ware „Brennstoffkanister“:** Das Chemiewerk füllt sie ab, aus Schweröl (20 L → 2 Kanister) oder aus raffiniertem Brennstoff (20 L → 4 Kanister). Die Ware gibt es in allen Profilen, die beiden Rezepte nur im Zivilisationsprofil. Kanister treiben den einfachen LKW an und brennen im Kohlegenerator, wenn die Kohle ausgeht.
+- **Energie (Z5):** Die Station und die Statistik zeigen die genutzte Leistung neben Stufe 1 (1.361 W/m² · π · R², R aus der Kartenbreite). Der Versorgungshub zieht 10 kW und 1 kW je Einwohner.
+- **Station nach den Phasen (Z6, alle Profile):** Nach der letzten Phase steht „Freies Spiel“ erst, wenn kein Auftrag mehr offen ist. Die Meldung nach der letzten Lieferung nennt den offenen Auftrag (Befund 8).
 
 **Was die Siedlung zurückgibt.** Fachkräfte: Forschung verlangt eine Mindestzahl versorgter Einwohner und läuft mit mehr Einwohnern schneller. Verworfen wurden Abgaben als Währung (ein Laden wie in Satisfactory) und Arbeitskräfte als Maschinenbesatzung (bestraft große Fabriken, bricht alte Stände).
 
-**Status:** in Arbeit (Z0 bis Z6).
+**Status:** vorgeschlagen. Z0 bis Z6 sind am 27.12.2026 umgesetzt, Bericht in [BERICHT](zivilisation/BERICHT.md). Die Spielerabnahme steht aus.

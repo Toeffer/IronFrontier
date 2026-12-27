@@ -58,7 +58,7 @@ Waren kommen per Band, LKW oder **von Hand** zum Hub (E am Hub: Inventar abladen
 ## Transport zur richtigen Zeit (Z4)
 
 - Der **einfache LKW** kostet 4 Stahlträger, 4 Stahlplatten und 4 Kautschuk. Er verbrennt einen Brennstoffkanister je angefangene 100 Wegfelder. Züge und LKW der anderen Profile bleiben bei Batteriezellen und sind die bessere Stufe.
-- **Kanister** füllt das Chemiewerk aus Schweröl und Eisenplatten. Die Raffinerie hat keine Warenanschlüsse. Kautschuk macht das Chemiewerk aus Leichtöl und Salz, ohne Säure.
+- **Kanister** füllt das Chemiewerk aus Schweröl und Eisenplatten (20 L → 2 Kanister). Raffinierter Brennstoff gibt doppelt so viele (20 L → 4), braucht aber eine zweite Raffinerie (Z6). Beide Rezepte gibt es nur in diesem Profil. Die Raffinerie hat keine Warenanschlüsse. Kautschuk macht das Chemiewerk aus Leichtöl und Salz, ohne Säure.
 - Der **Fahrweg** kostet 1 Beton je Feld, die Hälfte des Industriewegs.
 - **Einlagern** in ein Lager mit gesetzter Ausgabe nimmt nur diese Ware. So füllt der Spieler eine Maschine von Hand, ohne das ganze Inventar abzuladen.
 - Der frühe Bedarf ist **0,4 Kohle und 0,2 Stangen je 10 Einwohner und Minute**. Eisen und Kohle am Werk sind nach etwa 90 Minuten ausgefördert. Ein voller Hub trägt die Siedlung damit über den ersten LKW hinaus.
