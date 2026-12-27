@@ -71,10 +71,11 @@ import { electronicsGoal } from '../data/electronics'
 import { phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  assignSettlementRoute, emergencySupply, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
+  assignSettlementRoute, emergencySupply, hubGoods, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
+import { civilizationSettlement } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -1698,9 +1699,15 @@ export async function game() {
     const goods = b.input.consumer_goods ?? 0
     const people = s.population
     const housing = settlementHousing(world, s)
+    // D-100 (Z2): the early needs of the civilization profile; food and water only once water_and_food is researched.
+    const early = world.civilization ? ([['coal', 'Kohle (Wärme)'], ['iron_rod', 'Eisenstangen (Werkzeug)']] as const) : []
+    const fed = !world.civilization || world.researched.includes('water_and_food')
+    const earlyProblems = early.filter(([k]) => (b.input[k] ?? 0) < (need[k] ?? 0)).map(([, label]) =>
+      label + ' fehlt. Per Band, LKW oder von Hand (E am Hub) bringen.')
     const problems = [
-      ...(food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
-      ...(water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
+      ...earlyProblems,
+      ...(fed && food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
+      ...(fed && water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
       ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
       ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regionTable()[s.region].label),
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
@@ -1713,8 +1720,10 @@ export async function game() {
           'Voll versorgte Minuten bis zum Wachstum · ' + s.full + '/' + settlementSpec.fullStreak) + '</p>' +
       (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
       '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
-      line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
-      line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) +
+      early.map(([k, label]) => line(label, average(civilizationSettlement.early[k]!) + '/min', (b.input[k] ?? 0) + ' / ' + settlementSpec.stock.item,
+        b.input[k] ?? 0, people * civilizationSettlement.early[k]! / 100, s.last?.[k])).join('') +
+      (fed ? line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
+        line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) : '') +
       (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
       line('Strom', watt(houses.length * world.powerOf('housing_module')), watt((houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
       '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
@@ -1741,7 +1750,10 @@ export async function game() {
     menu(
       'machine',
       catalog[b.kind].label,
-      '<div id="hub-status"></div>' + shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
+      '<div id="hub-status"></div>' +
+        // D-100 (Z2): settlers' goods by hand in the civilization profile.
+        (world.civilization ? button('stow', 'Siedlungswaren abladen', !hubGoods(world).some((k) => world.inventory[k])) : '') +
+        shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
     )
     refreshHub(b)
   }

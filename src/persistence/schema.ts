@@ -57,7 +57,7 @@ import { canInstall } from '../simulation/regional'
 import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
 import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
-import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
+import { hubGoods, settlementFloor, settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { Exploration } from '../simulation/exploration'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
@@ -240,7 +240,7 @@ function building(v: unknown, world: SessionWorld): Building {
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
   else if (kind === 'supply_hub')
-    check(Object.keys(input).every((k) => k === 'food' || k === 'consumer_goods'), 'Eingangsware')
+    check(Object.keys(input).every((k) => hubGoods(world).includes(k as Item)), 'Eingangsware')
   else if (kind === 'spent_fuel_store')
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
@@ -768,7 +768,7 @@ function restoreSettlements(w: SessionWorld, value: unknown) {
   const hubRegions = hubs.map((b) => regionOf(b.x, b.z, w.spec))
   check(
     new Set(hubRegions).size === hubs.length &&
-      hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange'))),
+      (w.civilization || hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange')))),
     'Versorgungshub',
   )
   const entries = value === undefined ? [] : value
@@ -787,7 +787,7 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
   check(
     settlementRegions.includes(region) &&
       before.every((o) => settlementRegions.indexOf(o.region) < settlementRegions.indexOf(region)) &&
-      (region !== 'north' || w.researched.includes('interregional_exchange')),
+      (w.civilization || (region !== 'home' && (region !== 'north' || w.researched.includes('interregional_exchange')))),
     'Siedlung',
   )
   const hub = s.hub === null ? null : integer(s.hub, 'Siedlung')
@@ -802,11 +802,13 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
       consumer_goods: q.consumer_goods === null ? null : integer(q.consumer_goods, 'Siedlung', 100),
       power: integer(q.power, 'Siedlung', 100),
     }
+    // D-100: the early needs of the civilization profile.
+    if (w.civilization) Object.assign(last, { coal: integer(q.coal, 'Siedlung', 100), iron_rod: integer(q.iron_rod, 'Siedlung', 100) })
   }
   const settlement: Settlement = {
     region,
     hub,
-    population: integer(s.population, 'Siedlung', 100000, settlementSpec.floor),
+    population: integer(s.population, 'Siedlung', 100000, settlementFloor(w)),
     attractiveness: integer(s.attractiveness, 'Siedlung', 100),
     full: integer(s.full, 'Siedlung'),
     short: integer(s.short, 'Siedlung'),
@@ -814,6 +816,7 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
       food: integer(acc.food, 'Siedlung', 99),
       potable_water: integer(acc.potable_water, 'Siedlung', 99),
       consumer_goods: integer(acc.consumer_goods, 'Siedlung', 99),
+      ...(w.civilization ? { coal: integer(acc.coal, 'Siedlung', 99), iron_rod: integer(acc.iron_rod, 'Siedlung', 99) } : {}),
     },
     powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
     last,

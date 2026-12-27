@@ -40,7 +40,7 @@ import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { buildLocked, regionIds, regionOf, regionsFor, type Region } from '../data/regions'
-import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
+import { advanceSettlement, hubGoods, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
 import { regionalAllowance } from './regional'
@@ -257,7 +257,8 @@ export class SessionWorld extends Factory {
     // V0.8 (D-58): the supply hub stands in the Ostregion; D-64: in the Nordregion too with interregional_exchange, one per region.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result
     const region = regionOf(p.x, p.z, this.spec)
-    if (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange'))) return 'region'
+    // D-100 (Z2): in the civilization profile the settlers come to the factory; one hub per region still applies.
+    if (!this.civilization && (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange')))) return 'region'
     return [...this.buildings.values()].some((b) => b.kind === 'supply_hub' && regionOf(b.x, b.z, this.spec) === region) ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {
@@ -270,7 +271,7 @@ export class SessionWorld extends Factory {
       const region = regionOf(p.x, p.z, this.spec) as SettlementRegion
       const existing = this.settlements.find((s) => s.region === region)
       if (existing) existing.hub = id
-      else this.settlements = [...this.settlements, newSettlement(id, region)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))
+      else this.settlements = [...this.settlements, newSettlement(id, region, this.civilization)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))
     }
     return result
   }
@@ -417,6 +418,20 @@ export class SessionWorld extends Factory {
   // Bestand und Testgitter behalten die Bestandsregel, damit der B07-Referenzstand unverändert bleibt.
   private oreAt(x: number, z: number) {
     return this.spec.generator === 'world' ? ore(this.spec, x, z) : legacyOre(x, z)
+  }
+  // D-100 (Z2): settlers take their goods by hand, too: the hub takes what it needs from the inventory, up to its stock.
+  stow(b: Building): Result {
+    if (!this.civilization || b.kind !== 'supply_hub') return super.stow(b)
+    if (this.buildings.get(b.id) !== b) return 'missing'
+    let moved = 0
+    for (const k of hubGoods(this)) {
+      const n = Math.min(this.inventory[k] ?? 0, settlementSpec.stock.item - (b.input[k] ?? 0))
+      if (n <= 0) continue
+      add(this.inventory, { [k]: n }, -1)
+      add(b.input, { [k]: n })
+      moved += n
+    }
+    return moved ? 'ok' : 'storeFull'
   }
   gather(x: number, z: number, range: number) {
     const result = super.gather(x, z, range)

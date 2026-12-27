@@ -13,6 +13,24 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 
 | 12:41 | Z0: Entwurf, D-100, Profil „Zivilisation“ (Inhaltsversion 25), Durchlauf bis zur Forschungsstation |
 | 12:44 | Z1: Waren müssen ankommen (Station, Forschung, Schnellreise) |
+| 12:48 | Z2: frühe Siedlung am Werk |
+
+### Z2 · Frühe Siedlung
+
+Zu prüfen danach: Im Zivilisationsprofil steht der Hub auch in der Heimatregion. Er kommt mit „Siedlungsdienste“ (braucht nur „Bauwesen“), und 10 Siedler kommen an. Sie brauchen Kohle, Eisenstangen und Strom. Nahrung und Wasser kommen erst mit „Wasser und Nahrung“. Waren kommen per Band oder von Hand in den Hub („Siedlungswaren abladen“). Betroffen: `src/simulation/settlement.ts`, `objectives.ts`, `production.ts`, `src/persistence/schema.ts`, `src/app/game.ts` (Siedlungsanzeige, Abladen).
+
+Zeitleiste nachher (Durchlauf, Spielminuten):
+
+| Spielminute | Schritt |
+|---:|---|
+| 32,5 | Forschungsstation läuft |
+| 33,1 | Forschung Bauwesen |
+| 33,6 | Forschung Siedlungsversorgung |
+| 36,4 | Versorgungshub steht · 10 Siedler kommen an |
+| 36,8 | erste Kohle per Band am Hub |
+| 42,0 | erste versorgte Siedlung (5 volle Minuten) · 15 Einwohner |
+
+Bekannt: `tests/integration/world-start.test.ts` (E02) überschreitet unter Volllast der ganzen Reihe gelegentlich 60 s (gemessen 65 s), einzeln 22 s. Das gab es schon vor diesem Lauf (Gedächtnisnotiz zu 0.11.4).
 
 ### Z1 · Waren müssen ankommen
 

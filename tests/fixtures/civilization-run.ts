@@ -1,5 +1,5 @@
 import { ore, spawnPose, stationCell } from '../../src/core/terrain-access'
-import type { Item, Kind, Recipe, Tech } from '../../src/data/catalog'
+import { catalog, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { blows, blowTicks, harvest, standAt, startWork } from '../../src/simulation/fieldwork'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
@@ -65,12 +65,15 @@ export function civilizationRun() {
     }
   }
   const build = (kind: Kind, x: number, z: number, rotation = 0) => {
-    walk(x, z)
+    // Bei größeren Gebäuden steht der Spieler links neben der Grundfläche.
+    walk(x - (catalog[kind].size > 1 ? catalog[kind].size : 0), z)
     const result = w.place({ kind, x, z, left: false, rotation }, { x, z, px: at.x + 2, pz: at.z, range: 4.7 })
     is(result, 'ok', kind + ' ' + x + '/' + z)
     return w.at(x, z)!
   }
   const recipe = (x: number, z: number, id: Recipe) => is(w.setRecipe(w.at(x, z)!, id), 'ok', id)
+  // Rezept wechseln; was in den Puffern liegt, geht wie im Spiel ins Inventar zurück.
+  const switchTo = (x: number, z: number, id: Recipe) => is(w.setRecipe(w.at(x, z)!, id, true), 'ok', 'Rezeptwechsel ' + id)
   const wire = (pole: { id: number }, ...ends: { id: number }[]) => {
     for (const e of ends) is(w.connect(pole.id, e.id, 4), 'ok', 'Stromleitung')
   }
@@ -80,7 +83,7 @@ export function civilizationRun() {
     mark('Forschung ' + w.techs[tech].label)
   }
   return {
-    w, spec, cm, marks, waits, mark, run, until, walk, mine, cut, make, build, recipe, wire, research, is,
+    w, spec, cm, marks, waits, mark, run, until, walk, mine, cut, make, build, recipe, switchTo, wire, research, is,
     at: () => at,
     station: stationCell(spec)!,
   }
@@ -154,4 +157,36 @@ export function arrival(r: CivRun) {
   is(w.refuel(power), 'ok')
   mark('Forschungsstation läuft')
   return { store, wireStore, depot, lab, pole, power, ironPower, copperPower }
+}
+
+// Abschnitt 2, frühe Siedlung: Bauwesen und Siedlungsdienste an der Forschungsstation, Hub am Werk, Kohle per Band,
+// Stangen von Hand. „Versorgt“ heißt: fünf voll versorgte Minuten in Folge, die Siedlung darf wachsen.
+export function settle(r: CivRun, a: ReturnType<typeof arrival>) {
+  const { w, build, mine, make, research, until, walk, wire, mark, is } = r
+  // Die Eisenlinie walzt eine Weile Stangen statt Platten: für Forschung, Hub und Siedler.
+  walk(60, 57)
+  r.switchTo(60, 57, 'make_rod')
+  walk(57, 58)
+  research('civil_works', a.lab)
+  research('settlement_services', a.lab)
+  mine('limestone', 62, 59, 30)
+  make('make_concrete', 20)
+  // Hub nach Süden offen: der Kohleminer am Kohlelager fördert über fünf Bänder in den mittleren Eingang.
+  const hub = build('supply_hub', 58, 50, 2)
+  mark('Versorgungshub steht · ' + w.settlements[0]?.population + ' Siedler kommen an')
+  const coal = build('miner', 59, 58, 2)
+  for (let z = 57; z >= 53; z--) build('belt', 59, z, 2)
+  wire(a.pole, coal, hub)
+  until(() => (a.store.input.iron_rod ?? 0) >= 60, '60 Stangen')
+  walk(60, 56)
+  is(w.withdraw(a.store), 'ok')
+  r.switchTo(60, 57, 'make_plate')
+  walk(58, 52)
+  is(w.stow(hub), 'ok', 'Stangen von Hand')
+  until(() => (hub.input.coal ?? 0) >= 1, 'erste Kohle am Hub')
+  mark('erste Kohle per Band am Hub')
+  const s = w.settlements[0]
+  until(() => s.full >= 5, 'fünf voll versorgte Minuten', 6000)
+  mark('erste versorgte Siedlung · ' + s.population + ' Einwohner')
+  return { hub, coal, settlement: s }
 }

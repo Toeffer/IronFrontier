@@ -37,7 +37,7 @@ import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type Flui
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight, trainConflict } from './freight'
 import { stepTrip } from './exploration-trip'
-import { settlementSpec } from './settlement'
+import { hubGoods, settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
 import { depotSpec, isDepot } from '../data/vehicles'
@@ -1212,7 +1212,7 @@ export class Factory extends World {
     if (b.kind === 'supply_hub' && item === 'regional_supply_kit')
       return (b.input.food ?? 0) + kitContents.food <= settlementSpec.stock.item &&
         (b.input.consumer_goods ?? 0) + kitContents.consumer_goods <= settlementSpec.stock.item
-    if (b.kind === 'supply_hub') return (item === 'food' || item === 'consumer_goods') && (b.input[item] ?? 0) < settlementSpec.stock.item
+    if (b.kind === 'supply_hub') return hubGoods(this).includes(item) && (b.input[item] ?? 0) < settlementSpec.stock.item
     return Boolean(
       b.recipe && this.recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
     )
