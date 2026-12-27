@@ -12,6 +12,11 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 2026-12-27 12:29:32 | Start, Zweig angelegt, Dokumente und Code gelesen |
 
 | 12:41 | Z0: Entwurf, D-100, Profil „Zivilisation“ (Inhaltsversion 25), Durchlauf bis zur Forschungsstation |
+| 12:44 | Z1: Waren müssen ankommen (Station, Forschung, Schnellreise) |
+
+### Z1 · Waren müssen ankommen
+
+Zu prüfen danach: Die Station und die Forschung nehmen im Zivilisationsprofil nur aus dem Inventar und aus Lagern bis 16 m. Die Schnellreise lehnt mehr als 50 Teile im Inventar ab. Industrie und Klassik bleiben, wie sie waren (`tests/integration/zivilisation-arrival.test.ts`). Betroffen: `src/simulation/objectives.ts`, `src/app/game.ts` (Hinweise im Stations- und Forschungsfenster, Reiseabweisung).
 
 ### Z0 · Zeitleiste vorher (Industrieprofil = Zivilisation bis zur ersten Lieferung)
 

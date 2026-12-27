@@ -54,7 +54,7 @@ export type Placement = { kind: Kind; x: number; z: number; rotation: number; le
 // D-77: in the industrial profile, building and demolition use stores (Lager, Handwagen) within 16 m of the site.
 export const supplyRange = 16
 export const handCartCapacity = 100
-const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
+export const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 // V0.10 F05: laufende Förderaufträge halten ihre Lagerstätten-Reservierung (F02) im Auftrag; sie wird mit dem
 // Auftrag gespeichert und beim Laden neu vorgemerkt.

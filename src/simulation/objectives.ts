@@ -2,8 +2,10 @@ import { fieldGuide } from './field-guide'
 import { advanceWork, fieldWork, startWork } from './fieldwork'
 import { Factory } from './production'
 import {
+  centre,
   directions,
   fastBelt,
+  supplyRange,
   footprint,
   outPorts,
   type Aim,
@@ -14,7 +16,7 @@ import {
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { phaseStep } from './phase-guide'
-import { ore } from '../core/terrain-access'
+import { ore, stationCell } from '../core/terrain-access'
 import { ore as legacyOre } from '../core/terrain'
 import {
   add,
@@ -65,6 +67,8 @@ export const tutorial = [
 ]
 // D-29: a window of motorWindow ticks passes with at least motorTarget motors; motorWindows passing in a row complete the test.
 export type MotorTest = { start: number | null; count: number; streak: number }
+// D-100 (Z1): what a fast travel carries in the civilization profile; more has to go by foot, belt or truck.
+export const handLuggage = 50
 export const motorWindow = 3000
 export const motorTarget = 5
 export const motorWindows = 2
@@ -164,36 +168,55 @@ export class SessionWorld extends Factory {
     const tech = this.recipes[id].unlock
     return !tech || this.researched.includes(tech)
   }
-  // Missing amount per item, counting the inventory and all storages.
-  researchShortage(tech: Tech): Bag {
-    const shortage: Bag = {}
+  // D-100 (Z1): in the civilization profile only stores within 16 m of the site count, and the inventory of the
+  // player who stands there. The other profiles keep every store of the world (and, at the station, no inventory).
+  near(kind: Kind, site: { kind: Kind; x: number; z: number } | null): Building[] {
+    const all = this.sorted().filter((b) => b.kind === kind)
+    if (!this.civilization) return all
+    if (!site) return []
+    const a = centre(site, this.spec.cellMeters)
+    return all.filter((b) => {
+      const c = centre(b, this.spec.cellMeters)
+      return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
+    })
+  }
+  private get stationSite() {
+    const cell = stationCell(this.spec)
+    return cell && { kind: 'storage' as Kind, ...cell }
+  }
+  private labSite(lab?: number) {
+    const b = lab === undefined ? undefined : this.buildings.get(lab)
+    return b?.kind === 'research_lab' ? b : null
+  }
+  // Missing amount per item: the inventory plus the stores (all of them, or near the lab in the civilization profile).
+  researchShortage(tech: Tech, lab?: number): Bag {
+    const shortage: Bag = {},
+      stores = this.near('storage', this.labSite(lab))
     for (const k of items) {
       const need = this.techs[tech].cost[k] ?? 0
       if (!need) continue
-      const have = this.inStorage(k) + (this.inventory[k] ?? 0)
+      const have = stores.reduce((sum, b) => sum + (b.input[k] ?? 0), 0) + (this.inventory[k] ?? 0)
       if (need > have) shortage[k] = need - have
     }
     return shortage
   }
-  private inStorage(k: Item) {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === 'storage' ? (b.input[k] ?? 0) : 0), 0)
-  }
-  startResearch(tech: Tech): Result {
+  startResearch(tech: Tech, lab?: number): Result {
     if (!implemented.includes(tech)) return 'prerequisite'
     if (this.researched.includes(tech)) return 'researched'
     if (!this.techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
     if (this.research) return 'researching'
     if (!this.sorted().some((b) => b.kind === 'research_lab')) return 'lab'
-    if (total(this.researchShortage(tech))) return 'materials'
+    if (this.civilization && !this.labSite(lab)) return 'lab'
+    if (total(this.researchShortage(tech, lab))) return 'materials'
     // Inventory first, then storages in ascending building ID.
+    const stores = this.near('storage', this.labSite(lab))
     for (const k of items) {
       let need = this.techs[tech].cost[k] ?? 0
       const fromInventory = Math.min(need, this.inventory[k] ?? 0)
       if (fromInventory) add(this.inventory, { [k]: fromInventory }, -1)
       need -= fromInventory
-      for (const b of this.sorted()) {
+      for (const b of stores) {
         if (!need) break
-        if (b.kind !== 'storage') continue
         const n = Math.min(need, b.input[k] ?? 0)
         if (n) {
           add(b.input, { [k]: n }, -1)
@@ -203,6 +226,14 @@ export class SessionWorld extends Factory {
     }
     this.research = { tech, remaining: this.techs[tech].ticks }
     return 'ok'
+  }
+  // D-100 (Z1): why a fast travel is refused, or null.
+  travelBlocked(): string | null {
+    if (!this.civilization) return null
+    const load = total(this.inventory)
+    return load > handLuggage
+      ? 'Zu viel Gepäck für die Schnellreise: ' + load + ' Teile, höchstens ' + handLuggage + '. Lagere den Rest ein oder bring ihn per Band oder LKW.'
+      : null
   }
   setRecipe(b: Building, id: Recipe, clearBuffers = false) {
     return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
@@ -424,8 +455,10 @@ export class SessionWorld extends Factory {
       this.won,
     ]
   }
+  // What the station can take: stores of the kind (near the station in the civilization profile, plus the inventory).
   available(k: Item, kind: 'storage' | 'polymer_depot' = 'storage') {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === kind ? (b.input[k] ?? 0) : 0), 0)
+    const stores = this.near(kind, this.stationSite).reduce((sum, b) => sum + (b.input[k] ?? 0), 0)
+    return stores + (this.civilization ? (this.inventory[k] ?? 0) : 0)
   }
   get canDeliverChemistry() {
     return this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
@@ -439,15 +472,15 @@ export class SessionWorld extends Factory {
     return this.deliverFromStorage(k, quantity, polymerGoal, this.chemistry.polymers, 'polymer_depot')
   }
   availableFuel() {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === 'fuel_storage' ? (b.fluid?.fuel ?? 0) : 0), 0)
+    return this.near('fuel_storage', this.stationSite).reduce((sum, b) => sum + (b.fluid?.fuel ?? 0), 0)
   }
   deliverFuel(ml: number) {
     if (!this.canDeliverChemistry || !Number.isSafeInteger(ml) || ml < 1) return 0
     const target = Math.min(ml, fuelGoal - this.chemistry.fuelMl, this.availableFuel())
     let remaining = target
-    for (const b of this.sorted()) {
+    for (const b of this.near('fuel_storage', this.stationSite)) {
       if (!remaining) break
-      if (b.kind !== 'fuel_storage' || !b.fluid?.fuel) continue
+      if (!b.fluid?.fuel) continue
       const taken = Math.min(remaining, b.fluid.fuel)
       addFluid(b.fluid, { fuel: taken }, -1)
       remaining -= taken
@@ -504,9 +537,12 @@ export class SessionWorld extends Factory {
     if (rest <= 0) return 0
     const target = Math.min(quantity, rest, this.available(k, kind))
     let remaining = target
-    for (const b of this.sorted()) {
+    // D-100 (Z1): by hand first; the inventory counts only in the civilization profile.
+    const hand = this.civilization ? Math.min(remaining, this.inventory[k] ?? 0) : 0
+    if (hand) add(this.inventory, { [k]: hand }, -1)
+    remaining -= hand
+    for (const b of this.near(kind, this.stationSite)) {
       if (!remaining) break
-      if (b.kind !== kind) continue
       const n = Math.min(remaining, b.input[k] ?? 0)
       if (n) {
         add(b.input, { [k]: n }, -1)

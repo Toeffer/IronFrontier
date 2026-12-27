@@ -599,6 +599,8 @@ export async function game() {
       (world.won
         ? (world.phase ? phasePanel() : (world.electronicsComplete ? energyPanel() : '') + (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
+        // D-100 (Z1): where the station takes its goods from in the civilization profile.
+        (world.civilization ? '<p class="slot-hint">Die Station nimmt aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um die Station.</p>' : '') +
         journal + history +
         (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
         button('play', 'Zurück ins Spiel'),
@@ -1216,6 +1218,9 @@ export async function game() {
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {
     if (!canTravel(world.regionsUnlocked, playerRegion(), region)) return
+    // D-100 (Z1): fast travel carries hand luggage only in the civilization profile.
+    const blocked = world.travelBlocked()
+    if (blocked) return feedback(blocked)
     pendingTravel = region
   }
   function applyTravel() {
@@ -1619,6 +1624,7 @@ export async function game() {
       'Forschung',
       '<p>' + (world.runs(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
+        (world.civilization ? '<p class="slot-hint">Kosten kommen aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um diese Forschungsstation.</p>' : '') +
         (active
           ? '<p>Läuft · ' + world.techs[active.tech].label + ' · ' + done + ' / ' + world.techs[active.tech].ticks +
             ' Ticks · ' + Math.floor((done * 100) / world.techs[active.tech].ticks) + ' %</p>' +
@@ -1627,7 +1633,7 @@ export async function game() {
         Object.entries(world.techs)
           .map(([id, t]) => {
             const tech = id as Tech,
-              shortage = world.researchShortage(tech),
+              shortage = world.researchShortage(tech, b.id),
               open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched, world.recipes)],
               missing = [...new Set(open)].map((p) => world.techs[p].label),
               reason = missing.length
@@ -3598,7 +3604,7 @@ export async function game() {
     if (verb === 'research' && Object.hasOwn(techs, id)) {
       const b = world.buildings.get(inspected)
       if (b) {
-        const r = world.startResearch(id as Tech)
+        const r = world.startResearch(id as Tech, b.id)
         researchMenu(b)
         feedback(r === 'ok' ? 'Forschung gestartet · ' + techs[id as Tech].label : why(r))
       }

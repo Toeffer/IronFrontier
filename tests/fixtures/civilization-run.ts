@@ -75,7 +75,7 @@ export function civilizationRun() {
     for (const e of ends) is(w.connect(pole.id, e.id, 4), 'ok', 'Stromleitung')
   }
   const research = (tech: Tech, lab: { id: number }) => {
-    is(w.startResearch(tech), 'ok', 'Forschung ' + tech + ' an ' + lab.id)
+    is(w.startResearch(tech, lab.id), 'ok', 'Forschung ' + tech + ': ' + JSON.stringify(w.researchShortage(tech, lab.id)))
     until(() => w.researched.includes(tech), tech, 24000)
     mark('Forschung ' + w.techs[tech].label)
   }
