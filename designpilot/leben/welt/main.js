@@ -176,7 +176,7 @@ export class Welt{
 }
 const T=new Vector3(),GURT=.0016
 
-export const REISE=ID===2?[['anger','Anger',1.2,-1.4,60,2,10],['fabrik','Weite Ebene',3.6,5.2,250,-1,10],['forst','Forst',24,38,20,4,10],['hochland','Hochland',40,-22,300,3,10],['marsch','Marsch',-26,-30,60,0,9],['steppe','Steppe',-14,66,280,3,16],['heide','Heide',8,168,30,3,10],['firn','Firn',80,20,120,3,13],['kueste','Küste',-8,24,150,-1,10],['lagune','Lagune',-33,17,200,-2,11]]:[
+export const REISE=ID===2?[['anger','Anger',1.2,-1.4,60,2,10],['fabrik','Weite Ebene',3,4.3,45,0,10],['forst','Forst',24,38,20,4,10],['hochland','Hochland',40,-22,300,3,10],['marsch','Marsch',-26,-30,60,0,9],['steppe','Steppe',-14,66,280,3,16],['heide','Heide',8,168,30,3,10],['firn','Firn',80,20,120,3,13],['kueste','Küste',-8,24,150,-1,10],['lagune','Lagune',-33,17,200,-2,11]]:[
   ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',-3.742,122.309,283,2,9],
   ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-23.4,138.6,200,3,15],['steinwald','Steinwald',14.5075,-142.6248,120,6,9],['eis','Polareis',74,40,120,2,16],['riff','Riff',-8.813,-34.806,40,4,16.5,{hoehe:3}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
