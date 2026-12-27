@@ -2,6 +2,24 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## Zweig zivilisation2 · Zivilisation, Runde 2 (Vorschau) · 27.12.2026
+
+PRUEFREL **Kein Release**, nur lokale Commits im Zweig `zivilisation2`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
+
+Für neue Welten im Profil „Zivilisation“:
+- **Rohstoffe:** Lagerstätten reichen für große Fabriken. Reiche Lager in der Ferne fördern schneller.
+- **Siedlung:** Bedürfnisse kommen mit der Größe der Stadt. Neu sind Haushaltswaren, Haushaltsgeräte und Kleidung. Hub und Station nennen das nächste Bedürfnis und was es bringt.
+- **Lager:** Waren lassen sich in Mengen entnehmen und einlagern. Der Ausgang „Alle Waren“ gibt der nächsten Maschine, was sie braucht.
+- **Nebenprodukte:** Schlacke, Rückstand und überzähliges Öl halten keine Anlage mehr an.
+- **Warnungen:** Miner melden sich eine Stunde vor dem Ende ihres Vorkommens. Volle Vorräte sind keine Warnung mehr.
+- **Große Fabriken:** bis 8.192 statt 4.096 Gebäude.
+
+Für alle Profile:
+- **Schneller:** Laufende Fabriken rechnen deutlich schneller. Das automatische Speichern ruckelt auf der Standardkarte nicht mehr.
+- **Spielstände:** Alte Stände laden und spielen wie bisher, auch die der ersten Vorschau. Neue Zivilisationswelten öffnen sich in älteren Versionen nicht.
+
+Regeln in [D-101 bis D-104](DECISIONS.md), vorgeschlagen.
+
 ## Zweig zivilisation · Regelprofil Zivilisation (Vorschau) · 27.12.2026
 
 Bestanden haben Typecheck, Lint, 1.243 bestanden, 22 übersprungen und 138 von 138. **Kein Release**, nur lokale Commits im Zweig `zivilisation`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).

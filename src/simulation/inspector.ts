@@ -240,7 +240,7 @@ export function warningStatus(w: Factory, b: Building) {
   const status = w.status(b)
   if (w.cityRules && b.kind === 'miner' && (status === 'Arbeitet' || status === 'Output blockiert') && (depositMinutes(w, b) ?? Infinity) < depositWarnMinutes)
     return 'Vorkommen fast leer'
-  if (w.cityRules && status === 'Output blockiert' && neighbours(w, b).takes.length) return 'Vorrat voll'
+  if (w.cityRules && (status === 'Output blockiert' || status === 'Fluidausgang blockiert') && neighbours(w, b).takes.length) return 'Vorrat voll'
   return w.civilization && status === 'Liefert Strom' && w.fuelTicks(b) < lowFuelTicks ? 'Brennstoff knapp' : status
 }
 export function groupWarnings(rows: WarningRow[]): WarningGroup[] {

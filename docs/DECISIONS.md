@@ -2089,6 +2089,6 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 ## D-104 Warnungen in Stadtwelten · vorgeschlagen
 
-**Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen. Klemmt weiter hinten etwas, warnt dort die Ursache. Andere Welten warnen wie bisher.
+**Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen, das gilt auch für Fluide. Klemmt weiter hinten etwas, warnt dort die Ursache. Führt der Ausgang nirgends hin, warnt die Maschine selbst. Die Statistik fasst Generatoren desselben Netzes nach Zustand zusammen. Andere Welten warnen wie bisher.
 
 **Status:** vorgeschlagen, umgesetzt am 27.12.2026.

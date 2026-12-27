@@ -2,6 +2,12 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Zweig `zivilisation2` · Zivilisation, Runde 2, G0 bis G6 (27.12.2026)
+
+Neue Zivilisationswelten (Generatorversion 4) haben große Lagerstätten, einen Bedarf, der mit der Stadt wächst, und bis zu 8.192 Gebäude ([D-101 bis D-104](DECISIONS.md), vorgeschlagen; [Bericht](zivilisation/BERICHT2.md), [Spieltest](zivilisation/SPIELTEST.md)). Der automatische Durchlauf (`tests/fixtures/city-run.ts`) spielt die Standardkarte vom leeren Start bis zum ersten nötigen Reaktor (Spielminute 944,3), ohne geschenkte Waren und ohne Leerlauf über fünf Minuten. Der volle Lauf braucht rund 25 Minuten: `IRON_FRONTIER_CIV_FULL=1 npx vitest run tests/integration/zivilisation-city-run.test.ts`, mit `IRON_FRONTIER_CIV_SAVE=1` legt er Endstand und Spielstände neu ab. Zielwerte prüfen `zivilisation-goals`, `zivilisation-city-run` und `zivilisation-nuclear`.
+
+PRUEFREL Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Nur lokale Commits, nicht gepusht, nicht in `main`.
+
 ## Zweig `zivilisation` · Regelprofil Zivilisation, Z0 bis Z6 (27.12.2026)
 
 Neues Regelprofil „Zivilisation · Siedler als Kunden (Vorschau)“ unter „Neue Welt“ ([D-100](DECISIONS.md), vorgeschlagen; [Bericht](zivilisation/BERICHT.md), [Spieltest](zivilisation/SPIELTEST.md)). Die Fabrik versorgt eine Siedlung am Werk, versorgte Einwohner sind Fachkräfte für die Forschung. Der einfache LKW fährt mit Brennstoffkanistern. Die Energieanzeige nennt genutzte Leistung und Stufe 1. Ein automatischer Durchlauf (`tests/integration/zivilisation-run.test.ts`) spielt vom leeren Start bis zur ersten LKW-Lieferung (Spielminute 167,4), ohne geschenkte Waren. `tests/unit/zivilisation-reachability.test.ts` prüft Erreichbarkeit und Zweck jeder Forschung, jedes Gebäudes und jeder Ware.

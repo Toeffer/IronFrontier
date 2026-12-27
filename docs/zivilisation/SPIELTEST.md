@@ -1,46 +1,64 @@
-# Spieltest Zivilisation · 30 Minuten
+# Spieltest Zivilisation, Runde 2 · 40 Minuten
 
-Du prüfst, ob sich „Fabrik versorgt Siedlung, Siedlung bringt die Fabrik voran“ beim Spielen so anfühlt. Drei Abschnitte zu je etwa 10 Minuten. Notiere nach jedem Abschnitt kurz deine Antworten auf die Fragen.
+Du prüfst, ob die Fabrik mit der Siedlung groß werden darf und ob es dabei immer etwas Sinnvolles zu tun gibt. Vier Abschnitte zu je etwa 10 Minuten. Notiere nach jedem Abschnitt kurz deine Antworten.
 
-Vorbereitung: Spiel starten (`npm run dev` oder die Desktop-App aus diesem Zweig). Die Spielstände für Abschnitt 2 und 3 liegen in `docs/zivilisation/spielstaende/`.
+Vorbereitung: Spiel starten (`npm run dev` oder die Desktop-App aus dem Zweig `zivilisation2`). Die Spielstände liegen in `docs/zivilisation/spielstaende/`. Du lädst sie über Hauptmenü → **Spielstand importieren**.
+
+| Datei | Spielminute | Stand |
+|---|---:|---|
+| `siedlung-2.json` | 44 | erste versorgte Siedlung, Haushaltswaren laufen |
+| `lkw-2.json` | 94 | zwei Stahlwerke, Chemie am Ölfeld, erster LKW |
+| `stadt.json` | 995 | 1.275 Gebäude, 34 Kohlegeneratoren, der erste Reaktor läuft |
+
+`siedlung.json` und `lkw.json` stammen aus Runde 1. Sie laden weiter und spielen nach den alten Regeln.
 
 ## 1 · Neuer Start (10 Minuten)
 
-1. Hauptmenü → **Neue Welt** → Karte **Tutorial**, Startwert **7**, Regelprofil **Zivilisation · Siedler als Kunden (Vorschau)** → starten.
-2. Spiele den Anfang wie gewohnt: Erz und Biomasse sammeln, Feldofen, erste Maschinen.
-3. Öffne die Versorgungsstation (E). Sie zeigt den Lieferauftrag und unten: „Die Station nimmt aus deinem Inventar und aus Lagern bis 16 m um die Station.“
+1. Hauptmenü → **Neue Welt** → Karte **Standard**, Startwert **2**, Regelprofil **Zivilisation · Siedler als Kunden (Vorschau)** → starten.
+2. Sammle Erz und Holz, baue Feldofen und erste Maschinen.
+3. Öffne ein Lager mit E. Neben jeder Ware stehen Mengen: 10, 50 oder alle.
+4. Sieh dir einen Miner an. Er nennt, wie viel sein Vorkommen noch hergibt.
 
 Fragen:
-- Ist klar, dass Waren an der Station ankommen müssen und Lager weit weg nicht zählen?
-- Stört dich die Entfernungsregel, oder hilft sie dir beim Planen?
+- Helfen dir die Mengen, oder fehlt eine?
+- Gibt es am Anfang eine Stelle, an der du nur wartest?
 
 ## 2 · Die erste Siedlung (10 Minuten)
 
-1. Hauptmenü → **Spielstand importieren** → `siedlung.json` (Spielminute 42, die Siedlung am Werk ist gerade versorgt).
-2. Oben links steht „Siedler · 15 Einwohner · 15 Fachkräfte · …“. Geh zur Versorgungsstation (orange, Schild „VERSORGUNG“) und öffne sie mit E. Das Fenster „Siedler“ nennt Einwohner, Fachkräfte und die nächste Schwelle.
-3. Öffne den Versorgungshub. Er braucht jede Minute Kohle und Eisenstangen und zieht Strom.
-4. Erforsche **Wohnraum** und baue ein Wohnhaus. Sieh zu, wie die Siedlung wächst.
-5. Öffne die Forschungsstation. Gesperrte Forschungen nennen den Grund: „Braucht N versorgte Einwohner, du hast M.“
+1. Lade `siedlung-2.json` und geh zum Versorgungshub. Öffne ihn mit E.
+2. Er nennt das nächste Bedürfnis, den nötigen Vorrat und was du dafür bekommst.
+3. Sorge für die nächste Ware und sieh zu, wie die Siedlung wächst.
+4. Nimm dem Hub kurz die Kohle weg. Sie wächst nicht weiter, aber niemand zieht weg. Erst über 30 Einwohnern schrumpft sie bei Mangel, höchstens bis auf 30.
 
 Fragen:
-- Merkst du, dass die Siedlung dir etwas zurückgibt (schnellere Forschung, neue Forschungen)?
-- Ist der Bedarf der Siedler zu hoch, zu niedrig oder passend?
-- Wartest du irgendwo, ohne etwas Sinnvolles tun zu können?
+- Weißt du immer, was die Siedlung als Nächstes braucht und warum sich das lohnt?
+- Fühlt sich der Bedarf nach einer wachsenden Fabrik an oder nach Pflicht?
 
-## 3 · Der erste LKW und die Energie (10 Minuten)
+## 3 · Der erste LKW (10 Minuten)
 
-1. **Spielstand importieren** → `lkw.json` (Spielminute 168, der erste LKW hat Kohle vom Westen ans Werk gebracht).
-2. Drücke M für die Karte und sieh den Fahrweg West–Werk. Öffne ein Depot und die Route.
-3. Öffne einen Kohlegenerator. Er zeigt Kohle und Brennstoffkanister. Ohne Kohle verbrennt er Kanister.
-4. Drücke P (Statistik). Oben bei „Stromnetze“ steht: „Energie · genutzt … · Stufe 1: … · … %“, darunter der nächste Brennstoff.
-5. Öffne die Warnungen in der Statistik. Am Ende des Durchlaufs steht die Raffinerie im Westen, weil dem Kautschukwerk das Salz fehlt. Bring Salz hin und sieh, ob sie wieder läuft.
+1. Lade `lkw-2.json`. Drücke M und folge dem Fahrweg vom Ölfeld zum Werk.
+2. Öffne ein Depot und die Strecke. Bänder lassen dort immer Platz für 100 Kanister, damit die LKW nicht stehen bleiben.
+3. Als Nächstes will die Siedlung Nahrung und Wasser. Plane, wo Farm und Wasserleitung hin sollen.
 
 Fragen:
-- Ist der LKW mit Kanistern und Kautschuk zur richtigen Zeit gekommen?
-- Verstehst du die Energiezeile? Weckt „Stufe 1“ den Wunsch, mehr Strom zu erzeugen?
-- Welche Stelle hat dich am meisten genervt?
+- Kommt der LKW zur richtigen Zeit?
+- Ist klar, was nach dem LKW kommt?
+
+## 4 · Die Stadt und ihr Reaktor (10 Minuten)
+
+1. Lade `stadt.json`. Die Kohle am Werk ist leer. Der Reaktor am See trägt das Netz, die Kohle aus dem Osten geht an die Siedler.
+2. Drücke P. Oben stehen genutzte Leistung und Stufe 1, darunter das Netz mit allen Kraftwerken nach Zustand.
+3. Scrolle zu **Warnungen**. Volle Vorräte stehen dort nicht mehr, nur was wirklich klemmt.
+4. Nimm die Kühlstation am See in ihrem Fenster vom Netz. Der Reaktor schaltet ab, und nach etwa einer Viertelstunde reicht die Kohle nicht mehr. Schließe sie wieder an und fahre ihn im Reaktorfenster an.
+5. Die Siedlung wünscht sich wieder Konsumgüter. Bring sie ihr aus der Werkstatt nördlich der Forschungsstation, oder plane eine eigene Linie dafür.
+
+Fragen:
+- Verstehst du, warum die Stadt den Reaktor braucht?
+- Welche Handgriffe würdest du hier gern automatisch haben?
+- Läuft das Bild flüssig, auch in der Draufsicht?
 
 ## Zum Schluss
 
-- Was soll die nächste Runde zuerst angehen?
+- Welche Stelle hat dich am meisten genervt?
 - Soll „Neues Spiel“ künftig im Zivilisationsprofil starten?
+- Was soll die nächste Runde zuerst angehen?

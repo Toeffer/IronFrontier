@@ -2,6 +2,8 @@
 
 Stand 27.12.2026, Zweig `zivilisation`. Leitbild: `ZIVILISATION.md` Teil 1. Entscheidung: D-100 (vorgeschlagen).
 
+> **Runde 2:** Mengen, Bedarf, Lagerstätten und Energie neuer Welten sind seit D-101 bis D-104 anders. Die Zahlen unten gelten für Welten der ersten Vorschau. Neuer Stand: [BERICHT2](BERICHT2.md).
+
 ## Wo es gilt
 
 Ein neues Regelprofil **Zivilisation** für neue Partien („Neue Welt“ → Regelprofil „Zivilisation · Siedler als Kunden (Vorschau)“). Es baut auf dem Industrieprofil auf (leeres Inventar, Feldwerkstatt, kW). Es wird als eigene Inhaltsversion 25 gespeichert. Klassik- und Industriestände laden und spielen unverändert. Ältere Programmversionen lehnen einen Zivilisationsstand ab, statt ihn falsch zu spielen. „Neues Spiel“ bleibt beim Industrieprofil, bis der Auftraggeber das neue Profil abnimmt.

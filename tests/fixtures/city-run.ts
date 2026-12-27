@@ -89,7 +89,8 @@ export function cityRun(from?: RunSave) {
     chores()
     busy = false
   }
-  let wanting: Bag = {}
+  let wanting: Bag = {},
+    stock: Bag = {}
   // Daueraufträge: Waren der Siedler, die nur die Werkstatt fertigt, laufen bei jedem Auftrag mit.
   const standing = (): Bag => {
     const s = w.settlements[0],
@@ -117,7 +118,9 @@ export function cityRun(from?: RunSave) {
   }
   const work = (own: Bag, what = 'Werkstatt') => {
     const outer = wanting,
-      want = { ...standing(), ...own }
+      want: Bag = { ...standing(), ...own }
+    // Vorprodukte mit langer Kette laufen bei jedem Auftrag nebenher auf Vorrat, das Warten gilt nur dem Auftrag.
+    for (const [k, n] of Object.entries(stock) as [Item, number][]) if (Object.keys(own).length) want[k] = (own[k] ?? 0) + n
     wanting = own
     const order: Item[] = [],
       visit = (k: Item) => {
@@ -135,10 +138,11 @@ export function cityRun(from?: RunSave) {
       for (const [i, n] of Object.entries(recipe.input) as [Item, number][]) gross[i] = (gross[i] ?? 0) + n * runs
     }
     const start = w.tick,
-      ready = () => ![...todo.values()].some(Boolean) && (Object.entries(own) as [Item, number][]).every(([k, n]) => !makers(k).length || avail(k) >= n)
+      ready = () => (Object.keys(own).length > 0 || ![...todo.values()].some(Boolean)) && (Object.entries(own) as [Item, number][]).every(([k, n]) => !makers(k).length || avail(k) >= n)
     let idle = w.tick
-    const rest = () => {
-      if (w.tick - idle > 3000) r.waits.push({ from: idle, ticks: w.tick - idle, what })
+    // Warten heißt: seit dem letzten Handgriff kam keiner dazu. Wege und Umladen eines Durchgangs sind Arbeit.
+    const rest = (until: number) => {
+      if (until - idle > 3000) r.waits.push({ from: idle, ticks: until - idle, what })
     }
     while (!ready()) {
       if (w.tick - start > 72000) throw Error('Durchlauf: Werkstatt ' + what + ' ' + JSON.stringify([...todo]) + ' ' + JSON.stringify(want))
@@ -162,11 +166,11 @@ export function cityRun(from?: RunSave) {
       tend()
       if (w.tick === before) r.run(50)
       else {
-        rest()
+        rest(before)
         idle = w.tick
       }
     }
-    rest()
+    rest(w.tick)
     wanting = outer
     if (w.tick - start > 300) trips.push({ tick: start, ticks: w.tick - start, what: 'Werkstatt ' + what + ': ' + JSON.stringify(own) })
   }
@@ -349,7 +353,7 @@ export function cityRun(from?: RunSave) {
     r.mark('Forschung begonnen: ' + w.techs[tech].label)
   }
   const kept = (x: number, z: number) => reserved.has(x + '/' + z)
-  return { ...r, tidy, kept, shops, spend, wants: (k: Item) => wanting[k] !== undefined, open, work, avail, setTend: (f: () => void) => void (chores = f), trips, source, fetch, raise, hook, link, poleAt, extend, begin, done, reserve, stockOf, poles, setLab: (c: Cell) => void (lab = c) }
+  return { ...r, tidy, kept, shops, spend, wants: (k: Item) => wanting[k] !== undefined, open, work, avail, keep: (b: Bag) => void (stock = b), setTend: (f: () => void) => void (chores = f), trips, source, fetch, raise, hook, link, poleAt, extend, begin, done, reserve, stockOf, poles, setLab: (c: Cell) => void (lab = c) }
 }
 export type CityRun = ReturnType<typeof cityRun>
 
@@ -423,7 +427,8 @@ const aluminum: Part[] = [90, 93].flatMap((x, i): Part[] => [['miner', 92 + i, 3
 const powerC: Part[] = [['miner', 167, 47, 3], ['belt', 166, 47, 3], ['miner', 167, 48, 0], ['belt', 167, 49, 0], ['curve', 167, 50, 0, undefined, true], ['belt', 166, 50, 3],
   ...[47, 50].flatMap((z) => [165, 164, 163, 162].flatMap((x): Part[] => [['splitter', x, z, 3], ['coal_generator', x, z + 1, 0], ['coal_generator', x, z - 1, 2]]))]
 // Kernkraft nahe am See: Brennelementfabrik → Reaktor → Abklinglager, Kühlstation an der Hauptleitung.
-const nuclear: Part[] = [['water_pump', 101, -67], ['pipe_curve', 101, -66, 0, undefined, true], ['cooling_station', 100, -51, 1],
+// Eigene Pumpen und eigene Leitung: Am gemeinsamen Wassernetz trinken Höfe und Aufbereitung zuerst, und ein Reaktor schaltet ohne Kühlwasser nach einer Sekunde ab.
+const nuclear: Part[] = [['water_pump', 101, -67], ['water_pump', 103, -67], ...pipes([[101, -66], [101, -52]], 0, 0, [[101, -65, 3]]), ...pipes([[103, -66], [103, -65], [102, -65]], 3, 0), ['cooling_station', 101, -51],
   ['storage', 103, -50, 1, 'uranium_ore'], ['storage', 103, -52, 1, 'advanced_alloy'], ['fuel_plant', 104, -52, 1, 'make_nuclear_fuel'], ['belt', 107, -51, 1], ['reactor', 108, -52, 1], ['belt', 111, -51, 1], ['spent_fuel_store', 112, -52, 1]]
 const oilDepot = at([['freight_depot', 14, 24]])
 const homeDepot: Part[] = [['freight_depot', 54, 42], ['storage', 55, 44]]
@@ -447,7 +452,7 @@ const benches = {
   silicon: bench('silicon_furnace', 'make_silicon', 50, 77), wafer: bench('wafer_station', 'make_wafer', 55, 77), pcb: bench('pcb_line', 'make_pcb', 60, 77), processor: bench('electronics_assembler', 'make_processor', 45, 83),
   computer: bench('electronics_assembler', 'make_computer', 50, 80), controller: bench('electronics_assembler', 'make_controller', 55, 80), alloy1: bench('alloy_foundry', 'make_alloy', 60, 80), alloy2: bench('alloy_foundry', 'make_alloy', 50, 86),
   turbine: bench('alloy_foundry', 'make_turbine_component', 50, 83), shielding1: bench('assembler', 'make_shielding', 55, 83), shielding2: bench('assembler', 'make_shielding', 55, 86), goods: bench('consumer_goods_factory', 'make_consumer_goods', 45, 86),
-  goods2: bench('consumer_goods_factory', 'make_consumer_goods', 45, 80), goods3: bench('consumer_goods_factory', 'make_consumer_goods', 65, 74),
+  pcb2: bench('pcb_line', 'make_pcb', 65, 71), goods2: bench('consumer_goods_factory', 'make_consumer_goods', 45, 80), goods3: bench('consumer_goods_factory', 'make_consumer_goods', 65, 74),
 }
 export type Bench = keyof typeof benches
 const chest: Part = ['storage', 54, 58]
@@ -807,7 +812,7 @@ export function cityChips(r: CityRun) {
   outpost(r, 'quartz', 32, -28)
   outpost(r, 'sulfur', 122, 62)
   equip(r, 'silicon', 'wafer')
-  mine('rare_earth_ore', 272, -28, 80)
+  mine('rare_earth_ore', 272, -28, 160)
   mark('Seltene Erden geholt')
   r.fetch({ quartz: 180 }, 'Quarz auf Vorrat')
   r.tidy()
@@ -824,7 +829,8 @@ export function cityChips(r: CityRun) {
 // Abschnitt 9: Computer und Regler, Aluminium und Legierung.
 export function cityAlloys(r: CityRun) {
   const { w, begin, mark, raise, done } = r
-  equip(r, 'pcb')
+  equip(r, 'pcb', 'pcb2')
+  r.keep({ semiconductor: 40, pcb: 40 })
   begin('computing')
   raise([houses[3]], 'Wohnhaus')
   r.work({ pcb: 90, semiconductor: 60, frame: 30, cable: 120, electric_motor: 24 }, 'Elektronik')
@@ -837,6 +843,7 @@ export function cityAlloys(r: CityRun) {
   done()
   raise(aluminum, 'Aluminium')
   equip(r, 'alloy1', 'alloy2')
+  r.keep({ semiconductor: 40, pcb: 60, advanced_alloy: 60 })
   mark('Aluminium und Legierung laufen')
 }
 
@@ -863,6 +870,7 @@ export function cityWealth(r: CityRun) {
 export function cityReactor(r: CityRun) {
   const { w, begin, mark, raise, done, until, walk, is, tile } = r
   begin('fission')
+  r.keep({})
   outpost(r, 'uranium_ore', 212, 32)
   r.work({ shielding: 60, turbine_component: 10, advanced_alloy: 60, controller: 16, electric_motor: 6 }, 'Reaktor')
   done()
@@ -874,4 +882,42 @@ export function cityReactor(r: CityRun) {
   is(w.stow(tile(103, -52)!, 'advanced_alloy', 20), 'ok')
   until(() => w.generationCapacity(tile(108, -52)!) > 0, 'Reaktor läuft', 24000)
   mark('erster Reaktor läuft')
+  r.run(3000)
+  if (!w.generationCapacity(tile(108, -52)!)) throw Error('Reaktor: ' + w.status(tile(108, -52)!))
+  // Der Reaktor macht die Kohle des Ostkraftwerks frei: Ein Band bringt sie zu den Siedlern, deren Kohlefeld am Werk leer ist.
+  for (const z of [50, 51]) {
+    walk(57, z - 1)
+    is(w.demolish(tile(57, z)!.id, 4), 'ok', 'altes Kohleband')
+  }
+  raise([...trail(r, [161, 50], [57, 50]), ['storage', 57, 51]], 'Kohleband zum Hub', false)
+  mark('Kohle aus dem Osten für die Siedler')
+  settled(r)
+}
+// Der Endstand zeigt die Stadt im Betrieb: Während das neue Band anläuft, entstehen die nächsten Konsumgüter.
+export function settled(r: CityRun) {
+  r.work({ consumer_goods: 90 }, 'Konsumgüter')
+  chores(r)
+  r.spend(() => r.w.skilled >= 200, 'Siedler wieder versorgt', 30)
+  r.mark('Stadt mit Reaktor versorgt · ' + r.w.settlements[0].population + ' Einwohner')
+}
+// Kürzester Bandweg über freie Zellen, von der ersten bis zur letzten Zelle; das letzte Band läuft nach Norden.
+function trail(r: CityRun, from: Cell, to: Cell): Part[] {
+  const free = (x: number, z: number) => {
+    const at = { x: x + r.shift, z: z + r.shift }
+    return ['ok', 'cost'].includes(r.w.check({ kind: 'belt', ...at, rotation: 0, left: false }, { ...at, px: at.x * r.cm - 6, pz: at.z * r.cm + 2, range: 4.7 }))
+  }
+  const back = new Map<string, Cell | null>([[String(from), null]]),
+    queue = [from]
+  for (const [x, z] of queue) {
+    if (x === to[0] && z === to[1]) break
+    for (const next of [[x - 1, z], [x, z - 1], [x, z + 1], [x + 1, z]] as Cell[])
+      if (!back.has(String(next)) && Math.abs(next[0]) < 200 && Math.abs(next[1]) < 120 && free(...next)) {
+        back.set(String(next), [x, z])
+        queue.push(next)
+      }
+  }
+  const path: Cell[] = []
+  for (let at: Cell | null | undefined = to; at; at = back.get(String(at))) path.unshift(at)
+  if (path.length < 2) throw Error('Durchlauf: kein Bandweg')
+  return lane(path.filter(([x, z], i) => !path[i - 1] || !path[i + 1] || (path[i - 1][0] !== path[i + 1][0] && path[i - 1][1] !== path[i + 1][1]) || (x === from[0] && z === from[1])), 0)
 }
