@@ -2,7 +2,7 @@
 import {hex} from '../kugel.js'
 import {NOISE,CAUSTIC} from '../shader.js'
 // ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
-const BODEN=[['wiese','leafy_grass',2.3,'#50682f',.94,.25],['lichtgras','leafy_grass',2.9,'#8c8a4c',.94,.2],['waldboden','forest_ground_04',2.6,'#665038',.95,.45],['moos','mossy_rock',2.2,'#4d602b',.96,.2],['erde','brown_mud_leaves_01',2.4,'#6f563f',.95,.4],['steppe','gravelly_sand',2.8,'#cda862',.95,.3],
+const BODEN=[['wiese','leafy_grass',2.3,'#50682f',.94,.25],['lichtgras','leafy_grass',2.9,'#7a8344',.94,.2],['waldboden','forest_ground_04',2.6,'#665038',.95,.45],['moos','mossy_rock',2.2,'#4d602b',.96,.2],['erde','brown_mud_leaves_01',2.4,'#64553c',.95,.35],['steppe','gravelly_sand',2.8,'#b99f66',.95,.3],
   ['strand','gravelly_sand',2.4,'#c6ae7e',.93,.3],['kies','dry_river_pebbles',2.0,'#a39c8d',.80,.5],['geroell','rocky_gravel',2.6,'#948d80',.88,.5],['fels','cliff_side',5.5,'#9b9285',.86,.4],['schnee','snow_02',3.2,'#d9e3ee',.72,.1],['eis','snow_02',6.0,'#a9cfe6',.22,.1],
   ['marsch','brown_mud_leaves_01',2.6,'#454f2e',.80,.3],['heide','mossy_rock',2.4,'#5a4a50',.95,.12],['grund','coast_sand_rocks_02',3.0,'#8fa08a',.92,.4],['schlick','brown_mud_leaves_01',3.0,'#4f5a58',.85,.2]]
 export const BILDER=[...new Set(BODEN.map(b=>b[1]).filter(b=>b!=='cliff_side')),'cliff_side']
@@ -43,8 +43,8 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   vec3 c=vec3(0.);vec2 sl=vec2(0.);float ws=0.,ro=0.,leb=0.;ivec3 I=ivec3(0);vec3 G=vec3(0.);
   for(int i=0;i<16;i++){float w=W[i];if(w>G.x){G=vec3(w,G.xy);I=ivec3(i,I.xy);}else if(w>G.y){G=vec3(G.x,w,G.y);I=ivec3(I.x,i,I.y);}else if(w>G.z){G.z=w;I.z=i;}}
   vec4 L0,L1=vec4(0.),L2=vec4(0.);vec2 S0,S1=vec2(0.),S2=vec2(0.);L0=lage(I.x,q,dx,dy,misch,S0);if(G.y>.03)L1=lage(I.y,q,dx,dy,misch,S1);if(G.z>.06)L2=lage(I.z,q,dx,dy,misch,S2);else G.z=0.;
-  G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+.35*G*(1.-G)*(n3-.5);G=max(G-max(G.x,max(G.y,G.z))+.16,0.)*step(.03,G);
-  vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
+  G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+.35*G*(1.-G)*(n3-.5);vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);G=max(G-max(G.x,max(G.y,G.z))+mix(.16,.75,smoothstep(.2,.7,min(lb.x,lb.y))),0.)*step(.03,G);
+  c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
   c/=max(ws,1e-4);sl/=max(ws,1e-4);ro/=max(ws,1e-4);leb/=max(ws,1e-4);
   float sn=W[10]+W[11]*.4;if(sn>.03){float r1=vn3(P*vec3(.55,2.6,.8)+n1*2.),r2=vn3(P*vec3(1.6,7.,2.3)+n3),e=.12;vec3 gs=vec3(vn3((P+vec3(e,0.,0.))*vec3(.55,2.6,.8)+n1*2.),vn3((P+vec3(0.,e,0.))*vec3(.55,2.6,.8)+n1*2.),vn3((P+vec3(0.,0.,e))*vec3(.55,2.6,.8)+n1*2.))-r1;
     c=mix(c,mix(vec3(.52,.64,.82),vec3(.80,.84,.88),clamp(r1*.7+r2*.3+.15*lu(c),0.,1.)),W[10]*.85);gS=gs*2.2*smoothstep(90.,8.,dist)*W[10];}
@@ -60,7 +60,7 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
     st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.35*smoothstep(.62,.72,vn3(P*.9+20.)));
     float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(g1*.9+g2*.8)*smoothstep(500.,60.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
-  float nass=max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
+  float nass=max(max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt)),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
   if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}
   gGlut=c*kaustik(P,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.)*1.2;
   surfaceAlbedo=c;gRough=ro;}`,
@@ -151,7 +151,7 @@ export const WIND={vertex:{
   if(wt.y>.9&&wt.y<1.5){                                       // the leaf turns: by day its green face looks up, a gust shows the pale one, and at dusk all of them turn over, not all at once
     float g=smoothstep(.62,1.,vBoe+.30*(vEigen-.5))*.55,n=smoothstep(vEigen*.7,vEigen*.7+.3,wt.z);gWende=max(g*(1.-n*.7),n);
     vec3 gr=surfaceAlbedo*mix(vec3(1.),vWuchs,wt.y>1.1?.95:.55),si=mix(vec3(.62,.66,.60),vec3(.80,.72,.74),vEigen)*(.25+1.9*l);surfaceAlbedo=mix(gr,si,gWende*(wt.y>1.1?.55*smoothstep(.05,.45,vHoch):.85));}
-  else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),V)),w=vHoch*.16+1.4*(1.-k)+vEigen*.8;surfaceAlbedo=mix(vec3(l),(.52+.48*cos(6.2832*(w*vec3(.55,.62,.80)+vec3(.02,.22,.48))))*vec3(1.05,.55,.50)*(.25+2.2*l),.85);}   // came over from the sister: metal in the colours of heated steel
+  else if(wt.y>3.5){float k=abs(dot(normalize(vNormalW),V)),w=vHoch*.16+1.4*(1.-k)+vEigen*.8;surfaceAlbedo=mix(vec3(l),mix(mix(vec3(.62,.27,.12),vec3(.34,.14,.42),smoothstep(.2,.8,.5+.5*sin(w*3.1))),vec3(.10,.34,.40),.75*smoothstep(.55,1.,.5+.5*sin(w*2.3+2.)))*(.25+2.4*l),.88);}   // came over from the sister: metal in the colours of heated steel
   else if(wt.y<.5)surfaceAlbedo*=.85+.3*vn3(vPositionW*.8);
   gGlimm=wt.y>2.5&&wt.y<3.5?l*wt.z:0.;}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.7*sin(wt.x*.7+vEigen*20.));',

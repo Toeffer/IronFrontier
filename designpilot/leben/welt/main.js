@@ -1,5 +1,5 @@
 // The round planet of the lab: walk, swim, fly and look at it from above.  Rendered with Babylon like the game.
-import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
+import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,ColorCurves,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
   LoadAssetContainerAsync,TransformNode,MeshBuilder,PBRMaterial} from '@babylonjs/core'
 import '@babylonjs/loaders/glTF'
 import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU,MAG} from './kugel.js'
@@ -20,6 +20,7 @@ import {Sand} from './sand.js'
 import {Nadelvolk} from './nadelvolk.js'
 import {Fest} from './fest.js'
 import {Zug} from './zug.js'
+import {Schauer} from './schauer.js'
 import {Aufwind} from './aufwind.js'
 import {Kontakt} from './kontakt.js'
 import {Bluete} from './bluete.js'
@@ -55,7 +56,7 @@ export class Welt{
     s.fogMode=Scene.FOGMODE_EXP2;s.environmentIntensity=.95
     const ip=s.imageProcessingConfiguration;ip.toneMappingEnabled=true;ip.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;ip.contrast=1.06
     const pipe=this.pipe=new DefaultRenderingPipeline('Bild',true,s,[cam]);pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomKernel=64;pipe.bloomScale=.5;pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=.22;this.kontakt=new Kontakt(cam,e,this.sonne)
-    sage?.('Lädt Pflanzen und Tiere …');if(EINS){await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this)}this.aufwind=new Aufwind(this);await this.fabrik()
+    sage?.('Lädt Pflanzen und Tiere …');if(EINS){await this.dinge.schweben();this.faelle=new Faelle(this);this.glut=new Glut(this);this.faeden=new Faeden(this);this.regen=new Regen(this);this.schlund=new Schlund(this);this.bluete=new Bluete(this);this.sand=new Sand(this);this.volk=new Nadelvolk(this);this.zug=new Zug(this)}else{this.regen=new Schauer(this);ip.colorCurves=new ColorCurves();ip.colorCurvesEnabled=true}this.aufwind=new Aufwind(this);await this.fabrik()
   }
   async fabrik(){                                              // approved lab buildings as a size reference
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
@@ -86,7 +87,7 @@ export class Welt{
     const c=this.cam.position,R=this.erde.R,alt=c.length()-R,u=c.normalizeToNew(),grund=this.erde.height(u),s=this.scene,tief=alt<-.05&&grund<-.3;this.tief=tief
     const bio=this.erde.biome(u),D=DUNST[bio]??[.0018],k=sofort?1:.02,ziel=[D[0],...(D[1]??[1,1,1]),D[1]?D[2]:0];this.dunst=this.dunst.map((v,i)=>v+(ziel[i]-v)*k);this.bio=bio;const nt=NACHTTON[bio]??[.255,.33,.64];this.nachtton=(this.nachtton??nt).map((v,i)=>v+(nt[i]-v)*k)
     const rg=this.regen?.k??0,ip0=s.imageProcessingConfiguration,h=this.him,wd=smooth(Vector3.Dot(u,h.sonne(this.phi)),-.10,.30),dk=Math.exp(Math.min(0,alt)*.045),wasser=(ID===2?[.008+.030*dk,.045+.165*dk,.085+.155*dk]:[.022+.202*dk,.014+.058*dk,.050+.026*dk]).map((x,i)=>(x*(.40+.60*wd)+[.030,.052,.150][i]*(1-wd)*dk)*(.26+.74*dk)+[.013,.044,.082][i]*(1-dk))
-    h.update(c,this.t,this.phi,{zeit:this.zeit,tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,[.62,.40,.44][i],rg)),nachtton:this.nachtton,anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
+    h.update(c,this.t,this.phi,{zeit:this.zeit,tief,wasser,wolken:this.wolken??mix(bio==='wueste'?.85:bio==='moor'?1.15:1,1.75,rg),farbe:this.dunst.slice(1,4).map((v,i)=>mix(v,(EINS?[.62,.40,.44]:[.62,.66,.72])[i],rg)),nachtton:this.nachtton,anteil:mix(this.dunst[4],.62,rg)*(1-smooth(alt,80,240)),puls:this.puls,regen:this.regen?.richtung})
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=h.ring,auf=smooth(Vector3.Dot(mond,u),.0,.25)*smooth(h.schein,.03,.30),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // when the other planet is dark or below the horizon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+(EINS?1.9:3.2)*h.schein)*h.nacht}
@@ -94,9 +95,10 @@ export class Welt{
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
-    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)+(tief?0:.0009*Math.exp(-Math.pow((alt-360)/55,2)))
+    s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg+2.2*(this.regen?.dampf??0))+(tief?0:.0009*Math.exp(-Math.pow((alt-360)/55,2)))
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
+    if(!EINS){this.gel.schauer[0]=this.regen.nass;ip0.colorCurves.globalSaturation=-42*h.nacht*(tief?0:1)}      // by the light of the sister the eye sees few colours
     const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+2.6*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.10*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.sharpen.edgeAmount=.22-.20*n;p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))

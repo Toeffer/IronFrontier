@@ -2,10 +2,11 @@
 // The ground tone is a compass for the ear.  Two voices, one of them drifts away the further one looks from magnetic north: facing it, the tone stands still.
 import {Vector3} from '@babylonjs/core'
 import {clamp,smooth,mix,hash,MAG} from './kugel.js'
+import {ID} from './system.js'
 
 // voices of the animals: pitch, ratio and depth of the modulation, seconds, glide, tones of one call, pause between calls
-const RUF={nordling:[92,1.5,1.6,1.9,-.10,3,17],kreisel:[640,2.76,1.1,.30,.22,5,9],sandschreiber:[210,3.4,5,.55,-.5,2,13],angler:[330,1.0,.5,2.6,.35,2,16],blaetterer:[1250,3.9,2.4,.16,-.05,7,12],bogenreiter:[155,2.2,3.2,.8,.3,3,14],ringauge:[245,1.34,.8,2.8,-.18,2,19],tiefenreif:[54,1.5,2.2,4.2,-.30,2,22],reifling:[420,1.41,1.3,.42,.12,4,12],kettling:[760,2.1,1.8,.14,.5,6,10],stapfer:[70,1.9,3,.7,-.35,2,12],straehne:[510,1.0,.3,2.2,.2,2,18]}
-const WIND={wald:[330,.7,.5],himmel:[520,.6,1],moor:[190,.9,.45],glut:[150,.6,.9],wueste:[700,1.2,.8],eis:[980,2.4,.8],kristall:[1300,3,.55],gebirge:[430,.9,1],kueste:[380,.5,1],grasland:[460,.7,.7],steinwald:[360,1.1,.7]}
+const RUF={nordling:[92,1.5,1.6,1.9,-.10,3,17],kreisel:[640,2.76,1.1,.30,.22,5,9],sandschreiber:[210,3.4,5,.55,-.5,2,13],angler:[330,1.0,.5,2.6,.35,2,16],blaetterer:[1250,3.9,2.4,.16,-.05,7,12],bogenreiter:[155,2.2,3.2,.8,.3,3,14],ringauge:[245,1.34,.8,2.8,-.18,2,19],tiefenreif:[54,1.5,2.2,4.2,-.30,2,22],reifling:[420,1.41,1.3,.42,.12,4,12],kettling:[760,2.1,1.8,.14,.5,6,10],sanftling:[138,1.0,.7,1.7,-.18,2,15],wolkenhals:[52,1.5,1.0,3.6,.22,2,21],huepfer:[880,1.5,.7,.11,.35,4,8],segler:[1450,1.0,.4,.20,-.30,5,7],stelzer:[540,2.0,1.2,.34,.12,3,12],stapfer:[70,1.9,3,.7,-.35,2,12],straehne:[510,1.0,.3,2.2,.2,2,18]}
+const WIND={wald:[330,.7,.5],himmel:[520,.6,1],moor:[190,.9,.45],glut:[150,.6,.9],wueste:[700,1.2,.8],eis:[980,2.4,.8],kristall:[1300,3,.55],gebirge:[430,.9,1],kueste:[380,.5,1],anger:[520,.9,.65],forst:[300,.6,.55],hochland:[450,1.3,1],marsch:[260,.6,.45],steppe:[640,1.2,.8],heide:[360,1.5,.85],firn:[820,2.4,.95],lagune:[400,.5,.6],see:[380,.5,1],grasland:[460,.7,.7],steinwald:[360,1.1,.7]}
 
 export class Klang{
   constructor(w,ctx){
@@ -28,13 +29,18 @@ export class Klang{
   ton([f,q,tiefe,dauer,gleit],laut,pan,wann,h){
     const c=this.c,t=c.currentTime+wann,o=c.createOscillator(),m=c.createOscillator(),mg=c.createGain(),g=c.createGain(),p=c.createStereoPanner(),F=f*(1+.16*(h-.5));o.frequency.setValueAtTime(F,t);o.frequency.exponentialRampToValueAtTime(F*(1+gleit),t+dauer);m.frequency.value=F*q;mg.gain.setValueAtTime(F*tiefe,t);mg.gain.exponentialRampToValueAtTime(F*tiefe*.05+.01,t+dauer)
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(laut,t+Math.min(.35,dauer*.25));g.gain.exponentialRampToValueAtTime(.0001,t+dauer);p.pan.value=pan;m.connect(mg);mg.connect(o.frequency);o.connect(g);g.connect(p);p.connect(this.hin);o.start(t);m.start(t);o.stop(t+dauer+.05);m.stop(t+dauer+.05)}
+  // the second planet has no iron to hum: birds that answer each other by day, chirping in the grass by night, silence in the shadow, and the rain after it
+  lebendig(t,dt,w,h,S){
+    const land=!w.tief&&w.erde.height(w.cam.position.normalizeToNew())>0&&w.cam.position.length()-w.erde.R<120,gruen={anger:1,forst:1.6,marsch:1,hochland:.6,heide:.35,steppe:.45,kueste:.3}[w.bio]??0,f=h.hier??0,k=w.regen?.k??0;S(this.guss.f.frequency,2300+500*Math.sin(t*.3),.6);S(this.guss.g.gain,.075*k,.6);if(!land||!gruen)return
+    const tag=(1-h.nacht)*(1-f)*(1-k),nacht=h.nacht*(1-f)*(1-k);this.vogel=(this.vogel??1)-dt*tag*gruen*.55;if(this.vogel<0){this.vogel=.5+1.6*Math.random();const art=Math.floor(Math.random()*4),F=[1750,2350,3100,2050][art],pan=Math.random()*1.8-.9,v=.010+.020*Math.random();let s=0;for(let i=0,n=[3,5,2,7][art];i<n;i++){const d=[.24,.09,.42,.07][art];this.ton([F*(1+[.0,.05,-.2,.03][art]*i),1,[.02,.1,.03,.3][art],d,[.25,-.18,.32,.12][art]],v,pan,s,.5);s+=d*[1.3,1.25,1.5,1.1][art]}}
+    this.grille=(this.grille??0)-dt*nacht*gruen*2.2;if(this.grille<0){this.grille=.25+.9*Math.random();const F=3300+1500*hash(Math.floor(Math.random()*6),3),pan=hash(Math.round(F),1)*1.8-.9;for(let i=0;i<3;i++)this.ton([F,1,.01,.045,0],.0065,pan,i*.06,.5)}}
   update(t,dt){
     const w=this.w,h=w.him,p=w.cam.position,R=w.erde.R,u=p.normalizeToNew(),alt=p.length()-R,m=Vector3.Dot(u,MAG),S=(q,v,s)=>this.setz(q,v,s);S(this.aus.gain,this.an?.75:0,.25);S(this.dumpf.frequency,w.tief?420:16000,.25)
     const nord=MAG.subtract(u.scale(m)).normalize(),schau=w.cam.getDirection(new Vector3(0,0,-1)),q=schau.subtract(u.scale(Vector3.Dot(schau,u))).normalize(),ab=(1-Vector3.Dot(q,nord))/2,luft=1-smooth(alt,250,900),puls=w.puls[1]
-    const grund=mix(118,82,Math.abs(m));for(const s of this.stimmen)S(s.o.frequency,grund*s.f+s.schwebt*(.04+3.4*ab*ab+ab*.7),.5);S(this.feld.gain,(.050+.05*smooth(Math.abs(m),.86,1)+.03*h.nacht)*(1-.5*(w.tief?1:0)),.8)
+    const grund=mix(118,82,Math.abs(m));for(const s of this.stimmen)S(s.o.frequency,grund*s.f+s.schwebt*(.04+3.4*ab*ab+ab*.7),.5);S(this.feld.gain,(ID===2?0:1)*(.050+.05*smooth(Math.abs(m),.86,1)+.03*h.nacht)*(1-.5*(w.tief?1:0)),.8)
     const W=WIND[w.bio]??WIND.grasland,hoch=clamp((alt-(w.erde.height(u)))/80),l=(.55+.45*Math.sin(t*.13)*Math.sin(t*.071+1))*luft*(w.tief?.12:1)*(1-.9*w.puls[3]*smooth((w.puls[0]-Math.acos(clamp(m,-1,1)))*R,40,-60));S(this.wind.f.frequency,W[0]*(1+.35*Math.sin(t*.21)+hoch),.6);S(this.wind.g.gain,.16*W[2]*l*(1+hoch),.6);S(this.boe.f.frequency,W[0]*2.4*(1+.5*Math.sin(t*.37+2)),.5);S(this.boe.g.gain,.05*W[1]*W[2]*Math.pow(.5+.5*Math.sin(t*.19+4),3)*luft*(w.tief?0:1),.5)
     const meer=w.tief?.5:smooth(w.erde.height(u),4,.2)*smooth(alt,30,3)*(w.bio==='moor'?.15:1);S(this.brand.f.frequency,w.tief?160:420+500*Math.pow(.5+.5*Math.sin(t*.62),2),.3);S(this.brand.g.gain,.22*meer*(.35+.65*Math.pow(.5+.5*Math.sin(t*.62),2)),.35)
-    const k=w.regen?.k??0;S(this.guss.g.gain,.035*k+.022*(w.sand?.nah??0)*(1-puls),.5);this.korn+=dt*k*46;while(this.korn>1){this.korn--;const f=1900+5200*Math.random()**2;this.ton([f,2.76,.5,.05+.16*Math.random(),-.02],.010+.016*Math.random(),Math.random()*1.8-.9,Math.random()*.1,.5)}
+    const k=ID===2?0:w.regen?.k??0;if(ID===2)this.lebendig(t,dt,w,h,S);else S(this.guss.g.gain,.035*k+.022*(w.sand?.nah??0)*(1-puls),.5);this.korn+=dt*k*46;while(this.korn>1){this.korn--;const f=1900+5200*Math.random()**2;this.ton([f,2.76,.5,.05+.16*Math.random(),-.02],.010+.016*Math.random(),Math.random()*1.8-.9,Math.random()*.1,.5)}
     // the wave: a swell that comes from the pole, passes and goes
     const front=(w.puls[0]-Math.acos(clamp(m,-1,1)))*R,nah=puls>0?Math.exp(-Math.abs(front)/(front<0?170:420)):0;S(this.wellenton.gain,.34*nah,.25);for(const[i,o]of this.wo.entries())S(o.frequency,[70,70.6,105][i]*(1+.5*clamp(1+front/600,0,1.4)),.3);S(this.welle.f.frequency,500+2600*nah,.2);S(this.welle.g.gain,.30*nah*nah,.2)
     // the heart below the magnetic pole
