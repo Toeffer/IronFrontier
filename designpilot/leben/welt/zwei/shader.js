@@ -52,8 +52,8 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,out vec3 g){vec4 o=vec4(0.);g=vec3
   c*=mix(1.,.62,leb*smoothstep(34.,10.,dist));                   // between the blades it is darker
   float kraft=smoothstep(140.,20.,dist)*.85;gN=normalize(N-(normalize(TX)*sl.x+normalize(TY)*sl.y)*kraft*.75);
   // stone: walls show the picture of a cliff from three sides, in layers, with moss where it can hold
-  float fw=W[9];if(fw>.02){vec3 k=pow(abs(N),vec3(5.));k/=k.x+k.y+k.z;vec3 g1,g2;vec4 a=wand(P,k,dPx,dPy,.17,g1),b=wand(P+7.,k,dPx,dPy,.043,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.9+2.*n2,n2*3.,2.))*.6+vn3(vec3(alt*3.1+n1,5.,1.))*.4;
-    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*l*(.75+.5*n1);float moos=smoothstep(.50,.16,steil+.35*(n1-.5)+.15*(n3-.5));st=mix(st,vec3(.115,.170,.045)*wuchs(P)*(.55+.9*n3),moos*.85*smoothstep(95.,70.,alt));st=mix(st,vec3(.42,.43,.30),.35*smoothstep(.62,.72,vn3(P*.9+20.)));
+  float fw=W[9];if(fw>.02){vec3 k=pow(abs(N),vec3(5.));k/=k.x+k.y+k.z;vec3 g1,g2;vec4 a=wand(P,k,dPx,dPy,.17,g1),b=wand(P+7.,k,dPx,dPy,.043,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*vec3(.11,.11,.11)+N*3.);
+    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,.62)*(.55+.45*n1+.45*rinne)*.78;float moos=smoothstep(.50,.16,steil+.35*(n1-.5)+.15*(n3-.5));st=mix(st,vec3(.115,.170,.045)*wuchs(P)*(.55+.9*n3),moos*.85*smoothstep(95.,70.,alt));st=mix(st,vec3(.42,.43,.30),.35*smoothstep(.62,.72,vn3(P*.9+20.)));
     float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(g1*.9+g2*.8)*smoothstep(500.,60.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
   float nass=max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
@@ -160,7 +160,7 @@ export const FELS={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying float vGr;',CUSTOM
   vec3 st=mix(vec3(.36,.335,.30),vec3(.50,.45,.37),n3)*pow(h*1.35,1.5);
   // lichens in rings, orange and grey-green, and a cap of moss on whatever looks up
   float fl=vn3(P*1.9+31.)*.6+vn3(P*7.)*.4;st=mix(st,vec3(.46,.47,.36)*(.6+.6*n2),.75*smoothstep(.56,.64,fl));st=mix(st,vec3(.55,.30,.06)*(.6+.6*n2),.7*smoothstep(.66,.70,vn3(P*2.7+70.)*.7+n2*.3));
-  float ob=dot(N,U),mo=smoothstep(.45,.85,ob+.45*(n1-.5)+.2*(n2-.5))*smoothstep(88.,66.,alt)*step(.3,alt)*(1.-fArt.w);st=mix(st,vec3(.10,.155,.035)*wuchs(P)*(.5+1.1*n2),mo);st=mix(st,vec3(.80,.86,.92),smoothstep(.45,.75,ob+.3*(n1-.5))*smoothstep(84.,98.,alt));
+  float ob=dot(N,U),mo=smoothstep(.45,.85,ob+.45*(n1-.5)+.2*(n2-.5))*smoothstep(88.,66.,alt)*step(.3,alt);st=mix(st,vec3(.10,.155,.035)*wuchs(P)*(.5+1.1*n2),mo);st=mix(st,vec3(.80,.86,.92),smoothstep(.45,.75,ob+.3*(n1-.5))*smoothstep(84.,98.,alt));
   st*=mix(.55,1.,smoothstep(-.2,.8,ob*.5+.5*n1+.2));if(alt<.6)st*=mix(.5,1.,smoothstep(-.1,.6,alt));
   surfaceAlbedo=st;rLicht=st*kaustik(P,U,fBasis.y)*taucht(alt)*fBasis.z*max(ob,0.);}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=normalize(normalW+rN);',

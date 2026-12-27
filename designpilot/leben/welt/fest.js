@@ -40,7 +40,7 @@ export class Fest{
   // Everything solid within eight metres; asked again after five metres of way, also of the way the belt makes.
   umgebung(p){
     this.tiere(p)
-    const D=this.d,R=D.e.R,pg=p.rotateByQuaternionToRef(D.gurt.zurueck,new Vector3());if(!this.neu&&Vector3.DistanceSquared(p,this.an)<25&&Vector3.DistanceSquared(pg,this.anG)<25)return
+    const D=this.d,R=D.e.R,pg=D.gurt?p.rotateByQuaternionToRef(D.gurt.zurueck,new Vector3()):p;if(!this.neu&&Vector3.DistanceSquared(p,this.an)<25&&Vector3.DistanceSquared(pg,this.anG)<25)return
     this.an.copyFrom(p);this.anG.copyFrom(pg);this.neu=false;this.nah=[...this.haus];const u=p.normalizeToNew(),dazu=(g,m,o,q,gurt)=>{if(Math.hypot(m[o+12]-q.x,m[o+13]-q.y,m[o+14]-q.z)<g.r*Math.max(Math.hypot(m[o],m[o+1],m[o+2]),Math.hypot(m[o+4],m[o+5],m[o+6]),Math.hypot(m[o+8],m[o+9],m[o+10]))+8)this.nah.push(ding(g,m,o,gurt))}
     for(let c=0;c<D.mitten.length;c++){const w=Math.acos(clamp(Vector3.Dot(u,D.mitten[c]),-1,1))*R;if(w>130)continue
       for(const name in D.vor){if(!D.hartes(name)||D.vor[name].n[c+1]===D.vor[name].n[c])continue;const q=D.arten[name]?.fertig;if(!q?.name){this.neu||=w<60;continue}
@@ -49,7 +49,7 @@ export class Fest{
   }
   // The deepest touch of a ball: how deep, and the way out.
   stoss(c,r){
-    let tiefe=0,nx=0,ny=0,nz=0,gurt=false;const G=c.rotateByQuaternionToRef(this.d.gurt.zurueck,CG)
+    let tiefe=0,nx=0,ny=0,nz=0,gurt=false;const G=this.d.gurt?c.rotateByQuaternionToRef(this.d.gurt.zurueck,CG):CG.copyFrom(c)
     for(const L of[this.nah,this.leb])for(const{g,m,o,I,S,r:weit,gurt:b}of L){
       const p=b?G:c,dx=p.x-m[o+12],dy=p.y-m[o+13],dz=p.z-m[o+14];if(dx*dx+dy*dy+dz*dz>(weit+r)**2)continue
       const x=dx*I[0]+dy*I[1]+dz*I[2],y=dx*I[3]+dy*I[4]+dz*I[5],z=dx*I[6]+dy*I[7]+dz*I[8],w=g.g,P=g.P

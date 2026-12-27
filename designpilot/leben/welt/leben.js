@@ -58,7 +58,7 @@ export class Leben{
   // the splinter mesh is copied for every swarm; ribbons wear the skin of the film plant
   span(nass){const k=nass?'n':'l',m=(this.spane??={})[k]??=splitter(this.s,this.zeit,nass);m.setEnabled(false);const c=m.clone('Schwarm');c.makeGeometryUnique();c.setEnabled(true);return c}
   async art(kind){return this.boxen['_'+kind]??=(async()=>{
-    if(OHNE_MODELL.test(kind)){this.infos[kind]={clips:{}};if(kind==='straehne'){this.film??=bandhaut(this.s,this.zeit);const a=this.auge=new PBRMaterial('Auge',this.s);a.albedoColor=new Color3(.01,.01,.012);a.metallic=0;a.roughness=.06}return}
+    if(OHNE_MODELL.test(kind)||/^(falter|fischchen)$/.test(kind)){this.infos[kind]={clips:{}};if(kind==='straehne'){this.film??=bandhaut(this.s,this.zeit);const a=this.auge=new PBRMaterial('Auge',this.s);a.albedoColor=new Color3(.01,.01,.012);a.metallic=0;a.roughness=.06}return}
     const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;new Plugin(m,'Haut',{hArt:[...NARBE,0],hBasis:this.zeit},{},HAUT)}
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
@@ -74,17 +74,17 @@ export class Leben{
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
-    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
+    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,wolkenhals:420,segler:260,falter:48,fischchen:45,huepfer:85,stelzer:120,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
       else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
-      const H=this.aktiv.get(h);if(H)H.fern=d/(h.g??1);const an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge)/.test(h.kind)?110:50);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
+      const H=this.aktiv.get(h);if(H)H.fern=d/(h.g??1);const an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge|wolkenhals)/.test(h.kind)?110:50);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
     if(warten)await Promise.all(jobs)
   }
   los(H){for(const a of H.list){this.schattenwurf(a,false);a.weg()}}
   leer(){for(const[h,H]of this.aktiv)if(H)this.los(H);this.aktiv.clear();for(const a of this.extra){this.schattenwurf(a,false);a.weg()}this.extra=[]}
   // Far animals move every second or third frame: nobody sees it from there, and the processor has many of them.  A jump in time always counts.
   // Herds outside the picture move every eighth: their place depends on the time alone, so they are right again at once when the look turns to them.
-  sicht(H,k){if(!k)return true;const v=H.ort.c.scaleToRef(H.ort.R+H.y,P1).subtractInPlace(k.position),d=v.length(),r=/^(straehne|ringauge)/.test(H.h.kind)?75:30*(H.h.g??1);return d<r+20||Vector3.Dot(v,k.getDirection(VORN))/d>Math.cos(Math.min(Math.PI,.96+Math.asin(Math.min(1,r/d))))}
+  sicht(H,k){if(!k)return true;const v=H.ort.c.scaleToRef(H.ort.R+H.y,P1).subtractInPlace(k.position),d=v.length(),r=/^(straehne|ringauge|segler)/.test(H.h.kind)?75:30*(H.h.g??1);return d<r+20||Vector3.Dot(v,k.getDirection(VORN))/d>Math.cos(Math.min(Math.PI,.96+Math.asin(Math.min(1,r/d))))}
   update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?4:H.fern>70?3:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.05&&(bild+H.h.seed)%n)continue;H.t=t;for(const a of H.list)a.update(t)}for(const a of this.extra)a.update(t)}
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)

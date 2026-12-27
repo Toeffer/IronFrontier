@@ -192,7 +192,7 @@ else{
     const page=await browser.newPage({viewport:clips||probe?{width:1280,height:720}:{width:1920,height:1080}});let errors=[]
     await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
     if(probe)page.on('console',m=>{if(m.type()==='log'&&m.text().startsWith('#')||m.type()==='error')console.log(m.text().slice(0,900))});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||probe&&m.type()==='warning'&&!/fehlt|GPU stall/.test(m.text()))errors.push(m.text().slice(0,600))})
-    await page.goto(check?url:url+(list[0]?.system||list[0]?.planet===2?'?system=1':'?fest=1'))
+    await page.goto(check?url:url+(gang&&process.env.PLANET==='2'?'?planet=2&fest=1':list[0]?.system||list[0]?.planet===2?'?system=1':'?fest=1'))
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
     if(check){

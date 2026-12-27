@@ -15,20 +15,20 @@ def zweig(rng, blatt, form, tone, S=1024):
     todo = []
 
     def trieb(p, a, L, tiefe):
-        n = 7
+        n = 9
         for i in range(n):
             q = np.array(p) + np.array([cos(a), sin(a)]) * L * i / n
             stroke(px, nm, q, a, L / n * 1.15, .009 if tiefe else .014, (.40, .33, .24), rng, .3)
         if tiefe == 0:
-            for i in range(7):
-                f = (i + .6) / 7
+            for i in range(9):
+                f = (i + .6) / 9
                 for s in (-1, 1):
                     k = 1 if i > 0 else .7
                     todo.append((rng.random(), np.array(p) + np.array([cos(a), sin(a)]) * L * f, a + s * rng.uniform(.5, 1.1) * (1.1 - .6 * f), k))
             todo.append((1, np.array(p) + np.array([cos(a), sin(a)]) * L * .97, a, 1.1))
             return
-        for i in range(tiefe * 4 + 3):
-            f = .16 + .80 * i / (tiefe * 4 + 2)
+        for i in range(tiefe * 4 + 5):
+            f = .12 + .84 * i / (tiefe * 4 + 4)
             s = -1 if i % 2 else 1
             trieb(np.array(p) + np.array([cos(a), sin(a)]) * L * f, a + s * rng.uniform(.5, .95) * (1.15 - .75 * f), L * (.50 - .26 * f) * rng.uniform(.85, 1.15), tiefe - 1)
         trieb(np.array(p) + np.array([cos(a), sin(a)]) * L * .86, a, L * .2, 0)
@@ -47,7 +47,7 @@ def atlas():
         P = [np.array(i.pixels[:], F).reshape(i.size[1], i.size[0], 4) for i in (a, b)]
         rng = np.random.default_rng(11)
         S = P[0].shape[0] // 4
-        for name, neu in dict(breit=(.092, .62), breit2=(.080, .74), schmal=(.112, .26), nadel=(.060, .30)).items():
+        for name, neu in dict(breit=(.066, .60), breit2=(.058, .74), schmal=(.085, .24), nadel=(.060, .30)).items():
             x, y = (round(q * 4) * S for q in flora.CELL[name])
             px, nm = zweig(rng, *neu, (.60, .66, .46))
             px[..., 3] = px[..., 3] > .4
@@ -202,14 +202,14 @@ def riese(s):
             h = 2.2 + 3 * (n * .37 % 1)
             card(b, p - Z * .3, (0, 0, -1), h, .7 if s == 0 else 1.5, 'moos' if n % 2 else 'band', V((cos(n), sin(n), .4)), T('#7f8f55'), .5, n, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
     return baum('riese', s, dict(krumm=.55, licht=.55, last=.42, gabel=(4, .82, .60, .62), duenn=.72, wulst=.55), [((0, 0, -.8), (0, 0, 1), 19, 1.55, 4)], (T('#75695a'), T('#80735c')), mehr,
-                dict(je=2, gross=2.9, cell=('breit', 'breit2'), tint=T('#33521f'), tip=T('#7f9a3c'), haengt=.25, flach=.55, tief=6)), 36
+                dict(je=4, gross=2.5, cell=('breit', 'breit2'), tint=T('#33521f'), tip=T('#7f9a3c'), haengt=.25, flach=.55, tief=6)), 36
 
 
 def wendebaum(s):
     """The turning tree: three pale stems from one foot, a round crown."""
     st = [((.12 * cos(a), .12 * sin(a), -.3), (cos(a) * .30, sin(a) * .30, 1), 3.6 + .5 * k, .26 - .03 * k, 4) for k, a in enumerate((.4, 2.6, 4.6))]
     return baum('wendebaum', s, dict(krumm=.6, licht=.42, last=.10, gabel=(3, .58, .66, .74), duenn=.66, wulst=.35), st, (T('#a39a86'), T('#8d8068')), None,
-                dict(je=2, gross=1.05, cell=('breit', 'breit2'), tint=T('#4b7327'), tip=T('#9db544'), haengt=.22, tief=1.6)), 11
+                dict(je=3, gross=1.10, cell=('breit', 'breit2'), tint=T('#4b7327'), tip=T('#9db544'), haengt=.22, tief=1.6)), 11
 
 
 def spindel(s):
@@ -220,14 +220,14 @@ def spindel(s):
         h, a = 1.6 + i * .55, i * 2.4
         st.append(((0, 0, h), (cos(a) * .7, sin(a) * .7, 1), 2.4 * (1 - i / 34), .07 * (1 - i / 30), 1))
     st += [((0, 0, 4.7), (.02, .03, 1), 7.6, .15, 1)]
-    return baum('spindel', s, b_regel, st, (T('#8a8273'), T('#6f6a4f')), None, dict(je=2, gross=.92, cell=('schmal', 'breit2'), tint=T('#557d38'), tip=T('#a9bf5c'), haengt=.05, tief=2.5, sway=.4)), 14
+    return baum('spindel', s, b_regel, st, (T('#8a8273'), T('#6f6a4f')), None, dict(je=4, gross=.95, cell=('schmal', 'breit2'), tint=T('#557d38'), tip=T('#a9bf5c'), haengt=.05, tief=2.5, sway=.4)), 14
 
 
 def schirm(s):
     """Flat umbrellas of the steppe."""
     st = [((0, 0, -.3), (.10, .05, 1), 3.4, .34, 4), ((.05, 0, .3), (-.42, .25, 1), 3.2, .22, 3)]
     return baum('schirm', s, dict(krumm=.7, licht=.05, last=.0, gabel=(3, .74, .74, .72), duenn=.68, wulst=.3), st, (T('#7a5f45'), T('#8f6f4c')), None,
-                dict(je=3, gross=1.0, cell=('schmal', 'breit'), tint=T('#6b7a2c'), tip=T('#c2b455'), haengt=.05, flach=.9, tief=5)), 8
+                dict(je=4, gross=1.0, cell=('schmal', 'breit'), tint=T('#6b7a2c'), tip=T('#c2b455'), haengt=.05, flach=.9, tief=5)), 8
 
 
 def stelze(s):
@@ -263,7 +263,7 @@ def nachtkerze(s):
 def busch(s):
     st = [((.1 * cos(a), .1 * sin(a), -.1), (cos(a) * .8, sin(a) * .8, 1), .62, .035, 2) for a in np.arange(7) * tau / 7]
     return baum('busch', s, dict(krumm=.7, licht=.30, last=.0, gabel=(3, .62, .78, .7), duenn=.7), st, (T('#6f604c'), T('#7a6a4c')), None,
-                dict(je=2, gross=.50, cell=('breit2', 'schmal'), tint=T('#466a2a'), tip=T('#a2b552'), tief=.6)), 1.9
+                dict(je=2, gross=.58, cell=('breit2', 'schmal'), tint=T('#466a2a'), tip=T('#a2b552'), tief=.6)), 1.9
 
 
 def jungbaum(s):
@@ -353,10 +353,39 @@ def laterne(s):
 
 def tang(s):
     b = Builder()
-    for k in range(7):
-        a, r = k * 2.4, .06 + .22 * (k * .37 % 1)
-        card(b, (cos(a) * r, sin(a) * r, -.1), V((.15 * cos(a), .15 * sin(a), 1)), u(1.3, 2.6), .22, 'halm', V((cos(a), sin(a), .8)), T('#5d6a28'), 1.0, k, -.02, 7, T('#b5a03a'), .0)
+    for k in range(6):
+        a, r = k * 2.4, .05 + .30 * (k * .37 % 1)
+        h = u(1.4, 2.7)
+        blade(b, (cos(a) * r, sin(a) * r, -.1), V((.18 * cos(a), .18 * sin(a), 1)), h, .15, T('#4f5f22'), T('#b9a43c'), 1.0, k, u(-.1, .35), 9, .25, 2.6, 'halm', None, .2)
+        for j in range(5):                                     # side leaves, one above the other
+            t, w = .2 + .15 * j, a + j * 2.4
+            blade(b, V((cos(a) * r, sin(a) * r, -.1)) + V((.18 * cos(a), .18 * sin(a), 1)) * h * t, V((cos(w), sin(w), .9)), .55 * (1.2 - t), .075, T('#5f6d28'), T('#c2ae48'), 1.0, k + j, .3, 4, .2, 2.2, 'halm')
     return b, 2.6
+
+
+def findling(s):
+    """A great stone that has split in two halves: one may walk through between them.  Only the shape; the viewer paints it"""
+    import bmesh
+    b = Builder()
+    for seite in (-1, 1):
+        q = bmesh.new()
+        bmesh.ops.create_icosphere(q, subdivisions=6, radius=1)
+        P = np.array([v.co for v in q.verts], F)
+        N = P.copy()
+        r = 1 + .20 * noise(N, 1.1, 3, seed=5) + .05 * noise(N, 4, 3, seed=6) + .012 * noise(N, 16, 2)
+        P = P * r[:, None] * vec(2.5, 2.1, 2.3)
+        spalt = .42 + .10 * noise(P * vec(0, 1, 1), 1.0, 3, seed=9) + .03 * noise(P * vec(0, 1, 1), 6, 2)
+        x = P[:, 0] * seite
+        P[:, 0] = seite * np.maximum(x, spalt)
+        neig = seite * .13                                     # the halves lean apart
+        P = P @ np.array([[cos(neig), 0, -sin(neig)], [0, 1, 0], [sin(neig), 0, cos(neig)]], F) + vec(seite * .15, 0, 1.25)
+        for v, p in zip(q.verts, P):
+            v.co = p
+        q.normal_update()
+        idx = {v: i for i, v in enumerate(q.verts)}
+        b.add([tuple(v.co) for v in q.verts], [tuple(v.normal) for v in q.verts], [(0, 0)] * len(P), [(1, 1, 1)] * len(P), [(0, 0)] * len(P), [tuple(idx[v] for v in f.verts) for f in q.faces], 0)
+        q.free()
+    return b, 3.6
 
 
 FERN = 'riese wendebaum spindel schirm stelze nachtkerze busch jungbaum glockenbusch'.split()
@@ -368,7 +397,7 @@ if __name__ == '__main__':
         clean()
         flora.RNG.seed(sum(map(ord, kind)))
         b, H = globals()[kind](s)
-        o = b.object(kind.capitalize() + '_Laub', [*atlas(), rinde()] if s == 0 else [principled(m)[0] for m in ('Laub', 'Glut', 'Rinde')])   # the viewer gives the light versions the materials of the full one
+        o = b.object(kind.capitalize() + '_Laub', [principled('Stein')[0]] if kind == 'findling' else [*atlas(), rinde()] if s == 0 else [principled(m)[0] for m in ('Laub', 'Glut', 'Rinde')])   # the viewer gives the light versions the materials of the full one
         zahlen[s] = export(kind + ('' if s == 0 else f'_{s}'), [o])
     (HERE / 'modelle' / (kind + '.json')).write_text(json.dumps(dict(tris=zahlen[0], height=H)))
     say(kind, zahlen)

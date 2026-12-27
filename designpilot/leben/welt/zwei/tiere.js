@@ -1,1 +1,103 @@
-export const TIERE2={}
+// How the animals of the second planet live.  Every place is a function of the time of the herd, so nobody slides: the legs turn with the way that has been walked.
+import {Vector3,Mesh,VertexData,PBRMaterial,Color3} from '@babylonjs/core'
+import {clamp,smooth,mix,hash,hex,TAU} from '../kugel.js'
+import {Actor} from '../leben.js'
+import {rundweg,rampe} from '../feldtiere.js'
+import {bedeckt} from '../system.js'
+const V=(x,y,z)=>new Vector3(x,y,z),OBEN=V(0,1,0),um=a=>Math.atan2(Math.sin(a),Math.cos(a))
+
+class Herde{
+  constructor(l,H){this.l=l;this.H=H;this.ort=H.ort;this.kind=H.h.kind;this.s=H.h.seed;this.n=H.h.n;this.r=(...k)=>hash(this.s,...k);this.meshes=[];this.list=[];this.t0=null;this.tz=0;this.dunkel=0;this.fin=0}
+  wesen(scale){this.list=Array.from({length:this.n},(_,i)=>({a:new Actor(this.l,this.kind,this.ort,scale(i))}));this.meshes=this.list.flatMap(q=>q.a.meshes)}
+  weg(){for(const q of this.list)q.a.weg?.();for(const m of this.eigene??[])m.dispose()}
+  // own time, which passes slower at night, and what the light does here: dark, and how far the sister stands before the sun
+  zeit(t){const w=this.l.welt,h=w.him,dt=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0;this.sprung=dt==null;this.dt=dt??0;this.t0=t;this.dunkel=h.s_||h.sonne?smooth(-Vector3.Dot(this.ort.c,h.sonne(w.phi)),.0,.14):0
+    const c=this.ort.c,R=this.ort.R;this.fin=this.dunkel>.5?0:bedeckt([c.x*R,c.y*R,c.z*R],w.phi);this.tz=dt==null?t:this.tz+dt*(1-(this.halt??0));return this.tz}
+  spieler(){const w=this.l.welt,c=w?.dritte?w.pos:this.l.s.activeCamera?.position;if(!c)return null;const[x,z]=this.ort.local(c.normalizeToNew());return[x,c.length()-this.ort.R,z]}
+}
+const gleich=(alt,ziel,rate,dt,sofort)=>sofort?ziel:alt+clamp(ziel-alt,-rate*dt,rate*dt)
+
+// Grazers go in a line behind the oldest, stop and eat, and go on.  When the shadow comes they close a ring with the young inside, all heads turned outwards, and wait for the light.
+class Weidende extends Herde{
+  constructor(l,H,o){super(l,H);this.o=o;this.wesen(i=>i===this.n-1&&this.n>2?o.jung:o.gross*(.92+.16*this.r(30+i)));this.pfad=rundweg(H,this.s,o.kreis,o.frei,.6);this.ph=this.r(3)*400;this.k=0;this.halt=0;this.q=this.list.map((_,i)=>({s:0,x:0,z:0}));this.versatz=this.list.map((_,i)=>(this.r(40+i)-.5)*o.breite)}
+  // way of number i at the time z: walks W seconds, eats E seconds
+  lauf(i,z){const o=this.o,v=this.list[0].a.info.speed*o.gross*o.tempo,W=o.geht,E=o.frisst,T=W+E,q=z+this.ph-i*o.nach,c=Math.floor(q/T),u=q-c*T;return[(c*rampe(W,W,1.4,1.4)+rampe(Math.min(u,W),W,1.4,1.4))*v-i*o.abstand,u<W?Math.min(1,u/1.0,(W-u)/1.0):0,Math.max(0,u-W)]}
+  update(t){
+    const z=this.zeit(t),o=this.o,sofort=this.sprung,ring=this.fin>.35?1:0;this.k=gleich(this.k,ring,1/o.ringzeit,this.dt,sofort);this.halt=this.k>0?1:this.dunkel*.7;const k=smooth(this.k),cam=this.spieler();let mx=0,mz=0;const P=this.list.map((_,i)=>{const[s,g,e]=this.lauf(i,z),[x,zz,th]=this.pfad.at(s),b=this.versatz[i];const p=[x+Math.cos(th)*b,zz-Math.sin(th)*b,th,s,g,e];mx+=p[0]/this.n;mz+=p[1]/this.n;return p})
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,p=P[i],q=this.q[i],jung=i===this.n-1&&this.n>2,w=i/(this.n-(this.n>2?1:0))*TAU+this.ph,rr=jung?0:o.ringweite*a.scale,rx=mx+Math.sin(w)*rr,rz=mz+Math.cos(w)*rr
+      const x=mix(p[0],rx,k),zz=mix(p[1],rz,k),geht=this.k>0&&this.k<1,dx=rx-p[0],dz=rz-p[1],L=Math.hypot(dx,dz),wegd=this.k>0?k*L:0,da=Math.abs(wegd-(q.w??0));q.w=wegd
+      let th=p[2];if(this.k>0){const lauf=Math.atan2(dx,dz)+(ring?0:Math.PI),e=smooth(this.k,0,.18),f=smooth(this.k,.80,1);th=p[2]+um(lauf-p[2])*(ring?e:1-smooth(1-this.k,.82,1));th=th+um((jung?w+2:w)-th)*f}
+      const tempo=this.dt?da/this.dt:0,g=this.k>0?clamp(tempo/.5,0,1)*(geht?1:0):p[4],sp=a.info.schritt*a.scale,uhr=z*1.0+i*2.3+this.ph
+      q.f=(q.f??0)+(this.k>0?da/sp:0);const gehen=p[3]/sp+q.f,rest=a.info.clips.Fressen,wach=a.info.clips.Wachen,ruhe=(1-g)
+      const kw=wach?smooth(this.k,.4,.9)+ (1-smooth(this.k,.4,.9))*this.dunkel*.8:0;a.pose([['Gehen',gehen,Math.max(g,.002)],['Fressen',(uhr*(1-.6*this.dunkel))/rest,ruhe*(1-kw)],...(wach?[['Wachen',t/wach+i*.37,ruhe*kw]]:[])]);a.stand(x,zz,th,0,o.neig??1)}
+  }
+}
+// Hoppers sit, look round, and then come three or four leaps, each of its own mind; whoever comes near drives them on
+class Huepfende extends Herde{
+  constructor(l,H){super(l,H);this.wesen(i=>.8+.45*this.r(30+i));this.pf=this.list.map((_,i)=>{const a=i*2.4,q=1.5+1.4*Math.sqrt(i);return rundweg({...H,h:H.h},this.s+i*7,4+3*this.r(50+i),.3,.4,Math.cos(a)*q,Math.sin(a)*q)});this.eile=this.list.map(()=>0)}
+  update(t){const z=this.zeit(t);this.halt=.75*this.dunkel+(this.fin>.6?.9*(1-this.dunkel):0);const cam=this.spieler()
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*(L+.12),q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/(L+.12))),v=u<0?0:Math.min(1,(u-j*(L+.12))/L),f=clamp((v-.22)/.56,0,1),weit=a.info.schritt*a.scale*(.7+.5*this.r(90+i)),s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
+      if(cam&&this.dt&&u<0){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
+      const hoch=.42*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
+}
+// A flock is one shape that bends: all follow the same way through the air, each a little later, and in a turn they show their silver side together
+class Ziehende extends Herde{
+  constructor(l,H){super(l,H);this.wesen(i=>1.15+.25*this.r(30+i));this.hoch=16+16*this.r(4);this.rad=26+16*this.r(5);this.frei=Math.max(0,this.ort.height(0,0),...Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.785)*(i%2?40:22),Math.sin(i*.785)*(i%2?40:22))));this.p=this.list.map((_,i)=>{const r=Math.sqrt(i/this.n)*4.6,a=i*2.4;return[Math.cos(a)*r*1.5,(this.r(i,6)-.5)*2.4,Math.sin(a)*r]})}
+  mitte(u){const R=this.rad,a=u*7.5/R+this.s%7;return V(R*(Math.sin(a)+.42*Math.sin(2*a+1.3)),this.hoch+5*Math.sin(a*1.7+2)+3*Math.sin(a*.6),R*(Math.cos(a)+.34*Math.cos(3*a+.4)))}
+  update(t){const z=this.zeit(t);this.halt=0
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,p=this.p[i],u=z-(p[2]+5)*.06,c=this.mitte(u),d=this.mitte(u+.25),e=this.mitte(u+.5),f=d.subtract(c),l=f.length(),g=e.subtract(d);f.scaleInPlace(1/l);const kr=um(Math.atan2(g.x,g.z)-Math.atan2(f.x,f.z))/.25,q=V(f.z,0,-f.x).normalize(),wog=.4*Math.sin(z*.9+i*1.7)
+      const x=c.x+q.x*(p[0]+wog)+f.x*p[2]*.4,zz=c.z+q.z*(p[0]+wog)+f.z*p[2]*.4,y=Math.max(this.frei+c.y+p[1]+.3*Math.sin(z*1.3+i*2.1),this.ort.height(x,zz)+4),schraeg=clamp(-kr*1.35,-1.25,1.25),auf=V(q.x*-Math.sin(schraeg),Math.cos(schraeg),q.z*-Math.sin(schraeg)),gl=smooth(Math.sin(z*.55+i*.35+this.s),.1,.6)*(f.y<.10?1:.2)
+      a.pose([['Fliegen',z/a.info.clips.Fliegen*(.94+.12*this.r(i,8))+i*.37,1-gl],['Gleiten',z/3+i*.2,gl]]);a.place(x,y,zz,f,auf)}}
+}
+// Waders step through the shallow water, each on a way of its own, and read the mud
+class Watende extends Herde{
+  constructor(l,H){super(l,H);this.wesen(i=>.92+.2*this.r(30+i));const o=this.ort;this.pf=this.list.map((_,i)=>this.bahn(o,i))}
+  bahn(o,i){let best=null;for(let n=0;n<60;n++){const r=k=>hash(this.s+i*31,n,k),w=r(1)*TAU,q=r(2)*7,x=Math.cos(w)*q,z=Math.sin(w)*q,th=r(3)*TAU,L=2.5+3.5*r(4);let bad=n*.02;for(let k=0;k<=8;k++){const h=o.height(x+Math.sin(th)*L*k/8,z+Math.cos(th)*L*k/8);bad+=h<-.42?2+(-h):h>.7?1:0}
+      for(const b of this.belegt??[])bad+=Math.max(0,2.2-Math.hypot(b[0]-x,b[1]-z));if(!best||bad<best[0])best=[bad,x,z,th,L]}(this.belegt??=[]).push([best[1],best[2]]);return best.slice(1)}
+  update(t){const z=this.zeit(t);this.halt=.8*this.dunkel
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,[x,zz,th0,L]=this.pf[i],v=a.info.speed*a.scale*.8,G=L/v+1.2,E=a.info.clips.Fressen,W=1.6,T=2*(G+E+W),q=z+this.r(i,3)*T,u=((q%T)+T)%T,h=u<T/2?0:1,b=u-h*T/2,d=rampe(Math.min(b,G),G,.6,.6)*v,full=rampe(G,G,.6,.6)*v,s=Math.min(d,full)
+      const dreh=smooth(b,G+E,G+E+W),th=th0+(h+dreh)*Math.PI,ds=h?full-s:s,g=b<G?Math.min(1,b/.4,(G-b)/.4):b>G+E?Math.sin(Math.PI*clamp((b-G-E)/W,0,1)):0
+      a.pose([['Gehen',(s+(b>G+E?(b-G-E)*.5:0))/(a.info.schritt*a.scale),Math.max(g,.002)],['Fressen',clamp((b-G)/E,0,.999),1-g]]);const X=x+Math.sin(th0)*ds,Z=zz+Math.cos(th0)*ds;a.stand(X,Z,th,0,.3)}}
+}
+
+// ---------------------------------------------------------------- the smallest are one drawing for a whole swarm
+const F=Object.fromEntries(Object.entries({rand:'#241a26',weiss:'#f7f0dc',rose:'#e58fa0',gelb:'#f2c14a',blau:'#6f8fe0',silber:'#c9d8dc',ruecken:'#4f98a6',bauch:'#e9efe6',streif:'#f0a24a'}).map(([k,v])=>[k,hex(v)]))
+function netz(name,s,P,C,I,rauh=.6){const m=new Mesh(name,s),v=new VertexData(),N=[];VertexData.ComputeNormals(P,I,N);Object.assign(v,{positions:P,indices:I,normals:N,colors:C});v.applyToMesh(m);const q=new PBRMaterial(name,s);q.metallic=0;q.roughness=rauh;q.backFaceCulling=false;q.twoSidedLighting=true;q.specularIntensity=.5;q.albedoColor=new Color3(.62,.62,.62);m.material=q;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return m}
+class Schwarm extends Herde{
+  puffer(m,n){const b=new Float32Array(n*16);m.thinInstanceSetBuffer('matrix',b,16,false);this.meshes.push(m);(this.eigene??=[]).push(m);return b}
+  orte(){this.list=Array.from({length:this.n},()=>({a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:1,kind:this.kind,pose(){},meshes:[]}}))}
+  setz(b,k,x,y,z,X,Y,Z,s){const o=this.ort,i=k*16;o.turn(x,z,X,A);o.turn(x,z,Y,B);o.turn(x,z,Z,C);o.dir(x,z,D).scaleInPlace(o.R+y);b[i]=A.x*s;b[i+1]=A.y*s;b[i+2]=A.z*s;b[i+4]=B.x*s;b[i+5]=B.y*s;b[i+6]=B.z*s;b[i+8]=C.x*s;b[i+9]=C.y*s;b[i+10]=C.z*s;b[i+12]=D.x;b[i+13]=D.y;b[i+14]=D.z;b[i+15]=1}
+  merke(i,x,y,z,kurs){const a=this.list[i].a;a.lokal=[x,y,z];a.kurs=kurs;this.ort.dir(x,z,a.root.position).scaleInPlace(this.ort.R+y)}
+}
+const A=V(0,0,0),B=V(0,0,0),C=V(0,0,0),D=V(0,0,0)
+// Butterflies: from flower to flower, wings shut while they sit; in the hour of the shadow all of them sit
+class Flatternde extends Schwarm{
+  constructor(l,H){super(l,H);this.orte();const c=[F.weiss,F.gelb,F.rose,F.blau][this.s%4],P=[],K=[],I=[],zug=(pts,col)=>{const o=P.length/3;P.push(0,0,pts[0][1]*.4);K.push(...col.map(x=>x*.5),1);for(const[x,z,rand]of pts){P.push(x,0,z);K.push(...(rand?F.rand:col),1)}for(let i=1;i<pts.length;i++)I.push(o,o+i,o+i+1)}
+    zug([[0,.010],[.020,.040],[.052,.058,1],[.066,.046,1],[.056,.020],[.030,.0]],c);zug([[0,.004],[.032,.001],[.050,-.012],[.048,-.034,1],[.030,-.046,1],[.010,-.034],[0,-.012]],c.map((x,i)=>x*.8+F.rose[i]*.15))
+    P.push(-.003,.002,.024,.003,.002,.024,0,.002,-.030);K.push(...F.rand,1,...F.rand,1,...F.rand,1);const o=P.length/3-3;I.push(o,o+1,o+2)
+    this.m=netz('falter',l.s,P,K,I);this.b=this.puffer(this.m,this.n*2)}
+  update(t){const z=this.zeit(t),still=Math.max(this.dunkel,smooth(this.fin,.3,.8)),o=this.ort
+    for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),q=z+r(2)*S,c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1)*(1-still),fl=Math.sin(Math.PI*f)
+      const at=f=>{const e=Math.sin(Math.PI*f);return[mix(p[0],n[0],f)+e*.5*Math.sin(t*2.1+i),mix(p[1],n[1],f)+e*.5*Math.cos(t*1.7+i*2)]},[x,zz]=at(f),h=Math.max(0,o.height(x,zz)),y=h+.34+.12*r(4)+fl*(.7+.5*r(3))+fl*.12*Math.sin(t*5.3+i*3),th=Math.atan2(n[0]-p[0],n[1]-p[1])+fl*.7*Math.sin(t*1.9+i*2)
+      const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.32-.25*Math.sin(t*.9+i)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=.9+.5*r(7)
+      for(const w of[-1,1]){const cw=Math.cos(schlag),sw=Math.sin(schlag),X=V(fz*w*cw,sw,-fx*w*cw),Y=V(-fz*w*sw,cw,fx*w*sw);this.setz(this.b,i*2+(w>0?1:0),x,y,zz,X,Y,Z,s)}this.merke(i,x,y,zz,th)}
+    this.m.thinInstanceBufferUpdated('matrix')}
+}
+// Small fish: one way for all, each with a place in the shape
+class Schwimmende extends Schwarm{
+  constructor(l,H){super(l,H);this.orte();const P=[],K=[],I=[],N=9,R=6,gelb=this.s%3===0
+    for(let j=0;j<=N;j++){const u=j/N,z=.12-.20*u,h=.034*Math.sin(Math.PI*Math.min(1,u*.93+.03))**.75,w=h*.42;for(let i=0;i<R;i++){const a=i/R*TAU,c=Math.cos(a);P.push(Math.sin(a)*w,c*h,z);const col=Math.abs(c)<.3?(gelb?F.streif:F.silber):c>0?F.ruecken:F.bauch;K.push(...col,1)}}
+    for(let j=0;j<N;j++)for(let i=0;i<R;i++){const a=j*R+i,b=j*R+(i+1)%R;I.push(a,a+R,b,b,a+R,b+R)}
+    const o=P.length/3;P.push(0,0,-.065, 0,.045,-.125, 0,.0,-.105, 0,-.045,-.125, 0,.030,.03, 0,.058,-.015, 0,.022,-.05);for(let i=0;i<7;i++)K.push(...(gelb?F.streif:F.ruecken),1);I.push(o,o+1,o+2,o,o+2,o+3,o+4,o+5,o+6)
+    this.m=netz('fischchen',l.s,P,K,I,.32);this.b=this.puffer(this.m,this.n)
+    const tief=this.ort.height(0,0);this.y=clamp(tief*.5,-6,-1.1);this.R=[7,5,3.5,2.2].find(r=>Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.39)*r*1.5,Math.sin(i*.39)*r*1.5)).every(h=>h<this.y-.7))??1.6
+    this.p=Array.from({length:this.n},(_,i)=>{const b=Math.cbrt(this.r(i,1)),a=this.r(i,2)*TAU,q=this.r(i,3)*2-1,w=Math.sqrt(1-q*q);return[b*w*Math.cos(a)*.55,b*q*.35,b*w*Math.sin(a)*1.25]})}
+  update(t){const z=this.zeit(t);this.halt=0;const R=this.R,m=u=>{const a=u*.55/R*1.6+this.s%7;return[R*(Math.sin(a)+.25*Math.sin(2*a+1)),R*(Math.cos(a)+.25*Math.cos(1.7*a))]},eng=.85+.35*Math.sin(z*.31+this.s)
+    for(let i=0;i<this.n;i++){const p=this.p[i],u=z+p[2]*1.1,[x0,z0]=m(u),[x1,z1]=m(u+.3),th=Math.atan2(x1-x0,z1-z0),c=Math.cos(th),s=Math.sin(th),b=p[0]*eng+.10*Math.sin(z*1.1+i),x=x0+c*b,zz=z0-s*b,y=clamp(this.y+p[1]*eng+.12*Math.sin(z*.8+i*1.3),this.ort.height(x,zz)+.25,-.35),w=th+.22*Math.sin(z*9+i*1.9),Z=V(Math.sin(w),.08*Math.sin(z*.8+i),Math.cos(w)).normalize(),X=Vector3.Cross(OBEN,Z).normalize(),Y=Vector3.Cross(Z,X)
+      this.setz(this.b,i,x,y,zz,X,Y,Z,.8+.5*this.r(i,7));this.merke(i,x,y,zz,th)}
+    this.m.thinInstanceBufferUpdated('matrix')}
+}
+export const TIERE2={
+  sanftling:(l,H)=>new Weidende(l,H,{gross:1,jung:.55,kreis:15,frei:1.1,tempo:1,geht:13,frisst:18,nach:.9,abstand:2.5,breite:1.0,ringzeit:7,ringweite:1.7}),
+  wolkenhals:(l,H)=>new Weidende(l,H,{gross:1,jung:.5,kreis:17,frei:2.4,tempo:1,geht:22,frisst:30,nach:2.5,abstand:8.5,breite:2.5,ringzeit:16,ringweite:4.2,neig:.35}),
+  huepfer:(l,H)=>new Huepfende(l,H),segler:(l,H)=>new Ziehende(l,H),stelzer:(l,H)=>new Watende(l,H),falter:(l,H)=>new Flatternde(l,H),fischchen:(l,H)=>new Schwimmende(l,H)}
