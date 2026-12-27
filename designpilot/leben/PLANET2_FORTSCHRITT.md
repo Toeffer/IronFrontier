@@ -89,3 +89,10 @@
 - `pruefen hart` meldete zweimal FALSCH. Ursache war der Startpunkt der Versuche: einmal im Stammkreis des neuen Baums, einmal im Hals eines Herdennachbarn. Große Dinge bekommen 15 m Anlauf, und jeder Versuch beginnt an einer freien Stelle. Zahl und Strenge der Versuche sind unverändert (140 und 316), beide Planeten bestehen.
 - 24 neue Lose (Saat 73) angesehen: keines schwach, vier gewöhnlich.
 - Nächster Schritt: Schlussphase vorbereiten, Lose auf beiden Planeten, letztes Urteil.
+
+### Runde 11: Der Boden vor den Füßen (00:11 bis 00:25)
+- Boden war in allen drei Urteilen die schwächste Note. Kurzer Rasen mit Klee (`gras_kurz`) füllt die Flächen zwischen den Büscheln. Halme bis 10 cm werden nicht mehr vom Betrachter weggedrückt, der kahle Kreis vor den Füßen ist weg.
+- Die erste Fassung kostete zu viel: Anger 15,9 ms am Tag, weil der Rasen bis 48 m gezeichnet wurde. Jetzt steht er nur bis 17 m, ein Rand ist nicht zu sehen.
+- Bildzeit, je dreimal, 9001 MHz: Anger 7,5 / 7,7 / 7,4, Forst 8,8 / 9,2 / 8,3 ms (Tag / Abend / Nacht).
+- Das Eis von Planet 1 zeigt von fern kein Gekritzel mehr.
+- Nächster Schritt: Blätter des Krauts aus der Nähe, ab 00:42 Schlussphase.

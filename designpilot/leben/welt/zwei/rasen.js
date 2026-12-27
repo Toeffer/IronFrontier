@@ -24,6 +24,9 @@ class Bau{
 const im=(b,R)=>{const a=b.r()*TAU,r=R*Math.sqrt(b.r());return[Math.cos(a)*r,Math.sin(a)*r]}
 // f = 1: the light version for further than 18 m: fewer blades, each of them broader
 const ARTEN={
+  // the short sward between the tufts, only near the eye: without it the ground shows as smooth velvet
+  gras_kurz(b,f){for(let k=0;k<(f?10:44);k++){const[x,z]=im(b,.46),h=.075+.115*b.r()**1.4,c=mixc(F.gruen,k%7===0?F.stroh:F.spitze,b.r());b.halm(x,z,b.r()*TAU,h,h*(.3+.9*b.r()),(f?.014:.0062)*(.7+.6*b.r()),F.fuss,mixc(c,F.licht,.35*b.r()),2)}
+    if(!f)for(let k=0;k<4;k++){const[x,z]=im(b,.5),w=b.r()*TAU;for(let i=0;i<3;i++){const a=w+i*TAU/3;b.blatt([x,.07,z],[Math.cos(a),.12,Math.sin(a)],.030,.013,F.laub,F.gruen,.05,.5)}}},
   gras_halm(b,f){for(let k=0;k<(f?9:26);k++){const[x,z]=im(b,.30),h=.20+.26*b.r(),g=mixc(F.gruen,F.spitze,b.r());b.halm(x,z,b.r()*TAU,h,h*(.25+.65*b.r()),(f?.017:.0075)*(.8+.5*b.r()),F.fuss,g,f?2:4)}
     if(!f)for(let k=0;k<3;k++){const[x,z]=im(b,.2),a=b.r()*TAU;b.blatt([x,.02,z],[Math.cos(a),.75,Math.sin(a)],.12,.026,F.fuss,F.laub,.2,b.r())}},
   gras_licht(b,f){for(let k=0;k<(f?7:17);k++){const[x,z]=im(b,.24),h=.32+.30*b.r();b.halm(x,z,b.r()*TAU,h,h*(.25+.5*b.r()),(f?.016:.0065)*(.8+.5*b.r()),F.gruen,F.licht,f?2:4)}

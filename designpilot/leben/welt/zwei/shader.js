@@ -165,7 +165,7 @@ export const WIND={vertex:{
   ro=world3.xyz;
 #endif
   worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,vec4(0.));vBoe=boe(ro,wt.x);vEigen=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3+wind.y*.37);vWuchs=wuchs(ro);vHoch=positionUpdated.y*length(finalWorld[1].xyz);
-  if(wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3)*step(.0001,wind.x+wind.z*.02);}
+  if(wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3)*smoothstep(.10,.55,vHoch)*step(.0001,wind.x+wind.z*.02);}
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.72,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+`varying float vBoe,vEigen,vHoch;varying vec3 vWuchs;float gWende=0.,gGlimm=0.;`,

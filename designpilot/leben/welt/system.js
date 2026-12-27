@@ -69,7 +69,8 @@ vec4 koerper(vec3 o,vec3 d,vec3 C,float Rk,mat3 M,float art,vec3 s,vec3 C2,float
   vec4 F=vec4(.5,.5,.5,0.),G=vec4(0.);vec3 N=n;
   if(grau>.5){vec2 g=vec2(atan(u.x,u.z),asin(clamp(u.y,-1.,1.)))*3.8197186,z=abs(fract(g-.5)-.5),w=vec2(length(vec2(dot(gx,vec3(u.z,0.,-u.x)),dot(gy,vec3(u.z,0.,-u.x))))/max(dot(u.xz,u.xz),.01),length(vec2(gx.y,gy.y)))*3.8+.01;F.rgb*=mix(1.,.6,max(smoothstep(w.x*1.5,0.,z.x),smoothstep(w.y*1.5,0.,z.y)));F.rgb=mix(F.rgb,u.y>0.?vec3(.95,.6,.5):vec3(.5,.6,.95),.35);   // grey stage: a net of 15 degrees, north warm, south cold, the anchor red
     F.rgb=mix(F.rgb,vec3(1.,.05,.02),smoothstep(.9985,.9988,dot(u,uAnker[art<1.5?0:1])));}
-  if(grau<.5){if(art<1.5){F=feld6(tFern1,u,0.,gx,gy);G=feld6(tFern1,u,6.,gx,gy);}else{F=feld6(tFern2,u,0.,gx,gy);G=feld6(tFern2,u,6.,gx,gy);}F.rgb*=F.rgb;N=normalize(mix(n,(G.xyz*2.-1.)*M,art<1.5?1.35:1.6));}
+  if(grau<.5){if(art<1.5){F=feld6(tFern1,u,0.,gx,gy);G=feld6(tFern1,u,6.,gx,gy);}else{F=feld6(tFern2,u,0.,gx,gy);G=feld6(tFern2,u,6.,gx,gy);}if(art<1.5){vec4 W=feld6(tFern1,u,0.,gx*12.,gy*12.),V=feld6(tFern1,u,6.,gx*12.,gy*12.);float eis=smoothstep(.02,.16,W.b-W.r);F.rgb=mix(F.rgb,W.rgb*1.04,eis*.72);G=mix(G,V,eis*.92);}   // the ridges of the ice sea, seen from another world, are a shimmer and not a scribble
+  F.rgb*=F.rgb;N=normalize(mix(n,(G.xyz*2.-1.)*M,art<1.5?1.35:1.6));}
   float mu0=dot(n,s),hell=smoothstep(-.06,.10,mu0),sch=schattenkugel(C+n*Rk,s,C2,R2),v=max(-dot(n,d),0.);
   vec3 abend=mix(vec3(1.35,.62,.32),vec3(1.,.97,.92),smoothstep(-.02,.38,mu0));
   vec3 li=abend*max(dot(N,s),0.)*hell*sch+L*.10*smoothstep(-.20,.4,mu0)*mix(.10,1.,sch)+vec3(.55,.16,.06)*.030*(1.-sch)*hell;   // where the shadow lies the light comes through the air of the other one: copper
