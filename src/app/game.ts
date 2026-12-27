@@ -589,8 +589,13 @@ export async function game() {
       : world.researched.includes('refining')
       ? 'Kohlegeneratoren verbrennen auch Brennstoffkanister, wenn die Kohle ausgeht. Danach: Kernbrennstoff.'
       : 'Kohle zuerst. Später verbrennen Kohlegeneratoren auch Brennstoffkanister aus Öl, danach kommt Kernkraft.'
-    return '<p>Energie · genutzt ' + watt(used) + ' · Stufe 1 ' + gw + ' · ' +
+    return '<p>Energie · genutzt ' + watt(used) + ' · Stufe 1: ' + gw + ' · ' +
       share.toLocaleString('de-DE', { maximumSignificantDigits: 2 }) + ' %</p><p class="slot-hint">' + way + '</p>'
+  }
+  // The next research that waits for more supplied inhabitants (D-100, Z3).
+  function nextThreshold() {
+    return (Object.keys(world.techs) as Tech[]).filter((t) => implemented.includes(t) && !world.researched.includes(t) && world.techs[t].people > world.skilled)
+      .sort((a, b) => world.techs[a].people - world.techs[b].people)[0]
   }
   function civilizationPanel() {
     const rows = world.settlements.map((s) => {
@@ -598,8 +603,7 @@ export async function game() {
       return '<li>Siedlung ' + regionTable()[s.region].label + ' · ' + s.population + ' Einwohner · Wohnraum ' + settlementHousing(world, s) +
         ' · ' + (fullySupplied(s) ? 'voll versorgt' : s.last ? 'nicht voll versorgt' : 'erste Minute läuft') + (hub ? '' : ' · Hub fehlt') + '</li>'
     })
-    const next = (Object.keys(world.techs) as Tech[]).filter((t) => implemented.includes(t) && !world.researched.includes(t) && world.techs[t].people > world.skilled)
-      .sort((a, b) => world.techs[a].people - world.techs[b].people)[0]
+    const next = nextThreshold()
     return '<h2>Siedler</h2>' +
       (rows.length
         ? '<ul>' + rows.join('') + '</ul>'
@@ -2635,6 +2639,12 @@ export async function game() {
     return tutorial[index]
   }
   function missionText() {
+    // Z6: the civilization profile has no orders after the first delivery; the line reports on the settlers instead.
+    if (world.won && world.civilization) {
+      const next = nextThreshold()
+      return ['Siedler · ' + world.settlements.reduce((n, s) => n + s.population, 0) + ' Einwohner · ' + world.skilled + ' Fachkräfte',
+        next ? world.techs[next].label + ' ab ' + world.techs[next].people : 'alle Schwellen erreicht'].join(' · ')
+    }
     const order = world.nextFollowUp,
       active = world.followUp,
       phase = world.phase
