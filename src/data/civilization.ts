@@ -96,6 +96,17 @@ export function civilizationRecipes(base: typeof recipes): typeof recipes {
 // The simple truck: steel and rubber, one fuel canister per started 100 path steps (instead of battery cells).
 export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 4, rubber: 4 } as Bag, fuel: 'fuel_canister' as Item }
 
+// Z5: Kardashev stage 1 of the planet in kW: 1 361 W/m² on its cross-section π R². The map wraps the equator, so
+// R = map width / 2π (Groß: 8 192 m → R = 1 304 m → 7.3 GW). Counted from the planet data, because its size may change.
+export const solarConstant = 1361
+export function stageOneKw(spec: { width: number; cellMeters: number }) {
+  const r = (spec.width * spec.cellMeters) / (2 * Math.PI)
+  return (solarConstant * Math.PI * r * r) / 1000
+}
+// Z5: a fuel canister in the coal generator: 25 L of fuel, about 21 kg at 43 MJ/kg and 40 % → 360 MJ (J, like coalFuel).
+// Coal runs out with its deposit; canisters come from oil, which a pump draws without end. Then nuclear power.
+export const canisterFuel = 360_000_000
+
 // Needs of the settlers per 100 inhabitants and minute, by the research that brings them (D-100).
 export const civilizationSettlement = {
   start: 10,

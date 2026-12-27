@@ -75,7 +75,7 @@ import {
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
-import { civilizationSettlement } from '../data/civilization'
+import { civilizationSettlement, stageOneKw } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -578,6 +578,20 @@ export async function game() {
     )
   }
   // D-100 (Z3): after the first delivery the station reports on the settlers instead of handing out orders.
+  // Z5: used power against Stufe 1 (all sunlight on the planet's disc), and the next fuel on the way there.
+  function stageOneLine() {
+    const goal = stageOneKw(world.spec),
+      used = world.usedPower,
+      share = (used / goal) * 100
+    const gw = goal >= 1e6 ? (goal / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' GW' : watt(goal)
+    const way = world.researched.includes('nuclear_fuel')
+      ? 'Kernkraft ist erforscht: Reaktoren tragen den Weg weiter.'
+      : world.researched.includes('refining')
+      ? 'Kohlegeneratoren verbrennen auch Brennstoffkanister, wenn die Kohle ausgeht. Danach: Kernbrennstoff.'
+      : 'Kohle zuerst. Später verbrennen Kohlegeneratoren auch Brennstoffkanister aus Öl, danach kommt Kernkraft.'
+    return '<p>Energie · genutzt ' + watt(used) + ' · Stufe 1 ' + gw + ' · ' +
+      share.toLocaleString('de-DE', { maximumSignificantDigits: 2 }) + ' %</p><p class="slot-hint">' + way + '</p>'
+  }
   function civilizationPanel() {
     const rows = world.settlements.map((s) => {
       const hub = world.buildings.get(s.hub ?? 0)
@@ -592,6 +606,7 @@ export async function game() {
         : '<p>Erforsche „' + world.techs.settlement_services.label + '“ und baue einen Versorgungshub. Dann kommen die ersten ' + civilizationSettlement.start + ' Siedler.</p>') +
       '<p>Fachkräfte · ' + world.skilled + ' versorgte Einwohner' + (world.researchBonus ? ' · Forschung +' + world.researchBonus + ' % schneller' : '') + '</p>' +
       (next ? '<p>Nächste Schwelle · ' + world.techs[next].label + ' braucht ' + world.techs[next].people + ' versorgte Einwohner.</p>' : '') +
+      stageOneLine() +
       '<p class="slot-hint">Siedler brauchen Waren jede Minute. Versorgte Einwohner sind Fachkräfte: Sie schalten Forschung frei und beschleunigen sie. Wohnhäuser schaffen Platz für mehr.</p>'
   }
   function station() {
@@ -976,7 +991,7 @@ export async function game() {
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
         : '',
       tables:
-        '<h2>Stromnetze</h2>' +
+        '<h2>Stromnetze</h2>' + (world.civilization ? stageOneLine() : '') +
         ([...world.gridLoad.keys()].map((id) => {
           const member = world.buildings.get(id)!
           const grid = world.grid(member)!
@@ -1691,8 +1706,8 @@ export async function game() {
       .sort((x, y) => x - y)
       .map((p) => {
         const members = live.filter((m) => (m.gridPriority ?? 5) === p),
-          need = members.reduce((sum, m) => sum + world.powerOf(m.kind), 0),
-          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + world.powerOf(m.kind), 0),
+          need = members.reduce((sum, m) => sum + world.loadOf(m), 0),
+          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + world.loadOf(m), 0),
           state =
             served === need
               ? 'versorgt'
@@ -2213,7 +2228,7 @@ export async function game() {
   // D-78 B: a recipe machine as a flow: inputs with buffer and Soll, the process, outputs. Snapshot values only.
   function powerLine(b: Building) {
     return catalog[b.kind].mw
-      ? '<p>Leistungsbedarf · ' + watt(world.powerOf(b.kind)) +
+      ? '<p>Leistungsbedarf · ' + watt(world.loadOf(b)) +
           (industrialPower[b.kind]?.heat && world.profile === 'industrial' ? ' · davon Prozesswärme ' + watt(industrialPower[b.kind]!.heat) : '') + '</p>'
       : ''
   }

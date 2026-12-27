@@ -14,7 +14,7 @@ import {
   type Recipe,
   type Tech,
 } from '../data/catalog'
-import { civilizationCosts, civilizationTable, civilizationTechs, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
+import { civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -412,6 +412,10 @@ export class World {
   // Power demand of a kind in the grid unit of the profile (MW or kW, D-76).
   powerOf(kind: Kind) {
     return this.#profile === 'industrial' ? industrialPower[kind]?.kw ?? 0 : catalog[kind].mw
+  }
+  // Power demand of one building; the civilization hub adds its inhabitants (Z5, SessionWorld).
+  loadOf(b: { kind: Kind; id: number }) {
+    return this.powerOf(b.kind)
   }
   get energySpec() {
     return this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
@@ -980,14 +984,22 @@ export class World {
     this.revision++
     return 'ok'
   }
-  fuelItem(b: { kind: Kind }) {
-    if (b.kind === 'coal_generator') return 'coal'
+  // D-100 (Z5): the civilization coal generator also burns fuel canisters; coal goes first.
+  fuelsOf(b: { kind: Kind }): Item[] {
+    if (this.civilization && b.kind === 'coal_generator') return ['coal', civilizationTruck.fuel]
+    const item = this.fuelItem(b)
+    return item ? [item] : []
+  }
+  fuelItem(b: { kind: Kind; input?: Bag }): Item | null {
+    if (b.kind === 'coal_generator')
+      return this.civilization && !b.input?.coal && b.input?.[civilizationTruck.fuel] ? civilizationTruck.fuel : 'coal'
     if (this.foundations && b.kind === 'generator') return 'biomass'
     return null
   }
   // Manual emergency start: fills the fuel buffer from the inventory, then from the stores in range (D-77).
   refuel(b: Building): Result {
-    const item = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
+    const pool = this.supply([b])
+    const item = this.fuelsOf(b).find((k) => pool[k]) ?? this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
     if (this.buildings.get(b.id) !== b || !item) return 'missing'
     const available = this.supply([b])[item] ?? 0
     if (!available) return 'fuel'

@@ -76,7 +76,8 @@ Kosten und Voraussetzungen stehen als Daten in `src/data/civilization.ts`. Das G
 
 - **Kennzahl:** Die genutzte Leistung ist die Summe dessen, was Maschinen, Hubs und Wohnhäuser tatsächlich aus dem Netz ziehen. Leerlaufende Kraftwerke zählen nicht.
 - **Stufe 1:** Sie gilt bei 1.361 W/m² · π · R². R kommt aus den Planetendaten (1.304 m → rund 7,3 GW).
-- **Anzeige:** Die Statistik zeigt beides und den Anteil.
+- **Anzeige:** Das Siedlerfenster der Station und die Statistik (Stromnetze) zeigen genutzte Leistung, Stufe 1 und den Anteil. Darunter steht der nächste Brennstoff auf dem Weg.
+- **Brennstoffe nacheinander:** Erst Kohle. Kohlegeneratoren verbrennen im Zivilisationsprofil auch Brennstoffkanister (360 MJ je Kanister, Kohle 262,5 MJ), wenn die Kohle ausgeht. Kohle endet mit ihrem Lager, Öl fördert die Pumpe ohne Ende. Danach kommt Kernkraft (Kernbrennstoff ab 200 Fachkräften).
 - **Strombedarf der Siedlung:** Er wächst mit den Einwohnern, im Zivilisationsprofil 1 kW je Einwohner. Eine Stadt von 1.000 Menschen braucht dann so viel wie ein Kohlekraftwerk liefert.
 
 ## Prüfungen

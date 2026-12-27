@@ -323,11 +323,20 @@ export class SessionWorld extends Factory {
     this.followUp = { id: order.id, delivered: {}, qualified: false, activity: {} }
     return true
   }
+  // D-100 (Z5): the civilization hub draws its own 10 kW plus 1 kW per inhabitant.
+  loadOf(b: { kind: Kind; id: number }) {
+    const own = this.powerOf(b.kind)
+    if (!this.civilization || b.kind !== 'supply_hub') return own
+    return own + (this.settlements.find((s) => s.hub === b.id)?.population ?? 0) * civilizationSettlement.kwPerPerson
+  }
   step() {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
     if (this.foundations) advanceWork(this)
+    const people = this.civilization ? this.settlements.reduce((n, s) => n + s.population, 0) : 0
     advanceSettlement(this)
+    // The hub load follows its inhabitants: a changed population rebuilds the grid plan.
+    if (this.civilization && this.settlements.reduce((n, s) => n + s.population, 0) !== people) this.revision++
     if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
 import { decode, encode } from '../../src/persistence/schema'
+import { stageOneKw } from '../../src/data/civilization'
 import { arrival, chemistry, civilizationRun, grow, settle, steel, truck, type CivRun } from '../fixtures/civilization-run'
 
 // D-100 (Z0): der automatische Durchlauf im Zivilisationsprofil; die Zeitleiste geht mit IRON_FRONTIER_CIV_TIMELINE in die Ausgabe.
@@ -40,6 +41,9 @@ it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten ve
   // Der LKW fuhr mit Kanistern aus dem Westdepot; Batteriezellen gibt es in dieser Partie nicht.
   expect(r.w.produced.battery_cell ?? 0).toBe(0)
   expect(r.w.skilled).toBeGreaterThanOrEqual(40)
+  // Z5: die Partie nutzt messbar Strom; bis Stufe 1 ist es noch weit.
+  expect(r.w.usedPower).toBeGreaterThan(0)
+  expect(r.w.usedPower).toBeLessThan(stageOneKw(r.w.spec))
   // Speichern und Laden: der Stand kommt gleich zurück und läuft gleich weiter.
   const pose = { ...spawnPose(r.w.spec), yaw: 0, pitch: 0 },
     raw = encode(r.w, pose),
@@ -52,5 +56,5 @@ it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten ve
     back.step()
   }
   expect(JSON.parse(encode(back, pose))).toEqual(JSON.parse(encode(r.w, pose)))
-  if (process.env.IRON_FRONTIER_CIV_TIMELINE) console.log(timeline(r))
+  if (process.env.IRON_FRONTIER_CIV_TIMELINE) console.log(timeline(r) + '\n\ngenutzt ' + r.w.usedPower + ' kW von ' + Math.round(stageOneKw(r.w.spec)) + ' kW')
 }, 300_000)

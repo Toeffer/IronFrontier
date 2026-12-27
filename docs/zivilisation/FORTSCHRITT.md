@@ -16,6 +16,20 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 12:48 | Z2: frühe Siedlung am Werk |
 | 13:03 | Z3: Siedlung gibt zurück (Fachkräfte) |
 | 13:33 | Z4: einfacher LKW mit Kanistern und Kautschuk, Durchlauf bis zur ersten LKW-Lieferung |
+| 13:41 | Z5: Energie zählt (genutzte Leistung, Stufe 1, Kanister im Kohlegenerator, Hublast mit Einwohnern) |
+
+### Z5 · Energie zählt
+
+Zu prüfen danach:
+- Die genutzte Leistung ist die Summe des versorgten Netzbedarfs. Ein Kraftwerk ohne Verbraucher zählt 0, ein laufender Schmelzofen 100 kW.
+- Der Versorgungshub zieht 10 kW und 1 kW je Einwohner. Bei 40 Einwohnern sind es 50 kW.
+- Kohlegeneratoren nehmen im Zivilisationsprofil auch Brennstoffkanister. Kohle geht vor. Im Industrieprofil lehnen sie Kanister weiter ab.
+- Stufe 1 ist 1.361 W/m² · π · R². Das sind 28,4 MW auf der Tutorialkarte und 7,27 GW auf der großen Karte.
+- Anzeige im Siedlerfenster und in der Statistik: „Energie · genutzt … · Stufe 1 … · … %“, darunter der nächste Brennstoff.
+- Tests: `tests/integration/zivilisation-energy.test.ts` (4 Tests); der Durchlauf prüft genutzte Leistung > 0 und < Stufe 1.
+- Betroffen: `src/data/civilization.ts`, `src/simulation/world.ts` (Brennstoffe, Last), `production.ts`, `objectives.ts` (Hublast), `planet.ts`, `src/app/game.ts`.
+
+Durchlauf nach Z5: Die Zeitleiste ist gleich wie nach Z4 (erste versorgte Siedlung 42,0, erster LKW 158,4, erste LKW-Lieferung 167,4). Am Ende nutzt die Partie 1.790 kW von 28.391 kW, also 6,3 % von Stufe 1. Wartezeiten über 5 Minuten bleiben: Ware für die erste Lieferung (10,2), fünf voll versorgte Minuten (5,2), 40 Einwohner (8,3), 45 Stahlträger (5,4).
 
 ### Z4 · Transport zur richtigen Zeit
 
@@ -123,6 +137,8 @@ Geprüft nach Z0: `ENTWURF.md`, D-100, Auswahl „Zivilisation“ unter „Neue 
 - Z4: Die Stahlkosten von Ölförderung, Raffination, Frachtfahrzeugen, Ölpumpe, Raffinerie, Chemiewerk, Depot und LKW sind im Zivilisationsprofil gesenkt, damit der Weg zum ersten LKW in die Heimatlager passt (126 statt über 200 Stahlteile).
 - Z4: Der Fahrweg kostet im Zivilisationsprofil 1 Beton; 104 Felder zu 2 Beton wären 416 Kalkstein von Hand.
 - Z4: Der frühe Siedlerbedarf (Kohle 10 → 4, Stangen 5 → 2 je 100 Einwohner) ist eine Abwägung gegen „Zwang, der nur nervt“; der Auftraggeber sollte das im Spieltest beurteilen.
+- Z5: Der Kanister brennt im vorhandenen Kohlegenerator statt in einem neuen Dieselgenerator. So braucht es kein neues 3D-Modell.
+- Z5: Gemessen ist der Verbrauch nur bis zum ersten LKW (6,3 % von Stufe 1). Ob Kernkraft später wirklich gebraucht wird, zeigt erst eine längere Partie.
 
 - Auf der festen Karte (96 × 96) gibt es kein Zivilisationsprofil. Der Weltkopf fehlt dort, und die Inhaltsversion 25 bleibt neuen Welten vorbehalten. Wer dort „Zivilisation“ wählt, spielt Industrie.
 - Der Brennstoffkanister ist eine Ware, kein Fluid. So kann der LKW ihn wie bisher die Batteriezelle aus dem Depot laden, ohne Fluidanschluss am Depot.

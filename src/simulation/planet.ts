@@ -50,7 +50,7 @@ export function regionOverview(w: SessionWorld, region: Region) {
     demand = 0
   for (const b of own) {
     if (b.kind === 'generator' || b.kind === 'coal_generator' || b.kind === 'reactor') generation += w.generationCapacity(b)
-    if (catalog[b.kind].mw > 0 && !w.blocked(b)) demand += w.powerOf(b.kind)
+    if (catalog[b.kind].mw > 0 && !w.blocked(b)) demand += w.loadOf(b)
   }
   return {
     resources: [...rawItems.filter((k) => sourceRegions(w, k).has(region)).map((k) => names[k]), ...rawFluids.filter((f) => sourceRegions(w, f).has(region)).map((f) => fluidNames[f])],
