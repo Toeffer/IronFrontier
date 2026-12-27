@@ -492,3 +492,16 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammen
 - **Hand:** Der Meißel trifft vom ersten Bild an die Marke.
 - **Stromschritte** leuchten nur noch nachts, am Tag dunkelt der Boden an der Spur nach.
 - **Bildzeit:** Unter Felswänden wird der Boden nicht mehr mitgerechnet (0,4 ms im Gebirge, gleiches Bild), Eisscheiben rechnen mit weniger Rauschen (0,5 ms). Gemessen: Dieselbe Szene braucht 10,5 oder 13 ms, je nachdem, ob die Karte ihren Speicher mit 12 251 oder 9 001 MHz taktet; unter Dauerlast senkt sie ihn selbst. Einzelne Ausreißer in `orte` kommen daher.
+
+### Urteil 10, 27.12., 09:30: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusammenhalt 7,5, Bewegung 7, Fremdheit 7,5, Überraschung 8, Stimmung 7,5.
+- Fehler: verwaschene Eiswand mit harten schwarzen Schatten (zufall-17), Stiele enden auf oder über dem Boden, Terrassenwand in Pixelstreifen verzogen, Fels beim Bohren wie ein Flickenteppich, Meer endet als Wulst mit Zacken, ferne Schwebeinseln zerfallen, Stapfer tritt in eine Uhrfeder, im Fluss weiter eine senkrechte Kante in der Spiegelung.
+- Schwach: leerer brauner Boden (zufall-23, zufall-24), Riff ohne Umrisse, Planet aus dem All wie aufgeklebt, Gebirge wie Schichttorte.
+- Am meisten fehlen: der Boden, saubere Berührung, Komposition an beliebigen Orten, Fels aus der Nähe, Gewicht und Antwort.
+- Beste: clip-wende, Sandsturz, Eisenblüte.
+- Rat: weiterführen, keine neuen Arten oder Schauspiele, sondern Boden, Fels und Kontaktstellen.
+
+**Vorerst angehalten auf Wunsch des Nutzers.** Zehn Urteile lagen zwischen 6,5 und 7, das Ziel 9 ist nicht erreicht.
+
+**Prüfungen nach der letzten Änderung, 27.12., 09:23 bis 09:32:** Zählteile 41 ok, Tasten 27 ok. `orte` ist **ungültig** (bis 58 ms), weil ab 09:29 sechs fremde Blender-Prozesse liefen, `fluss` deshalb abgebrochen. Letzte gültige Messung (08:55, vor der Einsparung unter Felswänden): 12 von 13 Orten ok, Gebirge am Tag 12,6 ms statt höchstens 11 (Abend 10,0, Nacht 10,6). `orte` und `fluss` sind ohne Blender zu wiederholen.
+**Offen:** `Abnahme.html` und `README.md` nachziehen, die neuen Filme (`abnahme/*.webm`) sichern, Durchsicht des Codes, eigene Zwischendateien in `out/` löschen.
