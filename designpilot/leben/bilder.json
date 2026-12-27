@@ -1732,6 +1732,23 @@ null,
 "fov": 42
 },
 {
+"id": "fels-reifkrone",
+"lat": 70.0693,
+"lon": 26.3759,
+"auge": [
+19.03,
+1.9,
+8.87
+],
+"ziel": [
+0,
+5.2,
+0
+],
+"stunde": 11,
+"fov": 42
+},
+{
 "id": "fels-sinterkegel",
 "lat": -20.7003,
 "lon": 152.4163,

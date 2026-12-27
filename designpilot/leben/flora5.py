@@ -181,6 +181,10 @@ def wendel(b, g, ort, H, R, neig, zahl, dreh, seed):
     fuss = V(ort)
     lathe(b, fuss - Z * R * .10, Z, [(R * .62, 0), (R * .46, R * .12), (R * .16, R * .34), (R * .05, R * .80), (.002, R * .95)], (.34, .26, .34), (.6, .4, .36), 'ader', (12, 8, 5)[g], 4, wave=lambda a, t: 1 + .20 * sin(3 * a + seed) * (1 - t), mat=RINDE)
     n, B = (18, 10, 6)[g], 2.45
+    m = int(zahl * (2.2, 1.4, .8)[g])
+    for i in range(m):                                      # a spine of filings, end to end, carries the stack from the foot to the tip
+        f = (i + .5) / m
+        nadel(b, fuss + ax * (R * .55 + (H - R * .5) * f), (ax + V((r.uniform(-.10, .10), r.uniform(-.10, .10), 0))).normalized(), (H - R * .5) / m * 1.12, R * (.050 - .026 * f), np.array((.42, .34, .46)) * (1 - f) + np.array((.80, .86, 1.15)) * f, .03 + .16 * f, f * 3.2 + seed, (4, 3, 3)[g])
     for i in range(zahl):
         f = (i + .5) / zahl
         yaw = i * dreh + r.uniform(-.08, .08)
@@ -221,7 +225,124 @@ def silberfarn2(g):
     return b, 2.1
 
 
-KINDS5 = {f.__name__: f for f in (rutenholz2, seegras, anemone, stachelball, bogenlaeufer, silberfarn1, silberfarn2)}
+def nadel(b, p, d, L, dick, col, k, ph, m):
+    """A needle of hoar: thickest at a third of its length; it touches nothing."""
+    e = d.orthogonal().normalized()
+    f = d.cross(e)
+    v, nn = [p - d * L * .5], [-d]
+    for j in range(m):
+        s = e * cos(j * tau / m) + f * sin(j * tau / m)
+        v.append(p - d * L * .16 + s * dick)
+        nn.append(s)
+    v.append(p + d * L * .5)
+    nn.append(d)
+    c = [tuple(np.array(col) * .55)] + [tuple(col)] * m + [tuple(np.minimum(np.array(col) * 1.5, 1.6))]
+    b.add(v, nn, [(0, 0)] * len(v), c, [(k, ph)] * len(v), [(0, 1 + (j + 1) % m, 1 + j) for j in range(m)] + [(m + 1, 1 + j, 1 + (j + 1) % m) for j in range(m)], SILBER)
+
+
+def reifkrone(g):
+    """The field of a small magnet, frozen in the air: a splinter of iron floats over the ice, and the frost has settled in needles along every line that leaves it.  Three cages, one in the other, turn against each other; the lines of the poles stand open, as a fountain above and as a root below.
+    sway -700 - k = turns round the axis, k = which cage."""
+    b = Builder()
+    r = np.random.default_rng(83)
+    H, hoch, m = 5.6, 1.55, (4, 3, 3)[g]
+    c = Z * H
+    frost, stahl, gold = np.array((.80, .92, 1.12)), np.array((.20, .16, .42)), np.array((1.10, .66, .30))
+    def linie(L, w, von, bis, n, k, dick, oben=1):
+        """n needles along one line, from the angle von to bis, measured from the axis"""
+        a = V((cos(w), sin(w), 0))
+        P = lambda t: c + a * (L * sin(t) ** 3) + Z * (L * sin(t) ** 2 * cos(t) * hoch * oben)
+        for i in range(n):
+            t = von + (bis - von) * (i + .5) / n
+            p, d = P(t), P(t + .02) - P(t - .02)
+            lang = (P(von + (bis - von) * (i + 1) / n) - P(von + (bis - von) * i / n)).length * .90
+            q = min(1, abs(sin(t)) * 1.15)
+            col = stahl * (1 - q) + frost * q if (i * 7 + int(w * 10)) % 9 else gold
+            nadel(b, p, d.normalized(), lang, dick * (.55 + .75 * q) * r.uniform(.8, 1.25), col, k, w, m)
+    for k, (L, viele, je, dick) in enumerate(((5.2, 20, 21, .054), (3.3, 13, 15, .044), (1.9, 8, 10, .036))):
+        viele, je = max(5, int(viele * (1, .72, .5)[g])), max(4, int(je * (1, .72, .5)[g]))
+        for i in range(viele):
+            linie(L * r.uniform(.94, 1.06), (i + r.uniform(-.12, .12)) * tau / viele, .34, pi - .34, je, -700 - k * .1, dick * (1, 1.35, 2.0)[g])
+    for i in range((13, 9, 6)[g]):                          # the open lines
+        w = i * 2.399963
+        L = r.uniform(17, 46)
+        linie(L, w, .10, np.arcsin((r.uniform(2.6, 4.6) / L) ** (1 / 3)), (15, 9, 5)[g], -700., .075 * (1, 1.35, 2.0)[g])
+        linie(L * .8, w + .4, .10, np.arcsin(min(.9, (r.uniform(1.0, 2.6) / L / .8) ** (1 / 3))), (8, 5, 3)[g], 0, .085 * (1, 1.35, 2.0)[g], -1)
+    lathe(b, c - Z * .95, Z, [(.002, 0), (.20, .42), (.31, .95), (.20, 1.48), (.002, 1.9)], (.05, .04, .08), (.05, .04, .08), n=(10, 7, 5)[g], repeat=1, sway=(-700.2, -700.2), mat=OEL)
+    for s in (-1, 1):
+        bulb(b, c + Z * s * 1.12, .10, (.45, 1.15, 1.25) if s > 0 else (1.2, .55, .35), 0, 0, 1.5, GLUT, (8, 6, 4)[g])
+    if g < 2:                                               # films of ice between some of the lines of the middle cage
+        n = (14, 8)[g]
+        for i in range(4):
+            v, col, ww = [], [], []
+            for j in range(n + 1):
+                t = .62 + (pi - 1.24) * j / n
+                for s in range(4):
+                    w = i * tau / 4 + .52 * (s / 3) + .2
+                    v.append(c + V((cos(w), sin(w), 0)) * (3.3 * sin(t) ** 3 * (1 - .10 * sin(pi * s / 3))) + Z * (3.3 * sin(t) ** 2 * cos(t) * hoch))
+                    col.append((min(1, min(s, 3 - s) * .9, min(j, n - j) * .35), (i * .37 + .1) % 1, .95))
+                    ww.append((-700.1, i))
+            b.add(v, [(0, -1, 0)] * len(v), [(0, 0)] * len(v), col, ww, [(j * 4 + s, j * 4 + s + 1, j * 4 + s + 5, j * 4 + s + 4) for j in range(n) for s in range(3)], EISHAUT)
+    for i in range((34, 18, 8)[g]):                         # on the ice below it the frost stands on end and points up to it
+        w, q = i * 2.399963, sqrt((i + .5) / (34, 18, 8)[g])
+        p = V((cos(w), sin(w), 0)) * (2.5 * q + .1)
+        d = (c - p) * .55 - V((cos(w), sin(w), 0)) * -1.2 * q
+        lang = r.uniform(.7, 1.9) * (1.25 - .8 * q)
+        nadel(b, p + d.normalized() * lang * .34, d.normalized(), lang, .06 * (1, 1.3, 2)[g], frost * r.uniform(.55, .9), 0, w, m)
+    return b, 13.
+
+
+def sinterkegel(g):
+    """A spring of liquid iron in the land of square crystals: it has built itself step upon step, every one tempered while it cooled; on the corners hang square basins, and in every basin the liquid stands up in a tuft of spikes."""
+    b = Builder()
+    r = np.random.default_rng(29)
+    eck = lambda a, t=0: min(1.36, 1 / max(abs(cos(a)), abs(sin(a))))
+    n, schwarz = (16, 8, 8)[g], (.045, .035, .060)
+    def stufe(p, prof, e0, e1, ton):
+        lathe(b, p, Z, prof, (e0, ton, 1), (e1, ton, 1), n=n, repeat=1, wave=eck, mat=WISMUT)
+    def becken(p, R, ton, spitz, dreh=0):
+        """a hollow square basin; the liquid clings to its rim and rises in the middle"""
+        stufe(p, [(R * .30, -R * .78), (R * .30, -R * .52)], .6, .3, ton)
+        stufe(p, [(R * .30, -R * .52), (R * .62, -R * .52), (R * .62, -R * .27)], .4, .1, ton + .12)
+        stufe(p, [(R * .62, -R * .27), (R, -R * .27), (R, 0)], .4, .0, ton + .24)
+        stufe(p, [(R, 0), (R * .88, 0), (R * .88, -R * .10)], .0, .3, ton + .40)
+        lathe(b, p, Z, [(R * .88, -R * .05), (R * .62, -R * .035), (R * .32, spitz * .10), (R * .12, spitz * .46), (R * .012, spitz)][::(1, 1, 2)[g]], schwarz, schwarz, n=n, repeat=1, wave=lambda a, t: 1 + (eck(a) - 1) * max(0, 1 - 2.2 * t), mat=OEL)
+        for j in range((8, 0, 0)[g]):                       # lower spikes stand round the tall one
+            a = j * tau / 8
+            q = p + V((cos(a), sin(a), 0)) * R * .55 * eck(a)
+            lathe(b, q - Z * R * .05, Z + V((cos(a), sin(a), 0)) * .30, [(R * .13, 0), (R * .05, spitz * .20), (R * .006, spitz * .46)], schwarz, schwarz, n=5, repeat=1, mat=OEL)
+    klotz = lambda p, h, ton, k: treppe(b, p, V(h), (k, max(1, k // 2), 1)[g], .034 * 4 / (k, max(1, k // 2), 1)[g], ton)
+    z, R, x, y = -.9, 2.55, 0., 0.
+    for i in range(7):                                      # the body: crystals of this metal, each grown on the one below and a little out of line
+        h = (.80, .40, .36, .42, .34, .38, .30)[i]          # half height
+        p = V((x, y, z + h))
+        ton = (.10 + .13 * i) % 1
+        klotz(p, (R * r.uniform(.92, 1.08), R * r.uniform(.86, 1.02), h), ton, 5 if i < 4 else 4)
+        for k in range((3, 3, 2, 2, 1, 1, 0)[i]):           # smaller ones have broken out of its corners
+            sx, sy = (float(r.choice((-1, 1))) for _ in range(2))
+            m = R * r.uniform(.24, .42)
+            klotz(p + V((sx * (R + m * .1) * r.uniform(.72, 1.), sy * (R + m * .1) * r.uniform(.72, 1.), r.uniform(-.3, .5) * h)), (m, m * r.uniform(.8, 1.2), m * r.uniform(.6, 1.1)), (ton + .3) % 1, 3)
+        if i:
+            for k in range(4):
+                if r.uniform() < (.30 if i < 5 else .6):
+                    continue
+                a = k * pi / 2 + (pi / 4 if i % 2 else 0)
+                q = p + V((cos(a), sin(a), 0)) * R * eck(a) * (1.02 if i % 2 else 1.10) + Z * r.uniform(-.10, .20)
+                gr = r.uniform(.40, .62) * (1.12 - .06 * i)
+                becken(q, gr, r.uniform(0, 1), gr * r.uniform(.5, 1.0))
+                if g < 2:                                   # it runs over the lip in a thread, down to the next step
+                    aus = V((cos(a), sin(a), 0))
+                    f = q + aus * gr * eck(a) * .97
+                    tube(b, [f - aus * .06, f + aus * .02 + Z * .012, f + aus * .055 - Z * .10, f + aus * .06 - Z * .40, f + aus * .05 - Z * .80], [.045, .032, .024, .016, .026], (6, 4)[g], schwarz, mat=OEL)
+        z += h * 1.8
+        x += r.uniform(-.22, .22) * R
+        y += r.uniform(-.22, .22) * R
+        R *= .76
+    becken(V((x, y, z + .42)), .70, .3, 1.15)
+    return b, 4.8
+
+
+KINDS5 = {f.__name__: f for f in (rutenholz2, seegras, anemone, stachelball, bogenlaeufer, silberfarn1, silberfarn2, reifkrone, sinterkegel)}
 
 if __name__ == '__main__':
     clean()

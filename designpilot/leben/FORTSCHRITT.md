@@ -471,3 +471,24 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 9, Ausführung 6,5, Zusammen
 - Dunst beim Aufstieg auf ein Drittel, Schlundboden ohne Flimmern und vom Strahl beleuchtet, Klangfiguren aus Körnern, Sichelbaum mit doppelt so vielen Punkten je Ring, Eisenblüten nie im Weg der Figur.
 - Kontaktschatten jetzt auch in der Ich-Sicht, dazu Sonnenschatten im Bildraum für kleine Dinge.
 - **Bildzeiten 06:55 (ohne Blender):** Grasland 7,9, Wald 9,2, Gebirge 10,6, Wüste 7,4, Küste 6,7, Himmel 9,3, Moor 6,8, Glut 10,2, Kristall 8,7, Steinwald 7,0, Eis 10,6, Riff 6,9, Tiefe 7,5 ms (jeweils der langsamste von Tag, Abend, Nacht).
+- **Prüfungen 07:24 bis 07:29:** Zählteile 41 ok, Tasten 27 ok, Fluss 13 ok mit 70 (Eis) bis 162 (Tiefe) Bildern je Sekunde, nichts FALSCH.
+
+### Urteil 9, 27.12., 07:26: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 7, Fremdheit 8, Überraschung 8, Stimmung 7,5.
+- Fehler: Wasserkörper mit Sägekanten, Eisklingen ohne Fuß, Meeresgrund kantig, Auge der Strähne neben dem Kopf, Tierrumpf im Bergsee, Sinterkegel aufgerissen, Meißel neben dem Treffer, senkrechter Schnitt in der Flussspiegelung.
+- Schwach: leeres, irdisches Eis (neun von 24 Losen), überall gemusterter Boden, Kristallebene wie ein Teppich, Leuchten am hellen Tag.
+- Am meisten fehlen: ein Eisland, das nur hier möglich ist, glaubwürdiges Wasser, sauberer Bodenkontakt, Ruhe unter dem Leben, ein geschonter Puls.
+- Beste: clip-wende, Sandsturz, Begegnung mit dem Sandschreiber.
+
+### Geändert nach Urteil 9, 27.12., 07:30 bis 09:10
+- **Neu im Eis, die Reifkrone:** Ein schwebender Eisenkern, um den drei Käfige aus Reifnadeln gegenläufig kreisen; die Nadeln liegen auf den Feldlinien des Kerns, an den Polen sind die Linien offen. 377 Stück, mindestens 46 m auseinander, nie im Rundweg einer Herde (`flora5.py`, `planet.py -- kronen`).
+- **Eisscheiben** wachsen aus einem undurchsichtigen Fuß heraus, haben Wachstumslinien und eine dünne Lichtkante, spiegeln blaugrün statt grau.
+- **Flüsse und Seen:** weicher nasser Rand statt Sägekante, dunklere Spiegelung, nachts ein Glimmen am Ufer. Die Spiegelung hat keine senkrechte Naht mehr. Brandungskämme niedriger und als Metall lesbar.
+- **Ruhiger Boden:** Die Hälfte jedes Bodens liegt jetzt dunkel und glatt, das Muster steht nur noch auf der anderen Hälfte.
+- **Meeresgrund:** Die Kanten waren Spankränze an Steilhängen, dort wachsen keine mehr. Die Zinkkristalle haben Federstreifen.
+- **Kristallebene:** quadratische Trichterkristalle mit echter Tiefe statt aufgemalter Stufen, die Wände aus versetzten Blöcken.
+- **Sinterkegel** neu gebaut: Wismutstufen mit eckigen Becken voll flüssigem Eisen.
+- **Silberfarn** mit einem Rückgrat aus Spänen. **Strähne:** Augen sitzen im Kopf. **Stapfer:** längere Schritte. Kein Tier läuft mehr durch einen See.
+- **Hand:** Der Meißel trifft vom ersten Bild an die Marke.
+- **Stromschritte** leuchten nur noch nachts, am Tag dunkelt der Boden an der Spur nach.
+- **Bildzeit:** Unter Felswänden wird der Boden nicht mehr mitgerechnet (0,4 ms im Gebirge, gleiches Bild), Eisscheiben rechnen mit weniger Rauschen (0,5 ms). Gemessen: Dieselbe Szene braucht 10,5 oder 13 ms, je nachdem, ob die Karte ihren Speicher mit 12 251 oder 9 001 MHz taktet; unter Dauerlast senkt sie ihn selbst. Einzelne Ausreißer in `orte` kommen daher.

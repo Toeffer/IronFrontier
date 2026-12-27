@@ -65,6 +65,7 @@ export class Leben{
   async herde(h){                                              // turns a herd of the map into animals with their own ways
     await this.art(h.kind);const ort=new Ort(this.e,new Vector3(...h.d),h.dreh??hash(h.seed,1)*TAU),y=ort.height(0,0),H={h,ort,y,hart:/^(tiefen|straehne|spansch|nadelsch|ringauge|angler)/.test(h.kind)?[]:this.d.hart(ort,h.kind==='reifling'?28:20),streams:[],list:[]}
     for(const f of Object.values(this.e.p.fluss))f.p.forEach((p,i)=>{const d=new Vector3(...p);if(Vector3.Distance(d,ort.c)*this.e.R<36)H.streams.push([...ort.local(d),f.w[i]+.8])})
+    for(const q of Object.values(this.e.p.seen)){const d=new Vector3(...q.d);if(Vector3.Distance(d,ort.c)*this.e.R<70)H.streams.push([...ort.local(d),q.r*1.6,q.level])}
     H.list.push(FELDTIERE[h.kind](this,H))
     for(const a of H.list)this.schattenwurf(a);return H
   }

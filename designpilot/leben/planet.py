@@ -802,6 +802,53 @@ def zusammen():
                    seen={k: dict(d=unit(c), level=l, r=r) for k, (c, l, r) in SEEN.items()}, krater=dict(d=unit(VULKAN), level=KRATER - 1.6, r=36.0),
                    mitte={k: unit(dir_(la, lo)) for k, (la, lo, r) in {**LAND, **SEA}.items()}, fabrik=unit(ORTE['fabrik'][0]), stand=ORTE['fabrik'][3]), open(OUT / 'planet.json', 'w'))
     say('planet.json')
+    kronen_dazu()
+
+
+def kronen(herden):
+    """The frozen fields stand in the ice, wide apart and off the rounds of the herds; own random numbers, so that nothing else moves."""
+    wo, weit = np.array([h['d'] for h in herden]), np.array([(22 if h['kind'] == 'nordling' else 8) * h.get('g', 1) + 5 for h in herden])
+    rng, got = np.random.default_rng(83), []
+    fl = np.concatenate([s['p'] for s in streams().values()])
+    for _ in range(60):
+        d = rng.normal(size=(6000, 3))
+        d = (d / np.linalg.norm(d, axis=1, keepdims=True)).astype(F)
+        f = fields(d)
+        h = relief(d, f)
+        t1 = np.cross(d, (.3, .8, .5))
+        t1 /= np.linalg.norm(t1, axis=1, keepdims=True)
+        t2 = np.cross(d, t1)
+        flat = np.max([np.abs(relief((q := (d + t * 4 / R).astype(F)), fields(q)) - h) for t in (t1, -t1, t2, -t2)], 0) / 4
+        ok = (w_(f, 'eis') > .75) & (h > 1) & (flat < .42) & (f[:, 0] > 12)
+        for q in d[ok]:
+            if (not got or away(np.array(got), q).min() > 46) and away(fl, q).min() > 14 and (away(wo, q) > weit).all():
+                got.append(q)
+    q, teile, zahl = np.array(got), [], []
+    M_ = np.array([np.array(f, float) for f in FACES])          # face -> its two axes and its middle
+    face = np.argmax(q @ M_[:, 2].T, 1)
+    for i in range(6):
+        p = q[face == i]
+        w = p @ M_[i, 2]
+        a = np.stack([(np.arctan(p @ M_[i, k] / w) / (pi / 2) + .5) * 65535 for k in (0, 1)] + [np.floor(rng.uniform(0, .999, len(p)) * 255) * 256 + rng.integers(255, size=len(p))], 1).astype(np.uint16)
+        cell = (a[:, 1].astype(int) * CELLS >> 16) * CELLS + (a[:, 0].astype(int) * CELLS >> 16)
+        o = np.argsort(cell, kind='stable')
+        teile.append(a[o])
+        zahl.append(np.bincount(cell, minlength=CELLS * CELLS))
+    return np.concatenate(teile), np.concatenate(zahl), (.62, 1.15)
+
+
+def kronen_dazu():
+    """Adds them to a finished planet: only the list of things and planet.json change."""
+    j = json.loads((OUT / 'planet.json').read_text('utf8'))
+    blob = (OUT / 'gegenstaende.bin').read_bytes()
+    if 'reifkrone' in j['items']:
+        blob = blob[:j['items'].pop('reifkrone')['at']]
+    a, n, s = kronen(j['herden'])
+    j['items']['reifkrone'] = dict(at=len(blob), count=len(a), scale=list(s))
+    neu = np.concatenate([[0], np.cumsum(n)]).astype('<u4').tobytes() + a.astype('<u2').tobytes()
+    (OUT / 'gegenstaende.bin').write_bytes(blob + neu + b'\0' * (-len(neu) % 4))
+    (OUT / 'planet.json').write_text(json.dumps(j), 'utf8')
+    say('reifkronen', len(a))
 
 
 def boegen():
@@ -868,4 +915,4 @@ def karte():
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     what = sys.argv[sys.argv.index('--') + 1:]
-    seite(int(what[1])) if what[0] == 'seite' else dict(zusammen=zusammen, karte=karte)[what[0]]()
+    seite(int(what[1])) if what[0] == 'seite' else dict(zusammen=zusammen, karte=karte, kronen=kronen_dazu)[what[0]]()

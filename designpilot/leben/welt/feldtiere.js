@@ -36,7 +36,7 @@ export function rundweg(H,seed,r0,frei,nass=.3,ox=0,oz=0){
   const o=H.ort;let best=null
   for(let n=0;n<44;n++){const r=k=>hash(seed,n,k),R=r0*(.75+.6*r(1))*(1-n*.012),a2=.32*r(2),a3=.16*r(3),p2=r(4)*TAU,p3=r(5)*TAU,cx=ox+(r(6)-.5)*n*.5,cz=oz+(r(7)-.5)*n*.5,N=96,P=[]
     let bad=n*.03;for(let i=0;i<N;i++){const a=i/N*TAU,q=R*(1+a2*Math.sin(2*a+p2)+a3*Math.sin(3*a+p3)),x=cx+q*Math.cos(a),z=cz+q*Math.sin(a),h=o.height(x,z);P.push([x,z]);if(h<nass)bad+=1;if(Math.hypot(o.height(x+.8,z)-h,o.height(x,z+.8)-h)/.8>.55)bad+=.6
-      for(const[u,v,w]of H.hart)if(Math.hypot(x-u,z-v)<w+frei)bad+=1;for(const l of H.streams)if(Math.hypot(x-l[0],z-l[1])<l[2]+.4)bad+=1}
+      for(const[u,v,w]of H.hart)if(Math.hypot(x-u,z-v)<w+frei)bad+=1;for(const l of H.streams)if(Math.hypot(x-l[0],z-l[1])<l[2]+.4&&!(h>l[3]+.25))bad+=1}
     if(!best||bad<best.bad)best={bad,P};if(best.bad<.6)break}
   const P=best.P,N=P.length,L=[0];for(let i=0;i<N;i++){const a=P[i],b=P[(i+1)%N];L.push(L[i]+Math.hypot(a[0]-b[0],a[1]-b[1]))}const G=L[N]
   const punkt=s=>{s=((s%G)+G)%G;let i=Math.min(N-1,s/G*N|0);while(L[i]>s)i--;while(L[i+1]<s)i++;const f=(s-L[i])/(L[i+1]-L[i]),p=k=>P[(k+N)%N],g=k=>{const a=p(i-1)[k],b=p(i)[k],c=p(i+1)[k],d=p(i+2)[k];return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))};return[g(0),g(1)]}
@@ -118,7 +118,7 @@ class Stapfer extends Schar{
   // One stride: the rings leave the old stack one after the other from the top, all along the same arch, and pile up at the new place.  Which end is up changes with every stride, and every ring keeps its place in the body.
   update(t){
     const z=this.zeit(t),w=this.fest,cam=this.spieler(),K=RINGE-1,p=this.p_??=Array.from({length:RINGE},()=>V(0,0,0));let r=0,e=0
-    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=3.6*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,seit_0=ruhe+u,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f0=u<0?0:clamp(u/Ts-j),f=clamp((f0-.13)/.70),tl=u<0?seit_0+.17*Ts:(f0-.83)*Ts,nr=c*n+j,weit=1.45*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
+    for(let i=0;i<this.n;i++){const s=this.list[i].a.scale,P=this.ph[i],ruhe=5+5*P,n=4+Math.floor(P*3),Ts=3.6*Math.sqrt(s),zyk=ruhe+n*Ts,q=this.uhr(i,z)+P*zyk*3,c=Math.floor(q/zyk),u=q-c*zyk-ruhe,seit_0=ruhe+u,j=u<0?0:Math.min(n-1,Math.floor(u/Ts)),f0=u<0?0:clamp(u/Ts-j),f=clamp((f0-.13)/.70),tl=u<0?seit_0+.17*Ts:(f0-.83)*Ts,nr=c*n+j,weit=2.05*s,seit_=ruhe+u;this.ruht(i,.93*smooth(-u,.3,1.2)*smooth(seit_,.3,1.2))
       const W=k=>this.w[i].at(k*weit),v=W(nr-1),a=W(nr),b=W(nr+1),ya=this.ort.height(a[0],a[1]),yb=this.ort.height(b[0],b[1]),th0=Math.atan2(a[0]-v[0],a[1]-v[1]),th1=Math.atan2(b[0]-a[0],b[1]-a[1]),dth=Math.atan2(Math.sin(th1-th0),Math.cos(th1-th0)),th=th0+dth*(u<0?smooth(seit_,.8,2.4):j?smooth(f,.05,.7):1)
       // weight: it crouches before the leap, gives way when the last ring lands, and swings out
       const last=(u<0?Math.exp(-(((u-.13*Ts)/.24)**2)):1.15*Math.exp(-(((f0*Ts-.12*Ts)/.24)**2)))+(tl>0?1.5*Math.exp(-tl*4.2)*Math.cos(tl*13):0),atem=.5+.5*Math.sin(z*2.1+i*2),still=u<0?smooth(-u,0,.8)*smooth(seit_,0,.8):0,dick=.046*s*(1+.45*atem*still-.36*last+2.2*w*(1+.05*Math.sin(this.s*30)))
@@ -159,13 +159,13 @@ class Straehne{
       for(let j=0;j<LANG;j++){const q=Math.pow(j/(LANG-1),1.55),tu=t-q*L/v,c=at(tu),e=at(tu+.06),T=V(e[0]-c[0],e[1]-c[1],e[2]-c[2]).normalize(),S=Vector3.Cross(UP,T).normalize(),H=Vector3.Cross(T,S)
         const tb=t-q*2.9,K=kraft(tb,0)*ruhig,ph=phase(tb,0)*.55,hub=g.scale*(.10+1.05*Math.pow(q,1.3))*K*.62*Math.sin(ph),seitw=g.scale*.55*Math.pow(q,1.6)*(1-.5*K)*Math.sin(phase(tb,3)*.31);c[1]+=hub+S.y*seitw;c[0]+=S.x*seitw;c[2]+=S.z*seitw
         const dreh=(.50*Math.sin(tu*.53+i*1.9)+.30*Math.sin(tu*1.31+z(6))+rolle(tb))*ruhig+w*PI/2*(1-q*.3)+.30*K*q*Math.cos(ph),X=S.scale(Math.cos(dreh)).add(H.scale(Math.sin(dreh))),Y=Vector3.Cross(T,X),kl=kraft(tb,1),kr=kraft(tb,4),pl=phase(tb,1),pr=phase(tb,2)
-        const lapp=.95*g.scale*Math.exp(-((q/.030)**2)),breit=br*(1.05*Math.exp(-(((q-.030)/.030)**2))+smooth(q,.03,.22)*Math.pow(1-q,.75)*1.15+.05)*(.55+.45*smooth(q,0,.02)),wog=.24*g.scale*(.25+.75*smooth(q,0,.25))
+        const lapp=.95*g.scale*Math.exp(-((q/.030)**2)),breit=br*(1.05*Math.exp(-(((q-.030)/.030)**2))+smooth(q,.03,.22)*Math.pow(1-q,.75)*1.15+.05)*(.55+.45*smooth(q,0,.02)),wog=.24*g.scale*(.25+.75*smooth(q,0,.25)),hub_=f=>wog*f*f*(f>0?(.18+1.15*kr)*Math.sin(pr):(.18+1.15*kl)*Math.sin(pl))-(.10+.12*(1-K))*breit*f*f
         const u=o.dir(c[0],c[2],A);const ex=o.turn(c[0],c[2],X,B).clone(),ey=o.turn(c[0],c[2],Y,C).clone(),ez=o.turn(c[0],c[2],T,D).clone(),R=o.R+c[1]
         o.dir(c[0],c[2],A);const px=A.x*R-p.x,py=A.y*R-p.y,pz=A.z*R-p.z
-        for(let k=0;k<QUER;k++){const f=k/(QUER-1)*2-1,rand=f*f,h=wog*rand*(f>0?(.18+1.15*kr)*Math.sin(pr):(.18+1.15*kl)*Math.sin(pl))-(.10+.12*(1-K))*breit*rand,n=(i*LANG*QUER+j*QUER+k)*3,vz=lapp*(Math.pow(Math.abs(f),1.6)-.25)
+        for(let k=0;k<QUER;k++){const f=k/(QUER-1)*2-1,h=hub_(f),n=(i*LANG*QUER+j*QUER+k)*3,vz=lapp*(Math.pow(Math.abs(f),1.6)-.25)
           this.P[n]=px+ex.x*f*breit+ey.x*h+ez.x*vz;this.P[n+1]=py+ex.y*f*breit+ey.y*h+ez.y*vz;this.P[n+2]=pz+ex.z*f*breit+ey.z*h+ez.z*vz}
         if(!j){const a=g;a.lokal=c;a.kurs=Math.atan2(T.x,T.z);a.root.position.set(px+p.x,py+p.y,pz+p.z)}
-        if(j===5)for(const f of[-1,1]){const k=(i*2+(f>0?1:0))*16,d=.085*g.scale,b=this.ab;b.fill(0,k,k+16);b[k]=b[k+5]=b[k+10]=d;b[k+15]=1;b[k+12]=px+p.x+ex.x*f*breit*.70+ey.x*.03;b[k+13]=py+p.y+ex.y*f*breit*.70+ey.y*.03;b[k+14]=pz+p.z+ex.z*f*breit*.70+ey.z*.03}}}
+        if(j===5)for(const f of[-1,1]){const k=(i*2+(f>0?1:0))*16,d=.075*g.scale,b=this.ab,q=.56*f,vz=lapp*(Math.pow(.56,1.6)-.25),h=hub_(q)+.004*g.scale;b.fill(0,k,k+16);b[k]=b[k+5]=b[k+10]=d;b[k+15]=1;b[k+12]=px+p.x+ex.x*q*breit+ey.x*h+ez.x*vz;b[k+13]=py+p.y+ex.y*q*breit+ey.y*h+ez.y*vz;b[k+14]=pz+p.z+ex.z*q*breit+ey.z*h+ez.z*vz}}}
     if(!(this.H.fern>45)||(this.nr=(this.nr??0)+1)%2)VertexData.ComputeNormals(this.P,this.I,this.N);this.m.updateVerticesData('position',this.P);this.m.updateVerticesData('normal',this.N);this.augen.thinInstanceBufferUpdated('matrix')}
 }
 
@@ -178,7 +178,7 @@ class Schwarm{
     this.list=[{a:{root:{position:V(0,0,0)},lokal:[0,0,0],kurs:0,scale:1,kind,pose(){},meshes:[]}}]}
   weg(){this.m.dispose()}
   update(t){const o=this.ort,r=this.r,g=this.nass?.6:1,a=t*.055+r(1)*TAU,W=this.l.welt,s=seit(W.puls,o.c),w=griff(s),R=this.nass?this.kreis:9
-    let x=(this.x??0)+R*Math.sin(a)*(1+.3*Math.sin(a*2.3)),z=(this.z??0)+R*Math.cos(a*1.3),G=o.height(x,z),y=this.nass?clamp(G+2.6,this.tief+1.5,-1.9):Math.max(G,0)+3.4+.8*Math.sin(t*.3+r(2)*6),mass=this.nass?Math.min(1,(-G-.6)/4.5):1
+    let x=(this.x??0)+R*Math.sin(a)*(1+.3*Math.sin(a*2.3)),z=(this.z??0)+R*Math.cos(a*1.3),G=o.height(x,z),y=this.nass?clamp(G+4.6,this.tief+2.6,-1.9):Math.max(G,0)+3.4+.8*Math.sin(t*.3+r(2)*6),mass=this.nass?Math.min(1,(-G-.6)/4.5):1
     let ord=clamp(.5+.95*Math.sin(t*.44+r(3)*TAU));ord=Math.max(ord,w)
     // iron in the hand of the player draws them near
     const h=W.haende,c=o.erde&&this.l.s.activeCamera?.position,iron=h&&/hammer|bohrer/.test(h.was??'')&&!W.dritte;let zieh=0

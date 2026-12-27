@@ -51,7 +51,8 @@ const GERAET={hammer:['hammer','meissel'],bohrer:['bohrer','bohrspitze'],kabel:[
 export class Haende{
   constructor(w){this.w=w;this.was=null;this.t=0;this.gang=0;this.schau=new Feder(2,150,17);this.stossen=new Feder(3,420,24);this.puls=0;this.hub=1;this.takt=0;this.modus=new Feder(3,60,15);this.sichtbar=true;this.dreher=0;this.zug=new Feder(1,90,16);this.schlagT=-9;this.weit=new Feder(1,120,18);this.weit.x[0]=1.3}
   async lade(){return this.da??=(async()=>{const l=this.w.leben;this.w.scene.setRenderingAutoClearDepthStencil(1,true,true,false);this.spaene=new Spaene(this.w);this.node=new TransformNode('Haende',this.w.scene);this.node.parent=this.w.cam
-    await Promise.all(['arm_r','arm_l','hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker'].map(k=>l.art(k)));this.r=new Arm(this,1);this.l=new Arm(this,-1);this.geraete={}
+    await Promise.all(['arm_r','arm_l','hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker'].map(k=>l.art(k)));for(const k of['arm_r','arm_l'])for(const m of l.boxen[k].materials){if(m.bumpTexture)m.bumpTexture.level=.45;if(m.albedoTexture)m.albedoTexture.anisotropicFilteringLevel=1}   // the weave of the sleeve would flicker at a slant
+    this.r=new Arm(this,1);this.l=new Arm(this,-1);this.geraete={}
     for(const k of['hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker']){const n=new TransformNode(k,this.w.scene);n.parent=this.node;n.rotationQuaternion=new Quaternion();const e=l.boxen[k].instantiateModelsToScene(q=>q,false,{doNotInstantiate:true});for(const r of e.rootNodes)r.parent=n;const m=n.getChildMeshes(false);for(const q of m){q.renderingGroupId=1;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.receiveShadows=true;q.isVisible=false}this.geraete[k]={n,m}}this.kabel=new Kabel(this.w,this.node,l.boxen.stecker)})()}
   async nimm(was,sofort=false){await this.lade();if(was===this.was&&!sofort)return;if(sofort||!this.was){this.was=was;this.hub=sofort?0:1;this.neu=null}else this.neu=was??'keine'}
   zeige(an){this.sichtbar=an}
@@ -79,7 +80,9 @@ export class Haende{
     // the working stroke
     const dauer={hammer:.86,bohrer:0,kabel:.80,leer:1.5}[this.was];let k=0
     if(fest?.takt!=null)k=fest.takt;else if(dauer&&this.takt>0){const alt=this.takt;this.takt+=dt/dauer;if(this.was==='hammer'&&alt<.46&&this.takt>=.46){this.schlagT=w.t;this.stossen.v[2]+=.34;this.stossen.v[1]-=.20;w.treffer?.()}if(this.was==='kabel'&&alt<.55&&this.takt>=.55){const n=this.geraete.stecker.n;n.computeWorldMatrix(true);this.kabel.wirf(n.getAbsolutePosition(),w.fwd,t)}if(this.takt>=1)this.takt=this.halt?this.takt-1:0;k=this.takt}
-    const wk=this.was,lauschen=x=>.5+.5*ruh(x,.55);let R,L
+    const wk=this.was,dir=wk==='bohrer'||wk==='hammer'?Vector3.TransformNormal(S(...nrm(wk==='hammer'?HAU:BLICK)),w.cam.getWorldMatrix()).normalize():null
+    if(dir&&(!(t-this.reichT<.25)||t<this.reichT||fest)){this.reichT=t;this.reich=this.spaene.ziel(w.cam.position,dir,1.75)}
+    const lauschen=x=>.5+.5*ruh(x,.55);let R,L
     if(wk==='hammer'){
       const aus=k<=0?0:k<.34?weich(k/.34):k<.46?1-((k-.34)/.12)**2.2:k<.56?-.05+.16*raus((k-.46)/.10):k<1?.11*(1-weich((k-.56)/.44)):0,ruheh=k>0?weich(clamp(k/.12,0,1))*(1-weich(clamp((k-.86)/.14,0,1))):0
       const am=this.reich!=null,m1=[-.105,-.145,.560],zi=nrm(HAU).map(x=>x*Math.max(.88,this.reich??1)),auf=nrm(plus(zi,m1,-1)),vz=nrm(misch([.10,-.70,.70],auf,am?1:0)),ran=am?clamp(Math.hypot(...plus(zi,m1,-1))-.262,-.08,.40):.04,m0=plus(m1,vz,ran+.004*Math.max(0,1-Math.abs(k-.48)*22)),ende=plus(m0,nrm(vz),-.100),zz=nrm(vz),hy=senk([-.80,.42,.40],zz),kopf=plus(ende,zz,-.101),treff=plus(kopf,hy,-.262);this.beisst=Math.hypot(...plus(zi,m1,-1))-.262<.42
@@ -110,7 +113,7 @@ export class Haende{
       for(const[A,q,s]of[[this.r,R,1],[this.l,L,-1]]){const z=zug(s),bes=wk==='leer'?mn:0;for(const n of['p','f','h'])q[n]=misch(q[n],z[n],bes);if(bes>.5)A.finger(()=>[['flach',.75],['ruhe',.25]])}}
     this.r.setze(R);this.l.setze(L)
     // what the tool bites into: looked for four times a second while it works
-    if(wk==='bohrer'||wk==='hammer'){const M=w.cam.getWorldMatrix(),dir=Vector3.TransformNormal(S(...nrm(wk==='hammer'?HAU:BLICK)),M).normalize();if(!(t-this.reichT<.25)||t<this.reichT||fest){this.reichT=t;this.reich=this.spaene.ziel(w.cam.position,dir,1.75)}
+    if(dir){
       const seit=fest?.takt>.46?(fest.takt-.46)*.86:w.t-this.schlagT,nah=this.reich!=null&&this.beisst;if(nah||seit>1.2){this.ort??=new Vector3();if(nah)w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort);this.spaene.update(w.t,nah&&wk==='bohrer'?this.zug.x[0]:0,nah&&wk==='hammer'&&seit<1.2?seit:-1,this.ort,dir.scale(-1))}else this.spaene.m.setEnabled(false);if(this.ort)this.spaene.brand(dt??0,nah&&wk==='bohrer'?this.zug.x[0]:0,this.ort,dir.scale(-1),nah&&wk==='hammer'&&seit>=0&&seit<1.2?Math.round((w.t-seit)*20):null)}
     else this.spaene.m.setEnabled(false)
     if(wk==='kabel'||this.kabel.spur){this.node.computeWorldMatrix(true);const da=wk==='kabel',M=this.node.getWorldMatrix();this.kabel.update(t,tempo,da?Vector3.TransformCoordinates(this.kabelende[1],M):null,da&&this.kabelende[0],da&&this.kabelende[1])}

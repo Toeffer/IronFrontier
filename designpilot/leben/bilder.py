@@ -232,7 +232,7 @@ for id, kind, weit, hoch, ziel, k in (
     ding('pflanze-' + id, kind, weit, hoch, ziel, **k)
 for id, kind, weit, hoch, ziel, k in (
         ('basalt', 'basalt', 16, 2.2, 2.4, {}), ('spangrat', 'spangrat', 12, 1.8, 1.8, dict(nr=2)), ('rippe', 'rippe1', 34, 2, 7, dict(stunde=10.5)), ('rippe-klein', 'rippe2', 24, 2, 5, {}), ('feldbogen', 'feldbogen', 62, 2.2, 17, {}), ('platte', 'fels_platte', 12, 2.2, .8, {}),
-        ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 26, 3.0, 5, {}), ('wismut-klein', 'wismut2', 8, 1.6, 2.2, {})):
+        ('reifkrone', 'reifkrone', 21, 1.9, 5.2, dict(stunde=11, nr=3)), ('sinterkegel', 'sinterkegel', 9, 2.4, 1.2, dict(nr=2)), ('spiegel', 'scheibe1', 34, 1.9, 7, {}), ('spiegel-klein', 'scheibe2', 8, 1.6, 1.4, {}), ('wismut', 'wismut1', 26, 3.0, 5, {}), ('wismut-klein', 'wismut2', 8, 1.6, 2.2, {})):
     ding('fels-' + id, kind, weit, hoch, ziel, **k)
 ding('fels-obsidian', 'obsidian', 6.5, 1.7, 1.0, stunde=8.8, nr=2)
 ding('fels-raucher', 'raucher', 9, 2.4, 3.4, stunde=11, fov=62, lampe=True)
@@ -275,7 +275,7 @@ film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoe
 film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
 film('reifling', 14, herde=offen('reifling'), mit=[0, 52, 10, 6.5, .1], stunde=9.5, fov=48, t=19.2)   # they get up and roll away
 film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=9, fov=44)
-film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44)
+film('stapfer', 14, herde=['stapfer', 0], mit=[0, 80, 8, 5.8, .95], stunde=15, fov=44, t=11.5)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
 film('nadelschwarm', 8, herde=['nadelschwarm', 24], mit=[None, 60, -30, 6.5, 0], stunde=11, fov=52)
