@@ -15,6 +15,50 @@ Auftrag: `ZIVILISATION.md` Teil 2 (Pakete Z0 bis Z6), Zweig `zivilisation` (von 
 | 12:44 | Z1: Waren müssen ankommen (Station, Forschung, Schnellreise) |
 | 12:48 | Z2: frühe Siedlung am Werk |
 | 13:03 | Z3: Siedlung gibt zurück (Fachkräfte) |
+| 13:33 | Z4: einfacher LKW mit Kanistern und Kautschuk, Durchlauf bis zur ersten LKW-Lieferung |
+
+### Z4 · Transport zur richtigen Zeit
+
+Zu prüfen danach:
+- Im Zivilisationsprofil kostet der LKW 4 Stahlträger, 4 Stahlplatten und 4 Kautschuk. Er verbrennt einen Brennstoffkanister je angefangene 100 Wegfelder. „Alle Waren“ lässt die Kanister im Depot.
+- Züge und das Industrieprofil bleiben bei Batteriezellen (`tests/integration/zivilisation-freight.test.ts`).
+- Kanister füllt das Chemiewerk aus Schweröl und Eisenplatten.
+- Der Fahrweg kostet 1 Beton.
+- Einlagern in ein Lager mit Ausgabe nimmt nur die Ausgabeware.
+- Der frühe Siedlerbedarf sinkt auf 4 Kohle und 2 Stangen je 100 Einwohner und Minute.
+- Betroffen: `src/simulation/freight.ts`, `regional.ts`, `objectives.ts` (Einlagern), `src/data/civilization.ts`, `catalog.ts`, `src/app/game.ts` (LKW-Kosten im Routenfenster).
+- Der Durchlauf speichert am Ende, lädt und läuft zwei Minuten gleich weiter.
+
+Zeitleiste nachher (Durchlauf, Spielminuten):
+
+| Spielminute | Schritt |
+|---:|---|
+| 61,0 | 40 versorgte Einwohner · Forschung +40 % |
+| 64,6 | Koksofen läuft (zweiter Kohleminer) |
+| 67,1 | Stahlwerk läuft (zweite Eisenlinie, Koks von Hand hinübergetragen) |
+| 70,4 | Forschung Fluidtechnik |
+| 99,7 | Forschung Ölförderung (dazwischen Stahl und 95 Beton von Hand) |
+| 100,6 | erschöpfte Miner abgebaut (Eisen und Kohle am Werk ausgefördert) |
+| 107,2 | Chemie im Westen läuft: Ölpumpe, Raffinerie, Kautschuk- und Kanisterwerk |
+| 107,8 | erster Kautschuk, erster Brennstoffkanister |
+| 114,7 | 70 Eisenerz von Hand aus dem Osten |
+| 124,5 | Forschung Frachtfahrzeuge |
+| 158,4 | Fahrweg West–Werk (104 Felder) und erster LKW |
+| 165,7 | erster LKW fährt ab (Westkohle, Kanister aus dem Westdepot) |
+| 167,4 | erste LKW-Lieferung am Werk (Kohle über ein Band in den Hub) |
+
+Wartezeiten über 5 Minuten: 5,4 min auf 45 Stahlträger. Länger als jede Wartezeit ist die Handarbeit:
+- 29 Minuten zwischen Fluidtechnik und Ölförderung, davon 190 Kalkstein von Hand.
+- 34 Minuten zwischen Frachtfahrzeugen und LKW: 390 Kalkstein von Hand und 104 Felder Fahrweg.
+
+Mehrfach gebraucht: die Eisenlinie (dreimal umgestellt), der Kalkstein von Hand (viermal), der Koks (fünfmal hinübergetragen).
+
+Durchlauf-Funde (gemessen):
+1. **Die Heimatlager sind nach etwa 90 Minuten leer.** Das Eisenfeld am Werk gibt 1 344 Erz her (Fördergrenze 2 688 × 50 %), das Kohlefeld ebenso viel. Bis dahin hat der Hub rund 300 Stangen gehortet, der Rest ging in Gebäude und Stahl. Danach kommt Eisen nur noch zu Fuß aus dem Osten (75/12), Kohle aus dem Westen (9/12). Darum sind die Stahlkosten auf dem Weg zum LKW gesenkt (Annahme unten).
+2. **Biomassegeneratoren laufen still leer.** Ohne Nachlegen fielen bei Minute 70 Forschungsstation und Hub aus (Fachkräfte 0). Der Durchlauf ersetzt den Generator durch das Kohlenetz. Für Z6: Warnung, bevor ein Generator leer ist.
+3. **„Entnehmen“ nimmt alles.** Aus dem Betonlager kamen 220 Beton und füllten das Inventar (500 Teile). Die Betonlinie wurde darum wieder abgebaut und Beton von Hand gemacht. Für Z6 oder später: Entnahme in Mengen.
+4. **Die Raffinerie hat keine Warenanschlüsse**, das Kanisterrezept stand im Z0-Entwurf dort. Es ist ins Chemiewerk gezogen. Jedes Chemiewerk nimmt sein Öl am ersten Fluideingang; das stand nirgends im Spiel.
+5. **Ein Kohlegenerator reicht im Westen nicht** (1 060 kW Last). Das zweite Chemiewerk wurde abgeworfen („Abgeworfen (Priorität 5)“), zwei Generatoren laufen.
 
 ### Z3 · Siedlung gibt zurück
 
@@ -75,6 +119,10 @@ Weiter im Industrieprofil (gerechnet aus den Forschungsdaten, nicht gespielt): S
 Geprüft nach Z0: `ENTWURF.md`, D-100, Auswahl „Zivilisation“ unter „Neue Welt“, Speichern und Laden von Inhaltsversion 25. Betroffene Dateien: `src/data/civilization.ts`, `src/simulation/world.ts`, `src/simulation/objectives.ts`, `src/persistence/*`, `src/ui/new-world.ts`, `src/app/game.ts`, `tests/fixtures/civilization-run.ts`.
 
 ## Annahmen
+
+- Z4: Die Stahlkosten von Ölförderung, Raffination, Frachtfahrzeugen, Ölpumpe, Raffinerie, Chemiewerk, Depot und LKW sind im Zivilisationsprofil gesenkt, damit der Weg zum ersten LKW in die Heimatlager passt (126 statt über 200 Stahlteile).
+- Z4: Der Fahrweg kostet im Zivilisationsprofil 1 Beton; 104 Felder zu 2 Beton wären 416 Kalkstein von Hand.
+- Z4: Der frühe Siedlerbedarf (Kohle 10 → 4, Stangen 5 → 2 je 100 Einwohner) ist eine Abwägung gegen „Zwang, der nur nervt“; der Auftraggeber sollte das im Spieltest beurteilen.
 
 - Auf der festen Karte (96 × 96) gibt es kein Zivilisationsprofil. Der Weltkopf fehlt dort, und die Inhaltsversion 25 bleibt neuen Welten vorbehalten. Wer dort „Zivilisation“ wählt, spielt Industrie.
 - Der Brennstoffkanister ist eine Ware, kein Fluid. So kann der LKW ihn wie bisher die Batteriezelle aus dem Depot laden, ohne Fluidanschluss am Depot.

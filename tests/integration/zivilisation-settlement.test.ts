@@ -53,21 +53,26 @@ it('Z2: der Hub steht am Werk, zehn Siedler brauchen Kohle, Stangen und Strom', 
   expect(regionOf(hub.x, hub.z, civ.spec)).toBe('home')
   const s = civ.settlements[0]
   expect(s).toMatchObject({ region: 'home', population: 10 })
-  expect(settlementDemand(civ, s)).toMatchObject({ coal: 1, iron_rod: 0 })
-  // Ohne Kohle und Strom ist die erste Minute nicht versorgt; Nahrung und Wasser sind noch kein Bedarf.
-  minute(civ)
+  // Z4: 10 Siedler brauchen 0,4 Kohle und 0,2 Stangen je Minute; Bruchteile laufen weiter.
+  expect(settlementDemand(civ, s)).toMatchObject({ coal: 0, iron_rod: 0 })
+  // Ohne Kohle und Strom ist die Siedlung nicht versorgt; in der dritten Minute ist die erste ganze Kohle fällig.
+  // Nahrung und Wasser sind noch kein Bedarf.
+  for (let i = 0; i < 3; i++) minute(civ)
   expect(s.last).toMatchObject({ coal: 0, food: 100, potable_water: 100, power: 0 })
   // Von Hand: nur Siedlungswaren gehen in den Hub, der Rest bleibt im Inventar.
   civ.inventory = { coal: 30, iron_rod: 20, iron_plate: 5 }
   expect(civ.stow(hub)).toBe('ok')
   expect(hub.input).toEqual({ coal: 30, iron_rod: 20 })
   expect(civ.inventory).toMatchObject({ iron_plate: 5 })
-  minute(civ)
+  for (let i = 0; i < 5; i++) minute(civ)
   expect(s.last).toMatchObject({ coal: 100, iron_rod: 100 })
-  expect(hub.input.coal).toBe(29)
+  expect(hub.input.coal).toBeLessThan(30)
+  expect(hub.input.iron_rod).toBeLessThan(20)
   // Mit „Wasser und Nahrung“ kommen Nahrung und Trinkwasser als Bedarf hinzu.
+  // Ohne Strom ist die Siedlung inzwischen auf 5 geschrumpft: die erste ganze Nahrung ist in der zweiten Minute fällig.
   learn(civ, 'water_and_food')
-  minute(civ)
+  expect(s.population).toBe(5)
+  for (let i = 0; i < 2; i++) minute(civ)
   expect(s.last).toMatchObject({ food: 0, potable_water: 0 })
   // Speichern und Laden halten die Siedlung am Werk samt neuen Bedarfen.
   const pose = { ...spawnPose(civ.spec), yaw: 0, pitch: 0 },

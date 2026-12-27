@@ -62,7 +62,7 @@ export const names = {
   infrastructure_module: 'Infrastrukturmodul',
   grid_module: 'Netzmodul',
   regional_supply_kit: 'Versorgungspaket',
-  // D-100: fuel of the simple truck in the civilization profile, filled at the refinery.
+  // D-100: fuel of the simple truck in the civilization profile, filled at the chemical plant.
   fuel_canister: 'Brennstoffkanister',
 } as const
 export type Item = keyof typeof names
@@ -217,8 +217,8 @@ export const recipes = {
     fluidIn: { heavy_oil: 20000 },
     fluidOut: { fuel: 20000 },
   }),
-  // D-100: heavy oil filled into canisters, the fuel of the simple truck (civilization profile).
-  fill_canister: recipe('Brennstoff abfüllen', 'refinery', { iron_plate: 1 }, { fuel_canister: 2 }, 200, 'refining', {
+  // D-100: heavy oil filled into canisters at the chemical plant (item ports), the fuel of the simple truck (civilization profile).
+  fill_canister: recipe('Brennstoff abfüllen', 'chemical_plant', { iron_plate: 1 }, { fuel_canister: 2 }, 200, 'refining', {
     fluidIn: { heavy_oil: 20000 },
   }),
   recover_residue: recipe('Restfluid aufbereiten', 'refinery', {}, {}, 200, 'polymers', {

@@ -18,8 +18,9 @@ Alle Regeln hängen an Bauwerken und Entfernungen: Station, Forschungsstation, V
 | ≈ 40 min | Forschung „Bauwesen“ und „Siedlungsdienste“ mit Waren am Labor | Versorgungshub |
 | ≈ 45 min | Hub bauen: **10 Siedler kommen an** | Bedarf pro Minute: Kohle, Eisenstangen, Strom |
 | 45–70 min | Kohleminer und Stangenlinie per Band zum Hub, Wohnhaus bauen | Siedlung wächst, Fachkräfte |
-| 70–120 min | Stahl, Rohre, zweiter Standort am Ölfeld | Brennstoff, Kautschuk |
-| ≈ 2 h | **erster LKW** bringt Kanister und Kautschuk ins Werk | Nahrung und Wasser als nächster Bedarf |
+| 60–100 min | Koks, Stahlwerk, Beton von Hand; Eisen und Kohle am Werk gehen zur Neige | Stahlteile |
+| 100–125 min | Ölpumpe, Raffinerie und zwei Chemiewerke im Westen, Eisenerz zu Fuß aus dem Osten | Kautschuk, Brennstoffkanister |
+| ≈ 2 ½ h | Fahrweg West–Werk, **erster LKW** bringt Westkohle zum Hub | Nahrung und Wasser als nächster Bedarf |
 
 Der automatische Durchlauf (`tests/integration/zivilisation-run.test.ts`) spielt genau diesen Weg und schreibt die Zeitleiste.
 
@@ -29,7 +30,7 @@ Bedarf pro 100 Einwohner und Minute. Er wird jede Spielminute aus dem Vorrat des
 
 | Stufe | ab | Bedarf |
 |---|---|---|
-| Pionierlager | Gründung | 10 Kohle (Wärme), 5 Eisenstangen (Werkzeug), Strom am Hub |
+| Pionierlager | Gründung | 4 Kohle (Wärme), 2 Eisenstangen (Werkzeug), Strom am Hub (Z4: vorher 10 und 5) |
 | Versorgte Siedlung | Forschung „Wasser und Nahrung“ | dazu 10 Nahrung, 20 L Trinkwasser |
 | Stadt | Forschung „Zivilindustrie“ | dazu 4 Konsumgüter |
 
@@ -53,6 +54,14 @@ Waren kommen per Band, LKW oder **von Hand** zum Hub (E am Hub: Inventar abladen
 - **Station:** Sie nimmt nur aus dem Inventar des Spielers und aus Lagern im Umkreis von 16 m um die Station.
 - **Forschung:** Sie nimmt nur aus dem Inventar und aus Lagern im Umkreis von 16 m um die Forschungsstation, an der man sie startet.
 - **Schnellreise:** Sie bleibt, trägt aber nur Handgepäck bis 50 Teile. Mit mehr im Inventar weist sie die Reise ab und nennt den Grund. Wer mehr bewegen will, geht zu Fuß, baut Bänder oder einen LKW.
+
+## Transport zur richtigen Zeit (Z4)
+
+- Der **einfache LKW** kostet 4 Stahlträger, 4 Stahlplatten und 4 Kautschuk. Er verbrennt einen Brennstoffkanister je angefangene 100 Wegfelder. Züge und LKW der anderen Profile bleiben bei Batteriezellen und sind die bessere Stufe.
+- **Kanister** füllt das Chemiewerk aus Schweröl und Eisenplatten. Die Raffinerie hat keine Warenanschlüsse. Kautschuk macht das Chemiewerk aus Leichtöl und Salz, ohne Säure.
+- Der **Fahrweg** kostet 1 Beton je Feld, die Hälfte des Industriewegs.
+- **Einlagern** in ein Lager mit gesetzter Ausgabe nimmt nur diese Ware. So füllt der Spieler eine Maschine von Hand, ohne das ganze Inventar abzuladen.
+- Der frühe Bedarf ist **0,4 Kohle und 0,2 Stangen je 10 Einwohner und Minute**. Eisen und Kohle am Werk sind nach etwa 90 Minuten ausgefördert. Ein voller Hub trägt die Siedlung damit über den ersten LKW hinaus.
 
 ## Neue Reihenfolge der Forschung
 

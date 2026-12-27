@@ -434,7 +434,15 @@ export class SessionWorld extends Factory {
     return this.spec.generator === 'world' ? ore(this.spec, x, z) : legacyOre(x, z)
   }
   // D-100 (Z2): settlers take their goods by hand, too: the hub takes what it needs from the inventory, up to its stock.
+  // Z4: a storage with a single outlet good takes only that good, so feeding a machine by hand keeps the rest in the inventory.
   stow(b: Building): Result {
+    if (this.civilization && b.kind === 'storage' && b.outlet && b.outlet !== 'all' && this.buildings.get(b.id) === b) {
+      const n = Math.min(this.inventory[b.outlet] ?? 0, this.storeCapacity(b) - total(b.input))
+      if (n <= 0) return 'storeFull'
+      add(this.inventory, { [b.outlet]: n }, -1)
+      add(b.input, { [b.outlet]: n })
+      return 'ok'
+    }
     if (!this.civilization || b.kind !== 'supply_hub') return super.stow(b)
     if (this.buildings.get(b.id) !== b) return 'missing'
     let moved = 0

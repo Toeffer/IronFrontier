@@ -72,3 +72,17 @@ it('Z1: Schnellreise trägt im Zivilisationsprofil nur Handgepäck', () => {
   civ.inventory = { iron_plate: 30, copper_wire: 20 }
   expect(civ.travelBlocked()).toBeNull()
 })
+
+it('Z4: Einlagern in ein Lager mit Ausgabe nimmt im Zivilisationsprofil nur die Ausgabeware', () => {
+  for (const civilization of [true, false]) {
+    const w = world(civilization)
+    const store = put(w, 'storage', 70, 70)
+    w.researched.push('logistics_1')
+    expect(w.setOutlet(store, 'iron_plate')).toBe('ok')
+    w.inventory = { iron_plate: 40, copper_wire: 10 }
+    expect(w.stow(store)).toBe('ok')
+    // Industrie und Klassik: wie bisher das ganze Inventar.
+    expect([w.inventory.iron_plate ?? 0, w.inventory.copper_wire ?? 0]).toEqual([0, civilization ? 10 : 0])
+    expect(store.input.iron_plate).toBe(40)
+  }
+})

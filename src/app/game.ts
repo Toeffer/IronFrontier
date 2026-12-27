@@ -2112,7 +2112,7 @@ export async function game() {
           : 'je LKW · ' + truck.capacity + ' Stück · ' + truck.payload.kg + ' kg · ' + truck.payload.litres) + ' L</p>' : '') +
         (outgoing.length
           ? '<p class="machine-note">' +
-            (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(truck.cost) + '.') +
+            (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(vehicleCost(0, world.civilization)) + (world.civilization ? ' und fährt mit Brennstoffkanistern (einer je 100 Wegschritte).' : '.')) +
             '</p>' + routeRows
           : '<p>Noch keine Strecke ab diesem ' + (rail ? 'Bahnhof' : 'Depot') + '.</p>') +
         (inbound.length
@@ -3566,7 +3566,7 @@ export async function game() {
           wagons = rail ? Number((el('wagons-' + route.id) as HTMLSelectElement).value) : 0,
           r = addVehicle(world, route.id, wagons)
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons)) : why(r))
+        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons, world.civilization)) : why(r))
       }
     }
     if (verb === 'route-lock') {

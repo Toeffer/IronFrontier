@@ -1,7 +1,10 @@
 import { ore, spawnPose, stationCell } from '../../src/core/terrain-access'
-import { catalog, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
+import { catalog, names, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { blows, blowTicks, harvest, standAt, startWork } from '../../src/simulation/fieldwork'
+import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { SessionWorld } from '../../src/simulation/objectives'
+import { anchor } from '../../src/simulation/roads'
+import type { Building } from '../../src/simulation/world'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 
 // D-100 (Z0): automatischer Durchlauf einer neuen Partie im Zivilisationsprofil auf „Neue Welt“ (Tutorial, Startwert 7).
@@ -218,8 +221,261 @@ export function grow(r: CivRun, a: ReturnType<typeof arrival>, z: ReturnType<typ
   mark('Wohnhaus steht · Wohnraum ' + (20 + 50))
   walk(55, 54)
   is(w.refuel(coalPower), 'ok')
+  // Kohlestrom ersetzt den Biomassegenerator der Forschungsstation; der frei gewordene Anschluss verbindet beide Netze.
+  walk(57, 57)
+  is(w.demolish(a.power.id, 4), 'ok', 'Biomassegenerator abbauen')
+  wire(a.pole, pole)
   mark('Kohlegenerator läuft')
   until(() => w.skilled >= 40, '40 versorgte Einwohner', 12000)
   mark(w.skilled + ' versorgte Einwohner (Siedlung ' + z.settlement.population + ') · Forschung +' + w.researchBonus + ' %')
   return { house, pole, coalPower }
+}
+
+// Abschnitt 4, Stahl: Koks aus einem zweiten Kohleminer, eine zweite Eisenlinie am freien Erzfeld mit Stahlwerk,
+// Konstruktor und Betonlinie im offenen Land östlich davon. Den Koks trägt der Spieler hinüber.
+export function steel(r: CivRun, a: ReturnType<typeof arrival>, g: ReturnType<typeof grow>) {
+  const { w, build, mine, make, recipe, research, until, walk, wire, mark, is } = r
+  research('logistics_1', a.lab)
+  mine('limestone', 62, 59, 40)
+  make('make_concrete', 20)
+  // Koks: Kohleminer am freien Kohlefeld, Band und Koksofen nach Westen, Lager am Ende.
+  const coalMiner = build('miner', 58, 59, 3)
+  build('belt', 57, 59, 3)
+  const coke = build('coke_oven', 56, 59, 3),
+    cokeStore = build('storage', 55, 59, 3),
+    cokePole = build('power_pole', 55, 57)
+  recipe(56, 59, 'make_coke')
+  wire(g.pole, cokePole)
+  wire(cokePole, coalMiner, coke)
+  mark('Koksofen läuft')
+  // Zweite Eisenlinie mit Stahlwerk, Kohlegenerator und Betonlinie.
+  mine('coal', 58, 58, 20)
+  walk(60, 56)
+  is(w.withdraw(a.store), 'ok')
+  const ironMiner = build('miner', 61, 61, 1),
+    smelter = build('smelter', 62, 61, 1),
+    power = build('coal_generator', 61, 62),
+    pole = build('power_pole', 62, 63)
+  recipe(62, 61, 'smelt_iron')
+  wire(pole, power, ironMiner, smelter)
+  walk(61, 62)
+  is(w.refuel(power), 'ok')
+  until(() => (cokeStore.input.coke ?? 0) >= 10, '10 Koks')
+  walk(55, 59)
+  is(w.withdraw(cokeStore), 'ok')
+  research('steelmaking', a.lab)
+  // Zwischen Schmelzer und Stahlwerk ein Lager mit Ausgabe „Eisenbarren“: dort passen auch getragene Barren hinein.
+  const works = build('steelworks', 64, 61, 1),
+    ingots = build('storage', 63, 61, 1),
+    feed = build('storage', 63, 62, 1),
+    slag = build('storage', 66, 61, 1),
+    maker = build('constructor', 66, 62, 1),
+    products = build('storage', 67, 62, 1),
+    steelPole = build('power_pole', 67, 63)
+  recipe(64, 61, 'make_steel')
+  is(w.setOutlet(feed, 'coke'), 'ok')
+  is(w.setOutlet(ingots, 'iron_ingot'), 'ok')
+  walk(63, 61)
+  is(w.stow(ingots), 'ok', 'Eisenbarren einlagern')
+  wire(pole, steelPole)
+  wire(steelPole, works, maker)
+  // Koks von Hand ans Stahlwerk: das Lager mit Ausgabe „Koks“ nimmt nur Koks.
+  const haul = () => {
+    walk(55, 59)
+    is(w.withdraw(cokeStore), 'ok')
+    walk(63, 62)
+    is(w.stow(feed), 'ok', 'Koks einlagern')
+    if (w.inventory.iron_ingot) is(w.stow(ingots), 'ok', 'Eisenbarren einlagern')
+  }
+  haul()
+  mark('Stahlwerk läuft')
+  until(() => (works.output.steel_ingot ?? 0) >= 20, '20 Stahlbarren')
+  walk(64, 61)
+  is(w.withdraw(works), 'ok')
+  research('advanced_fabrication', a.lab)
+  haul()
+  until(() => (works.output.steel_ingot ?? 0) >= 20, '20 Stahlbarren')
+  walk(64, 61)
+  is(w.withdraw(works), 'ok')
+  recipe(66, 62, 'steel_plate')
+  mark('erste Stahlplatten')
+  return { coke, cokeStore, works, ingots, feed, slag, maker, products, pole, steelPole, power, haul }
+}
+
+// Stahlteile in Menge: der Spieler trägt Koks nach, sobald das Lager am Stahlwerk zur Neige geht.
+export function produce(r: CivRun, s: ReturnType<typeof steel>, item: 'steel_plate' | 'steel_beam', n: number) {
+  const { until, walk, is } = r
+  if (s.maker.recipe !== item) {
+    walk(66, 62)
+    r.switchTo(66, 62, item)
+  }
+  for (let i = 0; (s.products.input[item] ?? 0) < n; i++) {
+    is(i < 40, true, n + ' ' + names[item])
+    until(() => (s.products.input[item] ?? 0) >= n || ((s.feed.input.coke ?? 0) < 10 && (s.cokeStore.input.coke ?? 0) >= 20),
+      n + ' ' + names[item], 30000)
+    if ((s.products.input[item] ?? 0) < n) s.haul()
+  }
+}
+
+// Abschnitt 5, Chemie im Westen: Ölpumpe, Raffinerie, ein Chemiewerk für Kautschuk (Leichtöl und Salz) und eines
+// für Brennstoffkanister (Schweröl und Eisenplatten). Strom aus zwei Kohlegeneratoren.
+export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<typeof steel>) {
+  const { w, build, make, mine, research, until, walk, wire, mark, is } = r
+  const take = (b: { id: number }, x: number, z: number) => {
+    walk(x, z)
+    is(w.withdraw(w.buildings.get(b.id)!), 'ok')
+  }
+  research('fluid_handling', a.lab)
+  produce(r, s, 'steel_plate', 54)
+  produce(r, s, 'steel_beam', 45)
+  take(s.products, 67, 62)
+  // Beton von Hand: Forschung, Raffinerie und Chemiewerke samt Fundamenten.
+  mine('limestone', 62, 59, 190)
+  make('make_concrete', 95)
+  research('oil_extraction', a.lab)
+  research('refining', a.lab)
+  mark('Material für die Chemie')
+  // Eisen- und Kohlefeld am Werk sind ausgefördert: der Abbau der leeren Miner bringt Stangen, Platten und Draht zurück.
+  for (const [x, z] of [[60, 60], [61, 61], [62, 61], [58, 59], [59, 58], [62, 57]]) {
+    walk(x, z)
+    is(w.demolish(w.at(x, z)!.id, 4), 'ok', 'Abbau ' + x + '/' + z)
+  }
+  mark('erschöpfte Miner abgebaut')
+  walk(55, 62)
+  is(w.withdraw(a.wireStore), 'ok')
+  // Westen: erst die Anlagen, dann Kohle und Salz von Hand. Jedes Chemiewerk nimmt sein Öl am ersten Fluideingang:
+  // Leichtöl geradeaus ins Kautschukwerk, Schweröl über zwei Rohrbögen nach Osten ins Kanisterwerk.
+  const pump = build('oil_pump', 13, 13),
+    refinery = build('refinery', 12, 15)
+  build('pipe', 13, 14)
+  build('pipe', 12, 18)
+  build('pipe_curve', 14, 18)
+  build('pipe', 15, 18, 1)
+  build('pipe_curve', 16, 18, 2)
+  const rubber = build('chemical_plant', 12, 19),
+    canisters = build('chemical_plant', 16, 19),
+    salt = build('storage', 11, 20, 1),
+    plates = build('storage', 15, 20, 1),
+    rubberStore = build('storage', 12, 22),
+    canisterStore = build('storage', 16, 22),
+    power1 = build('coal_generator', 15, 13),
+    power2 = build('coal_generator', 17, 15),
+    pole1 = build('power_pole', 15, 14),
+    pole2 = build('power_pole', 13, 18)
+  r.recipe(12, 15, 'refine_crude')
+  r.recipe(12, 19, 'make_rubber')
+  r.recipe(16, 19, 'fill_canister')
+  is(w.setOutlet(salt, 'salt'), 'ok')
+  is(w.setOutlet(plates, 'iron_plate'), 'ok')
+  wire(pole1, power1, pump, refinery, pole2)
+  wire(pole2, rubber, canisters, power2)
+  mine('coal', 9, 12, 50)
+  for (const [b, x, z] of [[power1, 15, 13], [power2, 17, 15]] as const) {
+    walk(x, z)
+    is(w.refuel(b), 'ok')
+  }
+  mine('salt', 9, 15, 20)
+  walk(11, 20)
+  is(w.stow(salt), 'ok')
+  walk(15, 20)
+  is(w.stow(plates), 'ok')
+  mark('Chemie im Westen läuft')
+  until(() => (rubberStore.input.rubber ?? 0) >= 1, 'erster Kautschuk')
+  mark('erster Kautschuk')
+  until(() => (canisterStore.input.fuel_canister ?? 0) >= 1, 'erster Brennstoffkanister')
+  mark('erster Brennstoffkanister')
+  return { pump, refinery, rubber, canisters, salt, plates, rubberStore, canisterStore, power1, power2 }
+}
+
+// Fahrweg auf dem kürzesten freien Weg zwischen den Anschlüssen zweier Depots; jede Zelle gebaut wie von Hand.
+function road(r: CivRun, a: Building, b: Building) {
+  const { w, spec, build } = r
+  const start = anchor(a),
+    end = anchor(b),
+    key = (x: number, z: number) => z * spec.width + x,
+    free = (x: number, z: number) => w.check({ kind: 'road', x, z, rotation: 0, left: false }, { x, z, range: 0, px: 0, pz: 0 }) === 'ok',
+    from = new Map<number, number>([[key(start.x, start.z), -1]]),
+    queue = [start]
+  for (let i = 0; i < queue.length && !from.has(key(end.x, end.z)); i++) {
+    const c = queue[i]
+    for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const x = c.x + dx,
+        z = c.z + dz
+      if (from.has(key(x, z)) || !free(x, z)) continue
+      from.set(key(x, z), key(c.x, c.z))
+      queue.push({ x, z })
+    }
+  }
+  const path: { x: number; z: number }[] = []
+  for (let i = key(end.x, end.z); from.has(i) && i >= 0; i = from.get(i)!) path.unshift({ x: i % spec.width, z: Math.floor(i / spec.width) })
+  if (path[0]?.x !== start.x || path[0]?.z !== start.z) throw Error('Durchlauf: kein Fahrweg zwischen den Depots')
+  const cost = path.reduce((n, c) => n + (w.buildCost('road', c).concrete ?? 0), 0)
+  is((w.inventory.concrete ?? 0) >= cost, true, 'Beton für ' + path.length + ' Zellen Fahrweg (' + cost + ')')
+  for (const c of path) build('road', c.x, c.z)
+  return path
+}
+
+// Abschnitt 6, der erste LKW: Eisen aus dem Osten zu Fuß (das Werk ist ausgefördert), die letzten Stahlteile,
+// Frachtfahrzeuge erforschen, Depot an der Westkohle und am Hub, Fahrweg, LKW. Er bringt Kohle zum Hub.
+export function truck(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<typeof steel>, c: ReturnType<typeof chemistry>) {
+  const { w, build, cut, make, mine, research, until, walk, mark, is } = r
+  const take = (b: Building, x: number, z: number) => {
+    walk(x, z)
+    is(w.withdraw(b), 'ok')
+  }
+  mine('iron_ore', 75, 12, 70)
+  mark('Eisenerz aus dem Osten')
+  cut(57, 66)
+  make('charcoal', 7)
+  make('smelt_iron', 70)
+  walk(63, 61)
+  is(w.stow(s.ingots), 'ok', 'Eisenbarren einlagern')
+  produce(r, s, 'steel_plate', 10)
+  produce(r, s, 'steel_beam', 19)
+  take(s.products, 67, 62)
+  // Kautschuk und Kanister im Westen abholen.
+  until(() => (c.rubberStore.input.rubber ?? 0) >= 14 && (c.canisterStore.input.fuel_canister ?? 0) >= 9, 'Kautschuk und Kanister')
+  take(c.rubberStore, 12, 22)
+  take(c.canisterStore, 16, 22)
+  research('freight_vehicles', a.lab)
+  // Beton für Depots und Fahrweg von Hand.
+  mine('limestone', 62, 59, 130)
+  make('make_concrete', 65)
+  mine('limestone', 62, 59, 160)
+  make('make_concrete', 80)
+  mine('limestone', 62, 59, 100)
+  make('make_concrete', 50)
+  // Depot am Hub: es gibt Kohle über ein Band in den östlichen Hubeingang.
+  const home = build('freight_depot', 60, 54, 2)
+  build('belt', 60, 53, 2)
+  is(w.setOutlet(home, 'coal'), 'ok')
+  // Depot im Westen: zwei Lager dahinter geben Kohle und Kanister hinein. Die Eisenplatten dafür leiht sich der Spieler
+  // aus dem Plattenlager des Kanisterwerks und legt den Rest zurück.
+  take(c.plates, 15, 20)
+  const west = build('freight_depot', 20, 21),
+    coalFeed = build('storage', 20, 20),
+    fuelFeed = build('storage', 21, 20)
+  walk(15, 20)
+  is(w.stow(c.plates), 'ok', 'Platten zurück')
+  is(w.setOutlet(coalFeed, 'coal'), 'ok')
+  is(w.setOutlet(fuelFeed, 'fuel_canister'), 'ok')
+  const path = road(r, west, home)
+  mark('Fahrweg West–Werk · ' + path.length + ' Zellen')
+  is(addRoute(w, west.id, home.id, 'coal', 300), 'ok', 'Strecke')
+  const route = w.routes[w.routes.length - 1]
+  is(addVehicle(w, route.id), 'ok', 'LKW')
+  mark('erster LKW')
+  mine('coal', 9, 12, 100)
+  walk(20, 20)
+  is(w.stow(coalFeed), 'ok', 'Kohle ins Depotlager')
+  walk(21, 20)
+  is(w.stow(fuelFeed), 'ok', 'Kanister ins Depotlager')
+  const v = w.vehicles[w.vehicles.length - 1]
+  until(() => v.order !== null, 'LKW fährt ab', 6000)
+  mark('erster LKW fährt ab')
+  const order = v.order!
+  until(() => !w.orders.some((o) => o.id === order && (o.status === 'loading' || o.status === 'transit')), 'LKW liefert', 6000)
+  is(route.log.some((n) => (n ?? 0) > 0), true, 'Lieferung gezählt')
+  mark('erste LKW-Lieferung am Werk')
+  return { home, west, route, path }
 }

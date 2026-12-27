@@ -20,10 +20,10 @@ const techChanges: Partial<Record<Tech, Override>> = {
   advanced_fabrication: { people: 15 },
   process_recovery: { people: 20 },
   fluid_handling: { requires: ['advanced_fabrication', 'civil_works'], cost: { steel_ingot: 20, iron_plate: 20 }, people: 20 },
-  oil_extraction: { cost: { steel_beam: 10, steel_plate: 10, concrete: 10 }, people: 25 },
-  refining: { cost: { steel_plate: 20, steel_beam: 10, concrete: 10 }, people: 30 },
+  oil_extraction: { cost: { steel_beam: 5, steel_plate: 5, concrete: 10 }, people: 25 },
+  refining: { cost: { steel_plate: 10, steel_beam: 5, concrete: 10 }, people: 30 },
   // Transport right after the refinery: the simple truck runs on canisters and rubber tyres.
-  freight_vehicles: { requires: ['refining', 'logistics_1'], cost: { steel_beam: 20, rubber: 10, fuel_canister: 5 }, people: 40 },
+  freight_vehicles: { requires: ['refining', 'logistics_1'], cost: { steel_beam: 10, rubber: 10, fuel_canister: 5 }, people: 40 },
   water_and_food: { requires: ['fluid_handling', 'housing'], cost: { concrete: 40, steel_plate: 10, iron_rod: 20 }, people: 30 },
   assembly: { people: 30 },
   logistics_2: { people: 30 },
@@ -66,17 +66,20 @@ export const civilizationUnlocks = new Map<Kind, Tech>([
   ['chemical_plant', 'refining'],
 ])
 
+// The home iron deposit yields about 1,300 ore pieces; the way to the first truck must fit into it (D-100, Z4).
 // Buildings of the early settlement and the first chemistry are made of what the factory has by then (no frames,
 // motors or controllers). Foundations under 3 × 3 buildings come on top as before.
 export const civilizationCosts = new Map<Kind, Bag>([
   ['supply_hub', { iron_plate: 40, iron_rod: 30, concrete: 10 }],
   ['housing_module', { iron_plate: 20, iron_rod: 20, concrete: 10 }],
   ['water_pump', { steel_beam: 4, iron_rod: 6, copper_wire: 6 }],
-  ['oil_pump', { steel_beam: 6, steel_plate: 6, iron_rod: 10 }],
-  ['refinery', { steel_beam: 20, steel_plate: 20, concrete: 20 }],
-  ['chemical_plant', { steel_beam: 20, steel_plate: 20, concrete: 10 }],
+  ['oil_pump', { steel_beam: 4, steel_plate: 4, iron_rod: 10 }],
+  ['refinery', { steel_beam: 12, steel_plate: 12, concrete: 20 }],
+  ['chemical_plant', { steel_beam: 8, steel_plate: 8, concrete: 10 }],
   ['fuel_storage', { steel_plate: 20, steel_beam: 8 }],
-  ['freight_depot', { steel_beam: 20, steel_plate: 20, concrete: 20 }],
+  ['freight_depot', { steel_beam: 4, steel_plate: 4, concrete: 10 }],
+  // A simple road for the first trucks: half the concrete of the industrial road.
+  ['road', { concrete: 1 }],
   ['farm', { iron_plate: 20, iron_rod: 20, concrete: 20 }],
   ['water_treatment', { steel_plate: 10, concrete: 20, iron_rod: 10 }],
   ['food_factory', { steel_plate: 10, iron_plate: 10, concrete: 10 }],
@@ -91,14 +94,16 @@ export function civilizationRecipes(base: typeof recipes): typeof recipes {
 }
 
 // The simple truck: steel and rubber, one fuel canister per started 100 path steps (instead of battery cells).
-export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 6, rubber: 4 } as Bag, fuel: 'fuel_canister' as Item }
+export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 4, rubber: 4 } as Bag, fuel: 'fuel_canister' as Item }
 
 // Needs of the settlers per 100 inhabitants and minute, by the research that brings them (D-100).
 export const civilizationSettlement = {
   start: 10,
   floor: 5,
   // The early needs: heat and tools. Food and water come with water_and_food, consumer goods with civic_industry.
-  early: { coal: 10, iron_rod: 5 } as Partial<Record<Item, number>>,
+  // Z4: small enough that a full hub (400 each) carries 70 settlers well past the first truck; the home deposits
+  // are exhausted around minute 90, and carrying coal and rods by hand until the truck comes only annoys.
+  early: { coal: 4, iron_rod: 2 } as Partial<Record<Item, number>>,
   // Electric demand per inhabitant in kW (Z5); the hub draws it on top of its own 10 kW.
   kwPerPerson: 1,
   // Research speed: +10 % per 10 supplied inhabitants, at most double.

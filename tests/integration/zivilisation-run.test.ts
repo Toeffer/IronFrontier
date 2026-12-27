@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
-import { arrival, civilizationRun, grow, settle, type CivRun } from '../fixtures/civilization-run'
+import { spawnPose } from '../../src/core/terrain-access'
+import { decode, encode } from '../../src/persistence/schema'
+import { arrival, chemistry, civilizationRun, grow, settle, steel, truck, type CivRun } from '../fixtures/civilization-run'
 
 // D-100 (Z0): der automatische Durchlauf im Zivilisationsprofil; die Zeitleiste geht mit IRON_FRONTIER_CIV_TIMELINE in die Ausgabe.
 const minutes = (t: number) => (t / 600).toFixed(1).replace('.', ',')
@@ -9,7 +11,7 @@ function timeline(r: CivRun) {
   return ['| Spielminute | Schritt |', '|---:|---|', ...rows, ...waits].join('\n')
 }
 
-it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten versorgten Siedlung und ihren Fachkräften', () => {
+it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten versorgten Siedlung und zum ersten LKW, ohne geschenkte Waren', () => {
   const r = civilizationRun()
   expect(r.w.civilization).toBe(true)
   const a = arrival(r)
@@ -27,5 +29,28 @@ it('D-100: neue Partie im Zivilisationsprofil vom leeren Start bis zur ersten ve
   expect(r.w.researchBonus).toBeGreaterThanOrEqual(40)
   expect(r.w.techs.freight_vehicles.people).toBeLessThanOrEqual(r.w.skilled)
   expect(g.house.kind).toBe('housing_module')
+  // Z4: Stahl, Chemie im Westen, der erste LKW auf dem Fahrweg West–Werk. Die Heimatlager sind vorher ausgefördert.
+  const s = steel(r, a, g)
+  const c = chemistry(r, a, s)
+  expect(c.rubberStore.input.rubber ?? 0).toBeGreaterThan(0)
+  const t = truck(r, a, s, c)
+  expect(r.w.vehicles).toHaveLength(1)
+  expect(r.w.vehicles[0].wagons).toBe(0)
+  expect(t.route.log.reduce((n, k) => n + (k ?? 0), 0)).toBeGreaterThan(0)
+  // Der LKW fuhr mit Kanistern aus dem Westdepot; Batteriezellen gibt es in dieser Partie nicht.
+  expect(r.w.produced.battery_cell ?? 0).toBe(0)
+  expect(r.w.skilled).toBeGreaterThanOrEqual(40)
+  // Speichern und Laden: der Stand kommt gleich zurück und läuft gleich weiter.
+  const pose = { ...spawnPose(r.w.spec), yaw: 0, pitch: 0 },
+    raw = encode(r.w, pose),
+    back = decode(raw).world
+  expect(back.civilization).toBe(true)
+  // Verglichen wird der Inhalt; die Reihenfolge der Schlüssel im JSON darf sich beim Laden ändern.
+  expect(JSON.parse(encode(back, pose))).toEqual(JSON.parse(raw))
+  for (let i = 0; i < 1200; i++) {
+    r.w.step()
+    back.step()
+  }
+  expect(JSON.parse(encode(back, pose))).toEqual(JSON.parse(encode(r.w, pose)))
   if (process.env.IRON_FRONTIER_CIV_TIMELINE) console.log(timeline(r))
-}, 120_000)
+}, 300_000)
