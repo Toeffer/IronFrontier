@@ -1,4 +1,5 @@
 import { ore, spawnPose, stationCell } from '../../src/core/terrain-access'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { catalog, names, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { blows, blowTicks, harvest, standAt, startWork } from '../../src/simulation/fieldwork'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
@@ -17,14 +18,24 @@ function is(actual: unknown, wanted: unknown, what = '') {
   if (actual !== wanted) throw Error('Durchlauf ' + what + ': ' + String(actual) + ' statt ' + String(wanted))
 }
 
-export function civilizationRun() {
-  const read = readNewWorld(newWorldDraft())
+// Die Startfelder beider Karten liegen gleich um den Start; die Standardkarte ist nur um 448 Zellen versetzt. Alle Zellen
+// im Durchlauf sind Zellen der Tutorialkarte, die Werkzeuge unten rechnen den Versatz dazu.
+export type RunMap = 'tutorial' | 'standard'
+const maps = {
+  tutorial: { seed: '7', shift: 0, oil: [13, 13], coal: [9, 12], salt: [9, 15], iron: [75, 12] },
+  standard: { seed: '2', shift: 448, oil: [-16, -15], coal: [167, 47], salt: [-28, 32], iron: [-43, -43] },
+} as const
+export function civilizationRun(size: RunMap = 'tutorial', version?: number) {
+  const map = maps[size],
+    o = map.shift
+  const read = readNewWorld({ ...newWorldDraft(), size, seed: map.seed, profile: 'civilization' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read
+  const spec = version === undefined ? read.spec : createWorldSpec({ ...read.spec, generatorVersion: version })
   const w = new SessionWorld(true, 'industrial', spec, true)
   is(Object.keys(w.inventory).length, 0, 'leeres Inventar')
   const cm = spec.cellMeters,
     metres = 4.5 // Gehen ohne Umschalttaste
+  const tile = (x: number, z: number) => w.at(x + o, z + o)
   let at = { x: spawnPose(spec).x, z: spawnPose(spec).z }
   const marks: Mark[] = [],
     waits: Wait[] = []
@@ -41,24 +52,24 @@ export function civilizationRun() {
   }
   // Fußweg mit einem Viertel Umweg; neben die Zelle, in Reichweite.
   const walk = (x: number, z: number) => {
-    const to = { x: (x + 0.5) * cm + 2.7, z: (z + 0.5) * cm }
+    const to = { x: (x + o + 0.5) * cm + 2.7, z: (z + o + 0.5) * cm }
     run(Math.ceil((Math.hypot(to.x - at.x, to.z - at.z) * 1.25 * 10) / metres))
     at = to
     w.exploration.reveal(at.x, at.z)
   }
   const mine = (item: Item, x: number, z: number, n: number) => {
     walk(x, z)
-    is(ore(spec, x, z), item)
+    is(ore(spec, x + o, z + o), item)
     for (let i = 0; i < n; i++) {
       run(blows(w, item) * blowTicks(w))
-      is(w.gather(x, z, 2.7), 'ok')
+      is(w.gather(x + o, z + o, 2.7), 'ok')
     }
   }
   const cut = (x: number, z: number) => {
     walk(x, z)
-    until(() => w.work.cuts[standAt(x, z, spec)] <= w.tick, 'Niederwald nachgewachsen')
+    until(() => w.work.cuts[standAt(x + o, z + o, spec)] <= w.tick, 'Niederwald nachgewachsen')
     run(10)
-    is(harvest(w, x, z, 2.7), 'ok')
+    is(harvest(w, x + o, z + o, 2.7), 'ok')
   }
   const make = (id: Parameters<typeof startWork>[1], n = 1) => {
     for (let left = n; left > 0; left -= 10) {
@@ -70,13 +81,13 @@ export function civilizationRun() {
   const build = (kind: Kind, x: number, z: number, rotation = 0) => {
     // Bei größeren Gebäuden steht der Spieler links neben der Grundfläche.
     walk(x - (catalog[kind].size > 1 ? catalog[kind].size : 0), z)
-    const result = w.place({ kind, x, z, left: false, rotation }, { x, z, px: at.x + 2, pz: at.z, range: 4.7 })
+    const result = w.place({ kind, x: x + o, z: z + o, left: false, rotation }, { x: x + o, z: z + o, px: at.x + 2, pz: at.z, range: 4.7 })
     is(result, 'ok', kind + ' ' + x + '/' + z)
-    return w.at(x, z)!
+    return tile(x, z)!
   }
-  const recipe = (x: number, z: number, id: Recipe) => is(w.setRecipe(w.at(x, z)!, id), 'ok', id)
+  const recipe = (x: number, z: number, id: Recipe) => is(w.setRecipe(tile(x, z)!, id), 'ok', id)
   // Rezept wechseln; was in den Puffern liegt, geht wie im Spiel ins Inventar zurück.
-  const switchTo = (x: number, z: number, id: Recipe) => is(w.setRecipe(w.at(x, z)!, id, true), 'ok', 'Rezeptwechsel ' + id)
+  const switchTo = (x: number, z: number, id: Recipe) => is(w.setRecipe(tile(x, z)!, id, true), 'ok', 'Rezeptwechsel ' + id)
   const wire = (pole: { id: number }, ...ends: { id: number }[]) => {
     for (const e of ends) is(w.connect(pole.id, e.id, 4), 'ok', 'Stromleitung')
   }
@@ -86,9 +97,9 @@ export function civilizationRun() {
     mark('Forschung ' + w.techs[tech].label)
   }
   return {
-    w, spec, cm, marks, waits, mark, run, until, walk, mine, cut, make, build, recipe, switchTo, wire, research, is,
+    w, spec, cm, marks, waits, mark, run, until, walk, mine, cut, make, build, recipe, switchTo, wire, research, is, map, tile, shift: o,
     at: () => at,
-    station: stationCell(spec)!,
+    station: { x: stationCell(spec)!.x - o, z: stationCell(spec)!.z - o },
   }
 }
 export type CivRun = ReturnType<typeof civilizationRun>
@@ -320,7 +331,10 @@ export function produce(r: CivRun, s: ReturnType<typeof steel>, item: 'steel_pla
 // Abschnitt 5, Chemie im Westen: Ölpumpe, Raffinerie, ein Chemiewerk für Kautschuk (Leichtöl und Salz) und eines
 // für Brennstoffkanister (Schweröl und Eisenplatten). Strom aus zwei Kohlegeneratoren.
 export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<typeof steel>) {
-  const { w, build, make, mine, research, until, walk, wire, mark, is } = r
+  const { w, make, mine, research, until, walk, wire, mark, is } = r
+  // Die Anlage steht auf jeder Karte gleich um das Ölfeld; die Zahlen unten sind die Zellen der Tutorialkarte.
+  const [dx, dz] = [r.map.oil[0] - 13, r.map.oil[1] - 13],
+    build = (kind: Kind, x: number, z: number, rotation = 0) => r.build(kind, x + dx, z + dz, rotation)
   const take = (b: { id: number }, x: number, z: number) => {
     walk(x, z)
     is(w.withdraw(w.buildings.get(b.id)!), 'ok')
@@ -340,7 +354,7 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
   // Eisen- und Kohlefeld am Werk sind ausgefördert: der Abbau der leeren Miner bringt Stangen, Platten und Draht zurück.
   for (const [x, z] of [[60, 60], [61, 61], [62, 61], [58, 59], [59, 58], [62, 57]]) {
     walk(x, z)
-    is(w.demolish(w.at(x, z)!.id, 4), 'ok', 'Abbau ' + x + '/' + z)
+    is(w.demolish(r.tile(x, z)!.id, 4), 'ok', 'Abbau ' + x + '/' + z)
   }
   mark('erschöpfte Miner abgebaut')
   walk(55, 62)
@@ -364,22 +378,22 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
     power2 = build('coal_generator', 17, 15),
     pole1 = build('power_pole', 15, 14),
     pole2 = build('power_pole', 13, 18)
-  r.recipe(12, 15, 'refine_crude')
-  r.recipe(12, 19, 'make_rubber')
-  r.recipe(16, 19, 'fill_canister')
+  r.recipe(12 + dx, 15 + dz, 'refine_crude')
+  r.recipe(12 + dx, 19 + dz, 'make_rubber')
+  r.recipe(16 + dx, 19 + dz, 'fill_canister')
   is(w.setOutlet(salt, 'salt'), 'ok')
   is(w.setOutlet(plates, 'iron_plate'), 'ok')
   wire(pole1, power1, pump, refinery, pole2)
   wire(pole2, rubber, canisters, power2)
-  mine('coal', 9, 12, 50)
+  mine('coal', r.map.coal[0], r.map.coal[1], 50)
   for (const [b, x, z] of [[power1, 15, 13], [power2, 17, 15]] as const) {
-    walk(x, z)
+    walk(x + dx, z + dz)
     is(w.refuel(b), 'ok')
   }
-  mine('salt', 9, 15, 20)
-  walk(11, 20)
+  mine('salt', r.map.salt[0], r.map.salt[1], 20)
+  walk(11 + dx, 20 + dz)
   is(w.stow(salt), 'ok')
-  walk(15, 20)
+  walk(15 + dx, 20 + dz)
   is(w.stow(plates), 'ok')
   mark('Chemie im Westen läuft')
   until(() => (rubberStore.input.rubber ?? 0) >= 1, 'erster Kautschuk')
@@ -413,7 +427,7 @@ function road(r: CivRun, a: Building, b: Building) {
   if (path[0]?.x !== start.x || path[0]?.z !== start.z) throw Error('Durchlauf: kein Fahrweg zwischen den Depots')
   const cost = path.reduce((n, c) => n + (w.buildCost('road', c).concrete ?? 0), 0)
   is((w.inventory.concrete ?? 0) >= cost, true, 'Beton für ' + path.length + ' Zellen Fahrweg (' + cost + ')')
-  for (const c of path) build('road', c.x, c.z)
+  for (const c of path) build('road', c.x - r.shift, c.z - r.shift)
   return path
 }
 
@@ -421,11 +435,12 @@ function road(r: CivRun, a: Building, b: Building) {
 // Frachtfahrzeuge erforschen, Depot an der Westkohle und am Hub, Fahrweg, LKW. Er bringt Kohle zum Hub.
 export function truck(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<typeof steel>, c: ReturnType<typeof chemistry>) {
   const { w, build, cut, make, mine, research, until, walk, mark, is } = r
+  const [dx, dz] = [r.map.oil[0] - 13, r.map.oil[1] - 13]
   const take = (b: Building, x: number, z: number) => {
     walk(x, z)
     is(w.withdraw(b), 'ok')
   }
-  mine('iron_ore', 75, 12, 70)
+  mine('iron_ore', r.map.iron[0], r.map.iron[1], 70)
   mark('Eisenerz aus dem Osten')
   cut(57, 66)
   make('charcoal', 7)
@@ -437,8 +452,8 @@ export function truck(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<ty
   take(s.products, 67, 62)
   // Kautschuk und Kanister im Westen abholen.
   until(() => (c.rubberStore.input.rubber ?? 0) >= 14 && (c.canisterStore.input.fuel_canister ?? 0) >= 9, 'Kautschuk und Kanister')
-  take(c.rubberStore, 12, 22)
-  take(c.canisterStore, 16, 22)
+  take(c.rubberStore, 12 + dx, 22 + dz)
+  take(c.canisterStore, 16 + dx, 22 + dz)
   research('freight_vehicles', a.lab)
   // Beton für Depots und Fahrweg von Hand.
   mine('limestone', 62, 59, 130)
@@ -453,11 +468,11 @@ export function truck(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<ty
   is(w.setOutlet(home, 'coal'), 'ok')
   // Depot im Westen: zwei Lager dahinter geben Kohle und Kanister hinein. Die Eisenplatten dafür leiht sich der Spieler
   // aus dem Plattenlager des Kanisterwerks und legt den Rest zurück.
-  take(c.plates, 15, 20)
-  const west = build('freight_depot', 20, 21),
-    coalFeed = build('storage', 20, 20),
-    fuelFeed = build('storage', 21, 20)
-  walk(15, 20)
+  take(c.plates, 15 + dx, 20 + dz)
+  const west = build('freight_depot', 20 + dx, 21 + dz),
+    coalFeed = build('storage', 20 + dx, 20 + dz),
+    fuelFeed = build('storage', 21 + dx, 20 + dz)
+  walk(15 + dx, 20 + dz)
   is(w.stow(c.plates), 'ok', 'Platten zurück')
   is(w.setOutlet(coalFeed, 'coal'), 'ok')
   is(w.setOutlet(fuelFeed, 'fuel_canister'), 'ok')
@@ -467,10 +482,10 @@ export function truck(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnType<ty
   const route = w.routes[w.routes.length - 1]
   is(addVehicle(w, route.id), 'ok', 'LKW')
   mark('erster LKW')
-  mine('coal', 9, 12, 100)
-  walk(20, 20)
+  mine('coal', r.map.coal[0], r.map.coal[1], 100)
+  walk(20 + dx, 20 + dz)
   is(w.stow(coalFeed), 'ok', 'Kohle ins Depotlager')
-  walk(21, 20)
+  walk(21 + dx, 20 + dz)
   is(w.stow(fuelFeed), 'ok', 'Kanister ins Depotlager')
   const v = w.vehicles[w.vehicles.length - 1]
   until(() => v.order !== null, 'LKW fährt ab', 6000)
