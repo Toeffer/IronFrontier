@@ -1,0 +1,176 @@
+// How the second planet looks: ground, water, leaves, stone and hide.  Its one law: everything has two faces, one for the sun and one for the light of the sister.
+import {hex} from '../kugel.js'
+import {NOISE,CAUSTIC} from '../shader.js'
+// ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
+const BODEN=[['wiese','leafy_grass',2.3,'#50682f',.94,.25],['lichtgras','leafy_grass',2.9,'#8c8a4c',.94,.2],['waldboden','forest_ground_04',2.6,'#665038',.95,.45],['moos','mossy_rock',2.2,'#4d602b',.96,.2],['erde','brown_mud_leaves_01',2.4,'#6f563f',.95,.4],['steppe','gravelly_sand',2.8,'#cda862',.95,.3],
+  ['strand','gravelly_sand',2.4,'#e2cfa4',.93,.25],['kies','dry_river_pebbles',2.0,'#a39c8d',.80,.5],['geroell','rocky_gravel',2.6,'#948d80',.88,.5],['fels','cliff_side',5.5,'#9b9285',.86,.4],['schnee','snow_02',3.2,'#eef4fb',.72,.1],['eis','snow_02',6.0,'#a9cfe6',.22,.1],
+  ['marsch','brown_mud_leaves_01',2.6,'#454f2e',.80,.3],['heide','mossy_rock',2.4,'#5a4a50',.95,.12],['grund','coast_sand_rocks_02',3.0,'#8fa08a',.92,.4],['schlick','brown_mud_leaves_01',3.0,'#4f5a58',.85,.2]]
+export const BILDER=[...new Set(BODEN.map(b=>b[1]).filter(b=>b!=='cliff_side')),'cliff_side']
+const vec=(v,n=4)=>v.map(x=>x.toFixed(n)).join(',')
+// The colour of living ground, the same for the soil, for the blades that stand in it and for the far hills: patches of old and young growth, a few hundred metres and a few metres wide
+export const TON=`
+vec3 wuchs(vec3 P){float a=vn3(P*.0085+3.),b=vn3(P*.045+11.),c=vn3(P*.21+5.);return mix(vec3(.80,.95,.84),vec3(1.30,1.10,.66),smoothstep(.25,.80,a*.55+b*.30+c*.15))*(.80+.40*b);}`
+// What stands in the way of the night: the haze in front of a dark hill is dark
+const NACHT=`
+#ifdef FOG
+{vec3 v=normalize(vPositionW-vEyePosition.xyz),U=normalize(vPositionW);finalColor.rgb-=vFogColor*(1.-fog)*.35*smoothstep(.03,.4,dot(v,U));}
+#endif
+`
+export const GROUND={vertex:{
+  CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 w0,w1,w2,w3,stein;attribute vec2 karte;varying vec4 vW0,vW1,vW2,vW3,vStein;varying vec2 vKarte;',
+  CUSTOM_VERTEX_MAIN_END:'vW0=w0;vW1=w1;vW2=w2;vW3=w3;vStein=stein;vKarte=karte;'
+},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:`uniform highp sampler2DArray tFarbe,tNormal;varying vec4 vW0,vW1,vW2,vW3,vStein;varying vec2 vKarte;${NOISE}${CAUSTIC}${TON}
+const vec4 TONE[16]=vec4[16](${BODEN.map(b=>`vec4(${vec(hex(b[3]))},${b[4].toFixed(2)})`).join(',')});
+const vec3 ART[16]=vec3[16](${BODEN.map(b=>`vec3(${BILDER.indexOf(b[1])}.,${(1/b[2]).toFixed(4)},${b[5].toFixed(2)})`).join(',')});
+const float LEBT[16]=float[16](1.,1.,.25,.8,.1,.35,0.,0.,0.,0.,0.,0.,.8,.55,0.,0.);
+vec3 gN,gGlut;float gRough;float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
+// one kind of ground: its picture twice, turned and at another size, so that no tile can be counted.  rgb, a = height for the seams; n = slope
+vec4 lage(int i,vec2 p,vec2 dx,vec2 dy,float misch,out vec2 n){vec3 A=ART[i];float s=A.y;mat2 m=mat2(.788,-.616,.616,.788)*.43;vec2 u=p*s,v=m*p*s+.37;
+  vec4 a=textureGrad(tFarbe,vec3(u,A.x),dx*s,dy*s),b=textureGrad(tFarbe,vec3(v,A.x),m*dx*s,m*dy*s);vec2 na=textureGrad(tNormal,vec3(u,A.x),dx*s,dy*s).xy*2.-1.,nb=(textureGrad(tNormal,vec3(v,A.x),m*dx*s,m*dy*s).xy*2.-1.)*m;
+  float k=smoothstep(.30,.70,misch);vec3 c=mix(a.rgb,b.rgb,k);c*=c;vec3 mitte=textureLod(tFarbe,vec3(.5,.5,A.x),9.).rgb;mitte*=mitte;n=mix(na,nb,k);
+  float l=lu(c)/max(lu(mitte),.004);vec3 T=TONE[i].rgb;return vec4(mix(T*pow(clamp(l,.05,4.),.85),T*c/max(mitte,vec3(.004)),A.z),l);}
+vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,out vec3 g){vec4 o=vec4(0.);g=vec3(0.);float F=${(BILDER.length-1).toFixed(1)};a*=s;b*=s;
+  if(k.x>.04){vec3 u=vec3(p.zy*s,F);vec2 n=textureGrad(tNormal,u,a.zy,b.zy).xy*2.-1.;o+=textureGrad(tFarbe,u,a.zy,b.zy)*k.x;g+=vec3(0.,n.y,n.x)*k.x;}
+  if(k.y>.04){vec3 u=vec3(p.xz*s,F);vec2 n=textureGrad(tNormal,u,a.xz,b.xz).xy*2.-1.;o+=textureGrad(tFarbe,u,a.xz,b.xz)*k.y;g+=vec3(n.x,0.,n.y)*k.y;}
+  if(k.z>.04){vec3 u=vec3(p.xy*s,F);vec2 n=textureGrad(tNormal,u,a.xy,b.xy).xy*2.-1.;o+=textureGrad(tFarbe,u,a.xy,b.xy)*k.z;g+=vec3(n.x,n.y,0.)*k.z;}return o;}`,
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+  {vec3 P=vPositionW,U=normalize(P),N=normalize(vNormalW),dPx=dFdx(P),dPy=dFdy(P);float alt=length(P)-gBasis.x,dist=distance(P,vEyePosition.xyz),steil=1.-dot(N,U);
+  vec2 q=vKarte,dx=dFdx(q),dy=dFdy(q);float det=dx.x*dy.y-dx.y*dy.x;vec3 TX=(dPx*dy.y-dPy*dx.y)/(abs(det)<1e-9?1e-9:det),TY=(dPy*dx.x-dPx*dy.x)/(abs(det)<1e-9?1e-9:det);
+  float W[16]=float[16](vW0.x,vW0.y,vW0.z,vW0.w,vW1.x,vW1.y,vW1.z,vW1.w,vW2.x,vW2.y,vW2.z,vW2.w,vW3.x,vW3.y,vW3.z,vW3.w);
+  float n1=vn3(P*.33),n2=vn3(P*.071+9.),n3=vn3(P*1.7+4.),misch=n1*.6+n2*.4;
+  // the three strongest kinds of ground are drawn, chosen first, so that the graphics card gets no pictures inside of a loop
+  vec3 c=vec3(0.);vec2 sl=vec2(0.);float ws=0.,ro=0.,leb=0.;ivec3 I=ivec3(0);vec3 G=vec3(0.);
+  for(int i=0;i<16;i++){float w=W[i];if(w>G.x){G=vec3(w,G.xy);I=ivec3(i,I.xy);}else if(w>G.y){G=vec3(G.x,w,G.y);I=ivec3(I.x,i,I.y);}else if(w>G.z){G.z=w;I.z=i;}}
+  vec4 L0,L1=vec4(0.),L2=vec4(0.);vec2 S0,S1=vec2(0.),S2=vec2(0.);L0=lage(I.x,q,dx,dy,misch,S0);if(G.y>.03)L1=lage(I.y,q,dx,dy,misch,S1);if(G.z>.06)L2=lage(I.z,q,dx,dy,misch,S2);else G.z=0.;
+  G+=.60*G*(1.-G)*(min(vec3(L0.a,L1.a,L2.a),2.)-1.)+.35*G*(1.-G)*(n3-.5);G=max(G-max(G.x,max(G.y,G.z))+.16,0.)*step(.03,G);
+  vec3 lb=vec3(LEBT[I.x],LEBT[I.y],LEBT[I.z]),wu=wuchs(P);c=L0.rgb*mix(vec3(1.),wu,lb.x)*G.x+L1.rgb*mix(vec3(1.),wu,lb.y)*G.y+L2.rgb*mix(vec3(1.),wu,lb.z)*G.z;sl=S0*G.x+S1*G.y+S2*G.z;ro=dot(vec3(TONE[I.x].a,TONE[I.y].a,TONE[I.z].a),G);leb=dot(lb,G);ws=G.x+G.y+G.z;
+  c/=max(ws,1e-4);sl/=max(ws,1e-4);ro/=max(ws,1e-4);leb/=max(ws,1e-4);
+  c*=.82+.36*n2;c*=mix(1.,.80+.42*n3,smoothstep(60.,12.,dist));
+  // far away a meadow is not lawn: tufts and hollows give it a grain that stays visible
+  float korn=vn3(P*.62)*.6+vn3(P*1.9)*.4;c*=mix(1.,.72+.56*korn,leb*smoothstep(8.,40.,dist)*smoothstep(400.,90.,dist));
+  c*=mix(1.,.62,leb*smoothstep(34.,10.,dist));                   // between the blades it is darker
+  float kraft=smoothstep(140.,20.,dist)*.85;gN=normalize(N-(normalize(TX)*sl.x+normalize(TY)*sl.y)*kraft*.75);
+  // stone: walls show the picture of a cliff from three sides, in layers, with moss where it can hold
+  float fw=W[9];if(fw>.02){vec3 k=pow(abs(N),vec3(5.));k/=k.x+k.y+k.z;vec3 g1,g2;vec4 a=wand(P,k,dPx,dPy,.17,g1),b=wand(P+7.,k,dPx,dPy,.043,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.9+2.*n2,n2*3.,2.))*.6+vn3(vec3(alt*3.1+n1,5.,1.))*.4;
+    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*l*(.75+.5*n1);float moos=smoothstep(.50,.16,steil+.35*(n1-.5)+.15*(n3-.5));st=mix(st,vec3(.115,.170,.045)*wuchs(P)*(.55+.9*n3),moos*.85*smoothstep(95.,70.,alt));st=mix(st,vec3(.42,.43,.30),.35*smoothstep(.62,.72,vn3(P*.9+20.)));
+    float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(g1*.9+g2*.8)*smoothstep(500.,60.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
+  // wet along the water, and a dark hem where the last wave has been
+  float nass=max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
+  if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}
+  gGlut=c*kaustik(P,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.)*1.2;
+  surfaceAlbedo=c;gRough=ro;}`,
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=gN;',
+  CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=gRough;',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.55;finalEmissive+=gGlut;',
+  CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT+`
+#ifdef FOG
+  {vec3 U=normalize(vPositionW),L=-normalize(light0.vLightData.xyz),n=normalize(vNormalW);finalColor.rgb+=vFogColor*(1.-fog)*step(-1.,length(vPositionW)-gBasis.x)*(.55*clamp(dot(n,L)-dot(U,L),-.5,.4));}
+#endif
+`
+}}
+const WELLEN=`
+vec4 dwelle(vec3 p,vec3 d,float k,float a,float t){float f=dot(p,d)*k-t*sqrt(9.8*k);return vec4(d*cos(f),sin(f))*a;}
+float brand(vec3 p,float tief,float t){float ph=tief*4.4+t*.95+1.6*sin(dot(p,vec3(.047,.039,.055)))+.7*sin(dot(p,vec3(-.13,.11,.09)));return ph;}`
+export const SEA={vertex:{
+  CUSTOM_VERTEX_DEFINITIONS:`${NOISE}
+attribute vec2 tief;varying float vTief,vHub;varying vec3 vRuh;${WELLEN}`,
+  CUSTOM_VERTEX_UPDATE_WORLDPOS:`
+  {vTief=tief.x;vRuh=worldPos.xyz;vec3 U=normalize(worldPos.xyz);float t=mBasis.y,nah=1.-smoothstep(90.,260.,distance(worldPos.xyz,mEye.xyz));
+  vec4 s=dwelle(vRuh,vec3(.42,.61,-.67),.19,.17,t)+dwelle(vRuh,vec3(-.71,.35,.61),.34,.10,t)+dwelle(vRuh,vec3(.58,-.55,.60),.68,.05,t)+dwelle(vRuh,vec3(-.32,-.80,-.51),1.25,.022,t);
+  float amp=nah*mix(.15,1.,smoothstep(.3,5.,tief.x));float b=brand(vRuh,tief.x,t),env=smoothstep(1.7,.5,tief.x)*smoothstep(-.3,.1,tief.x);float k=pow(.5+.5*sin(b),3.)*.24*env*nah;
+  worldPos.xyz+=s.xyz*amp*.7+U*(s.w*amp+k+.07*sin(t*.4)*nah);vHub=s.w*amp+k;}`
+},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}varying float vTief,vHub;varying vec3 vRuh;vec3 wN;float wRough,wF;${WELLEN}
+vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
+vec3 kraus(vec3 p,vec3 A,vec3 B,float t,float f){vec3 g=vec3(0.);float k=1.9,a=.060;vec2 q=vec2(dot(p,A),dot(p,B));for(int i=0;i<9;i++){float w=float(i)*2.4;vec2 d=vec2(cos(w),sin(w));float x=dot(q,d)*k+t*sqrt(9.8*k)*.75+w*3.1,e=exp(sin(x)-1.)*cos(x)*a*exp(-sq(k*f*.40));g+=(A*d.x+B*d.y)*e;q+=d*e*1.7/k;k*=1.38;a*=.88;}return g;}`,
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+  {vec3 p=vRuh,U=normalize(p),V=normalize(vEyePosition.xyz-vPositionW);float t=mBasis.y,dist=distance(vPositionW,vEyePosition.xyz);vec3 A=normalize(cross(U,abs(U.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(U,A);
+  float px=dist*.0011/max(dot(V,U),.12),boe=.45+.95*fbm3(p*.021+A*t*.03);
+  vec3 g=(hang(p,vec3(.42,.61,-.67),.19,.17,t)+hang(p,vec3(-.71,.35,.61),.34,.10,t)+hang(p,vec3(.58,-.55,.60),.68,.05,t)+hang(p,vec3(-.32,-.80,-.51),1.25,.022,t))*smoothstep(500.,120.,dist)*mix(.2,1.,smoothstep(.3,5.,vTief));
+  // the plane is turned slowly from place to place, so no direction of the ripples rules a whole sea
+  g+=kraus(p,A,B,t,px)*boe*mix(.35,1.,smoothstep(.2,2.5,vTief));g-=U*dot(g,U);
+  wN=normalize(U-g);{vec3 r=reflect(-V,wN);float u=min(dot(r,U)-.04,0.);wN=normalize(V+normalize(r-U*u*1.1));}
+  float d=max(vTief+vHub,0.);wF=pow(1.-max(dot(V,wN),0.),3.);
+  vec3 flach=vec3(.055,.27,.235),mittel=vec3(.012,.125,.165),dunkel=vec3(.0045,.030,.075);
+  vec3 w=mix(mix(flach,mittel,1.-exp(-d*.30)),dunkel,1.-exp(-d*.075));
+  // foam: a hem that breathes on the sand, lace behind every breaker, a few white horses far out
+  float b=brand(p,vTief,t),env=smoothstep(1.7,.35,vTief)*smoothstep(-.12,.10,vTief+vHub),netz=vn3(p*1.35+A*t*.13)*.5+vn3(p*3.7-B*t*.17)*.32+vn3(p*9.)*.18,wol=abs(netz*2.-1.);
+  float kamm=smoothstep(.55,1.,.5+.5*sin(b))*env,saum=smoothstep(.20,.02,vTief+vHub+.10*(netz-.5)),lauf=pow(fract(b/6.2832-.27),2.)*env;
+  float schaum=clamp(max(kamm*smoothstep(.55,.34,netz+.15*(1.-kamm)),max(saum*smoothstep(.70,.42,netz),lauf*.8*smoothstep(.16,.03,wol))),0.,1.)*smoothstep(150.,30.,dist);
+  float ross=smoothstep(.70,.78,fbm3(p*.045+A*t*.05))*smoothstep(.60,.72,vn3(p*.62+A*t*.4))*smoothstep(3.,9.,vTief);schaum=max(schaum,.55*ross*smoothstep(900.,200.,dist));
+  surfaceAlbedo=mix(w,vec3(.86,.93,.95),schaum);wRough=mix(.045+.10*smoothstep(40.,500.,dist),.7,schaum);
+  float see=1.-exp(-d*.62);alpha=clamp(max(mix(.10,1.,see),schaum),0.,.985);alpha=mix(alpha,1.,wF*.6)*smoothstep(-.02,.05,vTief+vHub);
+  if(mArt.z>.5){wN=-wN;float ct=abs(dot(V,U)),f=smoothstep(.62,.74,ct+.09*(vn3(p*1.2+A*t*.5)-.5));surfaceAlbedo=mix(vec3(.01,.09,.13),vec3(.35,.75,.85),f)*.6;alpha=.9;wRough=.3;}}`,
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
+  CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'if(mArt.z>.5)finalEmissive+=surfaceAlbedo*mBasis.z*.5;{float gs=max(finalSpecularScaled.r,max(finalSpecularScaled.g,finalSpecularScaled.b));finalSpecularScaled/=1.+.35*max(gs-.4,0.);}'
+}}
+// rivers and lakes: clear water that runs over the stones; vWeg = (across, along) in metres, vLauf = (depth, pace, fall, half width)
+export const STROM={vertex:{CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 lauf;attribute vec2 weg;varying vec4 vLauf;varying vec2 vWeg;',CUSTOM_VERTEX_MAIN_END:'vLauf=lauf;vWeg=weg;'},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}varying vec4 vLauf;varying vec2 vWeg;vec3 wN;float wRough;
+float hoch(vec2 q,float t,float v){return vn(vec2(q.x*2.1,q.y*.85-t*v))*.55+vn(vec2(q.x*4.7+3.,q.y*2.1-t*v*2.1))*.30+vn(vec2(q.x*11.,q.y*5.3-t*v*4.6))*.15;}`,
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+  {vec3 P=vPositionW,U=normalize(P),V=normalize(vEyePosition.xyz-P),N=normalize(vNormalW);float t=sBasis.y,v=vLauf.y,dist=distance(P,vEyePosition.xyz);vec2 q=vWeg,dx=dFdx(q),dy=dFdy(q);float det=dx.x*dy.y-dx.y*dy.x;det=abs(det)<1e-9?1e-9:det;vec3 X=normalize((dFdx(P)*dy.y-dFdy(P)*dx.y)/det),Y=normalize((dFdy(P)*dx.x-dFdx(P)*dy.x)/det);
+  float e=.05,h=hoch(q,t,v),a=(hoch(q+vec2(e,0.),t,v)-h)/e,b=(hoch(q+vec2(0.,e),t,v)-h)/e,st=(.07+.26*smoothstep(.02,.35,vLauf.z))*smoothstep(110.,15.,dist);wN=normalize(N-(X*a+Y*b)*st);
+  float d=max(vLauf.x,0.),se=1.-exp(-d*.85);surfaceAlbedo=mix(vec3(.05,.17,.13),vec3(.010,.062,.066),se);
+  float weiss=smoothstep(.10,.55,vLauf.z)*smoothstep(.42,.70,h+.25*vLauf.z)+smoothstep(.12,.0,vLauf.x)*.35*smoothstep(.45,.65,h);weiss=clamp(weiss,0.,1.);surfaceAlbedo=mix(surfaceAlbedo,vec3(.85,.92,.94),weiss);wRough=mix(.05,.6,weiss);
+  float fr=pow(1.-max(dot(V,wN),0.),3.);alpha=max(mix(.12+.75*se,1.,fr*.6),weiss)*smoothstep(-.01,.06,vLauf.x);}`,
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;'
+}}
+// How a plant moves: the whole stem bends in slow gusts that cross the land as fronts, leaves flutter.  wind = (flutter, phase, bend, pace)
+export const WEHEN=`
+attribute vec4 wind;
+const vec3 WEHT=vec3(.62,.21,.755),QUER=vec3(-.60,.74,.29);
+float boe(vec3 o,float t){float f=dot(o,WEHT)*.075-t*.42+.9*sin(dot(o,QUER)*.031+t*.05);return pow(.5+.5*sin(f),3.)*.75+.25*(.5+.5*sin(f*2.7+1.3));}
+vec3 wehen(mat4 W,vec3 ro,vec3 pu,vec3 p,float t,vec4 P){vec3 U=normalize(ro);float e=fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,s=length(W[1].xyz),b=boe(ro,t),w=t*abs(wind.w);
+  vec3 S=normalize(WEHT-U*dot(WEHT,U)),E=cross(U,S);float nass=step(wind.w,0.);
+  vec3 d=mix(S*(wind.z*(.25+1.25*b)+wind.z*.35*sin(w*.8+e))+E*wind.z*.28*sin(w*.63+e*2.),S*wind.z*sin(t*.55+e*.3+dot(ro,S)*.12)+E*wind.z*.4*sin(t*.38+e),nass);
+  d+=(S*sin(w*2.1+wind.y+e)+U*.7*sin(w*2.7+wind.y*1.7+e)+E*.6*cos(w*1.9+wind.y*2.3))*wind.x*(.30+1.1*b);
+  float l=max(abs(pu.y),.05);d-=U*sign(pu.y)*min(dot(d,d)/(2.*l),.4*l);return d*s;}`
+// wt = (time, kind of cloth, night, reach).  kinds: 0 bark, 1 leaf with two faces, 1.25 grass, 2 keeps its colour, 3 glows by night
+export const WIND={vertex:{
+  CUSTOM_VERTEX_DEFINITIONS:NOISE+TON+WEHEN+'\nvarying float vBoe,vEigen,vHoch;varying vec3 vWuchs;',
+  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*1.9+wind.y;normalUpdated=normalize(normalUpdated+clamp(wind.x*2.,0.,.35)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',
+  CUSTOM_VERTEX_UPDATE_WORLDPOS:`
+  {vec3 o=finalWorld[3].xyz,ro=o;
+#ifdef INSTANCES
+  ro=world3.xyz;
+#endif
+  worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,vec4(0.));vBoe=boe(ro,wt.x);vEigen=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3+wind.y*.37);vWuchs=wuchs(ro);vHoch=positionUpdated.y*length(finalWorld[1].xyz);
+  if(wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3)*step(.0001,wind.x+wind.z*.02);}
+  if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.72,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`
+},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+`varying float vBoe,vEigen,vHoch;varying vec3 vWuchs;float gWende=0.,gGlimm=0.;`,
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));vec3 V=normalize(vEyePosition.xyz-vPositionW);
+  float na=distance(vPositionW,vEyePosition.xyz);if(wt.y>.5&&wt.y<1.1&&na<1.25&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))>smoothstep(.95,1.25,na))discard;
+  if(wt.y>.9&&wt.y<1.5){                                       // the leaf turns: by day its green face looks up, a gust shows the pale one, and at dusk all of them turn over, not all at once
+    float g=smoothstep(.62,1.,vBoe+.30*(vEigen-.5))*.55,n=smoothstep(vEigen*.7,vEigen*.7+.3,wt.z);gWende=max(g*(1.-n*.7),n);
+    vec3 gr=surfaceAlbedo*mix(vec3(1.),vWuchs,wt.y>1.1?.95:.55),si=mix(vec3(.62,.66,.60),vec3(.80,.72,.74),vEigen)*(.25+1.9*l);surfaceAlbedo=mix(gr,si,gWende*(wt.y>1.1?.55*smoothstep(.05,.45,vHoch):.85));}
+  else if(wt.y<.5)surfaceAlbedo*=.85+.3*vn3(vPositionW*.8);
+  gGlimm=wt.y>2.5&&wt.y<3.5?l*wt.z:0.;}`,
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.7*sin(wt.x*.7+vEigen*20.));',
+  CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT
+}}
+export const FELS={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying float vGr;',CUSTOM_VERTEX_MAIN_BEGIN:'vGr=1.;\n#ifdef INSTANCES\nvGr=length(world1.xyz);\n#endif\n'},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+CAUSTIC+TON+'uniform sampler2D tFels;varying float vGr;vec3 rN,rLicht;',
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{vec3 P=vPositionW,U=normalize(P),N=normalize(vNormalW),a=dFdx(P),b=dFdy(P),k=pow(abs(N),vec3(5.));k/=k.x+k.y+k.z;float dist=distance(P,vEyePosition.xyz),alt=length(P)-fBasis.x;
+  #define BILD(s) (textureGrad(tFels,P.zy*s,a.zy*s,b.zy*s).rgb*k.x+textureGrad(tFels,P.xz*s,a.xz*s,b.xz*s).rgb*k.y+textureGrad(tFels,P.xy*s,a.xy*s,b.xy*s).rgb*k.z)
+  vec3 c1=BILD(.31),c2=BILD(.083);float h=dot(c1,vec3(.33))*.6+dot(c2,vec3(.33))*.7,n1=vn3(P*.8),n2=vn3(P*3.3+4.),n3=vn3(P*.11);float gx=dFdx(h),gy=dFdy(h);vec3 r1=cross(b,N),r2=cross(N,a);float det=dot(a,r1);rN=-sign(det)*(gx*r1+gy*r2)/max(abs(det),1e-6)*.10*smoothstep(60.,8.,dist);
+  vec3 st=mix(vec3(.36,.335,.30),vec3(.50,.45,.37),n3)*pow(h*1.35,1.5);
+  // lichens in rings, orange and grey-green, and a cap of moss on whatever looks up
+  float fl=vn3(P*1.9+31.)*.6+vn3(P*7.)*.4;st=mix(st,vec3(.46,.47,.36)*(.6+.6*n2),.75*smoothstep(.56,.64,fl));st=mix(st,vec3(.55,.30,.06)*(.6+.6*n2),.7*smoothstep(.66,.70,vn3(P*2.7+70.)*.7+n2*.3));
+  float ob=dot(N,U),mo=smoothstep(.45,.85,ob+.45*(n1-.5)+.2*(n2-.5))*smoothstep(88.,66.,alt)*step(.3,alt)*(1.-fArt.w);st=mix(st,vec3(.10,.155,.035)*wuchs(P)*(.5+1.1*n2),mo);st=mix(st,vec3(.80,.86,.92),smoothstep(.45,.75,ob+.3*(n1-.5))*smoothstep(84.,98.,alt));
+  st*=mix(.55,1.,smoothstep(-.2,.8,ob*.5+.5*n1+.2));if(alt<.6)st*=mix(.5,1.,smoothstep(-.1,.6,alt));
+  surfaceAlbedo=st;rLicht=st*kaustik(P,U,fBasis.y)*taucht(alt)*fBasis.z*max(ob,0.);}`,
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=normalize(normalW+rN);',
+  CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness=vec2(0.,.88);',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.5;finalEmissive+=rLicht;',
+  CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT
+}}
+// skin and fur: the baked picture, a grain, and light that goes through the edge of the coat
+export const HAUT={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vRuhe;',CUSTOM_VERTEX_MAIN_BEGIN:'vRuhe=position;'},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+CAUSTIC+'varying vec3 vRuhe;vec3 hLicht;float hRand;',
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float w=fwidth(vRuhe.x)+fwidth(vRuhe.y)+fwidth(vRuhe.z),f=smoothstep(.030,.004,w);surfaceAlbedo*=mix(1.,.72+.56*(vn3(vRuhe*vec3(90.,34.,34.))*.6+vn3(vRuhe*vec3(38.,15.,15.))*.4),f);hRand=pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.);surfaceAlbedo*=1.+.9*hRand;hLicht=surfaceAlbedo*kaustik(vPositionW,normalize(vPositionW),hBasis.y)*taucht(length(vPositionW)-hBasis.x)*hBasis.z;}`,
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.5;finalIrradiance*=1.15;finalEmissive+=hLicht;'
+}}

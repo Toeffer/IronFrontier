@@ -1,0 +1,12 @@
+{
+ "hinweis": "Lage beider Planeten im gemeinsamen, mitgedrehten Raum. Einheiten: Meter, Sekunden Spielzeit, Grad. Achsen: y = Nordpol, Laenge 0 = +z. Der Ursprung ist der Mittelpunkt von Planet 1.",
+ "version": 1,
+ "tag": 1440,
+ "abstand": 5600,
+ "sonne": {"deklination": 9.99},
+ "mond": {"umlaeufe_je_tag": 0.07, "bahnneigung": 17.7, "radius_grad": 1.72, "anfang_grad": 63},
+ "planeten": {
+  "1": {"name": "Kompassplanet", "radius": 1304, "daten": "planet", "anker": {"breite": 0, "laenge": 28}},
+  "2": {"name": "Gegenplanet", "radius": 1630, "daten": "planet2", "anker": {"breite": 0, "laenge": 0}}
+ }
+}

@@ -1,0 +1,45 @@
+// The meadows of the second planet: soft blades, plumes, flowers, heather and reed.  color = the colour itself; uv2 = (how far the wind may move it, phase).
+import {Mesh,VertexData,PBRMaterial,Color3} from '@babylonjs/core'
+import {TAU,hash} from '../kugel.js'
+import {hex} from '../kugel.js'
+
+const mixc=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),F=Object.fromEntries(Object.entries({fuss:'#33491f',gruen:'#6f9a3c',spitze:'#a9c05a',licht:'#c9cc78',stroh:'#d9bd7c',strohfuss:'#8d7040',rispe:'#ead9b4',rose:'#e2b7bd',weiss:'#f4f1e6',gelb:'#f0c64a',blau:'#7f94dd',lila:'#8d5f9b',heide:'#b67fae',heidefuss:'#54452f',schilf:'#7d9447',kolben:'#6b4327',laub:'#5c8a34',laubhell:'#9cbb55',rost:'#b5723a'}).map(([k,v])=>[k,hex(v)]))
+class Bau{
+  constructor(n){this.P=[];this.N=[];this.C=[];this.W=[];this.I=[];this.n=n;this.i=0}
+  r(){return hash(this.n,this.i++,77)}
+  p(x,y,z,n,c,w,ph){this.P.push(x,y,z);const l=Math.hypot(...n)||1;this.N.push(n[0]/l,n[1]/l,n[2]/l);this.C.push(c[0],c[1],c[2],1);this.W.push(w,ph);return this.P.length/3-1}
+  // one blade: from its foot (x,z) in the direction a, height h, leaning out by l, half width b, colours from foot to tip.  Its normals look mostly up, so a meadow takes the light like a soft skin and not like a heap of knives
+  halm(x,z,a,h,l,b,c0,c1,M=4,kn=1.7){const c=Math.cos(a),s=Math.sin(a),ph=this.r(),hell=.82+.36*this.r();let v=null;for(let i=0;i<=M;i++){const t=i/M,o=l*t**kn,y=h*(t-.28*(l/h)*t**2.6)-.03*(1-t),w=b*(1-t**2.2)+.0008,f=mixc(c0,c1,Math.min(1,t*1.15)).map(e=>e*hell*(.55+.45*Math.min(1,t*2.2)));const n=[c*.45,1.0,s*.45];const X=x+c*o,Z=z+s*o
+      const q=i<M?[this.p(X-s*w,y,Z+c*w,[n[0]-s*.5,n[1],n[2]+c*.5],f,t*t,ph),this.p(X+s*w,y,Z-c*w,[n[0]+s*.5,n[1],n[2]-c*.5],f,t*t,ph)]:[this.p(X,y,Z,n,f,t*t,ph)]
+      if(v){if(q.length>1)this.I.push(v[0],v[1],q[0],q[0],v[1],q[1]);else this.I.push(v[0],v[1],q[0])}v=q}return[x+c*l,h*(1-.28*l/h),z+s*l,ph]}
+  // a small leaf or petal: a folded diamond from p along d
+  blatt(p,d,l,b,c0,c1,w,ph,hoch=.3){const L=Math.hypot(...d)||1,e=d.map(x=>x/L),q=[-e[2],0,e[0]],k=Math.hypot(...q)||1,s=q.map(x=>x/k),n=[-e[0]*e[1]+.0,1,-e[2]*e[1]],m=[0,1,2].map(i=>p[i]+e[i]*l*.5),t=[0,1,2].map(i=>p[i]+e[i]*l);m[1]+=hoch*b
+    const A=this.p(...p,n,c0,w,ph),B=this.p(m[0]+s[0]*b,m[1],m[2]+s[2]*b,[n[0]+s[0]*.4,1,n[2]+s[2]*.4],mixc(c0,c1,.6),w,ph),C=this.p(m[0]-s[0]*b,m[1],m[2]-s[2]*b,[n[0]-s[0]*.4,1,n[2]-s[2]*.4],mixc(c0,c1,.6),w,ph),D=this.p(...t,n,c1,w,ph);this.I.push(A,B,C,C,B,D)}
+  netz(name,scene,mat){const m=new Mesh(name,scene),v=new VertexData();v.positions=this.P;v.normals=this.N;v.colors=this.C;v.uvs2=this.W;v.indices=this.I;v.applyToMesh(m);m.material=mat;scene.removeMesh(m);return m}
+}
+const im=(b,R)=>{const a=b.r()*TAU,r=R*Math.sqrt(b.r());return[Math.cos(a)*r,Math.sin(a)*r]}
+// f = 1: the light version for further than 18 m: fewer blades, each of them broader
+const ARTEN={
+  gras_halm(b,f){for(let k=0;k<(f?9:26);k++){const[x,z]=im(b,.30),h=.20+.26*b.r(),g=mixc(F.gruen,F.spitze,b.r());b.halm(x,z,b.r()*TAU,h,h*(.25+.65*b.r()),(f?.017:.0075)*(.8+.5*b.r()),F.fuss,g,f?2:4)}
+    if(!f)for(let k=0;k<3;k++){const[x,z]=im(b,.2),a=b.r()*TAU;b.blatt([x,.02,z],[Math.cos(a),.75,Math.sin(a)],.12,.026,F.fuss,F.laub,.2,b.r())}},
+  gras_licht(b,f){for(let k=0;k<(f?7:17);k++){const[x,z]=im(b,.24),h=.32+.30*b.r();b.halm(x,z,b.r()*TAU,h,h*(.25+.5*b.r()),(f?.016:.0065)*(.8+.5*b.r()),F.gruen,F.licht,f?2:4)}
+    for(let k=0;k<(f?3:5);k++){const[x,z]=im(b,.2),a=b.r()*TAU,h=.62+.30*b.r(),e=b.halm(x,z,a,h,h*.42,f?.006:.0028,F.gruen,F.licht,f?3:5,2.4),c=Math.cos(a),s=Math.sin(a)   // the plume hangs over like a feather
+      for(let i=0;i<(f?3:11);i++){const t=i/(f?3:11),y=e[1]-.17*t*t+.02,o=.15*t-.10,w=(b.r()-.5)*1.6;b.blatt([e[0]+c*o,y+(t<.4?-.05*(.4-t)*4:0),e[2]+s*o],[c+(-s)*w,.55-1.1*t,s+c*w],f?.10:.055,f?.020:.0055,mixc(F.licht,F.rispe,.6),mixc(F.rispe,F.rose,b.r()*.5),.9,e[3])}}},
+  gras_bluete(b,f){const art=[F.weiss,F.gelb,F.rose,F.blau];for(let k=0;k<(f?4:7);k++){const[x,z]=im(b,.34),a=b.r()*TAU,h=.20+.28*b.r(),e=b.halm(x,z,a,h,h*.25,f?.006:.0035,F.fuss,F.gruen,2,2),c=art[k<4?0:(b.r()*4)|0],r=.030+.022*b.r(),n=f?3:6
+      for(let i=0;i<n;i++){const w=i/n*TAU+a;b.blatt([e[0],e[1],e[2]],[Math.cos(w),.42,Math.sin(w)],r*(f?1.4:1),r*(f?.8:.42),mixc(c,F.gelb,.35),c,1,e[3])}
+      if(!f)b.blatt([e[0]-.008,e[1]+.008,e[2]],[1,.1,0],.016,.008,F.gelb,F.gelb,1,e[3]);if(!f)for(let i=0;i<3;i++){const w=b.r()*TAU;b.blatt([x,.01,z],[Math.cos(w),.5,Math.sin(w)],.10,.020,F.fuss,F.laub,.1,b.r())}}},
+  gras_steppe(b,f){for(let k=0;k<(f?11:30);k++){const a=b.r()*TAU,r=.05*b.r(),h=.22+.36*b.r();b.halm(Math.cos(a)*r,Math.sin(a)*r,a+(b.r()-.5),h,h*(.35+.65*b.r()),(f?.012:.0045)*(.8+.5*b.r()),F.strohfuss,mixc(F.stroh,F.licht,b.r()*.7),f?2:4)}
+    for(let k=0;k<(f?2:4);k++){const a=b.r()*TAU,h=.55+.25*b.r(),e=b.halm(0,0,a,h,h*.4,f?.005:.0025,F.strohfuss,F.stroh,3,2);for(let i=0;i<(f?2:7);i++){const w=b.r()*TAU;b.blatt([e[0],e[1]-.012*i,e[2]],[Math.cos(w)*.4+Math.cos(a)*.3,.9,Math.sin(w)*.4+Math.sin(a)*.3],f?.08:.05,f?.016:.005,F.stroh,F.rispe,1,e[3])}}},
+  gras_heide(b,f){for(let k=0;k<(f?9:15);k++){const[x,z]=im(b,.24),a=Math.atan2(z,x)+(b.r()-.5),h=.16+.20*b.r(),e=b.halm(x*.5,z*.5,a,h,h*.7,f?.006:.003,F.heidefuss,F.heidefuss,2,1.2),c=mixc(F.heide,k%5===0?F.rose:F.lila,b.r());for(let i=0;i<(f?3:9);i++){const t=.35+.65*i/(f?3:9),w=i*2.4+k,X=x*.5+Math.cos(a)*h*.7*t**1.2,Z=z*.5+Math.sin(a)*h*.7*t**1.2,Y=h*t*.86;b.blatt([X,Y,Z],[Math.cos(w),.8,Math.sin(w)],f?.055:.026,f?.020:.0085,i%3?mixc(F.laub,F.heidefuss,.35):c,i%3?F.laub:c,t*.4,e[3])}}},
+  gras_schilf(b,f){for(let k=0;k<(f?6:13);k++){const[x,z]=im(b,.26),h=.75+.75*b.r();b.halm(x,z,b.r()*TAU,h,h*(.12+.34*b.r()),(f?.020:.011)*(.8+.4*b.r()),F.fuss,mixc(F.schilf,F.spitze,b.r()*.6),f?3:5,2.2)}
+    for(let k=0;k<2;k++){const[x,z]=im(b,.2),h=1.15+.4*b.r(),e=b.halm(x,z,b.r()*TAU,h,.10,.004,F.fuss,F.schilf,2,2),K=f?3:6,o=[];for(let j=0;j<=3;j++){o.push([]);for(let i=0;i<K;i++){const w=i/K*TAU,r=[.004,.017,.017,.004][j];o[j].push(b.p(e[0]+Math.cos(w)*r,e[1]-.16+[0,.015,.13,.145][j],e[2]+Math.sin(w)*r,[Math.cos(w),.2,Math.sin(w)],F.kolben,1,e[3]))}}for(let j=0;j<3;j++)for(let i=0;i<K;i++){const m=(i+1)%K;b.I.push(o[j][i],o[j+1][i],o[j][m],o[j][m],o[j+1][i],o[j+1][m])}}},
+  // the floor of the forest: broad leaves in whorls that catch what the crowns let through
+  gras_laub(b,f){for(let k=0;k<(f?2:4);k++){const[x,z]=im(b,.26),h=.09+.13*b.r(),ph=b.r(),n=5,l=.12+.09*b.r();b.halm(x,z,0,h,.01,.004,F.fuss,F.laub,1);for(let i=0;i<n;i++){const w=i/n*TAU+k;b.blatt([x,h,z],[Math.cos(w),.22,Math.sin(w)],l,l*.30,F.laub,mixc(F.laub,F.laubhell,b.r()),.35,ph,.5)}}
+    if(!f)for(let k=0;k<5;k++){const[x,z]=im(b,.34),a=b.r()*TAU;b.blatt([x,.012,z],[Math.cos(a),.05,Math.sin(a)],.07,.022,F.rost,F.strohfuss,0,0)}}
+}
+export const RASEN=Object.keys(ARTEN)
+export function rasen(name,scene){
+  const mat=new PBRMaterial('Span',scene),b=new Bau(RASEN.indexOf(name)+3),g=new Bau(RASEN.indexOf(name)+3);mat.metallic=0;mat.roughness=.72;mat.albedoColor=new Color3(1,1,1);mat.backFaceCulling=false;mat.twoSidedLighting=false;mat.specularIntensity=.22
+  mat.subSurface.isTranslucencyEnabled=true;mat.subSurface.translucencyIntensity=.55;mat.subSurface.useAlbedoToTintTranslucency=true;mat.subSurface.tintColor=new Color3(1,1,.8)
+  ARTEN[name](b,0);ARTEN[name](g,1);return{meshes:[b.netz(name,scene,mat)],materials:[mat],textures:[],fern:g.netz(name+'1',scene,mat)}
+}

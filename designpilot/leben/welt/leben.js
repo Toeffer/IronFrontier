@@ -1,11 +1,14 @@
 // Animals and the figure.  Every pose is a pure function of the time; paths are drawn on a flat patch around the herd and laid onto the sphere.
 import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
 import {Ort,hash,json,TAU} from './kugel.js'
-import {Plugin,HAUT} from './shader.js'
+import {Plugin} from './shader.js'
+import {HAUT} from './stil.js'
+import {ID} from './system.js'
+import {TIERE2} from './zwei/tiere.js'
 import {Kompass} from './kompass.js'
 import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
 import {NEUE} from './feldtiere2.js'
-const FELDTIERE={...ALTE,...NEUE}
+const FELDTIERE=ID===1?{...ALTE,...NEUE}:TIERE2
 // grain of the hide: cells per metre, colour, depth
 const NARBE=[80,.4,.4]
 

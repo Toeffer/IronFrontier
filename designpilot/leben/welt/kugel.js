@@ -1,5 +1,7 @@
 // Planet as data: directions, heights, ground, local places.  Everything here is plain maths without the engine.
 import {Vector3} from '@babylonjs/core'
+import {planet,ID} from './system.js'
+export const DATEN='/'+planet(ID).daten+'/'
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 export const smooth=(x,a=0,b=1)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 export const mix=(a,b,t)=>a+(b-a)*t
@@ -18,9 +20,9 @@ export function feld(d,out){                                   // out: direction
 
 export class Erde{
   async load(){
-    const p=this.p=await json('/planet/planet.json')
+    const p=this.p=await json(DATEN+'planet.json')
     this.R=p.R;this.N=p.N;this.M=p.M
-    const[h,b]=await Promise.all([Promise.all([0,1,2,3,4,5].map(i=>bytes(`/planet/hoehe_${i}.bin`))),Promise.all([0,1,2,3,4,5].map(i=>bytes(`/planet/boden_${i}.bin`)))])
+    const[h,b]=await Promise.all([Promise.all([0,1,2,3,4,5].map(i=>bytes(`${DATEN}hoehe_${i}.bin`))),Promise.all([0,1,2,3,4,5].map(i=>bytes(`${DATEN}boden_${i}.bin`)))])
     this.h=h.map(q=>new Uint16Array(q));this.b=b.map(q=>new Uint8Array(q));this.inseln=[]
     return this
   }

@@ -8,16 +8,16 @@ import {createRequire} from 'node:module'
 import {createServer} from 'node:http'
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises'
 import {existsSync} from 'node:fs'
-import {spawn} from 'node:child_process'
+import {spawn,execFile} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {join,normalize,extname,sep} from 'node:path'
 
 const root=fileURLToPath(new URL('.',import.meta.url)),lab=join(root,'..','..','babylon'),need=createRequire(join(lab,'package.json'))
 const {build}=createRequire(need.resolve('vite'))('esbuild')
-const bundle=await build({entryPoints:[join(root,'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error'})
+const bundle=await build({entryPoints:[join(root,'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error',loader:{'.json':'json'}})
 const SCHNELL=['--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']   // draw on the fast graphics card
 const TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webm':'video/webm'}
-const DIRS={modelle:join(root,'modelle'),texturen:join(root,'texturen'),quellen:join(root,'quellen'),planet:join(root,'planet'),spiel:join(root,'..','spiel')}
+const DIRS={modelle:join(root,'modelle'),texturen:join(root,'texturen'),quellen:join(root,'quellen'),planet:join(root,'planet'),planet2:join(root,'planet2'),spiel:join(root,'..','spiel')}
 // ---------------------------------------------------------------- self-check
 const ok=(name,v,mehr='')=>{console.log(v?'ok  ':'FALSCH',name,mehr);if(!v)process.exitCode=1}
 // Walks, swims, dives and flies with the real keys, then once around the planet.
@@ -55,9 +55,12 @@ async function fluss(page){
       let n=0;const a=performance.now();while(performance.now()-a<1500){await new Promise(r=>requestAnimationFrame(r));n++}return n/(performance.now()-a)*1000},{lat,lon,kurs});ok('Im Spiel '+id,n>=45,n.toFixed(0)+' Bilder je Sekunde');await page.waitForTimeout(700)}
 }
 // Every place still, by day, in the evening and at night: how long the card needs for a picture.
-async function orte(page,errors){
-  for(const[id,,lat,lon,kurs,nick,,mehr]of await page.evaluate(()=>window.leben.REISE)){const ms=[];for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});ms.push(await page.evaluate(()=>window.leben.speed(40)))}
-    ok('Ort '+id,!errors.length&&Math.max(...ms)<=11,ms.map(x=>x.toFixed(1)).join(' / ')+' ms je Bild (Tag / Abend / Nacht)')}
+const takt=()=>new Promise(r=>execFile('nvidia-smi',['--query-gpu=clocks.gr,clocks.mem','--format=csv,noheader,nounits'],(e,o)=>r(e?'':o.trim().replace(', ','/'))))
+async function orte(page,errors){                             // each number three times: the middle one counts, and one that scatters by more than a fifth says nothing
+  for(const[id,,lat,lon,kurs,nick,,mehr]of await page.evaluate(()=>window.leben.REISE)){if(process.env.ORTE&&!process.env.ORTE.split(',').includes(id))continue;const text=[];let gut=true,uhr=''
+    for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});let m,streu;for(let v=0;v<3;v++){m=[];for(let i=0;i<3;i++){m.push(await page.evaluate(i=>window.leben.speed(40,i?40:150),i));uhr=await takt()}m.sort((a,b)=>a-b);streu=m[2]-m[0];if(streu<=.2*m[1])break}
+      const gilt=streu<=.2*m[1];gut&&=gilt&&m[1]<=11;text.push(m[1].toFixed(1)+(gilt?'':` ungültig (${m[0].toFixed(1)} bis ${m[2].toFixed(1)})`))}
+    ok('Ort '+id,!errors.length&&gut,text.join(' / ')+' ms je Bild (Tag / Abend / Nacht, je dreimal gemessen; Takt '+uhr+' MHz)')}
 }
 // Nobody gets through what looks solid: walks and flies at two of every kind and at the factory; the way of the body must not cross a triangle.
 async function hart(page){
@@ -180,16 +183,16 @@ else if(!mode){
   else{console.log('Weder Edge noch Chrome gefunden: Im normalen Browser kann es ruckeln.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}}
 else{
   const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe',gang=mode==='gang'
-  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
+  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?process.env.LISTE??'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
   const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
-  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking',...SCHNELL]})
+  const browser=process.env.WS?await chromium.connect(await readFile(join(root,'out','ws.txt'),'utf8')):await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking',...SCHNELL]})   // WS=1: a browser that out/halter.mjs keeps open, with its compiled shaders
   let bad=0
   const bps=+(process.env.BPS??30)                            // pictures per second of the films; BPS=4 STREIFEN=1 gives a quick look, four stills per film in out/
   try{
     const page=await browser.newPage({viewport:clips||probe?{width:1280,height:720}:{width:1920,height:1080}});let errors=[]
     await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
     if(probe)page.on('console',m=>{if(m.type()==='log'&&m.text().startsWith('#')||m.type()==='error')console.log(m.text().slice(0,900))});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||probe&&m.type()==='warning'&&!/fehlt|GPU stall/.test(m.text()))errors.push(m.text().slice(0,600))})
-    await page.goto(check?url:url+'?fest=1')
+    await page.goto(check?url:url+(list[0]?.system||list[0]?.planet===2?'?system=1':'?fest=1'))
     await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000})
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
     if(check){
@@ -204,7 +207,9 @@ else{
       ok('Keine Fehlermeldung im Browser',!errors.length,[...new Set(errors)].slice(0,3).join(' | '))}
     if(gang){const[was,...mehr]=want,orte=JSON.parse(await readFile(join(root,'bilder.json'),'utf8')),ort=orte.find(q=>q.id===was),jobs=ort?[[mehr[1]?{...ort,t:+mehr[1]}:ort,+mehr[0]||6]]:(mehr.length?mehr:[undefined]).map(c=>[was,c])
       for(const[a,b]of jobs){const r=await page.evaluate(([a,b])=>window.leben.gang(a,b),[a,b]),ziel=join(root,'out',`gang-${was}${r.clip?'-'+r.clip:''}.jpg`);await writeFile(ziel,Buffer.from(r.bild,'base64'));console.log(ziel,r.dauer.toFixed(2)+' s',errors.length?'FEHLER '+[...new Set(errors)].slice(0,3).join(' | '):'')}}
+    let da=list[0]?.system||list[0]?.planet===2?'?system=1':'?fest=1'                                           // each world and the view from outside is a page of its own
     for(const s of list){
+      const soll=s.system?'?system=1':s.planet===2?'?planet=2&fest=1':'?fest=1';if(soll!==da){da=soll;await page.goto(url+soll);await page.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))}
       const t0=Date.now();await page.evaluate(s=>window.leben.shot(s),s)
       if(clips){
         const ff=join(process.env.LOCALAPPDATA,'ms-playwright'),exe=join(ff,(await readdir(ff)).find(d=>d.startsWith('ffmpeg')),'ffmpeg-win64.exe')

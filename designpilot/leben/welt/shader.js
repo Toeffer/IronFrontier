@@ -537,10 +537,10 @@ export const SCHEIBE={vertex:{...WIND.vertex,CUSTOM_VERTEX_DEFINITIONS:WIND.vert
     float t=clamp(vWarm,.16,.88)+.24*(vColor.g-.42)+.24*(1.-pow(rd,1.5))-.14*rd*rd+.07*(ring-.5)*smoothstep(.12,.03,px)-.20*bo*bo*bo+.16*(1.-k)*(1.-k);
     surfaceAlbedo=anlass(mix(t,max(t-.30,.04),max(rand,saum*.7)))*(.05+hell*(.30+.62*falte*falte+.22*rd)+(rand*.85+saum*.35)*hell)*(.80+.60*bo*bo*bo);surfaceAlbedo*=.86+.28*vn3(vec3(q*9.,e*40.));gRand=(rand*1.1+saum*.8+.10*falte*falte*(1.-rd))*hell;}surfaceAlbedo*=mix(vec3(1.),polton(zugewandt(normalize(vNormalW),vEyePosition.xyz-vPositionW),vPositionW),.90);}`}}
 // The shadow of a moving tree moves with it: Babylon's own shadow program plus the wind.
-export function windschatten(schatten,zeit,puls){
+export function windschatten(schatten,zeit,puls,kopf=WEHEN){
   const V=ShaderStore.ShadersStore,zeile='vec4 worldPos=finalWorld*vec4(positionUpdated,1.0);'
   if(!V.shadowMapVertexShader.includes(zeile))throw new Error('Babylon hat den Schatten-Shader geändert')
-  V.windSchattenVertexShader=V.shadowMapVertexShader.replace('#define CUSTOM_VERTEX_DEFINITIONS',WEHEN+'\nuniform float windZeit;uniform vec4 windPuls;').replace(zeile,zeile+'\n{vec3 ro=finalWorld[3].xyz;\n#ifdef INSTANCES\nro=world3.xyz;\n#endif\nif(wind.w!=0.&&wind.x+wind.z!=0.)worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,windZeit,windPuls);}')
+  V.windSchattenVertexShader=V.shadowMapVertexShader.replace('#define CUSTOM_VERTEX_DEFINITIONS',kopf+'\nuniform float windZeit;uniform vec4 windPuls;').replace(zeile,zeile+'\n{vec3 ro=finalWorld[3].xyz;\n#ifdef INSTANCES\nro=world3.xyz;\n#endif\nif(wind.w!=0.&&wind.x+wind.z!=0.)worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,windZeit,windPuls);}')
   V.windSchattenPixelShader=V.shadowMapPixelShader
   schatten.customShaderOptions={shaderName:'windSchatten',attributes:['wind'],uniforms:['windZeit','windPuls']}
   schatten.onBeforeShadowMapRenderObservable.add(e=>{e.setFloat('windZeit',zeit());e.setFloat4('windPuls',...puls)})

@@ -72,7 +72,7 @@ const FLUG={                                                   // box, size, sha
   glanz:{a:[26,.010,.16,.3],w:.2,h:.08,c:[1.5,1.6,1.9,1.5],n:[1.2,1.6,2.6,1.6]},
   plankton:{a:[18,.007,.7,.4],w:.10,h:.02,c:[.45,.72,.70,.6],n:[.2,.9,1.1,1.5]},
   blasen:{a:[20,.016,.10,.12],w:.05,h:.75,c:[.75,1.05,1.1,.55]}}
-const LUFT={grasland:['pollen'],wald:['pollen','sporen'],himmel:['sporen'],moor:['sporen'],steinwald:['pollen'],eis:['schnee'],gebirge:['flocken'],glut:['asche','funken'],wueste:['staub'],kristall:['glanz'],kueste:[]}
+const LUFT={grasland:['pollen'],wald:['pollen','sporen'],himmel:['sporen'],moor:['sporen'],steinwald:['pollen'],eis:['schnee'],gebirge:['flocken'],glut:['asche','funken'],wueste:['staub'],kristall:['glanz'],kueste:[],anger:['pollen'],forst:['pollen','sporen'],marsch:['sporen'],steppe:['pollen'],heide:['sporen'],firn:['schnee']}
 
 export class Teilchen{
   constructor(w){
@@ -88,7 +88,7 @@ export class Teilchen{
     const w=this.w,E=w.erde,R=E.R,q=[],nah=(p,r)=>Vector3.DistanceSquared(p,c)<r*r;
     {const g=w.dinge.gurt,k=g?c.rotateByQuaternionToRef(g.zurueck,new Vector3()):c;for(const f of w.faelle?.fuss??[])if(Vector3.DistanceSquared(f.p,k)<330**2)q.push({...f,n:7})}
     for(const[name,art,h,g,v,weit,n,top]of[['sinterkegel',1,9,1.5,.10,.5,8,3.4],['raucher',2,11,.9,.13,.35,9,6.2]])for(const[k,z]of w.dinge.zellen)if(k.startsWith(name))for(let i=0;i<z.n;i++){const p=new Vector3(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(!nah(p,art===2?90:220))continue;const o=p.normalizeToNew(),s=Math.hypot(z.mats[i*16+4],z.mats[i*16+5],z.mats[i*16+6]);q.push({p:p.add(o.scale(top*s)),oben:o,h:h*s,g:g*s,v,weit,art,n})}
-    const kr=E.p.krater,kd=new Vector3(...kr.d),kp=kd.scale(R+kr.level);if(nah(kp,900))q.push({p:kp,oben:kd,h:170,g:26,v:.028,weit:.9,art:3,n:26})
+    const kr=E.p.krater;if(kr){const kd=new Vector3(...kr.d),kp=kd.scale(R+kr.level);if(nah(kp,900))q.push({p:kp,oben:kd,h:170,g:26,v:.028,weit:.9,art:3,n:26})}
     for(const M of w.glut?.muendung??[])for(const[i,d]of M.entries()){const p=d.scale(R+.2);if(nah(p,320))q.push({p,oben:d,h:i?9:24,g:i?1.6:4.2,v:i?.13:.06,weit:i?.7:1.2,art:1,n:i?9:26})}   // the sea boils where lava runs into it
     this.schnellen??=Object.values(E.p.fluss).filter(f=>!f.hot).flatMap(f=>f.p.map((p,i)=>[p,f.level[i],i?(f.level[i-1]-f.level[i])/(Vector3.Distance(new Vector3(...p),new Vector3(...f.p[i-1]))*R):0,f.w[i]])).filter(x=>x[2]>.45)
     for(const[d,y,st,b]of this.schnellen){const o=new Vector3(...d),p=o.scale(R+y);if(nah(p,120))q.push({p,oben:o,h:1.6+st,g:.8+.5*b,v:.35,weit:.9,art:0,n:3})}
