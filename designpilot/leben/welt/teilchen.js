@@ -8,25 +8,23 @@ const LICHT=`uniform vec3 uSonne,uHell,uGrund,uNebel;uniform float uDichte;
 vec3 dunst(vec3 c,float d){float f=exp(-d*d*uDichte*uDichte);return mix(uNebel,c,f);}`
 // Iron water falls along the lines of the field: it leaves the edge, stretches, parts in the air and swings out to both poles until it is mist.
 // weg = (across -1..1, share of the way, +1 or -1: which pole, number of the fall), zug = (which way it leaves the edge, half width).  Everything asks when this water left the edge, so nothing has to be repeated.
-Effect.ShadersStore.fallVertexShader=`${KOPF}uniform vec3 uFeld;attribute vec3 position;attribute vec4 weg;attribute vec3 zug;attribute vec2 mass;varying vec4 vW;varying vec3 vP;varying vec2 vT;${NOISE}
-void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y;vec3 U=normalize(position),M=normalize(uFeld-U*dot(uFeld,U)),Q=cross(U,M);
-  float y=L*.80*(1.-pow(1.-s,1.7)),tau=(sqrt(2.+12.*y)-1.42)/6.,T=t-tau;                // seconds since it left the edge, and when that was
-  float boe=vn(vec2(t*.23-y*.012,n))-.5,boe2=vn(vec2(t*.61-y*.03,n+7.))-.5,lippe=vn(vec2(T*.55,n+3.))-.5,schw=vn(vec2(T*.33,n+17.));
-  vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.75+.6*schw))+Q*(lippe*b*.9*min(1.,y*.2)+(boe*.10+boe2*.035)*y)+Q*y*y*.0022;
-  p+=M*weg.z*(L*.62*pow(s,2.5)*(.80+.55*vn(vec2(T*.21,n+weg.z*5.)))+b*.32*smoothstep(0.,.25,s))+U*(vn(vec2(T*.8,n+weg.z))-.5)*L*.10*s*s;
-  vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize(-U*(1.-s)+M*weg.z*(.15+1.6*s*s)),q=normalize(cross(z,(world*vec4(lauf,0.)).xyz));
-  p=(world*vec4(p,1.)).xyz+q*weg.x*b*(.62+1.7*s+.30*schw);vW=vec4(weg.x,y,s,n+weg.z*3.);vT=vec2(T,tau);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
-Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP;varying vec2 vT;${NOISE}${LICHT}
-void main(){float x=vW.x,y=vW.y,s=vW.z,n=vW.w,T=vT.x,tau=vT.y;
-  float menge=.52+.75*vn(vec2(T*.37,n))+.35*(vn(vec2(T*1.3,n+5.))-.5),X=x*1.5+.5*(vn(vec2(T*.9,n+9.))-.5);   // it comes in gushes
-  float a1=fbm2(vec2(X*1.3+n,T*1.5)),a2=fbm2(vec2(X*2.7-n+1.3*a1,T*3.1+tau*.6)),fein=fbm2(vec2(X*9.+n+2.*a2,(uZeit-tau*1.9)*3.1));     // strands leave the edge with it, fine spray falls more slowly than the water
-  float k=mix(.62*a1+.38*a2,.35*a1+.65*fein,smoothstep(.15,.8,s)),d0=mix(-.06,.52,smoothstep(.04,.80,s))+.20*(1.-menge);
-  float rand=1.-smoothstep(.62,1.,abs(x)+.70*(a1-.5)*(.3+s)),a=smoothstep(d0,d0+.26,k)*rand*(1.-smoothstep(.55,1.,s))*smoothstep(0.,.5,y+.1)*min(1.,menge);
-  // sheets first: thick and dark as wine, bright only where they fold.  Then they tear into drops, and the drops are held in rows by the field
-  float dx=dFdx(k),falte=smoothstep(.50,.72,k+.10*s),reiss=smoothstep(.22,.62,s+.35*(a1-.5));vec2 z=vec2(X*(3.6+3.*s)+n,T*8.+.6*a1),zi=floor(z),zf=fract(z)-.5;float h=h21(zi),r0=length((zf-.5*(vec2(h,fract(h*17.))-.5))*vec2(1.,.62));
-  float perle=smoothstep(.10+.24*h,.02+.12*h,r0)*step(.28,h),glanz=smoothstep(.10,.0,length(zf-.5*(vec2(h,fract(h*17.))-.5)+vec2(.06,-.08)));a=mix(a,max(a*.30,perle*rand*(1.-smoothstep(.72,1.,s))*min(1.,menge)),reiss);
-  vec3 c=mix(vec3(.23,.045,.085),vec3(.62,.34,.42),smoothstep(.36,.60,k));c=mix(c,vec3(1.02,.92,.95),max(falte*(1.-reiss),max(glanz,.35*perle)*reiss));c*=uHell*1.25;float d=distance(vP,eye);
-  a*=smoothstep(.6,2.5,d);gl_FragColor=vec4(dunst(c,d),clamp(a,0.,1.)*mix(.94,.6,s));}`
+Effect.ShadersStore.fallVertexShader=`${KOPF}uniform vec3 uFeld;attribute vec3 position,zug,mass;attribute vec4 weg;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec2 vT;${NOISE}
+void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y,g=mass.z;vec3 U=normalize(position),M=normalize(uFeld-U*dot(uFeld,U)),Q=cross(U,M),K=normalize(cross(U,zug)); // g = where in the bundle this strand runs, -1 to 1
+  float y=L*.80*(1.-pow(1.-s,1.7)),tau=(sqrt(2.+12.*y)-1.42)/6.,T=t-tau,z0=h21(vec2(g*517.,n)),z1=h21(vec2(g*913.,n+3.));                // seconds since it left the edge, and when that was
+  float boe=vn(vec2(t*.23-y*.012,n))-.5,boe2=vn(vec2(t*.61-y*.03,n+7.+g*2.))-.5,schw=vn(vec2(T*.33,n+17.)),eigen=vn(vec2(T*.7,n+g*37.))-.5;
+  vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.75+.6*schw+.5*(z0-.5)))+Q*((boe*.10+boe2*.05)*y)+Q*y*y*.0022;
+  p+=K*(g*b*(.62+.9*s)+eigen*b*.5*min(1.,y*.15))+M*weg.z*(L*(.42+.42*z1)*pow(s,2.5)*(.80+.55*vn(vec2(T*.21,n+weg.z*5.)))+b*.32*smoothstep(0.,.25,s))+U*((z0-.5)*L*.16+eigen*L*.05)*s*s;
+  vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize((world*vec4(normalize(-U*(1.-s)+M*weg.z*(.15+1.6*s*s)),0.)).xyz),q=normalize(cross(z,lauf));
+  p=(world*vec4(p,1.)).xyz;float dick=b*(.15+.17*z1*z1)*(1.-.42*s);p+=q*weg.x*dick;vQ=q;vL=lauf;vW=vec4(weg.x,y,s,n+g*31.+weg.z*3.);vT=vec2(T,z0);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec2 vT;${NOISE}${LICHT}
+// A bundle of round, mirroring strands.  Each one necks, tears into long drops and then into beads, and the field strings the beads up in rows
+void main(){float x=vW.x,s=vW.z,n=vW.w,T=vT.x,fx=fwidth(x),ph=T*(3.6+3.*vT.y)+n*17.+.9*vn(vec2(T*1.7,n)),id=floor(ph),h=h21(vec2(id,n)),br=smoothstep(.16,.52,s+.30*(vn(vec2(T*.8,n))-.5));
+  float len=mix(1.30,.20+.26*h,br),u=(fract(ph)-.5)/(.5*len),bauch=sqrt(max(0.,1.-u*u))*mix(1.,step(.16,h),br)*(.72+.5*fract(h*13.)),hals=.80+.10*sin(ph*6.2832)+.08*sin(T*5.+n),r=min(1.,mix(hals,bauch,br));
+  float a=smoothstep(r+fx,r-fx,abs(x))*step(.02,r)*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.70,1.,s));if(a<.01)discard;
+  vec3 z=normalize(vP-eye),U=normalize(vP);float nx=clamp(x/max(r,.05),-1.,1.),ny=mix(.10*cos(ph*3.1)+.16*(vn(vec2(T*5.,n))-.5),clamp(u,-1.,1.)*.8,br*br);vec3 N=normalize(vQ*nx-z*sqrt(max(.02,1.-nx*nx))+vL*ny);
+  vec3 R=reflect(z,N);float o=dot(R,U),f=.16+.84*pow(1.-clamp(-dot(z,N),0.,1.),3.);vec3 him=mix(uHell*1.15,uHell*vec3(.62,.80,.86),smoothstep(.1,.8,o)),bod=uGrund*vec3(.20,.10,.13);
+  vec3 c=vec3(.17,.022,.055)*uHell+mix(bod,him,smoothstep(-.10,.06,o))*f;c+=uHell*(smoothstep(.93,.985,dot(R,normalize(uSonne+1e-4)))*1.6+smoothstep(.80,.97,o)*.35);
+  float d=distance(vP,eye);gl_FragColor=vec4(dunst(c,d),a*smoothstep(.6,2.5,d));}`
 // Soft puffs: mist at the foot of a fall, steam, smoke of the vents, smoke over the crater.
 Effect.ShadersStore.wolkeVertexShader=`${KOPF}uniform vec3 uWind;attribute vec3 position;attribute vec4 art,saat;attribute vec3 oben;attribute vec2 uv;varying vec2 vU;varying vec4 vF;varying vec3 vP;${NOISE}
 void main(){vec3 ob=mat3(world)*oben,po=(world*vec4(position,1.)).xyz;float lz=saat.x+uZeit*art.z,q=fract(lz),nr=floor(lz),z1=h21(vec2(nr+saat.y*57.,saat.w*91.)),z2=h21(vec2(nr*1.7+saat.w*43.,saat.y*77.)),z3=h21(vec2(nr*2.3+saat.z*31.,saat.y*19.)),boe=.45+1.1*vn(vec2(uZeit*.19-q*art.x*.01,dot(po,vec3(.011))));
@@ -54,11 +52,11 @@ export class Faelle{
     this.w=w;const s=w.scene,R=w.erde.R,P=[],W=[],S=[],G=[],I=[];this.fuss=[]
     for(const[n,f]of w.dinge.faelle.entries()){
       const L=Math.min(f.tief,34+38*hash(n,3)),m=MAG.subtract(f.up.scale(Vector3.Dot(MAG,f.up))).normalize()
-      for(const pol of[1,-1]){const o=P.length/3,A=7,B=40
-        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const p=f.p.add(f.up.scale(.15));P.push(p.x,p.y,p.z);W.push(i/(A-1)*2-1,(j/B)**1.25,pol,hash(n,1));S.push(f.out.x,f.out.y,f.out.z);G.push(L,f.w*.62);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}
-        this.fuss.push({p:f.p.add(f.up.scale(-L*.76)).add(m.scale(pol*L*.42)),oben:f.up.scale(-.35).add(m.scale(pol)).normalize(),h:L*.30,g:1.9+f.w*1.0,v:.13,weit:1.3,art:4})}}
+      for(const pol of[1,-1])for(let st=0;st<11;st++){const o=P.length/3,A=2,B=44,g=Math.max(-1,Math.min(1,(st-5)/5+.3*(hash(n,st,7)-.5)))
+        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const p=f.p.add(f.up.scale(.15));P.push(p.x,p.y,p.z);W.push(i/(A-1)*2-1,(j/B)**1.25,pol,hash(n,1));S.push(f.out.x,f.out.y,f.out.z);G.push(L,f.w*.62,g);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}
+        if(!st)this.fuss.push({p:f.p.add(f.up.scale(-L*.76)).add(m.scale(pol*L*.42)),oben:f.up.scale(-.35).add(m.scale(pol)).normalize(),h:L*.30,g:1.9+f.w*1.0,v:.13,weit:1.3,art:4})}}
     if(!P.length)return
-    this.netz=netz(s,'Wasserfall',P,I,{weg:[W,4],zug:[S,3],mass:[G,2]});this.mat=this.netz.material=mat(s,'fall',['position','weg','zug','mass'],['uFeld']);this.netz.alphaIndex=30;this.netz.parent=w.dinge.gurt
+    this.netz=netz(s,'Wasserfall',P,I,{weg:[W,4],zug:[S,3],mass:[G,3]});this.mat=this.netz.material=mat(s,'fall',['position','weg','zug','mass'],['uFeld']);this.netz.alphaIndex=30;this.netz.parent=w.dinge.gurt
   }
   update(){}
 }
@@ -102,7 +100,7 @@ export class Teilchen{
     const w=this.w,c=w.cam.position,h=w.him,s=w.scene;if(!h.himmelLicht)return
     const gw=w.dinge.gurt?.w??0;if(!this.ort||Vector3.DistanceSquared(this.ort,c)>900||Math.abs(gw-(this.gw??0))>.03||this.zahl!==w.dinge.zellen.size){this.ort=c.clone();this.gw=gw;this.zahl=w.dinge.zellen.size;this.suche(c)}
     const up=c.normalizeToNew(),e=Vector3.Cross(up,new Vector3(.31,.80,.52)).normalize(),k=h.staerke*.16*Math.max(.25,h.mu)+.30*h.nacht*.2,hell=h.himmelLicht.map((v,i)=>v*.85+h.sonnenfarbe[i]*k),grund=h.himmelLicht.map(v=>v*.55),nebel=(w.tief?w.wasser:h.dunst)??h.dunst
-    const alle=m=>{m.setFloat('uZeit',t);m.setVector3('eye',c);m.setVector3('uHell',new Vector3(...hell));m.setVector3('uGrund',new Vector3(...grund));m.setVector3('uNebel',new Vector3(...nebel));m.setFloat('uDichte',s.fogDensity);m.setMatrix('viewProjection',s.getTransformMatrix())}
+    const L0=w.sonne.direction.scale(-1),alle=m=>{m.setFloat('uZeit',t);m.setVector3('uSonne',L0);m.setVector3('eye',c);m.setVector3('uHell',new Vector3(...hell));m.setVector3('uGrund',new Vector3(...grund));m.setVector3('uNebel',new Vector3(...nebel));m.setFloat('uDichte',s.fogDensity);m.setMatrix('viewProjection',s.getTransformMatrix())}
     this.alle=alle;if(w.faelle?.mat){alle(w.faelle.mat);w.faelle.mat.setVector3('uFeld',MAG)}
     this.dmat.forEach((m,i)=>{alle(m);m.setVector4('uTon',{x:this.ton[i][0],y:this.ton[i][1],z:this.ton[i][2],w:this.ton[i][3]});m.setVector3('uWind',i===2?Vector3.Zero():e)})
     const alt=c.length()-w.erde.R,list=alt>140&&w.bio!=='himmel'?[]:w.tief?['plankton','blasen']:LUFT[w.bio]??[],px=s.getEngine().getRenderHeight()/s.getEngine().getRenderWidth(),n=w.tief?smooth(alt,-6,-24):h.nacht

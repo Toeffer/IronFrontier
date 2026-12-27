@@ -1,7 +1,7 @@
 // Sky: air by single scattering around the real sphere, clouds, ringed planet, moons, stars with their own constellations, polar light.
 import {Vector3,Color3,Color4,Effect,ShaderMaterial,MeshBuilder,Mesh,VertexData,VertexBuffer,RawTexture3D,Texture,Engine,ReflectionProbe,RenderTargetTexture,Constants,Matrix,SphericalPolynomial} from '@babylonjs/core'
 import {clamp,smooth,richtung,hash,TAU,bytes,MAG} from './kugel.js'
-import {NOISE} from './shader.js'
+import {NOISE,SCHLEIER} from './shader.js'
 
 // Optical depths are lifted because the horizon of a small planet is short.
 const LUFT=[.085,.300,.235],DUNST=.050,HOCH=74,DECK=74*5.2
@@ -57,7 +57,7 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
     vec3 li=S*hg*(exp(-l*.085)+.28*exp(-l*.02))*(1.-.55*exp(-w*dt*.12))+himmel*(.30+.60*h);li*=mix(vec3(.52,.34,.56),vec3(1.12,.80,.62),clamp(exp(-l*.05)*.8+.3*h,0.,1.));
     float e=exp(-w*dt*.075);L+=T*(1.-e)*li;mitte+=t*T*(1.-e);sw+=T*(1.-e);T*=e;}
   if(sw<.001)return vec4(0.,0.,0.,1.);mitte/=sw;vec3 Tl;vec4 il=luft(o,d,s,mitte,Tl);return vec4(L*Tl+il.rgb*(1.-T),T);}`
-const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uFern,uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing;uniform vec2 uPuls;uniform vec4 uRegen;uniform vec2 uGurt;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);${NOISE}${AIR}${CLOUD}`
+const KOPF=`precision highp float;precision highp sampler3D;varying vec3 vD;const float R=1304.;uniform vec3 eye,uSonne,uHimmel,uDunst;uniform float uFern,uZeit,uWolken,uNacht,uTief,uModus,uPol,uFinst;uniform vec3 uRing;uniform vec2 uPuls;uniform vec4 uRegen;uniform vec2 uGurt;const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(v=>v.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);${NOISE}${SCHLEIER}${AIR}${CLOUD}`
 const VERTEX='precision highp float;attribute vec3 position;uniform mat4 viewProjection;uniform vec3 eye;varying vec3 vD;void main(){vD=position;vec4 q=viewProjection*vec4(eye+position*200.,1.);gl_Position=vec4(q.xy,q.w*.9999995,q.w);}'
 Effect.ShadersStore.himmelVertexShader=VERTEX
 Effect.ShadersStore.himmelFragmentShader=`${KOPF}
@@ -86,7 +86,9 @@ vec4 schleier(vec3 o,vec3 d,float bis){
     S+=(1.-A)*da*(vec3(1.,.70,.66)*tagt(p,uSonne)*(.22+.62*max(dot(p/r,uSonne),0.))*(.62+.5*n2)+vec3(.020,.015,.040));A+=(1.-A)*da;}
   return vec4(S,A);}
 void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-2.+uModus*uFern*9.);float trifft=step(0.,g.x)*step(g.x,g.y);
-  if(uTief>.5){gl_FragColor=vec4(uDunst,1.);return;}
+  if(uTief>.5){                                                // under water: light from above near the surface, and in the deep the veils of small life that hang along the lines of the field
+    vec3 U=normalize(eye),V=normalize(vD),M=normalize(MAGN-U*dot(MAGN,U)),Q=cross(U,M);float h=dot(V,U),tf=smoothstep(-9.,-34.,length(eye)-R);vec3 c=uDunst*(1.+(1.-tf)*.9*smoothstep(-.05,.9,h)+tf*.35*smoothstep(.30,-.05,h));
+    gl_FragColor=vec4(c+tiefschleier(V,U,uZeit)*tf,1.);return;}
   if(uModus>.5){                                               // from above: air and clouds over the disc of the planet
     if(trifft<.5)discard;float k=smoothstep(240.,900.,alt);vec3 T;vec4 l=luft(o,d,uSonne,g.x,T);vec4 w=wolken(o,d,uSonne,g.x,uHimmel);
     vec4 v=schleier(o,d,g.x)*k;w.rgb+=w.a*v.rgb;w.a*=1.-v.a;

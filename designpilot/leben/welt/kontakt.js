@@ -4,18 +4,24 @@ import {PostProcess,Effect,BaseTexture,Constants} from '@babylonjs/core'
 Effect.ShadersStore.kontaktFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform vec4 uBild,uLinse;
 float weit(vec2 q){float d=textureLod(tTiefe,q,0.).r*2.-1.;return 2.*uLinse.x*uLinse.y/(uLinse.y+uLinse.x-d*(uLinse.y-uLinse.x));}
 vec3 ort(vec2 q){float z=weit(q);return vec3((q*2.-1.)*uBild.zw*z,z);}
-void main(){vec4 c=textureLod(textureSampler,vUV,0.);gl_FragColor=c;vec3 P=ort(vUV);float dunst=exp(-pow(P.z*uLinse.z,2.))*smoothstep(420.,260.,P.z);if(dunst<.02||uLinse.w<=0.)return;
+void main(){vec4 c=textureLod(textureSampler,vUV,0.);gl_FragColor=c;vec3 P=ort(vUV);float dunst=exp(-pow(P.z*uLinse.z,2.))*smoothstep(420.,260.,P.z);gl_FragColor.a=1.;if(dunst<.02||uLinse.w<=0.)return;
   vec2 e=uBild.xy;vec3 r=ort(vUV+vec2(e.x,0.))-P,l=P-ort(vUV-vec2(e.x,0.)),o=ort(vUV+vec2(0.,e.y))-P,u=P-ort(vUV-vec2(0.,e.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(o.z)<abs(u.z)?o:u));if(n.z>0.)n=-n;
   float R=.42+.030*P.z,px=min(R/(P.z*uBild.w)*.5,.085),w=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),j=fract(52.9829*fract(dot(gl_FragCoord.yx,vec2(.00584,.06711)))),s=0.;
   for(int i=0;i<14;i++){float f=(float(i)+j)/14.,a=w+float(i)*2.39996;vec3 v=ort(vUV+vec2(cos(a)*uBild.w/uBild.z,sin(a))*px*sqrt(f)*f)-P;float d=dot(v,v),k=max(0.,1.-d/(R*R));s+=k*k*max(dot(v,n)-.004*P.z-.004,0.)/(sqrt(d)+.03);}
-  float ao=clamp(1.-uLinse.w*s/14.*2.6,.16,1.);ao=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));gl_FragColor.rgb=c.rgb*mix(vec3(ao),pow(vec3(ao),vec3(1.05,1.15,.92)),.6);}`
+  float ao=clamp(1.-uLinse.w*s/14.*2.6,.16,1.);gl_FragColor.a=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));}`
+// The first pass is grainy; the second one takes the mean of the neighbours that lie equally deep, and only then darkens the picture.
+Effect.ShadersStore.kontaktglattFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform vec4 uBild,uLinse;
+float weit(vec2 q){float d=textureLod(tTiefe,q,0.).r*2.-1.;return 2.*uLinse.x*uLinse.y/(uLinse.y+uLinse.x-d*(uLinse.y-uLinse.x));}
+void main(){vec4 c=textureLod(textureSampler,vUV,0.);float z=weit(vUV),dz=abs(z)*.012+2.*min(abs(weit(vUV+vec2(uBild.x,0.))-z),abs(weit(vUV+vec2(0.,uBild.y))-z)),s=c.a,g=1.;
+  if(uLinse.w>0.)for(int i=0;i<9;i++){if(i==4)continue;vec2 q=vUV+vec2(float(i%3)-1.,float(i/3)-1.)*uBild.xy;float w=max(0.,1.-abs(weit(q)-z)/(dz*2.));s+=w*textureLod(textureSampler,q,0.).a;g+=w;}
+  float ao=s/g;gl_FragColor=vec4(c.rgb*mix(vec3(ao),pow(vec3(ao),vec3(1.05,1.15,.92)),.6),1.);}`
 
 export class Kontakt{
   constructor(cam,engine){
     this.cam=cam;this.e=engine;this.staerke=1;const gl=this.gl=engine._gl
-    const p=this.p=new PostProcess('Kontakt','kontakt',{uniforms:['uBild','uLinse'],samplers:['tTiefe'],size:1,camera:null,samplingMode:Constants.TEXTURE_BILINEAR_SAMPLINGMODE,engine,textureType:Constants.TEXTURETYPE_HALF_FLOAT})
-    p.samples=2;p.onApply=f=>{this.hole();const h=Math.tan(cam.fov/2),w=p.width,b=p.height;f.setTexture('tTiefe',this.bild);f.setFloat4('uBild',1/w,1/b,h*w/b,h);f.setFloat4('uLinse',cam.minZ,cam.maxZ,cam.getScene().fogDensity,this.staerke)}
-    cam.attachPostProcess(p,0)
+    const neu=art=>new PostProcess(art,art,{uniforms:['uBild','uLinse'],samplers:['tTiefe'],size:1,camera:null,samplingMode:Constants.TEXTURE_BILINEAR_SAMPLINGMODE,engine,textureType:Constants.TEXTURETYPE_HALF_FLOAT}),p=this.p=neu('kontakt'),q=neu('kontaktglatt')
+    p.samples=2;const setze=f=>{const h=Math.tan(cam.fov/2),w=p.width,b=p.height;f.setTexture('tTiefe',this.bild);f.setFloat4('uBild',1/w,1/b,h*w/b,h);f.setFloat4('uLinse',cam.minZ,cam.maxZ,cam.getScene().fogDensity,this.staerke)}
+    p.onApply=f=>{this.hole();setze(f)};q.onApply=setze;cam.attachPostProcess(p,0);cam.attachPostProcess(q,1)
   }
   // The depth lies in the many-sampled buffer of the picture; one copy makes it readable.
   hole(){

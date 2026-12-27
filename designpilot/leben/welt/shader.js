@@ -31,7 +31,7 @@ float fbm3T(vec3 p){return vn3T(p)*.55+vn3T(p*2.13+7.1)*.29+vn3T(p*4.31+3.7)*.16
 export const ANLASS=`
 vec3 anlass(float h){h=clamp(h,0.,1.);const vec3 F[7]=vec3[7](vec3(.80,.53,.25),vec3(.63,.31,.085),vec3(.40,.115,.065),vec3(.235,.050,.165),vec3(.095,.070,.330),vec3(.080,.170,.430),vec3(.36,.42,.62));
   float x=h*6.;int i=int(min(x,5.));float f=x-float(i);return mix(F[i],F[i+1],f*f*(3.-2.*f));}
-float waerme(vec3 p){float r=length(p);return 1.02-.95*abs(p.y)/r-max(r-1304.,0.)*.0024+.36*(vn3(p*.0042)-.5)+.05*(vn3(p*.05+7.)-.5);}`
+float waerme(vec3 p){float r=length(p);return 1.02-.95*abs(p.y)/r+.56*smoothstep(.36,.22,distance(p/r,vec3(.3358,.6428,.6885)))-max(r-1304.,0.)*.0024+.36*(vn3(p*.0042)-.5)+.05*(vn3(p*.05+7.)-.5);}`
 // Everything that stands long enough in the field gets two sides: towards north it rusts to copper, towards south it turns violet.  So any stone and any leaf shows the way
 const POLTON=`
 vec3 polton(vec3 N,vec3 P){const vec3 K=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});vec3 U=normalize(P),Q=K-U*dot(K,U);return mix(vec3(.72,.70,1.26),vec3(1.38,.93,.60),smoothstep(-.55,.55,dot(N,Q/max(length(Q),.05))));}
@@ -322,13 +322,20 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   }`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=gN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=gRough;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled=mix(finalRadianceScaled,vec3(dot(finalRadianceScaled,vec3(.35,.45,.20))),.62);finalSpecularScaled=mix(finalSpecularScaled,vec3(dot(finalSpecularScaled,vec3(.35,.45,.20))),.45);'+GLANZ+'finalEmissive+=gGlut+gFern*(1.-smoothstep(.0,.22,dot(diffuseBase,vec3(.33))));'
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled=mix(finalRadianceScaled,vec3(dot(finalRadianceScaled,vec3(.35,.45,.20))),.62);finalSpecularScaled=mix(finalSpecularScaled,vec3(dot(finalSpecularScaled,vec3(.35,.45,.20))),.45);'+GLANZ+'finalEmissive+=gGlut+gFern*(1.-smoothstep(.0,.22,dot(diffuseBase,vec3(.33))));',
+  // a mountain in the haze keeps its lit and its shaded side, or a far range looks cut out of paper
+  CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:()=>NACHT('0.')+`
+#ifdef FOG
+  {vec3 U=normalize(vPositionW),L=-normalize(light0.vLightData.xyz),n=normalize(vNormalW);float alt=length(vPositionW)-gBasis.x,q=(1.-fog)*step(-1.,alt);finalColor.rgb+=vFogColor*q*(.62*clamp(dot(n,L)-dot(U,L),-.55,.40)-.16*smoothstep(.25,.75,1.-dot(n,U))*(.6+.8*vn(vec2(alt*.16,dot(vPositionW,vec3(.031))))));}
+#endif
+`
 }}
 
 // What lies on top of a rock, chosen per instance by the alpha of its colour (0..1 times 8).
 const DECKE=[[0,0,0,0],[...hex('#8a6a3c'),.6],[...hex('#4b2c44'),.9],[...hex('#7d97ad'),.6],[...hex('#efe6cf'),1],[...hex('#3a3230'),.5],[...hex('#7a4650'),.8],[...hex('#5b3152'),.9]]
 // At night the sky behind a mountain or a tree is black, so the haze in front of it must be too
 const NACHT=n=>`\n#ifdef FOG\nif(${n}>.01){vec3 v=vPositionW-vEyePosition.xyz;finalColor.rgb-=vFogColor*(1.-fog)*${n}*.90*smoothstep(.04,.42,dot(normalize(v),normalize(vPositionW)));}\n{vec3 v=normalize(vPositionW-vEyePosition.xyz),U=normalize(vEyePosition.xyz),K=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')}),Q=K-U*dot(K,U),F=v-U*dot(v,U);float ho=max(dot(v,U),0.),nl=length(Q),n=dot(F,Q)/max(length(F)*nl,.001)*smoothstep(.08,.35,nl);   // what stands against the sky fades into the sky behind it, which is not the haze of the horizon\n  finalColor.rgb+=vFogColor*(1.-fog)*(1.-clamp(${n},0.,1.))*(mix(vec3(1.),vec3(.58,.84,.82)*mix(vec3(1.),n>0.?vec3(1.62,.80,.70):vec3(1.02,.60,1.22),smoothstep(.10,.95,abs(n))*exp(-ho*1.7)),smoothstep(.02,.16,ho))-1.);}\n#endif\n`
+GROUND.fragment.CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR=GROUND.fragment.CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR()
 export const ROCK={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vRuhe;varying float vGr;',CUSTOM_VERTEX_MAIN_BEGIN:'vRuhe=position;vGr=1.;\n#ifdef INSTANCES\nvGr=length(world1.xyz);\n#endif\n'},fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+CAUSTIC+`const vec4 DECKE[8]=vec4[8](${DECKE.map(d=>`vec4(${d.map(x=>x.toFixed(4)).join(',')})`).join(',')});varying vec3 vRuhe;varying float vGr;vec3 rLicht,rN=vec3(0.);float rNah=0.;`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
@@ -355,19 +362,27 @@ export const ROCK={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vRuhe;varying
     float f0=1.-smoothstep(1.2,8.,d),h=korn(p,f0),hx=korn(p+T1*e,f0)-h,hy=korn(p+T2*e,f0)-h;rN=-(T1*hx+T2*hy)/e*.030*na;rN/=max(1.,length(rN)/.6);
     float mulde=1.;if(fArt.z<.5){vec3 rw=vRuhe*vGr;vec4 m1=mulden(rw*2.6+.5*vn3(rw*1.9));float r1=smoothstep(0.,.16+pw*3.,m1.w);rN-=(m1.xyz-N*dot(m1.xyz,N))*1.35*r1*na;mulde=mix(1.12,.62+1.1*dot(m1.xyz,m1.xyz),r1);float n2=1.-smoothstep(2.,7.,d);if(n2>.01){vec4 m2=mulden(rw*8.5+m1.xyz);float r2=smoothstep(0.,.20+pw*9.,m2.w);rN-=(m2.xyz-N*dot(m2.xyz,N))*.85*r2*n2;mulde*=mix(1.,mix(1.06,.66+1.*dot(m2.xyz,m2.xyz),r2),n2);}}   // iron that fell through air: the heat has pressed it full of hollows, like thumbs in clay, with worn rims between them
     surfaceAlbedo=mix(surfaceAlbedo,surfaceAlbedo*(.72+.95*h)*mulde+anlass(clamp(waerme(p)+.36*(fbm3(p*1.9)-.5)+.2*h,0.,1.))*.22*smoothstep(.36,.18,h),na*(1.-.6*ja));
-    if(fArt.x>.2){vec3 rw=vRuhe*vGr;float ma=smoothstep(.44,.54,fbm3(rw*.55+3.)+.10*(h-.4))*na*(1.-ja);if(ma>.01){   // meteoric iron: where the skin has broken off, the crystal shows: blades of nickel in four directions that cross each other, each with a beginning and an end
-      vec3 w=rw*1.1+.10*vec3(vn3(rw*1.7),vn3(rw*1.7+5.),vn3(rw*1.7+9.)),sch=anlass(clamp(waerme(p)+.10,0.,1.))*.16+.012;float hell=.45+1.1*h;
-      const vec3 RI[4]=vec3[4](vec3(.57735),vec3(-.57735,.57735,.57735),vec3(.57735,-.57735,.57735),vec3(.57735,.57735,-.57735));
-      for(int i=0;i<4;i++){vec3 r=RI[i];float q=dot(w,r)*(15.-2.*float(i)),z=floor(q),lf=abs(q-z-.5),ln=h21(vec2(z,float(i)*91.+3.)),s=dot(w,RI[(i+1)&3])*(1.1+1.3*ln)+ln*17.,le=h21(vec2(floor(s),z+float(i)*31.)),fs=fract(s),fw=min(pw*18.,.4),
-          br=.06+.34*ln*ln,an=step(.50,le)*smoothstep(0.,.03,min(fs,1.-fs))*smoothstep(br+fw+.02,br-fw,lf)*(1.-.7*smoothstep(.15,.4,fw));
-        sch=mix(sch,anlass(clamp(waerme(p)+.34*(ln-.5)+.07*float(i),0.,1.))*(.20+.30*le),an);rN+=(r-N*dot(r,N))*sign(q-z-.5)*smoothstep(br-.05,br,lf)*an*.30*ma;}
-      surfaceAlbedo=mix(surfaceAlbedo,sch*hell,ma*.90);}}}}
+    if(fArt.x>.2&&fArt.z<.5){                                 // meteoric iron: where the skin has broken off, the crystal shows.  Every grain is cut along its own plane and carries its own blades of nickel
+      vec3 rw=vRuhe*vGr,q=rw*2.3+.20*vec3(vn3(rw*1.9),vn3(rw*1.9+5.),vn3(rw*1.9+9.));vec4 m=mulden(q);vec3 c=floor(q-m.xyz);float id=h31(c+3.),id2=h31(c+31.),frei=step(.31,fbm3(c*.27+3.)+.22*(id-.5))*na*(1.-ja);
+      {float kr=vn3(rw*31.)*.6+vn3(rw*97.)*.4;surfaceAlbedo=mix(surfaceAlbedo,(anlass(clamp(waerme(p)+.10,0.,1.))*.11+.030)*mulde*(.75+.5*kr)*mix(.35,1.,smoothstep(.0,.05,m.w)),.85*na*(1.-ja));rN*=mix(1.,.45,na);}   // what is left of the skin: dull, burnt, with the marks of the fall
+      if(frei>.01){
+        const vec3 RI[4]=vec3[4](vec3(.57735),vec3(-.57735,.57735,.57735),vec3(.57735,-.57735,.57735),vec3(.57735,.57735,-.57735));
+        vec3 fl=normalize(vec3(h31(c+1.),h31(c+12.),h31(c+23.))-.5);float w0=waerme(p)+.34*(id-.5),fuge=smoothstep(.006,.022+pw*2.,m.w),nb=1.-smoothstep(3.,9.,d);
+        vec3 sch=anlass(clamp(w0,0.,1.))*(.10+.20*id2)+.012,nk=(fl-N*dot(fl,N))*.62;int i0=int(id2*3.99);
+        for(int i=0;i<2;i++){vec3 r=RI[(i0+i)&3];float u=dot(rw,r)*(i==0?31.:19.),z=floor(u),lf=abs(u-z-.5),ln=h21(vec2(z,id*91.+float(i)*7.)),s=dot(rw,RI[(i0+i+1)&3])*(2.2+3.*ln)+ln*17.,le=h21(vec2(floor(s),z+id*31.)),fs=fract(s),fw=min(pw*20.,.4),
+            br=.10+.36*ln,an=step(i==0?.30:.72,le)*smoothstep(0.,.02+pw*3.,min(fs,1.-fs))*smoothstep(br+fw+.01,br-fw,lf);
+          sch=mix(sch,anlass(clamp(w0+.22*(ln-.5)+.10*float(i),0.,1.))*(.26+.60*le*le),an*(1.-.6*smoothstep(.15,.4,fw)));nk+=(r-N*dot(r,N))*(sign(u-z-.5)*smoothstep(br-.06,br,lf)*.40+(ln-.5)*.36)*an*nb;}
+        float g=vn3(rw*83.)*.6+vn3(rw*211.)*.4;sch*=(.86+.28*mix(.5,g,nb))*mix(.30,1.,fuge);
+        surfaceAlbedo=mix(surfaceAlbedo,sch,frei);rN=mix(rN*.8,nk-normalize(m.xyz-N*dot(m.xyz,N)+1e-4)*(1.-smoothstep(0.,.07,m.w))*.45,frei);rNah=mix(rNah,1.3333,frei);}}}}
   if(fArt.z>2.5){vec3 w=vRuhe*1.15,c0=floor(w)+vec3(h21(floor(w).xy+floor(w).z*7.),h21(floor(w).yz+3.),h21(floor(w).zx+9.));float r0=length(w-c0),wel=sin(r0*46.+3.*vn3(w*2.)),k0=1.-abs(dot(N,normalize(vEyePosition.xyz-p)));surfaceAlbedo=mix(vec3(.010,.009,.014),anlass(fract(r0*1.3+.35*k0))*.34,smoothstep(.30,.75,vn3(w*1.7+4.))*(.35+.65*k0));rN+=normalize(w-c0+1e-4)*wel*.10*(1.-smoothstep(10.,40.,distance(p,vEyePosition.xyz)));}
   else if(fArt.z>.5){float s=clamp(vRuhe.y/fArt.w,0.,1.);if(fArt.z<1.5)surfaceAlbedo=mix(surfaceAlbedo,anlass(clamp(1.02-1.06*s+.22*(n-.5),0.,1.))*(.10+1.15*s*s),.30+.65*s);   // needles of iron: black at the root, tempered to straw at the tip
     else{float id=h21(vec2(floor(vRuhe.y*7.+.5),3.)),top=smoothstep(.55,.85,up),rand=.5+.5*sin(length(fract(p.xz*1.3+p.y)-.5)*26.);float ker=abs(fract(vRuhe.y*1.9+.7*id+.10*n)*2.-1.),nb=1.-smoothstep(14.,50.,distance(p,vEyePosition.xyz));surfaceAlbedo=mix(surfaceAlbedo*(.8+.5*s),anlass(clamp(.12+.80*id+.10*(rand-.5)+.12*(n-.5)-.22*ker*nb,0.,1.))*(.62+.25*rand),max(top*.85,.34+.30*smoothstep(.15,.85,s)*(.4+.6*fine)))*mix(1.,mix(.55,1.12,smoothstep(.02,.22,ker)),nb*(1.-top));}}   // every column cooled at its own pace and has its own colour
   float wet=smoothstep(.40,.05,alt+.3*(n-.5));surfaceAlbedo*=mix(1.,.55,wet);
   float moos=smoothstep(-.6,-3.,alt)*smoothstep(.45,.7,fbm3(p*.9+4.))*max(up,.2);surfaceAlbedo=mix(surfaceAlbedo,mix(vec3(.17,.18,.23),vec3(.36,.16,.09),smoothstep(.45,.55,vn3(p*.5))),moos*.8);
   surfaceAlbedo*=mix(vec3(1.),polton(N,p),.70);rLicht=surfaceAlbedo*kaustik(p,U,fBasis.y)*taucht(alt)*fBasis.z*max(up,0.);
+  #ifdef FOG
+  rLicht+=(vFogColor+vec3(.004,.02,.022))*pow(1.-abs(dot(N,normalize(vEyePosition.xyz-p))),2.6)*.8*smoothstep(-5.,-24.,alt);
+  #endif
   #ifdef FOG
   if(fArt.y>.1)rLicht+=(surfaceAlbedo+.012)*vFogColor*(.42+.25*up)*(1.-.6*fBasis.w);
   if(fArt.z>.5){rLicht+=surfaceAlbedo*vFogColor*(.20+.16*up);if(fArt.z>2.5){vec3 V=normalize(vEyePosition.xyz-p),G=normalize(N+rN*.6),r=reflect(-V,G);float o1=dot(r,U),fr=.07+.93*pow(1.-clamp(dot(G,V),0.,1.),4.);rLicht+=vFogColor*mix(vec3(.30,.20,.26),mix(vec3(1.05,.92,.88),vec3(.50,.80,.76),smoothstep(.05,.6,o1)),smoothstep(-.05,.06,o1))*fr*(1.-wet);}}
@@ -514,7 +529,11 @@ float narbe(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;
   hFarbe=surfaceAlbedo;}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:`{vec3 U=normalize(vPositionW),dpx=dFdx(vPositionW),dpy=dFdy(vPositionW),r1=cross(dpy,normalW),r2=cross(normalW,dpx);float det=dot(dpx,r1);
     vec3 gr=sign(det)*(dFdx(hTon)*r1+dFdy(hTon)*r2);normalW=normalize(abs(det)*normalW-hArt.z*hFern/hArt.x*gr+1e-12);
-    hLicht=hFarbe*kaustik(vPositionW,U,hBasis.y)*taucht(length(vPositionW)-hBasis.x)*hBasis.z*max(dot(normalW,U),0.);}`,
+    hLicht=hFarbe*kaustik(vPositionW,U,hBasis.y)*taucht(length(vPositionW)-hBasis.x)*hBasis.z*max(dot(normalW,U),0.);
+    #ifdef FOG
+    hLicht+=(vFogColor+vec3(.004,.02,.022))*pow(1.-abs(dot(normalW,normalize(vEyePosition.xyz-vPositionW))),2.6)*1.9*smoothstep(-5.,-24.,length(vPositionW)-hBasis.x);
+    #endif
+    }`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalIrradiance*=1.7;finalEmissive+=hLicht;'
 }}
 
@@ -532,6 +551,11 @@ vec3 ost0(vec3 U){return normalize(cross(MAGN,U));}
 // the ridge is notched like a comb: x = height of its teeth, y = their slope, z = phase; all of them stand along the field
 vec3 zahn(vec3 p,vec3 U){float m0=dot(U,MAGN),ph=atan(dot(p,MQY),dot(p,MQX))*4096.*exp2(-floor(log2(1./sqrt(max(1.-m0*m0,1e-4)))+.5))+3.4*vn3(p*.33)+1.3*vn3(p*1.1+5.),s=.5+.5*cos(ph);return vec3(.50+1.25*s*s,-1.25*s*sin(ph)*3.14,ph);}
 vec2 brandung(vec3 p,float tief,float t){float ph=tief*6.2+t*1.25+1.9*sin(dot(p,vec3(.047,.039,.055)))+.8*sin(dot(p,vec3(-.13,.11,.09))),s=.5+.5*sin(ph),env=smoothstep(1.9,.55,tief)*smoothstep(-.25,.12,tief)*(.62+.38*sin(dot(p,vec3(.083,-.061,.072))+t*.21));return vec2(pow(s,4.)*.36,.36*4.*pow(s,3.)*.5*cos(ph)*6.2)*env;}`
+// Veils of small life that hang in the deep along the lines of the field, seen from below.  V = where one looks, U = up; needs MAGN
+export const SCHLEIER=`
+vec3 tiefschleier(vec3 V,vec3 U,float t){float h=dot(V,U);vec3 l=vec3(0.);if(h<=0.)return l;vec3 M=normalize(MAGN-U*dot(MAGN,U)),Q=cross(U,M);vec2 q=vec2(dot(V,Q),dot(V,M))/(h+.20);
+  for(int i=0;i<3;i++){float f=float(i),x=q.x*(.62+.35*f)+f*7.3+.55*sin(q.y*.55+f*2.+t*.05)+.25*sin(q.y*1.7-t*.09+f),n=vn(vec2(x*1.5,q.y*.13+f*3.+t*.021)),k=pow(1.-abs(2.*n-1.),7.),st=.35+.65*vn(vec2(x*26.,q.y*.5-t*.16));l+=k*st*mix(vec3(.05,.62,.58),vec3(.34,.22,.95),vn(vec2(x*.7,f+5.)))/(1.+f*.6);}
+  return l*.20*smoothstep(0.,.22,h)*(1.-.45*h);}`
 export const SEA={vertex:{
   CUSTOM_VERTEX_DEFINITIONS:`${NOISE}${PULS}${FURCHE}
 attribute vec2 tief;varying float vTief;varying float vOffen;varying vec3 vRuh;varying float vHub,vStach,vHoch,vLicht;
@@ -550,6 +574,7 @@ vec4 welle(vec3 p,vec3 d,float k,float a,float t){float f=dot(p,d)*k-t*sqrt(9.8*
   CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${PULS}${FURCHE}
 varying float vTief;varying float vOffen;varying vec3 vRuh;varying float vHub,vStach,vHoch,vLicht;vec3 wN,wGlow;float wKehl=1.,wHoch=0.,wRough,wMoor=0.,wF=0.,wNah=0.;
 ${STACH}${BRANDUNG}
+${SCHLEIER}
 vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
 // short waves, each bent by the longer ones before it, with sharp crests; their slope eastwards and northwards.  f = size of a pixel in metres
 vec2 kraus(vec2 q,float t,float f){vec2 g=vec2(0.);float k=1.7,A=.085;for(int i=0;i<10;i++){float w=float(i)*2.4;vec2 d=vec2(cos(w),.62*sin(w));float x=dot(q,d)*k+t*sqrt(9.8*k)*.7+w*3.1,e=exp(sin(x)-1.)*cos(x)*A*exp(-sq(k*f*.40));g+=d*e;q+=d*e*1.6/k;k*=1.36;A*=.90;}return g;}   // ripples, combed along the field like the ridges`,
@@ -585,7 +610,8 @@ vec2 kraus(vec2 q,float t,float f){vec2 g=vec2(0.);float k=1.7,A=.085;for(int i=
     wN=-wN;alpha=.93;surfaceAlbedo=mix(vec3(.16,.030,.045),vec3(.02,.03,.03),win);wGlow+=mBasis.z*(vec3(.020,.098,.078)*win*(.20+.9*max(-fu.x+.3,0.)+1.1*pow(fbm3(p*.30+a*t*.10),2.)*2.2+1.6*netz)+vec3(.060,.050,.030)*netz*(1.-win)*smoothstep(.45,.76,ct)+vec3(.10,.125,.085)*rand);}}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled=mix(finalRadianceScaled,vec3(dot(finalRadianceScaled,vec3(.35,.45,.20))),.12);if(mArt.z<.5)finalRadianceScaled*=wKehl*mix(1.75,.26,.62*smoothstep(.05,.17,wHoch)+.38*smoothstep(.10,.55,wHoch));finalRadianceScaled*=mix(mix(mix(vec3(1.75,.70,1.25),vec3(1.06,.90,1.22),smoothstep(.02,.42,wF)),vec3(.74,.36,.60),wMoor),vec3(2.1,2.0,2.3),smoothstep(.14,.0,mBasis.z)*step(mArt.z,.5));finalSpecularScaled*=mix(vec3(1.9,1.2,1.5),vec3(1.),wMoor);'+GLANZ,   // a metal in the liquid tints every reflection
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
-  CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;'
+  CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;',
+  CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:'if(mArt.z>.5)finalColor.rgb+=tiefschleier(normalize(vPositionW-vEyePosition.xyz),normalize(vEyePosition.xyz),mBasis.y)*smoothstep(-9.,-34.,length(vEyePosition.xyz)-1304.);'
 }}
 // Colours of hot iron: 0 = dark, .45 = red, .95 = orange, 1.35 = nearly white
 const GLUEHT=`
@@ -634,7 +660,8 @@ vec3 scholle(vec2 q){vec2 w=q*vec2(.62,.40);w+=.55*(vec2(vn(w*1.7),vn(w*1.7+9.))
     float see=1.-exp(-max(d,0.)*9.);surfaceAlbedo=mix(vec3(.050,.007,.016),vec3(.014,.002,.010),smoothstep(.1,1.1,d))+vec3(.050,.008,.018)*kamm;
     float strei=smoothstep(.50,.72,hell*.75+.25*vn(q1*vec2(7.,2.))),rand=smoothstep(.34,.06,d+.18*(hell-.5))*smoothstep(.38,.60,hell);
     float foam=clamp(rand*.10+strei*(.01+.9*wild*wild)+smoothstep(.75,1.,wild)*.5,0.,1.);
-    surfaceAlbedo=mix(surfaceAlbedo+vec3(.035,.010,.018)*smoothstep(.62,.95,hell)*(.4+sw),vec3(.80,.62,.64),foam);surfaceAlbedo=mix(surfaceAlbedo,blattC,blatt);foam=max(foam,blatt);wRough=mix(wRough,mix(.75,.42,blatt),foam);wSpiegel=1.-foam;
+    surfaceAlbedo=mix(surfaceAlbedo+vec3(.035,.010,.018)*smoothstep(.62,.95,hell)*(.4+sw),vec3(.80,.62,.64),foam);{float fe=max(.02,fwidth(d)),sm=smoothstep(.0,fe,d)*smoothstep(.05+fe*2.,.02+fe,d)*(.35+.65*smoothstep(.40,.65,vn(vec2(q.y*.8-t*.5,B))))*(1.-smoothstep(30.,90.,dist));surfaceAlbedo+=vec3(.52,.34,.40)*sm*(1.-foam);wGlow=vec3(0.);}   // like the sea it ends in a bright bead
+    surfaceAlbedo=mix(surfaceAlbedo,blattC,blatt);foam=max(foam,blatt);wRough=mix(wRough,mix(.75,.42,blatt),foam);wSpiegel=1.-foam;
     alpha=max(clamp(see+.12,0.,.985)*smoothstep(-.03,.06,d),foam*smoothstep(-.06,.03,d));wGlow=vec3(0.);wF=pow(1.-max(dot(normalize(vEyePosition.xyz-vPositionW),wN),0.),2.2);
   }else{
     // lava: an open stream in the middle, on it rafts of crust that tear, grow together and pile up against the banks
@@ -656,7 +683,7 @@ vec3 scholle(vec2 q){vec2 w=q*vec2(.62,.40);w+=.55*(vec2(vn(w*1.7),vn(w*1.7+9.))
   }}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;',
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled=mix(finalRadianceScaled,vec3(dot(finalRadianceScaled,vec3(.35,.45,.20))),.72);finalRadianceScaled*=mix(vec3(1.),mix(vec3(.62,.10,.20),vec3(1.30,.86,.96),wF),wSpiegel);'+GLANZ
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=wGlow;finalRadianceScaled=mix(finalRadianceScaled,vec3(dot(finalRadianceScaled,vec3(.35,.45,.20))),.25);finalRadianceScaled*=mix(vec3(1.),mix(vec3(1.35,.44,.88),vec3(1.12,.90,1.24),smoothstep(.02,.42,wF))*(sArt.x<.5?mix(1.55,.30,smoothstep(.10,.60,dot(reflect(normalize(vPositionW-vEyePosition.xyz),wN),normalize(vPositionW)))):1.),wSpiegel);'+GLANZ
 }}
 
 // Living filings: every splinter runs along a line of a small magnet, or strays in a loose cloud.  wTakt = (time, order, size, pulse); samen = four random numbers

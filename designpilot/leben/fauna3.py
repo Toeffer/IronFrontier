@@ -56,13 +56,17 @@ def reifling():
     k = Body(.0045)
     k.add(egg((0, .01, 0), (.185, .215, .175)), k=.05)
     k.add(egg((0, .13, .03), (.13, .15, .13)), k=.08)
-    for s in (-1, 1):
-        k.add(egg((s * .085, -.135, .055), (.082, .080, .082)), 'lid', None, .035)
-        k.add(egg((s * .098, -.178, .062), (.060, .055, .060)), 'eye', None, .004)
-        k.add(egg((s * .160, -.050, .085), (.040, .040, .040)), 'lid', None, .02)
-        k.add(egg((s * .184, -.066, .092), (.026, .026, .026)), 'eye', None, .003)
-    k.add(egg((0, -.205, -.055), (.050, .035, .028)), 'mund', None, .03)
-    k.add(egg((0, -.236, -.058), (.030, .020, .007)), 'mund', None, .008, True)
+    def schlitz(w, vorn, hinten):                              # no face: three slits that meet in the middle, as in the end of a tuning peg
+        def f(p):
+            d = np.full(p.shape[:-1], 9., F)
+            for a in (0, tau / 3, 2 * tau / 3):
+                l, q = p[..., 0] * sin(a) + (p[..., 2] - .03) * cos(a), p[..., 0] * cos(a) - (p[..., 2] - .03) * sin(a)
+                d = np.minimum(d, np.hypot(np.maximum(np.abs(l - .068) - .068, 0), q) - w * (1.15 - 4.5 * np.clip(l, 0, .14)))
+            return np.maximum(d, np.maximum(p[..., 1] - hinten, vorn - p[..., 1]))
+        return f, vec(-.19, vorn, -.13), vec(.19, hinten, .21)
+    k.add(schlitz(.046, -.232, -.10), 'lid', None, .030)
+    k.add(schlitz(.021, -.30, -.125), 'mund', None, .008, True)
+    k.add(egg((0, -.062, .03), (.13, .062, .13)), 'glut', None, .002)
     for i in range(9):                                         # beard of feelers, and a crest that points along the field
         a = (i - 4) * .30
         k.path([(sin(a) * .11, -.03 + .04 * cos(i * 2), -.14, .020), (sin(a) * .19, .01, -.26, .012), (sin(a) * .22, .06, -.36 - .04 * (i % 2), .005)], 'fuehler', k=.02, n=3)
@@ -76,7 +80,8 @@ def reifling():
         T = lambda t: i['tags'].get(t, np.zeros(len(P)))
         put(m, .9 * ramp(T('kamm'), .3, .8), color=anlass(np.clip((P[:, 2] - .12) / .16, 0, 1)) * (.5 + .5 * i['ao'])[:, None], rough=.4)
         put(m, .8 * T('fuehler'), color=mix(PURPUR, hexrgb('#e9b9c4'), ramp(-P[:, 2], .16, .36)), rough=.5)
-        eyes(m, T('eye'))
+        put(m, .9 * T('lid'), color=STAHL * .55, rough=.35)
+        put(m, T('glut') * (P[:, 1] < -.10), color=vec(.02, .05, .05), rough=.2, glow=vec(.16, .95, .80) * 1.3)
         return m
     o2 = k.light('Kern', 4200)
     bake(o2, haut, 1024, k)

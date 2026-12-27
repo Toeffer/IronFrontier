@@ -434,3 +434,18 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammen
 - Schwach: Meer liest sich als Sand, Eisland in Augenhöhe, Glutboden als Pflaster, Wald als Herbstwald, Polarlicht als Wurst, Tiefsee zu schwarz.
 - Am meisten fehlen: ein Ereignis an jedem gewöhnlichen Ort, glaubwürdiger Boden, ein Meer als fremde Flüssigkeit, Feldrichtung überall, Farbruhe.
 - Beste: Spanschwarm am Hammer, Sandsturz, Schlund.
+
+**Geändert nach Urteil 7 (bis 05:30):**
+- **Neu, die Eisenblüten:** Auf festem Boden steigen vor dem Spieler immer wieder Eisenspäne auf und zeichnen die Feldlinien in die Luft: als Bündel von Bögen, als Fontäne oder als verdrehte Säule. Reißt das Feld, blitzt es, und die Späne fallen herab (`welt/bluete.js`). Eine Blüte lebt 17 s, danach ist 5 s Pause. Das ist das Ereignis an gewöhnlichen Orten. Drei neue Bilder und zwei neue Filme zeigen sie.
+- **Bodenkontakt:** Unter Pflanzen, Steinen und Füßen liegt jetzt ein weicher Schatten, gerechnet aus der Tiefe des fertigen Bildes und geglättet (`welt/kontakt.js`).
+- **Meer** als flüssiges Metall: schmale Kämme mit Stacheln, echte kurze Wellen statt Rauschen, Spiegelung aus einer viermal so feinen Himmelsaufnahme, heller Quecksilberrand am Ufer. **Flüsse** im selben Stoff statt braun wie ein Feldweg.
+- **Eisland** aus eckigen, gebrochenen Platten mit sichtbaren Flanken, Splitterfeldern und Reif an den Nähten.
+- **Fels in Armlänge** neu: eckige Kristallkörner, jedes mit eigener Schnittfläche und eigenen Nickelblättern, dazwischen Reste der Brandkruste. Jeder Hammerschlag bricht einen Stern heller Flächen heraus, der stehen bleibt.
+- **Wasserfälle** aus runden, spiegelnden Strängen, die sich einschnüren, zu Tropfen abreißen und als Perlenketten an den Feldlinien hängen. Vorher waren es flache Bänder.
+- **Tiefsee:** hinter allem hängen leuchtende Schleier entlang des Feldes, das Wasser ist heller, Tiere und Fels haben ein Randlicht. Vorher war der Hintergrund eine einzige Farbe.
+- **Wald** aus blau angelassenem Stahl statt in Herbstfarben. **Glutboden** mit geborstenen Schollen und Strickkruste statt Pflaster.
+- **Reifling** ohne Gesicht: ein dreistrahliger, leuchtender Schlitz statt zweier Augen und Mund.
+- **Himmel:** Polarlicht als dünne, gefaltete Vorhänge. Wolken verschwinden beim Durchfliegen weich, und jede Landschaft hat ihren eigenen Nachtton. Ferne Berge behalten im Dunst eine Licht- und eine Schattenseite.
+- **Fernsicht:** Ab etwa 40 m nimmt der Boden die Farbe seines Bewuchses an, damit beim Aufstieg nichts verschwindet.
+- **Entfernt:** das schwarze Ufergras. Seinen Platz haben die Perlenbögen.
+- **Neue Prüfung** „Eisenblüten steigen auf festem Boden und nicht in Herden“: Die Blüten suchen sich ihren Platz selbst, darum muss geprüft sein, dass keine im Wasser, am Steilhang oder mitten in einer Herde entsteht. Kein Grenzwert ist geändert.
