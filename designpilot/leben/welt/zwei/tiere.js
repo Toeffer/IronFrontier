@@ -39,7 +39,7 @@ class Huepfende extends Herde{
   update(t){const z=this.zeit(t);this.halt=.75*this.dunkel+(this.fin>.6?.9*(1-this.dunkel):0);const cam=this.spieler()
     for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*(L+.12),q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/(L+.12))),v=u<0?0:Math.min(1,(u-j*(L+.12))/L),f=clamp((v-.22)/.56,0,1),weit=a.info.schritt*a.scale*(.7+.5*this.r(90+i)),s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
       if(cam&&this.dt&&u<0){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
-      const hoch=.80*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
+      const hoch=.50*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
 }
 // A flock is one shape that bends: all follow the same way through the air, each a little later, and in a turn they show their silver side together
 class Ziehende extends Herde{
