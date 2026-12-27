@@ -213,8 +213,8 @@ export function supplyForecast(w: SessionWorld, region: SettlementRegion) {
   }
   const missing = (item: Need & keyof typeof settlementSpec.demand, stock = 0) =>
     Math.max(0, Math.floor(((s.acc[item] ?? 0) + personMinutes * needRate(w, s, item)) / 100) - stock)
-  const food = missing('food', hub.input.food)
-  const goods = w.researched.includes('civic_industry') ? missing('consumer_goods', hub.input.consumer_goods) : 0
+  const food = missing('food', hubStock(w, hub, 'food'))
+  const goods = w.researched.includes('civic_industry') ? missing('consumer_goods', hubStock(w, hub, 'consumer_goods')) : 0
   const water = missing('potable_water', hub.fluid?.potable_water)
   const kits = Math.ceil(Math.max(food / kitContents.food, goods / kitContents.consumer_goods))
   const blocked = (hub.input.food ?? 0) + kitContents.food > settlementSpec.stock.item ||

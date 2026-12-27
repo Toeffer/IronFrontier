@@ -1,7 +1,7 @@
 // D-100: the civilization rules profile (ZIVILISATION.md, part 2). It builds on the industrial profile and changes only
 // what is listed here: research order and costs, skilled workers per research, a few unlocks and building costs, the
 // recipe for rubber and the needs of the settlers. Everything else reads the shared tables.
-import { catalog, type recipes, type Bag, type Item, type Kind, type Recipe, type Tech } from './catalog'
+import { catalog, items, type recipes, type Bag, type Item, type Kind, type Recipe, type Tech } from './catalog'
 import { techs } from './tech'
 import { recipesFor } from './industrial'
 
@@ -152,6 +152,9 @@ export const cityHold = 30
 export const cityPower = (people: number) => Math.max(people, Math.floor((people * people) / 10))
 // Recipes for goods that only settlers under the city rules ask for.
 export const cityOnly = new Set<Recipe>(['make_household_goods', 'make_appliance', 'make_clothing'])
+const cityGoods = new Set<Item>(['household_goods', 'appliance', 'clothing'])
+// The goods a world knows, for every list the player chooses from.
+export const worldItems = (cityRules: boolean) => (cityRules ? items : items.filter((k) => !cityGoods.has(k)))
 
 export function civilizationUnlock(kind: Kind): Tech | undefined {
   return civilizationUnlocks.has(kind) ? civilizationUnlocks.get(kind) : catalog[kind].unlock

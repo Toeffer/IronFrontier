@@ -75,7 +75,7 @@ import {
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
-import { civilizationOnly, civilizationSettlement, stageOneKw } from '../data/civilization'
+import { civilizationOnly, civilizationSettlement, stageOneKw, worldItems } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -271,6 +271,8 @@ export async function game() {
     menuVersion = 0,
     escapeMenu = -1
   let pointerRelease: Promise<void> | null = null
+  // Another loaded world of the same map restarts its revision: the serial keeps the trees from staying at the old buildings.
+  let treeWorld: SessionWorld | null = null, treeSerial = 0
   let statWindow: StatWindow = 600,
     statKind: Kind | undefined,
     statMaterial: Material | undefined
@@ -1019,7 +1021,8 @@ export async function game() {
   }
   function statisticsView() {
     const filter = statMaterial && (isFluid(statMaterial) ? { fluid: statMaterial } : { item: statMaterial })
-    const s = statistics(world, statWindow, { kind: statKind, region: statRegion, ...filter })
+    const s = statistics(world, statWindow, { kind: statKind, region: statRegion, ...filter },
+      world.cityRules ? (b) => warningStatus(world, b) : undefined)
     // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
     const rateText = (n: number) => s.observed < 100 ? '–' : fmt(n)
     const rate = (n: number) => cell(rateText(n), true)
@@ -1046,7 +1049,14 @@ export async function game() {
             storedPair(grid.stored, grid.storedMax, world.energySpec) +
             (grid.discharged ? ' · entlädt ' + watt(grid.discharged) + ' · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + watt(grid.charged) : '') + '</p>' +
             gridClasses(grid.consumers, grid.running) +
-            [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
+            // A town runs dozens of generators: one line per kind and state instead of one per building.
+            (world.cityRules
+              ? [...[...grid.reactors, ...grid.generators].reduce((n, b) => {
+                  const state = catalog[b.kind].label + ' · ' + warningStatus(world, b)
+                  return n.set(state, (n.get(state) ?? 0) + 1)
+                }, new Map<string, number>())].map(([state, n]) => '<p>' + n + ' × ' + state + '</p>')
+              : [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>')
+            ).join('') + '</section>'
         }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
         (s.items.length
@@ -1119,7 +1129,7 @@ export async function game() {
     const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
       // D-100 (Z6): canisters only where the profile uses them.
-      ...items.filter((k) => Object.entries(world.recipes).some(([id, r]) =>
+      ...worldItems(world.cityRules).filter((k) => Object.entries(world.recipes).some(([id, r]) =>
         Object.keys(r.output)[0] === k && shown(r.unlock) && (world.civilization || !civilizationOnly.has(id as Recipe)))),
       ...shownFluids,
     ]
@@ -1142,7 +1152,7 @@ export async function game() {
         world.regionsUnlocked.map((r) => option(r, regionTable()[r].label, statRegion)).join('') +
         '</select></label><label>Material <select id="stats-item">' +
         option('', 'Alle Waren und Fluide', statMaterial) +
-        items
+        worldItems(world.cityRules)
           .filter((k, i) => i < 7 || Object.values(world.recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
           .map((k) => option(k, names[k], statMaterial))
           .join('') +
@@ -2021,7 +2031,7 @@ export async function game() {
         '<p>Messwert · ' + reading(info) + '</p>' +
         (info.measure === 'stock'
           ? '<div class="stats-filter"><label>Ware <select id="sensor-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
-            items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+            worldItems(world.cityRules).map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
             '</select></label></div>' + button('sensor-item/apply', 'Ware übernehmen')
           : '') +
         '<p>' + (info.readers.length ? 'Gelesen von · ' + info.readers.map((c) => 'Regler #' + c.id).join(', ') : 'Noch von keinem Regler gelesen.') + '</p>' +
@@ -2197,7 +2207,7 @@ export async function game() {
               .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regionTable()[regionOf(d.x, d.z, world.spec)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
               .join('') +
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
-            items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
+            worldItems(world.cityRules).map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
             '</select></label><label>Laderegel <select id="route-rule"><option value="full">voll laden</option>' +
             '<option value="wait">nach Wartezeit fahren</option><option value="every">nach Fahrplan (Takt)</option></select></label>' +
             '<label>Wartezeit in s <input type="number" id="route-wait" min="1" max="3600" step="1" value="30"></label>' +
@@ -2206,7 +2216,7 @@ export async function game() {
             '</div>'
           : '<p>Für eine Strecke fehlt ein ' + (rail ? 'zweiter Bahnhof' : 'zweites Frachtdepot') + '.</p>') +
         '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
-        items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+        worldItems(world.cityRules).map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
         '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="' + capacity + '" step="1" value="' +
         (b.reserve ?? 0) + '"></label></div>' +
         button('depot/apply', 'Einstellungen übernehmen') +
@@ -4172,7 +4182,8 @@ export async function game() {
       // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
       content.water.update(world.spec, view)
       // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
-      const occupied = { revision: world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
+      if (treeWorld !== world) { treeWorld = world; treeSerial += 1e9 }
+      const occupied = { revision: treeSerial + world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
       if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
       else content.nature.update(world.spec, view, undefined, occupied)
       content.solidRocks.update(world.spec, view, overhead, world.tick + clock.remainder / 100, anim.night)

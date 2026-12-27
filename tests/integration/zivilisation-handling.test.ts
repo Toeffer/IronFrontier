@@ -170,4 +170,14 @@ it('D-104: ein Miner warnt eine Stunde bevor sein Vorkommen leer ist; ein voller
   r.run(1)
   expect(r.w.status(miner)).toBe('Output blockiert')
   expect(statusHint(warningStatus(r.w, miner))).toBe('')
+  // Ohne Abnehmer (Band ins Leere, kein Lager) bleibt der volle Ausgang eine Warnung.
+  const store = r.w.at(miner.x, miner.z - 1)!
+  store.input = {}
+  expect(r.w.demolish(store.id, 0)).toBe('ok')
+  r.build('belt', 60, 59, 2)
+  r.w.at(miner.x, miner.z - 1)!.input = {}
+  r.run(1200)
+  miner.output = { iron_ore: 20 }
+  expect(r.w.status(miner)).toBe('Output blockiert')
+  expect(statusHint(warningStatus(r.w, miner))).not.toBe('')
 })

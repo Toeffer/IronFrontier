@@ -335,10 +335,10 @@ export class SessionWorld extends Factory {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
     if (this.foundations) advanceWork(this)
-    const people = this.civilization ? this.settlements.reduce((n, s) => n + s.population, 0) : 0
+    const people = this.civilization ? this.settlements.map((s) => s.population) : []
     advanceSettlement(this)
     // The hub load follows its inhabitants: a changed population rebuilds the grid plan.
-    if (this.civilization && this.settlements.reduce((n, s) => n + s.population, 0) !== people) this.revision++
+    if (this.civilization && this.settlements.some((s, i) => s.population !== people[i])) this.revision++
     if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)
