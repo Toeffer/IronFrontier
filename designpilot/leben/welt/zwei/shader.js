@@ -72,6 +72,8 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   c*=.82+.36*n2;c*=mix(1.,.80+.42*n3,smoothstep(60.,12.,dist));
   // far away a meadow is not lawn: tufts and hollows give it a grain that stays visible
   float korn=vn3(P*.62)*.6+vn3(P*1.9)*.4;c*=mix(1.,.72+.56*korn,leb*smoothstep(8.,40.,dist)*smoothstep(400.,90.,dist));
+  // and it keeps the tone of the blades, which show their dry tips and their shadows
+  {float w=leb*smoothstep(16.,42.,dist),halm=mix(.5,vn3(P*5.3)*.55+vn3(P*11.7)*.45,smoothstep(150.,60.,dist)),g=lu(c);c=mix(c,mix(g*vec3(.86,1.16,.40),g*vec3(1.06,1.12,.46),smoothstep(.40,.72,n2*.5+halm*.5))*(.66+.76*halm),w*.70);}
   c*=mix(1.,.62,leb*smoothstep(34.,10.,dist));                   // between the blades it is darker
   float kraft=smoothstep(140.,20.,dist)*.85;gN=normalize(N-(normalize(TX)*sl.x+normalize(TY)*sl.y)*kraft*.75-gS);
   // stone: walls show the picture of a cliff from three sides, in layers, with moss where it can hold
