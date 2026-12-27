@@ -34,7 +34,7 @@ import {
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented } from '../data/tech'
-import { civilizationSettlement } from '../data/civilization'
+import { civilizationOnly, civilizationSettlement } from '../data/civilization'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
@@ -166,6 +166,7 @@ export class SessionWorld extends Factory {
     )
   }
   canUseRecipe(id: Recipe) {
+    if (!this.civilization && civilizationOnly.has(id)) return false
     const tech = this.recipes[id].unlock
     return !tech || this.researched.includes(tech)
   }

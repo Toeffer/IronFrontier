@@ -99,7 +99,8 @@ function needsPower(w: Factory, machine: Building): GuideStep {
   if (w.foundations) {
     const grid = w.grid(machine)
     const source = grid?.generators[0]
-    const empty = source && !source.input.biomass && !source.input.coal && !source.burn
+    // Z6: every fuel the generator takes (in the civilization profile canisters as well).
+    const empty = source && !source.input.biomass && !w.fuelsOf(source).some((k) => source.input[k]) && !source.burn
     return {
       stage: 'repair',
       title: empty ? 'Brennstoff fehlt' : source ? 'Netz überlastet' : label + ' verkabeln',

@@ -329,9 +329,11 @@ export function chemistry(r: CivRun, a: ReturnType<typeof arrival>, s: ReturnTyp
   produce(r, s, 'steel_plate', 54)
   produce(r, s, 'steel_beam', 45)
   take(s.products, 67, 62)
+  mark('54 Stahlplatten und 45 Stahlträger')
   // Beton von Hand: Forschung, Raffinerie und Chemiewerke samt Fundamenten.
   mine('limestone', 62, 59, 190)
   make('make_concrete', 95)
+  mark('95 Beton von Hand')
   research('oil_extraction', a.lab)
   research('refining', a.lab)
   mark('Material für die Chemie')

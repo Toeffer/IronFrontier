@@ -342,6 +342,10 @@ export const recipes = {
   make_regional_supply_kit: recipe(
     'Versorgungspaket packen', 'assembler', kitContents, { regional_supply_kit: 1 }, 150, 'planetary_coordination',
   ),
+  // D-100 (Z6), last so that the older recipes keep their order: refined fuel fills twice as many canisters; the second refinery pays off, but is no must.
+  fill_canister_fuel: recipe('Raffinierten Brennstoff abfüllen', 'chemical_plant', { iron_plate: 2 }, { fuel_canister: 4 }, 200, 'refining', {
+    fluidIn: { fuel: 20000 },
+  }),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).

@@ -4,6 +4,7 @@ import { catalog, items, listing, names, shortfall, type Item, type Kind, type T
 import { phases, type PhaseId } from '../data/phases'
 import { techs } from '../data/tech'
 import type { GuideStep } from './guide'
+import { settlementGoal } from './settlement'
 // cycle with objectives.ts: these constants are only read at call time
 import { motorTarget, motorWindow, motorWindows, type SessionWorld } from './objectives'
 
@@ -149,6 +150,17 @@ const plans: Record<PhaseId, Plan> = {
     },
     deliver(w, phase),
   ],
+}
+
+// Befund 8 (D-100, Z6): after the last phase the station names the first open order; free play only when none is left.
+export function afterPhases(w: SessionWorld) {
+  const east = w.settlements.find((s) => s.region === 'east')
+  const open = !w.chemistryComplete ? 'Chemieauftrag' : !w.electronicsComplete ? 'Elektronikauftrag' : !w.energyComplete ? 'Energieauftrag'
+    : east?.goal?.minutes !== settlementGoal.minutes ? 'Siedlungsauftrag' : null
+  return open ? open + ' offen' : 'Freies Spiel'
+}
+export function phasesDoneTitle(w: SessionWorld) {
+  return 'Alle Phasen abgeschlossen · ' + afterPhases(w)
 }
 
 // Steps of the current phase, derived from saved state only. Empty once every phase is complete.

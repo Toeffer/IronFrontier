@@ -94,6 +94,8 @@ export function civilizationRecipes(base: typeof recipes): typeof recipes {
 }
 
 // The simple truck: steel and rubber, one fuel canister per started 100 path steps (instead of battery cells).
+// Recipes that only the civilization profile offers: the canister is of no use without the simple truck (Z6).
+export const civilizationOnly = new Set<Recipe>(['fill_canister', 'fill_canister_fuel'])
 export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 4, rubber: 4 } as Bag, fuel: 'fuel_canister' as Item }
 
 // Z5: Kardashev stage 1 of the planet in kW: 1 361 W/m² on its cross-section π R². The map wraps the equator, so

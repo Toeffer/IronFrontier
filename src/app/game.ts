@@ -68,14 +68,14 @@ import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
-import { phaseSteps } from '../simulation/phase-guide'
+import { afterPhases, phasesDoneTitle, phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
   assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
-import { civilizationSettlement, stageOneKw } from '../data/civilization'
+import { civilizationOnly, civilizationSettlement, stageOneKw } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -548,7 +548,7 @@ export async function game() {
   }
   function phasePanel() {
     const phase = world.phase
-    if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>' + summary()
+    if (!phase) return '<h2>' + phasesDoneTitle(world) + '</h2>' + summary()
     const locked = Boolean(phase.research && !world.researched.includes(phase.research))
     const delivered = items.every((k) => (world.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
     return (
@@ -1075,7 +1075,9 @@ export async function game() {
     )
     const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
-      ...items.filter((k) => Object.values(world.recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
+      // D-100 (Z6): canisters only where the profile uses them.
+      ...items.filter((k) => Object.entries(world.recipes).some(([id, r]) =>
+        Object.keys(r.output)[0] === k && shown(r.unlock) && (world.civilization || !civilizationOnly.has(id as Recipe)))),
       ...shownFluids,
     ]
     const alternative = alternatives(world.recipes)
@@ -2378,9 +2380,12 @@ export async function game() {
             button('refuel', 'Biomasse nachfüllen', !world.supply([b]).biomass) +
             '<p>Biomasse per Band von hinten zuführen.</p>'
           : b.kind === 'coal_generator'
-          ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
+          ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle' +
+            (world.civilization ? ' · ' + (b.input.fuel_canister ?? 0) + ' Kanister' : '') + ' · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
-            button('refuel', 'Kohle nachfüllen (Notstart)', !world.supply([b]).coal)
+            // Z6: in the civilization profile the generator also burns canisters, coal first.
+            button('refuel', world.civilization ? 'Brennstoff nachfüllen (Notstart)' : 'Kohle nachfüllen (Notstart)',
+              !world.fuelsOf(b).some((k) => world.supply([b])[k]))
           : '') +
         (b.kind === 'power_pole' ? (world.foundations
           ? '<p>Leitungen · ' + world.lines.filter((ends) => ends.includes(b.id)).length + ' / ' + wireSpec.poleConnections + '</p>'
@@ -2958,7 +2963,7 @@ export async function game() {
     const done = world.completedPhases[world.completedPhases.length - 1]
     feedback(
       phases.find((p) => p.id === done)!.title + ' abgeschlossen' +
-        (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
+        (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · ' + afterPhases(world)),
     )
     sound.done()
     void slot.save(false)
@@ -3428,7 +3433,7 @@ export async function game() {
       if (world.completedPhases.length > completed) {
         feedback(
           title + ' abgeschlossen' +
-            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
+            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · ' + afterPhases(world)),
         )
         if (!world.phase) finishGame()
       } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
