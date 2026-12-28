@@ -2040,7 +2040,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** vorgeschlagen. Z0 bis Z6 sind am 27.12.2026 umgesetzt, Bericht in [BERICHT](zivilisation/BERICHT.md). Die Spielerabnahme steht aus.
 
-## D-101 Stadtregeln: große Lager, wachsender Bedarf · vorgeschlagen
+## D-101 Stadtregeln: große Lager, wachsender Bedarf · angenommen
 
 **Anlass.** Nach der ersten Runde war die Welt für eine große Fabrik zu arm, und 100 Einwohner ließen sich mit einem Miner und einem Konstruktor versorgen (`ZIVILISATION2.md`).
 
@@ -2057,9 +2057,9 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Dauerhafter Grundertrag nach dem Leeren (ein Startfeld hat nur vier Zellen, die Fabrik schrumpft trotzdem) und tiefere Förderung mit mehr Strom (verfehlt beide Zielwerte). Höhere Mengen derselben Ware statt neuer Waren: Das hieße, dieselbe Linie zehnmal zu bauen.
 
-**Status:** vorgeschlagen, umgesetzt am 27.12.2026. Messwerte in [FORTSCHRITT2](zivilisation/FORTSCHRITT2.md).
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026. Messwerte in [FORTSCHRITT2](zivilisation/FORTSCHRITT2.md).
 
-## D-102 Nebenprodukte, Sockel und Stahlkosten der Stadtregeln · vorgeschlagen
+## D-102 Nebenprodukte, Sockel und Stahlkosten der Stadtregeln · angenommen
 
 **Anlass.** Der Durchlauf bis zur Stadt fand vier Stellen, an denen eine Partie ohne erkennbaren Grund steht: volle Schlacke hielt das Stahlwerk an, voller Rückstand den Kunststoff, ein volles Öl die ganze Raffinerie, und ein mit Ware volles Depot nahm keine Kanister für die LKW mehr an. Ein Stromausfall löschte außerdem die Siedlung aus.
 
@@ -2073,9 +2073,9 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Nebenprodukte verkaufen oder verschwinden lassen, auch wenn Platz ist: Dann lohnt sich Aufbereiten nicht mehr. Die vollen Kosten des Industrieprofils: Sie verlangen Rahmen und Motoren, die es vor dem LKW nicht gibt.
 
-**Status:** vorgeschlagen, umgesetzt am 27.12.2026.
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
 
-## D-103 Gebäudegrenze 8.192 in Stadtwelten · vorgeschlagen
+## D-103 Gebäudegrenze 8.192 in Stadtwelten · angenommen
 
 **Anlass.** Eine Stadt mit großer Fabrik stößt an 4.096 Gebäude. Der Auftraggeber will die Grenze heben, so weit eine Messung trägt.
 
@@ -2085,10 +2085,10 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** 16.384 Gebäude: Der Simulationsschritt schafft es, das Bild nicht. Messwerte in [BERICHT2](zivilisation/BERICHT2.md).
 
-**Status:** vorgeschlagen, umgesetzt am 27.12.2026.
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
 
-## D-104 Warnungen in Stadtwelten · vorgeschlagen
+## D-104 Warnungen in Stadtwelten · angenommen
 
 **Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen, das gilt auch für Fluide. Klemmt weiter hinten etwas, warnt dort die Ursache. Führt der Ausgang nirgends hin, warnt die Maschine selbst. Die Statistik fasst Generatoren desselben Netzes nach Zustand zusammen. Andere Welten warnen wie bisher.
 
-**Status:** vorgeschlagen, umgesetzt am 27.12.2026.
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
