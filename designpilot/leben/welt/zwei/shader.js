@@ -40,7 +40,12 @@ vec4 lage(int i,vec2 p,vec2 dx,vec2 dy,float misch,out vec2 n){vec3 A=ART[i];flo
 vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.);g=vec3(0.);a*=s;b*=s;
   if(k.x>.04){vec3 u=vec3(p.zy*s,F);vec2 n=textureGrad(tNormal,u,a.zy,b.zy).xy*2.-1.;o+=textureGrad(tFarbe,u,a.zy,b.zy)*k.x;g+=vec3(0.,n.y,n.x)*k.x;}
   if(k.y>.04){vec3 u=vec3(p.xz*s,F);vec2 n=textureGrad(tNormal,u,a.xz,b.xz).xy*2.-1.;o+=textureGrad(tFarbe,u,a.xz,b.xz)*k.y;g+=vec3(n.x,0.,n.y)*k.y;}
-  if(k.z>.04){vec3 u=vec3(p.xy*s,F);vec2 n=textureGrad(tNormal,u,a.xy,b.xy).xy*2.-1.;o+=textureGrad(tFarbe,u,a.xy,b.xy)*k.z;g+=vec3(n.x,n.y,0.)*k.z;}return o;}`,
+  if(k.z>.04){vec3 u=vec3(p.xy*s,F);vec2 n=textureGrad(tNormal,u,a.xy,b.xy).xy*2.-1.;o+=textureGrad(tFarbe,u,a.xy,b.xy)*k.z;g+=vec3(n.x,n.y,0.)*k.z;}return o;}
+// the same picture without its repeat: every patch of the wall shows another piece of it, and the patches melt into each other
+vec4 wandfrei(vec3 p,float z,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){float i=floor(z),f=smoothstep(.30,.70,fract(z));
+  #define STUECK(i) (vec3(sin(i*3.7+1.),sin(i*7.3+2.),sin(i*5.1+4.))*(3./s))
+  if(f<=0.)return wand(p+STUECK(i),k,a,b,s,F,g);if(f>=1.)return wand(p+STUECK(i+1.),k,a,b,s,F,g);
+  vec3 g2;vec4 u=wand(p+STUECK(i),k,a,b,s,F,g),v=wand(p+STUECK(i+1.),k,a,b,s,F,g2);f=smoothstep(.2,.8,f+.35*(dot(v.rgb,vec3(1.))-dot(u.rgb,vec3(1.))));g=mix(g,g2,f);return mix(u,v,f);}`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
   {vec3 P=vPositionW,U=normalize(P),N=normalize(vNormalW),dPx=dFdx(P),dPy=dFdy(P);float alt=length(P)-gBasis.x,dist=distance(P,vEyePosition.xyz),steil=1.-dot(N,U);
   vec2 q=vKarte,dx=dFdx(q),dy=dFdy(q);float det=dx.x*dy.y-dx.y*dy.x;vec3 TX=(dPx*dy.y-dPy*dx.y)/(abs(det)<1e-9?1e-9:det),TY=(dPy*dx.x-dPx*dy.x)/(abs(det)<1e-9?1e-9:det);
@@ -79,11 +84,12 @@ vec4 wand(vec3 p,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){vec4 o=vec4(0.
   // stone: walls show the picture of a cliff from three sides, in layers, with moss where it can hold
   float fw=W[9];if(fw>.02){
     // the layers lie level where they are, not along the axes of the world, and sag a little
-    vec3 T1=normalize(TX-U*dot(TX,U)),T2=normalize(TY-U*dot(TY,U)),F=vec3(q.x*SCHRITT,alt+1.6*n2+.25*n1,q.y*SCHRITT),Fx=dFdx(F),Fy=dFdy(F),k=pow(abs(vec3(dot(N,T1),dot(N,U)*.62,dot(N,T2))),vec3(6.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};vec4 a=wand(F,k,Fx,Fy,.115,FW,g1),b=wand(F+7.,k,Fx,Fy,.031,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.);
-    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,.62)*(.55+.45*n1+.45*rinne)*.64;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.098,.128,.045)*mix(vec3(1.),wuchs(P),.6)*(.55+.9*n3);
+    vec3 T1=normalize(TX-U*dot(TX,U)),T2=normalize(TY-U*dot(TY,U)),F=vec3(q.x*SCHRITT,alt+1.6*n2+.25*n1+3.2*vn3(vec3(alt*.085,P.xz*.004)),q.y*SCHRITT),Fx=dFdx(F),Fy=dFdy(F),k=pow(abs(vec3(dot(N,T1),dot(N,U)*.62,dot(N,T2))),vec3(6.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};float zf=vn3(P*vec3(.075)+60.)*7.+n1*.5;vec4 a=wandfrei(F,zf,k,Fx,Fy,.115,FW,g1),b=wandfrei(F+7.,zf*.45+3.,k,Fx,Fy,.031,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.),bank=smoothstep(.36,.62,vn3(vec3(alt*.17+2.2*n2,n2*4.+9.,3.))*.65+vn3(P*.028+50.)*.35);   // thick smooth beds between thin crumbling ones
+
+    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,mix(.26,.70,bank))*mix(1.10,.80,bank)*(.55+.45*n1+.45*rinne)*.64;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.098,.128,.045)*mix(vec3(1.),wuchs(P),.6)*(.55+.9*n3);
     float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,(.30+.60*lm)*(.45+1.1*vn3(P*31.)),nahe);moos=mix(moos,smoothstep(.62,.84,moos*.9*smoothstep(.45,.95,fw)+.30*(lm-1.)+1.1*(vn3(P*2.9)*.5+vn3(P*8.3)*.5-.5)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
     st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.30*smoothstep(.62,.80,vn3(P*.9+20.)*.6+.25*vn3(P*5.3)+.15*vn3(P*17.)+.12*(l-1.)));
-    vec3 gf=g1*1.25+g2*1.1;float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(T1*gf.x+U*gf.y+T2*gf.z)*smoothstep(700.,90.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
+    vec3 gf=g1*mix(.75,1.35,bank)+g2*1.1;float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(T1*gf.x+U*gf.y+T2*gf.z)*smoothstep(700.,90.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
   float nass=max(max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt)),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
   if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}

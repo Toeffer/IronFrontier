@@ -126,3 +126,9 @@
 - **Ankerplätze:** Planet 2 bis siebenfach große Spiralbäume, Planet 1 dichterer und höherer Hain.
 - **Planet 1:** Kontaktschatten rechnen mit richtiger Tiefe.
 - **Prüfung:** 168 in Ordnung, 15 FALSCH, Einordnung unter „Gemessen“ in `README.md`. Der alte Stand fällt im gebremsten Zustand des Rechners genauso durch.
+
+### Schwache Punkte behoben (28.12.2026, abends)
+- **Tiere:** `planet2.py` sucht Orte, von denen man rundum weniger als zwei Herden am Boden sieht, und setzt dort eine passende dazu (`LUECKEN`, `WEIT`). Rund 3.060 Herden. Ein zufälliger Blick zeigt in 36 statt 13 % der Fälle ein erkennbares Tier. Rund um die Versuchsanlage weidet niemand.
+- **Ankunft:** Anger und Hochland mit Herde und Schwester im Bild. „Weite Ebene“ ist ein neuer Ort mit der Schwester im Blick, der alte heißt „Versuchsanlage“ und wird weiter geprüft.
+- **Fels:** Jede Stelle der Wand zeigt einen anderen Ausschnitt des Bildes (`wandfrei`), dazu dicke ruhige und dünne brüchige Bänke.
+- **Bildzeit:** Forst lag kurz bei 11,1 ms. Wolkenhals wacht ab 280 m auf, Sanftling ab 110 m, Hüpfer werfen bis 25 m Schatten. Jetzt höchstens 10,4 ms.

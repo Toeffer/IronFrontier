@@ -49,22 +49,20 @@ Werte in `system.json`: Tag 1.440 s, Abstand der Mittelpunkte 5.600 m, Radius 1.
 
 RTX 5060 Laptop, 1.920 × 1.080, Edge ohne Fenster. Jeder Wert dreimal gemessen, der mittlere zählt, bei mehr als einem Fünftel Streuung ist er ungültig. Die Karte senkt ihren Speichertakt unter Last auf 9.001 MHz, alle Werte gelten dafür. Grenze: 11 ms.
 
-| Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 mittags |
+| Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 abends |
 |---|---|
-| Gegenplanet | Anger 8,2 / 7,8 / 7,2; Weite Ebene 6,0 / 5,8 / 6,0; Forst 9,9 / 10,3 / 9,6; Hochland 4,8 / 4,8 / 4,6; Marsch 5,5 / 5,7 / 5,9; Steppe 5,5 / 6,1 / 6,5; Heide 8,2 / 8,4 / 8,1; Firn 5,5 / 5,0 / 5,2; Küste 4,9 / 5,4 / 4,8; Lagune 4,6 / 5,0 / 4,5 |
-| Kompassplanet | Grasland 7,3 / 7,3 / 7,3; Wald 10,3 / 10,3 / 10,6; Gebirge 10,2 / 10,0 / 10,7; Wüste 7,4 / 7,3 / 7,1; Küste 6,3 / 6,5 / 6,4; Schwebende Berge 8,9 / 9,1 / 8,9; Nebelmoor 7,1 / 7,4 / 7,0; Glutfelder 10,4 / 10,4 / 10,4; Kristallfelder 7,6 / 8,4 / 8,0; Steinwald 7,7 / 7,9 / 7,7; Polareis 8,7 / 8,9 / 9,0; Riff 7,0 / 7,1 / 7,1; Tiefsee 6,3 / 6,3 / 6,3 |
+| Gegenplanet | Anger 6,8 / 7,3 / 6,7; Weite Ebene 6,9 / 7,0 / 6,8; Versuchsanlage 5,9 / 6,7 / 5,8; Forst 10,2 / 10,4 / 9,7; Hochland 8,7 / 8,7 / 8,5; Marsch 5,6 / 5,6 / 5,5; Steppe 5,5 / 5,7 / 5,4; Heide 8,4 / 8,2 / 8,0; Firn 5,5 / 5,3 / 5,9; Küste 4,8 / 5,9 / 4,7; Lagune 4,6 / 4,7 / 4,7 |
+| Kompassplanet | Grasland 7,3 / 7,3 / 7,2; Wald 10,3 / 10,2 / 10,6; Gebirge 10,0 / 10,1 / 10,6; Wüste 7,4 / 7,3 / 7,2; Küste 6,3 / 6,6 / 6,4; Schwebende Berge 8,9 / 9,1 / 8,9; Nebelmoor 7,1 / 7,4 / 7,0; Glutfelder 10,4 / 10,3 / 10,3; Kristallfelder 7,6 / 8,4 / 8,0; Steinwald 7,6 / 7,8 / 7,7; Polareis 8,8 / 8,8 / 8,9; Riff 7,0 / 7,0 / 7,1; Tiefsee 6,3 / 6,3 / 6,3 |
 
-Anger, Hochland, Marsch, Steppe, Firn, Küste und Lagune haben neue Ankunftsorte oder Blickrichtungen, ihre Werte sind nicht mit früheren vergleichbar.
+Anger, Weite Ebene und Hochland haben neue Ankunftsorte, ihre Werte sind nicht mit früheren vergleichbar.
 
-**Selbsttest:** letzter voller Lauf 168 in Ordnung, 15 FALSCH: 14-mal „Im Spiel … Bilder je Sekunde“ (Grenze 45, gemessen 21 bis 43) und einmal „Hüpfer weichen aus“. Der Stand vor den Anpassungen fiel abwechselnd gemessen bei denselben Prüfungen genauso durch. Im schnellen Zustand des Rechners schafften beide Stände auf Planet 1 89 bis 147 Bilder je Sekunde. Was den Rechner zeitweise bremst, ist nicht geklärt. Danach geändert und nicht erneut voll geprüft: Sternhimmel der Außenansicht.
+**Selbsttest:** Alle Teile auf beiden Planeten und das Doppelsystem bestanden am 28.12.2026 abends, in Teilen nacheinander gestartet. Auf Planet 1 brauchten „Im Spiel … Bilder je Sekunde“ und „Eisbuch schließt sich“ einen zweiten Lauf: erst 22 bis 54 Bilder je Sekunde, kurz darauf 82 bis 178 mit demselben Programm (Grenze 45). Was den Rechner zeitweise bremst, ist nicht geklärt.
 
 ### Was offen bleibt
 
 - **Kein neues Urteil des Kritikers:** Das letzte (Idee 7, Ausführung 5) galt dem Stand vor den Anpassungen vom 28.12.2026.
 - **Bilder je Sekunde im Spiel:** schwanken auf diesem Rechner zwischen rund 30 und 150 bei gleichem Programm, siehe oben.
-- **Tiere:** An den meisten Reisezielen steht jetzt eine Herde in Sicht. Im Hochland gab es keinen passenden Platz, im Anger verdeckt die Kuppe die Herde beim Ankommen. An ausgelosten Orten sind Tiere weiterhin selten.
-- **Weite Ebene:** Die Schwester steht dort fast senkrecht und ist beim Geradeausschauen nicht im Bild.
-- **Fels:** Die Schichten liegen waagerecht, das Muster wiederholt sich auf großen Wänden sichtbar.
+- **Tiere:** Ein zufälliger Blick zeigt in 36 % der Fälle ein Tier, das man erkennt (vorher 13 %), einmal rundum sind es 78 % (vorher 38 %). Berechnet aus Gelände und Herden an 4.000 Orten, Bäume nicht mitgerechnet. An der Küste und im Firn ist es ruhiger.
 - **Spiralbäume am Ankerplatz:** höchstens siebenfach groß. Bei neunfach kam die Figur in 2 von 48 Versuchen hindurch.
 - **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
 - **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.

@@ -2,6 +2,7 @@
 planet2.py -- seite 0..5 | zusammen | karte      Axes: y = north pole; longitude 0 on the equator looks straight up at the first planet (the anchor)."""
 import json
 import sys
+from itertools import chain
 from math import cos, pi, radians, sin, tau
 from pathlib import Path
 
@@ -303,7 +304,7 @@ def hoehen():
 
 # kind -> (number of herds, how many in one, regions, lowest and highest ground, free radius that has to be level)
 # somebody is at home wherever a journey ends (REISE in welt/main.js): kind, latitude, longitude, heading, metres from and to
-EMPFANG = (('sanftling', -30.0841, 21.9093, 333, 12, 60), ('sanftling', 3, 4.3, 45, 45, 95), ('falter', 24, 38, 20, 8, 22), ('wolkenhals', 29.8252, -27.7282, 144, 24, 130), ('stelzer', -38.6199, -30.9897, 58, 14, 50), ('huepfer', -25.8212, 46.1822, 303, 6, 26),
+EMPFANG = (('sanftling', -40.3658, 23.6192, 314, 13, 22), ('sanftling', 3, 4.3, 45, 45, 95), ('falter', 24, 38, 20, 8, 22), ('wolkenhals', 35.8308, -31.1445, 122, 36, 60), ('sanftling', 35.8308, -31.1445, 122, 24, 50), ('sanftling', -41.2682, -35.5481, 35, 14, 32), ('stelzer', -38.6199, -30.9897, 58, 14, 50), ('huepfer', -25.8212, 46.1822, 303, 6, 26),
            ('huepfer', 8, 168, 30, 6, 26), ('segler', -26.6283, 18.5844, 337, 70, 130), ('segler', 77.9869, 116.6341, 46, 70, 130), ('fischchen', -33, 17, 331, 5, 16))
 MEHR = dict(sanftling=100, wolkenhals=40, huepfer=300, segler=130, falter=350, stelzer=60, fischchen=60)   # drawn afterwards, so that the herds before them keep their places and numbers
 TIERE = dict(sanftling=(26, (3, 5), ('anger', 'steppe'), 2, 40, 30), wolkenhals=(12, (1, 3), ('anger', 'forst', 'hochland'), 3, 45, 34), huepfer=(60, (4, 8), ('anger', 'heide', 'steppe', 'hochland'), 1.5, 60, 12),
@@ -311,22 +312,55 @@ TIERE = dict(sanftling=(26, (3, 5), ('anger', 'steppe'), 2, 40, 30), wolkenhals=
              fischchen=(46, (18, 30), ('lagune', 'see', 'kueste'), -14, -2.6, 0))
 
 
+# where a full turn shows fewer than two herds on the ground, one more moves in: the kinds that may live there
+LUECKEN = dict(anger=('sanftling', 'huepfer', 'wolkenhals'), forst=('huepfer', 'sanftling', 'wolkenhals'), hochland=('huepfer', 'sanftling', 'wolkenhals'), marsch=('huepfer', 'sanftling', 'stelzer'), steppe=('sanftling', 'huepfer'),
+               heide=('sanftling', 'huepfer', 'wolkenhals'), firn=('sanftling', 'huepfer', 'sanftling'), kueste=('huepfer', 'stelzer', 'sanftling'))
+WEIT = dict(sanftling=(55, .8), wolkenhals=(130, 4), huepfer=(22, .4), falter=(14, .8), stelzer=(40, 1.2))   # how far away one still sees what it is, and how high the part is that must show
+
+
+def sieht(lies, m, h, da):
+    """How many herds one sees from the place m (ground h) in a full turn."""
+    n, t = 0, np.arange(1, 12)[:, None, None] / 12
+    for kind, (weit, hoch) in WEIT.items():
+        q = np.array(da[kind]).reshape(-1, 3)
+        q = q[q @ m > cos(weit / R)]
+        if len(q):
+            p = (R + h + 1.7) * m * (1 - t) + (R + np.maximum(lies(q)[0], 0) + hoch)[:, None] * q * t
+            l = np.linalg.norm(p, axis=-1)
+            n += int((l - R > lies(p)[0].reshape(l.shape) + .1).all(0).sum())
+    return n
+
+
 def herden(lies):
     rng, out, da = np.random.default_rng(88), [], {k: [] for k in TIERE}
-    for kind, mehr, *ziel in [*((k, 0) for k in TIERE), *((e[0], 1, *e[1:]) for e in EMPFANG), *MEHR.items()]:
+
+    def luecken():
+        M_ = rng.normal(size=(24000, 3))
+        M_ /= np.linalg.norm(M_, axis=1, keepdims=True)
+        hoch, bio, _ = lies(M_)
+        for m, h, b in zip(M_, hoch, bio):
+            if h > .4 and BIO[b] in LUECKEN and np.linalg.norm(m - ANKER) * R > 150 and sieht(lies, m, h, da) < 2:
+                wer = LUECKEN[BIO[b]]
+                kind = wer[rng.integers(len(wer))]
+                yield kind, 1, np.degrees(np.arcsin(m[1])), np.degrees(np.arctan2(m[0], m[2])), rng.uniform(0, 360), *dict(huepfer=(7, 20), wolkenhals=(25, 90)).get(kind, (14, 45))
+
+    for kind, mehr, *ziel in chain(((k, 0) for k in TIERE), ((e[0], 1, *e[1:]) for e in EMPFANG), MEHR.items(), luecken()):
         (zahl, n, wo, lo, hi, frei), got = TIERE[kind], da[kind]
         zahl = len(got) + 1 if ziel else zahl + mehr
         if ziel:
             o, la, k = (np.radians(ziel[i]) for i in (1, 0, 2))
             m = np.array((cos(la) * np.sin(o), np.sin(la), cos(la) * np.cos(o)))
             ost = np.cross((0, 1, 0), m) / np.linalg.norm(np.cross((0, 1, 0), m))
-            wo, hi, frei = BIO, max(hi, 60) if frei > 9 else hi, frei * .45
-        for _ in range(60000):
+            wo, hi, frei = BIO, max(hi, 75) if kind != 'stelzer' else hi, frei * .45
+        if ziel:                                                             # all candidates at once, and only those on fitting ground go on
+            w, r = k + rng.uniform(-.36, .36, (400, 1)), rng.uniform(ziel[3], ziel[4], (400, 1)) / R
+            wahl = m * np.cos(r) + (np.cross(m, ost) * np.cos(w) + ost * np.sin(w)) * np.sin(r)
+            h, b, sd = lies(wahl)
+            wahl = wahl[(h > lo) & (h < hi) & (not frei or sd >= min(frei + 6, 36))][:40]
+        for d in wahl if ziel else (rng.normal(size=3) for _ in range(60000)):
             if len(got) >= zahl:
                 break
-            w, r = (k + rng.uniform(-.36, .36), rng.uniform(ziel[3], ziel[4]) / R) if ziel else (0, 0)
-            d = m * cos(r) + (np.cross(m, ost) * cos(w) + ost * np.sin(w)) * np.sin(r) if ziel else rng.normal(size=3)
-            d /= np.linalg.norm(d)
+            d = d / np.linalg.norm(d)
             h, b, sd = lies(d)
             if BIO[b[0]] not in wo or not lo < h[0] < hi or frei and sd[0] < min(frei + 6, 36):
                 continue
@@ -334,7 +368,7 @@ def herden(lies):
                 t = np.arange(1, 12) / 12
                 linie = lies([m * (1 - x) + d * x for x in t])[0]
                 auge, ruecken = (R + lies(m)[0][0] + 1.75) * m, (R + h[0] + (.35 if kind in ('huepfer', 'falter') else .8)) * d
-                if (np.linalg.norm(auge[None] * (1 - t)[:, None] + ruecken[None] * t[:, None], axis=1) - R < linie + .12).any():
+                if (np.linalg.norm(auge[None] * (1 - t)[:, None] + ruecken[None] * t[:, None], axis=1) - R < linie + (.12 if kind in ('huepfer', 'falter') else .4)).any():
                     continue
             if frei:
                 e = np.cross(d, (0, 1, 0)) / np.linalg.norm(np.cross(d, (0, 1, 0)))
@@ -344,11 +378,11 @@ def herden(lies):
                 if np.abs(rh - h[0]).max() > (.18 * frei if kind != 'stelzer' else 1.2) or rs.min() < 5 or rh.min() < lo - .8:
                     continue
             weit = 20 if ziel else dict(huepfer=90, falter=60).get(kind, 190) * (.62 if mehr else 1)
-            if any(np.linalg.norm(d - q) * R < weit for q in got) or np.linalg.norm(d - ANKER) * R < 60 + frei:
+            if any(np.linalg.norm(d - q) * R < weit for q in got) or np.linalg.norm(d - ANKER) * R < 60 + frei or mehr and np.linalg.norm(d - PLATZ['fabrik'][0]) * R < 40 + frei:   # nobody grazes between the machines
                 continue
             got.append(d)
             out.append(dict(kind=kind, d=[round(float(x), 6) for x in d], n=int(rng.integers(n[0], n[1] + 1)), y=round(float(h[0]), 2), seed=int(rng.integers(1 << 20))))
-        say(kind, len(got), 'Empfang' if ziel else '')
+    say({k: len(v) for k, v in da.items()})
     return out
 
 

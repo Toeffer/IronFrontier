@@ -13,10 +13,10 @@ TEILE=[('system','Das Doppelsystem',[
   ('mittag','Der Mittagsschatten','Einmal am Tag schiebt sich die Schwester vor die Sonne. Blüten schließen sich, Herden rücken zusammen, danach regnet es kurz und das Land dampft. Neu im Bild: der Ring der Herde und dieselbe Wiese vor und im Schatten.',['schatten-1','schatten-2','schatten-3','dampf','ring','bluete-auf','bluete-zu']),
   ('fahrt','Fahrt hinüber','Eine Probefahrt der Kamera auf dem Weg des späteren Fahrstuhls. Sie beweist, dass beide Ankerplätze genau übereinander liegen. Kein Bild: am besten selbst fahren, mit M und „Fahrt hinüber“.',[])]),
  ('orte','Landschaften des Gegenplaneten',[
-  ('anger','Anger','Offene Wiesen mit einzelnen Bäumen, darüber groß die Schwester.',['anger','anger-nacht']),
-  ('ebene','Weite Ebene','Flacher Boden zum Bauen, offen in alle Richtungen.',['ebene','ebene-nacht']),
+  ('anger','Anger','Neuer Ankunftsort: offene Wiesen, eine Herde am Hang, darüber groß die Schwester.',['anger','anger-nacht']),
+  ('ebene','Weite Ebene','Neuer Ort: flacher Boden zum Bauen, offen in alle Richtungen, die Schwester im Blick.',['ebene','ebene-nacht']),
   ('forst','Forst','Riesen mit gemeinsamem Kronendach, darunter Farn und Jungwuchs.',['forst','forst-nacht']),
-  ('hochland','Hochland','Geschichteter Fels, Bergwiesen, lichte Bäume.',['hochland','hochland-nacht']),
+  ('hochland','Hochland','Neuer Ankunftsort: Bergwiese mit zwei Herden vor einer Felskette. Der Fels hat dicke ruhige und dünne brüchige Bänke statt eines wiederholten Musters.',['hochland','hochland-nacht']),
   ('marsch','Marsch','Schilf, Tümpel und Bäume auf Stelzen.',['marsch','marsch-nacht']),
   ('steppe','Steppe','Trockenes Gras, die Schwester steht hier tief am Horizont.',['steppe','steppe-nacht']),
   ('heide','Heide auf der Sternseite','Ohne zweites Licht. Hier ist die Nacht wirklich dunkel.',['heide','heide-nacht']),
@@ -40,10 +40,11 @@ TEILE=[('system','Das Doppelsystem',[
   ('blatt','Zwei Seiten an jedem Blatt','Grün für die Sonne, silbern für das Licht der Schwester. Abends wenden sich Wiesen und Kronen. Zu sehen in jedem Tag-und-Nacht-Paar oben.',[])]),
  ('anker','Ankerplätze',[
   ('anker1','Ankerplatz auf dem Kompassplaneten','Ein Hain von drüben steht im Halbkreis um den Platz, dichter und höher als zuvor.',['anker1','anker1-hoch']),
+  ('anlage','Versuchsanlage neben dem Ankerplatz','Größenvergleich mit Gebäuden aus dem Spiel. Die Schwester steht hier fast senkrecht, das gehört zum Ankerplatz.',['anlage','anlage-nacht']),
   ('anker2','Ankerplatz auf dem Gegenplaneten','Eine Spirale aus fremden Bäumen, nach außen bis zu siebenfach groß, darüber der Zug nach oben. Der Platz in der Mitte bleibt für den Fahrstuhl frei.',['anker2','anker2-hoch','anker2-nacht'])]),
  ('frage','Änderung am ersten Planeten',[
   ('kontakt','Kontaktschatten auf dem Kompassplaneten berichtigt','Der kleine Zusatzschatten rechnete dort mit verkehrter Tiefe und warf manchmal falsche Schatten vor die Füße. Das ist jetzt wie auf dem neuen Planeten behoben. „Ändern“ heißt: zurück zum alten Stand.',[])])]
-OFFEN=['<b>Kein neues Urteil des Kritikers.</b> Das letzte (Idee 7, Ausführung 5) galt dem Stand vor diesen Anpassungen. Die neuen Bilder habe nur ich angesehen.','<b>Weite Ebene:</b> Die Schwester steht dort fast senkrecht und ist beim Geradeausschauen nicht im Bild.','<b>Fels:</b> Die Schichten liegen jetzt waagerecht, das Muster wiederholt sich auf großen Wänden sichtbar.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
+OFFEN=['<b>Kein neues Urteil des Kritikers.</b> Das letzte (Idee 7, Ausführung 5) galt dem Stand vor diesen Anpassungen. Die neuen Bilder habe nur ich angesehen.','<b>Tiere:</b> Ein zufälliger Blick zeigt jetzt etwa jedes dritte Mal ein Tier, das man erkennt, vorher jedes siebte Mal. An der Küste und im Firn bleibt es ruhiger.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
 def streifen(quelle):   # twelve moments side by side
     B=Image.new('RGB',(1920,810))
     for i in range(12):B.paste(Image.open(f'out/{quelle}-{i:02}.jpg').convert('RGB').resize((480,270)),(i%4*480,i//4*270))

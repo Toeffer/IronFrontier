@@ -74,10 +74,10 @@ export class Leben{
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
-    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,wolkenhals:420,segler:260,falter:48,fischchen:45,huepfer:85,stelzer:120,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
+    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,wolkenhals:280,sanftling:110,segler:260,falter:48,fischchen:45,huepfer:85,stelzer:120,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
       else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
-      const H=this.aktiv.get(h);if(H)H.fern=d/(h.g??1);const an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge|wolkenhals)/.test(h.kind)?110:50);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
+      const H=this.aktiv.get(h);if(H)H.fern=d/(h.g??1);const an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge|wolkenhals)/.test(h.kind)?110:h.kind==='huepfer'?25:50);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
     if(warten)await Promise.all(jobs)
   }
   los(H){for(const a of H.list){this.schattenwurf(a,false);a.weg()}}
