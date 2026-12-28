@@ -319,12 +319,12 @@ describe('Maschinen mit Fluidrezept', () => {
 })
 
 describe('Fluidrezepte in Planung und Statistik', () => {
-  it('berücksichtigt alle zwölf Fluidrezepte in Planung und Statistik', () => {
+  it('berücksichtigt alle dreizehn Fluidrezepte in Planung und Statistik', () => {
     const fluidIds = (Object.keys(recipes) as Recipe[]).filter(
       (id) => Object.keys(recipes[id].fluidIn).length || Object.keys(recipes[id].fluidOut).length,
     )
-    // V0.8 (D-58) adds grow_biomass and treat_water, D-100 fill_canister und fill_canister_fuel.
-    expect(fluidIds).toHaveLength(12)
+    // V0.8 (D-58) adds grow_biomass and treat_water, D-100 fill_canister und fill_canister_fuel, D-105 fill_refrigerant.
+    expect(fluidIds).toHaveLength(13)
     // Ohne Alternative plant der Planer das Rezept von selbst; mit Alternative (D-100: zwei Kanisterrezepte) auf Wahl.
     const choices = alternatives()
     for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[]) {
@@ -346,6 +346,7 @@ describe('Fluidrezepte in Planung und Statistik', () => {
       [44, 44],
       [50, 10],
       [56, 30],
+      [20, 10],
     ]
     fluidIds.forEach((id, i) => {
       put(w, recipes[id].machine, spots[i][0], spots[i][1]).recipe = id

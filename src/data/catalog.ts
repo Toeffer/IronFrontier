@@ -68,6 +68,10 @@ export const names = {
   household_goods: 'Haushaltswaren',
   appliance: 'Haushaltsgerät',
   clothing: 'Kleidung',
+  // D-105: heat pumps replace the settlers' coal.
+  refrigerant: 'Kältemittel',
+  heat_exchanger: 'Wärmetauscher',
+  heat_pump: 'Wärmepumpe',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -354,6 +358,12 @@ export const recipes = {
   make_household_goods: recipe('Haushaltswaren pressen', 'constructor', { iron_plate: 1 }, { household_goods: 1 }, 120, 'housing'),
   make_appliance: recipe('Haushaltsgerät montieren', 'assembler', { copper_coil: 1, steel_plate: 1, cable: 1 }, { appliance: 1 }, 120, 'industrial_electrics'),
   make_clothing: recipe('Kleidung aus Kunstfaser nähen', 'constructor', { plastic: 2 }, { clothing: 1 }, 120, 'polymers'),
+  // D-105: heat pumps for the city: propane from light oil, a copper heat exchanger, the motor as compressor and a controller.
+  fill_refrigerant: recipe('Kältemittel abfüllen', 'chemical_plant', { iron_plate: 1 }, { refrigerant: 2 }, 200, 'programmable_control', {
+    fluidIn: { light_oil: 10000 },
+  }),
+  make_heat_exchanger: recipe('Wärmetauscher löten', 'assembler', { copper_coil: 2, iron_plate: 1 }, { heat_exchanger: 1 }, 120, 'programmable_control'),
+  make_heat_pump: recipe('Wärmepumpe montieren', 'assembler', { electric_motor: 1, heat_exchanger: 2, refrigerant: 1, controller: 1 }, { heat_pump: 1 }, 240, 'programmable_control'),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -554,7 +564,7 @@ export const itemGroups: [string, Item[]][] = [
     'Zwischenprodukte',
     ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire', 'coke', 'concrete', 'steel_ingot', 'slag', 'aggregate', 'steel_plate', 'steel_beam', 'aluminum_ingot', 'cable', 'screw', 'gear', 'frame', 'copper_coil', 'rotor', 'stator', 'bearing', 'silicon', 'silicon_wafer', 'semiconductor', 'plastic', 'rubber', 'pcb', 'advanced_alloy', 'turbine_component', 'shielding', 'spent_fuel', 'nuclear_fuel'],
   ],
-  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister', 'household_goods', 'appliance', 'clothing']],
+  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister', 'household_goods', 'appliance', 'clothing', 'refrigerant', 'heat_exchanger', 'heat_pump']],
   ['Fluide/Kanister', []], // fluids are not inventory items; the group stays empty and is hidden
   ['Werkzeuge', ['construction_kit', 'infrastructure_module', 'grid_module', 'regional_supply_kit']],
 ]

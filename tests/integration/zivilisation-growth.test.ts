@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
-import { cityHold, cityNeeds } from '../../src/data/civilization'
+import { cityHold, cityNeeds, cityPower, heatPump, worldRecipes } from '../../src/data/civilization'
 import type { Tech } from '../../src/data/catalog'
+import { unlocks } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { activeNeeds, hubGoods, nextNeed, settlementDemand } from '../../src/simulation/settlement'
 import type { SessionWorld } from '../../src/simulation/objectives'
@@ -96,4 +97,56 @@ it('D-102: auch ein völliger Ausfall löscht die Stadt nicht aus, 30 Einwohner 
   old.power.input = {}
   minutes(old.w, 24)
   expect(old.s.population).toBeLessThan(cityHold)
+}, 60_000)
+
+it('D-105: Wärmepumpen ersetzen die Kohle, eine je Minute, und brauchen dafür Strom', () => {
+  const { w, r, hub, store, s, power } = town(15)
+  const feed = () => Object.assign(hub.input, { coal: 100, iron_rod: 100, concrete: 100 }) && (power.input = { biomass: 30 })
+  minutes(w, 1, feed) // die erste Minute läuft das Netz an
+  const load = w.loadOf(hub)
+  store.input = { heat_pump: 5 }
+  minutes(w, 1, feed)
+  expect(s.heatPumps).toBe(1)
+  expect(store.input.heat_pump).toBe(4)
+  expect(w.loadOf(hub)).toBe(load + heatPump.people * heatPump.kwPerPerson)
+  expect(new Map(activeNeeds(w, s.population)).get('coal')).toBe(30)
+  expect(settlementDemand(w, s).coal).toBe(Math.floor((5 * 30 + s.acc.coal!) / 100))
+  // Gespeichert wird die eingebaute Zahl; außerhalb der Stadtregeln und über der Spielzeit gilt sie nicht.
+  const raw = encode(w, { ...spawnPose(r.spec), yaw: 0, pitch: 0 })
+  expect(decode(raw).world.settlements).toEqual(w.settlements)
+  expect(() => decode(raw.replace('"heatPumps":1', '"heatPumps":999'))).toThrow()
+  // Sind alle versorgt, bleibt der Rest im Lager, und fehlende Kohle ist kein Mangel mehr.
+  minutes(w, 1, feed)
+  expect(s.heatPumps).toBe(2)
+  minutes(w, 2, () => { feed(); delete hub.input.coal })
+  expect(s).toMatchObject({ heatPumps: 2, population: 15, short: 0 })
+  expect(s.last).toMatchObject({ coal: 100 })
+  expect(store.input.heat_pump).toBe(3)
+  expect(w.loadOf(hub)).toBe(w.powerOf('supply_hub') + cityPower(15) + 15 * heatPump.kwPerPerson)
+}, 60_000)
+
+it('D-105: ohne vollen Strom baut der Hub keine Wärmepumpe ein, und nur Städte kennen sie', () => {
+  const { w, hub, s, power } = town(25)
+  Object.assign(hub.input, { coal: 100, iron_rod: 100, concrete: 100, heat_pump: 2 })
+  power.input = {}
+  minutes(w, 2)
+  expect(s.heatPumps).toBeUndefined()
+  expect(hub.input.heat_pump).toBe(2)
+  const old = town(25, WORLD_GENERATOR_VERSION).w
+  old.researched = Object.keys(old.techs) as Tech[]
+  w.researched = Object.keys(w.techs) as Tech[]
+  for (const id of ['fill_refrigerant', 'make_heat_exchanger', 'make_heat_pump'] as const) expect([w.canUseRecipe(id), old.canUseRecipe(id)]).toEqual([true, false])
+  expect(hubGoods(old)).not.toContain('heat_pump')
+  const shown = (world: SessionWorld) => unlocks('programmable_control', undefined, worldRecipes(world.recipes, world.cityRules))
+  expect(shown(w)).toContain('Wärmepumpe montieren')
+  expect(shown(old)).not.toContain('Wärmepumpe montieren')
+  expect(shown(old)).toContain('Controller bauen')
+}, 60_000)
+
+it('D-105: reicht die freie Leistung nicht für die nächste Wärmepumpe, wartet der Hub und bleibt am Netz', () => {
+  const { w, hub, s, power } = town(25)
+  minutes(w, 6, () => Object.assign(hub.input, { coal: 100, iron_rod: 100, concrete: 100, heat_pump: 3 }) && (power.input = { biomass: 30 }))
+  // 250 kW: Hub, Wohnhaus und 25 Einwohner brauchen 92 kW, eine Pumpe passt noch dazu, die zweite nicht mehr.
+  expect(s.heatPumps).toBe(1)
+  expect(s.last).toMatchObject({ power: 100 })
 }, 60_000)

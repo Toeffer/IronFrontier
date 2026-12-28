@@ -71,11 +71,11 @@ import { electronicsGoal } from '../data/electronics'
 import { afterPhases, phasesDoneTitle, phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
+  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, missingSettlementRoutes, settlementBuildings, settlementDemand, heatedPeople, heatPumpFits, needPeople, nextPumpKw, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
-import { civilizationOnly, civilizationSettlement, stageOneKw, worldItems } from '../data/civilization'
+import { civilizationOnly, civilizationSettlement, heatPump, stageOneKw, worldItems, worldRecipes } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -610,6 +610,19 @@ export async function game() {
   }
   const amount = (c: Need, n: number) => (c === 'potable_water' ? fmt(n / 1000) + ' L' : fmt(n))
   const needName = (c: Need) => (c === 'potable_water' ? 'Trinkwasser' : names[c])
+  // D-105: the way from the coal stove to the heat pump.
+  function heatingRow(b: Building, s: Settlement) {
+    if (!world.cityRules) return ''
+    const heated = heatedPeople(s), stock = hubStock(world, b, 'heat_pump'), open = Math.ceil((s.population - heated) / heatPump.people),
+      tech = world.recipes.make_heat_pump.unlock!
+    if (!world.researched.includes(tech))
+      return '<p><b>Heizung</b> · Kohleöfen. Ab der Forschung „' + world.techs[tech].label + '“ ersetzen Wärmepumpen die Kohle.</p>'
+    return '<p><b>Heizung</b> · Wärmepumpen für ' + heated + ' von ' + s.population + ' Einwohnern' +
+      (heated ? ' · Strom dafür ' + watt(heated * heatPump.kwPerPerson) : '') + '. ' +
+      (!open ? 'Die Siedlung braucht keine Kohle mehr.'
+        : stock ? 'Vorrat ' + stock + (heatPumpFits(world, b, s) ? ', der Hub baut jede Minute mit vollem Strom eine ein.' : ', aber die nächste braucht ' + watt(nextPumpKw(s)) + ' freie Leistung im Netz.')
+          : 'Bring ' + open + (open === 1 ? ' Wärmepumpe' : ' Wärmepumpen') + ' zum Hub. Jede heizt ' + heatPump.people + ' Einwohner und braucht ' + watt(heatPump.people * heatPump.kwPerPerson) + ' Strom statt Kohle.') + '</p>'
+  }
   // D-101 (G3): what the settlement wants next, and what the player gets for it.
   function nextNeedRows(s: Settlement) {
     if (!world.cityRules) return ''
@@ -1746,7 +1759,7 @@ export async function game() {
                   (reason ? '<small>' + reason + '</small>' : '')
             return (
               '<div class="tech"><strong>' + t.label + '</strong>' + (t.people ? '<small>Fachkräfte · ' + t.people + ' versorgte Einwohner</small>' : '') + '<small>Schaltet frei · ' +
-              (unlocks(tech, (k) => world.unlockOf(k), world.recipes).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
+              (unlocks(tech, (k) => world.unlockOf(k), worldRecipes(world.recipes, world.cityRules)).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
               ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
             )
           })
@@ -1820,7 +1833,7 @@ export async function game() {
           'Voll versorgte Minuten bis zum Wachstum · ' + s.full + '/' + settlementSpec.fullStreak) + '</p>' +
       (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
       '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
-      city.map(([k, rate]) => line(needName(k), amount(k, (people * rate) / 100) + '/min', amount(k, hubStock(world, b, k)), hubStock(world, b, k), (people * rate) / 100, s.last?.[k])).join('') +
+      city.map(([k, rate]) => line(needName(k), amount(k, (needPeople(s, k) * rate) / 100) + '/min', amount(k, hubStock(world, b, k)), hubStock(world, b, k), (needPeople(s, k) * rate) / 100, s.last?.[k])).join('') +
       early.map(([k, label]) => line(label, average(civilizationSettlement.early[k]!) + '/min', (b.input[k] ?? 0) + ' / ' + settlementSpec.stock.item,
         b.input[k] ?? 0, people * civilizationSettlement.early[k]! / 100, s.last?.[k])).join('') +
       (fed ? line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
@@ -1828,7 +1841,7 @@ export async function game() {
       (world.cityRules || need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
       line('Strom', watt(world.cityRules ? houses.reduce((n, h) => n + world.loadOf(h), 0) : houses.length * world.powerOf('housing_module')),
         watt(world.cityRules ? houses.reduce((n, h) => n + (unpowered.includes(h) ? 0 : world.loadOf(h)), 0) : (houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
-      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf' + (world.cityRules ? '. Zum Vorrat zählen Lager bis ' + supplyRange + ' m um den Hub' : '') + '</p>' + nextNeedRows(s)
+      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf' + (world.cityRules ? '. Zum Vorrat zählen Lager bis ' + supplyRange + ' m um den Hub' : '') + '</p>' + heatingRow(b, s) + nextNeedRows(s)
   }
   function hubMenu(b: Building) {
     const s = settlementAt(b)

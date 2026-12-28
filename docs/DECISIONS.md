@@ -2092,3 +2092,28 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen, das gilt auch für Fluide. Klemmt weiter hinten etwas, warnt dort die Ursache. Führt der Ausgang nirgends hin, warnt die Maschine selbst. Die Statistik fasst Generatoren desselben Netzes nach Zustand zusammen. Andere Welten warnen wie bisher.
 
 **Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
+
+## D-105 Wärmepumpen lösen die Kohle ab · Auftrag angenommen, Zahlen vorgeschlagen
+
+**Anlass.** Der Auftraggeber (28.12.2026): Anfangs heizen die Siedler mit Kohle, später sollen sie wie in der Wirklichkeit zu Wärmepumpen wechseln, mit eigener Produktion.
+
+**Geltung.** Nur Welten nach den Stadtregeln (D-101). Bestehende Stadtwelten bekommen die Regel dazu, andere Welten kennen Waren und Rezepte nicht.
+
+**Regel.**
+- **Kette:** Kältemittel (Chemiewerk: 1 Eisenplatte und 10 L Leichtöl → 2), Wärmetauscher (Montage: 2 Kupferspulen und 1 Eisenplatte), Wärmepumpe (Montage: Elektromotor, 2 Wärmetauscher, Kältemittel, Controller). Alle drei kommen mit „Programmierbare Steuerung“, also ab 140 Fachkräften.
+- **Einbau:** Der Hub baut jede Minute eine Wärmepumpe aus seinem Vorrat ein, auch aus Lagern bis 16 m. Er tut das nur nach einer Minute mit vollem Strom und wenn das Netz die Leistung für die nächste Pumpe frei hat (100 kW), damit der Einbau den Hub nicht selbst abschaltet.
+- **Wirkung:** Eine Wärmepumpe heizt 10 Einwohner dauerhaft. Für sie entfällt die Kohle, dafür brauchen sie 10 kW mehr Strom je Kopf. Schrumpft die Stadt, bleiben die Pumpen und gelten für neue Einwohner.
+- **Zahlen:** 100 Einwohner verheizen 30 Kohle je Minute, das sind 4 MW. Bei 75 % Wirkungsgrad des Ofens und einer Arbeitszahl von 3 braucht die Wärmepumpe 1 MW. Selbst mit Kohlestrom sind das nur 7,5 Kohle je Minute, ein Viertel.
+- **Freiwillig:** Wer nicht umrüstet, liefert weiter Kohle. Die Pumpen sind kein neues Bedürfnis und halten das Wachstum nicht auf.
+
+**Verworfen.** Wärmepumpe als laufender Verbrauch (sie hält in der Wirklichkeit rund 20 Jahre) und Pflicht ab einer Größe (dann stünde eine Stadt, deren Netz noch zu klein ist).
+
+**Status:** umgesetzt am 28.12.2026, Zahlen zur Abnahme im Spieltest.
+
+## D-106 Kühlstationen bekommen Wasser zuerst · angenommen
+
+**Anlass.** Teilte sich eine Kühlstation ein knappes Wassernetz mit Höfen, trank sie als zuletzt gebautes Gebäude auch zuletzt. Ein Reaktor schaltet ohne Kühlwasser nach einer Sekunde ab.
+
+**Regel.** In jedem Wassernetz bekommen Kühlstationen zuerst Wasser, höchstens bis ihr Puffer voll ist. Alle anderen Abnehmer folgen wie bisher in der Reihenfolge ihres Baus. Das gilt in allen Profilen.
+
+**Status:** angenommen und umgesetzt am 28.12.2026.

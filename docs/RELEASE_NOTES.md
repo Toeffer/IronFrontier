@@ -4,21 +4,23 @@
 
 ## Zweig zivilisation2 · Zivilisation, Runde 2 (Vorschau) · 27.12.2026
 
-Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. **Kein Release**, nur lokale Commits im Zweig `zivilisation2`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
+Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. **Kein Release**, im Zweig `zivilisation2`, nicht in `main`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
 
 Für neue Welten im Profil „Zivilisation“:
 - **Rohstoffe:** Lagerstätten reichen für große Fabriken. Reiche Lager in der Ferne fördern schneller.
 - **Siedlung:** Bedürfnisse kommen mit der Größe der Stadt. Neu sind Haushaltswaren, Haushaltsgeräte und Kleidung. Hub und Station nennen das nächste Bedürfnis und was es bringt.
+- **Wärmepumpen (28.12.2026):** Ab „Programmierbare Steuerung“ fertigst du Wärmepumpen. Der Hub baut jede Minute eine ein. Jede heizt zehn Einwohner mit Strom statt Kohle ([D-105](DECISIONS.md)).
 - **Lager:** Waren lassen sich in Mengen entnehmen und einlagern. Der Ausgang „Alle Waren“ gibt der nächsten Maschine, was sie braucht.
 - **Nebenprodukte:** Schlacke, Rückstand und überzähliges Öl halten keine Anlage mehr an.
 - **Warnungen:** Miner melden sich eine Stunde vor dem Ende ihres Vorkommens. Volle Vorräte sind keine Warnung mehr.
 - **Große Fabriken:** bis 8.192 statt 4.096 Gebäude.
 
 Für alle Profile:
+- **Reaktorkühlung (28.12.2026):** Kühlstationen bekommen Wasser vor allen anderen Abnehmern ([D-106](DECISIONS.md)).
 - **Schneller:** Laufende Fabriken rechnen deutlich schneller. Das automatische Speichern ruckelt auf der Standardkarte nicht mehr.
 - **Spielstände:** Alte Stände laden und spielen wie bisher, auch die der ersten Vorschau. Neue Zivilisationswelten öffnen sich in älteren Versionen nicht.
 
-Regeln in [D-101 bis D-104](DECISIONS.md), vorgeschlagen.
+Regeln in [D-101 bis D-104](DECISIONS.md), angenommen.
 
 ## Zweig zivilisation · Regelprofil Zivilisation (Vorschau) · 27.12.2026
 

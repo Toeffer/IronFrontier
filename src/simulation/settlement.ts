@@ -1,5 +1,5 @@
 import { add, kitContents, total, type Bag, type Item } from '../data/catalog'
-import { cityHold, cityNeeds, cityReserve, civilizationSettlement, type CityNeed } from '../data/civilization'
+import { cityHold, cityNeeds, cityReserve, civilizationSettlement, heatPump, type CityNeed } from '../data/civilization'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
 import { isDepot } from '../data/vehicles'
@@ -45,7 +45,7 @@ export function activeNeeds(w: World, people = Infinity): [Need, number][] {
 }
 // Goods the hub takes by belt, truck or hand.
 export function hubGoods(w: { civilization: boolean; cityRules?: boolean }): Item[] {
-  if (w.cityRules) return cityNeeds.flatMap((n) => (n.good === 'potable_water' ? [] : [n.good]))
+  if (w.cityRules) return [...cityNeeds.flatMap((n) => (n.good === 'potable_water' ? [] : [n.good])), 'heat_pump']
   return w.civilization ? ['coal', 'iron_rod', 'food', 'consumer_goods'] : ['food', 'consumer_goods']
 }
 export const settlementStart = (w: { civilization: boolean }) => (w.civilization ? civilizationSettlement.start : settlementSpec.start)
@@ -86,6 +86,8 @@ export type Settlement = {
   acc: Partial<Record<Need, number>>
   powered: number
   last: Quota | null
+  // D-105: installed heat pumps; absent until the first one.
+  heatPumps?: number
   routes?: Partial<Record<SettlementGood, number>>
   // V0.8 goal (D-60): a property of the east settlement only (D-64).
   goal?: { minutes: number; eligible: boolean }
@@ -112,10 +114,21 @@ export function settlementHousing(w: SessionWorld, s: Settlement) {
   return (s.hub === null ? 0 : settlementSpec.hubHousing) + settlementSpec.moduleHousing * modules
 }
 
+// D-105: inhabitants with a heat pump, and the inhabitants who count for a need: a heated one burns no coal.
+export const heatedPeople = (s: Settlement) => Math.min(s.population, (s.heatPumps ?? 0) * heatPump.people)
+export const needPeople = (s: Settlement, c: Need) => (c === 'coal' ? s.population - heatedPeople(s) : s.population)
+
+// D-105: the grid of the hub must have the power for one more heat pump, or the hub would switch itself off.
+export const nextPumpKw = (s: Settlement) => Math.min(heatPump.people, s.population - heatedPeople(s)) * heatPump.kwPerPerson
+export function heatPumpFits(w: SessionWorld, hub: Building, s: Settlement) {
+  const grid = w.grid(hub)
+  return Boolean(grid) && grid!.capacity - grid!.load >= nextPumpKw(s)
+}
+
 // Units needed in the next minute per class, without moving the accumulators. Consumer goods only after civic_industry.
 export function settlementDemand(w: SessionWorld, s: Settlement) {
   const rates = new Map(activeNeeds(w, s.population))
-  const need = (c: Need) => Math.floor(((s.population * (rates.get(c) ?? 0)) + (s.acc[c] ?? 0)) / 100)
+  const need = (c: Need) => Math.floor((needPeople(s, c) * (rates.get(c) ?? 0) + (s.acc[c] ?? 0)) / 100)
   return {
     food: need('food'),
     potable_water: need('potable_water'),
@@ -129,7 +142,7 @@ export function settlementDemand(w: SessionWorld, s: Settlement) {
 export function hubStores(w: SessionWorld, hub: Building) {
   return w.cityRules ? w.near('storage', hub) : []
 }
-export function hubStock(w: SessionWorld, hub: Building | undefined, c: Need) {
+export function hubStock(w: SessionWorld, hub: Building | undefined, c: Need | 'heat_pump') {
   if (!hub) return 0
   if (c === 'potable_water') return hub.fluid?.potable_water ?? 0
   return hubStores(w, hub).reduce((n, b) => n + (b.input[c] ?? 0), hub.input[c] ?? 0)
@@ -345,24 +358,32 @@ function growthRoom(w: SessionWorld, s: Settlement) {
 function settleMinute(w: SessionWorld, s: Settlement) {
   const hub = s.hub === null ? undefined : w.buildings.get(s.hub)
   const consumed: Bag = {}
+  // Goods leave the hub first, then the stores next to it.
+  const book = (item: Item, count: number) => {
+    let left = count
+    for (const b of [hub!, ...hubStores(w, hub!)]) {
+      const n = Math.min(left, b.input[item] ?? 0)
+      if (n) add(b.input, { [item]: n }, -1)
+      left -= n
+    }
+    consumed[item] = count
+  }
+  // D-105: one heat pump a minute, after a minute of full power and only with the power for it to spare.
+  if (w.cityRules && hub && s.powered === settlementSpec.minute && heatedPeople(s) < s.population && hubStock(w, hub, 'heat_pump') && heatPumpFits(w, hub, s)) {
+    book('heat_pump', 1)
+    s.heatPumps = (s.heatPumps ?? 0) + 1
+  }
   const fluidIn: FluidBag = {}
   const quota: Quota = { food: 100, potable_water: 100, consumer_goods: null, power: 0 }
   for (const [c, rate] of activeNeeds(w, s.population)) {
-    const sum = s.population * rate + (s.acc[c] ?? 0)
+    const sum = needPeople(s, c) * rate + (s.acc[c] ?? 0)
     const need = Math.floor(sum / 100)
     s.acc[c] = sum % 100
     // Bookings are real: the units leave the hub stock. No hub means nothing is booked.
     const stock = hubStock(w, hub, c)
     const booked = Math.min(need, stock)
     if (hub && booked && c === 'potable_water') addFluid(hub.fluid!, { potable_water: booked }, -1)
-    else if (hub && booked) {
-      let left = booked
-      for (const b of [hub, ...hubStores(w, hub)]) {
-        const n = Math.min(left, b.input[c as Item] ?? 0)
-        if (n) add(b.input, { [c]: n }, -1)
-        left -= n
-      }
-    }
+    else if (hub && booked) book(c as Item, booked)
     if (c === 'potable_water') fluidIn.potable_water = booked
     else consumed[c as Item] = booked
     const level = need ? Math.floor((booked * 100) / need) : 100

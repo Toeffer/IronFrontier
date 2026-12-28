@@ -830,6 +830,11 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
     powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
     last,
   }
+  // D-105: only cities have heat pumps, and never more than one per minute played.
+  if (s.heatPumps !== undefined) {
+    check(w.cityRules, 'Siedlung')
+    settlement.heatPumps = integer(s.heatPumps, 'Siedlung', Math.floor(w.tick / settlementSpec.minute), 1)
+  }
   if (s.routes !== undefined) {
     const routes = record(s.routes, 'Siedlungsrouten')
     check(w.researched.includes('urban_planning') && Object.keys(routes).every((key) => settlementGoods.some((item) => item === key)), 'Siedlungsrouten')

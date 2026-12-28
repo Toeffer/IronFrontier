@@ -150,9 +150,15 @@ export const cityReserve = 5
 export const cityHold = 30
 // The larger the town, the more power each inhabitant uses: population / 10 kW, at least 1 kW (40 → 160 kW, 250 → 6.25 MW).
 export const cityPower = (people: number) => Math.max(people, Math.floor((people * people) / 10))
+// D-105: one heat pump heats ten inhabitants for good, so they need no more coal. It is installed from the stock of the hub.
+// 30 coal per 100 inhabitants are 4 MW of heat in the stove; with 75 % stove efficiency and a COP of 3 that is 1 MW electric.
+export const heatPump = { people: 10, kwPerPerson: 10 }
 // Recipes for goods that only settlers under the city rules ask for.
-export const cityOnly = new Set<Recipe>(['make_household_goods', 'make_appliance', 'make_clothing'])
-const cityGoods = new Set<Item>(['household_goods', 'appliance', 'clothing'])
+export const cityOnly = new Set<Recipe>(['make_household_goods', 'make_appliance', 'make_clothing', 'fill_refrigerant', 'make_heat_exchanger', 'make_heat_pump'])
+const cityGoods = new Set<Item>(['household_goods', 'appliance', 'clothing', 'refrigerant', 'heat_exchanger', 'heat_pump'])
+// The recipes a world shows; the goods of the city rules stay hidden everywhere else.
+export const worldRecipes = (table: typeof recipes, cityRules: boolean) =>
+  (cityRules ? table : Object.fromEntries(Object.entries(table).filter(([id]) => !cityOnly.has(id as Recipe)))) as typeof recipes
 // The goods a world knows, for every list the player chooses from.
 export const worldItems = (cityRules: boolean) => (cityRules ? items : items.filter((k) => !cityGoods.has(k)))
 

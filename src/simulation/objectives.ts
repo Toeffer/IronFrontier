@@ -34,14 +34,14 @@ import {
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
 import { implemented } from '../data/tech'
-import { cityOnly, cityPower, civilizationOnly, civilizationSettlement } from '../data/civilization'
+import { cityOnly, cityPower, civilizationOnly, civilizationSettlement, heatPump } from '../data/civilization'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { buildLocked, regionIds, regionOf, regionsFor, type Region } from '../data/regions'
-import { advanceSettlement, hubGoods, newSettlement, skilledWorkers, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
+import { advanceSettlement, heatedPeople, hubGoods, newSettlement, skilledWorkers, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
 import { regionalAllowance } from './regional'
@@ -324,21 +324,23 @@ export class SessionWorld extends Factory {
     this.followUp = { id: order.id, delivered: {}, qualified: false, activity: {} }
     return true
   }
-  // D-100 (Z5): the civilization hub draws its own 10 kW plus 1 kW per inhabitant.
+  // D-100 (Z5): the civilization hub draws its own 10 kW plus 1 kW per inhabitant. D-105: heat pumps come on top.
   loadOf(b: { kind: Kind; id: number }) {
     const own = this.powerOf(b.kind)
     if (!this.civilization || b.kind !== 'supply_hub') return own
-    const people = this.settlements.find((s) => s.hub === b.id)?.population ?? 0
-    return own + (this.cityRules ? cityPower(people) : people * civilizationSettlement.kwPerPerson)
+    const s = this.settlements.find((s) => s.hub === b.id),
+      people = s?.population ?? 0
+    return own + (this.cityRules ? cityPower(people) + (s ? heatedPeople(s) * heatPump.kwPerPerson : 0) : people * civilizationSettlement.kwPerPerson)
   }
   step() {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
     if (this.foundations) advanceWork(this)
-    const people = this.civilization ? this.settlements.map((s) => s.population) : []
+    const load = (s: Settlement) => s.population + '/' + (s.heatPumps ?? 0)
+    const before = this.civilization ? this.settlements.map(load) : []
     advanceSettlement(this)
-    // The hub load follows its inhabitants: a changed population rebuilds the grid plan.
-    if (this.civilization && this.settlements.some((s, i) => s.population !== people[i])) this.revision++
+    // The hub load follows its inhabitants and heat pumps: a change rebuilds the grid plan.
+    if (this.civilization && this.settlements.some((s, i) => load(s) !== before[i])) this.revision++
     if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)

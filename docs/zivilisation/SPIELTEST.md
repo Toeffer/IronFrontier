@@ -51,8 +51,10 @@ Fragen:
 3. Scrolle zu **Warnungen**. Volle Vorräte stehen dort nicht mehr, nur was wirklich klemmt.
 4. Nimm die Kühlstation am See in ihrem Fenster vom Netz. Der Reaktor schaltet ab, und nach etwa einer Viertelstunde reicht die Kohle nicht mehr. Schließe sie wieder an und fahre ihn im Reaktorfenster an.
 5. Die Siedlung wünscht sich wieder Konsumgüter. Bring sie ihr aus der Werkstatt nördlich der Forschungsstation, oder plane eine eigene Linie dafür.
+6. Öffne den Hub und lies die Zeile **Heizung**. Fertige ein paar Wärmepumpen (Kältemittel, Wärmetauscher, Elektromotor, Controller) und bring sie zum Hub. Der Kohlebedarf sinkt je Pumpe um 3 je Minute, der Strombedarf steigt um 100 kW. In diesem Spielstand ist Stahl knapp, weil die Kohle am Werk leer ist: Leg Koks aus dem Lager an Stahlwerk 1 nach.
 
 Fragen:
+- Lohnt sich die Umrüstung für dich, und ist die Kette zu lang oder zu kurz?
 - Verstehst du, warum die Stadt den Reaktor braucht?
 - Welche Handgriffe würdest du hier gern automatisch haben?
 - Läuft das Bild flüssig, auch in der Draufsicht?

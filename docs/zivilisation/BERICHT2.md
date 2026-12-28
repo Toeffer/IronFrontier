@@ -59,6 +59,8 @@ Bei 40 Einwohnern ist das Ziel nur knapp erreicht. Der volle Durchlauf braucht r
 
 ## Entscheidungen für den Auftraggeber
 
+**Antworten vom 28.12.2026:** Punkt 1 angenommen. Punkt 2: Die Dauer ist gewollt. Punkt 3: Kühlstationen bekommen jetzt zuerst Wasser (D-106). Punkt 4: Kohle am Anfang, später Wärmepumpen mit eigener Produktion (D-105). Punkte 5 und 6 sind offen.
+
 1. **D-101 bis D-104 annehmen?** Lager und Bedarf, Nebenprodukte und Stahlkosten, Gebäudegrenze, Warnungen.
 2. **Dauer bis zur Kernkraft:** Rund 16 Spielstunden, davon 14 nach dem LKW. Der längste Abschnitt sind Computer, Legierung und Konsumgüter (Minute 440 bis 830). Dort arbeitet der Durchlauf in Handwerkstätten. Ist das gewollt, oder sollen diese Ketten kürzer werden?
 3. **Reaktorkühlung:** Teilt sich die Kühlstation ein Wassernetz mit Höfen, bekommt sie zuletzt Wasser und der Reaktor schaltet nach einer Sekunde ab. Das Spiel meldet den Grund, der Spieler muss eine eigene Leitung legen. Ich habe die Regel nicht geändert, weil sie in allen Profilen gilt. Vorschlag: Kühlstationen zuerst versorgen.

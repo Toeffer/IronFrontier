@@ -10,7 +10,7 @@ it('vergleicht Industrie mit dem bisherigen Katalog, ohne die Altwerte zu übers
     netInputG: 100000, netOutputG: 100000, inputKg: 104, outputKg: 103,
   })
   expect(rows.find((row) => row.id === 'make_rod')?.outputPerMinute[0].amount).toBe(150)
-  expect(report).toContain('48 Rezepte ohne Fluide geprüft. Davon erzeugen 0 zusätzliche Nettomasse.')
+  expect(report).toContain('50 Rezepte ohne Fluide geprüft. Davon erzeugen 0 zusätzliche Nettomasse.')
   expect(report).toContain('| Stahlträger formen | 100 | 100 | 0 |')
   expect(report).toContain('| Rohöl destillieren | 0 | 0 | offen |')
   expect(materialBalance().find((row) => row.id === 'steel_beam')).toMatchObject({

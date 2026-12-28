@@ -2,11 +2,17 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Zweig `zivilisation2` · Wärmepumpen und Kühlvorrang (28.12.2026)
+
+Der Auftraggeber hat D-101 bis D-104 angenommen und die Dauer bis zum Reaktor bestätigt. Neu sind Wärmepumpen mit eigener Produktion, die in Stadtwelten die Kohle der Siedler ablösen ([D-105](DECISIONS.md)), und der Vorrang der Kühlstationen im Wassernetz für alle Profile ([D-106](DECISIONS.md)). `tests/integration/zivilisation-heat.test.ts` spielt die Umrüstung ab dem Endstand des Durchlaufs, ohne geschenkte Waren.
+
+Bestanden haben Typecheck, Lint, Build, 1.282 Vitest-Tests (23 übersprungen), 139 von 139 Edge-Tests und alle 4 Spieldurchläufe. Der volle Durchlauf vom leeren Start behielt seine Zeitleiste (LKW 92,7, Reaktor 944,3). Er lief vor den letzten Korrekturen aus der Code-Prüfung, die nur Wärmepumpen und Anzeige betreffen. Bei der Umrüstung schrumpft die Stadt des Durchlaufs von 200 auf 156 Einwohner, weil ihm Haushaltsgeräte fehlen. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Gepusht im Zweig `zivilisation2`, nicht in `main`.
+
 ## Zweig `zivilisation2` · Zivilisation, Runde 2, G0 bis G6 (27.12.2026)
 
-Neue Zivilisationswelten (Generatorversion 4) haben große Lagerstätten, einen Bedarf, der mit der Stadt wächst, und bis zu 8.192 Gebäude ([D-101 bis D-104](DECISIONS.md), vorgeschlagen; [Bericht](zivilisation/BERICHT2.md), [Spieltest](zivilisation/SPIELTEST.md)). Der automatische Durchlauf (`tests/fixtures/city-run.ts`) spielt die Standardkarte vom leeren Start bis zum ersten nötigen Reaktor (Spielminute 944,3), ohne geschenkte Waren und ohne Leerlauf über fünf Minuten. Der volle Lauf braucht rund 25 Minuten: `IRON_FRONTIER_CIV_FULL=1 npx vitest run tests/integration/zivilisation-city-run.test.ts`, mit `IRON_FRONTIER_CIV_SAVE=1` legt er Endstand und Spielstände neu ab. Zielwerte prüfen `zivilisation-goals`, `zivilisation-city-run` und `zivilisation-nuclear`.
+Neue Zivilisationswelten (Generatorversion 4) haben große Lagerstätten, einen Bedarf, der mit der Stadt wächst, und bis zu 8.192 Gebäude ([D-101 bis D-104](DECISIONS.md), angenommen; [Bericht](zivilisation/BERICHT2.md), [Spieltest](zivilisation/SPIELTEST.md)). Der automatische Durchlauf (`tests/fixtures/city-run.ts`) spielt die Standardkarte vom leeren Start bis zum ersten nötigen Reaktor (Spielminute 944,3), ohne geschenkte Waren und ohne Leerlauf über fünf Minuten. Der volle Lauf braucht rund 25 Minuten: `IRON_FRONTIER_CIV_FULL=1 npx vitest run tests/integration/zivilisation-city-run.test.ts`, mit `IRON_FRONTIER_CIV_SAVE=1` legt er Endstand und Spielstände neu ab. Zielwerte prüfen `zivilisation-goals`, `zivilisation-city-run` und `zivilisation-nuclear`.
 
-Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Nur lokale Commits, nicht gepusht, nicht in `main`.
+Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Seit dem 28.12.2026 auf GitHub, nicht in `main`.
 
 ## Zweig `zivilisation` · Regelprofil Zivilisation, Z0 bis Z6 (27.12.2026)
 

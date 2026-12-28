@@ -2,7 +2,7 @@ import { add, catalog, limits, names, total, type Bag, type Item, type Kind, typ
 import { wireSpec } from '../../src/simulation/energy'
 import type { Building, Outlet } from '../../src/simulation/world'
 import { cityNeeds } from '../../src/data/civilization'
-import { activeNeeds, hubStock } from '../../src/simulation/settlement'
+import { activeNeeds, heatedPeople, hubStock } from '../../src/simulation/settlement'
 import { addRoute, addVehicle } from '../../src/simulation/freight'
 import { civilizationRun, road, type RunSave } from './civilization-run'
 
@@ -453,6 +453,7 @@ const benches = {
   computer: bench('electronics_assembler', 'make_computer', 50, 80), controller: bench('electronics_assembler', 'make_controller', 55, 80), alloy1: bench('alloy_foundry', 'make_alloy', 60, 80), alloy2: bench('alloy_foundry', 'make_alloy', 50, 86),
   turbine: bench('alloy_foundry', 'make_turbine_component', 50, 83), shielding1: bench('assembler', 'make_shielding', 55, 83), shielding2: bench('assembler', 'make_shielding', 55, 86), goods: bench('consumer_goods_factory', 'make_consumer_goods', 45, 86),
   pcb2: bench('pcb_line', 'make_pcb', 65, 71), goods2: bench('consumer_goods_factory', 'make_consumer_goods', 45, 80), goods3: bench('consumer_goods_factory', 'make_consumer_goods', 65, 74),
+  exchanger: bench('assembler', 'make_heat_exchanger', 70, 78), heatpump: bench('assembler', 'make_heat_pump', 70, 82),
 }
 export type Bench = keyof typeof benches
 const chest: Part = ['storage', 54, 58]
@@ -585,7 +586,7 @@ function chores(r: CityRun) {
 // Je Ware ein Gang: holen, was in alle Lager dieser Ware passt, und verteilen.
 function refill(r: CityRun, jobs: typeof larder) {
   for (const item of new Set(jobs.map((j) => j[2]))) {
-    const list = jobs.filter((j) => j[2] === item),
+    const list = jobs.filter((j) => j[2] === item && total(r.tile(j[0], j[1])!.input) < limits.storage),
       n = Math.min(list[0][3], Math.floor(Math.min(r.avail(item), limits.player - total(r.w.inventory)) / list.length))
     if (n < 20) continue
     r.fetch({ [item]: n * list.length }, 'Vorrat')
@@ -892,6 +893,68 @@ export function cityReactor(r: CityRun) {
   raise([...trail(r, [161, 50], [57, 50]), ['storage', 57, 51]], 'Kohleband zum Hub', false)
   mark('Kohle aus dem Osten für die Siedler')
   settled(r)
+}
+// Danach, D-105: Wärmepumpen statt Kohle. Wo das Kautschukwerk stand, entsteht das Kältemittelwerk, den Rest macht die Werkstatt.
+export function cityHeat(r: CityRun) {
+  const { w, walk, is, tile, mark, until } = r,
+    s = w.settlements[0],
+    n = Math.ceil(s.population / 10) + 2,
+    feed = tile(11 + ox, 20 + oz)!,
+    out: Cell = [14 + ox, 23 + oz]
+  equip(r, 'exchanger', 'heatpump')
+  // Der erste Brennstoff reicht 100 Minuten: nachfüllen, bevor die Umrüstung mehr Strom braucht.
+  r.fetch({ uranium_ore: 200, advanced_alloy: 20 }, 'Brennelemente')
+  walk(103, -50)
+  is(w.stow(tile(103, -50)!, 'uranium_ore', 200), 'ok')
+  is(w.stow(tile(103, -52)!, 'advanced_alloy', 20), 'ok')
+  // Stahlwerk 1 steht vor einem vollen Trägerlager: Platz schaffen und Platten walzen, die Verdichter brauchen sie.
+  r.fetch({ steel_beam: 120 }, 'Stahlwerk 1')
+  walk(chest[1], chest[2])
+  is(w.stow(tile(chest[1], chest[2])!, 'steel_beam', 120), 'ok')
+  walk(47, 57)
+  r.switchTo(47, 57, 'steel_plate')
+  // Das Kohlefeld am Werk ist leer, in den Kokslagern der Elektronik liegen aber noch Hunderte: ein Lager ersetzt den Koksofen.
+  walk(50, 53)
+  is(w.demolish(tile(50, 54)!.id, 4), 'ok', 'Koksofen')
+  r.raise([['storage', 50, 54, 0, 'coke']], 'Kokslager')
+  // Eine Füllung reicht rund 20 Minuten; ohne Nachschub fehlen den Haushaltsgeräten die Platten.
+  const coke = () => {
+    const count = Math.min(150, r.avail('coke') - 60, limits.storage - total(tile(50, 54)!.input))
+    if (count < 20) return
+    r.tidy()
+    r.fetch({ coke: count }, 'Koks für Stahlwerk 1')
+    walk(50, 53)
+    is(w.stow(tile(50, 54)!, 'coke', count), 'ok')
+  }
+  coke()
+  mark('Stahlwerk 1 walzt wieder Platten')
+  r.work({ electric_motor: n }, 'Verdichter')
+  mark('Motoren für die Verdichter')
+  coke()
+  if (r.avail('limestone') < 9) r.mine('limestone', 62, 59, 9)
+  r.fetch({ iron_plate: Math.ceil(n / 2), limestone: 9 }, 'Kältemittel')
+  walk(11 + ox, 20 + oz)
+  is(w.stow(feed, 'iron_plate', Math.ceil(n / 2)), 'ok')
+  is(w.setOutlet(feed, 'iron_plate'), 'ok')
+  is(w.demolish(tile(12 + ox, 19 + oz)!.id, 4), 'ok', 'Kautschukwerk')
+  // Das Leichtöl aus dem Puffer liegt auf neun Zellen, je ein Kalkstein bindet es.
+  for (let i = 0; i < 9; i++) is(w.clean(12 + ox + (i % 3) + r.shift, 19 + oz + Math.floor(i / 3) + r.shift, 4), 'ok', 'Reinigen')
+  r.raise([['chemical_plant', 12 + ox, 19 + oz, 0, 'fill_refrigerant']], 'Kältemittelwerk')
+  r.source('refrigerant', out)
+  until(() => r.avail('refrigerant') >= n, 'Kältemittel', 12000)
+  mark('Kältemittel abgefüllt')
+  coke()
+  r.work({ heat_exchanger: 2 * n }, 'Wärmetauscher')
+  coke()
+  r.work({ controller: n }, 'Regler')
+  coke()
+  r.work({ heat_pump: n }, 'Wärmepumpen')
+  r.fetch({ heat_pump: n }, 'Wärmepumpen')
+  walk(58, 50)
+  is(w.stow(w.buildings.get(s.hub!)!, 'heat_pump', n), 'ok')
+  mark('Wärmepumpen am Hub')
+  r.spend(() => heatedPeople(s) >= s.population, 'Umrüstung', 60)
+  mark('Stadt heizt mit Strom · ' + s.population + ' Einwohner, ' + s.heatPumps + ' Wärmepumpen')
 }
 // Der Endstand zeigt die Stadt im Betrieb: Während das neue Band anläuft, entstehen die nächsten Konsumgüter.
 export function settled(r: CityRun) {
