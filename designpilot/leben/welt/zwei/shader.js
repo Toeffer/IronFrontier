@@ -68,10 +68,12 @@ vec4 wandfrei(vec3 p,float z,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){fl
     float h1=smoothstep(.25,.95,g0)*.62+.38*(vn3(P*.21+3.)*.25+vn3(P*.83+n2*2.)*.35+n3*.4);c=mix(c,mix(vec3(.25,.33,.47),vec3(.47,.51,.57),h1),sn*.9);gS=gr*smoothstep(110.,10.,dist)*sn;c*=mix(1.,(.70+.46*g0)*(nah>.01?mix(1.,.60+.80*KORN(P),nah):1.)*mix(1.,mix(.84,1.12,smoothstep(.76,.84,g0+.10*(n3-.5))),smoothstep(60.,20.,dist)),sn*smoothstep(160.,30.,dist));   // seen in a soft light too, when no edge throws a shadow
     
     vec3 zf=floor(P*42.);float fz=fract(sin(dot(zf,vec3(12.99,78.23,37.72)))*4375.85),bl=fract(fz*7.3+dot(normalize(vEyePosition.xyz-P),vec3(3.1,2.3,4.7)));c+=sn*step(.985,fz)*smoothstep(.90,1.,bl)*smoothstep(16.,3.,dist)*2.2;}
-  // ice: dark and clear where the wind keeps it bare, white cracks on several depths, bubbles below, thin drifts on top
-  if(W[11]>.03){vec3 V=normalize(vEyePosition.xyz-P),tief=(V-U*dot(V,U))/max(dot(V,U),.25);float fern=smoothstep(160.,25.,dist);vec3 aP=abs(P),Q=P+.9*(vn3(P*.45)-.5),Q2=P-tief*.12+.35*(vn3(P*1.3)-.5);
-    vec2 q1=aP.y>max(aP.x,aP.z)?Q.xz:aP.x>aP.z?Q.yz:Q.xy,q2=aP.y>max(aP.x,aP.z)?Q2.xz:aP.x>aP.z?Q2.yz:Q2.xy;float r1=bruch(q1*.13),r2=bruch(q2*.42+7.);
-    float riss=max(smoothstep(.030,.004,r1),.55*smoothstep(.030,.0,r2)*fern*smoothstep(.35,.6,vn3(P*.31+30.))),hof=.40*smoothstep(.22,.0,r1),blase=smoothstep(.76,.81,vn3(P*13.-tief*2.4))*smoothstep(.55,.7,vn3(P*.9+4.))*smoothstep(12.,3.,dist);
+  // ice: dark and clear where the wind keeps it bare, bubbles below, thin drifts on top.  A crack is a sheet that goes down slantwise: bright at its upper edge, fading below; it swells and thins out, and many end in the open
+  if(W[11]>.03){vec3 V=normalize(vEyePosition.xyz-P),tief=(V-U*dot(V,U))/max(dot(V,U),.25);float fern=smoothstep(160.,25.,dist);vec3 aP=abs(P),wirr=vec3(vn3(P*.38),vn3(P.yzx*.38+8.),vn3(P.zxy*.38+17.))-.5,fein=vec3(vn3(P*2.1),vn3(P.yzx*2.1+5.),vn3(P.zxy*2.1+9.))-.5,Q=P+2.6*wirr+.30*fein;
+    #define EBEN(q) (aP.y>max(aP.x,aP.z)?(q).xz:aP.x>aP.z?(q).yz:(q).xy)
+    float kr=vn3(P*.055+21.),da=smoothstep(.28,.52,kr*.6+vn3(P*.17+4.)*.4),da2=smoothstep(.38,.60,vn3(P*.13+30.)*.6+vn3(P*.6+3.)*.4),dick=.006+.034*pow(vn3(P*.24+50.),2.),r1=bruch(EBEN(Q)*vec2(.085,.13)),wand=0.;
+    for(int i=1;i<4;i++){float z=float(i)*.16;wand=max(wand,smoothstep(.034,.0,bruch(EBEN(Q-tief*z+wirr*z*2.2)*vec2(.085,.13)))*(1.-float(i)*.27));}
+    float r2=fern>.01?bruch(EBEN(P-tief*.10+1.1*wirr+.5*fein)*.36+7.):1.,riss=max(smoothstep(dick,dick*.25,r1)*(.45+.55*vn3(P*3.1))*da,.50*smoothstep(.022,.0,r2)*fern*da2),hof=.30*wand*da*fern+.22*smoothstep(.30,.0,r1)*da,blase=smoothstep(.76,.81,vn3(P*13.-tief*2.4))*smoothstep(.55,.7,vn3(P*.9+4.))*smoothstep(12.,3.,dist);
     vec3 e=mix(vec3(.022,.060,.085),vec3(.085,.170,.205),vn3(P*.21+13.)*.7+hof);e=mix(e,vec3(.36,.45,.50),clamp(riss*.8+blase*.4,0.,1.));
     float bar=W[11]*(1.-wehe);c=mix(c,e,bar);ro=mix(ro,.18+.25*riss,bar);}
   c*=.82+.36*n2;c*=mix(1.,.80+.42*n3,smoothstep(60.,12.,dist));

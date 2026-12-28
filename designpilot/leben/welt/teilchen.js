@@ -33,7 +33,7 @@ void main(){vec3 ob=mat3(world)*oben,po=(world*vec4(position,1.)).xyz;float lz=s
   vec3 a=normalize(cross(ob,vec3(.31,.80,.52))),b=cross(ob,a);
   vec3 p=po+ob*art.x*q*(.6+.8*z2)+(a*cos(w)+b*sin(w))*art.y*(.25+art.w*q)*z2+uWind*q*q*art.x*.35*boe;
   vec3 z=normalize(p-eye),x=normalize(cross(z,ob)),y=cross(x,z);float k=z3*6.2832+uZeit*.12*(saat.z-.5);vec2 e=uv*2.-1.;e=vec2(e.x*cos(k)-e.y*sin(k),e.x*sin(k)+e.y*cos(k));
-  p+=(x*e.x+y*e.y)*r;vU=uv*2.-1.;vF=vec4(q,z3,saat.x,0.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+  p+=(x*e.x+y*e.y${ID===1?'':'*.55'})*r;vU=uv*2.-1.;vF=vec4(q,z3,saat.x,0.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
 Effect.ShadersStore.wolkeFragmentShader=`precision highp float;uniform vec3 eye;uniform float uZeit;uniform vec4 uTon;varying vec2 vU;varying vec4 vF;varying vec3 vP;${NOISE}${LICHT}
 void main(){float r=length(vU);if(r>1.)discard;float n=fbm2(vU*1.7+vF.y*31.+vec2(0.,-uZeit*.10));float a=smoothstep(1.,.15,r+.7*(n-.5))*smoothstep(0.,.14,vF.x)*pow(1.-vF.x,1.3)*uTon.a;
   float d=distance(vP,eye);a*=smoothstep(${ID===1?'.8,4.':'5.,34.'},d);vec3 c=uTon.rgb*mix(uHell,uGrund,.45*(1.-n)*step(0.,-vU.y+.4));gl_FragColor=vec4(dunst(c,d),a);}`
@@ -41,7 +41,7 @@ void main(){float r=length(vU);if(r>1.)discard;float n=fbm2(vU*1.7+vF.y*31.+vec2
 Effect.ShadersStore.flugVertexShader=`${KOPF}uniform vec3 uTrift,uOben;uniform vec4 uArt;uniform float uPx;attribute vec3 position;attribute vec4 saat;attribute vec2 uv;varying vec2 vU;varying float vA,vS;
 void main(){float L=uArt.x,t=uZeit;vec3 w=position*L+uTrift*(t+saat.y*7.)*(.6+.8*saat.x)+uArt.w*vec3(sin(t*.7+saat.x*40.),sin(t*.53+saat.y*40.),cos(t*.61+saat.z*40.));
   vec3 p=mod(w-eye,vec3(L))-L*.5;float d=length(p);vec4 q=viewProjection*vec4(eye+p,1.);float s=uArt.y*(.5+saat.z);
-  vA=smoothstep(L*.5,L*.30,d)*smoothstep(.35,1.2,d)*step(saat.w,uArt.z);vS=saat.x;vU=uv*2.-1.;q.xy+=vU*vec2(uPx,1.)*max(s,.0011*q.w)*(vA>0.?1.:0.);vA*=min(1.,s/(.0011*q.w));gl_Position=q;}`
+  vA=smoothstep(L*.5,L*.30,d)*smoothstep(.35,1.2,d)*step(saat.w,uArt.z)${ID===1?'':'*smoothstep(.16,.02,dot(p/d,uOben))'};vS=saat.x;vU=uv*2.-1.;q.xy+=vU*vec2(uPx,1.)*max(s,.0011*q.w)*(vA>0.?1.:0.);vA*=min(1.,s/(.0011*q.w));gl_Position=q;}`
 Effect.ShadersStore.flugFragmentShader=`precision highp float;uniform vec4 uFarbe;uniform float uZeit;varying vec2 vU;varying float vA,vS;void main(){float r=dot(vU,vU);if(r>1.||vA<=0.)discard;float f=uFarbe.a>1.?.45+.55*sin(uZeit*(2.+3.*vS)+vS*50.):1.;gl_FragColor=vec4(uFarbe.rgb*f,vA*(1.-r)*min(uFarbe.a,1.));}`
 
 export const netz=(scene,name,P,I,a)=>{const m=new Mesh(name,scene),v=new VertexData();v.positions=P;v.indices=I;v.applyToMesh(m);for(const[k,[d,n]]of Object.entries(a))m.setVerticesBuffer(new VertexBuffer(scene.getEngine(),d instanceof Float32Array?d:new Float32Array(d),k,{updatable:false,size:n}));m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.doNotSyncBoundingInfo=true;return m}
@@ -95,7 +95,7 @@ export class Teilchen{
     for(const[d,y,st,b]of this.schnellen){const o=new Vector3(...d),p=o.scale(R+y);if(nah(p,120))q.push({p,oben:o,h:1.6+st,g:.8+.5*b,v:.35,weit:.9,art:0,n:3})}
     // second planet: after the shower of the shadow the warm land gives the water back, in wisps that stand where the ground is, not where one looks
     if(this.land){const G=26,k=[c.x,c.y,c.z].map(v=>Math.round(v/G));for(let x=-5;x<6;x++)for(let y=-5;y<6;y++)for(let z=-5;z<6;z++){const i=k[0]+x,j=k[1]+y,l=k[2]+z,s=i*7919+j*104729+l*1299721,p=new Vector3(i+hash(s,1)-.5,j+hash(s,2)-.5,l+hash(s,3)-.5).scaleInPlace(G);if(Math.abs(p.length()-R)>G*.5||hash(s,4)>.8||!nah(p,125))continue
-      const o=p.normalizeToNew(),h=E.height(o);if(h>.4)q.push({p:o.scale(R+h-.4),oben:o,h:4+9*hash(s,5),g:2.8+3.2*hash(s,6),v:.035,weit:1.2,art:4,n:6})}}
+      const o=p.normalizeToNew(),h=E.height(o);if(h>.4)q.push({p:o.scale(R+h-.4),oben:o,h:2.5+7*hash(s,5),g:3.6+3.8*hash(s,6),v:.03,weit:1.5,art:4,n:7})}}
     for(const m of this.dampf)m?.dispose()
     this.dampf=this.ton.map((_,art)=>{const P=[],A=[],S=[],O=[],U=[],I=[];let k=0;for(const[j,f]of q.entries())if(f.art===art)for(let i=0;i<f.n;i++){for(const e of ecken){P.push(f.p.x,f.p.y,f.p.z);A.push(f.h,f.g,f.v*(.85+.3*hash(j,i,5)),f.weit);S.push((i+hash(j,i))/f.n,hash(j,i,2),hash(j,i,3),hash(j,i,4));O.push(f.oben.x,f.oben.y,f.oben.z);U.push(...e)}I.push(k,k+1,k+2,k,k+2,k+3);k+=4}
       if(!k)return null;const m=netz(this.w.scene,'Dampf'+art,P,I,{art:[A,4],saat:[S,4],oben:[O,3],uv:[U,2]});m.alphaIndex=31+art;if(art===4)m.parent=this.w.dinge.gurt;m.material=this.dmat[art];return m})
@@ -106,7 +106,7 @@ export class Teilchen{
     const up=c.normalizeToNew(),e=Vector3.Cross(up,new Vector3(.31,.80,.52)).normalize(),k=h.staerke*.16*Math.max(.25,h.mu)+.30*h.nacht*.2,hell=h.himmelLicht.map((v,i)=>v*.85+h.sonnenfarbe[i]*k),grund=h.himmelLicht.map(v=>v*.55),nebel=(w.tief?w.wasser:h.dunst)??h.dunst
     const L0=w.sonne.direction.scale(-1),alle=m=>{m.setFloat('uZeit',t);m.setVector3('uSonne',L0);m.setVector3('eye',c);m.setVector3('uHell',new Vector3(...hell));m.setVector3('uGrund',new Vector3(...grund));m.setVector3('uNebel',new Vector3(...nebel));m.setFloat('uDichte',s.fogDensity);m.setMatrix('viewProjection',s.getTransformMatrix())}
     this.alle=alle;if(w.faelle?.mat){alle(w.faelle.mat);w.faelle.mat.setVector3('uFeld',MAG)}
-    this.dmat.forEach((m,i)=>{alle(m);const q=i===4&&this.land?1.35:1;m.setVector4('uTon',{x:this.ton[i][0]*q,y:this.ton[i][1]*q,z:this.ton[i][2]*q,w:i===4&&this.land?.95*w.regen.dampf:this.ton[i][3]});m.setVector3('uWind',i===2?Vector3.Zero():e)})
+    this.dmat.forEach((m,i)=>{alle(m);const q=i===4&&this.land?1.35:1;m.setVector4('uTon',{x:this.ton[i][0]*q,y:this.ton[i][1]*q,z:this.ton[i][2]*q,w:i===4&&this.land?.52*w.regen.dampf:this.ton[i][3]});m.setVector3('uWind',i===2?Vector3.Zero():e)})
     const alt=c.length()-w.erde.R,list=alt>140&&w.bio!=='himmel'?[]:w.tief?['plankton','blasen']:LUFT[w.bio]??[],px=s.getEngine().getRenderHeight()/s.getEngine().getRenderWidth(),n=w.tief?smooth(alt,-6,-24):h.nacht
     this.schicht.forEach((q,i)=>{const f=FLUG[list[i]];q.setEnabled(!!f);if(!f)return;const m=q.material;alle(m);const d=e.scale(f.w).add(up.scale(f.h));m.setVector3('uTrift',d);m.setVector3('uOben',up);m.setVector4('uArt',{x:f.a[0],y:f.a[1],z:f.a[2],w:f.a[3]});m.setFloat('uPx',px)
       const T=f.c.map((v,j)=>j<3?v*(f.c[3]>1?1:(hell[j]+grund[j]*.5)*.9):v),N=f.n??T,g=T.map((v,j)=>v+(N[j]-v)*n);m.alphaMode=f.c[0]<.3?Constants.ALPHA_COMBINE:Constants.ALPHA_ADD;m.setVector4('uFarbe',{x:g[0],y:g[1],z:g[2],w:g[3]})})

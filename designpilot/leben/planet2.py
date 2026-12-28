@@ -57,6 +57,12 @@ def wehen(P, von=.10, bis=.24):
     return ramp(noise(P * vec(1, 2.2, 1), 1 / 62, 3, seed=401) + .5 * noise(P * vec(1, 2.6, 1), 1 / 17, 2, seed=402), von, bis)
 
 
+def blank(P, slope):
+    """Where the ground of the firn is bare ice, 0 to 1; the same rule as in cover()"""
+    k = noise(P, 1 / 70, 3, seed=362) + .22 * noise(P, 1 / 9, 3, seed=361) + .10 * noise(P, 1 / 19, 4, seed=360)
+    return ramp(k, -.08, -.16) * ramp(slope, .38, .20)
+
+
 w_ = lambda f, k: f[..., 1 + (list(LAND) + ['firn']).index(k)]
 
 
@@ -245,7 +251,7 @@ def items(face, d, f, h, slope, sd):
     choose(q, dict(
         busch=(dry(q, .8, .8) * (.10 * w('anger') * ramp(B, .18, .4) + .13 * w('forst') + .10 * w('hochland') * (q['h'] < 70) * ramp(B, .05, .3) + .06 * w('steppe') * ramp(B, .1, .35) + .05 * w('marsch') * (q['h'] > .8)), (.55, 1.35)),
         jungbaum=(dry(q, .8, .8) * (.13 * w('forst') + .03 * w('anger') * ramp(B, .15, .35)), (.5, 1.3)),
-        glockenbusch=(dry(q, .8, .7) * (.17 * w('heide') * ramp(B, .0, .25) + .10 * w('firn') * ramp(B, .05, .3) * (1 - wehen(q['P']))), (.45, 1.3))))
+        glockenbusch=(dry(q, .8, .7) * (.17 * w('heide') * ramp(B, .0, .25) + .10 * w('firn') * ramp(B, .05, .3) * (1 - wehen(q['P'])) * (blank(q['P'], q['g']) < .02)), (.45, 1.3))))
     # stones
     q = sites(7.5)
     w, n = q['w'], q['n']
@@ -268,7 +274,7 @@ def items(face, d, f, h, slope, sd):
     choose(q, dict(
         rohr=(reed * .7, (.6, 1.25)),
         farn=((on | (q['h'] > 1) & (q['g'] < 1.3) & (A > .1)) * (.42 * w('forst') * ramp(A, -.35, .1) + .05 * w('anger') * ramp(A, .2, .4) + .10 * w('hochland') * (q['h'] < 75) * ramp(A, .05, .3)), (.5, 1.5)),
-        sternblume=(on * (.14 * w('heide') * ramp(B, .0, .3) + .30 * w('firn') * ramp(B, .0, .3) * (1 - wehen(q['P']))), (.6, 1.5)),
+        sternblume=(on * (.14 * w('heide') * ramp(B, .0, .3) + .30 * w('firn') * ramp(B, .0, .3) * (1 - wehen(q['P'])) * (blank(q['P'], q['g']) < .02)), (.6, 1.5)),
         laterne=(on * (.05 * w('forst') + .07 * w('heide') * ramp(A, .1, .3) + .05 * w('marsch') * (q['h'] > .5)) * ramp(B, .1, .3), (.5, 1.4)),
         tang=(((q['h'] < -1.6) & (q['h'] > -13) & (q['L'] < 0)) * (w('firn') < .3) * ramp(A, .05, .25) * .42, (.6, 1.6))))
     for kind, parts in found.items():
