@@ -227,7 +227,7 @@ def huepfer(hase=False):
     def paint(P, N, i):
         w = i['tags']
         if hase:                                               # white as the snow, a breath of grey on the back, black tips on the ears
-            m = fell(P, N, i, hexrgb('#e4e6ea'), hexrgb('#f6f5f1'), hexrgb('#b4b6bd'), 120, .45)
+            m = fell(P, N, i, hexrgb('#cfd1d6'), hexrgb('#e2e0da'), hexrgb('#9fa2aa'), 120, .45)
             put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#dcbcb2'))
             put(m, w['ohr'] * ramp(P[:, 2], .600, .622), color=hexrgb('#17161a'))
             put(m, ramp(P[:, 1], P[:, 1].min() + .007, P[:, 1].min() + .003), color=hexrgb('#5a4744'), rough=.5)
@@ -301,7 +301,7 @@ def firnfuchs():
     for s, q in SEIT:
         b.add(egg((s * .040, -.318, .398), (.030, .036, .036)), 'skin', 'kopf', .02)             # full cheeks
         b.path([(s * .034, -.305, .468, .024), (s * .046, -.296, .508, .020), (s * .052, -.292, .534, .007)], 'ohr', 'ohr' + q, .010)
-    augen(b, 'kopf', ((.026, -.382, .432, .0088),), .004)
+    augen(b, 'kopf', ((.0375, -.372, .4395, .0105),), .005)
     b.path([(0, .245, .325, .034), (0, .350, .285, .058), (0, .470, .235, .068), (0, .580, .215, .050), (0, .655, .220, .012)], 'schweif', 'schwanz', .03)
     legs = beine(b, dict(v=('brust', .050, -.160, .280, (.012, .160), (-.004, .042), 0, .004), h=('becken', .050, .175, .285, (-.040, .175), (.034, .064), .5, .004)), .0215, .026)
     b.warp(lambda p, n: .0030 * noise(p, 16, 3))
@@ -309,15 +309,16 @@ def firnfuchs():
 
     def paint(P, N, i):
         w = i['tags']
-        m = fell(P, N, i, hexrgb('#dfe2e8'), hexrgb('#f7f5ef'), hexrgb('#9aa0ad'), 90, .8)
+        m = fell(P, N, i, hexrgb('#c3c7cf'), hexrgb('#dedbd3'), hexrgb('#868c99'), 90, .8)
         ruecken = ramp(N[:, 2] + .3 * noise(P, 12, 3), .45, .95) * ramp(P[:, 1], -.36, -.20)
-        put(m, ruecken * .55, color=hexrgb('#7d8494') * (.5 + .5 * i['ao'])[:, None])            # a smoke-blue saddle, its other face
+        put(m, ruecken * .8, color=hexrgb('#6b7282') * (.5 + .5 * i['ao'])[:, None])            # a smoke-blue saddle, its other face
         put(m, w['schweif'] * ramp(P[:, 1], .55, .62) * .7, color=hexrgb('#6d7382'))
         put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#8d8280'))
         put(m, w['horn'], color=hexrgb('#cfcac4') * (.4 + .6 * i['ao'])[:, None], rough=.8)
         put(m, ramp(P[:, 1], -.462, -.470), color=hexrgb('#15120f'), rough=.35)
-        put(m, w['lid'], color=hexrgb('#231c1a'), rough=.5)
-        eyes(m, w['eye'])
+        ring = np.hypot(P[:, 1] + .374 + .35 * (P[:, 2] - .438), (P[:, 2] - .438) * 1.25) + (np.abs(P[:, 0]) < .012)      # drawn on the head from the side: the full cheeks would swallow a ball
+        put(m, ramp(ring, .0155, .0130), color=hexrgb('#1b1514'), rough=.5)
+        eyes(m, ramp(ring, .0125, .0110))
         return m
     o = b.light('Firnfuchs', 6500)
     bake(o, paint, 1024, b)

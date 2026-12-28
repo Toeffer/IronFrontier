@@ -51,8 +51,8 @@ RTX 5060 Laptop, 1.920 × 1.080, Edge ohne Fenster. Jeder Wert dreimal gemessen,
 
 | Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 abends |
 |---|---|
-| Gegenplanet (nach den Herden an Küste und im Firn) | Anger 7,4 / 7,8 / 7,2; Weite Ebene 7,0 / 7,6 / 7,2; Versuchsanlage 6,1 / 6,3 / 6,6; Forst 10,4 / 10,8 / 10,0; Hochland 9,2 / 8,9 / 8,8; Marsch 7,2 / 6,3 / 5,8; Steppe 6,0 / 6,3 / 7,0; Heide 8,7 / 9,0 / 8,6; Firn 6,3 / 6,2 / 6,3; Küste 9,8 / 8,9 / 5,4; Lagune 5,4 / 5,8 / 5,6 |
-| Kompassplanet | Grasland 7,3 / 7,3 / 7,2; Wald 10,3 / 10,2 / 10,6; Gebirge 10,0 / 10,1 / 10,6; Wüste 7,4 / 7,3 / 7,2; Küste 6,3 / 6,6 / 6,4; Schwebende Berge 8,9 / 9,1 / 8,9; Nebelmoor 7,1 / 7,4 / 7,0; Glutfelder 10,4 / 10,3 / 10,3; Kristallfelder 7,6 / 8,4 / 8,0; Steinwald 7,6 / 7,8 / 7,7; Polareis 8,8 / 8,8 / 8,9; Riff 7,0 / 7,0 / 7,1; Tiefsee 6,3 / 6,3 / 6,3 |
+| Gegenplanet (nach den vier Paketen) | Anger 7,8 / 8,2 / 7,7; Weite Ebene 7,5 / 7,7 / 7,3; Versuchsanlage 6,4 / 6,5 / 6,4; Forst 10,5 / 10,9 / 10,0; Hochland 9,3 / 9,2 / 9,0; Marsch 6,3 / 6,3 / 6,1; Steppe 6,3 / 6,6 / 6,5; Heide 8,8 / 9,1 / 8,7; Firn 6,6 / 6,6 / 6,8; Küste 5,5 / 6,2 / 5,3; Lagune 4,9 / 4,9 / 4,9 |
+| Kompassplanet | Grasland 7,3 / 7,5 / 7,4; Wald 10,5 / 10,6 / 10,9; Gebirge 10,4 / 10,3 / 10,7; Wüste 7,5 / 7,5 / 7,4; Küste 6,4 / 6,7 / 6,6; Schwebende Berge 9,2 / 9,4 / 9,5; Nebelmoor 7,4 / 7,7 / 7,2; Glutfelder 9,9 / 9,8 / 9,9; Kristallfelder 7,7 / 8,6 / 8,4; Steinwald 7,9 / 8,2 / 8,1; Polareis 9,2 / 9,1 / 9,4; Riff 7,4 / 7,5 / 7,5; Tiefsee 6,6 / 6,6 / 6,7 |
 
 Anger, Weite Ebene und Hochland haben neue Ankunftsorte, ihre Werte sind nicht mit früheren vergleichbar.
 
@@ -60,11 +60,13 @@ Anger, Weite Ebene und Hochland haben neue Ankunftsorte, ihre Werte sind nicht m
 
 **Danach, mit den neuen Herden:** alle Teile für den Gegenplaneten und das Doppelsystem bestanden, Planet 1 nicht noch einmal geprüft, weil sich an ihm nichts geändert hat. „Im Spiel … Bilder je Sekunde“, „Hüpfer weichen aus“ und „Zweites V“ fielen zuerst durch (25 bis 76 Bilder je Sekunde) und bestanden im zweiten Lauf mit demselben Programm (58 bis 124).
 
+**Nach den vier Paketen (28.12.2026, nachts):** alle Teile auf beiden Planeten und das Doppelsystem bestanden. Vier Fehler fielen dabei auf und sind behoben: zu schwere Büsche (Forst 11,3 ms), eine Herde im Wasser, zu enge Fuchspfoten, eine Prüfung, die zu früh fragte. Auf Planet 1 lagen Gebirge (11,2) und Glutfelder (11,0) im ersten Lauf an oder über der Grenze und bestanden im zweiten mit demselben Programm. Fuchs und Hase bekamen danach nur eine andere Bemalung.
+
 ### Was offen bleibt
 
-- **Sechstes Urteil des Kritikers (28.12.2026): Idee 7, Ausführung 5**, unverändert. Seine Fehlerliste steht in `PLANET2_FORTSCHRITT.md` und ist noch nicht bearbeitet.
+- **Siebtes Urteil des Kritikers (28.12.2026): Idee 7,5, Ausführung 5,5** (vorher 7 und 5). Seine Fehlerliste steht in `PLANET2_FORTSCHRITT.md` und ist noch nicht bearbeitet.
 - **Bilder je Sekunde im Spiel:** schwanken auf diesem Rechner zwischen rund 30 und 150 bei gleichem Programm, siehe oben.
-- **Tiere:** Ein zufälliger Blick zeigt in 45 % der Fälle ein Tier, das man erkennt, einmal rundum sind es 89 %. An der Küste 43 und 94 %, im Firn 41 und 83 %. Berechnet aus Gelände und Herden, Bäume nicht mitgerechnet. Im Firn leben dieselben Arten wie in der Steppe.
+- **Tiere:** Ein zufälliger Blick zeigt in 43 % der Fälle ein Tier, das man erkennt, einmal rundum sind es 89 %. An der Küste 39 und 90 %, im Firn 40 und 84 %. Berechnet aus Gelände und Herden, Bäume nicht mitgerechnet. Im Firn leben eigene Arten: Zottel, Firnfuchs und Schneehase, nach Moschusochse, Polarfuchs und Polarhase.
 - **Spiralbäume am Ankerplatz:** höchstens siebenfach groß. Bei neunfach kam die Figur in 2 von 48 Versuchen hindurch.
 - **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
 - **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.

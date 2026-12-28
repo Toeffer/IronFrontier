@@ -142,3 +142,14 @@
 - Die eiförmige Schwester (`schatten-1..3`) kommt vom sehr weiten Bildwinkel (95°), nicht vom Planeten.
 - **Seine drei Ziele:** Die Nähe hält überall stand. Wasser, Eis und Nachthimmel werden glaubwürdig. Jeder Ort zeigt das Gesetz der zwei Lichter, und am Ankerplatz spürt man den Zug nach oben.
 - Nächster Schritt: Reihenfolge gemeinsam festlegen.
+
+### Vier Pakete nach dem sechsten Urteil, siebtes Urteil (28.12.2026, nachts)
+- **1 Nähe:** Wurzeln reichen in den Boden, Bartflechten statt Platten, runde Kolben, keine harte Kante im Wasser, nachts kein grünes Gras, Kontaktschatten schwach, wo es schon schattig ist.
+- **2 Wasser, Eis, Himmel:** Risse verlaufen unregelmäßig und enden, blankes Eis ohne Bewuchs, keine falsche Finsternis auf der Sternseite, dunklere Nachtwolken, flacherer Dampf, keine Schwebeteilchen vor dem Himmel.
+- **3 Ankerplatz:** sieben Arten in ungleichen Gruppen, höheres Gras zur Mitte, Blätter und Samen steigen auf.
+- **4 Firn:** Zottel (Moschusochse), Firnfuchs (Polarfuchs), Schneehase (Polarhase, Skelett des Hüpfers). Die Zottel schließen den Ring auch, wenn der Spieler näher als 14 m kommt, denn der Mittagsschatten erreicht den Firn fast nirgends. 5.045 Herden.
+- **Prüfung gefunden:** Busch, Jungbaum und Glockenbusch waren seit einer Änderung an den großen Bäumen nie neu gebaut worden und bekamen in Paket 1 die dreifache Zahl Dreiecke. `flora2.py` rechnet dünne Stämme jetzt wieder einfach, die Zahlen sind die alten.
+- **Siebtes Urteil (Lose mit Saat 197): Idee 7,5, Ausführung 5,5.** Vertrautheit 6,5, Eigenständigkeit 6, Unterschied 9, Boden 5, Natürlichkeit 5,5, Tiere 6, anderer Planet 7, Ankerplatz 6. Lose: schwach 1, 5, 6, 11, 12, 14, stark 7, 15, 17.
+- **Gemeldet, noch nicht nachgeprüft:** ferner Berg endet links in einer senkrechten Kante (`hochland`); Beule am Rand der Schwester (`marsch`, `hochland`); Schnee vor den Füßen verwischt (`l197-05/06`); Fels verwischt (`schwester-berg`, `l197-01`); Blüten wie Papier (`bluete-auf/zu`); Stämme mit harten Knicken (`riese`, `forst`); steifes Moos (`stelze`); Lichtnetz zu grob (`lagune-tief`); grellroter Wasserstreifen (`l197-23`); Fuchs und Hase wie Gips, Vorderbeine des Hasen steif im Sprung, Fell des Zottels schwingt nicht nach; Flügel der Segler ohne Federn; Hüpferaugen; keine Mitte in Augenhöhe (`anker2`).
+- **Seine drei Ziele:** Schnee, Eis und Fels halten der Nähe stand. Pflanzen wirken auf Armlänge gewachsen. Jeder Ort zeigt auch ohne Schwester im Bild etwas, das es nur hier gibt.
+- Nächster Schritt: Abnahme und Reihenfolge durch dich.
