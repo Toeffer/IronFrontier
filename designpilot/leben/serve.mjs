@@ -95,8 +95,8 @@ async function fluss(page){
 }
 // Every place still, by day, in the evening and at night: how long the card needs for a picture.
 const takt=()=>new Promise(r=>execFile('nvidia-smi',['--query-gpu=clocks.gr,clocks.mem','--format=csv,noheader,nounits'],(e,o)=>r(e?'':o.trim().replace(', ','/'))))
-async function orte(page,errors){                             // each number three times: the middle one counts, and one that scatters by more than a fifth says nothing
-  for(const[id,,lat,lon,kurs,nick,,mehr]of await page.evaluate(()=>window.leben.REISE)){if(process.env.ORTE&&!process.env.ORTE.split(',').includes(id))continue;const text=[];let gut=true,uhr=''
+async function orte(page,errors){let warm=false;                             // each number three times: the middle one counts, and one that scatters by more than a fifth says nothing
+  for(const[id,,lat,lon,kurs,nick,,mehr]of await page.evaluate(()=>window.leben.REISE)){if(process.env.ORTE&&!process.env.ORTE.split(',').includes(id))continue;const text=[];let gut=true,uhr='';if(!warm){warm=true;await page.evaluate(async s=>{await window.leben.shot(s);window.leben.speed(1,1500)},{lat,lon,kurs,nick,stunde:10})}   // for some seconds after loading, the card needs up to twice as long for the very same picture
     for(const stunde of[10,18.4,23]){await page.evaluate(s=>window.leben.shot(s),{lat,lon,kurs,nick,stunde,haende:'leer',...mehr});let m,streu;for(let v=0;v<3;v++){m=[];for(let i=0;i<3;i++){m.push(await page.evaluate(i=>window.leben.speed(40,i?40:150),i));uhr=await takt()}m.sort((a,b)=>a-b);streu=m[2]-m[0];if(streu<=.2*m[1])break}
       const gilt=streu<=.2*m[1];gut&&=gilt&&m[1]<=11;text.push(m[1].toFixed(1)+(gilt?'':` ungültig (${m[0].toFixed(1)} bis ${m[2].toFixed(1)})`))}
     ok('Ort '+id,!errors.length&&gut,text.join(' / ')+' ms je Bild (Tag / Abend / Nacht, je dreimal gemessen; Takt '+uhr+' MHz)')}
