@@ -7,7 +7,79 @@ Stand 27.12.2026. Planet, Landschaft, Pflanzen, Tiere, Himmel und Klang für Iro
 - **Leitidee:** `VISION.md`. **Verlauf mit allen zehn Urteilen, Änderungen und Annahmen:** `FORTSCHRITT.md`.
 - **Frühere Runden:** `runde1/` mit Seite, Bildern und Skripten, `runde2/` mit Bildern und Filmen.
 
-## Was neu ist
+## Der zweite Planet und das Doppelsystem
+
+Stand 28.12.2026, Zweig `zweiter-planet`. Ein zweiter, erdähnlicher Planet umkreist den ersten in gebundener Drehung. Beide laufen im selben Programm. Am Spiel ist nichts geändert.
+
+- **Umhergehen:** `Landschaft ansehen.cmd` starten. `M` öffnet die Reiseziele: „Fahrt hinüber zum Gegenplaneten“, „Gleich zum Gegenplaneten“, „Beide von außen“, „Zum Ankerplatz“.
+- **Abnehmen:** `PLANET2_Abnahme.html`, erst nach dem Umhergehen öffnen. Die Seite verrät, was es zu entdecken gibt.
+- **Leitidee:** `VISION2.md`. **Verlauf, Urteile und Bildzeiten:** `PLANET2_FORTSCHRITT.md`.
+
+### Aufbau
+
+| Teil | Aufgabe |
+|---|---|
+| `system.json` | Einzige Quelle für die Lage beider Planeten: Tageslänge, Abstand, Sonne, Mond, Radius, Datenordner und Ankerpunkt je Planet |
+| `welt/system.js` | Rechnung dazu ohne Babylon: Sonnenstand, Bedeckung, Phasen, Umrechnung von Orten und Richtungen zwischen den Planeten, Probefahrt. Hängt nur von der Spielzeit ab |
+| `welt/fern.js`, `fern.py` | der andere Planet am Himmel und von außen, gerechnet aus den echten Geländedaten |
+| `welt/zwei/` | was nur der zweite Planet hat: Oberflächen, Rasen, Tiere, Reichweiten der Arten |
+| `planet2.py`, `planet2/` | Gelände, Gebiete, Flüsse, Bewuchs und Herden des zweiten Planeten |
+| `flora2.py`, `tiere2.py` | seine Pflanzen und Tiere |
+| `anker.py` | ebnet beide Ankerplätze und setzt die Pflanzen von drüben, schreibt `planet/` und `planet2/` fort |
+| `planet2_abnahme.py`, `abnahme2/` | Bilder und Abnahmeseite |
+
+`?planet=2` öffnet den zweiten Planeten, `?system` die Ansicht von außen. Es ist immer nur ein Planet geladen.
+
+Werte in `system.json`: Tag 1.440 s, Abstand der Mittelpunkte 5.600 m, Radius 1.304 m und 1.630 m, Ankerpunkte 0° / 28° Ost und 0° / 0°, freie Strecke zwischen den Ankerplätzen 2.651 m. Wer Radius, Abstand oder Anker ändert, muss danach `anker.py` und `fern.py` für beide Planeten laufen lassen.
+
+### Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Alles prüfen: System, beide Planeten (rund 15 Minuten) | `node serve.mjs pruefen` |
+| Nur das Doppelsystem | `node serve.mjs pruefen system` |
+| Nur den zweiten Planeten, auch in Teilen | `PLANET=2 node serve.mjs pruefen [Teile]` |
+| Bildzeit einzelner Orte | `ORTE=forst,anger PLANET=2 node serve.mjs pruefen orte` |
+| Bewegungsstreifen | `PLANET=2 node serve.mjs gang <Tier> <Clip>` |
+| Zweiten Planeten neu berechnen (rund 5 Minuten) | `bash planet2.sh && bash leise.sh fern.py -- 2 && python anker.py 2` |
+| Abnahmeseite neu | `LISTE=abnahme2/bilder.json node serve.mjs probe`, die Streifen, dann `python planet2_abnahme.py` |
+
+### Gemessen
+
+RTX 5060 Laptop, 1.920 × 1.080, Edge ohne Fenster. Jeder Wert dreimal gemessen, der mittlere zählt, bei mehr als einem Fünftel Streuung ist er ungültig. Die Karte senkt ihren Speichertakt unter Last auf 9.001 MHz, alle Werte gelten dafür. Grenze: 11 ms.
+
+| Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 um 01:23 |
+|---|---|
+| Gegenplanet | Anger 7,7 / 7,9 / 7,6; Weite Ebene 5,5 / 5,7 / 5,5; Forst 9,7 / 10,2 / 9,3; Hochland 9,5 / 9,5 / 9,4; Marsch 6,8 / 7,0 / 6,7; Steppe 5,9 / 6,7 / 5,8; Heide 7,8 / 8,0 / 7,6; Firn 5,7 / 5,6 / 5,8; Küste 9,0 / 9,2 / 8,7; Lagune 5,9 / 5,7 / 6,0 |
+| Kompassplanet | Grasland 7,3 / 7,4 / 7,3; Wald 10,4 / 10,4 / 10,7; Gebirge 10,2 / 10,9 / 10,7; Wüste 7,4 / 7,3 / 7,3; Küste 6,4 / 6,7 / 6,6; Schwebende Berge 9,1 / 9,3 / 9,2; Nebelmoor 7,2 / 7,6 / 7,1; Glutfelder 11,0 / 10,8 / 10,8; Kristallfelder 7,7 / 8,6 / 8,2; Steinwald 8,0 / 8,2 / 7,9; Polareis 9,1 / 9,1 / 9,2; Riff 7,2 / 7,3 / 7,3; Tiefsee 6,5 / 6,6 / 6,5 |
+
+Küste auf dem Gegenplaneten lag im Lauf davor bei 7,6 bis 7,7 ms. Glutfelder und Gebirge liegen genau an der Grenze.
+
+**Selbsttest:** alle 183 Prüfungen bestanden, davon 21 für das Doppelsystem.
+
+### Was offen bleibt
+
+- **Letztes Urteil: Idee 7, Ausführung 5.** Fünf Urteile, der Reihe nach 7 und 4, 7,5 und 5, 8 und 6, 8 und 6, 7 und 5. Verkaufsreif wäre 8. Das letzte Urteil galt dem Endstand und fiel strenger aus als die beiden davor.
+- **Am Tag fehlt oft das Besondere:** Von 24 ausgelosten Orten sind etwa sechs schwach und sechs gewöhnlich. Tiere trifft man an ausgelosten Orten zu selten.
+- **Ufer, Fels, Schnee:** Der Uferschaum wirkt wie weiße Flecken. Felsschichten sind wellig oder verzogen. Schnee und Gras stoßen ohne Übergang aneinander.
+- **Nähe:** Blüten und Kolben sind auf Armlänge kantig oder glatt, Fell und Gefieder wirken geknetet, die Rinde der Riesen wiederholt sich sichtbar.
+- **Finsternis:** Der Himmel überzeugt mehr als das Land. Dass Herden und Blüten reagieren, fällt vom Boden aus kaum auf.
+- **Ankerplätze:** von oben stark, in Augenhöhe nur eine Reihe am Horizont. Der auf Planet 1 wirkt leer.
+- **Kontaktschatten auf Planet 1:** Der kleine Zusatzschatten rechnet dort mit verkehrter Tiefe. Auf Planet 2 ist das behoben, auf Planet 1 als Vorschlag in der Abnahme.
+- **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
+- **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.
+- **Größe:** Die Daten des zweiten Planeten belegen rund 117 MB, dazu kommen seine Modelle.
+
+### Was der Fahrstuhl später braucht
+
+- **Fertig:** feste Ankerpunkte in `system.json`, ebene Bauplätze (im Umkreis von 48 m keine Pflanzen und Steine), ein freier Korridor und eine Bahn mit Umkehr der Fallrichtung (`fahrt()` in `welt/system.js`). Alles wird von `pruefen system` überwacht.
+- **Beide Welten zugleich:** Bisher wird am Ziel ein Planet entladen und der andere geladen. Die Kabine muss diesen Wechsel verdecken, oder beide brauchen eine ferne Fassung im Speicher.
+- **Schwerkraft unterwegs:** Die Probefahrt bewegt nur die Kamera. Für Figur, Ladung und Bänder muss das Spiel festlegen, wo sich die Fallrichtung dreht.
+- **Spielstand:** Orte gehören künftig zu einem Planeten. Gespeichert werden muss Planet, Ort und Spielzeit, Sonne und Schatten folgen daraus.
+- **Tiere im Korridor:** Vögel kommen bis auf 46 m an die Achse. Für ein breiteres Bauwerk müssen ihre Bahnen verlegt werden.
+- **Noch zu entscheiden:** Bauwerk, Kosten, Forschung und Fahrzeit.
+
+## Was in Runde 3 neu war: der Kompassplanet
 
 Der Planet ist ein lebender Magnet. Alles folgt seinem Feld, statt Holz und Grün gibt es Eisen in Anlassfarben. Die Kugel, ihre Größe und die dreizehn Gebiete stammen aus Runde 2, ihr Aussehen ist neu.
 

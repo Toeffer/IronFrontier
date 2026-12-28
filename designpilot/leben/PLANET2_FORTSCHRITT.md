@@ -4,6 +4,12 @@
 
 ## Annahmen
 
+- Werte in `system.json` (Abstand 5.600 m, Radius 1.630 m, Tag 1.440 s) sind so gewählt, dass die Finsternis kurz bleibt und der andere Planet groß am Himmel steht. Leicht zurückzunehmen, danach `anker.py` und `fern.py` laufen lassen.
+- Der frühere Ring des Nachbarplaneten entfällt, Begründung in `VISION2.md`.
+- Es ist immer nur ein Planet geladen, beim Wechsel wird umgeladen.
+- Der falsche Kontaktschatten auf Planet 1 bleibt, bis du darüber entscheidest.
+- Meine Sperrdatei verschiebe ich nach `out/`, statt sie zu löschen.
+
 ## Verlauf
 
 ### Runde 0: Grundstand (17:27 bis 20:20)
@@ -96,3 +102,18 @@
 - Bildzeit, je dreimal, 9001 MHz: Anger 7,5 / 7,7 / 7,4, Forst 8,8 / 9,2 / 8,3 ms (Tag / Abend / Nacht).
 - Das Eis von Planet 1 zeigt von fern kein Gekritzel mehr.
 - Nächster Schritt: Blätter des Krauts aus der Nähe, ab 00:42 Schlussphase.
+
+### Runde 12: Viertes Urteil und Antwort darauf (00:25 bis 00:35)
+- **Viertes Urteil des planet2-kritiker (00:32): Idee 8, Ausführung 6.** Vertrautheit 6,5, Eigenständigkeit 5,5, Unterschied 9, Boden 5,5, Natürlichkeit 5,5, Tiere 6,5, anderer Planet 6, Ankerplatz 6,5.
+- Kraut hat Adern, Rippe und gezahnten Rand. Ferne Wiesen übernehmen Ton und Korn der Halme statt glattem Giftgrün.
+- Unter Wasser: ein Lichtnetz aus Zellen statt Höhenlinien. Die silberne Seite der Fische kam nie vor, weil der Körper nur sechs Ecken hatte, das ist behoben.
+- Die Scheibe der Schwester deckt den Dunst um die Sonne ab. Der gemeldete dunkle Fleck am Himmel ist ihre Nachtseite zwischen Wolken, kein Fehler.
+- Der Hüpfer springt flacher. Neue Streifen für Falter und Fische.
+
+### Schlussphase (00:35 bis zum Ende)
+- Volle Prüfung um 00:35: 182 in Ordnung, einmal FALSCH bei „Hüpfer weichen aus“. Die Tiere waren richtig 6 m entfernt, der Vergleichswert wurde aber erst genommen, als sie schon flohen. Er gilt jetzt ab der Ankunft. Zusätzlich muss das nächste Tier danach mehr als 4 m entfernt sein.
+- Beim Bildermachen gefunden: Das Reiseziel „Weite Ebene“ endete im Inneren der Anlage. Man kommt jetzt davor an. Die Bildzeit dieses Orts von 00:35 (5,9 ms) war dadurch wertlos und ist neu gemessen.
+- **Fünftes und letztes Urteil (00:55, neue Lose, Saat 113): Idee 7, Ausführung 5.** Vertrautheit 6, Eigenständigkeit 5, Unterschied 9, Boden 5, Natürlichkeit 5, Tiere 5, anderer Planet 6, Ankerplatz 6. Es fiel strenger aus als die beiden davor. Hauptgründe: am Tag zu wenig Besonderes, Ufer, Fels und Schnee wirken gemacht, Blüten und Fell halten aus der Nähe nicht stand. In den letzten 45 Minuten wird nichts Neues begonnen, diese Punkte stehen unter „Was offen bleibt“ in `README.md`.
+- Volle Prüfung um 00:54: 182 in Ordnung, einmal FALSCH: Anger am Tag 13,0 ms, abends und nachts am selben Ort 7,7. Untersucht mit Messreihen auf 38 frischen Seiten: Dreiecke und Rechenzeit des Prozessors sind gleich, nur die Karte braucht auf etwa jeder vierten Seite in den ersten Sekunden 10 bis 15 ms. Auf einer Seite war zu sehen, wie sie danach auf genau den Wert der anderen fällt. Ursache vermutlich Karte oder Treiber kurz nach dem Laden, belegt ist das nicht. Die Prüfung läuft jetzt vor dem ersten Ort 1.500 Bilder warm, Grenze und Zahl der Messungen sind unverändert.
+- **Volle Prüfung um 01:23 nach der letzten Änderung (ffbfc4a): 183 in Ordnung, 0 FALSCH,** Doppelsystem, Planet 1 und Planet 2. Bildzeiten je dreimal, 9001 MHz: Planet 2 5,5 bis 10,2 ms, Planet 1 6,4 bis 11,0 ms.
+- Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
