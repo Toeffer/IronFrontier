@@ -2,6 +2,8 @@
 
 Du arbeitest an Iron Frontier V0.10 „Living World“ im Projektordner mit `package.json`. Bearbeite nur die aktive ID aus [STAND.md](STAND.md). Keine Unteraufträge, keine Cloud erforderlich. Antworte auf Deutsch. Der [Gesamtplan](../ANWEISUNG_V0.10.md) dient zum Nachschlagen einzelner Abnahmekriterien.
 
+Bei einer ausdrücklich beauftragten Blender- oder GLB-Arbeit gelten zusätzlich das [Projektprofil](../blender/IRON_FRONTIER.md) und der gewählte [Einzelauftrag](../blender/AUFTRAEGE.md). Führe die Asset-Übergabe separat. Ein reiner Modellauftrag lässt `STAND.md` unverändert. Normale V0.10-Schritte benötigen keine Blender-Verbindung.
+
 ## Vorgehen
 
 1. Prüfe `git status --short` und die für die ID relevanten Änderungen. Erhalte fremde Arbeit. Suche Symbole mit `rg -n` oder `Select-String`. Lies nur relevante Funktionen, ihre direkten Aufrufer und einen ähnlichen Test. Große Dateien wie `game.ts` und `schema.ts` abschnittsweise lesen.

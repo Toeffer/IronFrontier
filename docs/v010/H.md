@@ -42,6 +42,8 @@ Prüfe alle dokumentierten Versionspaare aus A13 einschließlich Ergänzungen au
 
 ## H05 Vollständige Prüfreihe ausführen
 
+Falls das Spiel inzwischen einen [GLB-Versuch](../blender/IRON_FRONTIER.md) enthält, prüfe zusätzlich beide Darstellungswege samt Regionswechsel, fehlender Datei, Offline-Neustart und Rücknahme. Bei rein prozeduraler Darstellung entfällt dieser Zusatz.
+
 Bereite die Versionsangabe gemäß bestehender Releasepraxis für 0.10.0 vor. Nutze Abschnitt G in `docs/ANWEISUNG_V0.9.14.md` für die genauen Befehle. Führe Typecheck, Lint, Materialprüfung, Vitest, Build, E2E, Playthrough, Review und Baseline nacheinander aus. Sichere Referenzdaten vor Bild- und Leistungsläufen.
 
 **Prüfung** · Dokumentiere je Befehl Status, Testzahlen, übersprungene Tests und Fehler. Vergleiche mit D-81. Prüfe betroffene Fälle nach Reparaturen erneut. Keine Freigabe bei offenem Pflichtfehler.

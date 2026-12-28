@@ -177,6 +177,10 @@ Auto versucht zuerst WebGPU und verwendet bei einem Initialisierungsfehler WebGL
 
 Wenn nur das HUD erscheint oder die 3D-Ansicht ausfällt, öffne mit **Esc** das Pausenmenü und wähle **Grafikstart reparieren**. Die Aktion steht auch im Hauptmenü. Sie sichert eine laufende Partie, prüft auf ein Spielupdate und öffnet das Spiel mit **WebGL 2** im Profil **Low**. Bei einem Speicherfehler steht **JSON exportieren** im Pausenmenü zur Verfügung. Beim Einstieg siehst du ein Fadenkreuz. Mit **V** wechselst du zur Draufsicht mit beweglichem Pfeil, **Esc** gibt den normalen Mauszeiger frei.
 
+### Blender und 3D-Modelle
+
+Das [Projektprofil für Blender](docs/blender/IRON_FRONTIER.md) verbindet den [lokalen Gebäudebau](art/blender/README.md) mit den [Arbeitsaufträgen](docs/blender/AUFTRAEGE.md) und den Prüfungen für V0.10. Der Koksofen ist eine Exportstudie. Der [Miner](docs/blender/MINER_PILOT.md) ist für den ersten Vergleich im Spiel vorgesehen. Das bisherige Spiel lässt sich ohne Blender bauen, testen und spielen.
+
 ## Prüfungen
 ```powershell
 npm.cmd run typecheck

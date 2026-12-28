@@ -74,6 +74,8 @@ Erweitere die Tests um Trennung und Wiederanschluss der Überlandleitung sowie e
 
 ## B09 Technische Abnahme vor dem Geländeausbau
 
+Verwende für die Referenz den bisherigen prozeduralen Modellbestand. Falls ein [Blender-Vergleich](../blender/IRON_FRONTIER.md) beauftragt ist, führe dessen Aufnahmen und Messungen getrennt. Weder ein Modellimport noch ein Blender-Render zählt als B09-Nachweis.
+
 Lies im Gesamtplan „Erste technische Abnahme“. Miss mit `src/app/measurement.ts` und den bestehenden Benchmarks Ladezeit, RAM, Grafikressourcen, Tickzeiten und Dateigröße. Vergleiche Abschnittsgrößen bei gleicher Route, wiederholten Wechseln und Tag/Nacht. Trenne die vergleichbare V0.9.14-Szene von der industriellen Testwelt. Protokolliere in `docs/PERFORMANCE.md`.
 
 **Prüfung** · Belege B00 bis B08 mit Befehlen und Werten. Kein fortlaufender Ressourcenanstieg bei wiederholter Rundfahrt. Prüfe 60 FPS in der 1080p-Referenz, mindestens 30 FPS bei 1.000 Gebäuden, p95-Tick unter 10 ms und null verlorene Ticks. Bei fehlendem Vergleich oder Abweichung bleibt B09 aktiv.
