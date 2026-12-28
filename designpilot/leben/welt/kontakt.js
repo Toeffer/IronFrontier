@@ -1,6 +1,5 @@
 // Shade where things touch: under every plant, stone and foot, in folds and corners.  Read from the depth of the finished picture, so it costs no second drawing of the world.
 import {Vector3,PostProcess,Effect,BaseTexture,Constants} from '@babylonjs/core'
-import {ID} from './system.js'
 
 Effect.ShadersStore.kontaktFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform highp sampler2D tHand;uniform vec4 uBild,uLinse,uStrahl;uniform float uHand;
 float weit(vec2 q){float d=textureLod(tTiefe,q,0.).r*2.-1.;return 2.*uLinse.x*uLinse.y/(uLinse.y+uLinse.x-d*(uLinse.y-uLinse.x));}
@@ -11,7 +10,7 @@ void main(){vec4 c=textureLod(textureSampler,vUV,0.);gl_FragColor=c;vec3 P=ort(v
   for(int i=0;i<14;i++){float f=(float(i)+j)/14.,a=w+float(i)*2.39996;vec3 v=ort(vUV+vec2(cos(a)*uBild.w/uBild.z,sin(a))*px*sqrt(f)*f)-P;float d=dot(v,v),k=max(0.,1.-d/(R*R));s+=k*k*max(dot(v,n)-.004*P.z-.004,0.)/(sqrt(d)+.03);}
   float ao=clamp(1.-uLinse.w*s/14.*2.6,.16,1.),nl=dot(n,uStrahl.xyz),sch=0.;
   // the sun, felt along its ray for half a metre: every tuft and pebble throws its small shadow, which no shadow map could hold
-  if(uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 q=P+n*(.004+.0015*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>.004+.0018*P.z&&t<${ID===1?'.12+.45*len':'.06+.30*len'})sch=max(sch,1.-.75*f*f);}
+  if(uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 q=P+n*(.004+.0015*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>.004+.0018*P.z&&t<.06+.30*len)sch=max(sch,1.-.75*f*f);}
     ao*=1.-uStrahl.w*uLinse.w*sch*smoothstep(.02,.16,nl)*smoothstep(60.,34.,P.z);}gl_FragColor.a=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));}`
 // The first pass is grainy; the second one takes the mean of the neighbours that lie equally deep, and only then darkens the picture.
 Effect.ShadersStore.kontaktglattFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform vec4 uBild,uLinse;
@@ -21,8 +20,8 @@ void main(){vec4 c=textureLod(textureSampler,vUV,0.);float z=weit(vUV),dz=abs(z)
   float ao=s/g;gl_FragColor=vec4(c.rgb*mix(vec3(ao),pow(vec3(ao),vec3(1.05,1.15,.92)),.6),1.);}`
 
 export class Kontakt{
-  constructor(cam,engine,sonne){                               // depth grows away from the eye, the scene counts it the other way: planet 1 was accepted with the wrong sign and keeps it until its owner decides
-    this.cam=cam;this.e=engine;this.staerke=1;this.wurf=0;this.bilder=[];const s=cam.getScene(),achse=[[1,0,0],[0,1,0],[0,0,ID===1?1:-1]].map(a=>new Vector3(...a)),r=new Vector3();const gl=this.gl=engine._gl
+  constructor(cam,engine,sonne){                               // depth grows away from the eye, the scene counts it the other way
+    this.cam=cam;this.e=engine;this.staerke=1;this.wurf=0;this.bilder=[];const s=cam.getScene(),achse=[[1,0,0],[0,1,0],[0,0,-1]].map(a=>new Vector3(...a)),r=new Vector3();const gl=this.gl=engine._gl
     const neu=art=>new PostProcess(art,art,{uniforms:['uBild','uLinse','uStrahl','uHand'],samplers:['tTiefe','tHand'],size:1,camera:null,samplingMode:Constants.TEXTURE_BILINEAR_SAMPLINGMODE,engine,textureType:Constants.TEXTURETYPE_HALF_FLOAT}),p=this.p=neu('kontakt'),q=neu('kontaktglatt')
     p.samples=2;const setze=f=>{const h=Math.tan(cam.fov/2),w=p.width,b=p.height;f.setTexture('tTiefe',this.bilder[0].t);f.setFloat4('uBild',1/w,1/b,h*w/b,h);f.setFloat4('uLinse',cam.minZ,cam.maxZ,cam.getScene().fogDensity,this.staerke)}
     // the hands are drawn last and wipe the depth of the world before: so it is saved just before that, and theirs afterwards, to leave them out

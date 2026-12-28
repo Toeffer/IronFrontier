@@ -34,6 +34,10 @@ export class Gelaende{
   // Highest ground of every patch, for a horizon that is exact: a patch is hidden once the ball of the sea covers its highest point.
   gipfel(){const N=this.e.N-1,L=5,n=1<<L,s=N/n;this.hoechst=this.e.h.map(h=>{const a=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){let m=0;for(let y=j*s;y<=(j+1)*s;y++)for(let x=i*s;x<=(i+1)*s;x++){const v=h[y*(N+1)+x];if(v>m)m=v}a[j*n+i]=m*this.e.p.hstep+this.e.p.hmin}
       const P=[];P[L]=a;for(let l=L-1;l>=0;l--){const k=1<<l,b=P[l]=new Float32Array(k*k),u=P[l+1];for(let j=0;j<k;j++)for(let i=0;i<k;i++)b[j*k+i]=Math.max(u[j*2*k*2+i*2],u[j*2*k*2+i*2+1],u[(j*2+1)*k*2+i*2],u[(j*2+1)*k*2+i*2+1])}return P})}
+  // How far a place lies open to the sea, 0 to 1: a pond has no surf.  Counted once in squares of 16 fields: deep water within five squares.
+  offen(f,x,y){const S=16,n=(this.e.N-1)/S,o=(this.meer??=[])[f]??=(()=>{const N=this.e.N,h=this.e.h[f],g=(-4-this.e.p.hmin)/this.e.p.hstep,t=new Float32Array(n*n),a=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)t[j*n+i]=h[(j*S+8)*N+i*S+8]<g?1:0
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){let m=0,z=0;for(let v=-5;v<6;v++)for(let u=-5;u<6;u++)if(i+u>=0&&j+v>=0&&i+u<n&&j+v<n){z++;m+=t[(j+v)*n+i+u]}a[j*n+i]=smooth(m/z,.06,.26)}return a})()
+    const i=clamp(x/S-.5,0,n-1.001),j=clamp(y/S-.5,0,n-1.001),p=i|0,q=j|0,u=i-p,v=j-q,k=q*n+p;return(o[k]*(1-u)+o[k+1]*u)*(1-v)+(o[k+n]*(1-u)+o[k+n+1]*u)*v}
   sicht(n){return n.sicht??=Math.acos(this.e.R/(this.e.R+1+Math.max(0,this.hoechst[n.f][Math.min(5,n.l)][(n.j>>Math.max(0,n.l-5))*(1<<Math.min(5,n.l))+(n.i>>Math.max(0,n.l-5))])))}
   knot(f,l,i,j){const k=f+'/'+l+'/'+i+'/'+j;let n=this.knoten.get(k);if(n)return n;const size=(this.e.N-1)>>l,c=this.e.dir(f,(i+.5)*size,(j+.5)*size,new Vector3())
     n={f,l,i,j,size,c,h:l>2?this.e.height(c):0,rad:size*.78,land:null,see:null};this.knoten.set(k,n);return n}
@@ -59,7 +63,7 @@ export class Gelaende{
     if(lo<.8){
       const F=n.l===TOP?2:1,A=Q*F+1,S=new Float32Array(A*A*3),Z=new Float32Array(A*A*2),U=new Float32Array(A*A*3);let any=false   // close by the sea is twice as fine as the ground, or its small spikes would be pyramids
       const bach=(this.bach??=Object.values(erde.p.fluss).flatMap(q=>q.p.slice(0,-2).map((d,i)=>[...d,q.level[i]<.6?((q.w[i]+1.6)/R)**2:0]).filter(d=>d[3]))).filter(d=>st<3&&Math.hypot(n.c.x-d[0],n.c.y-d[1],n.c.z-d[2])<(n.rad+8)/R)   // under a river at sea level the sea keeps out of the way
-      for(let j=0;j<A;j++)for(let i=0;i<A;i++){const k=j*A+i,gx=x0+i*st/F,gy=y0+j*st/F,h=F>1?erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1)):HH[(j+1)*X+i+1];erde.dir(f,gx,gy,D);D.toArray(U,k*3);for(let a=0;a<3;a++)S[k*3+a]=U[k*3+a]*R;const q=(Math.round(clamp(gy/2,0,M-1))*M+Math.round(clamp(gx/2,0,M-1)))*4;const im=bach.some(d=>(U[k*3]-d[0])**2+(U[k*3+1]-d[1])**2+(U[k*3+2]-d[2])**2<d[3]);if(im)for(let a=0;a<3;a++)S[k*3+a]*=1-1.5/R;Z[k*2]=im?-1:-h;Z[k*2+1]=erde.p.biome[b[q+2]]==='moor'?.0:1;if(h<.6)any=true}
+      for(let j=0;j<A;j++)for(let i=0;i<A;i++){const k=j*A+i,gx=x0+i*st/F,gy=y0+j*st/F,h=F>1?erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1)):HH[(j+1)*X+i+1];erde.dir(f,gx,gy,D);D.toArray(U,k*3);for(let a=0;a<3;a++)S[k*3+a]=U[k*3+a]*R;const q=(Math.round(clamp(gy/2,0,M-1))*M+Math.round(clamp(gx/2,0,M-1)))*4;const im=bach.some(d=>(U[k*3]-d[0])**2+(U[k*3+1]-d[1])**2+(U[k*3+2]-d[2])**2<d[3]);if(im)for(let a=0;a<3;a++)S[k*3+a]*=1-1.5/R;Z[k*2]=im?-1:-h;Z[k*2+1]=ID===2?this.offen(f,gx,gy):erde.p.biome[b[q+2]]==='moor'?.0:1;if(h<.6)any=true}
       if(any){const q=n.see=new Mesh('See',this.s),d=new VertexData();d.positions=S;d.normals=U;d.indices=INDEX.see[F-1];d.applyToMesh(q);q.setVerticesBuffer(new VertexBuffer(eng,Z,'tief',{updatable:false,size:2}));q.material=this.wasser;q.receiveShadows=true;q.isPickable=false;q.alphaIndex=20;q.freezeWorldMatrix();q.setEnabled(false)}
     }
     n.h=(lo+hi)/2;n.hoch=hi;n.tief=lo;n.zeit=performance.now()

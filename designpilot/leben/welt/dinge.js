@@ -189,7 +189,7 @@ export class Dinge{
     for(const[name,[t,dichte,wo,gr0,gr1,horstig]]of Object.entries(GRAS)){const m=[],c=[]
       for(let i=0;i<dichte;i++){const s=a*4099+b*131+f*17+t*7919,r=k=>hash(s,i,k),gx=(a+r(1))*FELD,gy=(b+r(2))*FELD;e.dir(f,gx,gy,d);const g=e.ground(d);let p=0;for(const k in wo){const n=e.p.ground.indexOf(k);if(g[0]===n)p+=wo[k]*(1-g[2]);if(g[1]===n)p+=wo[k]*g[2]}if(r(3)>p*1.5)continue
         const R=e.R,horst=smooth(vn3(d.x*R*.23+t*9,d.y*R*.23,d.z*R*.23),.30,.70),feld=smooth(vn3(d.x*R*.05+t*5,d.y*R*.05,d.z*R*.05),.30,.62);if(r(3)>p*mix(1,(.12+1.5*horst)*(.10+1.3*feld),horstig))continue
-        const h=e.raw(f,gx,gy);if(h<.28)continue;if(frei&&Vector3.Distance(d,frei)*R<27)continue
+        const h=e.raw(f,gx,gy);if(h<.28)continue;if(frei&&Vector3.Distance(d,frei)*R<27&&(t!==7||Math.abs(kurz(d,frei,R))<9))continue   // between the buildings only the short sward grows, and not in the middle
         const sc=mix(gr0,gr1,r(4)**1.5)*(.75+.5*horst),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.02,r(5)*TAU,sc*1.05,sc*(.8+.45*r(6)),sc*1.05,1,0,.95,KEINE))continue;for(const v of o)m.push(v);const k=.84+.32*r(7);c.push(k*(1+.10*(r(8)-.5)),k,k*.98,1)}
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}
     return out}

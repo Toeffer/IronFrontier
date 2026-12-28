@@ -49,9 +49,9 @@ float wolke(vec3 p,bool fein){float r=length(p)-R;float h=(r-W0)/((W1-W0)*(1.-.6
   float g=texture(tWolke,q*vec3(.0062,.0062,.0013)).r,n=.30*g+.95*mix(texture(tWolke,q*vec3(.0150,.0150,.0011)+.4).r,texture(tWolke,q*vec3(.0088,.0088,.0060)+.1).r,gKn);float d=(n*form-1.+uWolken*ss*(.34+.76*g));
   if(d<=0.)return 0.;if(fein)d-=(1.-mix(.5,texture(tWolke,q*mix(vec3(.052,.052,.0042),vec3(.034,.034,.026),gKn)+uZeit*.0006).r,gFein))*.55*(1.-.45*uFern)*(1.-d);return clamp(d*3.6,0.,1.);}
 `:`// Heaps of water: flat below where the damp air condenses, domes above, and wide clear lanes between them
-float gFein=1.,gDecke;
+float gFein=1.,gDecke,gFrei=0.;   // gFrei: the clouds are thinner where the sister stands behind them, she is what this sky is about
 float wolke(vec3 p,bool fein){float r=length(p)-R,h=(r-W0)/(W1-W0);if(h<0.||h>1.)return 0.;float w=uZeit*.0011,c=cos(w),s=sin(w);vec3 q=vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
-  if(fein){vec3 u=q/R;gDecke=texture(tWolke,u*1.13+.2).g*.50+texture(tWolke,u*3.7+.6).g*.50;}
+  if(fein){vec3 u=q/R;gDecke=texture(tWolke,u*1.13+.2).g*.50+texture(tWolke,u*3.7+.6).g*.50-gFrei;}
   float au=dot(p,ANKER)/length(p);gDecke-=.55*smoothstep(${(Math.cos(330/RADIUS)).toFixed(5)},${(Math.cos(150/RADIUS)).toFixed(5)},au);gDecke+=.10*smoothstep(${(Math.cos(620/RADIUS)).toFixed(5)},${(Math.cos(430/RADIUS)).toFixed(5)},au)*(1.-smoothstep(${(Math.cos(430/RADIUS)).toFixed(5)},${(Math.cos(330/RADIUS)).toFixed(5)},au));   // right under the sister the air rises: the clouds stand in a ring around the open place
   float ss=smoothstep(.41,.70,gDecke)*min(uWolken,1.6),hoch=.16+.84*ss,pr=smoothstep(0.,.07,h)*(1.-smoothstep(hoch*.45,hoch,h));if(ss*pr<=.02)return 0.;
   float n=texture(tWolke,q*.0041).r*.58+texture(tWolke,q*.0105+.4).r*.42;float d=n-1.+.92*ss*pr+.12*ss;if(d<=-.12)return 0.;
@@ -63,7 +63,7 @@ vec4 wolken(vec3 o,vec3 d,vec3 s,float t1,vec3 himmel){
   if(ro<W0){t0=i.y;te=a.y;}else if(ro<W1){t0=0.;te=i.x>0.?i.x:a.y;}else{if(a.x<0.)return vec4(0.,0.,0.,1.);t0=a.x;te=i.x>0.&&i.y>i.x?i.x:a.y;}
   te=min(te,t1);if(te<=t0)return vec4(0.,0.,0.,1.);te=min(te,t0+900.);
   float S0=tagt(o+d*t0,s)*(1.-.95*uFinst);int n=S0>.02?46:30;float dt=(te-t0)/float(n),t=t0+dt*streu(gl_FragCoord.xy),T=1.;gFein=smoothstep(17.,6.,dt);vec3 L=vec3(0.);float mu=dot(d,s);
-  float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
+  ${EINS?'':'gFrei=.16*smoothstep(cos(uRingR*1.7),cos(uRingR*.8),dot(d,uRing));'}float hg=mix(.55,1.,.5+.5*mu)+1.6*pow(max(mu,0.),12.);float mitte=0.,sw=0.;
   for(int k=0;k<n&&T>.03;k++,t+=dt){vec3 p=o+d*t;float w=wolke(p,true);if(w<=0.)continue;
     float h=(length(p)-R-W0)/(W1-W0);vec2 ws=weg(p,s);vec3 S=vec3(${SUN.join(',')})*.085*(1.-.95*uFinst)*tagt(p,s)*exp(-(BR*ws.x+BM*ws.y));
     float l=0.;if(S.x+S.y+S.z>.004)for(int j=1;j<4;j++)l+=wolke(p+s*float(j*j)*6.5,false)*float(2*j-1)*6.5;   // no sun, no shadow
@@ -134,7 +134,7 @@ ${EINS?`
 // The sky is drawn at half size and laid over the picture softly: every step of the clouds starts at a random depth, and nine neighbours together hold all depths, so no grain is left
 Effect.ShadersStore.himmelsbildVertexShader=VERTEX
 Effect.ShadersStore.himmelsbildFragmentShader=`precision highp float;uniform sampler2D tBild;uniform vec2 uPx;
-void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=vec4(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)c+=texture2D(tBild,u+vec2(float(i),float(j))*k);gl_FragColor=c/9.;}`
+void main(){vec2 k=1./vec2(textureSize(tBild,0)),u=gl_FragCoord.xy*uPx;vec4 c=vec4(0.);${EINS?'for(int j=-1;j<2;j++)for(int i=-1;i<2;i++)c+=texture2D(tBild,u+vec2(float(i),float(j))*k);gl_FragColor=c/9.;':'for(int j=-2;j<3;j++)for(int i=-2;i<3;i++)c+=float((3-abs(i))*(3-abs(j)))*texture2D(tBild,u+vec2(float(i),float(j))*k);gl_FragColor=c/81.;'}}`
 // Beyond the air: two knots of stars and the threads between them, ringed planet, two moons.
 Effect.ShadersStore.weltraumVertexShader=VERTEX
 Effect.ShadersStore.weltraumFragmentShader=`precision highp float;precision highp sampler2DArray;varying vec3 vD;uniform vec3 eye,uSonne,uMondA,uC;uniform mat3 uPM;uniform mat4 uStern;uniform float uZeit,uNacht;${NOISE}${STERNRAUM}${KOERPER.replace('uniform highp sampler2DArray tFern1,tFern2;uniform vec3 uAnker[2];','uniform highp sampler2DArray tFern;uniform vec3 uAnker[2];').replaceAll('tFern1','tFern').replaceAll('tFern2','tFern')}

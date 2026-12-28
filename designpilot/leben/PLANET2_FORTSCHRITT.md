@@ -117,3 +117,12 @@
 - Volle Prüfung um 00:54: 182 in Ordnung, einmal FALSCH: Anger am Tag 13,0 ms, abends und nachts am selben Ort 7,7. Untersucht mit Messreihen auf 38 frischen Seiten: Dreiecke und Rechenzeit des Prozessors sind gleich, nur die Karte braucht auf etwa jeder vierten Seite in den ersten Sekunden 10 bis 15 ms. Auf einer Seite war zu sehen, wie sie danach auf genau den Wert der anderen fällt. Ursache vermutlich Karte oder Treiber kurz nach dem Laden, belegt ist das nicht. Die Prüfung läuft jetzt vor dem ersten Ort 1.500 Bilder warm, Grenze und Zahl der Messungen sind unverändert.
 - **Volle Prüfung um 01:23 nach der letzten Änderung (ffbfc4a): 183 in Ordnung, 0 FALSCH,** Doppelsystem, Planet 1 und Planet 2. Bildzeiten je dreimal, 9001 MHz: Planet 2 5,5 bis 10,2 ms, Planet 1 6,4 bis 11,0 ms.
 - Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
+
+### Anpassungen nach der Durchsicht (28.12.2026)
+- **Himmel:** neue Ankunftsorte und Blickrichtungen, auf den meisten steht die Schwester jetzt groß im Bild. Wolken vor ihr sind dünner, Wolkenränder glatter. Von außen ist der Sternknoten nur noch ein Schimmer.
+- **Boden:** Felsschichten waagerecht, Teiche ohne Brandungsschaum, Geröllsaum um den Schnee, mehr blankes Eis, Rasen zwischen den Gebäuden, runde Blütenblätter, kleinere Heideglocken, Kolben sitzen auf ihren Stielen, Rinde mit Moos und Wetterflecken, Findlinge nachts im gleichen Ton wie das Land.
+- **Finsternis:** Blüten schließen sich jetzt wirklich, auch nachts. Bilder vom Ring der Herde und von der Wiese vorher und nachher.
+- **Tiere:** Hüpfer mit klaren Augen und feinem Fell, Wolkenhals mit Haarsträhnen, Fischchen mit Flossen, Kiemen und Augen. Herden von 354 auf rund 1.360, dazu eine in Sicht an den meisten Reisezielen. Die alten Herden behalten ihre Nummer und bis auf wenige ihren Platz.
+- **Ankerplätze:** Planet 2 bis siebenfach große Spiralbäume, Planet 1 dichterer und höherer Hain.
+- **Planet 1:** Kontaktschatten rechnen mit richtiger Tiefe.
+- **Prüfung:** 168 in Ordnung, 15 FALSCH, Einordnung unter „Gemessen“ in `README.md`. Der alte Stand fällt im gebremsten Zustand des Rechners genauso durch.

@@ -5,9 +5,11 @@ import {KOERPER,SYSTEM,ABSTAND,TAG,planet,anker,partner,sonne,sonnenwinkel,mond,
 import {STERNRAUM} from './sterne.js'
 import {fernbilder} from './fern.js'
 const V=a=>new Vector3(...a),RAD=Math.PI/180
+// From outside the knots of stars would pass for a second sun: here they are only a glow, the threads are fainter and fade before they meet, and the small stars are round
+const STERNE=STERNRAUM.replace('exp(-w1*11.)*.10','exp(-w1*7.)*.045').replace('exp(-w2*11.)*.10','exp(-w2*7.)*.045').replace('vec3 c=band*riss*','vec3 c=band*riss*smoothstep(.10,1.1,min(w1,w2))*').replace('exp(-w1*48.)*.9','exp(-w1*20.)*.015').replace('exp(-w2*48.)*.9','exp(-w2*20.)*.015').replace('u+1.4*(n-.5)))*.21','u+1.4*(n-.5)))*.12').replace('pow(h31(floor(s*420.)),240.)','pow(h31(floor(s*420.)),240.)*smoothstep(.60,.10,length(fract(s*420.)-.5))*1.6')
 Effect.ShadersStore.doppelVertexShader='precision highp float;attribute vec3 position;uniform mat4 viewProjection;uniform vec3 eye;varying vec3 vD;void main(){vD=position;vec4 q=viewProjection*vec4(eye+position*10.,1.);gl_Position=vec4(q.xy,q.w*.5,q.w);}'
 Effect.ShadersStore.doppelFragmentShader=`precision highp float;precision highp sampler2DArray;varying vec3 vD;uniform vec3 uAuge,uSonne,uMond,uC2;uniform vec4 uZahl;uniform mat3 uM2;uniform mat4 uStern;uniform vec2 uR;
-${NOISE}${KOERPER}${STERNRAUM}
+${NOISE}${KOERPER}${STERNE}
 void main(){vec3 d=normalize(vD),o=uAuge;float t=uZahl.x,grau=uZahl.y;mat3 E=mat3(1.);
   vec3 c=sternraum((uStern*vec4(d,0.)).xyz,1.);float mu=dot(d,uSonne),w=acos(clamp(mu,-1.,1.));
   c+=vec3(1.,.95,.86)*(smoothstep(.0262,.0236,w)*30.+.55*exp(-w*34.)+.09*exp(-w*7.));
@@ -39,7 +41,7 @@ export async function start(canvas){
   const engine=new Engine(canvas,true,{alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true}),A=await new Aussen(engine).load()
   for(const n of document.querySelectorAll('#hilfe,#ort'))n.hidden=true
   const say=document.querySelector('#stand'),q=new URLSearchParams(location.search);say.hidden=true
-  window.leben={A,shot:async s=>{engine.stopRenderLoop();engine.resize();A.bild(s);await new Promise(requestAnimationFrame);A.bild(s)}}
+  window.leben={A,shot:async s=>{liste.hidden=true;engine.stopRenderLoop();engine.resize();A.bild(s);await new Promise(requestAnimationFrame);A.bild(s)}}
   if(q.has('fest'))return
   const v={a:70,e:18,l:14000,zeit:0,lauf:1},liste=document.querySelector('#reise'),knopf=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;liste.append(b);return b};liste.hidden=false
   for(const i of[1,2])knopf(`Zum ${planet(i).name}en`,()=>location.href='?planet='+i);const halt=knopf('Anhalten',()=>{v.lauf=1-v.lauf;halt.textContent=v.lauf?'Anhalten':'Weiter'})

@@ -19,8 +19,8 @@ OST, NORD = np.cross((0, 1, 0), A), np.cross(A, np.cross((0, 1, 0), A))
 HOHE = ('riese', 'wendebaum', 'spindel', 'schirm', 'stelze', 'nachtkerze', 'jungbaum')   # they would hide the arms
 PLATZ, SAUM = 48, 135                                             # level up to here, untouched from there on
 # kind: smallest and largest size; what stands where comes from muster()
-FREMD = {'1': dict(wendebaum=(.55, 1.0), busch=(.5, 1.1), farn=(.6, 1.4), sternblume=(.7, 1.5), jungbaum=(.6, 1.2)),
-         '2': dict(spulenbaum=(1.0, 5.4), nadelwaage=(1.0, 3.0), uhrfeder=(1.2, 3.2))}[ID]
+FREMD = {'1': dict(wendebaum=(.95, 1.9), busch=(.8, 1.8), farn=(.9, 1.9), sternblume=(.9, 1.8), jungbaum=(.9, 1.9)),
+         '2': dict(spulenbaum=(2.2, 7.0), nadelwaage=(1.4, 4.6), uhrfeder=(1.4, 4.0))}[ID]
 
 
 def ramp(x, a, b):
@@ -43,7 +43,7 @@ def muster(rng):
     """Places as (distance, angle): on planet 1 a wood in the shape of a crescent, open to the east; on planet 2 three arms that wind outwards, as everything does over there."""
     out = {k: [] for k in FREMD}
     if ID == '1':
-        for k, n, r1, r2 in (('wendebaum', 26, 60, 112), ('jungbaum', 40, 56, 118), ('busch', 60, 55, 122), ('farn', 420, 54, 118), ('sternblume', 520, 52, 128)):
+        for k, n, r1, r2 in (('wendebaum', 44, 58, 114), ('jungbaum', 70, 55, 118), ('busch', 130, 54, 122), ('farn', 560, 54, 118), ('sternblume', 520, 52, 128)):
             for _ in range(n):
                 w = np.clip(rng.normal(0, .42), -1, 1) * 2.35
                 out[k].append((r1 + (r2 - r1) * rng.uniform() ** 1.2 * (1 - .55 * (w / 2.35) ** 2), pi + w))

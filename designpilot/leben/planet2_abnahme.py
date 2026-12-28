@@ -10,22 +10,22 @@ TEILE=[('system','Das Doppelsystem',[
   ('doppel','Zwei Planeten, fest aneinander gebunden','Beide wenden sich immer dieselbe Seite zu. Entfernung, Tageslauf, Licht und Schatten kommen aus einer einzigen Datei. Die vier Bilder zeigen einen Umlauf.',['aussen-0','aussen-1','aussen-2','aussen-3']),
   ('schwester','Der Kompassplanet am Himmel','Er steht über dem neuen Planeten still, nimmt zu und ab und leuchtet nachts. Auf der abgewandten Seite sieht man ihn nie.',['schwester-berg','schwester-nacht']),
   ('gegen','Der neue Planet am Himmel des Kompassplaneten','Die einzige große Änderung am ersten Planeten, dazu sein Licht und der passende Tageslauf.',['gegen-tag','gegen-nacht']),
-  ('mittag','Der Mittagsschatten','Einmal am Tag schiebt sich die Schwester vor die Sonne. Blüten schließen sich, Herden rücken zusammen, danach regnet es kurz und das Land dampft.',['schatten-1','schatten-2','schatten-3','dampf']),
+  ('mittag','Der Mittagsschatten','Einmal am Tag schiebt sich die Schwester vor die Sonne. Blüten schließen sich, Herden rücken zusammen, danach regnet es kurz und das Land dampft. Neu im Bild: der Ring der Herde und dieselbe Wiese vor und im Schatten.',['schatten-1','schatten-2','schatten-3','dampf','ring','bluete-auf','bluete-zu']),
   ('fahrt','Fahrt hinüber','Eine Probefahrt der Kamera auf dem Weg des späteren Fahrstuhls. Sie beweist, dass beide Ankerplätze genau übereinander liegen. Kein Bild: am besten selbst fahren, mit M und „Fahrt hinüber“.',[])]),
  ('orte','Landschaften des Gegenplaneten',[
-  ('anger','Anger','Wiesen genau unter der Schwester. Alles Leichte steigt hier nach oben.',['anger','anger-nacht']),
+  ('anger','Anger','Offene Wiesen mit einzelnen Bäumen, darüber groß die Schwester.',['anger','anger-nacht']),
   ('ebene','Weite Ebene','Flacher Boden zum Bauen, offen in alle Richtungen.',['ebene','ebene-nacht']),
   ('forst','Forst','Riesen mit gemeinsamem Kronendach, darunter Farn und Jungwuchs.',['forst','forst-nacht']),
   ('hochland','Hochland','Geschichteter Fels, Bergwiesen, lichte Bäume.',['hochland','hochland-nacht']),
   ('marsch','Marsch','Schilf, Tümpel und Bäume auf Stelzen.',['marsch','marsch-nacht']),
   ('steppe','Steppe','Trockenes Gras, die Schwester steht hier tief am Horizont.',['steppe','steppe-nacht']),
   ('heide','Heide auf der Sternseite','Ohne zweites Licht. Hier ist die Nacht wirklich dunkel.',['heide','heide-nacht']),
-  ('firn','Firn','Schnee, Eis und Wehen am Pol.',['firn','firn-nacht']),
+  ('firn','Firn','Blankes Eis mit Rissen, Wehen und Geröll am Rand des Schnees.',['firn','firn-nacht']),
   ('kueste','Küste','Strand, Dünen und Brandung.',['kueste','kueste-nacht']),
-  ('lagune','Lagune','Flaches klares Wasser mit wanderndem Lichtnetz am Grund.',['lagune','lagune-nacht'])]),
+  ('lagune','Lagune','Flaches klares Wasser mit wanderndem Lichtnetz am Grund.',['lagune','lagune-nacht','lagune-tief'])]),
  ('tiere','Tiere',[
   ('sanftling','Sanftling','Weidet in Reihe hinter dem ältesten Tier. Im Mittagsschatten schließt die Herde einen Ring um das Junge.',['sanftling','!gang-sanftling-Gehen']),
-  ('wolkenhals','Wolkenhals','Sehr groß, sehr langsam, mit bemoostem Hals.',['wolkenhals','!gang-wolkenhals-Gehen']),
+  ('wolkenhals','Wolkenhals','Sehr groß, sehr langsam, mit einem Garten auf dem Rücken und Flechten am Hals.',['wolkenhals','!gang-wolkenhals-Gehen']),
   ('huepfer','Hüpfer','Sitzt, schaut, springt drei bis fünf Sätze.',['huepfer','!gang-huepfer-Springen']),
   ('stelzer','Stelzer','Watet im flachen Wasser.',['stelzer','!gang-stelzer-Gehen']),
   ('segler','Segler','Viele Vögel, die wie ein einziger Körper fliegen.',['segler','!gang-segler-Fliegen']),
@@ -35,15 +35,15 @@ TEILE=[('system','Das Doppelsystem',[
   ('halle','Gemeinschaftsbaum','Sechs Stämme, eine Krone, darunter ein Raum mit Lampen in der Nacht. 35 Stück auf dem ganzen Planeten.',['halle']),
   ('riese','Riesen des Forsts','Mehrere Stämme wachsen zu einer Krone zusammen.',['riese']),
   ('stelze','Stelzbaum und Schilf','Der Baum steht auf Wurzeln über dem nassen Boden.',['stelze']),
-  ('nachtkerze','Nachtkerze','Die Blüten sind am Tag geschlossen und leuchten nachts.',['nachtkerze','nachtkerze-nacht']),
+  ('nachtkerze','Nachtkerze','Schwarzer Kerzenbaum der Sternseite, seine Blüten leuchten nachts.',['nachtkerze','nachtkerze-nacht']),
   ('boden','Boden vor den Füßen','Kurzer Rasen, Kraut mit Adern, Heide und Blüten.',['boden-1','boden-2','boden-3']),
   ('blatt','Zwei Seiten an jedem Blatt','Grün für die Sonne, silbern für das Licht der Schwester. Abends wenden sich Wiesen und Kronen. Zu sehen in jedem Tag-und-Nacht-Paar oben.',[])]),
  ('anker','Ankerplätze',[
-  ('anker1','Ankerplatz auf dem Kompassplaneten','Im Kreis um den Platz wächst, was von drüben kam.',['anker1','anker1-hoch']),
-  ('anker2','Ankerplatz auf dem Gegenplaneten','Eine Spirale aus fremden Bäumen, darüber der Zug nach oben. Der Platz in der Mitte bleibt für den Fahrstuhl frei.',['anker2','anker2-hoch','anker2-nacht'])]),
- ('frage','Vorschlag für den ersten Planeten',[
-  ('kontakt','Kontaktschatten auf dem Kompassplaneten berichtigen','Der kleine Zusatzschatten rechnet dort mit verkehrter Tiefe und wirft manchmal falsche Schatten vor die Füße. Auf dem neuen Planeten ist das behoben. Auf dem ersten ist es unverändert, weil du ihn so abgenommen hast. „Annehmen“ heißt: dort auch berichtigen.',[])])]
-OFFEN=['<b>Letztes Urteil des Kritikers: Idee 7, Ausführung 5.</b> Fünf Urteile, der Reihe nach 7 und 4, 7,5 und 5, 8 und 6, 8 und 6, 7 und 5. Verkaufsreif wäre 8.','<b>Am Tag fehlt oft das Besondere.</b> Etwa sechs von 24 ausgelosten Orten sind schwach, sechs gewöhnlich. Tiere trifft man zu selten.','<b>Ufer, Fels und Schnee:</b> Schaum wirkt wie weiße Flecken, Schichten im Fels sind wellig oder verzogen, Schnee endet ohne Übergang am Gras.','<b>Aus der Nähe:</b> Kleine Blüten sind kantig, Fell und Gefieder wirken weich wie geknetet, die Rinde der Riesen wiederholt sich.','<b>Ankerplätze:</b> von oben stark, in Augenhöhe nur eine Reihe am Horizont.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
+  ('anker1','Ankerplatz auf dem Kompassplaneten','Ein Hain von drüben steht im Halbkreis um den Platz, dichter und höher als zuvor.',['anker1','anker1-hoch']),
+  ('anker2','Ankerplatz auf dem Gegenplaneten','Eine Spirale aus fremden Bäumen, nach außen bis zu siebenfach groß, darüber der Zug nach oben. Der Platz in der Mitte bleibt für den Fahrstuhl frei.',['anker2','anker2-hoch','anker2-nacht'])]),
+ ('frage','Änderung am ersten Planeten',[
+  ('kontakt','Kontaktschatten auf dem Kompassplaneten berichtigt','Der kleine Zusatzschatten rechnete dort mit verkehrter Tiefe und warf manchmal falsche Schatten vor die Füße. Das ist jetzt wie auf dem neuen Planeten behoben. „Ändern“ heißt: zurück zum alten Stand.',[])])]
+OFFEN=['<b>Kein neues Urteil des Kritikers.</b> Das letzte (Idee 7, Ausführung 5) galt dem Stand vor diesen Anpassungen. Die neuen Bilder habe nur ich angesehen.','<b>Weite Ebene:</b> Die Schwester steht dort fast senkrecht und ist beim Geradeausschauen nicht im Bild.','<b>Fels:</b> Die Schichten liegen jetzt waagerecht, das Muster wiederholt sich auf großen Wänden sichtbar.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
 def streifen(quelle):   # twelve moments side by side
     B=Image.new('RGB',(1920,810))
     for i in range(12):B.paste(Image.open(f'out/{quelle}-{i:02}.jpg').convert('RGB').resize((480,270)),(i%4*480,i//4*270))
@@ -76,7 +76,7 @@ def seite():
 <li><b>Von außen:</b> „Beide von außen“ im selben Menü zeigt das ganze Paar.</li></ul>
 <button id="auf">Ich war draußen, Vorschläge zeigen</button></div>
 <div id="inhalt" class="inhalt" hidden>
-<div class="kopf"><p>Alle Bilder stammen aus dem laufenden Programm. Am Spiel selbst ist nichts geändert, der erste Planet sieht bis auf Himmel, Licht und Ankerplatz aus wie zuvor.</p><p>Leitidee: eine Welt mit zwei Lichtern. Die Sonne wandert, die Schwester steht still. Alles, was hier lebt, hat sich auf beide eingerichtet.</p></div>
+<div class="kopf"><p>Alle Bilder stammen aus dem laufenden Programm. Am Spiel selbst ist nichts geändert, der erste Planet sieht bis auf Himmel, Licht, Ankerplatz und die berichtigten Kontaktschatten aus wie zuvor.</p><p>Leitidee: eine Welt mit zwei Lichtern. Die Sonne wandert, die Schwester steht still. Alles, was hier lebt, hat sich auf beide eingerichtet.</p></div>
 {"".join(H)}
 <section id="ehrlich"><h2>Was offen bleibt</h2><p></p><ul class="offen">{"".join(f"<li>{o}</li>"for o in OFFEN)}</ul></section></div></main>
 <div class="fuss" id="fuss" hidden><div><span id="zahl" aria-live="polite"></span><div class="wahl" style="margin:0"><button class="leise" id="rest">Alle offenen annehmen</button><button id="kopie">Ergebnis kopieren</button></div></div></div>

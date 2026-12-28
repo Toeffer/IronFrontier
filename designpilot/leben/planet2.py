@@ -51,9 +51,9 @@ def fields(d):
     return np.concatenate([L[..., None], w, lag[..., None], np.full((*L.shape, 1), 9999, F)], -1).astype(F)
 
 
-def wehen(P):
+def wehen(P, von=.10, bis=.24):
     """Where the wind lays the snow down: long drifts across it, 0 bare to 1 deep."""
-    return ramp(noise(P * vec(1, 2.2, 1), 1 / 62, 3, seed=401) + .5 * noise(P * vec(1, 2.6, 1), 1 / 17, 2, seed=402), .10, .24)
+    return ramp(noise(P * vec(1, 2.2, 1), 1 / 62, 3, seed=401) + .5 * noise(P * vec(1, 2.6, 1), 1 / 17, 2, seed=402), von, bis)
 
 
 w_ = lambda f, k: f[..., 1 + (list(LAND) + ['firn']).index(k)]
@@ -135,9 +135,10 @@ def cover(P, f, h, slope, sd):
     add('marsch', ('marsch', 1), ('moos', ramp(h + .5 * a, 1.0, 1.9)), ('wiese', ramp(h + .5 * a, 2.4, 3.6)))
     add('steppe', ('steppe', 1), ('erde', .8 * ramp(.35 * a - c, .06, .42)), ('lichtgras', .85 * ramp(c + .15 * a, .04, .42)), ('kies', ramp(slope, .3, .5)), ('fels', ramp(slope + .10 * a, .52, .72)))
     add('heide', ('heide', 1), ('moos', ramp(.35 * b - c, .10, .45)), ('geroell', .9 * ramp(.7 * a + .7 * slope + .35 * c, .30, .62)), ('fels', fels))
-    # one order from the wet hollow to the dry knoll: ice, moss, pale grass, heath; only the snow goes where the wind wants it
+    # one order from the wet hollow to the dry knoll: ice, moss, pale grass, heath; scree lies round the snow, and only the snow goes where the wind wants it
     k = c + .22 * b + .10 * a
-    add('firn', ('moos', 1), ('lichtgras', .85 * ramp(k, -.10, .16)), ('heide', ramp(k, .10, .40)), ('geroell', ramp(.7 * a + .9 * slope, .34, .66)), ('fels', ramp(slope + .24 * a, .66, .9)), ('schnee', np.maximum(wehen(P), ramp(h + 10 * a, 26, 34)) * ramp(slope, 1.0, .7)), ('eis', ramp(k, -.24, -.34) * ramp(slope, .30, .12)))
+    rand = wehen(P, -.16, .06)                                     # round every drift the melting snow has washed the ground down to stones; no meadow touches it
+    add('firn', ('moos', 1), ('lichtgras', .6 * ramp(k, -.02, .22)), ('heide', ramp(k, .06, .30)), ('geroell', np.maximum(ramp(.7 * a + .9 * slope, .26, .52), rand * ramp(.6 * a + .4 * b, -.30, .10))), ('fels', ramp(slope + .24 * a, .66, .9)), ('schnee', np.maximum(wehen(P), ramp(h + 10 * a, 26, 34)) * ramp(slope, 1.0, .7)), ('eis', ramp(k, -.13, -.21) * ramp(slope, .34, .16)))
     top = lambda g, m: (w.__imul__((1 - np.clip(m, 0, 1))[..., None]), w[..., G[g]].__iadd__(np.clip(m, 0, 1)))
     warm = 1 - w_(f, 'firn')
     top('strand', ramp(h + .55 * b + .3 * a, 1.75, 1.05) * ramp(L, 60, 34) * warm * (1 - w_(f, 'marsch') * ramp(h, -.5, .1)))
@@ -301,23 +302,40 @@ def hoehen():
 
 
 # kind -> (number of herds, how many in one, regions, lowest and highest ground, free radius that has to be level)
+# somebody is at home wherever a journey ends (REISE in welt/main.js): kind, latitude, longitude, heading, metres from and to
+EMPFANG = (('sanftling', -30.0841, 21.9093, 333, 12, 60), ('sanftling', 3, 4.3, 45, 45, 95), ('falter', 24, 38, 20, 8, 22), ('wolkenhals', 29.8252, -27.7282, 144, 24, 130), ('stelzer', -38.6199, -30.9897, 58, 14, 50), ('huepfer', -25.8212, 46.1822, 303, 6, 26),
+           ('huepfer', 8, 168, 30, 6, 26), ('segler', -26.6283, 18.5844, 337, 70, 130), ('segler', 77.9869, 116.6341, 46, 70, 130), ('fischchen', -33, 17, 331, 5, 16))
+MEHR = dict(sanftling=100, wolkenhals=40, huepfer=300, segler=130, falter=350, stelzer=60, fischchen=60)   # drawn afterwards, so that the herds before them keep their places and numbers
 TIERE = dict(sanftling=(26, (3, 5), ('anger', 'steppe'), 2, 40, 30), wolkenhals=(12, (1, 3), ('anger', 'forst', 'hochland'), 3, 45, 34), huepfer=(60, (4, 8), ('anger', 'heide', 'steppe', 'hochland'), 1.5, 60, 12),
              segler=(34, (9, 16), ('anger', 'hochland', 'steppe', 'kueste', 'marsch', 'lagune'), -6, 70, 0), falter=(150, (8, 14), ('anger', 'forst', 'marsch', 'heide'), 1, 50, 0), stelzer=(26, (3, 6), ('kueste', 'marsch'), -.5, .5, 9),
              fischchen=(46, (18, 30), ('lagune', 'see', 'kueste'), -14, -2.6, 0))
 
 
 def herden(lies):
-    rng, out = np.random.default_rng(88), []
-    for kind, (zahl, n, wo, lo, hi, frei) in TIERE.items():
-        got = []
+    rng, out, da = np.random.default_rng(88), [], {k: [] for k in TIERE}
+    for kind, mehr, *ziel in [*((k, 0) for k in TIERE), *((e[0], 1, *e[1:]) for e in EMPFANG), *MEHR.items()]:
+        (zahl, n, wo, lo, hi, frei), got = TIERE[kind], da[kind]
+        zahl = len(got) + 1 if ziel else zahl + mehr
+        if ziel:
+            o, la, k = (np.radians(ziel[i]) for i in (1, 0, 2))
+            m = np.array((cos(la) * np.sin(o), np.sin(la), cos(la) * np.cos(o)))
+            ost = np.cross((0, 1, 0), m) / np.linalg.norm(np.cross((0, 1, 0), m))
+            wo, hi, frei = BIO, max(hi, 60) if frei > 9 else hi, frei * .45
         for _ in range(60000):
             if len(got) >= zahl:
                 break
-            d = rng.normal(size=3)
+            w, r = (k + rng.uniform(-.36, .36), rng.uniform(ziel[3], ziel[4]) / R) if ziel else (0, 0)
+            d = m * cos(r) + (np.cross(m, ost) * cos(w) + ost * np.sin(w)) * np.sin(r) if ziel else rng.normal(size=3)
             d /= np.linalg.norm(d)
             h, b, sd = lies(d)
             if BIO[b[0]] not in wo or not lo < h[0] < hi or frei and sd[0] < min(frei + 6, 36):
                 continue
+            if ziel and kind not in ('segler', 'fischchen'):                 # and it must not stand behind a hill: the line from the eye to its back stays above the ground
+                t = np.arange(1, 12) / 12
+                linie = lies([m * (1 - x) + d * x for x in t])[0]
+                auge, ruecken = (R + lies(m)[0][0] + 1.75) * m, (R + h[0] + (.35 if kind in ('huepfer', 'falter') else .8)) * d
+                if (np.linalg.norm(auge[None] * (1 - t)[:, None] + ruecken[None] * t[:, None], axis=1) - R < linie + .12).any():
+                    continue
             if frei:
                 e = np.cross(d, (0, 1, 0)) / np.linalg.norm(np.cross(d, (0, 1, 0)))
                 g = np.cross(d, e)
@@ -325,12 +343,12 @@ def herden(lies):
                 rh, _, rs = lies(ring)
                 if np.abs(rh - h[0]).max() > (.18 * frei if kind != 'stelzer' else 1.2) or rs.min() < 5 or rh.min() < lo - .8:
                     continue
-            weit = dict(huepfer=90, falter=60).get(kind, 190)
+            weit = 20 if ziel else dict(huepfer=90, falter=60).get(kind, 190) * (.62 if mehr else 1)
             if any(np.linalg.norm(d - q) * R < weit for q in got) or np.linalg.norm(d - ANKER) * R < 60 + frei:
                 continue
             got.append(d)
             out.append(dict(kind=kind, d=[round(float(x), 6) for x in d], n=int(rng.integers(n[0], n[1] + 1)), y=round(float(h[0]), 2), seed=int(rng.integers(1 << 20))))
-        say(kind, len(got))
+        say(kind, len(got), 'Empfang' if ziel else '')
     return out
 
 

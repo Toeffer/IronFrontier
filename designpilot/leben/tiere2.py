@@ -21,15 +21,15 @@ def augen(b, bone, places, k=.02):
             b.add(egg((s * (x + r * .75), y - r * .2, z + r * .1), (r, r, r)), 'eye', bone, r * .1)
 
 
-def fell(P, N, i, oben, unten, dunkel, laenge=26):
-    """Short coat: hairs lie from front to back, the belly is pale."""
+def fell(P, N, i, oben, unten, dunkel, laenge=26, hoch=1):
+    """Short coat: hairs lie from front to back, the belly is pale.  hoch = how deep the coat is, a small animal has a fine one."""
     h = noise(P * vec(3.2, .7, 1.6), laenge, 3)
     g = noise(P, 2.6, 3)
     up = ramp(N[:, 2] + .30 * g, -.55, .25)
     c = mix(unten, oben, up)
     c = mix(c, dunkel, .55 * ramp(g + .2 * h, .15, .5) * up)
     c = c * (1 + .30 * h)[:, None] * (.42 + .58 * i['ao'])[:, None]
-    return dict(color=c, rough=.82 + .1 * h, height=.0026 * h, glow=np.zeros((len(P), 3), F))
+    return dict(color=c, rough=.82 + .1 * h, height=.0026 * hoch * h, glow=np.zeros((len(P), 3), F))
 
 
 def beine(b, plan, dick, huf, tag='skin', knie=1):
@@ -145,18 +145,21 @@ def wolkenhals():
     legs = beine(b, dict(v=('brust', .50, -.95, 4.50, (.10, 2.45), (-.02, .42), 0, .05), h=('becken', .46, 1.25, 4.40, (-.32, 2.60), (.22, .55), .10, .05)), .27, .34, knie=1.35)
     for k, (x, y, r) in enumerate(((.1, -1.15, .5), (-.38, -.35, .55), (.36, .05, .6), (-.1, .55, .62), (.28, 1.05, .5), (-.3, 1.35, .45), (0, -.45, .6))):                     # the garden on its back
         b.add(egg((x, y, 5.90 - .23 * (y - .1) ** 2 - .32 * x * x), (r * .9, r * 1.05, .17)), 'moos', 'mitte' if abs(y) < .7 else 'brust' if y < 0 else 'becken', .2)
-    b.warp(lambda p, n: .018 * noise(p, 1.4, 3))
+    b.warp(lambda p, n: .012 * noise(p, .8, 2))
     b.solve()
 
     def paint(P, N, i):
         w = i['tags']
-        m = fell(P * vec(1, 1, .6), N, i, hexrgb('#56646e'), hexrgb('#d9d6c8'), hexrgb('#2f3b46'), 11)
-        m['height'] = m['height'] * 1.6
+        m = fell(P * vec(1, 1, .6), N, i, hexrgb('#56646e'), hexrgb('#d9d6c8'), hexrgb('#2f3b46'), 24, .9)
+        haar = noise(P * vec(9, 5, .9), 3.2, 3)                  # long hair hangs down its sides and its neck in strands
+        lang = ramp(P[:, 2], 3.4, 4.6)
+        m['color'] = m['color'] * (1 + .55 * haar * lang)[:, None]
+        m['height'] = m['height'] + .010 * haar * lang
         bogen = np.abs(np.sin((4.1 if B_ else 5.2) * np.sqrt((P[:, 1] + .2) ** 2 * .8 + (P[:, 2] - 6.9) ** 2) + .8 * noise(P + 5 * B_, 1.3, 3)))                 # pale arcs as rain draws them on a slope
         put(m, ramp(bogen, .80, .97) * ramp(P[:, 2], 3.2, 4.4) * .8, color=hexrgb('#e4dfca') * (.45 + .55 * i['ao'])[:, None])
         put(m, w['bart'], color=mix(hexrgb('#7f9a6a'), hexrgb('#c6cfa2'), .5 + noise(P * vec(6, 6, .8), 5, 3)) * (.35 + .65 * i['ao'])[:, None], rough=.95, height=.012 * noise(P * vec(8, 8, .7), 5, 3))
         put(m, ramp(P[:, 2], 2.2, .6) * .65, color=hexrgb('#4a4236') * (.5 + .5 * i['ao'])[:, None])
-        gr = np.maximum(w['moos'], ramp(N[:, 2] + .5 * noise(P, 2.2, 3), .72, 1.0) * ramp(P[:, 1], -2.4, -1.8) * .9)
+        gr = np.maximum(w['moos'], ramp(N[:, 2] + .5 * noise(P, 2.2, 3), .72, 1.0) * ramp(P[:, 1], -2.4, -1.8) * ramp(P[:, 2], 3.6, 4.4) * .9)
         put(m, gr, color=mix(hexrgb('#5f7a2b'), hexrgb('#a9b84a'), .5 + noise(P, 5, 3)) * (.45 + .55 * i['ao'])[:, None] * (1 + .5 * noise(P, 22, 2))[:, None], rough=.95, height=.014 * noise(P, 16, 3))
         put(m, w['horn'], color=hexrgb('#3b3026'), rough=.7)
         put(m, w['ohr'] * ramp(-N[:, 1], .1, .6), color=hexrgb('#c98f86'))
@@ -191,11 +194,11 @@ def huepfer():
     b = Body(.0048)
     b.add(egg((0, .02, .33), (.105, .17, .115), turn(X, -.45)), 'skin', 'rumpf', .05)
     b.add(egg((0, -.12, .43), (.070, .10, .080)), 'skin', 'rumpf', .05)
-    b.path([(0, -.17, .50, .066), (0, -.23, .53, .062), (0, -.31, .505, .036), (0, -.345, .495, .024)], 'skin', 'kopf', .03)
+    b.path([(0, -.17, .50, .066), (0, -.23, .53, .062), (0, -.31, .505, .034), (0, -.350, .492, .018)], 'skin', 'kopf', .03)
     for s, q in SEIT:
         b.path([(s * .03, -.19, .57, .018), (s * .055, -.17, .66, .032), (s * .075, -.13, .75, .030), (s * .085, -.10, .82, .008)], 'ohr', 'ohr' + q, .012)
         b.path([(s * .055, -.15, .40, .022), (s * .062, -.20, .34, .015), (s * .055, -.24, .35, .012)], 'skin', 'rumpf', .012)
-    augen(b, 'kopf', ((.046, -.245, .550, .0165),), .012)
+    augen(b, 'kopf', ((.043, -.243, .551, .0205),), .005)
     b.path([(0, .16, .27, .045), (0, .30, .24, .026), (0, .44, .28, .018)], 'skin', 'schwanz1', .03)
     b.path([(0, .44, .28, .018), (0, .55, .36, .022), (0, .63, .46, .046), (0, .67, .55, .010)], 'schweif', 'schwanz2', .015)
     legs = {}
@@ -210,14 +213,16 @@ def huepfer():
 
     def paint(P, N, i):
         w = i['tags']
-        m = fell(P, N, i, hexrgb('#9a7a45'), hexrgb('#f2e9d2'), hexrgb('#5b4526'), 70)
+        m = fell(P, N, i, hexrgb('#9a7a45'), hexrgb('#f2e9d2'), hexrgb('#5b4526'), 120, .30)
         put(m, ramp(np.sin(P[:, 1] * 62 + 2.5 * noise(P, 9, 2)), .35, .85) * ramp(N[:, 2], .0, .5) * ramp(P[:, 1], -.12, -.02) * .75, color=hexrgb('#4a3520') * (.5 + .5 * i['ao'])[:, None])
         put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#e8a98f'))
         put(m, w['ohr'] * ramp(P[:, 2], .74, .79), color=hexrgb('#33251a'))
         put(m, w['schweif'] * ramp(P[:, 2], .36, .42), color=hexrgb('#fbf5e6'))
-        put(m, ramp(P[:, 1], -.325, -.340), color=hexrgb('#2c1d18'), rough=.4)
-        put(m, w['lid'], color=hexrgb('#2a1c10'), rough=.5)
-        eyes(m, w['eye'])
+        put(m, ramp(P[:, 1], -.350, -.358), color=hexrgb('#2c1d18'), rough=.4)
+        ring = np.min([np.linalg.norm(P - T_((s * .058, -.247, .553)), axis=1) for s in (-1, 1)], 0)                   # a pale ring round the eye: that is what one sees of its face from afar
+        put(m, ramp(ring, .044, .036) * .85, color=hexrgb('#f6ead0'))
+        put(m, ramp(ring, .0295, .027), color=hexrgb('#2a1c10'), rough=.5)
+        eyes(m, ramp(ring, .0265, .025))
         return m
     o = b.light('Huepfer', 5200)
     bake(o, paint, 1024, b)

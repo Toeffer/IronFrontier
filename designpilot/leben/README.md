@@ -40,6 +40,7 @@ Werte in `system.json`: Tag 1.440 s, Abstand der Mittelpunkte 5.600 m, Radius 1.
 | Nur das Doppelsystem | `node serve.mjs pruefen system` |
 | Nur den zweiten Planeten, auch in Teilen | `PLANET=2 node serve.mjs pruefen [Teile]` |
 | Bildzeit einzelner Orte | `ORTE=forst,anger PLANET=2 node serve.mjs pruefen orte` |
+| Eine Pflanzenart gründlich auf Durchlaufen prüfen | `ART=spulenbaum PLANET=2 node serve.mjs pruefen hart` |
 | Bewegungsstreifen | `PLANET=2 node serve.mjs gang <Tier> <Clip>` |
 | Zweiten Planeten neu berechnen (rund 5 Minuten) | `bash planet2.sh && bash leise.sh fern.py -- 2 && python anker.py 2` |
 | Abnahmeseite neu | `LISTE=abnahme2/bilder.json node serve.mjs probe`, die Streifen, dann `python planet2_abnahme.py` |
@@ -48,24 +49,23 @@ Werte in `system.json`: Tag 1.440 s, Abstand der Mittelpunkte 5.600 m, Radius 1.
 
 RTX 5060 Laptop, 1.920 × 1.080, Edge ohne Fenster. Jeder Wert dreimal gemessen, der mittlere zählt, bei mehr als einem Fünftel Streuung ist er ungültig. Die Karte senkt ihren Speichertakt unter Last auf 9.001 MHz, alle Werte gelten dafür. Grenze: 11 ms.
 
-| Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 um 01:23 |
+| Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 mittags |
 |---|---|
-| Gegenplanet | Anger 7,7 / 7,9 / 7,6; Weite Ebene 5,5 / 5,7 / 5,5; Forst 9,7 / 10,2 / 9,3; Hochland 9,5 / 9,5 / 9,4; Marsch 6,8 / 7,0 / 6,7; Steppe 5,9 / 6,7 / 5,8; Heide 7,8 / 8,0 / 7,6; Firn 5,7 / 5,6 / 5,8; Küste 9,0 / 9,2 / 8,7; Lagune 5,9 / 5,7 / 6,0 |
-| Kompassplanet | Grasland 7,3 / 7,4 / 7,3; Wald 10,4 / 10,4 / 10,7; Gebirge 10,2 / 10,9 / 10,7; Wüste 7,4 / 7,3 / 7,3; Küste 6,4 / 6,7 / 6,6; Schwebende Berge 9,1 / 9,3 / 9,2; Nebelmoor 7,2 / 7,6 / 7,1; Glutfelder 11,0 / 10,8 / 10,8; Kristallfelder 7,7 / 8,6 / 8,2; Steinwald 8,0 / 8,2 / 7,9; Polareis 9,1 / 9,1 / 9,2; Riff 7,2 / 7,3 / 7,3; Tiefsee 6,5 / 6,6 / 6,5 |
+| Gegenplanet | Anger 8,2 / 7,8 / 7,2; Weite Ebene 6,0 / 5,8 / 6,0; Forst 9,9 / 10,3 / 9,6; Hochland 4,8 / 4,8 / 4,6; Marsch 5,5 / 5,7 / 5,9; Steppe 5,5 / 6,1 / 6,5; Heide 8,2 / 8,4 / 8,1; Firn 5,5 / 5,0 / 5,2; Küste 4,9 / 5,4 / 4,8; Lagune 4,6 / 5,0 / 4,5 |
+| Kompassplanet | Grasland 7,3 / 7,3 / 7,3; Wald 10,3 / 10,3 / 10,6; Gebirge 10,2 / 10,0 / 10,7; Wüste 7,4 / 7,3 / 7,1; Küste 6,3 / 6,5 / 6,4; Schwebende Berge 8,9 / 9,1 / 8,9; Nebelmoor 7,1 / 7,4 / 7,0; Glutfelder 10,4 / 10,4 / 10,4; Kristallfelder 7,6 / 8,4 / 8,0; Steinwald 7,7 / 7,9 / 7,7; Polareis 8,7 / 8,9 / 9,0; Riff 7,0 / 7,1 / 7,1; Tiefsee 6,3 / 6,3 / 6,3 |
 
-Küste auf dem Gegenplaneten lag im Lauf davor bei 7,6 bis 7,7 ms. Glutfelder und Gebirge liegen genau an der Grenze.
+Anger, Hochland, Marsch, Steppe, Firn, Küste und Lagune haben neue Ankunftsorte oder Blickrichtungen, ihre Werte sind nicht mit früheren vergleichbar.
 
-**Selbsttest:** alle 183 Prüfungen bestanden, davon 21 für das Doppelsystem.
+**Selbsttest:** letzter voller Lauf 168 in Ordnung, 15 FALSCH: 14-mal „Im Spiel … Bilder je Sekunde“ (Grenze 45, gemessen 21 bis 43) und einmal „Hüpfer weichen aus“. Der Stand vor den Anpassungen fiel abwechselnd gemessen bei denselben Prüfungen genauso durch. Im schnellen Zustand des Rechners schafften beide Stände auf Planet 1 89 bis 147 Bilder je Sekunde. Was den Rechner zeitweise bremst, ist nicht geklärt. Danach geändert und nicht erneut voll geprüft: Sternhimmel der Außenansicht.
 
 ### Was offen bleibt
 
-- **Letztes Urteil: Idee 7, Ausführung 5.** Fünf Urteile, der Reihe nach 7 und 4, 7,5 und 5, 8 und 6, 8 und 6, 7 und 5. Verkaufsreif wäre 8. Das letzte Urteil galt dem Endstand und fiel strenger aus als die beiden davor.
-- **Am Tag fehlt oft das Besondere:** Von 24 ausgelosten Orten sind etwa sechs schwach und sechs gewöhnlich. Tiere trifft man an ausgelosten Orten zu selten.
-- **Ufer, Fels, Schnee:** Der Uferschaum wirkt wie weiße Flecken. Felsschichten sind wellig oder verzogen. Schnee und Gras stoßen ohne Übergang aneinander.
-- **Nähe:** Blüten und Kolben sind auf Armlänge kantig oder glatt, Fell und Gefieder wirken geknetet, die Rinde der Riesen wiederholt sich sichtbar.
-- **Finsternis:** Der Himmel überzeugt mehr als das Land. Dass Herden und Blüten reagieren, fällt vom Boden aus kaum auf.
-- **Ankerplätze:** von oben stark, in Augenhöhe nur eine Reihe am Horizont. Der auf Planet 1 wirkt leer.
-- **Kontaktschatten auf Planet 1:** Der kleine Zusatzschatten rechnet dort mit verkehrter Tiefe. Auf Planet 2 ist das behoben, auf Planet 1 als Vorschlag in der Abnahme.
+- **Kein neues Urteil des Kritikers:** Das letzte (Idee 7, Ausführung 5) galt dem Stand vor den Anpassungen vom 28.12.2026.
+- **Bilder je Sekunde im Spiel:** schwanken auf diesem Rechner zwischen rund 30 und 150 bei gleichem Programm, siehe oben.
+- **Tiere:** An den meisten Reisezielen steht jetzt eine Herde in Sicht. Im Hochland gab es keinen passenden Platz, im Anger verdeckt die Kuppe die Herde beim Ankommen. An ausgelosten Orten sind Tiere weiterhin selten.
+- **Weite Ebene:** Die Schwester steht dort fast senkrecht und ist beim Geradeausschauen nicht im Bild.
+- **Fels:** Die Schichten liegen waagerecht, das Muster wiederholt sich auf großen Wänden sichtbar.
+- **Spiralbäume am Ankerplatz:** höchstens siebenfach groß. Bei neunfach kam die Figur in 2 von 48 Versuchen hindurch.
 - **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
 - **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.
 - **Größe:** Die Daten des zweiten Planeten belegen rund 117 MB, dazu kommen seine Modelle.

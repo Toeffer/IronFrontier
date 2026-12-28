@@ -92,10 +92,18 @@ class Flatternde extends Schwarm{
 }
 // Small fish: one way for all, each with a place in the shape
 class Schwimmende extends Schwarm{
-  constructor(l,H){super(l,H);this.orte();const P=[],K=[],I=[],N=9,R=8,gelb=this.s%3===0
-    for(let j=0;j<=N;j++){const u=j/N,z=.12-.20*u,h=.034*Math.sin(Math.PI*Math.min(1,u*.93+.03))**.75,w=h*.42;for(let i=0;i<R;i++){const a=i/R*TAU,c=Math.cos(a);P.push(Math.sin(a)*w,c*h,z);const col=j===2&&(i===2||i===6)?F.rand:Math.abs(c)<.3?(gelb?F.streif:F.silber):c>0?F.ruecken:F.bauch;K.push(...col,1)}}
+  constructor(l,H){super(l,H);this.orte();const P=[],K=[],I=[],N=14,R=12,gelb=this.s%3===0,mi=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),k=c=>K.push(...c,1),hoch=u=>.036*Math.sin(Math.PI*Math.min(1,.05+.95*u**.72))**.80+.0065*smooth(u,.75,1)
+    // the body: high and narrow, thin before the tail, a dark back, one band along the side, a pale belly, bars behind the gills
+    for(let j=0;j<=N;j++){const u=j/N,z=.12-.21*u,h=j?hoch(u):.002,w=h*(.50-.22*u);for(let i=0;i<R;i++){const a=i/R*TAU,c=Math.cos(a);P.push(Math.sin(a)*w,c*h-.002,z);const band=Math.max(0,1-Math.abs(c-.12)/.34),kieme=Math.abs(u-.30)<.04?.45:1;k(mi(mi(F.bauch,F.ruecken,smooth(c,-.25,.55)),gelb?F.streif:F.silber,band*.85).map(x=>x*kieme*(.86+.14*((j*7+i*3)%5)/4)))}}
     for(let j=0;j<N;j++)for(let i=0;i<R;i++){const a=j*R+i,b=j*R+(i+1)%R;I.push(a,a+R,b,b,a+R,b+R)}
-    const o=P.length/3;P.push(0,0,-.065, 0,.045,-.125, 0,.0,-.105, 0,-.045,-.125, 0,.030,.03, 0,.058,-.015, 0,.022,-.05);for(let i=0;i<7;i++)K.push(...(gelb?F.streif:F.ruecken),1);I.push(o,o+1,o+2,o,o+2,o+3,o+4,o+5,o+6)
+    // fins with rays: every second point is darker; the tail is forked, one fin stands on the back, one below, two at the sides
+    const fl=gelb?F.streif:F.ruecken,flosse=l=>{const o=P.length/3;l.forEach(([x,y,z],i)=>{P.push(x,y,z);k(fl.map(c=>c*(i%2?1.25:.75)))});for(let i=0;i<l.length-2;i++)i%2?I.push(o+i+1,o+i,o+i+2):I.push(o+i,o+i+1,o+i+2)}
+    for(const e of[-1,1])flosse([[0,e*.007,-.086],[0,0,-.090],[0,e*.030,-.118],[0,e*.010,-.112],[0,e*.052,-.142],[0,e*.030,-.132]])
+    flosse([[0,.024,.050],[0,.050,.030],[0,.030,.022],[0,.056,.002],[0,.027,-.006],[0,.046,-.030],[0,.015,-.040]]);flosse([[0,-.026,.000],[0,-.046,-.016],[0,-.020,-.022],[0,-.036,-.042],[0,-.010,-.048]])
+    for(const e of[-1,1])flosse([[e*.013,-.008,.052],[e*.034,-.004,.026],[e*.013,-.016,.046],[e*.030,-.022,.022]])
+    // the eye: a round pupil in a pale ring, standing a little out of the head
+    for(const e of[-1,1]){const u=.145,z=.12-.21*u,x=hoch(u)*(.50-.22*u)*.92,o=P.length/3;P.push(e*(x+.0042),.006,z);k([.012,.012,.02]);for(const[r,d,c]of[[.0052,.0040,[.012,.012,.02]],[.0054,.0040,F.weiss],[.0085,.0008,F.weiss]])for(let i=0;i<10;i++){const a=i/10*TAU;P.push(e*(x+d),.006+Math.sin(a)*r,z+Math.cos(a)*r);k(c)}
+      for(let i=0;i<10;i++){const n=(i+1)%10;I.push(o,o+1+i,o+1+n);for(const q of[1,11])I.push(o+q+i,o+q+10+i,o+q+n,o+q+n,o+q+10+i,o+q+10+n)}}
     this.m=netz('fischchen',l.s,P,K,I,.32);this.m.material.albedoColor.set(1.5,1.5,1.5);this.b=this.puffer(this.m,this.n)
     const tief=this.ort.height(0,0);this.y=clamp(tief*.5,-6,-1.1);this.R=[7,5,3.5,2.2].find(r=>Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.39)*r*1.5,Math.sin(i*.39)*r*1.5)).every(h=>h<this.y-.7))??1.6
     this.p=Array.from({length:this.n},(_,i)=>{const b=Math.cbrt(this.r(i,1)),a=this.r(i,2)*TAU,q=this.r(i,3)*2-1,w=Math.sqrt(1-q*q);return[b*w*Math.cos(a)*.55,b*q*.35,b*w*Math.sin(a)*1.25]})}

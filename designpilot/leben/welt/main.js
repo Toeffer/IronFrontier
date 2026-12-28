@@ -96,7 +96,7 @@ export class Welt{
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=h.ring,auf=smooth(Vector3.Dot(mond,u),.0,.25)*smooth(h.schein,.03,.30),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // when the other planet is dark or below the horizon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+(EINS?1.9:3.2)*h.schein)*h.nacht}
-    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht;if(!EINS)this.kontakt.wurf*=smooth(Vector3.Dot(sd,u),.06,.30)   // in a grazing light it would draw the triangles of the ground
+    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht;this.kontakt.wurf*=smooth(Vector3.Dot(sd,u),.06,.30)   // in a grazing light it would draw the triangles of the ground
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
@@ -176,7 +176,7 @@ export class Welt{
 }
 const T=new Vector3(),GURT=.0016
 
-export const REISE=ID===2?[['anger','Anger',1.2,-1.4,60,2,10],['fabrik','Weite Ebene',3,4.3,45,0,10],['forst','Forst',24,38,20,4,10],['hochland','Hochland',40,-22,300,3,10],['marsch','Marsch',-26,-30,60,0,9],['steppe','Steppe',-14,66,280,3,16],['heide','Heide',8,168,30,3,10],['firn','Firn',80,20,120,3,13],['kueste','Küste',-8,24,150,-1,10],['lagune','Lagune',-33,17,200,-2,11]]:[
+export const REISE=ID===2?[['anger','Anger',-30.0841,21.9093,333,19,10],['fabrik','Weite Ebene',3,4.3,45,0,10],['forst','Forst',24,38,20,4,10],['hochland','Hochland',29.8252,-27.7282,144,19,10],['marsch','Marsch',-38.6199,-30.9897,58,14,9],['steppe','Steppe',-25.8212,46.1822,303,9,10],['heide','Heide',8,168,30,3,10],['firn','Firn',77.9869,116.6341,46,2,13],['kueste','Küste',-26.6283,18.5844,337,16,10],['lagune','Lagune',-33,17,331,14,11]]:[
   ['grasland','Grasland',19.0,-3.6,70,-1,10],['wald','Wald',43.2943,24.3986,15,3,10],['gebirge','Gebirge',42.1,-21,340,2,10],['wueste','Wüste',5.8443,39.3303,75,1,17],['kueste','Küste',2.5,-10,200,-3,10],['himmel','Schwebende Berge',20.3,84.6,75,16,10],['moor','Nebelmoor',-3.742,122.309,283,2,9],
   ['glut','Glutfelder',-39.75,54.0,64,6,15],['kristall','Kristallfelder',-23.4,138.6,200,3,15],['steinwald','Steinwald',14.5075,-142.6248,120,6,9],['eis','Polareis',74,40,120,2,16],['riff','Riff',-8.813,-34.806,40,4,16.5,{hoehe:3}],['tief','Tiefsee',-4.3,-80.62,300,-4,11,{hoehe:5}]]
 const NAMEN={...Object.fromEntries(REISE.map(r=>[r[0],r[1]])),see:'Offenes Meer'}
