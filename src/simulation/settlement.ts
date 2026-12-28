@@ -1,9 +1,10 @@
-import { add, kitContents, total, type Bag, type Item } from '../data/catalog'
+import { add, kitContents, names, total, type Bag, type Item } from '../data/catalog'
 import { cityHold, cityNeeds, cityReserve, civilizationSettlement, heatPump, type CityNeed } from '../data/civilization'
 import { addFluid, type FluidBag } from '../data/fluids'
 import { regionOf } from '../data/regions'
 import { isDepot } from '../data/vehicles'
 import { emergencyDeparture, orderState, vehicleState } from './freight'
+import type { WarningGroup } from './inspector'
 import type { SessionWorld } from './objectives'
 import { expectedStock } from './regional'
 import { accepts, directions, outPorts, type Building, type Route } from './world'
@@ -328,8 +329,33 @@ function content(s: Settlement) {
   if (!s.last || s.last.power < 100) return 0
   return Math.min(s.population, ...cityNeeds.filter((n) => (s.last![n.good] ?? 100) < 100).map((n) => n.from))
 }
+// D-107: skilled workers fall in step with the shortage; whoever lived here before the need began, or heats with a pump
+// when coal is short, is not affected.
+function skilledIn(s: Settlement) {
+  if (!s.last) return 0
+  const kept = (affected: number, level: number) => s.population - Math.ceil((affected * (100 - level)) / 100)
+  return Math.min(kept(s.population, s.last.power), ...cityNeeds.filter((n) => n.from < s.population)
+    .map((n) => kept(needPeople(s, n.good) - n.from, s.last![n.good] ?? 100)))
+}
 export function skilledWorkers(w: { settlements: readonly Settlement[]; cityRules?: boolean }) {
-  return w.settlements.reduce((n, s) => n + (w.cityRules ? content(s) : fullySupplied(s) ? s.population : 0), 0)
+  return w.settlements.reduce((n, s) => n + (w.cityRules ? skilledIn(s) : fullySupplied(s) ? s.population : 0), 0)
+}
+
+// D-107 (city rules): what a settlement lacked in its last minute, one warning per settlement at its hub.
+export function settlementWarnings(w: SessionWorld): WarningGroup[] {
+  if (!w.cityRules) return []
+  return w.settlements.flatMap((s) => {
+    const hub = w.buildings.get(s.hub ?? 0)
+    if (!hub || !s.last) return []
+    const lacking = [
+      ...cityNeeds.filter((n) => (s.last![n.good] ?? 100) < 100).map((n) => (n.good === 'potable_water' ? 'Trinkwasser' : names[n.good])),
+      ...(s.last.power < 100 ? ['Strom'] : []),
+    ]
+    if (!lacking.length) return []
+    const reason = 'Siedlung fehlt ' + lacking.join(', ')
+    return [{ reason, hint: 'Weniger Fachkräfte, größere Siedlungen schrumpfen nach fünf Minuten → Versorgungshub öffnen, er nennt Bedarf und Vorrat',
+      ids: [hub.id], first: { id: hub.id, kind: hub.kind, x: hub.x, z: hub.z, status: reason } }]
+  })
 }
 
 // Called after every tick of the factory. Power is counted per tick; the demand model runs once per minute.

@@ -162,7 +162,8 @@ export class SessionWorld extends Factory {
     // D-05: a merger is also unlocked by logistics_1.
     return (
       this.completedFollowUps.includes(reward.id) ||
-      (kind === 'merger' && this.researched.includes('logistics_1'))
+      // D-107: the civilization profile has no follow-up orders, so logistics_1 brings the buffer as well.
+      ((kind === 'merger' || (kind === 'buffer' && this.civilization)) && this.researched.includes('logistics_1'))
     )
   }
   canUseRecipe(id: Recipe) {

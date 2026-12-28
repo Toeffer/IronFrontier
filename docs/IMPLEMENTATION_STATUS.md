@@ -2,6 +2,12 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Zweig `zivilisation2` · Kritikerdurchgang vor dem Spieltest (28.12.2026)
+
+Ein Kritiker gab dem Zivilisationsprofil 6 von 10. Umgesetzt ist [D-107](DECISIONS.md): Mangel der Siedlung als erste Warnung, Fachkräfte im Maß des Mangels, Durchgangslager mit Logistik I, nächster Niederwald in der Einführung. `stadt.json` hat für den Spieltest geschenkte Vorräte (`cityStocked` in `tests/fixtures/city-run.ts`), die Zielwerte prüft weiter der unveränderte Endstand ohne Geschenke. Der [Spieltest](zivilisation/SPIELTEST.md) ist an den Spielständen nachgemessen und dauert etwa 50 Minuten.
+
+Bestanden haben Typecheck, Lint, Build, 1.286 Vitest-Tests (23 übersprungen), alle 4 Spieldurchläufe und 139 von 140 Edge-Tests im Gesamtlauf. Der eine Fehlschlag war ein fehlender Klick im neuen Test zu D-107, korrigiert und einzeln bestanden. Der volle Durchlauf vom leeren Start behielt seine Zeitleiste (LKW 92,7, Reaktor 944,3). Er lief vor den letzten Korrekturen aus der Code-Prüfung, die nur Fachkräfte mit Wärmepumpen, Statistikfilter und Texte betreffen. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Gepusht im Zweig `zivilisation2`, nicht in `main`.
+
 ## Zweig `zivilisation2` · Wärmepumpen und Kühlvorrang (28.12.2026)
 
 Der Auftraggeber hat D-101 bis D-104 angenommen und die Dauer bis zum Reaktor bestätigt. Neu sind Wärmepumpen mit eigener Produktion, die in Stadtwelten die Kohle der Siedler ablösen ([D-105](DECISIONS.md)), und der Vorrang der Kühlstationen im Wassernetz für alle Profile ([D-106](DECISIONS.md)). `tests/integration/zivilisation-heat.test.ts` spielt die Umrüstung ab dem Endstand des Durchlaufs, ohne geschenkte Waren.

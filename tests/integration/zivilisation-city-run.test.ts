@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { depositAt } from '../../src/core/terrain-access'
-import { cityAlloys, cityArrival, cityChips, cityElectric, cityFood, cityIndustry, cityOil, cityReactor, cityRun, citySettle, cityTruck, cityWealth, type CityRun } from '../fixtures/city-run'
+import { cityAlloys, cityArrival, cityChips, cityElectric, cityFood, cityIndustry, cityOil, cityReactor, cityRun, citySettle, cityStocked, cityTruck, cityWealth, type CityRun } from '../fixtures/city-run'
 import type { RunSave } from '../fixtures/civilization-run'
 import { decode, encode } from '../../src/persistence/schema'
+import { settlementWarnings } from '../../src/simulation/settlement'
 
 // ZIVILISATION2.md, „Messbare Ziele“, gespielt auf der Standardkarte (Startwert 2) nach den Stadtregeln (D-101), ohne
 // geschenkte Waren. Die Zeitleiste geht mit IRON_FRONTIER_CIV_TIMELINE in die Ausgabe.
@@ -56,10 +57,11 @@ it.skipIf(!process.env.IRON_FRONTIER_CIV_FULL)('Standardkarte vom leeren Start b
   for (const stage of [cityFood, cityElectric, cityChips, cityAlloys, cityWealth]) stage(r)
   expect(homeCoal(r)).toBeGreaterThan(0)
   cityReactor(r)
-  keep('stadt')
   console.log(timeline(r))
   if (process.env.IRON_FRONTIER_CIV_SAVE) writeFileSync(saved, JSON.stringify(r.save()) + '\n')
   targets(r)
+  cityStocked(r)
+  keep('stadt')
 }, 3_600_000)
 
 it('der Endstand des Durchlaufs erfüllt die Zielwerte, und die Stadt braucht ihren Reaktor', () => {
@@ -80,6 +82,25 @@ it('der Endstand des Durchlaufs erfüllt die Zielwerte, und die Stadt braucht ih
   expect(without.w.demolish(reactor.id, 0)).toBe('ok')
   without.run(12000)
   expect(grid(without).served).toBeLessThan(grid(without).load)
+}, 300_000)
+
+it('Spieltest: die Stadt läuft 25 Minuten ohne Mangel, wenn der Spieler in Minute 10 die Wärmepumpen bringt', () => {
+  const { world: w } = decode(readFileSync(new URL('../../docs/zivilisation/spielstaende/stadt.json', import.meta.url), 'utf8')),
+    s = w.settlements[0],
+    hub = w.buildings.get(s.hub!)!
+  for (let minute = 1; minute <= 25; minute++) {
+    for (let i = 0; i < 600; i++) w.step()
+    expect(settlementWarnings(w), 'Minute ' + minute).toEqual([])
+    if (minute !== 10) continue
+    // Ohne sie reicht die Kohle aus dem Osten (60 je Minute) ab Minute 19 nicht mehr.
+    const shelf = w.sorted().find((b) => b.kind === 'storage' && b.input.heat_pump)!
+    expect(shelf.input).toEqual({ heat_pump: 8 })
+    Object.assign(hub.input, shelf.input)
+    shelf.input = {}
+  }
+  expect(s.heatPumps).toBe(8)
+  expect(w.skilled).toBe(s.population)
+  expect(w.status(w.sorted().find((b) => b.kind === 'reactor')!)).toBe('Liefert Strom')
 }, 300_000)
 
 const games = new URL('../../docs/zivilisation/spielstaende/', import.meta.url)

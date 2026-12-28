@@ -94,6 +94,6 @@ Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme.
 
 ## Nächster Schritt
 
-1. Den [Spieltest](SPIELTEST.md) spielen, etwa 40 Minuten, vier Abschnitte.
+1. Den [Spieltest](SPIELTEST.md) spielen, etwa 50 Minuten, vier Abschnitte.
 2. Danach die Strecke vom LKW zur Stadt nach deinen Notizen kürzen und Bedarf einstellen.
 3. Ganze Werke aus gespeicherten Baugruppen setzen, damit große Fabriken weniger Handgriffe kosten.

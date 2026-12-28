@@ -12,10 +12,13 @@ Für neue Welten im Profil „Zivilisation“:
 - **Wärmepumpen (28.12.2026):** Ab „Programmierbare Steuerung“ fertigst du Wärmepumpen. Der Hub baut jede Minute eine ein. Jede heizt zehn Einwohner mit Strom statt Kohle ([D-105](DECISIONS.md)).
 - **Lager:** Waren lassen sich in Mengen entnehmen und einlagern. Der Ausgang „Alle Waren“ gibt der nächsten Maschine, was sie braucht.
 - **Nebenprodukte:** Schlacke, Rückstand und überzähliges Öl halten keine Anlage mehr an.
-- **Warnungen:** Miner melden sich eine Stunde vor dem Ende ihres Vorkommens. Volle Vorräte sind keine Warnung mehr.
+- **Warnungen:** Miner melden sich eine Stunde vor dem Ende ihres Vorkommens. Volle Vorräte sind keine Warnung mehr. Fehlt der Siedlung etwas, steht es als erste Warnung da ([D-107](DECISIONS.md)).
+- **Fachkräfte (28.12.2026):** Sie fallen nur noch im Maß des Mangels aus, nicht mehr alle auf einmal.
+- **Durchgangslager (28.12.2026):** Logistik I schaltet es frei.
 - **Große Fabriken:** bis 8.192 statt 4.096 Gebäude.
 
 Für alle Profile:
+- **Einführung (28.12.2026):** In neuen Welten zeigt sie auf den nächsten Niederwald statt auf einen weit entfernten.
 - **Reaktorkühlung (28.12.2026):** Kühlstationen bekommen Wasser vor allen anderen Abnehmern ([D-106](DECISIONS.md)).
 - **Schneller:** Laufende Fabriken rechnen deutlich schneller. Das automatische Speichern ruckelt auf der Standardkarte nicht mehr.
 - **Spielstände:** Alte Stände laden und spielen wie bisher, auch die der ersten Vorschau. Neue Zivilisationswelten öffnen sich in älteren Versionen nicht.

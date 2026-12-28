@@ -15,6 +15,7 @@ import type { Item, Kind } from '../../src/data/catalog'
 import { enabledMapSizes } from '../../src/data/maps'
 import { regionOf, regionsFor } from '../../src/data/regions'
 import { blows, blowTicks, harvest, standAt, standsOf, startWork } from '../../src/simulation/fieldwork'
+import { fieldGuide } from '../../src/simulation/field-guide'
 import { SessionWorld } from '../../src/simulation/objectives'
 
 // V0.10 E02: Startversorgung des Generators 'world'. Start und regionale Ankunft sichern erreichbare Bauflächen,
@@ -120,6 +121,23 @@ it('E02: Start und regionale Ankunft sichern Bauflächen, Wasser und die Materia
 
 
 type Milestone = 'ore' | 'bench' | 'ingot' | 'auto' | 'electric'
+
+it('D-107: die Einführung zeigt den nächsten freien Niederwald, auch auf der Standardkarte', () => {
+  const spec = worldSpec(1024, 1024, 2),
+    w = new SessionWorld(true, 'industrial', spec),
+    spawn = worldSpawnCell(spec),
+    away = ([x, z]: readonly [number, number]) => Math.hypot(x - spawn.x, z - spawn.z)
+  Object.assign(w.guide, { enabled: true, zoomed: true })
+  w.flags.gathered = true
+  const first = fieldGuide(w)!.target!
+  expect(first.label).toBe('Niederwald')
+  expect(away([first.x, first.z])).toBeLessThanOrEqual(Math.min(...standsOf(spec).map(away)) + 1)
+  // Abgeerntet: Der Schritt nennt den nächsten.
+  w.work.cuts[standAt(first.x, first.z, spec)] = w.tick + 900
+  const second = fieldGuide(w)!.target!
+  expect([second.x, second.z]).not.toEqual([first.x, first.z])
+  expect(away([second.x, second.z])).toBeLessThan(20)
+}, 60_000)
 
 // Dieselbe Ablauffolge wie in industrial-start.test.ts, aber auf den Zellen der neuen Welt: Erz und Niederwald aus
 // den Startfeldern bzw. dem Start-Hain, Bauplätze in der Nähe des Eisenfelds (frei, trocken, eben, ohne Erz).

@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
 import { cityHold, cityNeeds, cityPower, heatPump, worldRecipes } from '../../src/data/civilization'
 import type { Tech } from '../../src/data/catalog'
 import { unlocks } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
-import { activeNeeds, hubGoods, nextNeed, settlementDemand } from '../../src/simulation/settlement'
+import { activeNeeds, hubGoods, nextNeed, settlementDemand, settlementWarnings } from '../../src/simulation/settlement'
 import type { SessionWorld } from '../../src/simulation/objectives'
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { civilizationRun } from '../fixtures/civilization-run'
@@ -58,6 +59,48 @@ it('fehlt eine spätere Ware, fallen nur die Fachkräfte aus, die mit ihr kamen;
   minutes(w, 14, feed)
   expect(s.population).toBe(30)
   expect(w.skilled).toBe(30)
+}, 60_000)
+
+it('D-107: Fachkräfte fallen im Maß des Mangels aus, und die Siedlung steht als erste Warnung am Hub', () => {
+  const { w, hub, s, power } = town(40)
+  const feed = () => Object.assign(hub.input, { coal: 100, iron_rod: 100, concrete: 100, household_goods: 100 }) && (power.input = { biomass: 30 })
+  minutes(w, 2, feed)
+  expect(w.skilled).toBe(s.population)
+  expect(settlementWarnings(w)).toEqual([])
+  const people = s.population
+  s.acc.coal = 0
+  minutes(w, 1, () => { feed(); hub.input.coal = 6 })
+  // 40 Einwohner brauchen 12 Kohle je Minute, die Hälfte ist da.
+  expect(s.last).toMatchObject({ coal: 50, power: 100 })
+  expect(w.skilled).toBe(Math.floor(people / 2))
+  expect(settlementWarnings(w)).toMatchObject([{ reason: 'Siedlung fehlt Kohle', ids: [hub.id], first: { kind: 'supply_hub' } }])
+  // Eine spätere Ware trifft nur, wer mit ihr kam: Haushaltswaren ab 30 Einwohnern.
+  s.last = { ...s.last!, coal: 100, household_goods: 50 }
+  expect(w.skilled).toBe(30 + Math.floor((s.population - 30) / 2))
+  // Wer mit einer Wärmepumpe heizt, dem fehlt keine Kohle.
+  s.last = { ...s.last, coal: 0, household_goods: 100 }
+  s.heatPumps = 2
+  expect(w.skilled).toBe(20)
+  s.last = { ...s.last, coal: 100, household_goods: 50, power: 0 }
+  expect(w.skilled).toBe(0)
+  expect(settlementWarnings(w)[0].reason).toBe('Siedlung fehlt Haushaltswaren, Strom')
+  // Welten der ersten Vorschau behalten ihre Regel und ihre Warnungen.
+  const old = town(40, WORLD_GENERATOR_VERSION)
+  minutes(old.w, 1)
+  expect(old.s.last!.coal).toBeLessThan(100)
+  expect(old.w.skilled).toBe(0)
+  expect(settlementWarnings(old.w)).toEqual([])
+}, 60_000)
+
+it('D-107: ohne Folgeaufträge schaltet Logistik I auch das Durchgangslager frei', () => {
+  const { w } = town(10)
+  expect(w.canBuild('buffer')).toBe(false)
+  w.researched = [...w.researched, 'logistics_1']
+  expect(w.canBuild('buffer')).toBe(true)
+  const classic = decode(readFileSync(new URL('../fixtures/saves/v26-b07-twin.json', import.meta.url), 'utf8')).world
+  Object.assign(classic, { researched: ['logistics_1'], completedFollowUps: [] })
+  expect(classic.civilization).toBe(false)
+  expect([classic.canBuild('merger'), classic.canBuild('buffer')]).toEqual([true, false])
 }, 60_000)
 
 it('Bedarf je Größe: neue Ketten statt immer mehr vom Gleichen', () => {

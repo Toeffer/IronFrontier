@@ -2117,3 +2117,19 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Regel.** In jedem Wassernetz bekommen Kühlstationen zuerst Wasser, höchstens bis ihr Puffer voll ist. Alle anderen Abnehmer folgen wie bisher in der Reihenfolge ihres Baus. Das gilt in allen Profilen.
 
 **Status:** angenommen und umgesetzt am 28.12.2026.
+
+## D-107 Mangel sichtbar und anteilig · angenommen
+
+**Anlass.** Ein Kritikerdurchgang vor dem Spieltest (28.12.2026, 6 von 10): Der Stadt fehlten drei Waren, die Warnungen nannten nur „Wartet auf Input“. Bei 84 % Kohle fielen alle 233 Fachkräfte aus. Die Einführung zeigte auf Sträucher in 2.744 m Entfernung, und das Durchgangslager ließ sich nie freischalten.
+
+**Regel.**
+- **Warnung (Stadtregeln, D-101):** Fehlte der Siedlung in der letzten Minute etwas, steht das als erste Warnung im Spielbild, auf der Karte und in der Statistik, mit allen fehlenden Waren. „Zeigen“ führt zum Hub.
+- **Fachkräfte (Stadtregeln):** Sie fallen im Maß des Mangels aus. 84 % Kohle ergeben 84 % der Fachkräfte. Bei einer späteren Ware zählt nur, wer über ihrer Schwelle wohnt, bei Kohle nur, wer keine Wärmepumpe hat. Der größte Mangel entscheidet. Abwanderung und Wachstum bleiben, wie sie waren.
+- **Durchgangslager (Zivilisationsprofil):** Logistik I schaltet es frei, weil es in diesem Profil keine Folgeaufträge gibt.
+- **Einführung (alle neuen Welten):** Sie zeigt den freien Niederwald, der dem Start am nächsten liegt.
+
+**Verworfen.** Vorwarnung bei kleinem Vorrat: Ein Hub am laufenden Band hat immer wenig Vorrat und würde ständig warnen.
+
+**Offen, nach dem Spieltest:** Nutzen des ersten LKW, die lange Strecke zwischen Kleidung und Konsumgütern, ein Zusatznutzen der Wärmepumpe, Kartenzoom, Wohnmodule jenseits der Regionsgrenze.
+
+**Status:** angenommen und umgesetzt am 28.12.2026.

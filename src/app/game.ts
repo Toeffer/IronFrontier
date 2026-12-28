@@ -71,7 +71,7 @@ import { electronicsGoal } from '../data/electronics'
 import { afterPhases, phasesDoneTitle, phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, missingSettlementRoutes, settlementBuildings, settlementDemand, heatedPeople, heatPumpFits, needPeople, nextPumpKw, settlementGoods,
+  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, settlementWarnings, missingSettlementRoutes, settlementBuildings, settlementDemand, heatedPeople, heatPumpFits, needPeople, nextPumpKw, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
@@ -696,9 +696,9 @@ export async function game() {
   const el = (id: string) => document.getElementById(id)!
   // Grouped warnings of the machines and power plants, shared by the map, the HUD line and the warning call.
   function currentWarnings() {
-    return groupWarnings([...world.buildings.values()]
+    return [...settlementWarnings(world), ...groupWarnings([...world.buildings.values()]
       .filter((b) => monitored(b.kind))
-      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: warningStatus(world, b) })))
+      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: warningStatus(world, b) })))]
   }
   function feedback(value: string) {
     const out = panel.querySelector('.feedback')
@@ -1041,10 +1041,12 @@ export async function game() {
     const rate = (n: number) => cell(rateText(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
     // 0.9.6-F: warnings are the machines whose status has a hint, grouped by reason.
-    warningGroups = groupWarnings(s.machines.map((m) => {
+    const settled = settlementWarnings(world).filter(({ first }) =>
+      (!statKind || first.kind === statKind) && (!statRegion || regionOf(first.x, first.z, world.spec) === statRegion))
+    warningGroups = [...settled, ...groupWarnings(s.machines.map((m) => {
       const b = world.buildings.get(m.id)!
       return { id: m.id, kind: m.kind, x: b.x, z: b.z, status: m.status === 'Liefert Strom' ? warningStatus(world, b) : m.status }
-    }))
+    }))]
     return {
       note: s.warming
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
@@ -1339,6 +1341,7 @@ export async function game() {
     if (k === 'fuel_miner' && world.profile !== 'industrial') return 'Nur im Industrieprofil (Neues Spiel)'
     if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
+    if (world.civilization && (k === 'merger' || k === 'buffer')) return 'Forschung: ' + techs.logistics_1.label
     if (k === 'merger') return 'Folgeauftrag oder Logistik I'
     const tech = world.unlockOf(k)
     return tech ? 'Forschung: ' + techs[tech].label : 'Freischaltung per Folgeauftrag'

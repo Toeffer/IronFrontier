@@ -963,6 +963,20 @@ export function settled(r: CityRun) {
   r.spend(() => r.w.skilled >= 200, 'Siedler wieder versorgt', 30)
   r.mark('Stadt mit Reaktor versorgt · ' + r.w.settlements[0].population + ' Einwohner')
 }
+// Nur für den Spieltest, nicht für die Zielwerte: Der Endstand bekommt Vorräte geschenkt, damit ihr eine
+// Viertelstunde nichts fehlt, und einen Montageplatz mit den Zutaten für acht Wärmepumpen.
+export function cityStocked(r: CityRun) {
+  const { w, tile } = r,
+    hub = w.buildings.get(w.settlements[0].hub!)!
+  equip(r, 'heatpump')
+  r.walk(58, 50)
+  Object.assign(hub.input, { coal: 400, appliance: 400, consumer_goods: 400 })
+  tile(57, 51)!.input = { coal: 300 }
+  tile(59, 55)!.input = { coal: 300 }
+  tile(103, -50)!.input = { uranium_ore: 200 }
+  tile(103, -52)!.input = { advanced_alloy: 20 }
+  tile(benches.heatpump.shop.from[0], benches.heatpump.shop.from[1])!.input = { electric_motor: 8, heat_exchanger: 16, refrigerant: 8, controller: 8 }
+}
 // Kürzester Bandweg über freie Zellen, von der ersten bis zur letzten Zelle; das letzte Band läuft nach Norden.
 function trail(r: CityRun, from: Cell, to: Cell): Part[] {
   const free = (x: number, z: number) => {
