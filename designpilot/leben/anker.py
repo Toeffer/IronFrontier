@@ -20,7 +20,7 @@ HOHE = ('riese', 'wendebaum', 'spindel', 'schirm', 'stelze', 'nachtkerze', 'jung
 PLATZ, SAUM = 48, 135                                             # level up to here, untouched from there on
 # kind: smallest and largest size; what stands where comes from muster()
 FREMD = {'1': dict(wendebaum=(.95, 1.9), busch=(.8, 1.8), farn=(.9, 1.9), sternblume=(.9, 1.8), jungbaum=(.9, 1.9)),
-         '2': dict(spulenbaum=(2.2, 7.0), nadelwaage=(1.4, 4.6), uhrfeder=(1.4, 4.0))}[ID]
+         '2': dict(spulenbaum=(1.1, 7.0), harfe=(.9, 2.6), segel=(1.0, 3.0), ringbaum=(.7, 1.9), perlenstab=(.8, 2.6), nadelwaage=(1.0, 4.4), uhrfeder=(1.0, 4.0))}[ID]
 
 
 def ramp(x, a, b):
@@ -49,13 +49,19 @@ def muster(rng):
                 out[k].append((r1 + (r2 - r1) * rng.uniform() ** 1.2 * (1 - .55 * (w / 2.35) ** 2), pi + w))
         return out
     for arm in range(3):
-        for i in range(46):
-            t = i / 45
+        t = .0                                                  # each arm is a row of families of unequal size, with gaps between them: one tall plant, its young ones, and the small folk around their feet
+        for i in range(14):
+            t += rng.uniform(.04, .115)
+            if t > 1:
+                break
             r, w = 57 + 75 * t, arm / 3 * tau + 2.3 * t
-            k = 'spulenbaum' if i % 3 == 2 else 'nadelwaage' if i % 5 == 4 else 'uhrfeder'
-            out[k].append((r + rng.normal(0, 1.6), w + rng.normal(0, .02), np.clip(t + rng.normal(0, .04), 0, 1)))   # the arms rise outwards, so that the spiral can be read from the ground
-            for _ in range(5):
-                out['uhrfeder'].append((r + rng.normal(0, 4.5), w + rng.normal(0, .05), rng.uniform(0, .5)))
+            alt_ = ('spulenbaum', 'harfe', 'segel', 'ringbaum', 'perlenstab', 'spulenbaum', 'nadelwaage')[(i * 3 + arm * 2) % 7]
+            gross = np.clip(.2 + .8 * t * rng.uniform(.55, 1.25), 0, 1)        # the arms rise outwards, so that the spiral can be read from the ground
+            out[alt_].append((r, w, gross))
+            for j in range(rng.integers(1, 5)):
+                out[alt_ if rng.uniform() < .6 else 'nadelwaage'].append((r + rng.normal(0, 6), w + rng.normal(0, 7) / r, gross * rng.uniform(.0, .55)))
+            for _ in range(rng.integers(10, 26)):
+                out['uhrfeder'].append((r + rng.normal(0, 6), w + rng.normal(0, 7) / r, rng.uniform(0, 1) ** 2))
     return out
 
 

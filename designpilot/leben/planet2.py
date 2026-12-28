@@ -315,13 +315,16 @@ EMPFANG = (('sanftling', -40.3658, 23.6192, 314, 13, 22), ('sanftling', 3, 4.3, 
 MEHR = dict(sanftling=100, wolkenhals=40, huepfer=300, segler=130, falter=350, stelzer=60, fischchen=60)   # drawn afterwards, so that the herds before them keep their places and numbers
 TIERE = dict(sanftling=(26, (3, 5), ('anger', 'steppe'), 2, 40, 30), wolkenhals=(12, (1, 3), ('anger', 'forst', 'hochland'), 3, 45, 34), huepfer=(60, (4, 8), ('anger', 'heide', 'steppe', 'hochland'), 1.5, 60, 12),
              segler=(34, (9, 16), ('anger', 'hochland', 'steppe', 'kueste', 'marsch', 'lagune'), -6, 70, 0), falter=(150, (8, 14), ('anger', 'forst', 'marsch', 'heide'), 1, 50, 0), stelzer=(26, (3, 6), ('kueste', 'marsch'), -.5, .5, 9),
-             fischchen=(46, (18, 30), ('lagune', 'see', 'kueste'), -14, -2.6, 0))
+             fischchen=(46, (18, 30), ('lagune', 'see', 'kueste'), -14, -2.6, 0),
+             zottel=(0, (5, 8), ('firn',), 1, 90, 30), firnfuchs=(0, (1, 2), ('firn',), 1, 90, 18), schneehase=(0, (4, 8), ('firn',), 1, 90, 12))
+FIRN = (('zottel', 77.9869, 116.6341, 46, 18, 48), ('schneehase', 77.9869, 116.6341, 46, 7, 24), ('firnfuchs', 77.9869, 116.6341, 46, 9, 40))   # who waits at the end of the journey into the ice, drawn after the others
+KLEIN = ('huepfer', 'falter', 'schneehase', 'firnfuchs')
 
 
 # where a full turn shows fewer than two herds on the ground, one more moves in: the kinds that may live there
 LUECKEN = dict(anger=('sanftling', 'huepfer', 'wolkenhals'), forst=('huepfer', 'sanftling', 'wolkenhals'), hochland=('huepfer', 'sanftling', 'wolkenhals'), marsch=('huepfer', 'sanftling', 'stelzer'), steppe=('sanftling', 'huepfer'),
-               heide=('sanftling', 'huepfer', 'wolkenhals'), firn=('sanftling', 'huepfer', 'sanftling'), kueste=('huepfer', 'stelzer', 'sanftling'))
-WEIT = dict(sanftling=(55, .8), wolkenhals=(130, 4), huepfer=(22, .4), falter=(14, .8), stelzer=(40, 1.2))   # how far away one still sees what it is, and how high the part is that must show
+               heide=('sanftling', 'huepfer', 'wolkenhals'), firn=('zottel', 'firnfuchs', 'schneehase'), kueste=('huepfer', 'stelzer', 'sanftling'))
+WEIT = dict(sanftling=(55, .8), wolkenhals=(130, 4), huepfer=(22, .4), falter=(14, .8), stelzer=(40, 1.2), zottel=(65, 1.1), firnfuchs=(24, .4), schneehase=(20, .35))   # how far away one still sees what it is, and how high the part is that must show
 
 
 def sieht(lies, m, h, da):
@@ -353,11 +356,11 @@ def herden(lies):
                 wer = sorted(set(LUECKEN[BIO[b]]))
                 for kind in rng.permutation(wer)[:None if BIO[b] in ('kueste', 'firn') else 1]:   # there one kind after the other until one finds room
                     vorher = len(da[kind])
-                    yield kind, 1, np.degrees(np.arcsin(m[1])), np.degrees(np.arctan2(m[0], m[2])), rng.uniform(0, 360), *dict(huepfer=(7, 20), wolkenhals=(25, 90)).get(kind, (14, 45))
+                    yield kind, 1, np.degrees(np.arcsin(m[1])), np.degrees(np.arctan2(m[0], m[2])), rng.uniform(0, 360), *dict(huepfer=(7, 20), schneehase=(7, 18), firnfuchs=(8, 22), wolkenhals=(25, 90)).get(kind, (14, 45))
                     if len(da[kind]) > vorher:
                         break
 
-    for kind, mehr, *ziel in chain(((k, 0) for k in TIERE), ((e[0], 1, *e[1:]) for e in EMPFANG), MEHR.items(), luecken()):
+    for kind, mehr, *ziel in chain(((k, 0) for k in TIERE), ((e[0], 1, *e[1:]) for e in EMPFANG), MEHR.items(), ((e[0], 1, *e[1:]) for e in FIRN), luecken()):
         (zahl, n, wo, lo, hi, frei), got = TIERE[kind], da[kind]
         zahl = len(got) + 1 if ziel else zahl + mehr
         if ziel:
@@ -381,15 +384,15 @@ def herden(lies):
             if ziel and kind not in ('segler', 'fischchen'):                 # and it must not stand behind a hill: the line from the eye to its back stays above the ground
                 t = np.arange(1, 12) / 12
                 linie = lies([m * (1 - x) + d * x for x in t])[0]
-                auge, ruecken = (R + lies(m)[0][0] + 1.75) * m, (R + h[0] + (.35 if kind in ('huepfer', 'falter') else .8)) * d
-                if (np.linalg.norm(auge[None] * (1 - t)[:, None] + ruecken[None] * t[:, None], axis=1) - R < linie + (.12 if kind in ('huepfer', 'falter') else .4)).any():
+                auge, ruecken = (R + lies(m)[0][0] + 1.75) * m, (R + h[0] + (.35 if kind in KLEIN else .8)) * d
+                if (np.linalg.norm(auge[None] * (1 - t)[:, None] + ruecken[None] * t[:, None], axis=1) - R < linie + (.12 if kind in KLEIN else .4)).any():
                     continue
             if frei:
                 e = np.cross(d, (0, 1, 0)) / np.linalg.norm(np.cross(d, (0, 1, 0)))
                 g = np.cross(d, e)
                 ring = [d + (e * cos(t) + g * sin(t)) * r / R for r in (frei * .5, frei) for t in np.arange(12) / 12 * tau]
                 rh, _, rs = lies(ring)
-                if np.abs(rh - h[0]).max() > (.18 * frei if kind != 'stelzer' else 1.2) or rs.min() < 5 or rh.min() < lo - .8:
+                if np.abs(rh - h[0]).max() > (.18 * frei if kind != 'stelzer' else 1.2) or rs.min() < 5 or rh.min() < (.35 if ziel and kind != 'stelzer' else lo - .8):   # who was put near the beach keeps dry feet
                     continue
             weit = 20 if ziel else dict(huepfer=90, falter=60).get(kind, 190) * (.62 if mehr else 1)
             if any(np.linalg.norm(d - q) * R < weit for q in got) or np.linalg.norm(d - ANKER) * R < 60 + frei or mehr and np.linalg.norm(d - PLATZ['fabrik'][0]) * R < 40 + frei:   # nobody grazes between the machines

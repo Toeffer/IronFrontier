@@ -24,7 +24,9 @@ class Weidende extends Herde{
   // way of number i at the time z: walks W seconds, eats E seconds
   lauf(i,z){const o=this.o,v=this.list[0].a.info.speed*o.gross*o.tempo,W=o.geht,E=o.frisst,T=W+E,q=z+this.ph-i*o.nach,c=Math.floor(q/T),u=q-c*T;return[(c*rampe(W,W,1.4,1.4)+rampe(Math.min(u,W),W,1.4,1.4))*v-i*o.abstand,u<W?Math.min(1,u/1.0,(W-u)/1.0):0,Math.max(0,u-W)]}
   update(t){
-    const z=this.zeit(t),o=this.o,sofort=this.sprung,ring=this.fin>.35?1:0;this.k=gleich(this.k,ring,1/o.ringzeit,this.dt,sofort);this.halt=this.k>0?1:this.dunkel*.7;const k=smooth(this.k),cam=this.spieler();let mx=0,mz=0;const P=this.list.map((_,i)=>{const[s,g,e]=this.lauf(i,z),[x,zz,th]=this.pfad.at(s),b=this.versatz[i];const p=[x+Math.cos(th)*b,zz-Math.sin(th)*b,th,s,g,e];mx+=p[0]/this.n;mz+=p[1]/this.n;return p})
+    const z=this.zeit(t),o=this.o,sofort=this.sprung,cam=this.spieler();
+    if(o.scheu&&cam&&this.mitte&&!sofort){const d=Math.hypot(cam[0]-this.mitte[0],cam[2]-this.mitte[1]);this.angst=cam[1]<9&&d<o.scheu*(this.angst?1.6:1)}else if(sofort)this.angst=false   // like musk oxen: the ring stands as long as somebody is near
+    const ring=this.fin>.35||this.angst?1:0;this.k=gleich(this.k,ring,1/o.ringzeit,this.dt,sofort);this.halt=this.k>0?1:this.dunkel*.7;const k=smooth(this.k);let mx=0,mz=0;const P=this.list.map((_,i)=>{const[s,g,e]=this.lauf(i,z),[x,zz,th]=this.pfad.at(s),b=this.versatz[i];const p=[x+Math.cos(th)*b,zz-Math.sin(th)*b,th,s,g,e];mx+=p[0]/this.n;mz+=p[1]/this.n;return p});this.mitte=[mx,mz]
     for(let i=0;i<this.n;i++){const a=this.list[i].a,p=P[i],q=this.q[i],jung=i===this.n-1&&this.n>2,w=i/(this.n-(this.n>2?1:0))*TAU+this.ph,rr=jung?0:o.ringweite*a.scale,rx=mx+Math.sin(w)*rr,rz=mz+Math.cos(w)*rr
       const x=mix(p[0],rx,k),zz=mix(p[1],rz,k),geht=this.k>0&&this.k<1,dx=rx-p[0],dz=rz-p[1],L=Math.hypot(dx,dz),wegd=this.k>0?k*L:0,da=Math.abs(wegd-(q.w??0));q.w=wegd
       let th=p[2];if(this.k>0){const lauf=Math.atan2(dx,dz)+(ring?0:Math.PI),e=smooth(this.k,0,.18),f=smooth(this.k,.80,1);th=p[2]+um(lauf-p[2])*(ring?e:1-smooth(1-this.k,.82,1));th=th+um((jung?w+2:w)-th)*f}
@@ -115,4 +117,7 @@ class Schwimmende extends Schwarm{
 export const TIERE2={
   sanftling:(l,H)=>new Weidende(l,H,{gross:1,jung:.55,kreis:15,frei:1.1,tempo:1,geht:13,frisst:18,nach:.9,abstand:2.5,breite:1.0,ringzeit:7,ringweite:1.7}),
   wolkenhals:(l,H)=>new Weidende(l,H,{gross:1,jung:.5,kreis:17,frei:2.4,tempo:1,geht:22,frisst:30,nach:2.5,abstand:8.5,breite:2.5,ringzeit:16,ringweite:4.2,neig:.35}),
-  huepfer:(l,H)=>new Huepfende(l,H),segler:(l,H)=>new Ziehende(l,H),stelzer:(l,H)=>new Watende(l,H),falter:(l,H)=>new Flatternde(l,H),fischchen:(l,H)=>new Schwimmende(l,H)}
+  // those of the firn live like their models here: musk oxen close the ring, a fox trots and listens for what runs under the snow, hares sit and leap
+  zottel:(l,H)=>new Weidende(l,H,{gross:1,jung:.5,kreis:15,frei:1.3,tempo:1,geht:12,frisst:24,nach:1.3,abstand:2.9,breite:1.6,ringzeit:5,ringweite:2.0,scheu:14}),
+  firnfuchs:(l,H)=>new Weidende(l,H,{gross:1.1,jung:.8,kreis:9,frei:.5,tempo:1,geht:15,frisst:9,nach:1.7,abstand:2.6,breite:1.2,ringzeit:5,ringweite:.8}),
+  schneehase:(l,H)=>new Huepfende(l,H),huepfer:(l,H)=>new Huepfende(l,H),segler:(l,H)=>new Ziehende(l,H),stelzer:(l,H)=>new Watende(l,H),falter:(l,H)=>new Flatternde(l,H),fischchen:(l,H)=>new Schwimmende(l,H)}

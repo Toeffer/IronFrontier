@@ -190,29 +190,51 @@ def wolkenhals():
 
 
 # ---------------------------------------------------------------- Huepfer: two long legs, a tail with a tuft for balance, ears like leaves
-def huepfer():
+def huepfer(hase=False):
     b = Body(.0048)
-    b.add(egg((0, .02, .33), (.105, .17, .115), turn(X, -.45)), 'skin', 'rumpf', .05)
-    b.add(egg((0, -.12, .43), (.070, .10, .080)), 'skin', 'rumpf', .05)
-    b.path([(0, -.17, .50, .066), (0, -.23, .53, .062), (0, -.31, .505, .034), (0, -.350, .492, .018)], 'skin', 'kopf', .03)
-    for s, q in SEIT:
-        b.path([(s * .03, -.19, .57, .018), (s * .055, -.17, .66, .032), (s * .075, -.13, .75, .030), (s * .085, -.10, .82, .008)], 'ohr', 'ohr' + q, .012)
-        b.path([(s * .055, -.15, .40, .022), (s * .062, -.20, .34, .015), (s * .055, -.24, .35, .012)], 'skin', 'rumpf', .012)
-    augen(b, 'kopf', ((.043, -.243, .551, .0205),), .005)
-    b.path([(0, .16, .27, .045), (0, .30, .24, .026), (0, .44, .28, .018)], 'skin', 'schwanz1', .03)
-    b.path([(0, .44, .28, .018), (0, .55, .36, .022), (0, .63, .46, .046), (0, .67, .55, .010)], 'schweif', 'schwanz2', .015)
+    auge, blick = ((.040, -.262, .412), (0, -.335)) if hase else ((.058, -.247, .553), (0, -.350))
+    if hase:
+        b.add(egg((0, .06, .225), (.132, .200, .142), turn(X, -.20)), 'skin', 'rumpf', .06)
+        b.add(egg((0, -.09, .270), (.104, .120, .120)), 'skin', 'rumpf', .06)
+        b.path([(0, -.155, .355, .062), (0, -.220, .398, .062), (0, -.285, .380, .046), (0, -.318, .368, .030)], 'skin', 'kopf', .03)
+        for s, q in SEIT:
+            b.path([(s * .022, -.195, .435, .014), (s * .032, -.170, .525, .024), (s * .040, -.145, .605, .022), (s * .042, -.130, .655, .006)], 'ohr', 'ohr' + q, .010)
+            b.path([(s * .050, -.135, .245, .032), (s * .053, -.165, .130, .020), (s * .053, -.170, .024, .018), (s * .053, -.210, .016, .015)], 'skin', 'rumpf', .012)
+            b.add(egg((s * .030, -.268, .372), (.022, .030, .024)), 'skin', 'kopf', .015)
+        augen(b, 'kopf', ((.0415, -.262, .412, .0155),), .005)
+        b.add(egg((0, .235, .250), (.040, .042, .044)), 'schweif', 'schwanz1', .012)
+    else:
+        b.add(egg((0, .02, .33), (.105, .17, .115), turn(X, -.45)), 'skin', 'rumpf', .05)
+        b.add(egg((0, -.12, .43), (.070, .10, .080)), 'skin', 'rumpf', .05)
+        b.path([(0, -.17, .50, .066), (0, -.23, .53, .062), (0, -.31, .505, .034), (0, -.350, .492, .018)], 'skin', 'kopf', .03)
+        for s, q in SEIT:
+            b.path([(s * .03, -.19, .57, .018), (s * .055, -.17, .66, .032), (s * .075, -.13, .75, .030), (s * .085, -.10, .82, .008)], 'ohr', 'ohr' + q, .012)
+            b.path([(s * .055, -.15, .40, .022), (s * .062, -.20, .34, .015), (s * .055, -.24, .35, .012)], 'skin', 'rumpf', .012)
+        augen(b, 'kopf', ((.043, -.243, .551, .0205),), .005)
+        b.path([(0, .16, .27, .045), (0, .30, .24, .026), (0, .44, .28, .018)], 'skin', 'schwanz1', .03)
+        b.path([(0, .44, .28, .018), (0, .55, .36, .022), (0, .63, .46, .046), (0, .67, .55, .010)], 'schweif', 'schwanz2', .015)
     legs = {}
     for s, q in SEIT:
-        hip, k, a = (s * .075, .06, .30), (s * .105, -.07, .19), (s * .105, .10, .065)
-        legs[q] = ('rumpf', hip, k, a, (s * .105, -.03, .015), 0, (0, -1, 0))
+        hip, k, a = ((s * .080, .11, .235), (s * .112, -.02, .150), (s * .112, .15, .055)) if hase else ((s * .075, .06, .30), (s * .105, -.07, .19), (s * .105, .10, .065))
+        dy = a[1] - .10
+        legs[q] = ('rumpf', hip, k, a, (a[0], -.03 + dy, .015), 0, (0, -1, 0))
         b.path([(*hip, .072), (*(T_(hip) * .5 + T_(k) * .5), .058), (*k, .036)], 'skin', q + '_1', .03)
         b.path([(*k, .034), (*a, .020)], 'skin', q + '_2', .012)
-        b.path([(*a, .021), (s * .105, .02, .022, .020), (s * .108, -.075, .018, .020)], 'skin', q + '_3', .010)
+        b.path([(*a, .021), (a[0], .02 + dy, .022, .020), (a[0] * 1.03, -.075 + dy, .018, .020)], 'skin', q + '_3', .010)
     b.warp(lambda p, n: .003 * noise(p, 14, 2))
     b.solve()
 
     def paint(P, N, i):
         w = i['tags']
+        if hase:                                               # white as the snow, a breath of grey on the back, black tips on the ears
+            m = fell(P, N, i, hexrgb('#e4e6ea'), hexrgb('#f6f5f1'), hexrgb('#b4b6bd'), 120, .45)
+            put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#dcbcb2'))
+            put(m, w['ohr'] * ramp(P[:, 2], .600, .622), color=hexrgb('#17161a'))
+            put(m, ramp(P[:, 1], P[:, 1].min() + .007, P[:, 1].min() + .003), color=hexrgb('#5a4744'), rough=.5)
+            ring = np.min([np.linalg.norm(P - T_((s * .0525, -.265, .4135)), axis=1) for s in (-1, 1)], 0)
+            put(m, ramp(ring, .0225, .0200), color=hexrgb('#2b2422'), rough=.5)
+            eyes(m, ramp(ring, .0195, .0180))
+            return m
         m = fell(P, N, i, hexrgb('#9a7a45'), hexrgb('#f2e9d2'), hexrgb('#5b4526'), 120, .30)
         put(m, ramp(np.sin(P[:, 1] * 62 + 2.5 * noise(P, 9, 2)), .35, .85) * ramp(N[:, 2], .0, .5) * ramp(P[:, 1], -.12, -.02) * .75, color=hexrgb('#4a3520') * (.5 + .5 * i['ao'])[:, None])
         put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#e8a98f'))
@@ -224,13 +246,16 @@ def huepfer():
         put(m, ramp(ring, .0295, .027), color=hexrgb('#2a1c10'), rough=.5)
         eyes(m, ramp(ring, .0265, .025))
         return m
-    o = b.light('Huepfer', 5200)
+    o = b.light('Schneehase' if hase else 'Huepfer', 5200)
     bake(o, paint, 1024, b)
     bones = {'rumpf': ((0, .16, .28), (0, -.14, .44), None), 'kopf': ((0, -.17, .50), (0, -.34, .50), 'rumpf'), 'ohrl': ((-.03, -.19, .57), (-.085, -.10, .82), 'kopf'), 'ohrr': ((.03, -.19, .57), (.085, -.10, .82), 'kopf'),
              'schwanz1': ((0, .16, .27), (0, .44, .28), 'rumpf'), 'schwanz2': ((0, .44, .28), (0, .67, .54), 'schwanz1')}
+    if hase:
+        bones = {'rumpf': ((0, .18, .22), (0, -.12, .30), None), 'kopf': ((0, -.155, .355), (0, -.33, .37), 'rumpf'), 'ohrl': ((-.022, -.195, .435), (-.042, -.13, .655), 'kopf'), 'ohrr': ((.022, -.195, .435), (.042, -.13, .655), 'kopf'),
+                 'schwanz1': ((0, .20, .25), (0, .27, .25), 'rumpf'), 'schwanz2': ((0, .27, .25), (0, .29, .25), 'schwanz1')}
     for q, (par, hip, k, a, toe, *_) in legs.items():
         bones[q + '_1'], bones[q + '_2'], bones[q + '_3'] = (hip, k, par), (k, a, q + '_1'), (a, toe, q + '_2')
-    rig = Rig('Huepfer_Rig', bones)
+    rig = Rig('Schneehase_Rig' if hase else 'Huepfer_Rig', bones)
     rig.bind(o, b, .014)
 
     def sprung(t):
@@ -258,7 +283,130 @@ def huepfer():
         return legs_pose(rig, p, legs, t, 0, .66, 0, still=True)
     rig.action('Springen', .62, sprung, step=1)
     rig.action('Fressen', 5, lauern, step=3)
-    return rig, [o], dict(speed=2.4, schritt=1.5, height=.82)
+    return rig, [o], dict(speed=2.4, schritt=1.5, height=.66 if hase else .82)
+
+
+# ---------------------------------------------------------------- Animals of the firn, after those that live in such lands here: arctic hare, polar fox and musk ox
+def schneehase():
+    return huepfer(True)
+
+
+def firnfuchs():
+    b = Body(.0050)
+    b.add(egg((0, -.135, .305), (.080, .125, .098)), 'skin', 'brust', .05)
+    b.add(egg((0, .02, .305), (.082, .170, .092)), 'skin', 'mitte', .05)
+    b.add(egg((0, .165, .305), (.076, .110, .092)), 'skin', 'becken', .05)
+    b.path([(0, -.200, .340, .076), (0, -.275, .395, .068)], 'skin', 'hals', .04)
+    b.path([(0, -.285, .420, .062), (0, -.345, .428, .058), (0, -.405, .405, .034), (0, -.460, .392, .019)], 'skin', 'kopf', .025)
+    for s, q in SEIT:
+        b.add(egg((s * .040, -.318, .398), (.030, .036, .036)), 'skin', 'kopf', .02)             # full cheeks
+        b.path([(s * .034, -.305, .468, .024), (s * .046, -.296, .508, .020), (s * .052, -.292, .534, .007)], 'ohr', 'ohr' + q, .010)
+    augen(b, 'kopf', ((.026, -.382, .432, .0088),), .004)
+    b.path([(0, .245, .325, .034), (0, .350, .285, .058), (0, .470, .235, .068), (0, .580, .215, .050), (0, .655, .220, .012)], 'schweif', 'schwanz', .03)
+    legs = beine(b, dict(v=('brust', .050, -.160, .280, (.012, .160), (-.004, .042), 0, .004), h=('becken', .050, .175, .285, (-.040, .175), (.034, .064), .5, .004)), .0215, .026)
+    b.warp(lambda p, n: .0030 * noise(p, 16, 3))
+    b.solve()
+
+    def paint(P, N, i):
+        w = i['tags']
+        m = fell(P, N, i, hexrgb('#dfe2e8'), hexrgb('#f7f5ef'), hexrgb('#9aa0ad'), 90, .8)
+        ruecken = ramp(N[:, 2] + .3 * noise(P, 12, 3), .45, .95) * ramp(P[:, 1], -.36, -.20)
+        put(m, ruecken * .55, color=hexrgb('#7d8494') * (.5 + .5 * i['ao'])[:, None])            # a smoke-blue saddle, its other face
+        put(m, w['schweif'] * ramp(P[:, 1], .55, .62) * .7, color=hexrgb('#6d7382'))
+        put(m, w['ohr'] * ramp(-N[:, 1], .0, .5), color=hexrgb('#8d8280'))
+        put(m, w['horn'], color=hexrgb('#cfcac4') * (.4 + .6 * i['ao'])[:, None], rough=.8)
+        put(m, ramp(P[:, 1], -.462, -.470), color=hexrgb('#15120f'), rough=.35)
+        put(m, w['lid'], color=hexrgb('#231c1a'), rough=.5)
+        eyes(m, w['eye'])
+        return m
+    o = b.light('Firnfuchs', 6500)
+    bake(o, paint, 1024, b)
+    bones = {'becken': ((0, .18, .31), (0, .27, .32), None), 'mitte': ((0, .14, .31), (0, -.02, .31), 'becken'), 'brust': ((0, -.02, .31), (0, -.20, .34), 'mitte'), 'hals': ((0, -.20, .345), (0, -.285, .415), 'brust'), 'kopf': ((0, -.285, .42), (0, -.45, .395), 'hals'),
+             'ohrl': ((-.034, -.305, .468), (-.052, -.292, .534), 'kopf'), 'ohrr': ((.034, -.305, .468), (.052, -.292, .534), 'kopf'), 'schwanz': ((0, .245, .325), (0, .60, .215), 'becken')}
+    leg_bones(bones, legs)
+    rig = Rig('Firnfuchs_Rig', bones)
+    rig.bind(o, b, .012)
+
+    def suchen(t):
+        """Nose along the snow, then still: it listens for what runs underneath, first with one ear, then with the other."""
+        a = tau * t
+        low = ramp(t, .04, .12) * (1 - ramp(t, .44, .52))
+        horcht = ramp(t, .56, .62) * (1 - ramp(t, .90, .97))
+        p = {'brust': ('turn', rot(X, .20 * low)), 'hals': ('turn', rot(X, 1.05 * low - .10 * horcht) @ rot(Z, .30 * sin(3 * a) * low + .35 * sin(2 * a) * horcht)), 'kopf': ('turn', rot(X, .25 * low + .18 * horcht + .04 * sin(26 * a) * low) @ rot(Y, .30 * sin(2 * a + .8) * horcht)),
+             'schwanz': ('turn', rot(X, -.20 * horcht) @ rot(Z, .25 * sin(4 * a))), 'ohrl': ('turn', rot(Z, .5 * max(0, sin(8 * a)) ** 4)), 'ohrr': ('turn', rot(Z, -.5 * max(0, sin(9 * a + 1)) ** 4))}
+        return legs_pose(rig, p, legs, t, 0, .66, 0, still=True)
+    rig.action('Gehen', .44, gang(rig, legs, .17, .54, .038, .006, ('hals', 'kopf'), .8), step=1)
+    rig.action('Fressen', 8, suchen, step=2)
+    return rig, [o], dict(speed=.17 / (.54 * .44), schritt=.17 / .54, height=.55)
+
+
+def zottel():
+    b = Body(.0125)
+    b.add(egg((0, -.55, 1.04), (.37, .48, .42)), 'skin', 'brust', .16)
+    b.add(egg((0, -.42, 1.34), (.23, .42, .20)), 'skin', 'brust', .16)                                 # the hump over the shoulders
+    b.add(egg((0, .15, 1.02), (.39, .60, .41)), 'skin', 'mitte', .16)
+    b.add(egg((0, .70, .98), (.34, .40, .39)), 'skin', 'becken', .16)
+    b.path([(0, -.85, 1.14, .29), (0, -1.07, 1.10, .235)], 'skin', 'hals', .12)
+    b.path([(0, -1.08, 1.10, .205), (0, -1.28, .95, .160), (0, -1.45, .79, .118), (0, -1.53, .71, .100)], 'skin', 'kopf', .06)
+    for s, q in SEIT:
+        for k in range(17):                                    # the skirt of long hair, down over the knees
+            y = -.88 + .118 * k
+            l = .20 + .10 * (k * .37 % 1) + .12 * abs(y) ** 3
+            bone = 'brust' if y < -.12 else 'mitte' if y < .45 else 'becken'
+            b.path([(s * .31, y, 1.06, .10), (s * .405, y + .01, .72, .085), (s * .385, y + .04, l + .12, .050), (s * .360, y + .06, l, .012)], 'zott', bone, .05)
+        b.path([(s * .035, -1.13, 1.285, .070), (s * .155, -1.145, 1.250, .072), (s * .245, -1.175, 1.09, .056), (s * .270, -1.24, .925, .043), (s * .315, -1.33, .880, .030), (s * .365, -1.40, .960, .018), (s * .380, -1.42, 1.050, .006)], 'horn', 'kopf', .012)
+        b.path([(s * .19, -1.05, 1.13, .045), (s * .30, -1.01, 1.12, .040), (s * .37, -.99, 1.08, .012)], 'ohr', 'ohr' + q, .02)
+    for k in range(6):                                         # beard and mane
+        x = (k % 3 - 1) * .10
+        b.path([(x, -.98 - .05 * (k // 3), .95, .09), (x * 1.2, -1.02 - .06 * (k // 3), .62, .065), (x, -.98, .42 + .05 * (k % 2), .012)], 'zott', 'hals', .05)
+    augen(b, 'kopf', ((.118, -1.285, 1.030, .021),), .02)
+    b.path([(0, 1.05, 1.05, .08), (0, 1.12, .86, .055), (0, 1.12, .70, .015)], 'zott', 'schwanz', .05)
+    legs = beine(b, dict(v=('brust', .17, -.52, .84, (.03, .46), (-.01, .12), 0, .02), h=('becken', .17, .68, .86, (-.09, .52), (.07, .15), .55, .02)), .082, .092)
+    b.warp(lambda p, n: .010 * noise(p, 4, 3))
+    b.solve()
+
+    def paint(P, N, i):
+        w = i['tags']
+        haar = noise(P * vec(11, 11, 1.0), 2.6, 3)             # everything hangs: long strands from the back to the snow
+        m = fell(P * vec(1, 1, .35), N, i, hexrgb('#5a4130'), hexrgb('#3d2c21'), hexrgb('#291c15'), 24, 1)
+        m['color'] = m['color'] * (1 + .75 * haar)[:, None]
+        m['height'] = m['height'] + .014 * haar
+        put(m, w['zott'] * ramp(P[:, 2], .60, .24) * .55, color=hexrgb('#7d5f42') * ((.5 + .5 * i['ao']) * (1 + .6 * haar))[:, None])      # bleached by many winters
+        sattel = ramp(P[:, 1], -.22, .02) * ramp(P[:, 1], .62, .40) * ramp(P[:, 2] + .10 * noise(P, 5, 3), 1.16, 1.30)
+        put(m, sattel * .92, color=hexrgb('#d9c39a') * ((.55 + .45 * i['ao']) * (1 + .5 * haar))[:, None])                                  # the pale face it turns to the sky
+        bein = ramp(P[:, 2], .44, .34) * (1 - w['zott'])
+        put(m, bein * .9, color=hexrgb('#cbb48e') * (.45 + .55 * i['ao'])[:, None])
+        put(m, ramp(P[:, 1], -1.42, -1.52) * .9, color=hexrgb('#cdbb9d') * (.5 + .5 * i['ao'])[:, None], rough=.7)
+        put(m, ramp(P[:, 1], -1.605, -1.622), color=hexrgb('#2a201c'), rough=.45)
+        put(m, w['horn'] * ramp(P[:, 2], .30, .40), **horn(P, i, hexrgb('#d8c9ab'), hexrgb('#4a3b2f'), (0, .2, 1), 20, .0020))
+        put(m, w['horn'] * ramp(P[:, 2], .40, .30), color=hexrgb('#2b221c'), rough=.6)
+        put(m, w['lid'], color=hexrgb('#1c1410'), rough=.5)
+        eyes(m, w['eye'])
+        return m
+    o = b.light('Zottel', 9500)
+    bake(o, paint, 2048, b)
+    bones = {'becken': ((0, .70, 1.05), (0, 1.02, 1.06), None), 'mitte': ((0, .50, 1.06), (0, -.10, 1.10), 'becken'), 'brust': ((0, -.10, 1.10), (0, -.82, 1.16), 'mitte'), 'hals': ((0, -.82, 1.16), (0, -1.08, 1.12), 'brust'), 'kopf': ((0, -1.08, 1.12), (0, -1.52, .74), 'hals'),
+             'ohrl': ((-.19, -1.05, 1.13), (-.37, -.99, 1.08), 'kopf'), 'ohrr': ((.19, -1.05, 1.13), (.37, -.99, 1.08), 'kopf'), 'schwanz': ((0, 1.05, 1.05), (0, 1.12, .72), 'becken')}
+    leg_bones(bones, legs)
+    rig = Rig('Zottel_Rig', bones)
+    rig.bind(o, b, .045)
+
+    def scharren(t):
+        """Head down into the snow, pushes it aside with the forehead, feeds, looks up and chews."""
+        a = tau * t
+        low = ramp(t, .03, .14) * (1 - ramp(t, .72, .84))
+        p = {'brust': ('turn', rot(X, .13 * low)), 'hals': ('turn', rot(X, .52 * low) @ rot(Z, .24 * sin(3 * a) * low + .15 * sin(2 * a) * (1 - low))), 'kopf': ('turn', rot(X, .12 * low + .035 * sin(16 * a)) @ rot(Z, .16 * sin(5 * a) * low)),
+             'schwanz': ('turn', rot(Z, .2 * sin(5 * a))), 'ohrl': ('turn', rot(Z, .3 * max(0, sin(7 * a)) ** 6)), 'ohrr': ('turn', rot(Z, -.3 * max(0, sin(9 * a + 1)) ** 6))}
+        return legs_pose(rig, p, legs, t, 0, .66, 0, still=True)
+
+    def wachen(t):
+        a = tau * t
+        p = {'mitte': ('turn', rot(X, .010 * sin(2 * a))), 'hals': ('turn', rot(X, .06 + .02 * sin(2 * a)) @ rot(Z, .12 * sin(a))), 'kopf': ('turn', rot(X, -.04) @ rot(Z, .14 * sin(a - .5)))}
+        return legs_pose(rig, p, legs, t, 0, .66, 0, still=True)
+    rig.action('Gehen', 1.42, gang(rig, legs, .60, .66, .10, .012, ('hals', 'kopf'), .5), step=2)
+    rig.action('Fressen', 11, scharren, step=3)
+    rig.action('Wachen', 6, wachen, step=6)
+    return rig, [o], dict(speed=.60 / (.66 * 1.42), schritt=.60 / .66, height=1.55)
 
 
 def fluegel(b, s, q, y, z, l, tiefe, dick, tag='fluegel'):

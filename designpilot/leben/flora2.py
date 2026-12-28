@@ -204,8 +204,8 @@ def baum(name, stufe, regel, staemme, rinde_, zweige, blatt):
         r = pts[0][3]
         if stufe and r < dick * ((.045, .14) if name in ('riese', 'halle') else (.10, .30))[stufe - 1]:
             continue
-        s = max(4, min(20, round((7 + 13 * r / dick) / (1, 1.7, 2.6)[stufe])))
-        dicht = r > dick * .14
+        s = max(4, min(20, round((7 + (13 if dick > .1 else 9) * r / dick) / (1, 1.7, 2.6)[stufe])))
+        dicht = r > dick * .14 and dick > .1                    # rods as thin as a finger need no more corners
         q = weich(pts, 3 if dicht else 1, .55 if pts[0][2] > .2 else 0) if stufe == 0 else [pts[0], pts[len(pts) // 2], pts[-1]]
         q = [*q[:-1], (*q[-1][:3], q[-1][3] * (.3 if t == 0 else .8 if stufe else 1))]   # a twig ends in a point, not in a cut
         stamm(b, q, s, rinde_[0], rinde_[1], (0, 0) if t > 1 else (0, .05), u(0, 6), regel.get('wulst', 0) if pts[0][2] < .2 else 0)

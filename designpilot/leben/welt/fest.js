@@ -4,7 +4,7 @@ import {clamp} from './kugel.js'
 
 const WEICH=/^(Laub|Glut|Blitz)$/,DUENN=/^(Film|Eishaut)$/              // leaves and lights give way; a skin has no inside and stops from both sides
 const SANFT=/^(straehne|spanschwarm|nadelschwarm|sandschreiber)$/          // ribbons, clouds and what dives into the sand are no obstacle
-const HART2=/^(sanftling|wolkenhals|huepfer|stelzer)$/                    // the walkers of the second planet
+const HART2=/^(sanftling|wolkenhals|huepfer|stelzer|zottel|firnfuchs|schneehase)$/                    // the walkers of the second planet
 const DIN=(i,j,k)=>i+512+(j+512)*1024+(k+512)*1048576
 
 // The triangles of a model in a grid, so that a ball only asks the few around it.  rein: matrix into the coordinates of the model

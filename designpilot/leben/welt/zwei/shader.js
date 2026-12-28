@@ -1,6 +1,8 @@
 // How the second planet looks: ground, water, leaves, stone and hide.  Its one law: everything has two faces, one for the sun and one for the light of the sister.
 import {hex} from '../kugel.js'
 import {NOISE,CAUSTIC as ALTES} from '../shader.js'
+import {anker} from '../system.js'
+const ANKER2=`vec3(${anker(2).map(x=>x.toFixed(6)).join(',')})`
 // the net of light on the ground of a shallow sea: bright seams between cells that wander, the same size in all directions
 const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`vec2 zelle(vec3 q,float t){vec3 z=floor(q),f=fract(q);float a=9.,b=9.;for(int i=0;i<27;i++){vec3 e=vec3(i%3,(i/3)%3,i/9)-1.,h=vec3(h31(z+e),h31(z+e+37.),h31(z+e+71.)),d=e+.5+.42*sin(t+h*6.283)-f;float l=dot(d,d);if(l<a){b=a;a=l;}else if(l<b)b=l;}return sqrt(vec2(a,b));}
 float kaustik(vec3 p,vec3 u,float t){if(taucht(dot(p,u)-1630.)<=0.)return 0.;vec3 q=p*1.05;q+=.35*vec3(vn3(q*1.1+vec3(t*.21,0.,0.)),vn3(q.yzx*1.1+vec3(0.,t*.17,5.)),vn3(q.zxy*1.1+vec3(9.,0.,t*.19)));vec2 a=zelle(q,t*.8);float n=a.y-a.x;return .06+exp(-n*13.)*(.22+.75*a.x*a.x);}`
@@ -181,6 +183,8 @@ export const WIND={vertex:{
   ro=world3.xyz;
 #endif
   worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,vec4(0.));vBoe=boe(ro,wt.x);vEigen=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3+wind.y*.37);vWuchs=wuchs(ro);vHoch=positionUpdated.y*length(finalWorld[1].xyz);
+  // right under the sister the grass feels her: it stands up straight and long, and slow rings of lifting run in towards the middle
+  if(wt.y>1.1&&wt.y<1.5){vec3 U=normalize(ro);float r=length(cross(U,${ANKER2}))*1630.,zu=smoothstep(78.,8.,r)*step(0.,dot(U,${ANKER2}));if(zu>0.)worldPos.xyz+=U*vHoch*zu*(.50+.55*pow(.5+.5*sin(wt.x*1.1+r*.21),3.));}
   if(wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3)*smoothstep(.10,.55,vHoch)*step(.0001,wind.x+wind.z*.02);}
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.72,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`
 },fragment:{

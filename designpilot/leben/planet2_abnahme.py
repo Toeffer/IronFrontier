@@ -1,6 +1,6 @@
 """The acceptance page of the second planet: PLANET2_Abnahme.html and abnahme2/*.jpg
 LISTE=abnahme2/bilder.json node serve.mjs probe   (pictures to out/)
-PLANET=2 node serve.mjs gang sanftling Gehen      (strips: wolkenhals Gehen, stelzer Gehen, huepfer Springen, segler Fliegen)
+PLANET=2 node serve.mjs gang sanftling Gehen      (strips: wolkenhals Gehen, stelzer Gehen, huepfer Springen, segler Fliegen, zottel Gehen, firnfuchs Gehen, schneehase Springen)
 python planet2_abnahme.py"""
 import html
 from pathlib import Path
@@ -28,6 +28,9 @@ TEILE=[('system','Das Doppelsystem',[
   ('wolkenhals','Wolkenhals','Sehr groß, sehr langsam, mit einem Garten auf dem Rücken und Flechten am Hals.',['wolkenhals','!gang-wolkenhals-Gehen']),
   ('huepfer','Hüpfer','Sitzt, schaut, springt drei bis fünf Sätze.',['huepfer','!gang-huepfer-Springen']),
   ('stelzer','Stelzer','Watet im flachen Wasser.',['stelzer','!gang-stelzer-Gehen']),
+  ('zottel','Zottel (neu, im Firn)','Vorbild ist der Moschusochse: langes Fell bis über die Knie, Hornplatte auf der Stirn. Schiebt den Schnee mit der Stirn beiseite. Kommst du näher als 14 Meter, schließt die Herde einen Ring um das Junge, wie es Moschusochsen tun, ebenso im Mittagsschatten.',['zottel','zottel-ring','!gang-zottel-Gehen']),
+  ('firnfuchs','Firnfuchs (neu, im Firn)','Vorbild ist der Polarfuchs. Trabt mit tiefer Nase, bleibt stehen und horcht, was unter dem Schnee läuft.',['firnfuchs','!gang-firnfuchs-Gehen']),
+  ('schneehase','Schneehase (neu, im Firn)','Vorbild ist der Polarhase: weiß mit schwarzen Ohrspitzen, sitzt und springt davon, wenn man näher kommt.',['schneehase','!gang-schneehase-Springen']),
   ('segler','Segler','Viele Vögel, die wie ein einziger Körper fliegen.',['segler','!gang-segler-Fliegen']),
   ('falter','Falter','Fliegt von Blüte zu Blüte und setzt sich mit geschlossenen Flügeln.',['falter','!streif-falter']),
   ('fischchen','Fischchen','Schwärme in der Lagune und vor der Küste.',['fischchen','!streif-fisch'])]),
