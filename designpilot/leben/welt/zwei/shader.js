@@ -86,12 +86,12 @@ vec4 wandfrei(vec3 p,float z,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){fl
     // the layers lie level where they are, not along the axes of the world, and sag a little
     vec3 T1=normalize(TX-U*dot(TX,U)),T2=normalize(TY-U*dot(TY,U)),F=vec3(q.x*SCHRITT,alt+1.6*n2+.25*n1+3.2*vn3(vec3(alt*.085,P.xz*.004)),q.y*SCHRITT),Fx=dFdx(F),Fy=dFdy(F),k=pow(abs(vec3(dot(N,T1),dot(N,U)*.62,dot(N,T2))),vec3(6.));k/=k.x+k.y+k.z;vec3 g1,g2;const float FW=${(BILDER.length-1).toFixed(1)};float zf=vn3(P*vec3(.075)+60.)*7.+n1*.5;vec4 a=wandfrei(F,zf,k,Fx,Fy,.115,FW,g1),b=wandfrei(F+7.,zf*.45+3.,k,Fx,Fy,.031,FW,g2);float l=lu(a.rgb*a.rgb)*5.2*.55+lu(b.rgb*b.rgb)*5.2*.6,schicht=vn3(vec3(alt*.13+3.*n2,n2*3.,2.))*.7+vn3(vec3(alt*.55+2.*n1,5.,1.))*.3,rinne=vn3(P*.23+40.),bank=smoothstep(.36,.62,vn3(vec3(alt*.17+2.2*n2,n2*4.+9.,3.))*.65+vn3(P*.028+50.)*.35);   // thick smooth beds between thin crumbling ones
 
-    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,mix(.26,.70,bank))*mix(1.10,.80,bank)*(.55+.45*n1+.45*rinne)*.64;float moos=smoothstep(.44,.10,steil+.45*(n1-.5)+.30*(n3-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.098,.128,.045)*mix(vec3(1.),wuchs(P),.6)*(.55+.9*n3);
-    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,(.30+.60*lm)*(.45+1.1*vn3(P*31.)),nahe);moos=mix(moos,smoothstep(.62,.84,moos*.9*smoothstep(.45,.95,fw)+.30*(lm-1.)+1.1*(vn3(P*2.9)*.5+vn3(P*8.3)*.5-.5)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
+    vec3 st=mix(vec3(.30,.275,.245),vec3(.46,.40,.32),smoothstep(.3,.7,schicht))*mix(1.,l,mix(.26,.70,bank))*mix(1.10,.80,bank)*(.55+.45*n1+.45*rinne)*.64;float moos=smoothstep(.60,.16,steil+.55*(n1-.5)+.30*(n3-.5)+.25*(n2-.5))*smoothstep(95.,70.,alt);vec3 mt=vec3(.098,.128,.045)*mix(vec3(1.),wuchs(P),.6)*(.55+.9*n3);
+    float nahe=smoothstep(26.,9.,dist);if(nahe>.01){vec3 g3,g4;vec4 e=wand(F,k,Fx,Fy,.47,FW,g3),m=wand(F,k,Fx,Fy,.55,${BILDER.indexOf('mossy_rock')}.,g4);float le=lu(e.rgb*e.rgb)*5.2,lm=lu(m.rgb*m.rgb)*6.;st*=mix(1.,.45+.62*le,nahe);mt*=mix(1.,(.30+.60*lm)*(.45+1.1*vn3(P*31.)),nahe);moos=mix(moos,smoothstep(.50,.76,moos*.9*smoothstep(.45,.95,fw)+.30*(lm-1.)+1.1*(vn3(P*2.9)*.5+vn3(P*8.3)*.5-.5)),nahe);g1+=mix(g3,g4,moos)*nahe*.9;}
     st=mix(st,mt,moos*.9);st=mix(st,vec3(.42,.43,.30),.30*smoothstep(.62,.80,vn3(P*.9+20.)*.6+.25*vn3(P*5.3)+.15*vn3(P*17.)+.12*(l-1.)));
     vec3 gf=g1*mix(.75,1.35,bank)+g2*1.1;float f=smoothstep(.02,.5,fw);c=mix(c,st,f);gN=normalize(mix(gN,normalize(N-(T1*gf.x+U*gf.y+T2*gf.z)*smoothstep(700.,90.,dist)),f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
-  float nass=max(max(vStein.a*step(-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))*step(-2.5,alt)),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
+  float nass=max(max(vStein.a*smoothstep(-3.,-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
   if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}
   gGlut=c*kaustik(P,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.)*1.2;
   c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.80,.95,1.30),.72*gNass.y);   // by night the eye sees no colours in the ground
@@ -197,6 +197,7 @@ export const WIND={vertex:{
   else if(wt.y<.5){                                            // bark: its picture repeats every two metres, so weather, damp and moss are laid over it in patches of their own size
     vec3 P=vPositionW,U=normalize(P),Q=P-U*dot(P,U)*.75;float a=vn3(P*.31+vEigen*7.),b=vn3(Q*1.4+3.),f=vn3(P*5.7),fuss=smoothstep(5.,.2,vHoch);surfaceAlbedo*=(.55+.75*a)*(.78+.44*b);surfaceAlbedo=mix(surfaceAlbedo,vec3(l*1.25),.35*smoothstep(.45,.70,b));
     float mo=smoothstep(.50,.66,a*.5+f*.28+vn3(P*1.1+20.)*.22+.12*fuss);surfaceAlbedo=mix(surfaceAlbedo,vec3(.082,.118,.030)*(.45+1.1*f)*(.5+3.*l),mo*(.35+.45*fuss));}
+  if(wt.y<2.5||wt.y>3.5)surfaceAlbedo=mix(surfaceAlbedo,dot(surfaceAlbedo,vec3(.3,.55,.15))*(wt.y>1.1&&wt.y<1.5?vec3(.80,.95,1.30):vec3(.90,.98,1.12)),.72*wt.z);   // the eye sees no green by night, as little as in the ground
   gGlimm=wt.y>2.5&&wt.y<3.5?l*wt.z:0.;}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.7*sin(wt.x*.7+vEigen*20.));',
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT

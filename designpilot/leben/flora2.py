@@ -39,8 +39,29 @@ def zweig(rng, blatt, form, tone, S=1024):
     return px[::2, ::2] * .25 + px[1::2, ::2] * .25 + px[::2, 1::2] * .25 + px[1::2, 1::2] * .25, nm[::2, ::2]
 
 
+def bart(rng, tone, S=1024):
+    """A beard of lichen: long thin threads that fork, thick where they hang from the twig, single ones at the end"""
+    px, nm = np.zeros((S, S, 4), F), np.full((S, S, 3), (.5, .5, 1), F)
+    px[..., :3] = np.array(tone) * .6
+    for i in range(150):
+        x, L = .5 + rng.normal() * .13, (.35 + .63 * rng.random() ** .7)
+        p, a, hell = np.array([x, 0.]), pi / 2 + (x - .5) * 1.1 + rng.normal() * .10, rng.uniform(.65, 1.2)
+        n = round(L * 26)
+        for k in range(n):
+            t = k / n
+            a += (pi / 2 - a) * .12 + rng.normal() * .13
+            q = p + np.array([cos(a), sin(a)]) * L / n
+            q[0] = min(.97, max(.03, q[0]))
+            stroke(px, nm, p, a, L / n * 1.5, .0075 * (1 - .55 * t), np.array(tone) * hell, rng, .3)
+            if rng.random() < .30:                              # side threads
+                w = a + rng.choice((-1, 1)) * rng.uniform(.4, .9)
+                stroke(px, nm, p, w, rng.uniform(.02, .055), .0048, np.array(tone) * hell * 1.1, rng, .3)
+            p = q
+    return px[::2, ::2] * .25 + px[1::2, ::2] * .25 + px[::2, 1::2] * .25 + px[1::2, 1::2] * .25, nm[::2, ::2]
+
+
 def atlas():
-    """The atlas of planet 1 with finer sprays in the places of its large leaves."""
+    """The atlas of planet 1 with finer sprays in the places of its large leaves, and a beard in that of the moss."""
     c, n = HERE / 'texturen' / 'laub2_color.png', HERE / 'texturen' / 'laub2_normal.jpg'
     if not c.exists():
         a, b = (bpy.data.images.load(str(HERE / 'texturen' / f)) for f in ('laub_color.png', 'laub_normal.jpg'))
@@ -53,6 +74,10 @@ def atlas():
             px[..., 3] = px[..., 3] > .4
             P[0][y:y + S, x:x + S] = px
             P[1][y:y + S, x:x + S, :3] = nm
+        x, y = (round(q * 4) * S for q in flora.CELL['moos'])
+        px, nm = bart(rng, (.66, .68, .56))
+        px[..., 3] = px[..., 3] > .3
+        P[0][y:y + S, x:x + S], P[1][y:y + S, x:x + S, :3] = px, nm
         store('laub2_color', P[0], True, 'PNG')
         store('laub2_normal', P[1][..., :3], False)
     im = {k: bpy.data.images.load(str(HERE / 'texturen' / p)) for k, p in (('color', 'laub2_color.png'), ('normal', 'laub2_normal.jpg'), ('glow', 'laub_glow.jpg'))}
@@ -212,12 +237,12 @@ def riese(s):
             a = k * tau / 7 + .3 * sin(k * 5)
             d = V((cos(a), sin(a), 0))
             L = 3.4 + 1.2 * sin(k * 3.1)
-            stamm(b, [(*(d * .9 + Z * 5.2), .16), (*(d * 1.5 + Z * 2.4), .34), (*(d * (1.5 + L * .4) + Z * .9), .36), (*(d * (1.6 + L * .8) - Z * .1), .26), (*(d * (1.8 + L) - Z * .7), .16)], 8 if s == 0 else 5, T('#6d6250'), T('#5d5a40'))
+            stamm(b, [(*(d * .9 + Z * 5.2), .16), (*(d * 1.5 + Z * 2.4), .34), (*(d * (1.5 + L * .30) + Z * .85), .36), (*(d * (1.6 + L * .55) - Z * .35), .30), (*(d * (1.7 + L * .72) - Z * 1.9), .24), (*(d * (1.8 + L * .84) - Z * 4.2), .12)], 8 if s == 0 else 5, T('#6d6250'), T('#5d5a40'))
         n = 0
         for p, d, L in enden[::3 if s == 0 else 9]:            # long mosses hang from the crown
             n += 1
             h = 2.2 + 3 * (n * .37 % 1)
-            card(b, p - Z * .3, (0, 0, -1), h, .7 if s == 0 else 1.5, 'moos' if n % 2 else 'band', V((cos(n), sin(n), .4)), T('#7f8f55'), .5, n, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
+            card(b, p - Z * .3, (0, 0, -1), h, .9 if s == 0 else 1.5, 'moos', V((cos(n), sin(n), .4)), T('#7f8f55'), .5, n, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
     return baum('riese', s, dict(krumm=.55, licht=.55, last=.42, gabel=(4, .82, .60, .62), duenn=.72, wulst=.55), [((0, 0, -.8), (0, 0, 1), 19, 1.55, 4)], (T('#75695a'), T('#80735c')), mehr,
                 dict(je=4, gross=2.5, cell=('breit', 'breit2'), tint=T('#33521f'), tip=T('#7f9a3c'), haengt=.25, flach=.55, tief=6)), 36
 
@@ -246,7 +271,7 @@ def halle(s):
                 w = a + (j - 1) * 1.1
                 e = V((cos(w), sin(w), 0))
                 f = d * (R + .1)
-                stamm(b, [(*(f + e * .25 + Z * 1.1), .20), (*(f + e * .8 + Z * .22), .21), (*(f + e * 1.7 - Z * .15), .15), (*(f + e * 2.6 - Z * .9), .08)], 7 if s == 0 else 4, T('#6d6250'), T('#5d5a40'))
+                stamm(b, [(*(f + e * .25 + Z * 1.1), .20), (*(f + e * .8 + Z * .22), .21), (*(f + e * 1.6 - Z * .25), .16), (*(f + e * 2.2 - Z * 1.2), .13), (*(f + e * 2.6 - Z * 2.8), .07)], 7 if s == 0 else 4, T('#6d6250'), T('#5d5a40'))
         if s == 2:
             return
         for k, (a, R) in enumerate(ring):                      # moss under the arches, and seed pods on threads that glow at night
@@ -256,7 +281,7 @@ def halle(s):
                 p = d * R * (.86 - .52 * t) + q * dr * (.6 + .8 * t) + Z * (4.7 + 3.9 * t ** .8)
                 h = (.9 + 1.5 * ((k * 5 + j) * .37 % 1)) * (.6 + .6 * t)
                 if j % 2 == 0:
-                    card(b, p, (0, 0, -1), h, .5 if s == 0 else .9, 'moos', V((sin(a), -cos(a), .3)), T('#7f8f55'), .3, k + j, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
+                    card(b, p, (0, 0, -1), h, .7 if s == 0 else .9, 'moos', V((sin(a), -cos(a), .3)), T('#7f8f55'), .3, k + j, 0, 3 if s == 0 else 1, T('#aab06a'), 0)
                 else:
                     u_ = p - Z * h * 1.2
                     tube(b, [p, u_], [.012, .008], 3, T('#5d5a40'), sway=(0, .12), phase=k + j)
@@ -292,9 +317,9 @@ def stelze(s):
             d = V((cos(a), sin(a), 0))
             R = 1.5 + 1.0 * (k * .37 % 1)
             h = 1.5 + 1.3 * (k * .61 % 1)
-            stamm(b, [(*(d * .10 + Z * h), .09), (*(d * R * .45 + Z * h * .92), .085), (*(d * R * .85 + Z * h * .45), .07), (*(d * R - Z * 1.2), .055)], (7, 5, 3)[s], T('#6a5b4a'), T('#4b4a38'))
+            stamm(b, [(*(d * .10 + Z * h), .09), (*(d * R * .45 + Z * h * .92), .085), (*(d * R * .85 + Z * h * .45), .07), (*(d * R - Z * 1.2), .055), (*(d * R * 1.04 - Z * 3.2), .05)], (7, 5, 3)[s], T('#6a5b4a'), T('#4b4a38'))
         for i, (p, d, L) in enumerate(enden[::(2, 5, 12)[s]]):
-            card(b, p, (0, 0, -1), 1.4 + 1.6 * (i * .37 % 1), (.42, .8, 1.5)[s], 'moos', V((cos(i), sin(i), .5)), T('#8f9a7a'), .7, i, 0, (4, 2, 1)[s], T('#c2c6a2'), 0)
+            card(b, p, (0, 0, -1), 1.4 + 1.6 * (i * .37 % 1), (.75, 1.0, 1.5)[s], 'moos', V((cos(i), sin(i), .5)), T('#8f9a7a'), .7, i, 0, (4, 2, 1)[s], T('#c2c6a2'), 0)
     return baum('stelze', s, dict(krumm=.9, licht=.30, last=.35, gabel=(3, .72, .70, .70), duenn=.66), [((0, 0, 1.2), (.12, 0, 1), 2.9, .24, 4)], (T('#70604e'), T('#6d6248')), mehr,
                 dict(je=2, gross=1.05, cell=('breit2', 'breit'), tint=T('#3f6030'), tip=T('#88a054'), haengt=.3, flach=.4, tief=2.5)), 9
 

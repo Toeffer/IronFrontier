@@ -4,8 +4,8 @@ import {hash,smooth,TAU} from './kugel.js'
 import {TAG} from './system.js'
 const L=26,ZAHL=3600
 Effect.ShadersStore.tropfenVertexShader=`precision highp float;uniform mat4 viewProjection;uniform vec3 eye,uOben,uWind;uniform vec2 uZ;attribute vec3 position;attribute vec4 ort;varying vec2 vU;varying float vA;
-void main(){float v=13.+5.*ort.w;vec3 F=-uOben*v+uWind,w=ort.xyz*${L}.+F*uZ.x,p=mod(w-eye,vec3(${L}.))-${L / 2}.;float d=length(p);vec3 z=normalize(p),r=normalize(F),q=normalize(cross(z,r));vA=smoothstep(${L / 2}.,${L * .3},d)*smoothstep(.5,1.6,d)*step(ort.w,uZ.y);vU=position.xy;
-  gl_Position=viewProjection*vec4(eye+p+q*position.x*max(.005,d*.0010)+r*position.y*(.17+.12*ort.w),1.);}`
+void main(){float v=13.+5.*ort.w;vec3 F=-uOben*v+uWind,w=ort.xyz*${L}.+F*uZ.x,p=mod(w-eye,vec3(${L}.))-${L / 2}.;float d=length(p);vec3 z=normalize(p),r=normalize(F),q=normalize(cross(z,r));vA=smoothstep(${L / 2}.,${L * .3},d)*smoothstep(1.4,4.,d)*step(ort.w,uZ.y);vU=position.xy;
+  gl_Position=viewProjection*vec4(eye+p+q*position.x*max(.0035,d*.0010)+r*position.y*(.17+.12*ort.w),1.);}`
 Effect.ShadersStore.tropfenFragmentShader='precision highp float;uniform vec3 uLicht;varying vec2 vU;varying float vA;void main(){gl_FragColor=vec4(uLicht,vA*(1.-vU.x*vU.x)*(1.-vU.y*vU.y)*.62);}'
 export class Schauer{
   constructor(w){this.w=w;this.k=0;this.nass=0;this.dampf=0;this.ruf=[0,0,-1];const s=w.scene,P=[],I=[],O=[];for(let i=0;i<ZAHL;i++){const a=[1,2,3,4].map(j=>hash(i,j,55));for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,0);O.push(...a)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)}
