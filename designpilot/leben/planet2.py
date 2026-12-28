@@ -338,11 +338,18 @@ def herden(lies):
         M_ = rng.normal(size=(24000, 3))
         M_ /= np.linalg.norm(M_, axis=1, keepdims=True)
         hoch, bio, _ = lies(M_)
-        for m, h, b in zip(M_, hoch, bio):
+        weiter = rng.normal(size=(90000, 3))                                 # coast and ice are narrow or hilly: they are searched much closer
+        weiter /= np.linalg.norm(weiter, axis=1, keepdims=True)
+        h2, b2, _ = lies(weiter)
+        eng = (h2 > .4) & np.isin(b2, [ID['kueste'], ID['firn']])
+        for m, h, b in chain(zip(M_, hoch, bio), zip(weiter[eng], h2[eng], b2[eng])):
             if h > .4 and BIO[b] in LUECKEN and np.linalg.norm(m - ANKER) * R > 150 and sieht(lies, m, h, da) < 2:
-                wer = LUECKEN[BIO[b]]
-                kind = wer[rng.integers(len(wer))]
-                yield kind, 1, np.degrees(np.arcsin(m[1])), np.degrees(np.arctan2(m[0], m[2])), rng.uniform(0, 360), *dict(huepfer=(7, 20), wolkenhals=(25, 90)).get(kind, (14, 45))
+                wer = sorted(set(LUECKEN[BIO[b]]))
+                for kind in rng.permutation(wer)[:None if BIO[b] in ('kueste', 'firn') else 1]:   # there one kind after the other until one finds room
+                    vorher = len(da[kind])
+                    yield kind, 1, np.degrees(np.arcsin(m[1])), np.degrees(np.arctan2(m[0], m[2])), rng.uniform(0, 360), *dict(huepfer=(7, 20), wolkenhals=(25, 90)).get(kind, (14, 45))
+                    if len(da[kind]) > vorher:
+                        break
 
     for kind, mehr, *ziel in chain(((k, 0) for k in TIERE), ((e[0], 1, *e[1:]) for e in EMPFANG), MEHR.items(), luecken()):
         (zahl, n, wo, lo, hi, frei), got = TIERE[kind], da[kind]
@@ -351,6 +358,7 @@ def herden(lies):
             o, la, k = (np.radians(ziel[i]) for i in (1, 0, 2))
             m = np.array((cos(la) * np.sin(o), np.sin(la), cos(la) * np.cos(o)))
             ost = np.cross((0, 1, 0), m) / np.linalg.norm(np.cross((0, 1, 0), m))
+            lo = min(lo, .8)                                                     # down to the beach
             wo, hi, frei = BIO, max(hi, 75) if kind != 'stelzer' else hi, frei * .45
         if ziel:                                                             # all candidates at once, and only those on fitting ground go on
             w, r = k + rng.uniform(-.36, .36, (400, 1)), rng.uniform(ziel[3], ziel[4], (400, 1)) / R

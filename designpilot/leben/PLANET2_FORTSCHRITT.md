@@ -132,3 +132,13 @@
 - **Ankunft:** Anger und Hochland mit Herde und Schwester im Bild. „Weite Ebene“ ist ein neuer Ort mit der Schwester im Blick, der alte heißt „Versuchsanlage“ und wird weiter geprüft.
 - **Fels:** Jede Stelle der Wand zeigt einen anderen Ausschnitt des Bildes (`wandfrei`), dazu dicke ruhige und dünne brüchige Bänke.
 - **Bildzeit:** Forst lag kurz bei 11,1 ms. Wolkenhals wacht ab 280 m auf, Sanftling ab 110 m, Hüpfer werfen bis 25 m Schatten. Jetzt höchstens 10,4 ms.
+
+### Tiere an Küste und im Firn, sechstes Urteil (28.12.2026, nachts)
+- **Tiere:** `luecken()` sucht Küste und Firn mit 90.000 zusätzlichen Punkten ab und probiert dort eine Art nach der anderen, bis eine Platz findet. Gezielte Herden dürfen bis auf 0,8 m über das Wasser hinunter. 4.943 Herden. Erkennbares Tier bei einem Blick / einmal rundum: Küste 43 / 94 % (vorher 26 / 69), Firn 41 / 83 % (vorher 22 / 60), überall 45 / 89 % (vorher 36 / 78).
+- **Prüfung:** `pruefen tiere` blieb bei so vielen Herden ohne Meldung stehen, weil die Schleife der Seite nie eine Pause ließ. Jetzt pausiert sie alle 50 Herden, geprüft wird gleich viel. Eine abgestürzte Seite gilt jetzt als FALSCH. Ergebnisse unter „Gemessen“ in `README.md`.
+- **Sechstes Urteil (Lose mit Saat 151): Idee 7, Ausführung 5.** Vertrautheit 6, Eigenständigkeit 6, Unterschied 9, Boden 5, Natürlichkeit 5, Tiere 6, anderer Planet 6, Ankerplatz 6. Gegenüber dem fünften Urteil Eigenständigkeit und Tiere je +1. Lose: schwach 04, 06, 16, 20, stark 02, 09, 13, 23. Neun der 24 Lose hat er einzeln geöffnet, die Reiseziele nicht alle.
+- **In den Bildern bestätigt:** Wurzel endet in der Luft, klotzige Schatten unter der Blattpflanze (`l151-06`); runde harte Kante im Wasser vor der Kamera (`lagune`, `l151-04`); halb weiße Kolben (`stelze`); gleichmäßige weiße Risse im Eis (`firn`, `l151-20`); nachts teils grünes Gras (`anlage-nacht`, `l151-16`); gleiche Spiralbäume in einer Reihe (`anker2`).
+- **Von ihm gemeldet, nicht nachgeprüft:** Stelzwurzeln enden über dem Boden, flache Hängeblätter (`marsch`, `stelze`); helle Punkte vor der dunklen Scheibe (`schatten-1/2`, `marsch`); Dampf steigt nicht vom Boden auf (`dampf`); Comic-Augen der Hüpfer, steife Fische, brettartige Segler; gedehnter Fels (`l151-05`); schwebende Blattbüschel (`heide`); am Tag leere Scheibe der Schwester (`lagune`); Plastikglanz (`ebene`).
+- Die eiförmige Schwester (`schatten-1..3`) kommt vom sehr weiten Bildwinkel (95°), nicht vom Planeten.
+- **Seine drei Ziele:** Die Nähe hält überall stand. Wasser, Eis und Nachthimmel werden glaubwürdig. Jeder Ort zeigt das Gesetz der zwei Lichter, und am Ankerplatz spürt man den Zug nach oben.
+- Nächster Schritt: Reihenfolge gemeinsam festlegen.

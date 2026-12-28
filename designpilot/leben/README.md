@@ -51,18 +51,20 @@ RTX 5060 Laptop, 1.920 × 1.080, Edge ohne Fenster. Jeder Wert dreimal gemessen,
 
 | Planet | ms je Bild (Tag / Abend / Nacht), Lauf vom 28.12.2026 abends |
 |---|---|
-| Gegenplanet | Anger 6,8 / 7,3 / 6,7; Weite Ebene 6,9 / 7,0 / 6,8; Versuchsanlage 5,9 / 6,7 / 5,8; Forst 10,2 / 10,4 / 9,7; Hochland 8,7 / 8,7 / 8,5; Marsch 5,6 / 5,6 / 5,5; Steppe 5,5 / 5,7 / 5,4; Heide 8,4 / 8,2 / 8,0; Firn 5,5 / 5,3 / 5,9; Küste 4,8 / 5,9 / 4,7; Lagune 4,6 / 4,7 / 4,7 |
+| Gegenplanet (nach den Herden an Küste und im Firn) | Anger 7,4 / 7,8 / 7,2; Weite Ebene 7,0 / 7,6 / 7,2; Versuchsanlage 6,1 / 6,3 / 6,6; Forst 10,4 / 10,8 / 10,0; Hochland 9,2 / 8,9 / 8,8; Marsch 7,2 / 6,3 / 5,8; Steppe 6,0 / 6,3 / 7,0; Heide 8,7 / 9,0 / 8,6; Firn 6,3 / 6,2 / 6,3; Küste 9,8 / 8,9 / 5,4; Lagune 5,4 / 5,8 / 5,6 |
 | Kompassplanet | Grasland 7,3 / 7,3 / 7,2; Wald 10,3 / 10,2 / 10,6; Gebirge 10,0 / 10,1 / 10,6; Wüste 7,4 / 7,3 / 7,2; Küste 6,3 / 6,6 / 6,4; Schwebende Berge 8,9 / 9,1 / 8,9; Nebelmoor 7,1 / 7,4 / 7,0; Glutfelder 10,4 / 10,3 / 10,3; Kristallfelder 7,6 / 8,4 / 8,0; Steinwald 7,6 / 7,8 / 7,7; Polareis 8,8 / 8,8 / 8,9; Riff 7,0 / 7,0 / 7,1; Tiefsee 6,3 / 6,3 / 6,3 |
 
 Anger, Weite Ebene und Hochland haben neue Ankunftsorte, ihre Werte sind nicht mit früheren vergleichbar.
 
 **Selbsttest:** Alle Teile auf beiden Planeten und das Doppelsystem bestanden am 28.12.2026 abends, in Teilen nacheinander gestartet. Auf Planet 1 brauchten „Im Spiel … Bilder je Sekunde“ und „Eisbuch schließt sich“ einen zweiten Lauf: erst 22 bis 54 Bilder je Sekunde, kurz darauf 82 bis 178 mit demselben Programm (Grenze 45). Was den Rechner zeitweise bremst, ist nicht geklärt.
 
+**Danach, mit den neuen Herden:** alle Teile für den Gegenplaneten und das Doppelsystem bestanden, Planet 1 nicht noch einmal geprüft, weil sich an ihm nichts geändert hat. „Im Spiel … Bilder je Sekunde“, „Hüpfer weichen aus“ und „Zweites V“ fielen zuerst durch (25 bis 76 Bilder je Sekunde) und bestanden im zweiten Lauf mit demselben Programm (58 bis 124).
+
 ### Was offen bleibt
 
-- **Kein neues Urteil des Kritikers:** Das letzte (Idee 7, Ausführung 5) galt dem Stand vor den Anpassungen vom 28.12.2026.
+- **Sechstes Urteil des Kritikers (28.12.2026): Idee 7, Ausführung 5**, unverändert. Seine Fehlerliste steht in `PLANET2_FORTSCHRITT.md` und ist noch nicht bearbeitet.
 - **Bilder je Sekunde im Spiel:** schwanken auf diesem Rechner zwischen rund 30 und 150 bei gleichem Programm, siehe oben.
-- **Tiere:** Ein zufälliger Blick zeigt in 36 % der Fälle ein Tier, das man erkennt (vorher 13 %), einmal rundum sind es 78 % (vorher 38 %). Berechnet aus Gelände und Herden an 4.000 Orten, Bäume nicht mitgerechnet. An der Küste und im Firn ist es ruhiger.
+- **Tiere:** Ein zufälliger Blick zeigt in 45 % der Fälle ein Tier, das man erkennt, einmal rundum sind es 89 %. An der Küste 43 und 94 %, im Firn 41 und 83 %. Berechnet aus Gelände und Herden, Bäume nicht mitgerechnet. Im Firn leben dieselben Arten wie in der Steppe.
 - **Spiralbäume am Ankerplatz:** höchstens siebenfach groß. Bei neunfach kam die Figur in 2 von 48 Versuchen hindurch.
 - **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
 - **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.

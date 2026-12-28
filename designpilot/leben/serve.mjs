@@ -167,7 +167,7 @@ async function animals(page,teil,teile){
         const p=a.root.position,y=frei&&a.lokal?a.lokal[1]:p.length()-w.erde.R,b=w.erde.height(p.normalizeToNew()),f=letzte.get(i),wo=` ${i} bei ${t.toFixed(1)} s: ${y.toFixed(1)} über Boden ${b.toFixed(1)}`
         if(!Number.isFinite(y))schlecht='kein Ort'+wo;else if(frei?y<b+(h.kind==='bogenreiter'?-.6:schwebt?.05:luft?1.5:.15):Math.abs(y-b)>(y>b?satz:.75)*Math.max(1,a.scale))schlecht=(y<b?'im Boden':'schwebt')+wo;else if(nass&&y>-.2)schlecht='über dem Wasser'+wo;else if(!nass&&!luft&&h.kind!=='spanschwarm'&&b<flach)schlecht='im Wasser'+wo;else if(f&&Math.hypot(p.x-f.x,p.y-f.y,p.z-f.z)>sprung)schlecht='springt im Weg'+wo
         letzte.set(i,p.clone())}}
-      if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H)}
+      if(schlecht)out.push(`${h.kind} ${w.erde.p.herden.filter(q=>q.kind===h.kind).indexOf(h)}: ${schlecht}`);L.los(H);if(n%50===teil)await new Promise(r=>setTimeout(r))}   // without a pause the page stands still for good after some thousand herds
     return{out,zahl}},[teil,teile])
   return r
 }
@@ -237,7 +237,7 @@ else{
     const f=await page.evaluate(()=>window.lebenFehler);if(f)throw new Error(f+'\n'+errors.join('\n'))
     if(check){
       // Five pages side by side do what only counts; what depends on speed has the computer to itself afterwards, each part in a page of its own (a second world in one page is slower than the first).
-      const seite=async(w=1920,h=1080,mehr='')=>{const p=await browser.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});p.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load'))errors.push(m.text().slice(0,600))});await p.goto(url+mehr);await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}
+      const seite=async(w=1920,h=1080,mehr='')=>{const p=await browser.newPage({viewport:{width:w,height:h}});p.on('crash',()=>{console.log('FALSCH Seite im Browser abgestürzt');process.exit(1)});p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});p.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load'))errors.push(m.text().slice(0,600))});await p.goto(url+mehr);await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}
       const will=n=>!want.length||want.includes(n);await page.close()
       if(will('system'))await system(seite)
       for(const pl of process.env.PLANET?[+process.env.PLANET]:[1,2]){WO=`Planet ${pl}: `;const Q=pl===2?'planet=2':'',TEILE={fuesse:async p=>{if(pl===1)await nadeln(p);await feet(p,pl)},steine,...(pl===1?{gurt}:{}),klang:p=>klang(p,pl),hart:p=>hart(p,pl)},ZEIT={tasten:p=>controls(p,pl),fluss,orte:p=>orte(p,errors)}
