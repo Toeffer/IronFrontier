@@ -509,3 +509,23 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusamm
 **Abnahmeseite und README, 27.12., 10:30:** auf den heutigen Stand gebracht. 69 Vorschläge, 52 davon offen. Neu sind Falträder, Eisenblüten, Stromschritt, Boden und Bewuchs, Reifkrone. Die Gebiete der Tiere sind aus den Planetendaten gezählt, die alten Angaben stimmten bei acht Arten nicht mehr.
 
 **Offen:** `orte` und `fluss` ohne Blender wiederholen, Durchsicht des Codes, eigene Zwischendateien in `out/` löschen.
+
+## Schliff nach Urteil 10 (Zweig `magnetplanet-schliff`, ab 29.12.)
+Der Nutzer hat den Kritikerdurchgang wieder aufgenommen: Rat aus Urteil 10 umsetzen, also Boden, Fels und Kontaktstellen, keine neuen Arten oder Schauspiele.
+
+### Geändert nach Urteil 10, 29.12.
+- **Boden:** Nacktes Eisen liegt jetzt in ruhigen, gestapelten Oxidhäuten (`haut()` in `shader.js`), dazu flache Eisensplitter (`gras_splitter`) statt leerer brauner Flächen.
+- **Eis:** Wände heller und klar gebändert. Die harten schwarzen Dreiecke in zufall-17 waren Kontaktschatten im Bildraum (`kontakt.wurf`), auf Eis jetzt fast aus. Behoben: Eine Zeile für die Flanken der Eisplatten stand hinter einem Kommentar und wirkte nie.
+- **Kristallwände** aus denselben Trichterquadraten wie der Boden statt aus Ziegeln.
+- **Fels** ist Meteoreisen mit einem Kristallgitter je Block, der Flickenteppich ist weg.
+- **Meer** läuft am Ufer flach aus. **Fluss:** Dunst statt Spiegelnaht.
+- **Pflanzenfüße** unter Wasser tiefer gesetzt, lose Nadelkragen an Anemonen entfernt. Uhrfedern sind Hindernisse für Tiere.
+- **Licht:** Abend und Nacht im Schatten heller, trockener Seeboden und Glutfeld nachts aufgehellt, mehr Lufthülle über dem Planeten.
+- **Prüfungen 29.12.:** Zählteile 42 ok, Tasten 27 ok, Fluss 14 ok (70 bis 162 Bilder je Sekunde).
+
+### Urteil 11, 30.12.: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusammenhalt 7, Bewegung 7, Fremdheit 7,5, Überraschung 8, Stimmung 7.
+- Fehler: Wismutboden in senkrechte Pixelstreifen verzogen (tier-kettling), Pflanzenfüße unter Wasser, Fels beim Bohren und Hämmern, Stamm verdeckt tier-kreisel, Spänefontäne vor der Kamera (clip-angler).
+- Schwach: glatte Eiswände, Küste mit gestreutem Bewuchs und Ufer ohne Saum, dunkler Nachtboden, Gebirge als gestreifte Kegel, große Läufer ohne Gewicht, Riff einfarbig, Bach ohne Fließrichtung.
+- Am meisten fehlen: Boden, Verankerung, Ordnung statt Fülle, Eis und Pol, Gewicht und Lesbarkeit bei Nacht.
+- Beste: clip-wende, clip-sandsturz, Schlund.

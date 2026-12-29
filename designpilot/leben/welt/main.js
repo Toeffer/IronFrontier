@@ -24,7 +24,7 @@ import {Bluete} from './bluete.js'
 
 const RAD=Math.PI/180
 // what the air of a region glows with at night: every land can be told by it in the dark
-const NACHTTON={wald:[.40,.225,.52],moor:[.19,.43,.46],glut:[.50,.245,.33],wueste:[.35,.36,.50],eis:[.20,.42,.66],kristall:[.44,.31,.60],himmel:[.29,.36,.66],gebirge:[.27,.36,.55],steinwald:[.36,.34,.47],kueste:[.22,.37,.62],see:[.22,.34,.64]}
+const NACHTTON={wald:[.40,.225,.52],moor:[.19,.43,.46],glut:[.78,.41,.50],wueste:[.35,.36,.50],eis:[.20,.42,.66],kristall:[.44,.31,.60],himmel:[.29,.36,.66],gebirge:[.27,.36,.55],steinwald:[.36,.34,.47],kueste:[.22,.37,.62],see:[.34,.40,.66]}
 // haze per biome: density, colour, share of that colour
 const DUNST={wald:[.0030,[.78,.66,.62],.3],himmel:[.0016,[.74,.72,.70],.25],moor:[.0085,[.62,.62,.78],.5],glut:[.0034,[.62,.42,.34],.55],wueste:[.0022,[.66,.80,.84],.4],eis:[.0030,[.94,.86,.66],.4],kristall:[.0026,[.90,.80,.84],.35],gebirge:[.0016],kueste:[.0022]}
 
@@ -81,14 +81,14 @@ export class Welt{
     this.wasser=wasser;const tag=h.staerke>.03,L=this.sonne,mond=[h.ring,h.mondB].reduce((a,b)=>Vector3.Dot(a,u)>Vector3.Dot(b,u)?a:b),hoch=Vector3.Dot(mond,u),auf=smooth(hoch,.0,.25),sd=tag?h.s_:Vector3.Lerp(u.scale(.55).addInPlace(MAG.subtract(u.scale(Vector3.Dot(MAG,u))).normalize().scaleInPlace(.8)),mond,auf).normalize();   // without a moon the light comes from the knots of stars, low over the north
     L.direction.copyFrom(sd).scaleInPlace(-1);L.position.copyFrom(c).addInPlace(sd.scale(150))
     if(tag){L.diffuse.set(...h.sonnenfarbe);L.intensity=h.staerke*(alt>250?1.1:1.6)*(1-.5*rg)}else{L.diffuse.set(.60,.66,1);L.intensity=(1.9+1.7*auf)*h.nacht}
-    this.kontakt.wurf=tief?0:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht
+    this.kontakt.wurf=tief?0:bio==='eis'?.12:tag?.80*smooth(h.staerke,.03,.4):.42*h.nacht
     const dampf=tief?Math.exp(Math.max(alt,-60)*.045):1;if(tief){L.diffuse.set(L.diffuse.r*.95,L.diffuse.g*(.25+.45*dampf**4),L.diffuse.b*(.35+.25*dampf));L.intensity*=dampf*.8}
     {const hell=!(tief&&alt<-26);if(hell!==(this.hell??true)){this.hell=hell;this.cam.maxZ=hell?5200:360;this.schatten.getShadowMap().refreshRate=hell?1:0;this.schatten.darkness=hell?0:1}}   // no sun reaches the deep, so nobody misses its shadows there; the water ends all sight at 300 m
     {const f=this.cam.getDirection(new Vector3(0,0,-1)),soll=(this.lampeAn??(tief&&dk<.60))?(tief?120*Math.min(1,.16+.16*(alt-grund)):60):0;this.lampe.intensity+=(soll-this.lampe.intensity)*(sofort?1:.12);this.lampe.position.copyFrom(c).addInPlace(u.scale(.18));this.lampe.direction.copyFrom(f)}
     s.fogColor.set(...(tief?wasser:h.dunst)).toGammaSpaceToRef(s.fogColor);s.fogDensity=tief?mix(.019,.0095,smooth(-alt,8,45)):this.dunst[0]*(1-smooth(alt,60,300))*(1+.4*h.nacht+1.3*rg)+(tief?0:.0009*Math.exp(-Math.pow((alt-360)/55,2)))
     const w=this.gel.zeit;w[1]=this.t;w[3]=1/ip0.exposure;w[2]=(h.staerke/5)*(tief?1.9:1.1);this.dinge.zeit[1]=this.t;this.dinge.zeit[2]=w[2];this.dinge.zeit[3]=h.nacht;for(const a of[this.gel.auge,this.dinge.auge]){a[0]=c.x;a[1]=c.y;a[2]=c.z}
     this.gel.seeArt[2]=tief?1:0;this.gel.stromArt[2]=this.gel.lavaArt[2]=this.gel.seeGlut[2]=rg;this.cam.minZ=alt>300?clamp((alt-200)*.25,.5,80):.08
-    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+2.6*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3}[bio]??0),h.nacht)+.10*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
+    const ip=s.imageProcessingConfiguration,ex=tief?1.45+2.3*(1-dampf)+2.6*h.nacht*dampf:mix(1.10,2.75+({wald:1.1,wueste:.8,moor:.3,glut:1.2,see:1.5}[bio]??0),h.nacht)+.10*Math.exp(-Math.pow((h.mu-.04)/.12,2))+(bio==='wald'?.75*(1-h.nacht)*(1-smooth(alt-grund,10,24)):0);ip._exposure+=(ex-ip._exposure)*(sofort?1:.05)   // past the setter: it tells every material to build itself anew, sixty times a second; only the last pass over the picture uses the number, and that one reads it every time
     const p=this.pipe,n=Math.max(h.nacht,tief?.5:0);p.bloomThreshold=mix(.92,.55,n);p.sharpen.edgeAmount=.22-.20*n;p.bloomWeight=mix(.20,.42,n)
     for(const[m,f]of this.dinge.glueht)m.emissiveColor.copyFrom(f).scaleInPlace(mix(.75,2.6,Math.max(h.nacht,tief?.55+.45*(1-dampf):0,.5*Math.exp(-Math.pow((h.mu+.02)/.12,2)))))
   }

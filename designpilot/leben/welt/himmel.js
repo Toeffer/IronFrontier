@@ -94,7 +94,7 @@ void main(){vec3 d=normalize(vD),o=eye;float alt=length(o)-R;vec2 g=kugel(o,d,R-
     vec4 v=schleier(o,d,g.x)*k;w.rgb+=w.a*v.rgb;w.a*=1.-v.a;
     vec3 krone=vec3(0.);if(k>.01){vec3 u=normalize(o+d*g.x);float m=dot(u,MAGN),cw=sqrt(max(1.-m*m,1e-5)),fa=vn3(u*5.+uZeit*.02);vec3 az=(u-MAGN*m)/cw;float ov=exp(-sq((abs(m)-.875-.05*(fa-.5))/.016))+.45*exp(-sq((abs(m)-.835-.09*(fa-.5))/.010));   // the crowns of light round both poles of the field
       krone=w.a*k*ov*(.25+1.1*pow(vn3(az*38.+uZeit*.15),2.))*mix(vec3(.16,.95,.72),vec3(1.05,.22,.95),smoothstep(.3,.7,vn3(az*3.+4.)))*mix(1.5,.30,smoothstep(-.05,.35,dot(u,uSonne)));}
-    l.rgb*=.10;float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(330.,640.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(330.,640.,alt):0.)+krone,1.-ts*w.a);return;}
+    l.rgb*=mix(.10,.17,k);float ts=mix(1.,pow(dot(T,vec3(.333)),.45),k);w.a=mix(1.,w.a,smoothstep(330.,640.,alt));gl_FragColor=vec4(l.rgb*k*w.a+w.rgb*(1.-w.a>0.?smoothstep(330.,640.,alt):0.)+krone,1.-ts*w.a);return;}
   if(trifft>.5&&alt<150.&&uFern<.01){gl_FragColor=vec4(uDunst,1.);return;}   // below the horizon land or sea covers everything
   vec3 T;vec4 l=luft(o,d,uSonne,trifft>.5?g.x:1e6,T);float mu0=dot(normalize(o),uSonne),dw=exp(-sq((mu0-.03)/(mu0>.03?.25:.15)))*(1.-uFinst)*(1.-smoothstep(150.,600.,alt));vec3 c=l.rgb*mix(vec3(1.),vec3(1.24,.60,.96),dw*.80);float a=dot(T,vec3(.25,.45,.30));
   if(uFern>.01){float th=length(o-d*dot(o,d))-R,q=mix(1.,exp(-max(th,0.)/62.)*1.25,uFern);c*=q;a=mix(1.,a,min(q,1.));}   // from space the air is a thin skin
@@ -222,7 +222,7 @@ export class Himmel{
     const pol=smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70),nl=(o.nachtton??[.255,.330,.640]).map((v,i)=>v+[.010,.090,.020][i]*pol)   // the night is never black: light of the galaxy, near the poles the polar light
     this.himmelLicht=L(L(nl,[.28,.43,.40],day),[.37,.24,.45],dawn*.75)
     this.dunst=L(L([.098+.004*pol,.105+.034*pol,.270+.006*pol],[.60,.72,.62],day),[.40,.23,.31],dawn*.80)
-    this.boden=L([.075,.060,.100],[.13,.105,.10],day)
+    this.boden=L([.075,.060,.100],[.13,.105,.10],day).map((x,i)=>x*(1+.35*this.nacht)+dawn*[.115,.060,.070][i])
     this.sonnenfarbe=L([1,.43,.26],[1,.93,.84],smooth(mu,-.02,.38));this.staerke=5.0*smooth(mu,-.055,.16)*smooth(mu,-.05,.10)*(1-.985*f);this.nacht=Math.max(this.nacht,.72*f)
     if(o.farbe)this.dunst=L(this.dunst,o.farbe.map(c=>c*(this.dunst[0]+this.dunst[1]+this.dunst[2])/1.6),o.anteil*(1-.65*dawn))
     const c=Math.cos(phi),q=Math.sin(phi),stern=[c,0,q,0,0,1,0,0,-q,0,c,0,0,0,0,1],back=[c,0,-q,0,0,1,0,0,q,0,c,0,0,0,0,1]
@@ -233,7 +233,7 @@ export class Himmel{
       m.setFloat('uModus',i===4?1:0);m.setFloat('uFinst',f);m.setFloat('uFern',smooth(alt,420,900));m.setVector2('uPuls',{x:o.puls?.[0]??0,y:o.tief?0:o.puls?.[1]??0});m.setFloat('uPol',smooth(Math.abs(Vector3.Dot(up,MAG)),.42,.70));m.setVector3('uRing',this.ring);m.setVector3('uMondA',mond);m.setVector3('uMondB',this.mondB);m.setMatrix('uStern',MAT(i===0?back:stern));m.setVector2('uPx',{x:1.05/px/as*1.6,y:1.05/px*1.6});m.setFloat('uLinie',this.linie*(.15+.85*this.nacht))}
     for(const[i,b]of this.bilder2.entries()){const an=i?alt>170:true;b.d.setEnabled(an);b.q.setEnabled(an);b.b.refreshRate=an?1:0}this.linien.setEnabled(this.linie>.01&&!o.tief);this.raum.setEnabled(!o.tief);this.sterne.setEnabled(!o.tief&&(this.nacht>.01||alt>200))
     // Ambient light as a smooth function of the direction: sky above, ground below, a little more towards the sun.
-    const S=o.tief?o.wasser.map(x=>x*2.5):this.himmelLicht.map((x,i)=>x*[1.14,.88,1.10][i]),G=o.tief?o.wasser.map(x=>x*1.0):this.boden,p=new SphericalPolynomial()
+    const S=o.tief?o.wasser.map(x=>x*2.5):this.himmelLicht.map((x,i)=>x*[1.14,.88,1.10][i]*(1+.40*dawn+.12*this.nacht)),G=o.tief?o.wasser.map(x=>x*1.0):this.boden,p=new SphericalPolynomial()
     const set=(v,k)=>{const a=(S[k]+G[k])/2,b=(S[k]-G[k])/2,e=.16*this.sonnenfarbe[k]*day*(o.tief?0:1);v.x[ACH[k]]=up.x*b+s.x*e;v.y[ACH[k]]=up.y*b+s.y*e;v.z[ACH[k]]=up.z*b+s.z*e;v.xx[ACH[k]]=v.yy[ACH[k]]=v.zz[ACH[k]]=a+.02}
     for(let k=0;k<3;k++)set(p,k)
     this.probe.cubeTexture.sphericalPolynomial=p

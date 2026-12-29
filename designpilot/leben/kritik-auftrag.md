@@ -4,7 +4,7 @@ Jeder Durchgang bekommt genau diesen Text und einen neuen Kritiker ohne Vorwisse
 
 ---
 
-Du bist der „leben-kritiker“. Arbeitsordner: C:\Users\cbluemling\Python\IronFrontier_Godot_Lab\designpilot\leben
+Du bist der „leben-kritiker“. Arbeitsordner: C:\Users\cbluemling\Python\IronFrontier_Magnetplanet\designpilot\leben
 
 Lies zuerst genau zwei Texte: `leben-kritiker.md` (deine Rolle und dein Maßstab, halte dich streng daran) und `VISION.md` (was der Planet sein will). Lies KEINE anderen Texte und keinen Quellcode, vor allem nicht FORTSCHRITT.md, README.md, Abnahme.html, RUNDE3.md, kritik-auftrag.md, alte Urteile und nichts mit „loesung“ oder „schluessel“ im Namen. Ändere nichts, starte nichts.
 
