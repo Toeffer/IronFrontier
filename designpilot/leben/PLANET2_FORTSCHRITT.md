@@ -153,3 +153,21 @@
 - **Gemeldet, noch nicht nachgeprüft:** ferner Berg endet links in einer senkrechten Kante (`hochland`); Beule am Rand der Schwester (`marsch`, `hochland`); Schnee vor den Füßen verwischt (`l197-05/06`); Fels verwischt (`schwester-berg`, `l197-01`); Blüten wie Papier (`bluete-auf/zu`); Stämme mit harten Knicken (`riese`, `forst`); steifes Moos (`stelze`); Lichtnetz zu grob (`lagune-tief`); grellroter Wasserstreifen (`l197-23`); Fuchs und Hase wie Gips, Vorderbeine des Hasen steif im Sprung, Fell des Zottels schwingt nicht nach; Flügel der Segler ohne Federn; Hüpferaugen; keine Mitte in Augenhöhe (`anker2`).
 - **Seine drei Ziele:** Schnee, Eis und Fels halten der Nähe stand. Pflanzen wirken auf Armlänge gewachsen. Jeder Ort zeigt auch ohne Schwester im Bild etwas, das es nur hier gibt.
 - Nächster Schritt: Abnahme und Reihenfolge durch dich.
+
+### Schnee und Fels im Firn (28. und 29.12.2026)
+- **Schnee:** Texturen von ambientCG (CC0, im Rechner erzeugt, nicht fotografiert). An steilen Stellen kommt das Bild von der Seite statt von oben. Kruste und Korn nahe vor dem Auge.
+- **Dicke:** `welt/zwei/schneeformen.js` legt eine feine Haut über den Boden bis 46 m. Sie endet mit runder Kante genau dort, wo der Shader den Schnee enden lässt (gleiches Rauschen), und füllt Mulden und Wandfüße. Zungen und Kerben unter einem halben Meter glättet sie weg. Schneekragen um Steine aus `schnee.py`, jeder anders, Findlinge immer mit einem.
+- **Fels:** Bruchstufen, Rinnen und Geröll im Firn. Die Teichmulde wird vor den Stufen geschnitten, sonst wären ihre Wände glatt. Fels im Kalten ist grau, Flechten sind nicht mehr eckig.
+- **Kontaktschatten auf Planet 2:** Dunkle eckige Flecken und Raster auf dem Schnee kamen von `kontakt.js`, nicht von den Schattenkarten. Die Schwelle ist dort jetzt höher und weich.
+- **Acht Urteile nur zu diesem Teil:** 5 / 5,5 / 5,5 / 5,5 / 5,5 / 5,5 / 6 / 5,5, alle NEIN. Der Schneestaub am Fels aus der letzten Runde fiel durch und ist wieder draußen. Danach entscheidet der Nutzer selbst, ohne neunten Kritiker.
+- Prüfungen unter „Gemessen“ in `README.md`.
+- Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
+
+### Schnee und Fels im Firn, neuntes bis fünfzigstes Urteil (29. und 30.12.2026)
+- **Ergebnis:** Alle Urteile NEIN, Gesamt seit dem 24. zwischen 6 und 6,5. Das fünfzigste: Schnee 6,5, Eis 7, Fels 6,5, Übergänge 5, Nähe 6, Natürlichkeit 6, Gesamt 6. Ziel des Nutzers waren 7,5 in jedem Punkt. Er hat die Schleife am 30.12. beendet, weil keine Verbesserung mehr eintrat.
+- **Fels:** Wände aus gebrochenen Blöcken (`fels_bank`, `fels_bank2`, `fels_kuppe`, `fels_pfeiler`, `fels_findling`, `fels_schutt` aus `land.py`) statt aus gefaltetem Gelände. Auf jedem liegt eine eigene Schneehaube.
+- **Ursachen, die viel ausmachten:** Der Helligkeitskanal von `Rock058_p.jpg` marmorierte den Fels, er kommt jetzt aus dem Relief. Schneefetzen an fernen Wänden malte der Fels auf seine groben Flächen. Eckige „Schneeplatten“ waren der Rand der Haube, weil sie anders beleuchtet war als der gemalte Schnee darunter.
+- **Nach dem fünfzigsten Urteil, ohne neues Urteil:** Anwehungen am Fuß der großen Blöcke (vorher fielen rund 85 bis 90 % weg), Körnung auf steilem Schnee, ausgefranste Schneeränder, unregelmäßige Eisrisse.
+- **Offen:** dünn wirkender Schnee auf flachem Boden, weiche Bergwand im Hochland, gleichmäßige Blockreihen in der Firnwand.
+- Prüfungen unter „Gemessen“ in `README.md`.
+- Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.

@@ -40,4 +40,5 @@ if __name__ == '__main__':
     names = GROUND + list(SKIES)
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         out = dict(zip(names, pool.map(fetch, names)))
-    (DIR / 'quellen.json').write_text(json.dumps(out, indent=1), encoding='utf-8')
+    alt = json.loads((DIR / 'quellen.json').read_text(encoding='utf-8')) if (DIR / 'quellen.json').exists() else {}   # pictures from elsewhere were entered by hand
+    (DIR / 'quellen.json').write_text(json.dumps(alt | out, indent=1), encoding='utf-8')

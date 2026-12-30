@@ -152,6 +152,88 @@ def feldstein(name):
     (HERE / 'modelle' / (name + '.json')).write_text(json.dumps(dict(tris=t, size=[round(float(q), 2) for q in hi - lo])))
 
 
+def haube(name, b, auf):
+    """The snow on a broken rock, as a body of its own: the rock moved upwards, a little smaller with every step, so that its rim is round.  -> <name>_schnee.glb, _schnee_1.glb"""
+    import openvdb
+    p = b.lo + np.stack(np.meshgrid(*[np.arange(n) for n in b.n], indexing='ij'), -1).reshape(-1, 3).astype(F) * b.h
+    oben = np.tensordot(np.stack(np.gradient(b.d, b.h), -1), auf, 1)          # how far the rock looks up
+    for ax in range(3):
+        oben = (np.roll(oben, 1, ax) + 2 * oben + np.roll(oben, -1, ax)) / 4
+    s = np.full(tuple(b.n), 9., F)
+    welle = .075 * noise(p, 1.3, 3, seed=5).reshape(s.shape)
+    u = np.cross(auf, (1., 0, 0) if abs(auf[0]) < .7 else (0, 1., 0))
+    u /= np.linalg.norm(u)
+    v = np.cross(auf, u)
+    ring = [cos(a) * u + sin(a) * v for a in np.arange(8) * tau / 8]
+    rueck = ((.34 if name[5:9] in ('bank', 'pfei', 'kupp') else .15) * ramp(noise(p, .9, 3, seed=11), -.25, .45)).astype(F)[:, None]      # the wind has taken it off the edge here and there, up to a foot deep: a rim as straight as the edge of the block is a slab
+    kante = np.max([b.sample((p - .10 * auf + rueck * w).astype(F)) for w in ring], 0).reshape(s.shape)
+    steil = .30 * ramp(oben, .80, .50)              # asked where the snow lies: inside the rock everything near an edge already looks sideways
+    for t, e in ((.045, .0), (.062, .04), (.078, .09), (.093, .15), (.107, .22), (.12, .30), (.13, .40)):      # thin at the rim, full only where there is rock for a way in every direction
+        q = p - (t * auf).astype(F)
+        rand = np.max([b.sample((q + (e + rueck) * w).astype(F)) for w in ring], 0)
+        s = np.minimum(s, rand.reshape(s.shape) + welle * t / .12 + steil)
+    voll = np.minimum(s, b.d)                      # where a ledge meets the wall behind it the wind has filled the corner: blurred, a hollow corner lies deeper in the body than it did
+    for _ in range(max(2, int((.13 / b.h) ** 2 * 2))):
+        for ax in range(3):
+            voll = (np.roll(voll, 1, ax) + 2 * voll + np.roll(voll, -1, ax)) / 4
+    s = np.minimum(s, voll + .05 + .30 * ramp(b.sample((p - .10 * auf).astype(F), oben), .62, .35).reshape(s.shape))
+    for _ in range(3):
+        for ax in range(3):
+            s = (np.roll(s, 1, ax) + 2 * s + np.roll(s, -1, ax)) / 4
+    haut = b.d + .06 - (.06 + .5 * b.h) * ramp(oben, .25, .56)      # the smoothing has eaten the thin rim: a skin of snow on all that looks up, melted into the body, so that no step is left before the edge
+    haut = haut + .16 * ramp(kante, -.03, .03) * ramp(rueck.reshape(s.shape), .03, .10)
+    w = np.clip(.5 + .5 * (s - haut) / .10, 0, 1)
+    s = s + (haut - s) * w - .10 * w * (1 - w)
+    g = openvdb.FloatGrid(4 * b.h)
+    g.copyFromArray(np.clip(s, -4 * b.h, 4 * b.h))
+    g.transform = openvdb.createLinearTransform(b.h)
+    pts, quads = (np.asarray(q) for q in g.convertToQuads(isovalue=0.0))
+    pts = (pts + b.lo).astype(F)
+    quads = quads[(b.sample(pts) > -.25)[quads].any(1)]                       # what is in the rock nobody sees
+    own = np.arange(len(pts))
+    while True:
+        new = own.copy()
+        for c in range(4):
+            np.minimum.at(new, quads[:, c], own[quads].min(1))
+        new = new[new]
+        if (new == own).all():
+            break
+        own = new
+    hoch = np.full(len(pts), -9., F)               # only what is large and stands out: no slivers
+    np.maximum.at(hoch, own, b.sample(pts))
+    quads = quads[(np.bincount(own[quads[:, 0]])[own[quads[:, 0]]] > 1.2 / b.h ** 2) & (hoch[own[quads[:, 0]]] > .015)]
+    used, quads = np.unique(quads, return_inverse=True)
+    pts, quads = pts[used], quads.reshape(-1, 4)
+    for level, tris in (('', 11000), ('_1', 2200), ('_2', 520)):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(pts.tolist(), [], quads[:, ::-1].tolist())
+        c, nn = (np.empty(len(me.polygons) * 3, F) for _ in range(2))
+        me.polygons.foreach_get('center', c), me.polygons.foreach_get('normal', nn)
+        if (b.sample(c.reshape(-1, 3) + .03 * nn.reshape(-1, 3), s) < 0).mean() > .5:
+            me.flip_normals()
+        o = bpy.data.objects.new(name + '_schnee' + level, me)
+        bpy.context.collection.objects.link(o)
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        m = o.modifiers.new('weniger', 'DECIMATE')
+        m.ratio = min(1, tris / (2 * len(me.polygons)))
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.ops.object.shade_smooth()
+        q = np.array([v.co for v in o.data.vertices], F)      # u: how thick the snow lies there, so that its rim can thin out and does not end along the triangles
+        dick = np.clip(b.sample(q) * 2.5, 0, 1)
+        # rock and snow are thinned out apart from each other and no longer meet at the rim: there the snow would stand off like a leaf, so it dives into the rock
+        ab = np.stack([b.sample(q + (np.eye(3, dtype=F)[t] * b.h)) - b.sample(q - (np.eye(3, dtype=F)[t] * b.h)) for t in range(3)], -1)
+        ab /= np.maximum(np.linalg.norm(ab, axis=1, keepdims=True), 1e-6)
+        q = q - ab * (.07 * ramp(b.sample(q), .07, .02) * ramp(ab @ auf.astype(F), .68, .40))[:, None]
+        o.data.vertices.foreach_set('co', q.astype(F).ravel())
+        uv, ecke = o.data.uv_layers.new(name='dick'), np.empty(len(o.data.loops), int)
+        o.data.loops.foreach_get('vertex_index', ecke)
+        uv.data.foreach_set('uv', np.stack([dick[ecke], np.zeros(len(ecke))], -1).astype(F).ravel())
+        bpy.ops.export_scene.gltf(filepath=str(HERE / 'modelle' / f'{name}_schnee{level}.glb'), export_format='GLB', use_selection=True, export_materials='NONE', export_animations=False)
+        print('ok', name, 'schnee', level, len(o.data.polygons))
+
+
 def rock(name):
     seed = sum(map(ord, name)) % 97
     verts = tone = None
@@ -186,6 +268,73 @@ def rock(name):
             return (np.max([q @ vec(*n) - c for n, c in zip(planes, cut)], 0)) * .85
         f = weathered(lump, seed, .10, .022, .30, .05, .28)
         b.add((f, vec(-1.8, -1.6, -.9), vec(1.8, 1.6, 1.9)), 'fels', k=0)
+    elif name in ('fels_bank', 'fels_bank2', 'fels_pfeiler', 'fels_schutt', 'fels_kuppe', 'fels_findling'):   # what stands out of a wall of the second planet, broken along its beds: -y looks out of the wall, y sits in it
+        b, size, tris, span = Body(.045), 1024, 7000, 3.0
+        rng = np.random.default_rng(seed)
+
+        def brocken(c, half, dreh, schraeg=.10, ecken=3, ab=.66):
+            """A block with six sides that are not quite square and some corners broken off"""
+            a, k = rng.uniform(-dreh, dreh), rng.uniform(-schraeg, schraeg, 2)
+            M = np.array([[cos(a), sin(a), k[0]], [-sin(a), cos(a), k[1]], [-k[0], -k[1], 1]])
+            pl = [(M[i // 2] * (1 - 2 * (i % 2)) + rng.normal(0, .07, 3), half[i // 2]) for i in range(6)]
+            for _ in range(ecken):
+                e = np.sign(rng.uniform(-1, 1, 3)) * rng.uniform(.25, 1, 3)
+                pl.append((e @ M, float(np.abs(e / np.linalg.norm(e)) @ half) * rng.uniform(ab, .92) * np.linalg.norm(e)))
+            pl = [(vec(*(n / np.linalg.norm(n))), q / np.linalg.norm(n)) for n, q in pl]
+            c, w = vec(*c), float(np.linalg.norm(half)) * 1.1
+            b.add((lambda p: np.max([(p - c) @ n - q for n, q in pl], 0), c - w, c + w), 'fels', k=0)
+        if name == 'fels_schutt':                 # one stone that has fallen off
+            b.h, tris, size = .03, 1500, 512
+            brocken((0, 0, .1), np.array((1, .82, .62)), pi, .3, 9)
+        elif name == 'fels_findling':             # a boulder the ice has carried here: a few great blocks grown together, steep down into the ground, closed all around
+            b.h, tris, span = .055, 5200, 3.4
+            ruhe = rng.uniform(-.3, .3)
+            for c, half, ecken in (((0, 0, -.1), (1.9, 1.4, 1.55), 7), ((.7, -.3, .45), (1.1, 1.05, 1.45), 6), ((-1.1, .25, -.2), (1.1, 1.2, 1.1), 6), ((.2, .7, -.4), (1.6, 1.0, 1.15), 6)):
+                brocken(c, np.array(half), .22, .07, ecken, .78)
+            for _ in range(12):                   # pieces that stand out along its beds: ledges and a broken outline
+                a, g = rng.uniform(0, tau), rng.uniform(.45, .8)
+                brocken((1.45 * cos(a), 1.05 * sin(a), rng.uniform(-1.2, .9)), g * np.array((1.2, 1.0, rng.uniform(.4, .8))), .25, .07, 5, .76)
+        elif name == 'fels_kuppe':                # a knoll that has broken along level beds, closed all around: it stands upright in a slope, its root deep in the ground
+            b.h, tris, span = .04, 7500, 2.0
+            ruhe = rng.uniform(-.3, .3)
+            brocken((0, 0, -.95), np.array((1.15, 1.0, 1.35)), .10, .05, 6, .82)
+            for zahl, g0, g1, r1, z0, z1 in ((9, .75, 1.05, .75, -1.7, .35), (14, .42, .65, 1.15, -1.7, .65), (16, .20, .32, 1.35, -1.2, .75)):
+                for _ in range(zahl):
+                    g, a, q = rng.uniform(g0, g1), rng.uniform(0, tau), r1 * np.sqrt(rng.uniform())
+                    z = rng.uniform(z0, z1)
+                    brocken((cos(a) * q * (1 - .35 * max(0, z)), sin(a) * q * .9 * (1 - .35 * max(0, z)), z), g * np.array((rng.uniform(.8, 1.4), rng.uniform(.75, 1.2), rng.uniform(.38, .75))), .12, .05, 5, .76)
+        else:
+            # A shell on a wall of this angle: z points out of the wall, y up along it.  The beds lie level in the world, so every block shows a ledge above and a face in front, and its back is in the wall.
+            breit, hoch, al = dict(fels_bank=(4.2, 3.4, 49), fels_bank2=(3.8, 3.6, 62), fels_pfeiler=(3.2, 4.2, 76))[name]
+            al = radians(al)
+            auf, raus = np.array((0, sin(al), cos(al))), np.array((0, -cos(al), sin(al)))
+            quer, neig = rng.uniform(-.3, .3), rng.uniform(.06, .20) * rng.choice((-1, 1))      # all blocks share the beds and joints of their wall
+            B = np.stack([np.array((1, 0, 0)) * cos(quer) + raus * sin(quer), -np.array((1, 0, 0)) * sin(quer) + raus * cos(quer), auf])
+            B = np.array([[cos(neig), 0, sin(neig)], [0, 1, 0], [-sin(neig), 0, cos(neig)]]) @ B
+
+            def block(x, y, vor, half):
+                """half: along the wall, out of it, up; vor: how far its front corner stands out of the wall"""
+                M = B @ np.linalg.qr(np.eye(3) + rng.normal(0, .07, (3, 3)))[0]
+                M = M * np.sign(np.sum(M * B, 1))[:, None]
+                ecke = float(np.abs(M[:, 2]) @ half)
+                c = np.array((x, y, vor - ecke))
+                pl = [(M[i // 2] * (1 - 2 * (i % 2)) + rng.normal(0, .06, 3), half[i // 2]) for i in range(6)]
+                for _ in range(5):                             # corners that have broken off, more often in front
+                    e = np.array((rng.choice((-1, 1)) * rng.uniform(.2, 1), rng.uniform(-.2, 1), rng.choice((-1, 1)) * rng.uniform(.2, 1))) @ M
+                    pl.append((e, float(np.abs(M @ e) @ half) * rng.uniform(.60, .90)))
+                pl = [(vec(*(n / np.linalg.norm(n))), q / np.linalg.norm(n)) for n, q in pl]
+                w = float(np.linalg.norm(half))
+                c = vec(*c)
+                b.add((lambda p: np.maximum(np.max([(p - c) @ n - q for n, q in pl], 0), np.maximum(-1.45 - p[..., 2], (np.hypot(p[..., 0] / breit, p[..., 1] / hoch) - 1.12) * 3)), c - w, c + w), 'fels', k=0)
+            for zahl, g0, g1, v0, v1 in ((13, 1.3, 2.3, .35, 1.25), (26, .6, 1.15, .30, 1.0), (34, .25, .5, .15, .7), (40, .10, .22, .05, .4)):
+                for _ in range(zahl):
+                    g = rng.uniform(g0, g1)
+                    x, y = rng.uniform(-1, 1) * (breit - .75 * g), rng.uniform(-1, 1) * (hoch - .75 * g)
+                    r = np.hypot(x / breit, y / hoch)
+                    if r < 1.1:
+                        block(x, y, rng.uniform(v0, v1) + .25 - 1.5 * np.clip((r - .45) / .6, 0, 1.2) ** 1.4, g * np.array((rng.uniform(.8, 1.5), rng.uniform(.8, 1.3), rng.uniform(.40, .95))))
+            b.add((lambda p: np.maximum(np.maximum(np.hypot(p[..., 0] / breit, p[..., 1] / hoch) - 1, 0) * 3 + p[..., 2] + .55, -1.45 - p[..., 2]) * .6, vec(-breit, -hoch, -1.5), vec(breit, hoch, -.5)), 'fels', k=0)
+        b.warp(lambda p, n: .045 * noise(p, 1.3, 3, seed=seed) - (.07 * ramp(noise(p, 1.7, 3, seed=seed + 5), .05, .22) + .045 * ramp(noise(p, 4.2, 2, seed=seed + 9), .05, .25)) * (.6 if name == 'fels_schutt' else 1) * (.35 + .65 * ramp(n @ np.asarray(auf if name.startswith(('fels_bank', 'fels_pf')) else (0, 0, 1), F), .8, .4)) + .016 * noise(p * vec(1, 1, 3.5), 4.5, 3) - .020 * ramp(np.sin(p[:, 2] * 19 + 4 * noise(p, .7, 2)), .75, 1.0) * ramp(np.abs(n[:, 2]), .6, .3))
     elif name == 'fels_platte':
         b, size, tris, span = Body(.055), 1024, 4500, 3.5
         rng = np.random.default_rng(seed)
@@ -365,6 +514,13 @@ def rock(name):
         b.warp(lambda p, n: .030 * noise(p, 1.6, 3) + .018 * ramp(np.sin(p[:, 2] * 7 + 5 * noise(p, .8, 1)), .9, 1.0))
     if verts is None or name == 'basalt':
         b.solve()
+    if name in ('fels_bank', 'fels_bank2', 'fels_pfeiler', 'fels_schutt', 'fels_kuppe', 'fels_findling'):      # frost has rounded every edge
+        b.d = np.clip(b.d, -.8, .8)
+        for _ in range(3):
+            for ax in range(3):
+                b.d = (np.roll(b.d, 1, ax) + 2 * b.d + np.roll(b.d, -1, ax)) / 4
+    if 'schnee' in sys.argv:
+        return haube(name, b, auf if name not in ('fels_kuppe', 'fels_findling', 'fels_schutt') else np.array((0, 0, 1.)))
     scan = linear(load(Q / 'cliff_side_d.jpg'))
     grey = (scan.mean(-1, keepdims=True) / scan.mean()).repeat(3, 2)
     lich = linear(load(Q / 'mossy_rock_d.jpg'))
@@ -405,7 +561,7 @@ def rock(name):
             return dict(color=c, rough=.12 + .12 * t2, height=.006 * t2)
         return dict(color=c, rough=.90 - .08 * t2, height=(.020 * t + .010 * t2) * span / 4)
     if tris:
-        o = b.light(name, tris, 60, whole=.004 if name.startswith('schwebe') else True)
+        o = b.light(name, tris, 60, whole=.004 if name.startswith('schwebe') else .0002 if name == 'fels_schutt' else True)
     else:
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)

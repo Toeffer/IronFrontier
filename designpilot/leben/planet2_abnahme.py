@@ -20,7 +20,7 @@ TEILE=[('system','Das Doppelsystem',[
   ('marsch','Marsch','Schilf, Tümpel und Bäume auf Stelzen.',['marsch','marsch-nacht']),
   ('steppe','Steppe','Trockenes Gras, die Schwester steht hier tief am Horizont.',['steppe','steppe-nacht']),
   ('heide','Heide auf der Sternseite','Ohne zweites Licht. Hier ist die Nacht wirklich dunkel.',['heide','heide-nacht']),
-  ('firn','Firn','Blankes Eis mit unregelmäßigen Rissen, eigene Wintertiere, Wehen und Geröll am Rand des Schnees.',['firn','firn-nacht']),
+  ('firn','Firn','Blankes Eis mit unregelmäßigen Rissen und eigene Wintertiere. Neu: Schnee mit Kruste, Windkanten und einem Rand, der Dicke hat, Wehen um die Steine und am Fuß der Wände, dazu Wände aus gebrochenen Blöcken mit Schnee darauf.',['firn','firn-nacht','f-01','f-05','f-wand','f-wand2','f-stein0','f-stein1']),
   ('kueste','Küste','Strand, Dünen und Brandung.',['kueste','kueste-nacht']),
   ('lagune','Lagune','Flaches klares Wasser mit wanderndem Lichtnetz am Grund.',['lagune','lagune-nacht','lagune-tief'])]),
  ('tiere','Tiere',[
@@ -47,7 +47,7 @@ TEILE=[('system','Das Doppelsystem',[
   ('anker2','Ankerplatz auf dem Gegenplaneten','Eine Spirale aus sieben fremden Pflanzenarten in ungleichen Gruppen, das Gras reckt sich zur Mitte hin nach oben, nach außen bis zu siebenfach groß, darüber der Zug nach oben. Der Platz in der Mitte bleibt für den Fahrstuhl frei.',['anker2','anker2-hoch','anker2-nacht'])]),
  ('frage','Änderung am ersten Planeten',[
   ('kontakt','Kontaktschatten auf dem Kompassplaneten berichtigt','Der kleine Zusatzschatten rechnete dort mit verkehrter Tiefe und warf manchmal falsche Schatten vor die Füße. Das ist jetzt wie auf dem neuen Planeten behoben. „Ändern“ heißt: zurück zum alten Stand.',[])])]
-OFFEN=['<b>Urteil des Kritikers vom 28.12.2026, nach den letzten Änderungen:</b> Idee 7,5, Ausführung 5,5 (vorher 7 und 5). Noch schwach sind Schnee und Fels aus der Nähe, Blüten und Stämme auf Armlänge und der Ankerplatz in Augenhöhe.','<b>Tiere:</b> Etwa vier von zehn zufälligen Blicken zeigen ein Tier, das man erkennt.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
+OFFEN=['<b>Schnee und Fels im Firn:</b> Fünfzig Kritiker haben diesen Teil angesehen, alle sagten Nein, zuletzt mit der Note 6 von 10. Dein Ziel von 7,5 in jedem Punkt ist nicht erreicht. Danach habe ich noch Schnee am Fuß der Felsblöcke angehäuft und die Schneeränder ausgefranst, ein neues Urteil gibt es dazu nicht. Noch schwach: Schnee auf flachem Boden wirkt dünn, die Bergwand im Hochland weich und die Firnwand gleichmäßig gestapelt.','<b>Bilder je Sekunde im laufenden Spiel:</b> Die Prüfung verlangt 45. Am 30.12.2026 fielen beide Planeten zuerst durch und bestanden in einer Wiederholung mit demselben Programm. Der Rechner ist zeitweise langsamer, warum, ist nicht geklärt. Die Bildzeit hält überall 11 ms ein, an einigen Orten erst in der Wiederholung.','<b>Urteil über den ganzen Planeten vom 28.12.2026, vor den Schneeänderungen:</b> Idee 7,5, Ausführung 5,5. Weiter schwach sind Blüten und Stämme auf Armlänge und der Ankerplatz in Augenhöhe.','<b>Tiere:</b> Etwa vier von zehn zufälligen Blicken zeigen ein Tier, das man erkennt.','<b>Der Ton</b> ist gemessen, nicht gehört.','<b>Das Gehgefühl</b> habe ich nicht mit der Hand geprüft.']
 def streifen(quelle):   # twelve moments side by side
     B=Image.new('RGB',(1920,810))
     for i in range(12):B.paste(Image.open(f'out/{quelle}-{i:02}.jpg').convert('RGB').resize((480,270)),(i%4*480,i//4*270))

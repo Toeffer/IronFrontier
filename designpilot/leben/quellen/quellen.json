@@ -134,5 +134,52 @@
   "files": {
    "qwantani_dusk_2_puresky.hdr": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/qwantani_dusk_2_puresky_4k.hdr"
   }
+ },
+ "Snow008A": {
+  "license": "CC0",
+  "url": "https://ambientcg.com/view?id=Snow008A",
+  "authors": {
+   "ambientCG (Lennart Demes)": "All"
+  },
+  "files": {
+   "Snow008A_d.jpg": "https://ambientcg.com/get?file=Snow008A_1K-JPG.zip",
+   "Snow008A_n.jpg": "https://ambientcg.com/get?file=Snow008A_1K-JPG.zip"
+  },
+  "note": "_d: brightness made of AmbientOcclusion and Displacement, without the Color picture; _n: NormalGL"
+ },
+ "Snow010A": {
+  "license": "CC0",
+  "url": "https://ambientcg.com/view?id=Snow010A",
+  "authors": {
+   "ambientCG (Lennart Demes)": "All"
+  },
+  "files": {
+   "Snow010A_d.jpg": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip",
+   "Snow010A_n.jpg": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip",
+   "Snow010A_p.jpg": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip"
+  },
+  "note": "_d: brightness made of AmbientOcclusion and Displacement, without the Color picture; _n: NormalGL"
+ },
+ "Rock030": {
+  "license": "CC0",
+  "url": "https://ambientcg.com/view?id=Rock030",
+  "authors": {
+   "ambientCG (Lennart Demes)": "All"
+  },
+  "files": {
+   "Rock030_p.jpg": "https://ambientcg.com/get?file=Rock030_2K-JPG.zip"
+  },
+  "note": "_p: red = brightness made of Color and AmbientOcclusion (a third, large differences taken out), green and blue = x and y of NormalGL"
+ },
+ "Rock058": {
+  "license": "CC0",
+  "url": "https://ambientcg.com/view?id=Rock058",
+  "authors": {
+   "ambientCG (Lennart Demes)": "All"
+  },
+  "files": {
+   "Rock058_p.jpg": "https://ambientcg.com/get?file=Rock058_2K-JPG.zip"
+  },
+  "note": "_p: red = brightness made of AmbientOcclusion and the relief of NormalGL with a little of Color (a third), green and blue = x and y of NormalGL"
  }
 }

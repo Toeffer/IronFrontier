@@ -1,7 +1,7 @@
 // What covers the ground instead of grass.  Everything obeys the field: the x-axis of a tuft lies along it, its y-axis leans with it.
 // color = (light, place in the row of temper colours, how much of that colour it has taken: 0 is white frost, 1); uv2 = (how far the wind may move it, phase)
 import {Mesh,VertexData,PBRMaterial,Color3,Vector3} from '@babylonjs/core'
-import {MAG,TAU,hash} from './kugel.js'
+import {MAG,TAU,hash,smooth} from './kugel.js'
 
 const h31=(x,y,z)=>{let n=Math.imul(Math.imul(x,1597334673)^Math.imul(y,3812015801|0)^Math.imul(z,2798796415|0),1597334673);n^=n>>>15;return(n>>>0)/4294967295}   // the same numbers as h31 and vn3 in the shaders
 export const vn3=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-i),v=s(y-j),w=s(z-k),m=(a,b,t)=>a+(b-a)*t;return m(m(m(h31(i,j,k),h31(i+1,j,k),u),m(h31(i,j+1,k),h31(i+1,j+1,k),u),v),m(m(h31(i,j,k+1),h31(i+1,j,k+1),u),m(h31(i,j+1,k+1),h31(i+1,j+1,k+1),u),v),w)}
@@ -79,3 +79,5 @@ export function rasen(name,scene){                             // the same shape
   if(!/^(gras_ufer|gras_reif|spankranz)$/.test(name)){mat.subSurface.isTranslucencyEnabled=true;mat.subSurface.translucencyIntensity=.55;mat.subSurface.useAlbedoToTintTranslucency=true;mat.subSurface.tintColor=new Color3(1,1,.85)}
   ARTEN[name](b,0);const g=new Bau(RASEN.indexOf(name)+3);ARTEN[name](g,1);return{meshes:[b.netz(name,scene,mat)],materials:[mat],textures:[],fern:g.netz(name+'1',scene,mat)}
 }
+// Second planet: patches of snow left over before its rim, drawn out by the wind; the same as REST in zwei/shader.js
+export const schneerest=(x,y,z,s)=>{if(s<=.02)return 0;const w=.62*(.8*x+.6*z);x-=.8*w;z-=.6*w;return .42*smooth(vn3(x*2.1+33,y*2.1+33,z*2.1+33)*.62+vn3(x*6.1+7,y*6.1+7,z*6.1+7)*.38,.57,.69)*smooth(s,.02,.14)}

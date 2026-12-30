@@ -11,8 +11,8 @@ void main(){vec4 c=textureLod(textureSampler,vUV,0.);gl_FragColor=c;vec3 P=ort(v
   for(int i=0;i<14;i++){float f=(float(i)+j)/14.,a=w+float(i)*2.39996;vec3 v=ort(vUV+vec2(cos(a)*uBild.w/uBild.z,sin(a))*px*sqrt(f)*f)-P;float d=dot(v,v),k=max(0.,1.-d/(R*R));s+=k*k*max(dot(v,n)-.004*P.z-.004,0.)/(sqrt(d)+.03);}
   float ao=clamp(1.-uLinse.w*s/14.*2.6,.16,1.),nl=dot(n,uStrahl.xyz),sch=0.;
   // the sun, felt along its ray for half a metre: every tuft and pebble throws its small shadow, which no shadow map could hold
-  if(uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 q=P+n*(.004+.0015*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>.004+.0018*P.z&&t<.06+.30*len)sch=max(sch,1.-.75*f*f);}
-    ao*=1.-uStrahl.w*uLinse.w*sch${ID===2?'*mix(.18,1.,smoothstep(.05,.22,max(c.r,max(c.g,c.b))))':''}*smoothstep(.02,.16,nl)*smoothstep(60.,34.,P.z);}gl_FragColor.a=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));}`
+  if(uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 q=P+n*(${ID===2?'.014+.003':'.004+.0015'}*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>${ID===2?'.022+.004':'.004+.0018'}*P.z&&t<.06+.30*len)sch=max(sch,(1.-.75*f*f)${ID===2?'*smoothstep(.022+.004*P.z,.07+.010*P.z,t)':''});}
+    ao*=1.-uStrahl.w*uLinse.w*sch${ID===2?'*mix(.18,1.,smoothstep(.05,.22,max(c.r,max(c.g,c.b))))':''}*smoothstep(${ID===2?'.12,.36':'.02,.16'},nl)*smoothstep(60.,34.,P.z);}gl_FragColor.a=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));}`
 // The first pass is grainy; the second one takes the mean of the neighbours that lie equally deep, and only then darkens the picture.
 Effect.ShadersStore.kontaktglattFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform vec4 uBild,uLinse;
 float weit(vec2 q){float d=textureLod(tTiefe,q,0.).r*2.-1.;return 2.*uLinse.x*uLinse.y/(uLinse.y+uLinse.x-d*(uLinse.y-uLinse.x));}

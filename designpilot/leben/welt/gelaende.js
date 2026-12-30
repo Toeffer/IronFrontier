@@ -1,6 +1,7 @@
 // Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
 import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
 import {clamp,smooth,TAU} from './kugel.js'
+import {vn3} from './rasen.js'
 import {Plugin,TRITTE,rauschbild} from './shader.js'
 import {GROUND,SEA,STROM,BILDER} from './stil.js'
 import {ID} from './system.js'
@@ -26,7 +27,7 @@ export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.blitz=[0,0,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',ID===1?{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]}:{gBasis:this.zeit,gNass:this.schauer=[0,0,0,0]},ID===1?this.bilder:{tFarbe:f,tNormal:n},GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',ID===1?{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]}:{gBasis:this.zeit,gNass:this.schauer=[0,0,0,0],gSonne:this.sonne=[0,1,0,0]},ID===1?this.bilder:{tFarbe:f,tNormal:n,tStein:this.nahstein=new Texture('/quellen/Rock058_p.jpg',s)},GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:this.stromArt},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.lavaArt},['lauf','weg']);this.glutsee=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.seeGlut},['lauf','weg']);this.fluesse()
   }
@@ -42,19 +43,33 @@ export class Gelaende{
   knot(f,l,i,j){const k=f+'/'+l+'/'+i+'/'+j;let n=this.knoten.get(k);if(n)return n;const size=(this.e.N-1)>>l,c=this.e.dir(f,(i+.5)*size,(j+.5)*size,new Vector3())
     n={f,l,i,j,size,c,h:l>2?this.e.height(c):0,rad:size*.78,land:null,see:null};this.knoten.set(k,n);return n}
   kinder(n){return n.kids??=[0,1,2,3].map(q=>this.knot(n.f,n.l+1,n.i*2+(q&1),n.j*2+(q>>1)))}
+  // Snow that the wind has heaped around the stones of a patch: a mound on all sides, a long tail in the lee.
+  // shortcut: only the drawn ground is raised, feet stand on the old height; if someone sinks in visibly, put the mounds into the data
+  haufen(n){
+    if(ID!==2||n.l<TOP-1||!this.dinge)return[];const C=this.e.p.cells,z=(this.e.N-1)/C,k=v=>clamp(Math.floor(v/z),0,C-1),L=[],rand=14
+    for(let j=k(n.j*n.size-rand);j<=k((n.j+1)*n.size+rand);j++)for(let i=k(n.i*n.size-rand);i<=k((n.i+1)*n.size+rand);i++)for(const s of this.dinge.kalteSteine(n.f*C*C+j*C+i))if(Math.hypot(n.c.x*(this.e.R+n.h)-s[0],n.c.y*(this.e.R+n.h)-s[1],n.c.z*(this.e.R+n.h)-s[2])<n.rad+3.2*s[3]+4)L.push(s)
+    return L}
+  haufenHoehe(L,D,r){let m=0;for(const[x,y,z,g]of L){let a=D.x*r-x,b=D.y*r-y,c=D.z*r-z;const o=a*D.x+b*D.y+c*D.z;a-=o*D.x;b-=o*D.y;c-=o*D.z;const w=Math.hypot(a,b,c)/g;if(w>3.2)continue
+      let e=-.52*D.y-.8*D.z,f=.3*D.z+.52*D.x,h=.8*D.x-.3*D.y;const q=1/Math.hypot(e,f,h),lee=w>.01?Math.max(0,(a*e+b*f+c*h)*q/(w*g)):0,u=vn3(x+a*.9/g,y+b*.9/g,z+c*.9/g),z1=vn3(x*.83,y*.83,z*.83),z2=vn3(x*.71+9,y*.71,z*.71),weit=1.3+.5*u+(.3+1.6*z2)*lee**2
+      m+=(g*(.04+.44*smooth(z1,.30,.85)*(.55+.45*lee)+.12*u)*smooth(w,weit,.80)**1.2)**3}return Math.cbrt(m)}   // melted together, no crease between two mounds
+  haufen1(L,f,x,y,D,r){let q=L.length?this.haufenHoehe(L,D,r):0;if(q>.01){const e=this.e,N=e.N-1,h=(a,b)=>e.raw(f,clamp(x+a,0,N),clamp(y+b,0,N));q*=1-smooth(Math.hypot(h(1,0)-h(-1,0),h(0,1)-h(0,-1))/2,.65,1.05)}return q}   // no mound climbs a wall
   bau(n){                                                      // geometry of one patch
     const{e:erde}=this,{f,size}=n,st=size/Q,x0=n.i*size,y0=n.j*size,N=erde.N,R=erde.R,P=new Float32Array((V*V+4*V)*3),O=new Float32Array(P.length),K=new Float32Array((V*V+4*V)*2),w=new Uint8Array((V*V+4*V)*16),s=new Uint8Array((V*V+4*V)*4),X=V+2
-    let lo=1e9,hi=-1e9
-    for(let j=-1;j<=V;j++)for(let i=-1;i<=V;i++){const gx=x0+i*st,gy=y0+j*st,o=(j+1)*X+i+1;erde.dir(f,gx,gy,D);let h=erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1));HH[o]=h;const r=R+h;G[o*3]=D.x*r;G[o*3+1]=D.y*r;G[o*3+2]=D.z*r}
+    let lo=1e9,hi=-1e9;const steine=this.haufen(n),SH=steine.length?new Float32Array(X*X):null
+    for(let j=-1;j<=V;j++)for(let i=-1;i<=V;i++){const gx=x0+i*st,gy=y0+j*st,o=(j+1)*X+i+1;erde.dir(f,gx,gy,D);let h=erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1));if(SH)h+=SH[o]=this.haufen1(steine,f,gx,gy,D,R+h);HH[o]=h;const r=R+h;G[o*3]=D.x*r;G[o*3+1]=D.y*r;G[o*3+2]=D.z*r}
     const M=erde.M,b=erde.b[f],art=this.stein
     for(let j=0;j<V;j++)for(let i=0;i<V;i++){
       const o=(j+1)*X+i+1,k=j*V+i,a=(o+1)*3,c=(o-1)*3,d=(o+X)*3,g=(o-X)*3,ux=G[a]-G[c],uy=G[a+1]-G[c+1],uz=G[a+2]-G[c+2],vx=G[d]-G[g],vy=G[d+1]-G[g+1],vz=G[d+2]-G[g+2]
-      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=1/Math.hypot(nx,ny,nz);O[k*3]=nx*l;O[k*3+1]=ny*l;O[k*3+2]=nz*l
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(ID===2&&n.l>TOP-3){const gx=x0+i*st,gy=y0+j*st,w=2.5,r=(a,b)=>erde.raw(f,clamp(gx+a,0,N-1),clamp(gy+b,0,N-1)),sx=r(w,0)-r(-w,0),sy=r(0,w)-r(0,-w),q=smooth(Math.hypot(sx,sy)/(2*w),1.1,1.8);   // on a wall the triangles are drawn out to stripes: there the light follows a wider slope
+        if(q>0){const m=1-q;erde.dir(f,gx,gy,D);const s0=(ux*D.x+uy*D.y+uz*D.z),t0=(vx*D.x+vy*D.y+vz*D.z),s1=s0*m+sx*st/w*q,t1=t0*m+sy*st/w*q,X1=ux+D.x*(s1-s0),Y1=uy+D.y*(s1-s0),Z1=uz+D.z*(s1-s0),X2=vx+D.x*(t1-t0),Y2=vy+D.y*(t1-t0),Z2=vz+D.z*(t1-t0);nx=Y1*Z2-Z1*Y2;ny=Z1*X2-X1*Z2;nz=X1*Y2-Y1*X2}}
+      const l=1/Math.hypot(nx,ny,nz);O[k*3]=nx*l;O[k*3+1]=ny*l;O[k*3+2]=nz*l
       P[k*3]=G[o*3];P[k*3+1]=G[o*3+1];P[k*3+2]=G[o*3+2];const h=HH[o];if(h<lo)lo=h;if(h>hi)hi=h
       const gx=x0+i*st,gy=y0+j*st;K[k*2]=gx;K[k*2+1]=gy
       const mx=Math.min(gx/2,M-1.001),my=Math.min(gy/2,M-1.001),p=mx|0,q=my|0,fu=mx-p,fv=my-q;W.fill(0);let r=0,gr=0,bl=0,sd=0
       for(let t=0;t<4;t++){const z=((q+(t>>1))*M+p+(t&1))*4,g=(t&1?fu:1-fu)*(t>>1?fv:1-fv);if(g===0)continue;const y=b[z+1]/255;W[b[z]>>4]+=g*(1-y);W[b[z]&15]+=g*y;const c=art[b[z+2]];r+=c[0]*g;gr+=c[1]*g;bl+=c[2]*g;sd+=b[z+3]*g}
-      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=ID===1&&HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:ID===1&&W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
+      if(SH&&SH[o]>.01){const q=smooth(SH[o],.01,.16);for(let t=0;t<16;t++)W[t]*=1-q;W[10]+=q}
+      if(ID===2&&W[10]>.02&&W[9]<.17&&!(SH&&SH[o]>.01)){const c=O[k*3]*P[k*3]+O[k*3+1]*P[k*3+1]+O[k*3+2]*P[k*3+2],q=Math.min(W[10],.17*smooth(1-c/(R+h),.10,.16));W[9]+=q;W[10]-=q}   // steep ground has stone beneath its snow: the shader lets the snow slide off it
+      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=ID===2?Math.min(1,bl)*127:bl*255;const tief=ID===1&&HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:ID===1&&W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
     const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
     const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;v.applyToMesh(m)
     for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
@@ -84,12 +99,12 @@ export class Gelaende{
     for(const w of this.wurzeln)go(w)
     for(const n of show)if(!next.has(n)){n.land.setEnabled(false);n.see?.setEnabled(false)}
     for(const n of next){if(!show.has(n)){n.land.setEnabled(true);n.zeit=performance.now()}n.see?.setEnabled(n.nass)}
-    this.show=next;need.sort((a,b)=>a[0]-b[0]);this.schlange=need;return need.length
+    this.schnee?.waehle(cam);this.show=next;need.sort((a,b)=>a[0]-b[0]);this.schlange=need;return need.length
   }
-  arbeite(ms){const t=performance.now();let k=0;while(this.schlange.length&&performance.now()-t<ms){const n=this.schlange.shift()[1];if(!n.land){this.bau(n);k++}}
+  arbeite(ms){const t=performance.now();let k=0;if(!this.schlange.length)this.schnee?.arbeite(ms);while(this.schlange.length&&performance.now()-t<ms){const n=this.schlange.shift()[1];if(!n.land){this.bau(n);k++}}
     if(k&&this.knoten.size>4000)for(const[,n]of this.knoten)if(n.land&&!this.show.has(n)&&performance.now()-n.zeit>20000){n.land.dispose();n.see?.dispose();n.land=n.see=null}
     return k}
-  alles(cam,zoom){for(let i=0;i<14&&this.waehle(cam,null,zoom);i++)this.arbeite(1e5)}
+  alles(cam,zoom){for(let i=0;i<14&&this.waehle(cam,null,zoom);i++)this.arbeite(1e5);this.schnee?.arbeite(1e5)}
   fluesse(){
     const erde=this.e,R=erde.R
     const band=(name,p0,l0,w0,hot)=>{                         // cross-sections that follow the bends, four for every point of the map; lava lies close on rough slopes and needs more
