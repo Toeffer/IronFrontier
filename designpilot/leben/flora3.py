@@ -239,7 +239,9 @@ def bogenlaeufer(g):
         r = .05 + .028 * H
         T = [t for t in np.linspace(0, 1, n + 1)]                # both feet go on into the ground: on a slope one of them would hang in the air
         tube(b, [at(0) - Z * 2.4] + [at(t) for t in T] + [at(1) - Z * 2.4], [r * .9] + [r * (.62 + .75 * abs(2 * t - 1) ** 1.6) for t in T] + [r * .9], (8, 5, 3)[g], IRON, sway=(0, 0), mat=RINDE, tip=RUST)
-        m = max(3, int(B * (3.4, 1.5, .8)[g]))
+        L0 = min(.95, .22 * H + .18)
+        m = max(3, int(B / (L0 * .74)))                          # the bells hang beside each other, none in another or in the iron
+        stamm = np.array([at(t) for t in np.linspace(0, 1, 60)])
         for k in range(1, m):
             t = k / m
             p = at(t)
@@ -247,7 +249,9 @@ def bogenlaeufer(g):
             q = V((p.x, p.y, low))
             if g < 2:
                 tube(b, [p, (p + q) * .5, q], [.012, .009, .010], 3, IRON, mat=RINDE, tip=RUST, sway=(0, .10), phase=k * .5)
-            L = min(.95, .22 * H + .18) * (1 if g else u(.8, 1.15))
+            L = L0 * (1 if g else u(.85, 1.05))
+            if min(np.linalg.norm(stamm - np.array(q + Z * L * h), axis=1).min() for h in (.5, .1, -.4)) < L * .40 + r:
+                continue
             card(b, q + Z * L * .55, (0, 0, -1), L, L * (.62, .8, 1.3)[g], 'breit2' if g < 2 else 'halm', Y, shade((.45, .45, .48), .85, 1.1), .16, k * .5, 0, (2, 1, 1)[g], shade((1, .96, .98), .9, 1.1))
             if g == 0 and k % 2:
                 card(b, p - Z * .06, (.3 * (-1) ** k, .2, 1), .56, .22, 'feder', Y, shade((.5, .5, .5)), .08, k, .1, 2, (1, 1, 1))
@@ -256,7 +260,7 @@ def bogenlaeufer(g):
                 a = k * tau / (5, 3)[g] + i
                 d = V((cos(a), sin(a), 0))
                 p = at(f_)
-                tube(b, [p + Z * .50, p + d * .34 + Z * .22, p + d * .80 - Z * .10], [r * .8, r * .5, r * .12], 4, IRON, mat=RINDE, tip=RUST)
+                tube(b, [V(stamm[np.argmin(abs(stamm[:30, 2] - .45)) if f_ == 0 else 59 - np.argmin(abs(stamm[:29:-1, 2] - .45))]), p + d * .34 + Z * .22, p + d * .80 - Z * .10], [r * .8, r * .5, r * .12], 4, IRON, mat=RINDE, tip=RUST)
             S, p, ring = (18, 9)[g], at(f_), ((.92, .85), (1.15, .50), (1.8, .22), (2.9, .04), (4.3, -.16), (5.6, -.95))   # the foot spreads into the ground: iron that ran down and set
             v, nn, c = [], [], []
             for j, (q, h) in enumerate(ring):

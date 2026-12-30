@@ -551,3 +551,21 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammen
 - **Tiere:** Seiten des Blätterers biegen sich, Kreisel kreisen weiter auseinander, Nordling federt stärker.
 - **Nacht:** Die Luft über dem Horizont leuchtet in der Farbe des Landes.
 - **Filmkameras geändert:** Kreisel und Nordling zeigen eine andere Herde mit freierer Sicht, der Kreisel aus größerem Abstand, der Film des Blätterers beginnt neun Sekunden später. Das sind bessere Aufnahmen, keine Verbesserungen am Planeten; die ausgelosten Standorte sind unverändert.
+
+### Urteil 13, 30.12.: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusammenhalt 7, Bewegung 7, Fremdheit 7,5, Überraschung 7,5, Stimmung 7,5.
+- Fehler: Eisboden mit Fransen und Schlieren (neun der 24 Lose liegen im Eis), Fels aus Arbeitsnähe, Hutketten stecken im Stamm, Buckel und Sägezahnufer am Meer, helle Rechtecke in der Schlundwand, Figur auf dem Eis ohne Schatten, Schwarm und Kreisel zu nah an der Kamera.
+- Schwach: leere Zufallsorte mit flacher Glut, Spiegelplatten wie Pappe, dunkle Wald- und Riffbilder, Nordling und Kettling ohne Gewicht, Umschlag am Boden als Streifenmuster.
+- Am meisten fehlen: Boden für die Nahsicht, Blickfang an jedem Ort, saubere Berührungen, Eis und Glut aus dem Magnetgesetz, der Puls auf Augenhöhe.
+- Beste: clip-wende, clip-stapfer, clip-sandsturz.
+
+### Geändert nach Urteil 13, 30.12.
+- **Eis aus dem Feld:** Keine Schneefransen mehr. Der Reif liegt in langen Klingen entlang der Feldlinien, flach auf der einen, steil und angelassen auf der anderen Seite. Risse im klaren Eis schmaler, weniger zersplitterte Platten.
+- **Fels aus der Nähe** ist geschiefertes Eisen statt gefleckter Splitter.
+- **Glut** sitzt als Ader in den Fugen, hell in der Tiefe, rot am Rand, und beleuchtet die Platten daneben.
+- **Hutketten** neu gebaut (`flora3.py`): Ketten hängen frei mit Abstand zueinander und zum Stamm, die hohlen Wurzelstümpfe sind weg.
+- **Schlundwand:** Das Rauschen der Schichten hing am Winkel um den Pol und sprang bei 180°. Jetzt aus der Richtung im Raum berechnet. Steile Wände bekommen außerdem früher feinere Geländestücke.
+- **Kanten der Würfelkarte:** Das große Rauschen des Bodens kommt dort aus dem Raum, damit es an der Kante nicht springt. Nur aus dem Code abgeleitet, nicht an einem Bild nachgewiesen.
+- **Meer:** Stachelbuckel auf den Kämmen entfernt. **Kreisel** halten beim Umkreisen mehr Abstand zum Spieler. **Spiegelblätter** mit mehr Farbe und verschiedener Helligkeit.
+- **Nicht geändert:** Figur auf dem Eis. Ein stärkerer Kontaktschatten bringt die dunklen Dreiecke in zufall-17 zurück.
+- **Prüfungen vor diesen Änderungen:** Zählteile 41 ok, kein Fehler. Bildzeit weiter ohne gültige Messung (fremde Blender-Prozesse).

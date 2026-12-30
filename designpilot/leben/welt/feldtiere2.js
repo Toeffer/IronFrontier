@@ -64,7 +64,7 @@ class Kreisel extends Schar2{
       const s=this.list[i].a.scale,p=i>>1,T=36+12*this.r(50+p),q=this.uhr(p,z)+this.r(60+p)*T-(i&1)*.8,c=Math.floor(q/T),u=q-c*T,A=T-10;if(!(i&1))this.ruht(p,.92*smooth(u,A+4.1,A+4.8)*smooth(T-1.9-u,0,.6))
       const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da)*(1-rg),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
       const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(1.02+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
-      let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=2.1+.25*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
+      let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=3.1+.35*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
       const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.17+.05*Math.sin(z*2.4+i*1.9)+da*.45+.9*w+rg*(.55+.4*Math.sin(z*1.1+i*2.1)))*s
       const spin=dreh+wir+w*this.s*22,[X0,,Z0]=achsen(quer(quer(Y,V(1,0,.01)),Y).normalize(),Y),X=X0.scale(Math.cos(spin)).add(Z0.scale(Math.sin(spin)));this.setz('Leib',i,x,y,zz,X,Y,quer(X,Y),s)
       let blick=wo+PI/2+.4*Math.sin(z*.7+i);if(cam){const dx=cam[0]-x,dz=cam[2]-zz;blick+=um(Math.atan2(dx,dz)-blick)*(1-smooth(Math.hypot(dx,dz),6,11))}

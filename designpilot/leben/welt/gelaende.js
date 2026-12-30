@@ -62,14 +62,14 @@ export class Gelaende{
     }
     n.h=(lo+hi)/2;n.hoch=hi;n.tief=lo;n.zeit=performance.now()
   }
-  // Chooses patches: detail falls with the distance, nothing beyond the horizon.
+  // Chooses patches: detail falls with the distance, on sheer walls later, for there a coarse patch shows its square outline; nothing beyond the horizon.
   waehle(cam,blick,zoom=1){
     if(!this.hoechst)this.gipfel()
     const R=this.e.R,rc=cam.length(),u=cam.scale(1/rc),hor=Math.acos(clamp(R/rc,-1,1))+(rc<R+.5?.35:.004),show=this.show??=new Set(),next=new Set(),need=[]
     const go=n=>{
       const ang=Math.acos(clamp(Vector3.Dot(u,n.c),-1,1)),half=n.rad/R;if(ang-half>hor+this.sicht(n))return true;n.nass=ang-half<hor+.02
       const x=n.c.x*(R+n.h)-cam.x,y=n.c.y*(R+n.h)-cam.y,z=n.c.z*(R+n.h)-cam.z,dist=Math.max(0,Math.hypot(x,y,z)-n.rad)
-      if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom)){
+      if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom*(n.hoch-n.tief>n.size*.9?2:1))){
         const kids=this.kinder(n);let ok=true;for(const k of kids)if(!k.land){need.push([dist,k]);ok=false}
         if(ok||n.l<1){for(const k of kids)go(k);return true}
       }
