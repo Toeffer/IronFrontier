@@ -39,15 +39,15 @@ class Nordling extends Schar2{
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
       // whoever runs up to them makes them flinch: they drop on their knees and the needle swings until it has found north again
       const sr=this.schreck??=[],dn=cam?Math.hypot(cam[0]-x0,cam[2]-z0):99;if(this.dt&&dn<7.5&&this.rennt>1.7&&!(t-sr[i]<7))sr[i]=t;const ts=t-(sr[i]??-99),zuck=ts<0||ts>9?0:smooth(ts,0,.16)*Math.exp(-.75*ts)*(1-duck)*(1-w)
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+.05*Math.sin(TAU*4*S/this.lam[i])*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+(.045-.13*Math.pow(.5+.5*Math.sin(TAU*2*S/this.lam[i]),3))*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)
       if(zuck>0)gier+=.95*Math.exp(-.42*ts)*Math.sin(4.6*ts)*smooth(ts,0,.2)*(i&1?-1:1)
       const p=this.s-.22*i;if(p>0&&p<16)gier+=p<2.6?2*TAU*Math.pow(smooth(p,0,2.6),1.15):1.25*Math.exp(-.55*(p-2.6))*Math.sin(2.5*(p-2.6))
       const fx=Math.sin(gier),fz=Math.cos(gier),L=3.62*s,yn=y+.62*s,hv=this.ort.height(x+fx*L*.86,zz+fz*L*.86),hh=this.ort.height(x-fx*L*.86,zz-fz*L*.86),tief=h=>Math.asin(clamp((yn-h)/L,0,.86)),pick=.030*Math.sin(z*6.1+i)
-      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.030*geh*Math.sin(TAU*4*S/this.lam[i]+1.2)
-      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.05*geh*Math.sin(TAU*2*S/this.lam[i]+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
+      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.075*geh*Math.sin(TAU*2*S/this.lam[i]-1.1)
+      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.10*geh*Math.sin(TAU*2*S/this.lam[i]+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
       this.setz('Nadel',i,x,yn,zz,X2,Y,Z,s)
       const nn=V((x-x0)*.10+.10*Math.sin(nei)*fx,1,(z0-zz)*-.10+.10*Math.sin(nei)*fz).normalize(),[hx,hy,hz]=achsen(quer(quer(nn,V(Math.sin(th),0,Math.cos(th))),nn).normalize(),nn);this.setz('Nabe',i,x,y,zz,hx,hy,hz,s)
       for(let j=0;j<4;j++){const a=th+PI/4+j*PI/2,sa=Math.sin(a),ca=Math.cos(a),h=V(x+sa*.36*s,y-.18*s,zz+ca*.36*s),f=F[j][0],k=knie(h,V(f.x,f.y+.05*s,f.z),1.10*s,1.24*s,V(sa,.95,ca)),v=V(sa,0,ca);this.knochen('Ober',i*4+j,h,k,s,v);this.knochen('Unter',i*4+j,k,V(f.x,f.y+.03*s,f.z),s,v)}
