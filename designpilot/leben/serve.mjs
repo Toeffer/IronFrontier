@@ -141,8 +141,8 @@ async function klang(page,pl){
 async function feet(page,pl){
   const r=await page.evaluate(async pl=>{
     const l=window.leben,w=l.w,out={},d=new l.Vector3(...w.erde.p.fabrik),ort=new l.Ort(w.erde,d);ort.height=()=>10;w.engine.stopRenderLoop()
-    for(const[kind,clip]of[['figur_a','Gehen'],['figur_a','Laufen'],...(pl===2?['sanftling','sanftling_b','wolkenhals','wolkenhals_b','stelzer','zottel','firnfuchs'].map(k=>[k,'Gehen']):[])]){
-      const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true},ort),v=clip==='Laufen'?a.info.run:clip==='Springen'?a.info.leap:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
+    for(const[kind,clip]of[['figur_a','Gehen'],['figur_a','Laufen'],...(pl===2?['sanftling','sanftling_b','wolkenhals','wolkenhals_b','stelzer','zottel','firnfuchs'].map(k=>[k,'Gehen']).concat([['schneehase','Springen'],['huepfer','Springen']]):[])]){
+      const a=await w.leben.dazu({kind,clip,x:0,z:0,heading:.7,walk:true,satz:pl===2&&clip==='Springen'},ort),v=clip==='Laufen'?a.info.run:clip==='Springen'?a.info.leap??a.info.speed:a.info.speed,feet=a.root.getChildTransformNodes(false).filter(n=>/_3$/.test(n.name)),d=1/120,slip=[]
       const wege=feet.map(()=>[]);for(let t=0;t<a.info.clips[clip]*2;t+=d){a.update(t);for(const[i,f]of feet.entries()){const c=[];for(let n=f;n;n=n.parent)c.unshift(n);c.forEach(q=>q.computeWorldMatrix(true));const p=f.getAbsolutePosition(),q=ort.local(p.normalizeToNew());wege[i].push([q[0],p.length(),q[1]])}}
       for(const p of wege){const lo=Math.min(...p.map(q=>q[1])),hi=Math.max(...p.map(q=>q[1]));for(let i=1;i<p.length;i++)if(p[i][1]<lo+.04*(hi-lo)&&p[i-1][1]<lo+.04*(hi-lo))slip.push(Math.hypot(p[i][0]-p[i-1][0],p[i][2]-p[i-1][2])/d/v)}
       let nah=9;for(let i=0;i<feet.length;i++)for(let j=0;j<i;j++){const e=wege[i].map((p,t)=>Math.hypot(p[0]-wege[j][t][0],p[2]-wege[j][t][2]));nah=Math.min(nah,Math.min(...e)/(e.reduce((x,y)=>x+y)/e.length))}

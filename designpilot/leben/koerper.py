@@ -319,7 +319,7 @@ class Body:
         w = np.where(w < np.maximum(order, .02), 0, w)
         return names, w / w.sum(0)
 
-    def light(self, name, tris, uv_angle=66, floor=None, margin=.004, whole=False):
+    def light(self, name, tris, uv_angle=66, floor=None, margin=.004, whole=False, dicht=None):
         """Voxel skin -> decimated mesh with an atlas."""
         g = openvdb.FloatGrid(4 * self.h)
         g.copyFromArray(np.clip(self.d, -4 * self.h, 4 * self.h))
@@ -359,7 +359,16 @@ class Body:
         m = o.modifiers.new('Light', 'DECIMATE')
         m.ratio = min(1, tris / max(1, 2 * len(me.polygons)))
         m.use_collapse_triangulate = True
+        if dicht:                                              # dicht(P) > .5: a face for example, keeps two and a half times as many triangles for its size
+            m.ratio = min(1, 2.5 * m.ratio)
+            bpy.ops.object.modifier_apply(modifier=m.name)
+            g = o.vertex_groups.new(name='Rest')
+            g.add([v.index for v, w in zip(me.vertices, dicht(np.array([v.co[:] for v in me.vertices], F))) if w <= .5], 1., 'REPLACE')
+            m = o.modifiers.new('Light', 'DECIMATE')
+            m.ratio, m.vertex_group = min(1, tris / max(1, len(me.polygons))), 'Rest'
+            m.use_collapse_triangulate = True
         bpy.ops.object.modifier_apply(modifier=m.name)
+        o.vertex_groups.clear()
         unwrap(o, uv_angle, margin)
         say('mesh', name, len(o.data.polygons), 'triangles from', len(quads), 'quads')
         return o
@@ -418,7 +427,7 @@ def spread(img, mask, rounds=10):
     return img
 
 
-def bake(o, paint, size=2048, body=None, name=None, ao=1.0, project=True):
+def bake(o, paint, size=2048, body=None, name=None, ao=1.0, project=True, ecke=0):
     """paint(P, N, info) -> dict(color, rough, metal, height, glow). Writes the maps and the material of o."""
     name = name or o.name
     size //= DRAFT
@@ -456,12 +465,15 @@ def bake(o, paint, size=2048, body=None, name=None, ao=1.0, project=True):
     info = {'low': N0}
     N = N0
     if body is not None:
+        P0 = P
         if project:
             for _ in range(2):
                 P = P - body.normal(P) * np.clip(body.sample(P), -.05, .05)[:, None]
         N = body.normal(P)
         flip = (N * N0).sum(1) < .15
         N[flip] = N0[flip]
+        if ecke:                                               # a thin jaw: the nearest skin may be that of the other side
+            P = np.where(flip[:, None], P0, P)
         info['tags'] = body.tags(P, body.soft)
         # Occlusion and curvature straight from the field.
         occ, h = 0, body.h
@@ -510,15 +522,19 @@ def bake(o, paint, size=2048, body=None, name=None, ao=1.0, project=True):
     def out(a, fill=None):
         z = np.zeros((size, size, 3), F)
         z[mask] = a
-        return spread(z, mask)
+        z = spread(z, mask)
+        if ecke:                                               # a free corner of the atlas: white, wet and even, for eyes
+            k = int(size * ecke)
+            z[-k:, -k:] = fill
+        return z
 
     def less(z, f):                                            # occlusion and light need fewer pixels than colour: saves two thirds of the memory
         return z.reshape(size // f, f, size // f, f, 3).mean((1, 3))
-    maps = {'color': store(f'{name}_color', out(srgb(m['color']))),
-            'normal': store(f'{name}_normal', out(tn * .5 + .5), False),
-            'orm': store(f'{name}_orm', less(out(np.stack([info['ao'], np.clip(const(m.get('rough', .8)), .04, 1), const(m.get('metal', 0))], 1)), 2), False)}
+    maps = {'color': store(f'{name}_color', out(srgb(m['color']), 1)),
+            'normal': store(f'{name}_normal', out(tn * .5 + .5, (.5, .5, 1)), False),
+            'orm': store(f'{name}_orm', less(out(np.stack([info['ao'], np.clip(const(m.get('rough', .8)), .04, 1), const(m.get('metal', 0))], 1), (1, .05, 0)), 2), False)}
     if 'glow' in m:
-        maps['glow'] = store(f'{name}_glow', less(out(srgb(m['glow'])), 4))
+        maps['glow'] = store(f'{name}_glow', less(out(srgb(m['glow']), 0), 4))
     me.materials.clear()
     me.materials.append(material(name, maps))
     say('baked', name, size, f'{mask.mean():.0%} used')

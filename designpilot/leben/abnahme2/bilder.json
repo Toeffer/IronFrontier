@@ -1234,5 +1234,133 @@
   "hoehe": 1.75,
   "fov": 60,
   "stunde": 10
+ },
+ {
+  "id": "nah-sanftling",
+  "planet": 2,
+  "herde": [
+   "sanftling",
+   3
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   55,
+   8,
+   1.5
+  ]
+ },
+ {
+  "id": "nah-wolkenhals",
+  "planet": 2,
+  "herde": [
+   "wolkenhals",
+   2
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   60,
+   4,
+   3.2
+  ]
+ },
+ {
+  "id": "nah-huepfer",
+  "planet": 2,
+  "herde": [
+   "huepfer",
+   3
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   55,
+   8,
+   0.75
+  ]
+ },
+ {
+  "id": "nah-zottel",
+  "planet": 2,
+  "herde": [
+   "zottel",
+   0
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   -50,
+   4,
+   2.2
+  ]
+ },
+ {
+  "id": "nah-firnfuchs",
+  "planet": 2,
+  "herde": [
+   "firnfuchs",
+   0
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   50,
+   2,
+   0.72
+  ]
+ },
+ {
+  "id": "nah-schneehase",
+  "planet": 2,
+  "herde": [
+   "schneehase",
+   0
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   55,
+   8,
+   0.6
+  ]
+ },
+ {
+  "id": "nah-stelzer",
+  "planet": 2,
+  "herde": [
+   "stelzer",
+   4
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   55,
+   8,
+   1.1
+  ]
+ },
+ {
+  "id": "nah-segler",
+  "planet": 2,
+  "herde": [
+   "segler",
+   2
+  ],
+  "stunde": 10,
+  "fov": 36,
+  "kopf": [
+   0,
+   55,
+   8,
+   0.8
+  ]
  }
 ]

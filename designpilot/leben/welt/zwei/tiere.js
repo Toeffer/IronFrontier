@@ -35,13 +35,16 @@ class Weidende extends Herde{
       const kw=wach?smooth(this.k,.4,.9)+ (1-smooth(this.k,.4,.9))*this.dunkel*.8:0;a.pose([['Gehen',gehen,Math.max(g,.002)],['Fressen',(uhr*(1-.6*this.dunkel))/rest,ruhe*(1-kw)],...(wach?[['Wachen',t/wach+i*.37,ruhe*kw]]:[])]);a.stand(x,zz,th,0,o.neig??1)}
   }
 }
+// Share of the way at the share t of a leap: pushing off, flying at an even speed, coming to rest over the feet that stand.  The same numbers as SATZ in tierbau.py, so no foot slides.
+const SATZ=[.14,.30,.72,.98]
+export function satz(t){const[a,b,c,d]=SATZ,g=(b-a)/2+(c-b)+(d-c)/2;return t<=a?0:t<=b?(t-a)**2/(2*(b-a))/g:t<=c?((b-a)/2+t-b)/g:t<=d?1-(d-t)**2/(2*(d-c))/g:1}
 // Hoppers sit, look round, and then come three or four leaps, each of its own mind; whoever comes near drives them on
 class Huepfende extends Herde{
   constructor(l,H){super(l,H);this.wesen(i=>.8+.45*this.r(30+i));this.pf=this.list.map((_,i)=>{const a=i*2.4,q=1.5+1.4*Math.sqrt(i);return rundweg({...H,h:H.h},this.s+i*7,4+3*this.r(50+i),.3,.4,Math.cos(a)*q,Math.sin(a)*q)});this.eile=this.list.map(()=>0)}
   update(t){const z=this.zeit(t);this.halt=.75*this.dunkel+(this.fin>.6?.9*(1-this.dunkel):0);const cam=this.spieler()
-    for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*(L+.12),q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/(L+.12))),v=u<0?0:Math.min(1,(u-j*(L+.12))/L),f=clamp((v-.22)/.56,0,1),weit=a.info.schritt*a.scale*(.7+.5*this.r(90+i)),s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*L,q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/L)),v=u<0?0:Math.min(1,u/L-j),f=satz(v),weit=a.info.schritt*a.scale,s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
       if(cam&&this.dt&&u<0){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
-      const hoch=.50*a.scale*4*f*(1-f),g=u<0?0:1;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
+      const g=u<0?0:1,h=s=>{const[x,z]=this.pf[i].at(s);return this.ort.height(x,z)},s0=(c*n+j)*weit,hoch=v>0&&v<1?Math.max(0,mix(h(s0),h(s0+weit),f)-h(s)):0;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
 }
 // A flock is one shape that bends: all follow the same way through the air, each a little later, and in a turn they show their silver side together
 class Ziehende extends Herde{

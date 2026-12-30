@@ -239,6 +239,7 @@ async function start(){
     frei(d){const o=new Ort(w.erde,d);for(let i=0;i<900;i++){const r=.7*Math.sqrt(i),x=Math.cos(i*2.4)*r,z=Math.sin(i*2.4)*r,h=o.height(x,z);w.fest.umgebung(o.point(x,h,z));if(!w.fest.stoss(o.point(x,h+1.6,z),.8)&&![...Array(24).keys()].some(k=>w.fest.stoss(o.point(x,h+.7+k*.5,z),.3)))return o.dir(x,z)}console.warn('kein freier Platz');return d},
     platz:s=>s.herde?new Vector3(...w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]].d):richtung(s.lat,s.lon),   // a place by its angles or by its herd
     // the camera walks along with one animal of the herd (or with its middle): mit: [number or null, angle from its front, elevation, distance, height of the aim]
+    tier:(s,i)=>w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]).list.flatMap(a=>a.list?a.list.map(q=>q.a):[a])[i],
     gruppe(s,i){const H=w.leben.aktiv.get(w.erde.p.herden.filter(h=>h.kind===s.herde[0])[s.herde[1]]),l=H.list.flatMap(a=>a.list?a.list.map(q=>q.a):[a]),L=i==null?l:[l[i]];return[H.ort,[0,1,2].map(j=>L.reduce((n,a)=>n+a.lokal[j],0)/L.length),L[0].kurs]},
     // the player turns the eyes to one animal of the herd (or to its middle): treffen: [number or null, angle from its front, distance at the start, height of the aim]
     sieh(s,k){const[i,,,up=.5]=s.treffen,[o,m]=this.gruppe(s,i),u=w.pos.normalizeToNew(),v=o.point(m[0],m[1]+up,m[2]).subtract(w.pos),h=Vector3.Dot(v,u),f=v.subtract(u.scale(h)),l=f.length();if(l>1)Vector3.LerpToRef(w.fwd,f.scale(1/l),k,w.fwd);w.nick+=(clamp(Math.atan2(h,l),-.7,.9)-w.nick)*k},
@@ -249,6 +250,10 @@ async function start(){
       if(s.folgt!=null){auge=g.auge??=auge;const q=this.gruppe(s,s.folgt)[1];ziel=g.ziel=g.ziel?.map((v,j)=>v+(q[j]-v)*k)??q}   // stands still and only turns after one animal
       w.ziel(auge,o.point(...ziel))},
     blick(s,ort){
+      if(s.kopf){                                              // the face of one animal, wherever it holds it: kopf: [number, angle from its front, elevation, distance]
+        const[i,az,el,r]=s.kopf,a=this.tier(s,i),k=a.root.getDescendants().filter(n=>/lid[lr]$/.test(n.name)&&n.getAbsolutePosition),[o,,kurs]=this.gruppe(s,i);if(!k.length)throw new Error('kein Auge: '+s.herde)
+        a.root.computeWorldMatrix(true);const z=k.reduce((m,n)=>{n.computeWorldMatrix(true);return m.addInPlace(n.getAbsolutePosition())},new Vector3()).scale(1/k.length),[x,c]=o.local(z.normalizeToNew()),y=z.length()-o.R,th=kurs+az*RAD
+        return w.ziel(o.point(x+Math.sin(th)*Math.cos(el*RAD)*r,y+Math.sin(el*RAD)*r,c+Math.cos(th)*Math.cos(el*RAD)*r),z)}
       if(s.mit)return this.mitgehen(s,0)
       if(s.folge!=null){const a=w.leben.extra.at(s.folge),[az,el,r,up=.5,vor=0]=s.von,he=s.extra?.at(s.folge)?.heading??0,th=he+az*RAD,x=a.lokal[0]+Math.sin(he)*vor,y=a.lokal[1],z=a.lokal[2]+Math.cos(he)*vor,ex=x+Math.sin(th)*Math.cos(el*RAD)*r,ez=z+Math.cos(th)*Math.cos(el*RAD)*r;let ey=y+up+Math.sin(el*RAD)*r;ey=Math.max(ey,ort.height(ex,ez)+.18);w.ziel(ort.point(ex,ey,ez),ort.point(x,y+up,z))}
       else if(s.mitte){                                        // the middle of a herd, seen from an offset
@@ -268,9 +273,9 @@ async function start(){
     async gang(was,clip){
       let s=was,T=+clip,t0=s.t??6;const tier=typeof was==='string'
       if(tier){await w.leben.art(was);const i=w.leben.infos[was];clip??=['Gehen','Rollen','Gleiten','Schwimmen','Fliegen','Pulsen','Flattern'].find(c=>i.clips[c])??Object.keys(i.clips)[0];T=i.clips[clip];t0=0
-        const v=({Laufen:i.run,Springen:i.leap,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=(i.height??1)+(clip==='Springen'&&!EINS?.9:0),r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??(clip==='Fliegen'?2.5:0),nass=/^tiefen/.test(was)
+        const v=({Laufen:i.run,Springen:i.leap??i.schritt/T,Rollen:i.roll}[clip]??(/^(Gehen|Gleiten|Fliegen|Schwimmen|Flattern)$/.test(clip)?i.speed:0))??0,h=i.height??1,r=1.5*Math.max(h,i.laenge??0)+v*T*.9+.4,luft=i.luft??(clip==='Fliegen'?2.5:0),nass=/^tiefen/.test(was)
         for(const q of w.fabrikNetze)q.isVisible=false   // walkers go on the level place of the factory, where nothing stands in the way
-        const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,sprung:!EINS&&clip==='Springen'?v=>{const f=clamp((v-.22)/.56,0,1);return 2*f*(1-f)}:null,lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
+        const f=w.erde.p.fabrik,platz=nass?{herde:[was,0]}:{lat:Math.asin(f[1])/RAD,lon:Math.atan2(f[0],f[2])/RAD};s={...platz,leer:true,stunde:11,t:0,fov:26,extra:[{kind:was,clip,x:0,z:-v*T/2,heading:0,walk:v>0,satz:!EINS&&clip==='Springen',lift:luft+(i.radius&&clip==='Rollen'?i.radius:0),...(nass?{y:-8-h}:{})}],auge:nass?[r*1.25,-8-h*.5,r*.7,1]:[r*1.25,luft+h*.75,r*.7],ziel:nass?[0,-8-h,0,1]:[0,luft+h*.45,0]}}
       await this.shot(s);const c=new OffscreenCanvas(1920,810),g=c.getContext('2d');g.font='600 20px Segoe UI';g.fillStyle='#fff'
       for(let k=0;k<12;k++){if(k)for(let u=.2;u<T/12;u+=.2)w.tick(t0+T*(k-1)/12+u);w.tick(t0+T*k/12);if(s.mit&&T>15)this.mitgehen(s,T/12);w.licht(true);w.scene.render();fertig();g.drawImage(canvas,k%4*480,(k/4|0)*270,480,270);g.fillText(k+1,k%4*480+10,(k/4|0)*270+26)}
       const b=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.9})).arrayBuffer());let q='';for(let i=0;i<b.length;i+=8192)q+=String.fromCharCode(...b.subarray(i,i+8192));return{bild:btoa(q),dauer:T,clip:tier?clip:''}},

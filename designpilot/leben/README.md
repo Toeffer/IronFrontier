@@ -24,7 +24,7 @@ Stand 28.12.2026, Zweig `zweiter-planet`. Ein zweiter, erdähnlicher Planet umkr
 | `welt/fern.js`, `fern.py` | der andere Planet am Himmel und von außen, gerechnet aus den echten Geländedaten |
 | `welt/zwei/` | was nur der zweite Planet hat: Oberflächen, Rasen, Tiere, Reichweiten der Arten |
 | `planet2.py`, `planet2/` | Gelände, Gebiete, Flüsse, Bewuchs und Herden des zweiten Planeten |
-| `flora2.py`, `tiere2.py` | seine Pflanzen und Tiere |
+| `flora2.py`, `tiere2.py`, `tierbau.py` | seine Pflanzen und Tiere; `tierbau.py` baut Augen, Maul, Fell und prüft die Füße gegen den Boden |
 | `anker.py` | ebnet beide Ankerplätze und setzt die Pflanzen von drüben, schreibt `planet/` und `planet2/` fort |
 | `planet2_abnahme.py`, `abnahme2/` | Bilder und Abnahmeseite |
 
@@ -66,12 +66,16 @@ Anger, Weite Ebene und Hochland haben neue Ankunftsorte, ihre Werte sind nicht m
 
 **Stand vom 30.12.2026, abends:** Jeder Teil auf beiden Planeten und das Doppelsystem bestand mindestens einmal mit genau diesem Programm, aber **nicht alles im ersten Lauf**. Bildzeit in Millisekunden (Tag / Abend / Nacht): Forst 10,2 / 10,6 / 9,8; Hochland 10,4 / 10,7 / 10,4; Firn 9,3 / 9,7 / 9,4; Planet 1 höchstens 10,7. Wiederholt werden mussten auf dem Gegenplaneten sechs Orte (bis 16,1 ms), Steine (die Seite lud nicht rechtzeitig), die Bedienung (viermal nicht ganz bestanden, dann 26 von 26) und die Bilder je Sekunde (23 bis 44, dann 74 bis 168), auf Planet 1 das Gebirge (zweimal nachts 11,6 ms, danach 10,5 und 10,1) und die Bilder je Sekunde (24 bis 51, dann bestanden). Der letzte Commit fiel im direkten Vergleich bei Bedienung und Bildern je Sekunde genauso durch. Der Rechner wechselt also zwischen schnell und langsam, die Ursache ist nicht geklärt. Ebenfalls ungeklärt: Am 30.12. stürzte die Seite mehrmals ab, während andere Läufe die Karte mitbenutzten. In den Prüfungen am Abend kam das nicht vor, auch nicht bei 7,7 von 8 GB belegtem Grafikspeicher.
 
+**Nach den neu gebauten Tieren (31.12.2026):** Auf dem Gegenplaneten bestanden Füße (19, jetzt auch die Sprünge von Hase und Hüpfer), Tiere (11), Hindernisse (2), Bedienung (26), Bilder je Sekunde (12) und alle elf Orte, auf Planet 1 Füße (8) und Tiere (15), dazu das Doppelsystem (22). Bildzeit in Millisekunden: Forst 10,3 / 10,7 / 10,0; Hochland 10,0 / 10,9 / 10,7; Firn 10,1 / 10,1 / 10,4. **Nicht alles im ersten Lauf:** Forst (11,1 / 11,3 / 10,2, dann 10,6 / 11,2 / 10,1), Hochland (bis 12,1) und Steppe (11,0) fielen durch, während eine andere Sitzung dieselbe Karte benutzte, ebenso einmal „Hüpfer weichen aus“. Mit freier Karte bestanden Forst, Hochland und die Bedienung, die Steppe schon davor. Marsch, Fabrik, Küste, Lagune und Ebene, dazu Planet 1 ohne die Tiere und das Doppelsystem, wurden vor der letzten Änderung an den Haarbüscheln gemessen. Nicht wiederholt: Steine, Klang, Gürtel und die Orte von Planet 1.
+
 ### Was offen bleibt
 
 - **Schnee und Fels im Firn (30.12.2026):** fünfzig Urteile nur zu diesem Teil, alle NEIN. Das letzte: Schnee 6,5, Eis 7, Fels 6,5, Übergänge 5, Nähe 6, Natürlichkeit 6, Gesamt 6. Das Ziel von 7,5 in allen Punkten ist nicht erreicht, der Nutzer hat die Schleife beendet. Danach kamen noch Anwehungen an den Felsblöcken, Körnung auf steilem Schnee und ausgefranste Ränder dazu, ohne neues Urteil. Offen: dünn wirkender Schnee auf flachem Boden, weiche Bergwand im Hochland, gleichmäßige Blockreihen in der Firnwand.
 - **Siebtes Urteil des Kritikers über den ganzen Planeten (28.12.2026): Idee 7,5, Ausführung 5,5** (vorher 7 und 5). Seine Fehlerliste steht in `PLANET2_FORTSCHRITT.md` und ist noch nicht bearbeitet.
 - **Bilder je Sekunde im Spiel:** schwanken auf diesem Rechner zwischen rund 30 und 150 bei gleichem Programm, siehe oben.
 - **Tiere:** Ein zufälliger Blick zeigt in 43 % der Fälle ein Tier, das man erkennt, einmal rundum sind es 89 %. An der Küste 39 und 90 %, im Firn 40 und 84 %. Berechnet aus Gelände und Herden, Bäume nicht mitgerechnet. Im Firn leben eigene Arten: Zottel, Firnfuchs und Schneehase, nach Moschusochse, Polarfuchs und Polarhase.
+- **Neu gebaute Tiere (31.12.2026):** nur vom Erbauer an Bildern beurteilt. Aus einer Armlänge sind die Haarbüschel als flache Streifen zu erkennen, Nase und Stirn sind gemalt.
+- **Laden im Firn:** Das erste Bild dort braucht 75 bis 135 Sekunden, mit den alten Tiermodellen genauso (86). Mit mehreren Betrachtern zugleich stürzte die Seite dort mehrmals ab. Ursache nicht geklärt.
 - **Spiralbäume am Ankerplatz:** höchstens siebenfach groß. Bei neunfach kam die Figur in 2 von 48 Versuchen hindurch.
 - **Erste Sekunden nach dem Laden:** Auf etwa jeder vierten frisch geladenen Seite braucht die Karte zunächst 10 bis 15 ms für dasselbe Bild. Die Prüfung misst erst nach dieser Phase. Die Ursache ist nicht geklärt.
 - **Nicht geprüft:** Klang nur gemessen, nicht gehört. Das Gehgefühl nur über Prüfungen und Bildfolgen.

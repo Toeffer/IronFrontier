@@ -4,7 +4,7 @@ import {Ort,hash,json,TAU} from './kugel.js'
 import {Plugin} from './shader.js'
 import {HAUT} from './stil.js'
 import {ID} from './system.js'
-import {TIERE2,ZWEITES} from './zwei/tiere.js'
+import {TIERE2,ZWEITES,satz} from './zwei/tiere.js'
 import {Kompass} from './kompass.js'
 import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
 import {NEUE} from './feldtiere2.js'
@@ -62,6 +62,7 @@ export class Leben{
     const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;new Plugin(m,'Haut',{hArt:[...NARBE,0],hBasis:this.zeit},{},HAUT)}
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
+    for(const m of box.materials)if(m.name.startsWith('Fell_'))m.twoSidedLighting=false   // a tuft is lit like the skin it grows from, from both sides
     for(const m of box.materials){if(m.name.startsWith('Haar')){m.backFaceCulling=false;m.twoSidedLighting=false;m.specularIntensity=.25;durch(m,.35)}else if(kind==='angler'){durch(m,.45);m.subSurface.translucencyColor=new Color3(1,.36,.22);m.subSurface.useAlbedoToTintTranslucency=false}}
     this.boxen[kind]=box})()}
   schattenwurf(a,an=true){for(const m of a.meshes)an?this.schatten.addShadowCaster(m,false):this.schatten.removeShadowCaster(m,false)}
@@ -88,7 +89,7 @@ export class Leben{
   update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?6:H.fern>70?4:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.09&&(bild+H.h.seed)%n)continue;H.t=t;for(const a of H.list)a.update(t)}for(const a of this.extra)a.update(t)}
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)
-    a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,({Laufen:a.info.run,Springen:a.info.leap}[spec.clip]??a.info.speed)*t):[spec.x,spec.z,spec.heading]
+    a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.satz?along(spec.x,spec.z,spec.heading,0,(Math.floor(t/c)+satz(t/c%1))*a.info.schritt):spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,({Laufen:a.info.run,Springen:a.info.leap}[spec.clip]??a.info.speed)*t):[spec.x,spec.z,spec.heading]
       a.pose([[spec.clip,t/c+(spec.phase??0),1]]);if(spec.y!=null)a.place(x,spec.y,z,new Vector3(Math.sin(th),spec.neig??0,Math.cos(th)).normalize(),Vector3.Up());else a.stand(x,z,th,(spec.lift??0)+(spec.sprung?spec.sprung(t/c%1):0),spec.kind.startsWith('figur')?0:1)}
     this.extra.push(a);this.schattenwurf(a);return a
   }

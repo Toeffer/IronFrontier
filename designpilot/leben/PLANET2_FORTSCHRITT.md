@@ -171,3 +171,12 @@
 - **Offen:** dünn wirkender Schnee auf flachem Boden, weiche Bergwand im Hochland, gleichmäßige Blockreihen in der Firnwand.
 - Prüfungen unter „Gemessen“ in `README.md`.
 - Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
+
+### Tiere neu gebaut (30. und 31.12.2026)
+- **Rückmeldung des Nutzers aus der Abnahme:** Tiere wie Spielzeug, Augen wie Knöpfe, Schnauzen ohne Kiefer, zu glatt, Zotteln als Wulst, Hasensprung unmöglich, Vorderpfoten im Boden.
+- **Alle acht Arten aus `tiere2.py` neu** (Sanftling, Wolkenhals, Hüpfer, Schneehase, Firnfuchs, Zottel, Segler, Stelzer), gemeinsame Teile in `tierbau.py`: Augapfel mit Iris und Lidern, die blinzeln; Kiefer mit eigenem Knochen; Haarbüschel, die aus der Haut wachsen. Falter und Fischchen sind unverändert.
+- **Sprung:** Hase und Hüpfer folgen einer Wurfbahn. Weg und Höhe stehen an einer Stelle (`SATZ` in `tierbau.py` und `welt/zwei/tiere.js`, beide müssen gleich bleiben). Der Bau bricht ab, wenn ein Fuß zu tief in den Boden gerät; tiefster Wert 6,6 mm (Stelzer), Hase 1,4 mm.
+- **Büschel:** Kurze müssen schmal sein, sonst sehen sie wie Schuppen aus.
+- **Nahaufnahmen:** `kopf: [Nummer, Winkel, Höhe, Abstand]` in `bilder.json` zielt auf die Augen eines Tiers.
+- **Offen:** kein neues Kritikerurteil. Büschel sind aus einer Armlänge als Streifen zu erkennen.
+- Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
