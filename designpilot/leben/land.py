@@ -176,7 +176,7 @@ def rock(name):
         f = weathered(arch, seed, 1.0, .36, .95, .40)
         b.add((f, vec(-12, -6, -6.4), vec(12, 6, 11.6)), 'fels', k=0)
     elif name.startswith('fels_block'):
-        b, size, tris, span = Body(.032), 1024, 4800, 3.0
+        b, size, tris, span = Body(.026), 1024, 11000, 3.0
         rng = np.random.default_rng(seed)
         planes = [(lambda v: v / np.linalg.norm(v))(rng.normal(size=3) * (1, 1, .8)) for _ in range(12)]
         cut = rng.uniform(.78, 1.12, 12)
@@ -186,7 +186,7 @@ def rock(name):
             return (np.max([q @ vec(*n) - c for n, c in zip(planes, cut)], 0)) * .85
         f = weathered(lump, seed, .10, .022, .30, .05, .28)
         b.add((f, vec(-1.8, -1.6, -.9), vec(1.8, 1.6, 1.9)), 'fels', k=0)
-        b.warp(lambda p, n: .10 * noise(p, 1.1, 3) + .07 * (cells(p * vec(1, 1, 2.0), 1.7)[0] - .5) + .025 * noise(p, 5, 2))   # worn and flaked: no plane of the first cut stays whole
+        b.warp(lambda p, n: .10 * noise(p, 1.1, 3) + .07 * (cells(p * vec(1, 1, 2.0), 1.7)[0] - .5) + .025 * noise(p, 5, 2) + .075 * layers((p @ vec(.16, -.23, .96) + .10 * noise(p, .8, 2, seed=seed)) * 5.2, seed))   # beds stand out as ledges, worn and flaked: no plane of the first cut stays whole
     elif name == 'fels_platte':
         b, size, tris, span = Body(.055), 1024, 4500, 3.5
         rng = np.random.default_rng(seed)

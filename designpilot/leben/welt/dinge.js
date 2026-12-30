@@ -13,7 +13,7 @@ const ART={filmbaum:[620,60,-.1,.6],trommelbaum:[620,60,-.1,.6],ringbaum:[620,34
   laternenschilf:[95,95,-.26,0],uhrfeder:[62,20,-.02,0],polsterstern:[62,62,-.05,0],anemone:[50,50,-.05,0],seegras:[46,46,-.24,0],leuchtlilie:[75,75,-.16,0]}
 const NEIGT=/^(polster|gras|riffblock|fels_platte|uhrfeder|silberfarn|seegras|kugelkette)/,FELS=/^(fels|rippe|spangrat|feldbogen|basalt|karst|obsidian|pilzfels|raucher|riffblock|schwebe)/,NASS=/^(kugelkette|silberfarn|stachelball|seegras|anemone|leuchtlilie)/
 const FUSS={rippe1:6.6,rippe2:3.8,obsidian:2.2,spangrat:4.2,scheibe1:5.2,scheibe2:1.3,sinterkegel:4.6}      // ground that must carry the stone, where that is more than its radius for walking
-const STAND={silberfarn1:3.2,silberfarn2:.75,kugelkette:1.0,stachelball:.8,seegras:.5,anemone:.25,laternenschilf:.45,ringbaum:1.65,filmbaum:1.05,trommelbaum:1.05,segel:1.4,perlenstab:1.,nadelwaage:.9,reifkrone:2.4}   // how far from the middle the outermost stem of a group stands
+const STAND={jakob:.6,silberfarn1:3.2,silberfarn2:.75,kugelkette:1.0,stachelball:.8,seegras:.5,anemone:.25,laternenschilf:.45,ringbaum:1.65,filmbaum:1.4,trommelbaum:1.4,segel:1.4,perlenstab:1.,nadelwaage:.9,reifkrone:2.4}   // how far from the middle the outermost stem of a group stands
 const EISEN=/^(rippe|spangrat|feldbogen)/                      // stone that follows the field: always in line with it
 // share of the angle of the field that a stem takes on, the most it leans in radians, and how far it may turn out of the line of the field (nothing: as it likes)
 // how much of the slope of the field a plant follows, how far at most, how loosely it is turned to it, 1 = only what stands up leans, the feet stay on the ground
@@ -171,7 +171,8 @@ export class Dinge{
         const s0=Math.abs(Vector3.Dot(d,MAG)),pol=smooth(s0,.36,.52);const zone=t>6?vn3(d.x*24,d.y*24,d.z*24):0;let p=t===0||t===3?(w(0)*1.25+w(2)*(t===3?1.15:.55)+w(3)*(t===3?.55:.30)+w(12)*(t===3?1.1:.5)+w(5)*(t===3?.20:.10))*(t===3?1-pol:pol):t===1?w(13)*1.1+w(1)*.75+w(4)*.05+w(3)*.10:t===4?(w(8)*.55+w(9)*.16)*smooth(Math.abs(vn3(d.x*31+5,d.y*31,d.z*31)-.5),.10,.18):t===5?w(4)*.30+w(5)*.60+w(6)*.45+w(7)*.45+w(11)*.30+w(12)*.75+w(2)*.20:t===6?w(10)*.75+w(11)*.10:t===8?w(0)*.55+w(1)*.5+w(2)*.55+w(3)*.7+w(4)*.05+w(5)*.45+w(6)*.9+w(7)*.8+w(10)*.30+w(11)*.22+w(12)*.35+w(13)*.55:t===7?w(8)*.85*smooth(zone,.50,.62)+w(9)*.55*smooth(zone,.56,.40):0;if(r(3)>p*1.9)continue
         const horst=smooth(vn3(d.x*231+t*9,d.y*231,d.z*231),.42,.68),nest=smooth(vn3(d.x*52,d.y*52,d.z*52),.29,.50),feld=t===4||t===7?1:t===8?1-.85*nest:nest;p*=(t===8?.10:.015)+2.1*horst**1.5;p*=.01+.45*horst**2+1.3*feld   // everything grows in clumps, the tallest in their middle, and the clumps in wide nests with bare ground between them: GROUND in shader.js draws the same nests
         if(r(3)>p*(t>3?.55+.9*strang(d):.16+1.75*strang(d)))continue
-        const h=e.raw(f,gx,gy);if(h<.3||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
+        const h=e.raw(f,gx,gy);if((t===4||t===7)&&gx>1&&gy>1&&gx<e.N-2&&gy<e.N-2&&Math.hypot(e.raw(f,gx+1,gy)-e.raw(f,gx-1,gy),e.raw(f,gx,gy+1)-e.raw(f,gx,gy-1))>1.5)continue   // no frost plant grows out of a sheer wall
+        if(h<.3||bios[g[3]]==='moor'&&h<.55+.5*r(9))continue
         if(frei&&Vector3.Distance(d,frei)*e.R<30&&Math.abs(kurz(d,frei,e.R))<5)continue
         const sc=((t===0?.60:t===3?.50:t>3?.62:.42)+(t===0?.95:.72)*r(4)**(t===0?3.2:2))*(.62+.80*horst)*(.70+.30*feld),o=new Float32Array(16);if(!setze(o,0,e,f,gx,gy,d,h-.014-.045*sc,r(5)*TAU,sc,sc*(.8+.5*r(6)),sc,1,0,.8,NEIGUNG[name]))continue;for(const v of o)m.push(v);const k=.80+.36*r(7);c.push(k*(1+.16*(r(8)-.3)),k,1,1)}
       out[name]=new Float32Array(m);out[name+'t']=new Float32Array(c)}

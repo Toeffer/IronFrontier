@@ -51,6 +51,11 @@ def boden(d):
     return HOEHE[f][y, x] * W['hstep'] + W['hmin']
 
 
+# where the last pictures were taken: a thing that still stands there is taken again, so that a new planet does not change every view
+_alt = [b for f in ('bilder.json', 'clips.json') if (here / f).exists() for b in json.loads((here / f).read_text('utf8')) if 'lat' in b]
+ALT = np.array([(cos(radians(b['lat'])) * sin(radians(b['lon'])), sin(radians(b['lat'])), cos(radians(b['lat'])) * cos(radians(b['lon']))) for b in _alt] or [(9, 9, 9)])
+
+
 def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *range(225, 316, 10)]):
     """lat, lon and offset (east, south) of the camera for a big one that nothing hides; the nr-th best."""
     d, h, s = alle(kind)
@@ -63,13 +68,14 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
         e /= np.linalg.norm(e)
         so = np.cross(e, c)
         near = GROSS[GROSS @ c > cos((weit * 2.2 + 4) / R)]
+        bekannt = .8 * (np.linalg.norm(ALT - c, axis=1).min() * R < 7)
         q = np.stack([near @ e, near @ so], 1) * R
         q = q[np.hypot(*q.T) > .4]
         for az in seite:
             v = np.array((sin(radians(az)), -cos(radians(az))))      # compass: 0 north, 90 east
             t = q @ v
             gap = np.where((t > -1) & (t < weit + 2), np.abs(q @ (v[1], -v[0])), 9).min(initial=9)
-            best.append((min(gap, 2.5) + .8 * s[i] - .004 * abs(az - 120), tuple(np.round(v * weit, 2)), c, i))
+            best.append((bekannt + min(gap, 2.5) + .8 * s[i] - .004 * abs(az - 120), tuple(np.round(v * weit, 2)), c, i))
     best.sort(key=lambda b: -b[0])
     seen = []
     for g, v, c, i in best:
@@ -79,6 +85,10 @@ def frei(kind, weit, nr=0, nass=None, hoch=1.7, seite=[*range(45, 136, 10), *ran
         auge = boden((q := c + (e * v[0] + so * v[1]) / R) / np.linalg.norm(q)) + hoch
         if kind == 'sinterkegel' and max(abs(boden((q := c + (e * sin(w) + so * cos(w)) * r / R) / np.linalg.norm(q)) - u) for w in np.arange(12) * pi / 6 for r in (3, 6)) > .7:
             continue                                             # it stands on open ground, not at a ledge
+        if kind.startswith(('fels_block', 'raucher', 'obsidian')):   # dinge.js leaves out a stone on a slope of more than .58
+            t = max(.8, dict(raucher=1.2, obsidian=.9).get(kind, 1.3) * s[i])
+            if (u - min(boden((q := c + (e * sin(w) + so * cos(w)) * t / R) / np.linalg.norm(q)) for w in np.arange(12) * pi / 6)) / t > .42:
+                continue
         if (auge - hoch < 0) != (u < 0):                          # one stands in the water, the other does not
             continue
         if abs(auge - u) > weit * .35 + 2 or any(boden((q := c + (e * v[0] + so * v[1]) * k / R) / np.linalg.norm(q)) > u + (auge - u) * k + .4 - .3 * k for k in (.2, .4, .6, .8, 1.15)):
@@ -225,7 +235,7 @@ p('fels-tisch', lat=19.2, lon=-4.4, kurs=250, nick=4, hoehe=2, stunde=9, fov=36)
 # ---- new plants and stones
 for id, kind, weit, hoch, ziel, k in (
         ('segel', 'segel', 17, 1.8, 6.5, {}), ('uhrfeder', 'uhrfeder', 5.5, 1.4, 1.3, dict(nr=4)), ('filmbaum', 'filmbaum', 17, 1.8, 3.2, {}), ('trommelbaum', 'trommelbaum', 17, 1.8, 3.2, {}), ('ringbaum', 'ringbaum', 26, 2.0, 7.5, {}), ('spulenbaum', 'spulenbaum', 12, 1.7, 2.6, {}), ('bogenlaeufer', 'bogenlaeufer', 17, 1.7, 2.8, dict(nass=False, nr=5)), ('nadelwaage', 'nadelwaage', 9, 1.6, 1.8, {}), ('perlenstab', 'perlenstab', 13, 1.7, 3.2, {}),
-        ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=3)), ('jakob', 'jakob', 7.5, 1.6, 1.9, dict(stunde=18.7, nr=2)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
+        ('harfe', 'harfe', 13, 2.2, 4.0, dict(nr=4)), ('jakob', 'jakob', 7.5, 1.6, 1.9, dict(stunde=18.7, nr=2)), ('tonteller', 'tonteller', 3.4, 2.0, 1.0, {}),
         ('kugelkette', 'kugelkette', 15, 2.4, 4.5, dict(stunde=11, fov=56)), ('silberfarn', 'silberfarn1', 14, 2.4, 4.0, dict(stunde=11, fov=54, nr=3)), ('seegras', 'seegras', 3.4, 1.0, .8, dict(stunde=11, nr=1)), ('stachelball', 'stachelball', 6, 1.6, .9, dict(stunde=11)),
         ('silberfarn-klein', 'silberfarn2', 3.6, 1.0, 1.0, dict(stunde=11)),
         ('anemone', 'anemone', 1.7, .8, .2, dict(stunde=11)), ('leuchtlilie', 'leuchtlilie', 7, 2.2, 2.2, dict(stunde=11, lampe=False))):
@@ -255,7 +265,7 @@ p('hand-schwimmen', lat=-8.813, lon=-34.806, kurs=40, nick=2, stunde=11, hoehe=2
 # ---- films
 film('planet', 11, lat=19.0, lon=-3.6, y=6.5, kurs=66, nick=2, stunde=11, fov=58, bis=dict(y=2300, nick=-86, kurs=66))
 film('sterne', 10, lat=5.8443, lon=39.3303, kurs=310, nick=32, stunde=18.6, hoehe=2, fov=72, phi=-.105, wolken=.2)
-film('fluss', 8, lat=42.8642, lon=23.6604, kurs=218, nick=-7, stunde=10, hoehe=2.6, fov=58)
+film('fluss', 8, lat=38.6567, lon=-15.0692, kurs=339.9, nick=-9, stunde=10, hoehe=1.9, fov=60)
 film('brandung', 8, lat=1.8134, lon=-8.1701, kurs=118, nick=-13, stunde=10, hoehe=1.9, fov=62, t=300)
 film('wasserfall', 8, lat=24.5, lon=92, kurs=207, nick=5, y=70, stunde=10, fov=27)
 film('lava', 8, lat=-30, lon=61.5, kurs=120, nick=2, stunde=17.6, hoehe=4, fov=54)

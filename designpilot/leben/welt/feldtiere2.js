@@ -121,12 +121,13 @@ class Ringauge extends Schar2{
 }
 
 // ---------------------------------------------------------------- the angler: a wheel of filings above the surf, a plumb on a line, and a jerk when something bites
-const GLIEDER=12
+const GLIEDER=12,ZACKEN=22
 class Angler extends Schar2{
   constructor(l,H,n){super(l,H,'angler',{Schirm:n,Lot:n});this.n=n;this.wesen(n,i=>.85+.4*this.r(30+i));const o=this.ort
     this.orte=this.list.map((_,i)=>{const K=[];for(let k=0;k<90;k++){const a=this.r(k,i+1)*TAU,r=3+15*Math.sqrt(this.r(k,i+20)),x=(i-(n-1)/2)*8+Math.cos(a)*r,z=Math.sin(a)*r,h=o.height(x,z);K.push([x,z,Math.abs(h+.9)>.65?1+Math.abs(h+.9):Math.abs(h+.9)*.2])}K.sort((a,b)=>a[2]-b[2]);const Q=K.slice(0,7),mx=Q.reduce((s,q)=>s+q[0],0)/7,mz=Q.reduce((s,q)=>s+q[1],0)/7;return Q.sort((a,b)=>Math.atan2(a[0]-mx,a[1]-mz)-Math.atan2(b[0]-mx,b[1]-mz))})
     const m=kugelnetz(l.s,'Seil',1,5),q=(l.stoffe??={}).seil??=(()=>{const q=new PBRMaterial('Seil',l.s);q.albedoColor=new Color3(.62,.44,.34);q.metallic=.35;q.roughness=.4;q.backFaceCulling=false;return q})();m.material=q;this.eigen('Seil',m,n*GLIEDER)
-    const g=kugelnetz(l.s,'Fang',1,7),gm=(l.stoffe??={}).fang??=(()=>{const q=new PBRMaterial('Fang',l.s);q.albedoColor=new Color3(.05,.20,.20);q.emissiveColor=new Color3(.25,1.5,1.25);q.metallic=0;q.roughness=.3;return q})();g.material=gm;this.eigen('Fang',g,n)}
+    const g=kugelnetz(l.s,'Fang',1,7),gm=(l.stoffe??={}).fang??=(()=>{const q=new PBRMaterial('Fang',l.s);q.albedoColor=new Color3(.05,.20,.20);q.emissiveColor=new Color3(.25,1.5,1.25);q.metallic=0;q.roughness=.3;return q})();g.material=gm;this.eigen('Fang',g,n)
+    const k=kugelnetz(l.s,'Krone',1,7),km=(l.stoffe??={}).krone??=(()=>{const q=new PBRMaterial('Krone',l.s);q.albedoColor=new Color3(.34,.07,.11);q.metallic=.4;q.roughness=.25;return q})();k.material=km;this.eigen('Krone',k,n*ZACKEN)}
   platz(i,z){const T=15+4*this.r(90,i),q=z/T+this.r(91,i)*7,c=Math.floor(q),f=smooth(q-c,.55,1),Q=this.orte[i],a=Q[((c%7)+7)%7],b=Q[(((c+1)%7)+7)%7];return[mix(a[0],b[0],f),mix(a[1],b[1],f),q-c]}
   update(t){
     const z=this.zeit(t),cam=this.schau(t),w=this.fest
@@ -137,7 +138,10 @@ class Angler extends Schar2{
       const lx=x2+.35*hoch*Math.sin(z*2.1+i),lz=z2+.35*hoch*Math.cos(z*1.8+i),unten=Math.max(o.height(lx,lz)+.25,-.55)+.10*Math.sin(z*1.9+i)+.16*Math.pow(Math.max(0,Math.sin(z*.9+i*3)),12),ly=mix(unten,y-1.5*s,hoch*.94),oben=V(x0,y-.22*s,z0),lot=V(lx,ly,lz),mit=V(mix(x0,lx,.35)+vx*-.4,mix(y,ly,.55),mix(z0,lz,.35)+vz*-.4),punkt=q=>oben.scale((1-q)**2).add(mit.scale(2*q*(1-q))).add(lot.scale(q*q))
       let v=oben;for(let k=0;k<GLIEDER;k++){const p=punkt((k+1)/GLIEDER),d=p.subtract(v),L=d.length()||.01,D=d.scale(1/L),[a,c]=achsen(D,V(1,0,.1)),r=.017*s;this.setz('Seil',i*GLIEDER+k,(v.x+p.x)/2,(v.y+p.y)/2,(v.z+p.z)/2,a.scale(r),c.scale(r),D.scale(L*.56),1);v=p}
       const e=lot.subtract(punkt(.9)).normalize().scale(-1),[ax,ay,az]=achsen(quer(quer(e,V(Math.sin(dr*2),0,Math.cos(dr*2))),e).normalize(),e);this.setz('Lot',i,lx,ly,lz,ax,ay,az,s*1.25)
-      const fang=Math.max(1e-4,smooth(u,6.55,6.65)*(1-smooth(u,7.7,8.2))*(1-w));this.setz('Fang',i,lx-e.x*.16*s,ly-e.y*.16*s,lz-e.z*.16*s,ax.scale(.10),ay.scale(.17),az.scale(.10),s*fang*1.5)   // what bit; it is sucked dry on the way up
+      const fang=Math.max(1e-4,smooth(u,6.55,6.65)*(1-smooth(u,7.7,8.2))*(1-w));this.setz('Fang',i,lx-e.x*.16*s,ly-e.y*.16*s,lz-e.z*.16*s,ax.scale(.15),ay.scale(.27+.04*Math.sin(z*23)),az.scale(.10),s*fang*1.7)   // what bit; it is sucked dry on the way up
+      // the liquid stands up in a crown of spikes where the plumb tears out of it, and once more, lower, where it drops back
+      const wo=o.height(x2,z2)<-.25?1:0,raus=u-6.62,rein=(u+.7)%T,stoss=(v,q)=>v<0||v>1.5?0:Math.sin(PI*Math.pow(v/1.5,.45))*q,hub=wo*(1-w)*Math.max(stoss(raus,1),stoss(rein,.65)),v0=raus>0&&raus<1.5?raus:Math.min(1.5,rein)
+      for(let k=0;k<ZACKEN;k++){const a=k*2.39996,innen=k<7,r=(innen?.10+.03*k:.30+.42*v0+.10*this.r(k,i+60))*s,h=Math.max(1e-4,hub*(innen?1.15-.10*k:.55+.35*this.r(k,i+70))*s),Q=V(Math.sin(a)*(innen?.1:.55),1,Math.cos(a)*(innen?.1:.55)).normalize(),[A,,C]=achsen(quer(quer(Q,V(1,0,.02)),Q).normalize(),Q),d=(innen?.05:.035)*s*Math.min(1,h*6);this.setz('Krone',i*ZACKEN+k,x2+Math.sin(a)*r,h*.35-.05-(hub<.001?3:0),z2+Math.cos(a)*r,A.scale(d),Q.scale(h*.6),C.scale(d),1)}
       this.merke(i,x0,y,z0,Math.atan2(vx,vz+1e-4),b)}
     this.fertig()}
 }

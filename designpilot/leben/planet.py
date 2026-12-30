@@ -232,6 +232,26 @@ LAVA = dict(lava1=[(-31.6, 64.6), (-30.4, 62), (-31, 58.5), (-28.6, 54), (-28.8,
             lava3=[(-31.1, 67.2), (-28, 69), (-25.6, 73), (-22, 74), (-18, 77)])
 
 
+HERDEN = json.loads((HERE / 'herden.json').read_text('utf8')) if (HERE / 'herden.json').exists() else []      # the herds keep their places; without this file they are looked for anew
+
+
+def ruhe(d, rand=7):
+    """0 where a herd walks, 1 away from it."""
+    revier = REVIER | dict(angler=18)
+    o, da = np.ones(len(d), F), [h for h in HERDEN if h['kind'] in revier and not h.get('weg')]
+    if not da or not len(d):
+        return o
+    p, r = np.array([h['d'] for h in da], F), np.array([revier[h['kind']] * min(h.get('g', 1), 1.5) for h in da], F)
+    for i in range(0, len(d), 60000):
+        q = d[i:i + 60000]
+        c = q.mean(0)
+        nah = np.linalg.norm(p - c, axis=1) * R < np.linalg.norm(q - c, axis=1).max() * R + r + 20
+        if nah.any():
+            a = np.sqrt(np.maximum(2 - 2 * (q @ p[nah].T), 0)) * R - r[nah]
+            o[i:i + 60000] = ramp(a.min(1), 0, rand)
+    return o
+
+
 def relief(d, f):
     """Height without rivers."""
     P = d * R
@@ -307,9 +327,23 @@ def relief(d, f):
 
     def eis(p, d, L):
         ridge = np.clip(1.05 - 3 * np.hypot(noise(p, 1 / 90, 3, seed=39), .017), 0, 1) ** 3
-        return 7 + 9 * noise(p, 1 / 210, 3, seed=38) + 6 * ridge - 9 * np.exp(-(noise(p, 1 / 75, 2, seed=40) / .022) ** 2) * ramp(L, 30, 90)
+        q = ruhe(d)                                            # where a herd walks the old smooth ground stays
+        g = np.exp(-((noise(p, 1 / 75, 2, seed=40) + .013 * q * np.round(3 * noise(p, 1 / 7, 1, seed=65))) / .022) ** 2)      # a gorge whose walls have broken off in blocks, and the blocks lie at their foot
+        f1, f2, w = cells(p + 1.3 * np.stack([noise(p, 1 / 6, 1, seed=67 + i) for i in range(3)], -1), 1 / 8.5)
+        block = (2.6 + 5.4 * w + 3.0 * noise(p + 50 * w[..., None], 1 / 11, 1, seed=70)) * ramp(ridge ** .6 + .55 * (w - .5), .36, .42) * ramp(f2 - f1, .015, .11)
+        # pressure ridges: floes pushed up on edge, with gaps to look into
+        return 7 + 9 * noise(p, 1 / 210, 3, seed=38) + 6 * ridge * (1 - q) + (1.6 * ridge + block) * q - (9 * g - 1.7 * q * ramp(g, .70, .97) * np.clip(2.6 * noise(p, 1 / 3.4, 1, seed=66) - .15, 0, 1)) * ramp(L, 30, 90)
     acc += region('eis', eis)
     h = h + acc * inner
+    # the field has raised the ground itself: long blades of iron that run from pole to pole, close together where its lines close up.  At the coast they reach into the sea as fingers
+    m = L > -60
+    if m.any():
+        q, frei = d[m], 1 - w_(f, 'gebirge')[m] - w_(f, 'glut')[m] - w_(f, 'kristall')[m] - .75 * w_(f, 'moor')[m] - .55 * w_(f, 'wald')[m]
+        x = strich(q, 1 / 80, 1, 61, .10) + .08 * strich(q, 1 / 24, 2, 62, .12)
+        k = np.where(x > 0, np.clip(1 - 2.9 * x, 0, 1) ** 1.35, np.clip(1 + 13 * x, 0, 1))      # a long back on one side, a broken face on the other
+        rib = k * ramp(noise(P[m], 1 / 170, 2, seed=63), -.30, -.04) * (.65 + .7 * ramp(strich(q, 1 / 40, 2, 64, .5), -.4, .4))
+        rib = 10.5 * rib * np.clip(frei, 0, 1) * ramp(L[m], -60, 8) * ruhe(q, 18)
+        h[m] += np.minimum(rib, np.maximum(0, 28 - h[m])).astype(h.dtype)      # the belt of mountains counts on land of 30 m at most
     D = -L
     floor = -(.075 * np.clip(D, 0, 34) + 8 * ramp(D, 22, 130) + 38 * ramp(D, 150, 470)) + (5 * n(1 / 75, 4, 43)) * ramp(D, 25, 110)
     r = f[..., RIFF]
@@ -775,7 +809,7 @@ def zusammen():
     # the same animals in every land, so that wherever one stands something walks within sight
     # and half as many again, so that one meets something at every second look; the first three lists stay as they are, pictures and films count on their order
     noch = {k: (w0, int(c * 1.45), s) for k, (w0, c, s) in viel.items() if not k.startswith('angler')} | dict(straehne=(None, 120, 4))
-    for group in (want, more, viel, noch):
+    for group in () if HERDEN else (want, more, viel, noch):
         da = np.array([h['d'] for h in herden] or [(9, 0, 0)])
         for kind, (where, count, size) in group.items():
             kind = kind.rstrip('23456')
@@ -813,6 +847,7 @@ def zusammen():
                     t.update(g=round(float(rng.uniform(1.9, 2.8)), 2), n=min(2, t['n']))
             herden += neu
     bo, frei = boegen(), []
+    herden = [dict(h) for h in HERDEN] or herden
     def rauh(b):                                               # how rough the way home is between the two vents
         p, q = vec(b[:3]), vec(b[3:6])
         c = np.cross(p, q)
@@ -829,7 +864,8 @@ def zusammen():
         h.update(d=m, y=round(float(relief(vec(m)[None].astype(F), fields(vec(m)[None].astype(F)))[0]), 2))
     herden = [h for h in herden if h not in reiter[len(frei):]]
     herden = [h for h in herden if (h['kind'], h['seed']) not in SCHLECHT]
-    reviere(herden)
+    if not HERDEN:
+        reviere(herden)
     say('herds', len(herden), 'riders', len(frei))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
     json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=bo, herden=herden, fluss=fl,

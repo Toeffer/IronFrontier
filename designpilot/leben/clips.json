@@ -31,13 +31,13 @@
 {
 "id": "clip-fluss",
 "dauer": 8,
-"lat": 42.8642,
-"lon": 23.6604,
-"kurs": 218,
-"nick": -7,
+"lat": 38.6567,
+"lon": -15.0692,
+"kurs": 339.9,
+"nick": -9,
 "stunde": 10,
-"hoehe": 2.6,
-"fov": 58
+"hoehe": 1.9,
+"fov": 60
 },
 {
 "id": "clip-brandung",
@@ -274,8 +274,8 @@
 {
 "id": "clip-hammer",
 "dauer": 6,
-"lat": 43.67236,
-"lon": 75.12318,
+"lat": 6.61246,
+"lon": 7.10528,
 "kurs": 294.9,
 "nick": -14,
 "stunde": 10.5,
@@ -305,8 +305,8 @@
 {
 "id": "clip-bohrer",
 "dauer": 6,
-"lat": 6.61246,
-"lon": 7.10528,
+"lat": 43.67236,
+"lon": 75.12318,
 "kurs": 294.9,
 "nick": -12,
 "stunde": 10.5,
@@ -551,7 +551,7 @@ null,
 "dauer": 12,
 "herde": [
 "kreisel",
-71
+151
 ],
 "mit": [
 0,
@@ -639,7 +639,7 @@ null,
 "dauer": 12,
 "herde": [
 "ringauge",
-47
+53
 ],
 "mit": [
 0,
@@ -673,7 +673,7 @@ null,
 "dauer": 14,
 "herde": [
 "kreisel",
-71
+151
 ],
 "treffen": [
 null,
@@ -793,7 +793,7 @@ null,
 "dauer": 12,
 "herde": [
 "reifling",
-13
+127
 ],
 "mit": [
 null,
@@ -804,7 +804,7 @@ null,
 ],
 "finster": -0.03,
 "puls": [
-0.3694,
+2.4814,
 1
 ],
 "fov": 50
@@ -839,8 +839,8 @@ null,
 {
 "id": "clip-jakob",
 "dauer": 8,
-"lat": -50.578,
-"lon": 71.7007,
+"lat": -23.1054,
+"lon": 80.8448,
 "auge": [
 6.8,
 1.6,

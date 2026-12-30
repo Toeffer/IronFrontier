@@ -660,3 +660,23 @@ Idee 8,5 · Ausführung 6 · Zusammenhalt 7 · Bewegung 6,5 · Fremdheit 8 · Ü
 - **Codeprüfung (30.12.), behoben:** Der Staub am Pflanzenfuß lag auf der ganzen Pflanze, weil ein Zwischenwert überschrieben wurde (galt auch bei Urteil 18). Naht der Wandschichten am Eisrand, abrupt endende Eisstreifen bei 63 m, Stämme wurden unter Füßen gestaucht, Spankränze steckten am Hang im Boden, Kettling neigte sich im Standbild falsch, Gangbögen zeigten alte Schatten.
 - **Offen aus der Codeprüfung:** Plattgedrückte Kräuter werfen vermutlich noch den Schatten eines stehenden Halms.
 - **Zeit:** 12 von 13 Orten unter 11 ms, Gebirge 11,2 bis 11,9. Unter gleicher Last lief dieser Stand rund 1 ms schneller als a8c8711. Spätere Messungen schwankten bei gleichem Code um bis zu 3 ms, weil andere Programme mitliefen, und lagen auch beim Eis über 11 ms. Muss bei freiem Rechner wiederholt werden.
+
+### Urteil 19, 30.12. (neuer Kritiker, gleicher Auftrag, Stand fb36cf2)
+Idee 8,5 · Ausführung 6 · Zusammenhalt 7 · Bewegung 6,5 · Fremdheit 8 · Überraschung 7,5 · Stimmung 7,5 · **Gesamt 6,5**
+- **Stärkste:** clip-wende mit clip-pulswiese, clip-sandsturz, clip-stapfer.
+- **Fehler:** Findling vor Bohrer und Hammer (eckiger Umriss, gezogene Haut), Glanz am Polweg, Fluss gewölbt mit Spitze (clip-fluss), Wasser nah streifig (hand-bohrer, zufall-09, clip-brandung), Aufstieg in clip-planet.
+- **Schwach:** Eiswand als glattes Band, Farbwellen in Gras und Ketten zu häufig, leerer Boden in zufall-19/-21/-23/-24, Angler ohne Eintauchen und Beute, Wasserfall wie Haar, Riff einfarbig, zufall-16 verstellt.
+- **Fehlt am meisten:** 1. Nahbereich, 2. Gelände, das selbst vom Feld geformt ist, 3. Komposition beim Losgehen, 4. Wasser, 5. Rangordnung der Ereignisse.
+
+### Geändert nach Urteil 19, 30.12. (nicht vom Kritiker bewertet)
+Die Kritikerrunden sind auf Wunsch des Nutzers beendet: Urteile 16 bis 19 alle 6,5, davor 7 (Urteile 10 bis 15).
+- **Gelände:** Rippen aus Eisen entlang der Feldlinien, eine Seite flach, eine gebrochen, höchstens 28 m hoch, weil die Schwebeberge mit höchstens 30 m Land rechnen. Eisrücken aus gebrochenen Schollen. Die Herden behalten ihre Plätze (`herden.json`, muss mit gesichert sein), dort bleibt der Boden wie bisher.
+- **Findling:** Schichten, Bruchkanten, Erzadern, feinerer Umriss.
+- **Wasser:** feine Wellen im Nahbereich, mehr Tiefenstufen, ruhigere Buchten. clip-fluss vom Ufer aus.
+- **Ruhe:** Windböen färben kaum noch, der Puls ist das große Farbereignis.
+- **Kleineres:** Krusten in den Glutrissen, dickere Splitter, keine Reifpflanzen an senkrechten Wänden, Angler mit Spritzkrone und leuchtendem Fang.
+- **Bei der Prüfung gefunden und behoben:** Schwebeberge streiften die neuen Rippen (-1,8 m), Filmbaum, Trommelbaum und Jakob mit Luft unter dem Fuß, die feinen Wellen waren zuerst wirkungslos, die zweite Spritzkrone brach ab, die Eisschlucht verschob sich unter Herden, `bilder.py` wählte Steine an Hängen, die im Spiel fehlen.
+- **`bilder.py`** nimmt ein Motiv wieder, wenn es noch am alten Ort steht.
+- **Zählprüfung:** alle bestanden, Gürtel mindestens 2,9 m über dem Land.
+- **Zeit:** Elf von 13 Orten unter 11 ms. **Gebirge über der Grenze:** 13 bis 15 ms, mit dem Code von fb36cf2 im Wechsel auf demselben Planeten 12 bis 13. Der neue Fels ist nicht die Ursache, der neue Bodencode kostet knapp 1 ms, der Rest ist nicht geklärt. Glut an der Grenze (10,4 bis 11,2, einmal 13,9), mit altem Code ebenso. Im Spiel 67 bis 134 Bilder je Sekunde, wie vorher. Zwei Läufe mit rund 30 Bildern je Sekunde an vielen Orten waren Störungen der Maschine, der alte und der neue Code lagen direkt danach gleichauf.
+- **Noch nicht neu gerendert:** die Filme und die meisten Bilder in `abnahme/`, sie zeigen den alten Stand.

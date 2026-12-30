@@ -73,7 +73,7 @@ const ARTEN={
       b.band(pts,()=>[-s,0,c],t=>(.006+.009*(1-t))*(f?1.8:1),t=>.62+.4*t,t=>.20+.55*t,t=>t*t*.9,ph)
       const e=pts[M],r=(.012+.012*b.r())*(f?1.5:1),o=[[0,1.5,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1.1,0]].map(n=>b.punkt(e.map((v,j)=>v+n[j]*r),n,k%3?.75:2.9,k%3?.8:.02,.9,ph));for(let i=0;i<4;i++){const j=1+i,n=1+(i+1)%4;b.I.push(o[0],o[j],o[n],o[5],o[n],o[j])}}}
   ,// what broke off the sheets of the ground: flat splinters of iron, half sunk, and a few worn grains between them
-  gras_splitter(b,f){for(let k=0;k<(f?4:9);k++){const r=(.045+.20*b.r()**2.2)*(f?1.3:1)*(k===0?1.5:1),a=b.r()*TAU,l=.75*b.r()**.7,x=Math.cos(a)*l,z=Math.sin(a)*l,d=r*(.16+.22*b.r()),kx=(b.r()-.5)*.75,kz=(b.r()-.5)*.75,n=[kx,1,kz],K=f?4:5+(b.r()*2|0),w=b.r()*TAU,ton=-.10+.42*b.r(),hell=.16+.26*b.r(),ph=b.r(),O=[],R=[],U=[]
+  gras_splitter(b,f){for(let k=0;k<(f?4:9);k++){const r=(.045+.20*b.r()**2.2)*(f?1.3:1)*(k===0?1.5:1),a=b.r()*TAU,l=.75*b.r()**.7,x=Math.cos(a)*l,z=Math.sin(a)*l,d=r*(.36+.42*b.r()),kx=(b.r()-.5)*.75,kz=(b.r()-.5)*.75,n=[kx,1,kz],K=f?4:5+(b.r()*2|0),w=b.r()*TAU,ton=-.10+.42*b.r(),hell=.16+.26*b.r(),ph=b.r(),O=[],R=[],U=[]
       for(let i=0;i<K;i++){const t=w+(i+.55*(b.r()-.5))/K*TAU,s=r*(.62+.55*b.r()),px=Math.cos(t)*s,pz=Math.sin(t)*s*.72,y=d*.62-px*kx-pz*kz;O.push(b.punkt([x+px*.84,y,z+pz*.84],n,hell,ton,0,ph));R.push(b.punkt([x+px,y-d*.22,z+pz],[px/s+kx*.4,.55,pz/s+kz*.4],hell*2.3,ton-.22,0,ph));U.push(b.punkt([x+px*1.04,-.05-Math.abs(px*kx)-Math.abs(pz*kz),z+pz*1.04],[px/s,.1,pz/s],.05,ton+.3,0,ph))}
       for(let i=0;i<K;i++){const j=(i+1)%K;if(i>1)b.I.push(O[0],O[i-1],O[i]);b.I.push(O[i],R[i],O[j],O[j],R[i],R[j],R[i],U[i],R[j],R[j],U[i],U[j])}}}
 }
