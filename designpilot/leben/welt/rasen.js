@@ -63,8 +63,9 @@ const ARTEN={
         b.kalt=.05;const p1=b.punkt(a.map((x,j)=>x+q[j]*br),n,.7,ton,wi,ph),p2=b.punkt(a.map((x,j)=>x-q[j]*br),n,.95,ton,wi,ph);b.kalt=.55;const p3=b.punkt(e,n,1.6,ton+.3*t,wi,ph);b.I.push(p1,p2,p3)}
       b.kalt=1}},
   // strings of beads: grains of iron that have rolled together along a line of the field and leave the sand with it in low arches, the biggest in the middle
-  gras_perlen(b,f){for(let k=0;k<2;k++){const L=(.13+.16*k)*(.8+.5*b.r()),x0=(b.r()-.5)*.24,z0=(k-.5)*.14+(b.r()-.5)*.12,M=f?6:Math.round(6+L*26),ph=b.r(),ton=-.08+.36*b.r(),hoch=1.05+.9*b.r()
-      for(let i=0;i<=M;i++){const t=i/M,s=Math.sin(Math.PI*t),r=(.012+.024*s*Math.sqrt(L/.3))*(f?1.5:1)*(.85+.3*b.r()),c=[x0+(t*2-1)*L*1.25,L*hoch*s*1.05-r*.25,z0],R=f?5:9,H=f?2:5,I=[]
+  gras_perlen(b,f){for(let k=0;k<2;k++){const L=(.13+.16*k)*(.8+.5*b.r()),x0=(b.r()-.5)*.24,z0=(k-.5)*.14+(b.r()-.5)*.12,ph=b.r(),ton=-.08+.36*b.r(),hoch=.70+.55*b.r(),dick=t=>(.014+.026*Math.sin(Math.PI*t)*Math.sqrt(L/.3))*(f?1.7:1)
+      // each bead sits on the next
+      for(let t=0;t<=1;t+=1.72*dick(t)/(L*Math.hypot(2.5,hoch*3.3*Math.cos(Math.PI*t)))){const s=Math.sin(Math.PI*t),r=dick(t)*(.94+.12*b.r()),c=[x0+(t*2-1)*L*1.25,L*hoch*s*1.05-r*.25,z0],R=f?5:9,H=f?2:5,I=[]
         for(let v=0;v<=H;v++){I.push([]);for(let w=0;w<R;w++){const p=v/H*Math.PI,a=w/R*TAU,n=[Math.sin(p)*Math.cos(a),Math.cos(p),Math.sin(p)*Math.sin(a)];I[v].push(b.punkt(c.map((e,j)=>e+n[j]*r),n,(.14+.62*(n[1]*.5+.5)**1.6)*(.45+.75*Math.min(1,s*2.2+n[1]*.4+.2)),ton+.75*Math.abs(t-.5)-.10*n[1],.3*s,ph))}}
         for(let v=0;v<H;v++)for(let w=0;w<R;w++){const o=(w+1)%R;b.I.push(I[v][w],I[v][o],I[v+1][w],I[v+1][w],I[v][o],I[v+1][o])}}}},
   // threads of black glass that the wind has drawn out of the lava, each with a drop at its end that has not gone out yet

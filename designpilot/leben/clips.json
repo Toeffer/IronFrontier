@@ -534,7 +534,7 @@ null,
 "dauer": 12,
 "herde": [
 "nordling",
-45
+53
 ],
 "mit": [
 1,
@@ -551,14 +551,14 @@ null,
 "dauer": 12,
 "herde": [
 "kreisel",
-3
+71
 ],
 "mit": [
 0,
 130,
 16,
-3.4,
--0.1
+4.6,
+0.1
 ],
 "stunde": 11,
 "fov": 44
@@ -612,7 +612,8 @@ null,
 -0.3
 ],
 "stunde": 11,
-"fov": 44
+"fov": 44,
+"t": 9
 },
 {
 "id": "clip-bogenreiter",

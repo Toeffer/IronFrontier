@@ -39,15 +39,15 @@ class Nordling extends Schar2{
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
       // whoever runs up to them makes them flinch: they drop on their knees and the needle swings until it has found north again
       const sr=this.schreck??=[],dn=cam?Math.hypot(cam[0]-x0,cam[2]-z0):99;if(this.dt&&dn<7.5&&this.rennt>1.7&&!(t-sr[i]<7))sr[i]=t;const ts=t-(sr[i]??-99),zuck=ts<0||ts>9?0:smooth(ts,0,.16)*Math.exp(-.75*ts)*(1-duck)*(1-w)
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+(.045-.13*Math.pow(.5+.5*Math.sin(TAU*2*S/this.lam[i]),3))*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+(.045-.19*Math.pow(.5+.5*Math.sin(TAU*2*S/this.lam[i]),3))*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
       let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)
       if(zuck>0)gier+=.95*Math.exp(-.42*ts)*Math.sin(4.6*ts)*smooth(ts,0,.2)*(i&1?-1:1)
       const p=this.s-.22*i;if(p>0&&p<16)gier+=p<2.6?2*TAU*Math.pow(smooth(p,0,2.6),1.15):1.25*Math.exp(-.55*(p-2.6))*Math.sin(2.5*(p-2.6))
       const fx=Math.sin(gier),fz=Math.cos(gier),L=3.62*s,yn=y+.62*s,hv=this.ort.height(x+fx*L*.86,zz+fz*L*.86),hh=this.ort.height(x-fx*L*.86,zz-fz*L*.86),tief=h=>Math.asin(clamp((yn-h)/L,0,.86)),pick=.030*Math.sin(z*6.1+i)
-      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.075*geh*Math.sin(TAU*2*S/this.lam[i]-1.1)
-      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.10*geh*Math.sin(TAU*2*S/this.lam[i]+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
+      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.105*geh*Math.sin(TAU*2*S/this.lam[i]-1.1)
+      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.15*geh*Math.sin(TAU*2*S/this.lam[i]+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
       this.setz('Nadel',i,x,yn,zz,X2,Y,Z,s)
       const nn=V((x-x0)*.10+.10*Math.sin(nei)*fx,1,(z0-zz)*-.10+.10*Math.sin(nei)*fz).normalize(),[hx,hy,hz]=achsen(quer(quer(nn,V(Math.sin(th),0,Math.cos(th))),nn).normalize(),nn);this.setz('Nabe',i,x,y,zz,hx,hy,hz,s)
       for(let j=0;j<4;j++){const a=th+PI/4+j*PI/2,sa=Math.sin(a),ca=Math.cos(a),h=V(x+sa*.36*s,y-.18*s,zz+ca*.36*s),f=F[j][0],k=knie(h,V(f.x,f.y+.05*s,f.z),1.10*s,1.24*s,V(sa,.95,ca)),v=V(sa,0,ca);this.knochen('Ober',i*4+j,h,k,s,v);this.knochen('Unter',i*4+j,k,V(f.x,f.y+.03*s,f.z),s,v)}
@@ -63,7 +63,7 @@ class Kreisel extends Schar2{
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,p=i>>1,T=36+12*this.r(50+p),q=this.uhr(p,z)+this.r(60+p)*T-(i&1)*.8,c=Math.floor(q/T),u=q-c*T,A=T-10;if(!(i&1))this.ruht(p,.92*smooth(u,A+4.1,A+4.8)*smooth(T-1.9-u,0,.6))
       const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da)*(1-rg),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
-      const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(.62+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
+      const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(1.02+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
       let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=2.1+.25*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
       const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.17+.05*Math.sin(z*2.4+i*1.9)+da*.45+.9*w+rg*(.55+.4*Math.sin(z*1.1+i*2.1)))*s
       const spin=dreh+wir+w*this.s*22,[X0,,Z0]=achsen(quer(quer(Y,V(1,0,.01)),Y).normalize(),Y),X=X0.scale(Math.cos(spin)).add(Z0.scale(Math.sin(spin)));this.setz('Leib',i,x,y,zz,X,Y,quer(X,Y),s)
@@ -186,7 +186,7 @@ class Blaetterer extends Schar2{
       const k=smooth(f),hh=mix((ya+yc)/2,(ya+yb)/2,m<M?f:0),x=A[0]+fx*L*Math.sin(psi),zz=A[1]+fz*L*Math.sin(psi),y=hh+L*Math.cos(psi)-.02,dx=cam?Math.hypot(cam[0]-x,cam[2]-zz):99
       const zu=this.folge('zu'+i,dx<5.5?1:.85*rg,.35,2.2),blitz=ruh>0?Math.exp(-(((ruh-R+1.5)/.38)**2)):0,laden=ruh>0?smooth(ruh,2.5,R-1.6)*(1-smooth(ruh,R-1.5,R-.6)):0,pracht=(ruh>0?smooth(ruh,.4,2.6)*smooth(R-ruh,.2,1.6):0)*(1-zu),quer_=V(fz,0,-fx)
       for(let j=0;j<SEITEN;j++){let a=((st-j)%SEITEN+SEITEN)%SEITEN+f*(m<M?1:0),win;if(a<1)win=-psi*1;else{const g=(a-1)/(SEITEN-1),v=2*g-1,eng=.5+.5*Math.sign(v)*Math.pow(Math.abs(v),mix(2.1,.92,pracht)),e=mix(eng,.5+.035*v,zu*smooth(1-Math.abs(v),.0,.25)),wog=.05*Math.sin(z*1.4-j*.7)*(.35+.65*pracht)*(1-Math.abs(v))+w*.25*Math.sin(this.s*8-j*.8)*(1-Math.abs(v))+.03*laden*Math.sin(z*17+j*2.1)*(1-Math.abs(v));win=-HALB-(TAU-2*HALB)*(e+wog*.3)}
-        const D=V(fx*Math.sin(win),-Math.cos(win),fz*Math.sin(win)),N=quer(quer_,D);this.setz('Seite',i*SEITEN+j,x,y,zz,quer_.scale(1+.10*blitz),D.scale(1+.10*blitz*(a>=1)),N,s)}
+        const D=V(fx*Math.sin(win),-Math.cos(win),fz*Math.sin(win)),N=quer(quer_,D);this.setz('Seite',i*SEITEN+j,x,y,zz,quer_.scale(1+.10*blitz),D.scale(1+.10*blitz*(a>=1)),N.scale(a<1?1+2.2*Math.sin(PI*f):2.9+2.1*Math.sin(z*1.7-j*.9+i*2)*(.55+.45*pracht)+1.6*Math.sin(PI*f)*(m<M)),s)}   // a page is thin: it bows under its own weight and lags behind the turn
       for(let j=0;j<7;j++){const e=(j-3)/3,g=(.055+.040*(1-e*e)+(Math.abs(e)===1?.045:0))*s;this.setz('Ruecken',i*7+j,x+quer_.x*e*.40*s,y,zz+quer_.z*e*.40*s,quer_.scale(g*1.9),UP.scale(g),V(fx,0,fz).scale(g),1)}
       for(let j=0;j<6;j++){const e=j<3?-1:1,a=(j%3-1)*1.15+th*0,g=.050*s,v=V(quer_.x*e*.36+fx*Math.sin(a)*.0,0,0);this.setz('Auge',i*6+j,x+(quer_.x*e*.50+fx*Math.sin(a)*.085)*s,y+.075*Math.cos(a)*s,zz+(quer_.z*e*.50+fz*Math.sin(a)*.085)*s,quer_,UP,V(fx,0,fz),g)}
       this.glanz[i*4]=blitz;this.glanz[i*4+1]=laden;this.merke(i,x,y,zz,th,hh)}

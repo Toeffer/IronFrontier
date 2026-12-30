@@ -529,3 +529,25 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusamm
 - Schwach: glatte Eiswände, Küste mit gestreutem Bewuchs und Ufer ohne Saum, dunkler Nachtboden, Gebirge als gestreifte Kegel, große Läufer ohne Gewicht, Riff einfarbig, Bach ohne Fließrichtung.
 - Am meisten fehlen: Boden, Verankerung, Ordnung statt Fülle, Eis und Pol, Gewicht und Lesbarkeit bei Nacht.
 - Beste: clip-wende, clip-sandsturz, Schlund.
+
+### Geändert nach Urteil 11, 30.12.
+- **Boden:** Wismutstufen verziehen sich im flachen Blick nicht mehr. Berge mit ungleichen Schichten, gebrochenen Fugen und Rippen. Ufersaum aus Spänen und Rost. Nadeln im klaren Eis entlang der Feldlinien.
+- **Fels** mit Splittern im Nahbereich. **Fluss** mit Kämmen im Feld, dunklerem Spiegel und schärferem Ufer.
+- **Nacht** heller. **Unter Wasser** violetter, Pflanzen stehen auf dem tiefsten Nachbarpunkt.
+- **Tiere:** Nordling schwerer, Stapfer langsamer. Im Bogen des Stapfers liegen die zwölf Bilder jetzt 2,8 statt 1,4 s auseinander, damit weiter ein Schritt zu sehen ist.
+
+### Urteil 12, 30.12.: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammenhalt 7, Bewegung 6,5, Fremdheit 8, Überraschung 7,5, Stimmung 7.
+- Fehler: Anemone versinkt, Fels beim Bohren aus drei Mustern, harte Kante im Nachthimmel, Naht und Schlieren im Fluss, Bergsee wie eine aufgelegte Scheibe, Spiegelblatt aus der Nähe trüb, Eiswand.
+- Schwach: unruhiges Eis im Vordergrund, verstreute Büschel, Perlbögen ohne Berührung, Blätterer sechs Sekunden reglos und steif, Nordling steif, Kreisel im dunklen Wald und ineinander.
+- Am meisten fehlen: Ruhe, Nahbereich, Wasser und Nähte, Gewicht der Tiere, Nächte mit eigenem Gesicht.
+- Beste: clip-wende, land-glut, clip-stapfer.
+
+### Geändert nach Urteil 12, 30.12.
+- **Nähte:** Im Fluss wurden Stachelbüschel an der Kante ihrer Zelle abgeschnitten, im Himmel sprang die Schrittzahl der Wolken hart von 30 auf 46. Beides behoben.
+- **Ruhe:** Eis und Eiswände mit weniger Mustern, weniger Eisenblüten, Gras in dichteren Horsten, weniger Perlgras.
+- **Nahbereich:** ein einheitliches Gestein mit feinen Splittern, Spiegelblätter mit Jahreslinien und Rissen, Perlen sitzen aneinander.
+- **Bergsee** mit nassem Ufer und feiner Randlinie (vorher ein grobes Vieleck).
+- **Tiere:** Seiten des Blätterers biegen sich, Kreisel kreisen weiter auseinander, Nordling federt stärker.
+- **Nacht:** Die Luft über dem Horizont leuchtet in der Farbe des Landes.
+- **Filmkameras geändert:** Kreisel und Nordling zeigen eine andere Herde mit freierer Sicht, der Kreisel aus größerem Abstand, der Film des Blätterers beginnt neun Sekunden später. Das sind bessere Aufnahmen, keine Verbesserungen am Planeten; die ausgelosten Standorte sind unverändert.

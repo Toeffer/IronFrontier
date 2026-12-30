@@ -40,7 +40,7 @@ export class Gelaende{
     const{e:erde}=this,{f,size}=n,st=size/Q,x0=n.i*size,y0=n.j*size,N=erde.N,R=erde.R,P=new Float32Array((V*V+4*V)*3),O=new Float32Array(P.length),K=new Float32Array((V*V+4*V)*2),w=new Uint8Array((V*V+4*V)*16),s=new Uint8Array((V*V+4*V)*4),X=V+2
     let lo=1e9,hi=-1e9
     for(let j=-1;j<=V;j++)for(let i=-1;i<=V;i++){const gx=x0+i*st,gy=y0+j*st,o=(j+1)*X+i+1;erde.dir(f,gx,gy,D);let h=erde.raw(f,clamp(gx,0,N-1),clamp(gy,0,N-1));HH[o]=h;const r=R+h;G[o*3]=D.x*r;G[o*3+1]=D.y*r;G[o*3+2]=D.z*r}
-    const M=erde.M,b=erde.b[f],art=this.stein
+    const M=erde.M,b=erde.b[f],art=this.stein,seen=Object.values(erde.p.seen)
     for(let j=0;j<V;j++)for(let i=0;i<V;i++){
       const o=(j+1)*X+i+1,k=j*V+i,a=(o+1)*3,c=(o-1)*3,d=(o+X)*3,g=(o-X)*3,ux=G[a]-G[c],uy=G[a+1]-G[c+1],uz=G[a+2]-G[c+2],vx=G[d]-G[g],vy=G[d+1]-G[g+1],vz=G[d+2]-G[g+2]
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=1/Math.hypot(nx,ny,nz);O[k*3]=nx*l;O[k*3+1]=ny*l;O[k*3+2]=nz*l
@@ -48,7 +48,7 @@ export class Gelaende{
       const gx=x0+i*st,gy=y0+j*st;K[k*2]=gx;K[k*2+1]=gy
       const mx=Math.min(gx/2,M-1.001),my=Math.min(gy/2,M-1.001),p=mx|0,q=my|0,fu=mx-p,fv=my-q;W.fill(0);let r=0,gr=0,bl=0,sd=0
       for(let t=0;t<4;t++){const z=((q+(t>>1))*M+p+(t&1))*4,g=(t&1?fu:1-fu)*(t>>1?fv:1-fv);if(g===0)continue;const y=b[z+1]/255;W[b[z]>>4]+=g*(1-y);W[b[z]&15]+=g*y;const c=art[b[z+2]];r+=c[0]*g;gr+=c[1]*g;bl+=c[2]*g;sd+=b[z+3]*g}
-      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1)}
+      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1);for(const q of seen){const r=R+h;if((G[o*3]*q.d[0]+G[o*3+1]*q.d[1]+G[o*3+2]*q.d[2])/r>Math.cos(q.r*2.2/R))s[k*4+3]=Math.max(s[k*4+3],255*smooth(h-q.level,.75,.06))}}   // a lake wets its bank as a river does
     const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
     const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;v.applyToMesh(m)
     for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
@@ -100,7 +100,7 @@ export class Gelaende{
       m.material=hot?this.lava:this.strom;m.receiveShadows=!hot;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix();return m}
     for(const[k,f]of Object.entries(erde.p.fluss))band(k,f.p.map(a=>new Vector3(...a)),f.level,f.w,f.hot)
     const teich=(name,d,level,r,hot)=>{                         // lake: rings around the middle; the current circles slowly
-      const c=new Vector3(...d),e=Vector3.Cross(new Vector3(0,1,0),c).normalize(),s=Vector3.Cross(e,c),P=[],N=[],T=[],L=[],I=[],A=48,B=16
+      const c=new Vector3(...d),e=Vector3.Cross(new Vector3(0,1,0),c).normalize(),s=Vector3.Cross(e,c),P=[],N=[],T=[],L=[],I=[],A=160,B=56
       for(let j=0;j<=B;j++)for(let i=0;i<=A;i++){const a=i/A*TAU,q=r*j/B,x=Math.cos(a)*q,z=Math.sin(a)*q,u=c.add(e.scale(x/R)).add(s.scale(z/R)).normalize();P.push(u.x*(R+level),u.y*(R+level),u.z*(R+level));N.push(u.x,u.y,u.z);T.push(x*(hot?.35:.45),z*(hot?.35:.9));L.push(level-erde.height(u),hot?.35:.5,0,hot?r*.35:r*.45);if(j<B&&i<A){const o=j*(A+1)+i;I.push(o,o+A+1,o+1,o+1,o+A+1,o+A+2)}}
       const m=new Mesh(name,this.s),v=new VertexData();v.positions=P;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(L),'lauf',{updatable:false,size:4}));m.setVerticesBuffer(new VertexBuffer(this.s.getEngine(),new Float32Array(T),'weg',{updatable:false,size:2}));m.material=hot?this.glutsee:this.strom;m.isPickable=false;m.alphaIndex=22;m.freezeWorldMatrix()}
     for(const[k,q]of Object.entries(erde.p.seen))teich(k,q.d,q.level,q.r*1.6,false)
