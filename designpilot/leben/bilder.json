@@ -413,7 +413,7 @@ null,
 "id": "tier-reifling",
 "herde": [
 "reifling",
-91
+211
 ],
 "mit": [
 0,
@@ -430,7 +430,7 @@ null,
 "id": "tier-reifling-kern",
 "herde": [
 "reifling",
-91
+211
 ],
 "mit": [
 0,
@@ -543,7 +543,7 @@ null,
 "id": "tier-nordling",
 "herde": [
 "nordling",
-45
+3
 ],
 "mit": [
 1,
@@ -559,7 +559,7 @@ null,
 "id": "tier-nordling-kopf",
 "herde": [
 "nordling",
-45
+3
 ],
 "mit": [
 1,
@@ -804,7 +804,7 @@ null,
 "kurs": 60,
 "nick": -12,
 "stunde": 22.5,
-"hoehe": 2.0,
+"hoehe": 1.75,
 "fov": 58,
 "dritte": 1
 },
@@ -815,7 +815,7 @@ null,
 "kurs": 120,
 "nick": -26,
 "stunde": 15.5,
-"hoehe": 2.4,
+"hoehe": 1.75,
 "fov": 62,
 "dritte": 1
 },
@@ -939,7 +939,7 @@ null,
 "id": "regen-herde",
 "herde": [
 "nordling",
-45
+3
 ],
 "mit": [
 1,
@@ -1043,7 +1043,7 @@ null,
 "id": "nacht-herde",
 "herde": [
 "nordling",
-45
+3
 ],
 "mit": [
 1,

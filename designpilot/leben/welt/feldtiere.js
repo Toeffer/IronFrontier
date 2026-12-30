@@ -89,18 +89,19 @@ class Kettling extends Schar{
     const S=[0];for(let k=1;k<Q.length;k++)S.push(S[k-1]+Math.hypot(Q[k][0]-Q[k-1][0],Q[k][1]-Q[k-1][1],Q[k][2]-Q[k-1][2]))
     w={Q,S,von:S[40],bis:S.at(-1)};this.wege.set(key,w);if(this.wege.size>60)this.wege.delete(this.wege.keys().next().value);return w}
   update(t){
-    const z=this.zeit(t),w=this.fest;let gl=0
+    const dn=this.t0==null||Math.abs(t-this.t0)>.6?null:t-this.t0,z=this.zeit(t),w=this.fest,cam=this.spieler();let gl=0
     for(let i=0;i<this.n;i++){const st=this.st[i],s=this.list[i].a.scale;let q=this.uhr(i,z)+st.ph+st.vor+1000,c=0
-      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0,wieg=smooth(u,.4,2.6)*smooth(steh-u,.3,1.6)*(1-.75*this.dunkel)*(1-w);this.ruht(i,.86*smooth(u,2,4)*smooth(steh-u,1,3));st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
+      const steh=16+12*hash(this.H.h.seed,i,9),zyk=steh+9;c=Math.floor(q/zyk);const u=q-c*zyk,W=this.bahn(i,c),f=u<steh?0:smooth((u-steh)/9),kopf=mix(W.von,W.bis,f),ruht=u<steh?1:0,wieg=smooth(u,.4,2.6)*smooth(steh-u,.3,1.6)*(1-.75*this.dunkel)*(1-w);{const a=this.list[i].a.lokal,weit=cam?Math.hypot(cam[0]-a[0],cam[2]-a[2])||1:99,dd=cam&&Math.abs(cam[1]-a[1])<8?weit:99,zi=ruht*(1-smooth(dd,7,11))*smooth(dd,1.6,2.6)*(1-w)*smooth(steh-u,.3,1.6);st.nah=!dn?zi:st.nah+(zi-st.nah)*Math.min(1,dn*1.1);st.zu=cam?[(cam[0]-a[0])/weit,(cam[2]-a[2])/weit,Math.min(1.9*s,Math.max(0,weit-1.5))]:st.zu??[0,0,0]}   // whoever comes near is looked at: the column bows over to them, draws back, bows again
+      this.ruht(i,.86*smooth(u,2,4)*smooth(steh-u,1,3));st.c=c;st.u=u;st.steh=steh;st.zyk=zyk
       for(let k=0;k<PERLEN.length;k++){const a=Math.max(0,kopf-st.o[k]);let j=st['j'+k]??0;if(!(W.S[j]<=a))j=0;while(j<W.S.length-2&&W.S[j+1]<a)j++;st['j'+k]=j
         const g=(a-W.S[j])/Math.max(1e-6,W.S[j+1]-W.S[j]),P=W.Q[j],R=W.Q[j+1],x=mix(P[0],R[0],g),zz=mix(P[2],R[2],g);let y=mix(P[1],R[1],g)+.045*s*(1+k*.3)*Math.sin(z*.95-k*.75+i);const g0=this.ort.height(x,zz)
         if(w>0)y+=w*(st.o[k]*.55+.10*Math.sin(this.s*16+k))
         // standing it is never still: a slow wave climbs from bead to bead, the whole column leans over and back like a snake before its charmer, and with every breath the gaps open and close
-        const wq=z*1.25-k*.72+i*2,wa=wieg*s*k*(.13+.06*Math.sin(z*.31+i)),wr=z*.23+i*1.7,sx=wa*Math.sin(wq)*Math.cos(wr)+wieg*s*k*k*.022*Math.sin(z*.37),sz=wa*Math.sin(wq)*Math.sin(wr);y+=wieg*s*k*.075*(1+Math.sin(z*1.05+i*3))-.02*s*k*k*wieg*Math.sin(z*.37)**2
+        const wq=z*1.25-k*.72+i*2,wa=wieg*s*k*(.13+.06*Math.sin(z*.31+i)),wr=z*.23+i*1.7,sx=wa*Math.sin(wq)*Math.cos(wr)+wieg*s*k*k*.022*Math.sin(z*.37),nb=st.nah*(k/6)**2*(.72+.28*Math.sin(z*1.1+i)),bx=st.zu[0]*st.zu[2]*nb,bz=st.zu[1]*st.zu[2]*nb;y-=st.zu[2]*.50*nb*(k/6);const sz=wa*Math.sin(wq)*Math.sin(wr);y+=wieg*s*k*.075*(1+Math.sin(z*1.05+i*3))-.02*s*k*k*wieg*Math.sin(z*.37)**2
         y=Math.max(y,g0+.36*s*PERLEN[k])
         const hx=mix(P[3],R[3],g),hz=mix(P[4],R[4],g);let th=Math.atan2(R[0]-P[0]+hx*.02,R[2]-P[2]+hz*.02);if(ruht)th=Math.atan2(hx,hz)+(k?.5*wieg*Math.sin(z*.6-k*.5+i):.9*Math.sin(z*.41+i)+.35*Math.sin(z*1.3+i))
         const nick=clamp((R[1]-P[1])/Math.max(.05,Math.hypot(R[0]-P[0],R[2]-P[2])),-1,1)*.45*(1-ruht),Z=V(Math.sin(th)*Math.cos(nick),Math.sin(nick),Math.cos(th)*Math.cos(nick)),ne=wieg*(k?.34:.12)*Math.cos(wq),O=V(ne*Math.cos(wr),1,ne*Math.sin(wr)).normalize(),X=Vector3.Cross(O,Z).normalize(),Y=Vector3.Cross(Z,X)
-        k?this.setz('Glied',gl++,x+sx,y,zz+sz,X,Y,Z,s*PERLEN[k]):this.setz('Kopf',i,x,y,zz,X,Y,Z,s)
+        k?this.setz('Glied',gl++,x+sx+bx,y,zz+sz+bz,X,Y,Z,s*PERLEN[k]):this.setz('Kopf',i,x,y,zz,X,Y,Z,s)
         if(!k)this.merke(i,x,y,zz,th)}}
     this.fertig()}
   scare(t,cam){const[x,z]=this.ort.local(cam.normalizeToNew());for(let i=0;i<this.n;i++){const p=this.list[i].a.lokal,st=this.st[i];if(st.u<st.steh-.2&&Math.hypot(p[0]-x,p[2]-z)<5.5&&Math.abs(cam.length()-this.ort.R-p[1])<6)st.vor+=st.steh-st.u}}

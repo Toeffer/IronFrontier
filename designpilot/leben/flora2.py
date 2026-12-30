@@ -377,7 +377,7 @@ def leuchtlilie():
     for k in range(14):
         a = k * tau / 14
         d = V((cos(a), sin(a), 0))
-        pts = [c + Z * .08 + d * (.06 + .62 * sin(t * 1.75)) + Z * (.10 + .55 * t - .60 * t ** 3) for t in np.linspace(0, 1.15, 8)]
+        pts = [c + d * (.035 + .645 * sin(t * 1.75)) + Z * (.07 + .66 * t - .62 * t ** 3) for t in np.linspace(0, 1.15, 8)]
         tube(b, pts, [.013 - .0014 * i for i in range(8)], 5, T('#a05aa0'), tip=T('#ffd0e8'), sway=(.27, .42), phase=k * .12)
         for i in range(1, 8):
             for s in (-1, 1):
@@ -387,7 +387,7 @@ def leuchtlilie():
     for k in range(6):
         a = k * tau / 6
         d = V((cos(a), sin(a), 0))
-        tube(b, [at(.19) + Z * .02, at(.17) + d * .12, d * .30 - Z * .30], [.024, .020, .010], 5, T('#6a5a78'))
+        tube(b, [at(.27), at(.21) + d * .07, d * .20 + Z * .01, d * .36 - Z * .30], [.030, .036, .028, .010], 6, T('#6a5a78'))
     return [], b, 2.4
 
 

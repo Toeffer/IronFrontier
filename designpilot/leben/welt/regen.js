@@ -17,11 +17,11 @@ void main(){float ph=zelle.y+uZeit*${GANG}*zelle.w+position.x+uRuf.x,th=zelle.x+
   p+=normalize(cross(t,z))*lage.y*lage.z*(1.25-.5*lage.x);vS=vec4(lage.x,lage.y,lage.w,position.z);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
 Effect.ShadersStore.schleierFragmentShader=`precision highp float;uniform vec3 eye,uHell,uGrund,uNebel;uniform float uZeit,uDichte;uniform vec4 uTon;varying vec4 vS;varying vec3 vP;${NOISE}
 void main(){float d=distance(vP,eye),x=vS.y,s=vS.x;float f=vn(vec2(x*7.+vS.z*50.,s*2.2+uZeit*.42+vS.z*9.))*.6+vn(vec2(x*23.+vS.z*90.,s*5.+uZeit*.95))*.4;
-  float a=smoothstep(.34,.78,f)*(1.-x*x)*(1.-x*x)*smoothstep(1.,.80,s)*(.45+.55*smoothstep(.0,.35,s))*vS.w*smoothstep(18.,70.,d)*exp(-d*uDichte*.55);
-  vec3 c=mix(vec3(.035,.028,.045),vec3(.34,.20,.16),pow(f,4.))*(uHell*.5+uGrund*.5)+vec3(.20,.16,.42)*uTon.x*pow(f,4.);gl_FragColor=vec4(mix(c,uNebel,1.-exp(-d*uDichte*.35)),clamp(a*1.05,0.,.9));}`
+  float a=smoothstep(.47,.80,f)*(1.-x*x)*(1.-x*x)*smoothstep(1.,.80,s)*(.45+.55*smoothstep(.0,.35,s))*vS.w*smoothstep(18.,70.,d)*exp(-d*uDichte*.55);
+  vec3 c=mix(vec3(.035,.028,.045),vec3(.34,.20,.16),pow(f,4.))*(uHell*.5+uGrund*.5)+vec3(.20,.16,.42)*uTon.x*pow(f,4.);gl_FragColor=vec4(mix(c,uNebel,1.-exp(-d*uDichte*.35)),clamp(a*mix(1.05,.72,uTon.y),0.,.9));}`
 Effect.ShadersStore.spanVertexShader=`precision highp float;uniform mat4 viewProjection;uniform vec3 eye,uFall;uniform float uZeit;uniform vec4 uTon;attribute vec3 position;attribute vec4 saat;attribute vec2 uv;varying vec4 vS;
-void main(){float L=30.;vec3 w=position*L+uFall*uZeit*(9.+5.*saat.x),p=mod(w-eye,vec3(L))-L*.5;float d=length(p);vec3 q=normalize(cross(uFall,p));float b=max(.007,d*.0011);
-  p+=uFall*(uv.y-.5)*(.5+1.1*saat.y)+q*(uv.x-.5)*b*2.;vS=vec4(uv,saat.z,smoothstep(L*.5,L*.32,d)*smoothstep(.4,1.3,d)*step(saat.w,uTon.y)*min(1.,.007/b*3.));gl_Position=viewProjection*vec4(eye+p,1.);if(vS.w<=0.)gl_Position=vec4(2.,2.,2.,1.);}`
+void main(){float L=30.;vec3 w=position*L+uFall*uZeit*(9.+5.*saat.x),p=mod(w-eye,vec3(L))-L*.5;float d=length(p);vec3 q=normalize(cross(uFall,p));float b=max(.010,d*.0012);
+  p+=uFall*(uv.y-.5)*(.7+1.7*saat.y)+q*(uv.x-.5)*b*2.;vS=vec4(uv,saat.z,smoothstep(L*.5,L*.32,d)*smoothstep(.4,1.3,d)*step(saat.w,uTon.y)*min(1.,.010/b*3.));gl_Position=viewProjection*vec4(eye+p,1.);if(vS.w<=0.)gl_Position=vec4(2.,2.,2.,1.);}`
 Effect.ShadersStore.spanFragmentShader=`precision highp float;uniform vec3 uHell,uGrund;uniform float uZeit;uniform vec4 uTon;varying vec4 vS;
 void main(){float x=1.-abs(vS.x*2.-1.),y=sin(vS.y*3.14159),g=pow(.5+.5*sin(uZeit*(9.+14.*vS.z)+vS.z*90.),6.);vec3 c=mix(vec3(.07,.06,.09),mix(vec3(.95,.62,.30),vec3(.55,.50,1.),step(.5,fract(vS.z*7.))),.18+.82*g)*(uHell+uGrund*.5);c+=vec3(.5,.42,1.2)*g*uTon.x;gl_FragColor=vec4(c,x*y*vS.w*(.7+.3*g));}`
 

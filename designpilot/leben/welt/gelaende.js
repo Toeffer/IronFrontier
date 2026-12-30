@@ -1,7 +1,7 @@
 // Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
 import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
-import {clamp,smooth,TAU} from './kugel.js'
-import {Plugin,GROUND,SEA,STROM,BILDER,TRITTE,rauschbild} from './shader.js'
+import {clamp,smooth,mix,TAU} from './kugel.js'
+import {Plugin,GROUND,SEA,STROM,BILDER,TRITTE,LAST,rauschbild} from './shader.js'
 const Q=32,V=Q+1,TOP=7
 
 async function stapel(scene,suffix){                           // pictures as one array texture
@@ -24,7 +24,7 @@ export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.blitz=[0,0,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},this.bilder,GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],gLast0:LAST[0],gLast1:LAST[1],gLast2:LAST[2],gLast3:LAST[3],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]},this.bilder,GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:this.stromArt},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.lavaArt},['lauf','weg']);this.glutsee=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.seeGlut},['lauf','weg']);this.fluesse()
   }
@@ -48,7 +48,8 @@ export class Gelaende{
       const gx=x0+i*st,gy=y0+j*st;K[k*2]=gx;K[k*2+1]=gy
       const mx=Math.min(gx/2,M-1.001),my=Math.min(gy/2,M-1.001),p=mx|0,q=my|0,fu=mx-p,fv=my-q;W.fill(0);let r=0,gr=0,bl=0,sd=0
       for(let t=0;t<4;t++){const z=((q+(t>>1))*M+p+(t&1))*4,g=(t&1?fu:1-fu)*(t>>1?fv:1-fv);if(g===0)continue;const y=b[z+1]/255;W[b[z]>>4]+=g*(1-y);W[b[z]&15]+=g*y;const c=art[b[z+2]];r+=c[0]*g;gr+=c[1]*g;bl+=c[2]*g;sd+=b[z+3]*g}
-      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?(W[10]>.5?255:sd):-1;sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1);for(const q of seen){const r=R+h;if((G[o*3]*q.d[0]+G[o*3+1]*q.d[1]+G[o*3+2]*q.d[2])/r>Math.cos(q.r*2.2/R))s[k*4+3]=Math.max(s[k*4+3],255*smooth(h-q.level,.75,.06))}}   // a lake wets its bank as a river does
+      for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?mix(W[10]>.004?Math.min(sd,160):sd,Math.min(255,150/Math.max(.1,1-W[10])),smooth(W[10],.02,.30)):-1;   // hot where there is lava; at its rim never so high that the shader takes it for a dark stripe of the sea floor
+     sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1);for(const q of seen){const r=R+h;if((G[o*3]*q.d[0]+G[o*3+1]*q.d[1]+G[o*3+2]*q.d[2])/r>Math.cos(q.r*2.2/R))s[k*4+3]=Math.max(s[k*4+3],255*smooth(h-q.level,.75,.06))}}   // a lake wets its bank as a river does
     const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
     const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;v.applyToMesh(m)
     for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
@@ -69,7 +70,7 @@ export class Gelaende{
     const go=n=>{
       const ang=Math.acos(clamp(Vector3.Dot(u,n.c),-1,1)),half=n.rad/R;if(ang-half>hor+this.sicht(n))return true;n.nass=ang-half<hor+.02
       const x=n.c.x*(R+n.h)-cam.x,y=n.c.y*(R+n.h)-cam.y,z=n.c.z*(R+n.h)-cam.z,dist=Math.max(0,Math.hypot(x,y,z)-n.rad)
-      if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom*(n.hoch-n.tief>n.size*.9?2:1))){
+      if(n.l<TOP&&(n.l<2||dist<n.size*this.fein*zoom)){
         const kids=this.kinder(n);let ok=true;for(const k of kids)if(!k.land){need.push([dist,k]);ok=false}
         if(ok||n.l<1){for(const k of kids)go(k);return true}
       }

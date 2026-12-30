@@ -15,13 +15,14 @@ void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y,g=mass.z;vec3 U=
   vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.75+.6*schw+.5*(z0-.5)))+Q*((boe*.10+boe2*.05)*y)+Q*y*y*.0022;
   p+=K*(g*b*(.62+.9*s)+eigen*b*.5*min(1.,y*.15))+M*weg.z*(L*(.42+.42*z1)*pow(s,2.5)*(.80+.55*vn(vec2(T*.21,n+weg.z*5.)))+b*.32*smoothstep(0.,.25,s))+U*((z0-.5)*L*.16+eigen*L*.05)*s*s;
   vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize((world*vec4(normalize(-U*(1.-s)+M*weg.z*(.15+1.6*s*s)),0.)).xyz),q=normalize(cross(z,lauf));
-  p=(world*vec4(p,1.)).xyz;float dick=b*(.15+.17*z1*z1)*(1.-.42*s);p+=q*weg.x*dick;vQ=q;vL=lauf;vW=vec4(weg.x,y,s,n+g*31.+weg.z*3.);vT=vec2(T,z0);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+  p=(world*vec4(p,1.)).xyz;float tuch=step(z1,.36),dick=b*mix(.05+.27*z1*z1*z1,.62,tuch*(1.-smoothstep(.10,.62,s)))*(1.-.42*s);p+=q*weg.x*dick;vQ=q;vL=lauf;vW=vec4(weg.x,y,s,n+g*31.+weg.z*3.);vT=vec2(T,min(z0,.99)+tuch*2.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
 Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec2 vT;${NOISE}${LICHT}
 // A bundle of round, mirroring strands.  Each one necks, tears into long drops and then into beads, and the field strings the beads up in rows
-void main(){float x=vW.x,s=vW.z,n=vW.w,T=vT.x,fx=fwidth(x),ph=T*(3.6+3.*vT.y)+n*17.+.9*vn(vec2(T*1.7,n)),id=floor(ph),h=h21(vec2(id,n)),br=smoothstep(.16,.52,s+.30*(vn(vec2(T*.8,n))-.5));
+void main(){float x=vW.x,s=vW.z,n=vW.w,T=vT.x,fx=fwidth(x),tuch=step(1.5,vT.y),z0=fract(vT.y),ph=T*(3.6+3.*z0)+n*17.+.9*vn(vec2(T*1.7,n)),id=floor(ph),h=h21(vec2(id,n)),br=smoothstep(.16,.52,s+.30*(vn(vec2(T*.8,n))-.5));
   float len=mix(1.30,.20+.26*h,br),u=(fract(ph)-.5)/(.5*len),bauch=sqrt(max(0.,1.-u*u))*mix(1.,step(.16,h),br)*(.72+.5*fract(h*13.)),hals=.80+.10*sin(ph*6.2832)+.08*sin(T*5.+n),r=min(1.,mix(hals,bauch,br));
-  float a=smoothstep(r+fx,r-fx,abs(x))*step(.02,r)*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.70,1.,s));if(a<.01)discard;
-  vec3 z=normalize(vP-eye),U=normalize(vP);float nx=clamp(x/max(r,.05),-1.,1.),ny=mix(.10*cos(ph*3.1)+.16*(vn(vec2(T*5.,n))-.5),clamp(u,-1.,1.)*.8,br*br);vec3 N=normalize(vQ*nx-z*sqrt(max(.02,1.-nx*nx))+vL*ny);
+  float a=smoothstep(r+fx,r-fx,abs(x))*step(.02,r)*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.70,1.,s));float falte=0.;if(tuch>.5){float x9=x*3.4+n*7.+.8*sin(T*1.3+n),f1=vn(vec2(x9,T*.9)),f2=vn(vec2(x9*3.7,T*2.3+5.)),riss=smoothstep(.10,.34,s+.18*(f1-.5));falte=(f1-.5)*1.5+(f2-.5)*1.1;a=(1.-smoothstep(.72,1.,abs(x)+.35*(f2-.5)))*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.34,.66,s))*mix(.62+.30*f2,smoothstep(.40,.62,f1*.6+f2*.4)*.8,riss);}   // at the edge the water is still one skin, thin and folded, and it tears into strands on its way
+  if(a<.01)discard;
+  vec3 z=normalize(vP-eye),U=normalize(vP);float nx=tuch>.5?clamp(falte,-.92,.92):clamp(x/max(r,.05),-1.,1.),ny=mix(.10*cos(ph*3.1)+.16*(vn(vec2(T*5.,n))-.5),clamp(u,-1.,1.)*.8,br*br);vec3 N=normalize(vQ*nx-z*sqrt(max(.02,1.-nx*nx))+vL*ny);
   vec3 R=reflect(z,N);float o=dot(R,U),f=.16+.84*pow(1.-clamp(-dot(z,N),0.,1.),3.);vec3 him=mix(uHell*1.15,uHell*vec3(.62,.80,.86),smoothstep(.1,.8,o)),bod=uGrund*vec3(.20,.10,.13);
   vec3 c=vec3(.17,.022,.055)*uHell+mix(bod,him,smoothstep(-.10,.06,o))*f;c+=uHell*(smoothstep(.93,.985,dot(R,normalize(uSonne+1e-4)))*1.6+smoothstep(.80,.97,o)*.35);
   float d=distance(vP,eye);gl_FragColor=vec4(dunst(c,d),a*smoothstep(.6,2.5,d));}`
@@ -87,7 +88,7 @@ export class Teilchen{
   suche(c){
     const w=this.w,E=w.erde,R=E.R,q=[],nah=(p,r)=>Vector3.DistanceSquared(p,c)<r*r;
     {const g=w.dinge.gurt,k=g?c.rotateByQuaternionToRef(g.zurueck,new Vector3()):c;for(const f of w.faelle?.fuss??[])if(Vector3.DistanceSquared(f.p,k)<330**2)q.push({...f,n:7})}
-    for(const[name,art,h,g,v,weit,n,top]of[['sinterkegel',1,9,1.5,.10,.5,8,3.4],['raucher',2,11,.9,.13,.35,9,6.2]])for(const[k,z]of w.dinge.zellen)if(k.startsWith(name))for(let i=0;i<z.n;i++){const p=new Vector3(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(!nah(p,art===2?90:220))continue;const o=p.normalizeToNew(),s=Math.hypot(z.mats[i*16+4],z.mats[i*16+5],z.mats[i*16+6]);q.push({p:p.add(o.scale(top*s)),oben:o,h:h*s,g:g*s,v,weit,art,n})}
+    for(const[name,art,h,g,v,weit,n,top]of[['sinterkegel',1,9,1.5,.10,.5,8,3.4],['raucher',2,11,.72,.10,.24,34,6.2]])for(const[k,z]of w.dinge.zellen)if(k.startsWith(name))for(let i=0;i<z.n;i++){const p=new Vector3(z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2]);if(!nah(p,art===2?90:220))continue;const o=p.normalizeToNew(),s=Math.hypot(z.mats[i*16+4],z.mats[i*16+5],z.mats[i*16+6]);q.push({p:p.add(o.scale(top*s)),oben:o,h:h*s,g:g*s,v,weit,art,n})}
     const kr=E.p.krater,kd=new Vector3(...kr.d),kp=kd.scale(R+kr.level);if(nah(kp,900))q.push({p:kp,oben:kd,h:170,g:26,v:.028,weit:.9,art:3,n:26})
     for(const M of w.glut?.muendung??[])for(const[i,d]of M.entries()){const p=d.scale(R+.2);if(nah(p,320))q.push({p,oben:d,h:i?9:24,g:i?1.6:4.2,v:i?.13:.06,weit:i?.7:1.2,art:1,n:i?9:26})}   // the sea boils where lava runs into it
     this.schnellen??=Object.values(E.p.fluss).filter(f=>!f.hot).flatMap(f=>f.p.map((p,i)=>[p,f.level[i],i?(f.level[i-1]-f.level[i])/(Vector3.Distance(new Vector3(...p),new Vector3(...f.p[i-1]))*R):0,f.w[i]])).filter(x=>x[2]>.45)

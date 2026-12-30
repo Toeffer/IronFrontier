@@ -140,7 +140,7 @@ def offen(kind, nr=0, weit=30):
     """The nr-th herd with the clearest view: the fewest big things around it."""
     H = [h for h in W['herden'] if h['kind'] == kind]
     rund = lambda d: min(boden(v / np.linalg.norm(v)) for v in d + .012 * np.array([(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]))   # not at the shore
-    n = [1e9 if 'g' in h or kind != 'tiefenreif' and rund(np.array(h['d'])) < 1 or h['n'] < 2 and kind not in ('sandschreiber', 'tiefenreif') else int((GROSS @ np.array(h['d']) > cos(weit / R)).sum()) for h in H]
+    n = [1e9 if 'weg' in h or 'g' in h or kind != 'tiefenreif' and rund(np.array(h['d'])) < 1 or h['n'] < 2 and kind not in ('sandschreiber', 'tiefenreif') else int((GROSS @ np.array(h['d']) > cos(weit / R)).sum()) for h in H]
     return [kind, int(np.argsort(n, kind='stable')[nr])]
 
 
@@ -174,8 +174,8 @@ p('glut-abend', lat=-46.6437, lon=66.8941, kurs=53.6, nick=4.7, hoehe=1.9, stund
 p('bluete-bogen', lat=-4.6634, lon=120.0196, kurs=249, stunde=16.5, nick=4, fov=62, bluete=[8, 0])
 p('bluete-fontaene', **dict(LAND['wueste'], hoehe=1.75, fov=64), bluete=[8, 1])
 p('bluete-riss', **dict(LAND['steinwald'], stunde=22.5, nick=4, hoehe=1.75, fov=62), bluete=[13.35, 1])
-p('schritt-wald', **dict(LAND['wald'], kurs=60, stunde=22.5, nick=-12, fov=58), dritte=1)
-p('schritt-eis', **dict(LAND['eis'], nick=-26, fov=62), dritte=1)
+p('schritt-wald', **dict(LAND['wald'], hoehe=1.75, kurs=60, stunde=22.5, nick=-12, fov=58), dritte=1)
+p('schritt-eis', **dict(LAND['eis'], nick=-26, fov=62, hoehe=1.75), dritte=1)
 p('faeden-kueste', **dict(LAND['kueste'], stunde=22.5, nick=16, fov=74))
 p('faeden-wueste', **dict(LAND['wueste'], stunde=22.5, nick=20, fov=74))
 p('schlund-tag', lat=52.75, lon=-28, kurs=180, nick=-16, stunde=10, hoehe=5, fov=66)
@@ -272,14 +272,14 @@ film('hammer', 6, **ANLAUF[1], nick=-14, stunde=10.5, fov=60, haende='hammer', s
 film('bohrer', 6, **ANLAUF[0], nick=-12, stunde=10.5, fov=60, haende='bohrer', spiel=[[.1, 2.0, 'KeyW'], [2.0, 5.4, 'Maus']])
 film('kabel', 8, lat=19.0, lon=-3.6, kurs=250, nick=-20, stunde=10, fov=60, haende='kabel', spiel=[[.6, .8, 'Maus'], [1.8, 5.6, 'KeyS']], maus=[[5.6, 7.8, -12, 5]])
 film('schwimmen', 8, lat=-16.912, lon=-32.338, kurs=231, nick=-8, stunde=11, hoehe=2.0, fov=60, haende='leer', spiel=[[.3, 8, 'KeyW']], maus=[[1.5, 4.0, 22, 0]])
-film('figur', 11, lat=19.0, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
+film('figur', 11, lat=19.14, lon=-3.6, kurs=95, nick=-6, stunde=10, fov=50, dritte=1, spiel=[[1.6, 8.6, 'KeyW'], [4.6, 7.8, 'ShiftLeft'], [6.0, 6.2, 'Space']], maus=[[2.0, 4.2, -30, 0], [8.8, 10.4, 40, 3]])
 film('reifling', 14, herde=offen('reifling'), mit=[0, 52, 10, 6.5, .1], stunde=9.5, fov=48, t=19.2)   # they get up and roll away
 film('kettling', 12, herde=offen('kettling'), mit=[0, -60, 7, 8.0, .7], stunde=9, fov=44)
 film('stapfer', 14, herde=['stapfer', 0], mit=[0, 270, 8, 5.8, .95], stunde=15, fov=44, t=10.2)
 film('straehne', 10, herde=['straehne', 3], mit=[None, -60, -46, 17, 0], stunde=16.5, fov=56)
 film('spanschwarm', 12, herde=['spanschwarm', 24], mit=[0, 40, -4, 11, .3], stunde=16.5, fov=46)
 film('nadelschwarm', 8, herde=['nadelschwarm', 24], mit=[None, 60, -30, 6.5, 0], stunde=11, fov=52)
-film('nordling', 12, herde=offen('nordling', 1), mit=[1, 60, 5, 16, .1], stunde=9.5, fov=44)
+film('nordling', 12, herde=offen('nordling', 1), mit=[1, 80, 10, 12.5, .1], stunde=9.5, fov=44)
 film('kreisel', 12, herde=offen('kreisel'), mit=[0, 130, 16, 4.6, .1], stunde=11, fov=44)
 film('sandschreiber', 10, herde=['sandschreiber', 1], mit=[None, -130, 24, 9, .2], stunde=9.5, fov=44)
 film('angler', 14, herde=offen('angler'), mit=[0, 100, -6, 12, -2.4], stunde=10, fov=46)
@@ -307,7 +307,7 @@ film('schlund', 14, lat=50.75, lon=-28.6, kurs=150, nick=8, stunde=22, hoehe=2.2
 film('schritte', 11, lat=19.0, lon=-3.6, kurs=95, stunde=22.5, nick=-12, fov=58, dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 8.4, 'ShiftLeft']], maus=[[1.2, 3.0, -30, 0], [4.4, 6.0, -22, 0]])
 film('bluete', 15, **dict(LAND['grasland'], hoehe=1.75, fov=66, nick=9), bluete=[.6, 2], spiel=[[1.5, 4.5, 'KeyW']])
 film('bluete-nacht', 15, **dict(LAND['glut'], stunde=22.5, nick=4, fov=62, hoehe=1.75), bluete=[.6, 0])
-film('schritte-wald', 11, **dict(LAND['wald'], stunde=22.5, nick=-12, fov=58, kurs=60), dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 7.4, 'ShiftLeft']], maus=[[2, 4.4, -26, 0]])
+film('schritte-wald', 11, **dict(LAND['wald'], hoehe=1.75, stunde=22.5, nick=-12, fov=58, kurs=60), dritte=1, spiel=[[1.2, 9.4, 'KeyW'], [5.6, 7.4, 'ShiftLeft']], maus=[[2, 4.4, -26, 0]])
 film('naht', 12, lat=-5, lon=-57, kurs=70, stunde=11, nick=-6, hoehe=2.9, fov=66, spiel=[[.6, 2.4, 'KeyW'], [2.6, 10, 'Space']], maus=[[2.4, 8, 40, -16], [8, 11.6, 26, 6]])
 film('regen', 14, **dict(WIESE, nick=9, stunde=20.2, fov=60, regen=[.10, 0]))
 film('faeden', 14, **dict(LAND['kueste'], stunde=22.5, nick=2, fov=74), spiel=[[.8, 2.4, 'KeyW']], maus=[[3, 7, 30, 12], [8, 13, 46, -3]])

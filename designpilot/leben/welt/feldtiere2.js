@@ -12,8 +12,9 @@ class Schar2 extends Schar{
   constructor(l,H,kind,zahl){super(l,H,kind,zahl);this.r=(k,j=0)=>hash(H.h.seed,k,j);const f=new Vector3(),o=this.ort,[,w]=feld(o.c,f);this.F=Math.atan2(Vector3.Dot(f,o.e),Vector3.Dot(f,o.s));this.steil=Math.cos(w);this.dt=0;this.still=0;this.g={}}
   eigen(name,m,n){m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.receiveShadows=true;const b=new Float32Array(n*16);m.thinInstanceSetBuffer('matrix',b,16,false);this.teile[name]={m,b,n};this.meshes.push(m)}
   // what the player does: where, how far from the middle of the herd, for how long without moving
-  schau(t){this.dt=this.t1==null||Math.abs(t-this.t1)>.6?null:Math.max(0,t-this.t1);this.t1=t;const c=this.spieler();if(c&&this.c0&&this.dt>0){const v=Math.hypot(c[0]-this.c0[0],c[2]-this.c0[2])/this.dt;this.rennt=this.folge('rennt',v,.25);this.still=v<.35?Math.min(9,this.still+this.dt):Math.max(0,Math.min(this.still,3)-this.dt*4)}
+  schau(t){this.dt=this.t1==null||Math.abs(t-this.t1)>.6?null:Math.max(0,t-this.t1);this.t1=t;const c=this.spieler();this.lasten=[];if(c&&this.c0&&this.dt>0){const v=Math.hypot(c[0]-this.c0[0],c[2]-this.c0[2])/this.dt;this.rennt=this.folge('rennt',v,.25);this.still=v<.35?Math.min(9,this.still+this.dt):Math.max(0,Math.min(this.still,3)-this.dt*4)}
     this.c0=c;const h=this.l.welt.haende;this.eisen=!!h?.was&&h.was!=='leer';return c}
+  last(x,z,r){this.lasten.push([this.ort.dir(x,z,new Vector3()).scaleInPlace(this.ort.R+this.ort.height(x,z)),r])}   // what it weighs on lies down
   // follows a wish with the given seconds; in a single picture it is there at once
   folge(name,ziel,auf,ab=auf){const a=this.g[name];if(a==null||this.dt==null)return this.g[name]=ziel;const T=ziel>a?auf:ab;return this.g[name]=a+(ziel-a)*(1-Math.exp(-this.dt/T))}
   guss(){return smooth(this.folge('guss',this.l.welt.regen?.k??0,3,6))}                       // how hard the iron rains
@@ -31,7 +32,7 @@ class Nordling extends Schar2{
   fuss(i,j,S){const L=this.lam[i],u=S/L+GANG[j],k=Math.floor(u+1e-6),f=Math.max(0,u-k),p=this.tritt(i,j,(k-GANG[j]+TRITT/2)*L);if(f<=TRITT)return[p,smooth(f,0,.09)*smooth(TRITT-f,0,.09)]
     const g=(f-TRITT)/(1-TRITT),q=this.tritt(i,j,(k+1-GANG[j]+TRITT/2)*L),e=smooth(g);return[V(mix(p.x,q.x,e),mix(p.y,q.y,e)+.46*this.list[i].a.scale*Math.sin(PI*Math.pow(g,.8)),mix(p.z,q.z,e)),0]}
   update(t){
-    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss(),v=.92,Tw=this.D/v+2.25,Tr=17.2,T=Tw+Tr,zr=this.uhr(0,z)+this.ph*T,nr=i=>{const r=((zr-i*.7)%T+T)%T-Tw;return smooth(r,12.8,13.4)*smooth(Tr-r,0,.5)}
+    const z=this.zeit(t),cam=this.schau(t),w=this.fest,rg=this.guss(),v=1.08,Tw=this.D/v+2.25,Tr=17.2,T=Tw+Tr,zr=this.uhr(0,z)+this.ph*T,nr=i=>{const r=((zr-i*.7)%T+T)%T-Tw;return smooth(r,12.8,13.4)*smooth(Tr-r,0,.5)}
     this.nachtruhe=this.dunkel*Math.min(nr(0),nr(this.n-1));this.ruht(0,.97*Math.min(nr(0),nr(this.n-1)))
     for(let i=0;i<this.n;i++){
       const s=this.list[i].a.scale,q=zr-i*.7,c=Math.floor(q/T),u=q-c*T,S=c*this.D+Math.min(this.D,v*rampe(u,Tw,2,2.5))-this.ab[i],[x0,z0,th]=this.weg_.at(S),F=[0,1,2,3].map(j=>this.fuss(i,j,S))
@@ -39,19 +40,20 @@ class Nordling extends Schar2{
       const r=u-Tw,dip=(a,b)=>r<0?0:smooth(r,a,a+1.7)*(1-smooth(r,b,b+1.5)),geh=r<0?smooth(u,0,2)*smooth(-r,0,2):0,auf=rg*(1-geh)*(1-w),d1=dip(.8,5.2)*(1-w)*(1-auf),d2=Math.max(dip(7.2,11.4)*(1-w)*(1-auf),auf),duck=Math.max(d1,d2*(1-1.3*auf)),nah=cam?1-smooth(Math.hypot(cam[0]-x0,cam[2]-z0),4,9):0
       // whoever runs up to them makes them flinch: they drop on their knees and the needle swings until it has found north again
       const sr=this.schreck??=[],dn=cam?Math.hypot(cam[0]-x0,cam[2]-z0):99;if(this.dt&&dn<7.5&&this.rennt>1.7&&!(t-sr[i]<7))sr[i]=t;const ts=t-(sr[i]??-99),zuck=ts<0||ts>9?0:smooth(ts,0,.16)*Math.exp(-.75*ts)*(1-duck)*(1-w)
-      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+(.045-.19*Math.pow(.5+.5*Math.sin(TAU*2*S/this.lam[i]),3))*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
+      const x=mix(x0,cx/W,.55),zz=mix(z0,cz/W,.55);cy=Math.min(cy,this.ort.height(x,zz)+.5*s);const y=cy+s*(1.70-.42*duck-.62*this.nachtruhe+.30*w+.16*this.folge('hoch'+i,nah,.7)*(1-duck)-.62*zuck+(.06-.27*Math.pow(.5+.5*Math.sin(TAU*2*S/this.lam[i]),3))*geh+.03*Math.sin(z*1.3+i*2)*(1-geh))
       // yaw of the needle: north, a little restless; iron draws it; the pulse sends it round
-      let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.04*geh*Math.sin(TAU*2*S/this.lam[i])
+      const such=(1-geh)*(1-duck)*(1-w)*(1-this.nachtruhe),gang=TAU*S/this.lam[i],zoeg=Math.sin(z*.47+i*2.1)   // standing it feels for north: swings out, stops, comes back past it
+      let gier=this.F+.05*Math.sin(z*.8+i*1.7)+.09*geh*Math.sin(gang+.5)+such*(.15*Math.sign(zoeg)*smooth(Math.abs(zoeg),.25,.8)+.03*Math.sin(z*2.3+i))
       let e=0;if(cam&&this.eisen){const dx=cam[0]-x,dz=cam[2]-zz;e=um(Math.atan2(dx,dz)-this.F);if(Math.abs(e)>PI/2)e-=Math.sign(e)*PI;e*=.7*(1-smooth(Math.hypot(dx,dz),7,15))}gier+=this.folge('zug'+i,e,.9)
       if(zuck>0)gier+=.95*Math.exp(-.42*ts)*Math.sin(4.6*ts)*smooth(ts,0,.2)*(i&1?-1:1)
       const p=this.s-.22*i;if(p>0&&p<16)gier+=p<2.6?2*TAU*Math.pow(smooth(p,0,2.6),1.15):1.25*Math.exp(-.55*(p-2.6))*Math.sin(2.5*(p-2.6))
       const fx=Math.sin(gier),fz=Math.cos(gier),L=3.62*s,yn=y+.62*s,hv=this.ort.height(x+fx*L*.86,zz+fz*L*.86),hh=this.ort.height(x-fx*L*.86,zz-fz*L*.86),tief=h=>Math.asin(clamp((yn-h)/L,0,.86)),pick=.030*Math.sin(z*6.1+i)
-      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.105*geh*Math.sin(TAU*2*S/this.lam[i]-1.1)
-      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.15*geh*Math.sin(TAU*2*S/this.lam[i]+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
+      const nei=mix(.62*Math.atan2(hv-hh,2*L*.86)+.24*this.steil,0,duck)-d1*(tief(hv)+pick)+d2*(tief(hh)+pick)+.16*geh*Math.sin(2*gang-1.1)+.10*such*Math.sin(z*.71+i*1.3)
+      const Z=V(fx*Math.cos(nei),Math.sin(nei),fz*Math.cos(nei)),roll=.24*geh*Math.sin(gang+.8);let[X,Y]=achsen(Z);const X2=X.scale(Math.cos(roll)).add(Y.scale(Math.sin(roll)));Y=quer(Z,X2)
       this.setz('Nadel',i,x,yn,zz,X2,Y,Z,s)
       const nn=V((x-x0)*.10+.10*Math.sin(nei)*fx,1,(z0-zz)*-.10+.10*Math.sin(nei)*fz).normalize(),[hx,hy,hz]=achsen(quer(quer(nn,V(Math.sin(th),0,Math.cos(th))),nn).normalize(),nn);this.setz('Nabe',i,x,y,zz,hx,hy,hz,s)
       for(let j=0;j<4;j++){const a=th+PI/4+j*PI/2,sa=Math.sin(a),ca=Math.cos(a),h=V(x+sa*.36*s,y-.18*s,zz+ca*.36*s),f=F[j][0],k=knie(h,V(f.x,f.y+.05*s,f.z),1.10*s,1.24*s,V(sa,.95,ca)),v=V(sa,0,ca);this.knochen('Ober',i*4+j,h,k,s,v);this.knochen('Unter',i*4+j,k,V(f.x,f.y+.03*s,f.z),s,v)}
-      this.merke(i,x,y,zz,th,cy)}
+      for(const[p,g]of F)if(g>.1)this.last(p.x,p.z,.62*s*g);this.merke(i,x,y,zz,th,cy)}
     this.fertig()}
 }
 
@@ -65,11 +67,12 @@ class Kreisel extends Schar2{
       const lieg=(u<A?0:u<A+3.2?Math.pow((u-A)/3.2,2.2):u<T-1.8?1:1-smooth(u,T-1.8,T))*(1-w)*(1-da)*(1-rg),d=c*.62*(A-1)+.62*rampe(u,A+1.6,1,2.6+1.4),dreh=13*(c*(T-7.8)+rampe(u,T-3.3,1,8)),pr=2.3*(c*(T-7.8)+rampe(u,T-3.3,1,8))+i*2
       const[x0,z0]=this.wege[p].at(d+(i&1&&p*2+1===i?0:0)),wo=(i&1?PI:0)+d*2.6,ra=(1.02+.16*Math.sin(z*.5+p))*(p*2+1<this.n?1:.35)
       let x=x0+Math.sin(wo)*ra,zz=z0+Math.cos(wo)*ra;if(da>0){const a=z*.62+i*TAU/this.n,R=3.1+.35*Math.sin(z*1.1+i);x=mix(x,cam[0]+Math.sin(a)*R,da);zz=mix(zz,cam[2]+Math.cos(a)*R,da)}
-      const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.17+.05*Math.sin(z*2.4+i*1.9)+da*.45+.9*w+rg*(.55+.4*Math.sin(z*1.1+i*2.1)))*s
+      const be=mix(.10+.05*Math.sin(z*.9+i*2),.87,lieg)+.35*w*Math.sin(this.s*9)*Math.exp(-this.s*.5),Y=V(Math.sin(pr)*Math.sin(be),Math.cos(be),Math.cos(pr)*Math.sin(be)),b=this.ort.height(x,zz),y=b+.42*s*Math.cos(be)+(1-lieg)*(.015+.012*Math.sin(z*2.4+i*1.9)+da*.07+.9*w+rg*(.55+.4*Math.sin(z*1.1+i*2.1)))*s
+      if(da>0){const nx=cam[0]-x,nz=cam[2]-zz,nl=Math.hypot(nx,nz)||1;Y.x+=nx/nl*.42*da;Y.z+=nz/nl*.42*da;Y.normalize()}   // it leans into its circle round the visitor
       const spin=dreh+wir+w*this.s*22,[X0,,Z0]=achsen(quer(quer(Y,V(1,0,.01)),Y).normalize(),Y),X=X0.scale(Math.cos(spin)).add(Z0.scale(Math.sin(spin)));this.setz('Leib',i,x,y,zz,X,Y,quer(X,Y),s)
       let blick=wo+PI/2+.4*Math.sin(z*.7+i);if(cam){const dx=cam[0]-x,dz=cam[2]-zz;blick+=um(Math.atan2(dx,dz)-blick)*(1-smooth(Math.hypot(dx,dz),6,11))}
       const f=V(Math.sin(blick),0,Math.cos(blick)),[kx,ky,kz]=achsen(quer(quer(Y,f),Y).normalize(),Y);this.setz('Kragen',i,x,y,zz,kx,ky,kz,s)
-      this.merke(i,x,y,zz,blick,b)}
+      if(w+rg<.5)this.last(x,zz,.85*s);this.merke(i,x,y,zz,blick,b)}
     this.fertig()}
 }
 

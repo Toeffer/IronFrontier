@@ -568,4 +568,95 @@ Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusamm
 - **Kanten der Würfelkarte:** Das große Rauschen des Bodens kommt dort aus dem Raum, damit es an der Kante nicht springt. Nur aus dem Code abgeleitet, nicht an einem Bild nachgewiesen.
 - **Meer:** Stachelbuckel auf den Kämmen entfernt. **Kreisel** halten beim Umkreisen mehr Abstand zum Spieler. **Spiegelblätter** mit mehr Farbe und verschiedener Helligkeit.
 - **Nicht geändert:** Figur auf dem Eis. Ein stärkerer Kontaktschatten bringt die dunklen Dreiecke in zufall-17 zurück.
-- **Prüfungen vor diesen Änderungen:** Zählteile 41 ok, kein Fehler. Bildzeit weiter ohne gültige Messung (fremde Blender-Prozesse).
+- **Prüfungen vor diesen Änderungen:** Zählteile 41 ok, kein Fehler. Bildzeit nicht gemessen. Berichtigung: Der hier zuerst genannte Grund (fremde Blender-Prozesse) stimmte nicht, das waren nur wartende Hilfsdienste.
+
+### Urteil 14, 30.12.: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusammenhalt 7,5, Bewegung 7, Fremdheit 8, Überraschung 8, Stimmung 7,5.
+- Fehler: Wasser mit harten, verwischten Spiegelstreifen, Bruchstelle beim Hämmern wie ein Aufkleber, Figur auf dem Eis ohne Kontakt, Schlieren an Eishängen, Perlenbögen werfen eine geschlossene Schattenfläche.
+- Schwach: Eisklingen wie Folie, graue Felsblöcke ohne Feldrichtung, klobige Hände, Zufallsorte 09, 12, 19, 20, 23 ohne Blickfang, Silberfarn hängt scheinbar grundlos, Nordling und Kreisel ohne Gewicht, Riff und Tiefe zu dunkel.
+- Beste: clip-wende, clip-stapfer, land-glut-abend.
+- Rat: zuerst das Wasser. Leitidee weiterführen.
+
+### Geändert nach Urteil 14, 30.12.
+- **Meer:** Die Streifen kamen von den Kämmen selbst: 1,75 m hoch und gleichmäßig alle 8 m, dazu ein Zahnmuster am Ufer. Kämme jetzt bis 1,05 m und ungleich verteilt, Zahnmuster mit der Entfernung schwächer, Spiegelung bei steilem Blick gedämpft.
+- **Hammerbruch** hat Tiefe und geschichtete Bruchflächen. **Perlenbögen** werfen Schatten in ihrer eigenen Form.
+- **Eisklingen** mit unregelmäßigem Rand, dunkler Schnittkante und wenigen geraden Rissen. **Eishänge:** Eisennadeln nur noch auf ebenem Boden.
+- **Figur auf dem Eis:** Kontaktschatten etwas stärker (.12 → .18). Mit .30 kamen die dunklen Dreiecke in zufall-17 zurück.
+- **Gewicht:** Kreisel stehen mit der Spitze auf dem Boden, und Kräuter legen sich unter ihnen und unter den Füßen der Nordlinge nieder (`LAST`, die vier nächsten Stellen).
+- **Silberfarn** steht auf einem breiteren Sockel. **Riff und Tiefe:** hellere Zone am Horizont.
+- **Zurückgenommen:** feinere Geländestücke an steilen Wänden, sie hatten an der Naht nichts geändert.
+- **Nicht geändert:** Hände, Felsblöcke ohne Feldrichtung, Blickfang an den Zufallsorten.
+- **Bildzeit:** Grenze von 11 ms heute nicht nachgewiesen. Im Wechsel gemessen (`WELT=`, `ORTE=` in `serve.mjs`) liegen alter und neuer Stand gleichauf, der Laptop schwankt aber: Derselbe Ort braucht mal 8, mal 22 ms. Eis 10–15 ms und Kristall 9–15 ms bei allen drei Ständen, Gebirge 10,6–11,8 ms (506d9d6 in der ungestörten Runde: 10,3–10,8).
+
+### Urteil 15, 30.12.: Gesamtnote 7
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6,5, Zusammenhalt 7,5, Bewegung 7, Fremdheit 8, Überraschung 8, Stimmung 7,5.
+- Fehler: helle Scherbe am Horizont in land-tief-grund, Schlieren an Hängen (zufall-17, zufall-09), Schlot mit harter Unterkante (fels-raucher, clip-bogenreiter), Fels aus Arbeitsnähe mit Vielecken (hand-bohrer), Figur auf dem Eis ohne Kontakt.
+- Schwach: Zufallsorte 12, 19, 23, 24 leer, Tiefenreif kaum zu sehen, Lavatropfen wie Blätter, Wasserfall wie Kabel, Meer nicht weindunkel, Wald von oben gleichförmig.
+- Am meisten fehlen: Nahbereich, jeder Zufallsblick trägt, Verankerung, lesbare Dunkelheit, Stoff statt Plastik.
+- Beste: clip-wende, clip-sandsturz, clip-stapfer.
+- Zählprüfung: 41 ok, 1 durchgefallen (Eisenblüten: 39 von 200 Gelegenheiten).
+
+### Geändert nach Urteil 15, 30.12.
+- **Fels aus Arbeitsnähe:** Die dunklen Dreiecke kamen vom kurzen Sonnenstrahl des Kontaktschattens. Er rechnet mit den flachen Dreiecken des Netzes. Steine sind davon jetzt ausgenommen (sie schreiben Alpha 0), ihre Schatten kommen weiter aus der Schattenkarte. Gebackene Farbe, Normalen und Selbstschatten waren es nicht, eine Probe damit ist zurückgenommen.
+- **Hänge:** Kein Schneebild und keine groben Felsnormalen mehr an steilen Eiswänden, Schlieren in zufall-17 weg. zufall-09 (Ufer) hat noch gestrecktes Muster.
+- **Horizont unter Wasser:** Loch in land-tief-grund geschlossen (Sichtweite 360 → 620 m), Tiefe heller. **Tiefenreif:** stärkeres Randlicht und etwas Eigenlicht.
+- **Schlot:** Fuß mit Lappen und Geröll. **Figur in schritt-eis und schritt-wald** steht auf dem Boden, sie schwebte nur im Bildaufbau (65 und 25 cm).
+- **Lavatropfen** hängen an Fäden, **Wasserfall** als gefalteter Schleier, **Meer** weinroter.
+- **Wald:** Die Kronenfarbe stieß an ihre obere Grenze, deshalb waren alle gleich blau. Jetzt von Weißblau über Violett und Karmin bis Kupfer, der Umschlag in clip-wende bleibt.
+- **Kahle Stellen:** vereinzelte Horste, Wirkung klein. zufall-12, 19, 23 und 24 sind weiterhin eher leer.
+
+### Urteil 16, 30.12.: Gesamtnote 6,5
+Neuer Kritiker, gleicher Text, dieselben Lose. Idee 8,5, Ausführung 6, Zusammenhalt 6,5, Bewegung 6,5, Fremdheit 7,5, Überraschung 7,5, Stimmung 7.
+- Fehler: Pflanzen ohne Fuß (pflanze-silberfarn-klein, pflanze-stachelball), verwaschene Eiswände (zufall-06, 17, 01), Riffschuppen enden in Vielecken, Schlieren im Schuppenboden (zufall-09, clip-haende, clip-bluete), eckige schwarze Flecken in clip-naht, Tiere stecken ineinander (clip-nordling, clip-reifling).
+- Schwach: Zufallsorte 23, 12, 19, 11 nachts leer, Gebirge aus weichen Kegeln, Nordling ohne Gewicht, Meer wie Tuch, Kristallebene wie gebaut, Tiefe zu dunkel.
+- Beste: clip-sandsturz, clip-wende, clip-stapfer.
+- Rat: zuerst Nahboden und Eiswände. Grundidee weiterführen.
+- Zählprüfung: 42 ok, 0 durchgefallen. Die Eisenblüten waren seit a8c8711 zu selten (39), jetzt 47 von 200 (Anteil .26 → .30, der Grenzwert ist unverändert).
+
+### Geändert nach Urteil 16, 30.12.
+- **Eiswände:** in Jahresschichten gebrochen, dazu Bruchschalen, die jede für sich spiegeln. Reif nur noch mit scharfem Rand auf Absätzen. Eis und Fels teilen sich die Schichtberechnung, ungespeichert übersetzt der Boden darum nicht länger als vorher (105 s gegen 148 s, unter Last).
+- **Kiesboden:** Die „Schlieren“ in zufall-09 sind Absicht, der Kies legt sich um einen vergrabenen Magneten. Steine jetzt gedrungener und schärfer, der Wirbel ist als Muster aus Steinen lesbar.
+- **Riffschuppen** werden zum Sand hin kleiner, statt durchsichtig zu werden.
+- **Neue Prüfung „wuchs“:** misst bei allen Pflanzen, ob Luft unter dem Fuß ist. Beim ersten Lauf hingen 1016 von 2451 Ringbäumen (bis 1,4 m), 2517 von 8165 Kugelketten und 325 von 747 Anemonen. Alle abgesenkt (`STAND`). Bogenläufer ohne Boden an beiden Enden fallen weg. Wismut und Ölkronen schweben mit Absicht und zählen nicht. Der kleine Silberfarn war zu tief eingesenkt, sein Sockel war unsichtbar.
+- **Herden:** 1759 Paare lagen näher als 45 m, manche 30 cm. 336 von 2509 Herden sind in `planet.json` als `weg` markiert (`reviere` in planet.py), sie bleiben in der Liste, damit Bilder und Filme ihre Nummern behalten.
+- **Schwarze Vielecke in clip-naht:** einzelne Kartenpunkte am Lavarand mit zu hohem Streifenwert. `ohne_flecken` in planet.py bereinigt die Bodenkarte. Die alten Karten liegen in `out/boden_*.alt.bin`.
+- **Nordling:** geht etwas schneller, sinkt bei jedem Schritt tiefer ein, der Leib pendelt und rollt mit. Im Stehen sucht er mit der Nadel nach Norden. Der Film wird von der Seite aufgenommen, vorher lagen Eiskanten und Scheiben vor der Linse.
+- **Meer:** Spiegelung mit mehr Unterschied zwischen Wellenflanke und Wellental, Farbe kühler. Weniger feine Wellen waren ein Fehlversuch, das sah noch mehr nach Düne aus. Die Uferlinie hat nur noch stellenweise Zungen statt überall denselben Zacken.
+- **Riff:** mehr Umgebungslicht, hellere Schuppen, dunkle Fugen dazwischen, kein Farbsprung mehr innerhalb einer Schuppe.
+- **Gebirge:** Bewuchs endet mit klarer Kante am Fels statt als Flaum. Die weichen Kegelformen sind geblieben, sie liegen in den Höhendaten.
+- **Wismut:** neigt sich zum Feld, knapp die Hälfte ist verdreht, alle sitzen tiefer.
+- **Nicht geändert:** leere Nachtbilder, Blatt vor der Kamera in clip-figur, Bergform.
+
+### Urteil 17, 30.12. (neuer Kritiker, gleicher Auftrag)
+Idee 8,5 · Ausführung 6 · Zusammenhalt 7 · Bewegung 6,5 · Fremdheit 8 · Überraschung 7,5 · Stimmung 7 · **Gesamt 6,5**
+- **Stärkste:** clip-wende, clip-stapfer, clip-sandsturz.
+- **Fehler:** offene Papierkegel am kleinen Silberfarn, Leuchtlilie ohne Verbindung und Bodenkontakt, Anemone als zwei abgeschnittene Bänder; Eiswände zufall-06 und -17; Wasser streifig und ohne auslaufenden Saum (zufall-09, clip-brandung, land-kueste-tag); milchiger Flussrand und heller Keil (clip-fluss, land-wald-tag); Segelblatt aus der Nähe eckig und leer (clip-figur, zufall-16).
+- **Schwach:** zufall-19 und -23, Regen als Vorhang, Spiegelklingen alle gleich, Kettling, Angler und Bogenreiter mit Leerlauf, Aufstieg in clip-planet.
+- **Fehlt am meisten:** 1. Boden vor den Füßen, 2. Wasser und Ufer, 3. Pflanzen und Eis auf Armlänge, 4. Ruhe und Rangordnung, 5. Tiere mit Absicht.
+
+### Geändert nach Urteil 17, 30.12.
+- **Unterwasserpflanzen:** Anemone neu (Eisentropfen, aus denen Fäden wie Feldlinien zurückbiegen). Kleiner und großer Silberfarn mit tief sitzendem Stiel statt Papierkegel, Lilienkrone sitzt am Knauf. Der Spankranz am Fuß erscheint jetzt auch an Hängen, der Fuß ist vom Boden eingestaubt. Die Pflanzen schwebten nicht: Man sah die Schnittlinie mit dem Hang ohne Übergang.
+- **Eis:** Bruchschalen kippen nur noch das Licht, das Netz schwarzer Linien ist weg. Reif endet an einer Kante statt in Fetzen.
+- **Boden:** Kies liegt in Feldern mit ruhigem Eisen dazwischen, Schuppen liegen locker. Glutrisse mit hellem Kern und Lichtschein auf den Platten, wirken weiter etwas aufgemalt.
+- **Wasser:** Flussrand klar statt milchig, am Meer ein nasser, spiegelnder Saum, der mit der Dünung wandert.
+- **Blatthaut:** Adern, Poren und Rostflecken unter 11 m Abstand.
+- **Zeit:** Erste gültige Messung seit Urteil 13: Wald 13,4 und Gebirge 13,3 ms, erlaubt sind 11. Gespart bei Schattenkarte (jedes zweite Bild), Felstextur (meist zwei statt drei Projektionen), Kontaktschatten (9 und 8 statt 14 und 12 Punkte), Rauschen an Hängen und Pflanzen, Bodenschichten unter 5 % und jenseits von 320 m. Danach Wald 9,5, Glut 10,1 bis 10,5. Gebirge 11,4 bis 12,0, der Stand 506d9d6 lag im selben Lauf bei 10,6 bis 11,3. **Das Gebirge ist also noch über der Grenze.**
+
+### Urteil 18, 30.12. (neuer Kritiker, gleicher Auftrag)
+Idee 8,5 · Ausführung 6 · Zusammenhalt 7 · Bewegung 6,5 · Fremdheit 8 · Überraschung 7,5 · Stimmung 7 · **Gesamt 6,5**
+- **Stärkste:** clip-sandsturz, clip-wende, clip-stapfer.
+- **Fehler:** Eiswand ohne Fuß (zufall-06), Meer mit hart begrenzten Farbflächen (zufall-09, meer-nah, land-kueste-tag), unscharfer Fels vor dem Bohrer, Papierflicken auf dem Eis (zufall-17, -01, -04), schwebend wirkende Unterwasserpflanzen, grober Schlot mit einzelnen Rauchflecken, Glanzflimmern am Polweg.
+- **Schwach:** zufall-23 und -19, Wald bei Nacht, Regen als Vorhang, Kettling ohne Reaktion, Kreisel hoch über seinem Schatten, Kristallebene wie Kacheln.
+- **Fehlt am meisten:** 1. Boden und Fels in Augenhöhe, 2. Eis und Wasser als Stoffe, 3. Komposition ohne Auswahl, 4. Verankerung und Gewicht, 5. Licht bei Mittag und Nacht.
+
+### Geändert nach Urteil 18, 30.12.
+- **Spiegelung war verkehrt herum (Fehler seit Beginn):** Babylon las das Himmelsbild gespiegelt. Glänzende Flächen zeigten darum den Boden unter dem Horizont statt des Himmels darüber, am Meer als harte Farbkante. Beim Umgebungslicht drehen zwei Rechenwege von Babylon die Achsen verschieden, in hohen Breiten kam das Himmelslicht teils von unten. Beides ist jetzt an einer Stelle gerichtet (`himmel.js`, Matrix des Himmelsbilds). Nachweis: glattes Probemeer, in vier Achsenlagen gerendert. Unter dem Horizont zeigt das Himmelsbild jetzt dunklen Boden statt hellen Dunst.
+- **Fels:** unter 13 m eine fotografierte Bruchfläche in zwei Größen statt Rauschen.
+- **Eis:** klare Unterkante der Wand mit dunklem Winkel, Bruchschalen kippen weniger (keine Papierflicken mehr).
+- **Regen:** Fäden mit freiem Himmel dazwischen. **Schlot:** zusammenhängende Rauchfahne, keine hellen Ränder. **Polweg:** nur noch einzelne Splitter glänzen.
+- **Kettling** beugt sich zu dem, der vor ihm steht. **Kreisel** bleibt am Boden und legt sich in die Kurve um den Besucher.
+- **Pflanzen unter Wasser** sitzen tiefer, das Kettengewächs neigt sich mit dem Hang.
+- Zählprüfung: alle 66 bestanden.
+- **Codeprüfung (30.12.), behoben:** Der Staub am Pflanzenfuß lag auf der ganzen Pflanze, weil ein Zwischenwert überschrieben wurde (galt auch bei Urteil 18). Naht der Wandschichten am Eisrand, abrupt endende Eisstreifen bei 63 m, Stämme wurden unter Füßen gestaucht, Spankränze steckten am Hang im Boden, Kettling neigte sich im Standbild falsch, Gangbögen zeigten alte Schatten.
+- **Offen aus der Codeprüfung:** Plattgedrückte Kräuter werfen vermutlich noch den Schatten eines stehenden Halms.
+- **Zeit:** 12 von 13 Orten unter 11 ms, Gebirge 11,2 bis 11,9. Unter gleicher Last lief dieser Stand rund 1 ms schneller als a8c8711. Spätere Messungen schwankten bei gleichem Code um bis zu 3 ms, weil andere Programme mitliefen, und lagen auch beim Eis über 11 ms. Muss bei freiem Rechner wiederholt werden.

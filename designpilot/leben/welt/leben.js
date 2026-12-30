@@ -1,7 +1,7 @@
 // Animals and the figure.  Every pose is a pure function of the time; paths are drawn on a flat patch around the herd and laid onto the sphere.
 import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
 import {Ort,hash,json,TAU} from './kugel.js'
-import {Plugin,HAUT} from './shader.js'
+import {Plugin,HAUT,LAST} from './shader.js'
 import {Kompass} from './kompass.js'
 import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
 import {NEUE} from './feldtiere2.js'
@@ -71,7 +71,7 @@ export class Leben{
   }
   // Herds wake up when the player comes near and vanish far behind.
   async sammle(cam,warten=false,weit=1){
-    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
+    const R=this.e.R,jobs=[];for(const h of this.e.p.herden){if(h.weg)continue;const p=P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+Math.max(h.y,h.kind==='ringauge'?20:h.y)),d=Vector3.Distance(p,cam),r=weit*(h.g?1.7:1)*(({straehne:240,spanschwarm:80,nadelschwarm:60,stapfer:95,nordling:125,kreisel:75,reifling:115,kettling:115,tiefenreif:120,ringauge:200,angler:140,sandschreiber:110,blaetterer:130,bogenreiter:120})[h.kind]??150)
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>this.aktiv.has(h)?this.aktiv.set(h,H):this.los(H),e=>console.warn(h.kind+' fehlt: '+e.message)))}
       else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
       const H=this.aktiv.get(h);if(H)H.fern=d/(h.g??1);const an=d<(/^tiefen/.test(h.kind)?200:/^(straehne|ringauge)/.test(h.kind)?110:50);if(H&&(H.wirft??true)!==an){H.wirft=an;for(const a of H.list)this.schattenwurf(a,an)}}   // shadows of small bodies far away cost more than they show
@@ -82,7 +82,8 @@ export class Leben{
   // Far animals move every second or third frame: nobody sees it from there, and the processor has many of them.  A jump in time always counts.
   // Herds outside the picture move every eighth: their place depends on the time alone, so they are right again at once when the look turns to them.
   sicht(H,k){if(!k)return true;const v=H.ort.c.scaleToRef(H.ort.R+H.y,P1).subtractInPlace(k.position),d=v.length(),r=/^(straehne|ringauge)/.test(H.h.kind)?75:30*(H.h.g??1);return d<r+20||Vector3.Dot(v,k.getDirection(VORN))/d>Math.cos(Math.min(Math.PI,.96+Math.asin(Math.min(1,r/d))))}
-  update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?4:H.fern>70?3:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.05&&(bild+H.h.seed)%n)continue;H.t=t;for(const a of H.list)a.update(t)}for(const a of this.extra)a.update(t)}
+  update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?4:H.fern>70?3:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.05&&(bild+H.h.seed)%n)continue;H.t=t;for(const a of H.list)a.update(t)}for(const a of this.extra)a.update(t)
+    const L=[];if(k)for(const H of this.aktiv.values())if(H?.fern<45)for(const a of H.list)for(const[p,r]of a.lasten??[])L.push([Vector3.DistanceSquared(p,k.position),p,r]);if(k)for(const a of[...this.extra,this.welt.figur])if(a?.kind?.startsWith('figur')&&a.root.isEnabled()){const p=a.root.position,l=p.length();if(l-this.e.R-this.e.height(p.scale(1/l))<.2)L.push([Vector3.DistanceSquared(p,k.position),p,.62])}L.sort((a,b)=>a[0]-b[0]);LAST.forEach((v,i)=>L[i]?v.splice(0,4,L[i][1].x,L[i][1].y,L[i][1].z,L[i][2]):v[3]=0)}
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)
     a.update=t=>{if(!spec.clip)return a.stand(spec.x,spec.z,spec.heading,spec.lift);const c=a.info.clips[spec.clip],[x,z,th]=spec.walk?along(spec.x,spec.z,spec.heading,spec.bend??0,({Laufen:a.info.run,Springen:a.info.leap}[spec.clip]??a.info.speed)*t):[spec.x,spec.z,spec.heading]

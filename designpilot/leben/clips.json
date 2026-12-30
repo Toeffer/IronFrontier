@@ -386,7 +386,7 @@
 {
 "id": "clip-figur",
 "dauer": 11,
-"lat": 19.0,
+"lat": 19.14,
 "lon": -3.6,
 "kurs": 95,
 "nick": -6,
@@ -430,7 +430,7 @@
 "dauer": 14,
 "herde": [
 "reifling",
-91
+211
 ],
 "mit": [
 0,
@@ -534,13 +534,13 @@ null,
 "dauer": 12,
 "herde": [
 "nordling",
-53
+41
 ],
 "mit": [
 1,
-60,
-5,
-16,
+80,
+10,
+12.5,
 0.1
 ],
 "stunde": 9.5,
@@ -793,7 +793,7 @@ null,
 "dauer": 12,
 "herde": [
 "reifling",
-211
+13
 ],
 "mit": [
 null,
@@ -804,7 +804,7 @@ null,
 ],
 "finster": -0.03,
 "puls": [
-0.7448,
+0.3694,
 1
 ],
 "fov": 50
@@ -967,7 +967,7 @@ null,
 "kurs": 60,
 "nick": -12,
 "stunde": 22.5,
-"hoehe": 2.0,
+"hoehe": 1.75,
 "fov": 58,
 "dritte": 1,
 "spiel": [

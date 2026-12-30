@@ -80,31 +80,25 @@ def seegras(g):
 
 
 def anemone(g):
-    """Funnels rolled out of one sheet of metal, like the horn of a shell that forgot to close; a row of beads sits on the free edge."""
+    """A clutch of iron drops half sunk in the ground.  Out of each comes a tuft of threads that follow the field of its drop: out of the top, over, and back towards the foot; every third ends in a light."""
     b = Builder()
-    for k, (x, y, S, yaw, kipp) in enumerate(((0, 0, 1., .2, .10), (.16, .07, .62, 2.3, .34), (-.12, .13, .48, 4.1, .40), (.03, -.17, .40, 5.4, .44))[:(4, 3, 2)[g]]):
-        n, m, W = (46, 24, 12)[g], (5, 3, 1)[g], 2.35 * tau
-        A_ = (Z + V((cos(yaw), sin(yaw), 0)) * kipp).normalized()
+    r = np.random.default_rng(29)
+    for k, (x, y, S, kipp) in enumerate(((0, 0, 1., .10), (.21, .09, .66, .30), (-.15, .17, .52, .34), (.05, -.21, .44, .38), (-.22, -.08, .33, .42))[:(5, 4, 2)[g]]):
+        A_ = (Z + V((x, y, 0)) * kipp * 4).normalized()
         U = A_.orthogonal().normalized()
         Q = A_.cross(U)
-        v, nn, uv, c, w = [], [], [], [], []
-        def at(th, t):
-            f = th / W
-            r0 = S * (.018 + .030 * f + (.018 + .125 * f) * t ** 1.5)
-            return V((x, y, -.02)) + (U * cos(th) + Q * sin(th)) * r0 + A_ * S * (.02 + (.12 + .19 * f) * t)
-        for j in range(m + 1):
-            t = j / m
-            for i in range(n + 1):
-                th = W * i / n
-                e = 1e-3
-                v.append(at(th, t))
-                nn.append((at(th + e, t) - at(th - e, t)).cross(at(th, min(1, t + e)) - at(th, max(0, t - e))))
-                uv.append(uvin('ader', abs((i * 10 / n) % 4 - 2) - 1, t))
-                c.append(tuple(np.array((.34, .22, .30)) * (1 - t) + np.array((.95, .80, .62)) * t))
-                w.append((.10 * t * t, th * .3 + k))
-        b.add(v, nn, uv, c, w, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)], FILM)
-        for i in range(2, n + 1, (3, 3, 4)[g]):
-            bulb(b, at(W * i / n, 1.), S * .010, (.95, .55, 1.0) if i % 2 else (.4, 1.2, .8), .10, W * i / n * .3 + k, 1.0, GLUT, 5)
+        fuss = V((x, y, 0))
+        lathe(b, fuss - A_ * S * .09, A_, [(S * .085, 0), (S * .098, S * .05), (S * .088, S * .11), (S * .060, S * .150), (S * .030, S * .158), (.001, S * .150)], (.26, .20, .30), (.62, .40, .50), 'ader', (14, 9, 6)[g], 2, wave=lambda a, t: 1 + .07 * sin(5 * a + k) * (1 - t), mat=RINDE)
+        zahl, n = (24, 14, 8)[g], (11, 5, 3)[g]
+        for i in range(zahl):
+            q, w = (i + .5) / zahl, i * 2.399963 + k
+            d = U * cos(w) + Q * sin(w)
+            L = S * (.34 - .10 * q) * r.uniform(.82, 1.15)
+            von, bis = .10 + .30 * q, 1.15 + .75 * q
+            pts = [fuss + A_ * S * .045 + A_ * (L * sin(t) ** 2 * cos(t) * 1.7 + S * .03) + d * (L * sin(t) ** 3 * .85 + S * .012) for t in np.linspace(von, bis, n + 1)]
+            tube(b, pts, [S * (.0085 - .0062 * j / n) * (1, 1.5, 2.2)[g] for j in range(n + 1)], (4, 3, 3)[g], (.42, .26, .40), sway=(.01, .12), phase=w * .3 + k, mat=RINDE, tip=(.80, .72, 1.05) if i % 2 else (1.0, .62, .55))
+            if i % 3 == 0:
+                bulb(b, pts[-1], S * .012, (.95, .55, 1.0) if i % 2 else (.4, 1.2, .8), .12, w * .3 + k, 1.0, GLUT, 5)
     return b, .34
 
 
@@ -179,7 +173,7 @@ def wendel(b, g, ort, H, R, neig, zahl, dreh, seed):
     U0 = ax.orthogonal().normalized()
     W0 = ax.cross(U0)
     fuss = V(ort)
-    lathe(b, fuss - Z * R * .10, Z, [(R * .62, 0), (R * .46, R * .12), (R * .16, R * .34), (R * .05, R * .80), (.002, R * .95)], (.34, .26, .34), (.6, .4, .36), 'ader', (12, 8, 5)[g], 4, wave=lambda a, t: 1 + .20 * sin(3 * a + seed) * (1 - t), mat=RINDE)
+    lathe(b, fuss - ax * R * 2.4, ax, [(R * .34, 0), (R * .33, R * 1.5), (R * .27, R * 2.3), (R * .30, R * 2.55), (R * .19, R * 2.85), (R * .21, R * 3.05), (R * .10, R * 3.6), (.002, R * 3.9)], (.34, .26, .34), (.6, .4, .36), 'ader', (12, 8, 5)[g], 5, wave=lambda a, t: 1 + .10 * sin(5 * a + seed + 4 * t), mat=RINDE)   # a jointed stem that goes deep into the sand, however far it leans
     n, B = (18, 10, 6)[g], 2.45
     m = int(zahl * (2.2, 1.4, .8)[g])
     for i in range(m):                                      # a spine of filings, end to end, carries the stack from the foot to the tip

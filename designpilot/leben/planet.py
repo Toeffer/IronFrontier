@@ -444,6 +444,39 @@ def cover(P, f, h, slope, sd, hot):
     return w
 
 
+def ohne_flecken(b):
+    """One point of the ground map that is unlike all eight around it shows as a dark blot two metres wide: it takes the ground of a neighbour."""
+    w = np.zeros(b.shape[:2] + (16,), np.float32)
+    i, j = np.indices(b.shape[:2])
+    y = b[..., 1] / 255
+    np.add.at(w, (i, j, b[..., 0] >> 4), 1 - y)
+    np.add.at(w, (i, j, b[..., 0] & 15), y)
+    um = [np.roll(w, s, (0, 1)) for s in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))]
+    mittel = sum(um) / 8
+    haupt = w.argmax(-1)
+    fremd = np.take_along_axis(mittel, haupt[..., None], -1)[..., 0] < np.where(haupt == GROUND.index('lava'), .36, .16)
+    fremd[[0, -1]] = fremd[:, [0, -1]] = False
+    nah = np.argmin([np.abs(u - mittel).sum(-1) for u in um[:4]], 0)      # the neighbour that is most like the mean of them all
+    neu = b.copy()
+    for k, s in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        q = fremd & (nah == k)
+        neu[..., :2][q] = np.roll(b, s, (0, 1))[..., :2][q]
+    c = b[..., 3].astype(int)                                  # the stripes of the sea floor: a hole of one point, or of two side by side, is a blot as well
+    for _ in range(2):
+        q = np.sort([np.roll(c, s, (0, 1)) for s in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))], 0)
+        loch = c < q[2] - 40
+        loch[[0, -1]] = loch[:, [0, -1]] = False
+        c = np.where(loch, q[4], c)
+        spitz = c > q[5] + 40                                  # and so is a single peak
+        spitz[[0, -1]] = spitz[:, [0, -1]] = False
+        c = np.where(spitz, q[3], c)
+    rand = w[..., GROUND.index('lava')] > .02                  # round lava the stripes stay pale; the glow itself needs no stripe
+    for _ in range(2):
+        rand = np.any([rand] + [np.roll(rand, s, (0, 1)) for s in ((1, 0), (-1, 0), (0, 1), (0, -1))], 0)
+    neu[..., 3] = np.where(rand, np.minimum(c, 160), c)
+    return neu
+
+
 def seite(face):
     d, lo = grid(face, N), grid(face, (N - 1) // 4 + 1)
     f = finer(fields(lo), N)
@@ -485,7 +518,7 @@ def seite(face):
         rf = ramp(r2, .3, .5)
         pol, x, da = np.where(r2 > .3, ramp(labyrinth(P2), -.30, .0), pol), np.where(r2 > .3, 99, x), np.where(r2 > .3, rf, da)
     fluss = np.where(h2 < -1.5, 255 * da * np.where(x < 9, 1, .5 + .5 * pol) * ramp(sd[s, s], 30, 60), np.clip(np.round((sd[s, s] + 4) * 6), 0, 255))      # below the sea the channel tells the stripes
-    np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.round(fluss)], -1).astype(np.uint8).tofile(OUT / f'boden_{face}.bin')
+    ohne_flecken(np.stack([g1 * 16 + g2, np.round(255 * b / np.maximum(a + b, 1e-6)), bio, np.round(fluss)], -1).astype(np.uint8)).tofile(OUT / f'boden_{face}.bin')
     say('ground', face)
     items(face, d, f, h, slope, gu, gv, sd, hot)
 
@@ -796,6 +829,7 @@ def zusammen():
         h.update(d=m, y=round(float(relief(vec(m)[None].astype(F), fields(vec(m)[None].astype(F)))[0]), 2))
     herden = [h for h in herden if h not in reiter[len(frei):]]
     herden = [h for h in herden if (h['kind'], h['seed']) not in SCHLECHT]
+    reviere(herden)
     say('herds', len(herden), 'riders', len(frei))
     fl = {k: dict(p=[[round(float(q), 6) for q in p] for p in s['p'][::2]], level=[round(float(q), 2) for q in s['level'][::2]], w=[round(float(q), 2) for q in s['w'][::2]], hot=s['hot']) for k, s in streams().items()}
     json.dump(dict(R=R, N=N, M=M, cells=CELLS, hmin=HMIN, hstep=HSTEP, faces=FACES, biome=BIO, ground=GROUND, items=kinds, schwebe=schwebe, steg=steg_, boegen=bo, herden=herden, fluss=fl,
@@ -910,6 +944,22 @@ def karte():
             c[j, i] = (1, .2, 0) if s['hot'] else (.1, .4, 1)
     store('../out/karte', np.clip(c, 0, 1) ** (1 / 2.2))
     say('karte', {k: round(float((w_(f, k) > .5)[h > 0].mean()), 3) for k in tone}, 'land', round(float((np.cos(a) * (h > 0)).sum() / np.cos(a).sum()), 3))
+
+
+REVIER = dict(nordling=22, reifling=15, blaetterer=17, kettling=12, kreisel=10, stapfer=11, sandschreiber=13)      # metres that a herd on land needs around its middle
+
+
+def reviere(herden):
+    """Marks every herd that would walk through an earlier one.  They stay in the list, for pictures and films count on its order."""
+    da = []
+    for h in herden:
+        h.pop('weg', None)
+        if h['kind'] in REVIER:
+            r = REVIER[h['kind']]
+            if any(sum((a - b) ** 2 for a, b in zip(h['d'], d)) * R * R < (.7 * (r + s)) ** 2 for d, s in da):
+                h['weg'] = 1
+            else:
+                da.append((h['d'], r))
 
 
 if __name__ == '__main__':

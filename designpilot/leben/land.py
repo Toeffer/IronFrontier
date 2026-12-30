@@ -176,7 +176,7 @@ def rock(name):
         f = weathered(arch, seed, 1.0, .36, .95, .40)
         b.add((f, vec(-12, -6, -6.4), vec(12, 6, 11.6)), 'fels', k=0)
     elif name.startswith('fels_block'):
-        b, size, tris, span = Body(.032), 1024, 2200, 3.0
+        b, size, tris, span = Body(.032), 1024, 4800, 3.0
         rng = np.random.default_rng(seed)
         planes = [(lambda v: v / np.linalg.norm(v))(rng.normal(size=3) * (1, 1, .8)) for _ in range(12)]
         cut = rng.uniform(.78, 1.12, 12)
@@ -186,6 +186,7 @@ def rock(name):
             return (np.max([q @ vec(*n) - c for n, c in zip(planes, cut)], 0)) * .85
         f = weathered(lump, seed, .10, .022, .30, .05, .28)
         b.add((f, vec(-1.8, -1.6, -.9), vec(1.8, 1.6, 1.9)), 'fels', k=0)
+        b.warp(lambda p, n: .10 * noise(p, 1.1, 3) + .07 * (cells(p * vec(1, 1, 2.0), 1.7)[0] - .5) + .025 * noise(p, 5, 2))   # worn and flaked: no plane of the first cut stays whole
     elif name == 'fels_platte':
         b, size, tris, span = Body(.055), 1024, 4500, 3.5
         rng = np.random.default_rng(seed)
@@ -321,8 +322,12 @@ def rock(name):
     elif name == 'raucher':                                    # chimney of a hot spring in the deep
         b, size, tris, span = Body(.055), 1024, 5000, 2.5
         for (x, y), H, r in (((0, 0), 6.4, .75), ((1.2, .5), 4.2, .5), ((-.8, .9), 3.1, .45), ((.3, -1.1), 2.2, .4)):
-            b.path([(x * 1.2, y * 1.2, -1.6, r * 2.2), (x, y, 0, r * 1.6), (x * 1.05, y, H * .5, r), (x + .15, y + .1, H, r * .62)], 'fels', None, .5, 6)
+            b.path([(x * 1.4, y * 1.4, -1.8, r * 3.9), (x * 1.2, y * 1.2, 0, r * 2.5), (x, y, H * .22, r * 1.45), (x * 1.05, y, H * .5, r), (x + .15, y + .1, H, r * .62)], 'fels', None, .5, 6)
             b.add(egg((x + .15, y + .1, H + .2), (r * .42, r * .42, .7)), 'schlot', None, .12, True)
+        rng = np.random.default_rng(3)                         # what broke off and what rained down lies round the foot
+        for i in range(16):
+            a, q, g = i * 2.4 + rng.uniform(-.3, .3), rng.uniform(1.7, 3.6), rng.uniform(.16, .52)
+            b.add(egg((cos(a) * q, sin(a) * q, -.10 - .06 * q), (g * 1.3, g, g * .7)), 'fels', None, .22)
         b.warp(lambda p, n: .30 * (.5 - cells(p * vec(1, 1, .7), 1.5)[0]) + .12 * noise(p, 2.6, 3))
     elif name == 'riffblock':                                  # old coral stock full of holes
         b, size, tris, span = Body(.045), 1024, 4500, 2.0
@@ -389,6 +394,7 @@ def rock(name):
             c = mix(hexrgb('#6f7078'), hexrgb('#b9b4c4'), np.clip(.4 + .6 * noise(P, 2.2, 3) + i['edge'], 0, 1))
         elif name == 'raucher':
             c = mix(hexrgb('#8c8276'), hexrgb('#e0a35c'), ramp(noise(P, 1.3, 4) + .10 * z - .3, 0, .5))
+            c = mix(c, hexrgb('#4a4048'), ramp(-z + .5 * noise(P, 1.4, 3), -.5, .6))      # ash of the ground
         elif name == 'sinterkegel':
             c = mix(hexrgb('#a89a92'), hexrgb('#9c5a32'), ramp(noise(P * vec(1, 1, .4), 1.1, 4), -.05, .4))
             c = mix(c, hexrgb('#4a4048'), ramp(-z + .5 * noise(P, 1.4, 3), .1, .9))      # the foot has the colour of the ground

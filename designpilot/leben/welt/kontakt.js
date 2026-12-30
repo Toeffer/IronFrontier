@@ -7,10 +7,11 @@ vec3 ort(vec2 q){float z=weit(q);return vec3((q*2.-1.)*uBild.zw*z,z);}
 void main(){vec4 c=textureLod(textureSampler,vUV,0.);gl_FragColor=c;vec3 P=ort(vUV);float dunst=exp(-pow(P.z*uLinse.z,2.))*smoothstep(420.,260.,P.z);gl_FragColor.a=1.;if(dunst<.02||uLinse.w<=0.||uHand>.5&&textureLod(tHand,vUV,0.).r<1.)return;
   vec2 e=uBild.xy;vec3 r=ort(vUV+vec2(e.x,0.))-P,l=P-ort(vUV-vec2(e.x,0.)),o=ort(vUV+vec2(0.,e.y))-P,u=P-ort(vUV-vec2(0.,e.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(o.z)<abs(u.z)?o:u));if(n.z>0.)n=-n;
   float R=.42+.030*P.z,px=min(R/(P.z*uBild.w)*.5,.085),w=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),j=fract(52.9829*fract(dot(gl_FragCoord.yx,vec2(.00584,.06711)))),s=0.;
-  for(int i=0;i<14;i++){float f=(float(i)+j)/14.,a=w+float(i)*2.39996;vec3 v=ort(vUV+vec2(cos(a)*uBild.w/uBild.z,sin(a))*px*sqrt(f)*f)-P;float d=dot(v,v),k=max(0.,1.-d/(R*R));s+=k*k*max(dot(v,n)-.004*P.z-.004,0.)/(sqrt(d)+.03);}
-  float ao=clamp(1.-uLinse.w*s/14.*2.6,.16,1.),nl=dot(n,uStrahl.xyz),sch=0.;
+  for(int i=0;i<9;i++){float f=(float(i)+j)/9.,a=w+float(i)*2.39996;vec3 v=ort(vUV+vec2(cos(a)*uBild.w/uBild.z,sin(a))*px*sqrt(f)*f)-P;float d=dot(v,v),k=max(0.,1.-d/(R*R));s+=k*k*max(dot(v,n)-.004*P.z-.004,0.)/(sqrt(d)+.03);}
+  float ao=clamp(1.-uLinse.w*s/9.*2.6,.16,1.),nl=dot(n,uStrahl.xyz),sch=0.;
   // the sun, felt along its ray for half a metre: every tuft and pebble throws its small shadow, which no shadow map could hold
-  if(uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 q=P+n*(.004+.0015*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>.004+.0018*P.z&&t<.12+.45*len)sch=max(sch,1.-.75*f*f);}
+  // (not on stones: they write alpha 0, for their flat facets would shade each other as sharp triangles)
+  if(c.a>.5&&uStrahl.w>.01&&nl>.02&&P.z<60.){float len=.42+.028*P.z;for(int i=0;i<8;i++){float f=(float(i)+j)/8.;vec3 q=P+n*(.004+.0015*P.z)+uStrahl.xyz*len*f;vec2 k=q.xy/(q.z*uBild.zw)*.5+.5;if(q.z<.1||k.x<0.||k.y<0.||k.x>1.||k.y>1.)break;float t=q.z-weit(k);if(t>.004+.0018*P.z&&t<.05+.12*len)sch=max(sch,1.-.75*f*f);}
     ao*=1.-uStrahl.w*uLinse.w*sch*smoothstep(.02,.16,nl)*smoothstep(60.,34.,P.z);}gl_FragColor.a=mix(1.,ao,dunst*smoothstep(2.4,.7,max(c.r,max(c.g,c.b))));}`
 // The first pass is grainy; the second one takes the mean of the neighbours that lie equally deep, and only then darkens the picture.
 Effect.ShadersStore.kontaktglattFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform highp sampler2D tTiefe;uniform vec4 uBild,uLinse;
