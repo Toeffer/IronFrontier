@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { address, expectLabModels } from '../fixtures/address'
 import { playerControls } from '../fixtures/player'
 
 test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ page }, testInfo) => {
   test.setTimeout(1100000)
-  await page.goto('./?renderer=webgl2')
+  await page.goto(address)
   await page.getByRole('button', { name: 'Einstellungen' }).click()
   await page.getByLabel('Diagnose anzeigen').check()
   await page.getByRole('button', { name: 'Zurück', exact: true }).click()
@@ -148,4 +149,5 @@ test('Frische Schicht bis zum Lieferziel über reguläre Eingaben', async ({ pag
   await expect(page.getByRole('heading', { name: 'Auftrag erfüllt' })).toBeVisible()
   await page.getByRole('button', { name: 'Weiterspielen' }).click()
   await expect(hud).toBeVisible()
+  await expectLabModels(page)
 })

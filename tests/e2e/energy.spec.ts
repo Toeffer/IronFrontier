@@ -74,6 +74,8 @@ test('Netzpriorität, Netzanzeige und Speicherbank-Menü zeigen den Netzstand', 
       mimeType: 'application/json',
       buffer: Buffer.from(encode(world, pose)),
     })
+    // Until then the button continues the save of the import before.
+    await expect(page.locator('.feedback')).toContainText('Import abgeschlossen')
     await button('Fortsetzen').click()
     await expect.poll(() => page.evaluate(() => document.pointerLockElement?.id)).toBe('world')
   }

@@ -63,4 +63,5 @@ export function sign(
   plane.position.set(x, y, z)
   plane.rotation.y = yaw
   plane.isPickable = false
+  return plane
 }

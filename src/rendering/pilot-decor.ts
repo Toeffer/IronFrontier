@@ -133,8 +133,10 @@ export function deckRailRig() {
 }
 // One mesh for all copies of a rig: [x, y, z, yaw].
 export function scatter(s: Scene, rig: Rig, name: string, spots: number[][]): Mesh {
-  const mesh = rig.build(s, name, pilotMaterials(s)),
-    data = new Float32Array(spots.length * 16)
+  return spread(rig.build(s, name, pilotMaterials(s)), spots)
+}
+export function spread(mesh: Mesh, spots: number[][]): Mesh {
+  const data = new Float32Array(spots.length * 16)
   spots.forEach(([x, y, z, yaw], i) => Matrix.RotationY(yaw).setTranslationFromFloats(x, y, z).copyToArray(data, i * 16))
   mesh.thinInstanceSetBuffer('matrix', data)
   mesh.isVisible = true

@@ -13,7 +13,7 @@ const perPiece = (w: SessionWorld, item: Item) => blows(w, item) * blowTicks(w)
 
 it('Handabbau je Werkzeug: Industrie 12 und 24 Erz/min, bisherige Regeln unverändert', () => {
   const industrial = new SessionWorld(true, 'industrial')
-  expect(tool(industrial)).toBe('Hammer und Meißel')
+  expect(tool(industrial)).toBe('Presslufthammer')
   expect(perPiece(industrial, 'iron_ore')).toBe(50)
   expect(perPiece(industrial, 'limestone')).toBe(30)
   industrial.work.stage = 4

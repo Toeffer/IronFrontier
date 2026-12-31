@@ -1,10 +1,12 @@
 import type { Scene } from '@babylonjs/core/scene'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox, Mesh, material } from './landscape'
 import { buildable, ground, waterCell } from '../core/terrain-access'
 import type { WorldSpec } from '../core/world-spec'
 import { settlementStage, settlementStages } from '../simulation/settlement'
 import { houseRig, scatter } from './pilot-decor'
+import { loadLabModel, type LabModel } from './lab-models'
 import { footprint, type Building } from '../simulation/world'
 
 type SettlementWorld = {
@@ -15,7 +17,7 @@ type SettlementWorld = {
 }
 
 // 0.9.9-D (D-74): houses on free buildable cells two and three cells around each supply hub, as many as the growth stage
-// allows. Decor only: no collision, no picking, no save field. The houses are one merged mesh, rebuilt only when the
+// allows. Decor only: no collision, no picking, no save field. The houses are rebuilt only when the
 // set of house cells changes; a building on a house cell sends that house to the next free cell.
 export function houseCells(w: SettlementWorld) {
   const cells: { x: number; z: number }[] = []
@@ -38,15 +40,21 @@ export function houseCells(w: SettlementWorld) {
   return cells
 }
 
+// D-109: three homes of the design lab. The shape follows from the cell, so a house keeps it while others come and go.
+const homes = ['house1', 'house2', 'house3'] as const
+export const homeOf = (c: { x: number; z: number }) => homes[(((c.x * 5 + c.z * 7) % 3) + 3) % 3]
+
 export class SettlementDecor {
-  private mesh: Mesh | null = null
+  private meshes: AbstractMesh[] = []
+  // null: on its way or not available, then the kit model stands.
+  private readonly models = new Map<(typeof homes)[number], LabModel | null>()
   private key = ''
   private cells = new Set<string>()
   private readonly wall: StandardMaterial
   private readonly roof: StandardMaterial
   private readonly window: StandardMaterial
 
-  constructor(private readonly scene: Scene, private readonly kit = false) {
+  constructor(private readonly scene: Scene, private readonly kit = false, private readonly lab = false) {
     this.wall = material(scene, 'Wohnhaus Wand', '#c9b89a')
     this.roof = material(scene, 'Wohnhaus Dach', '#8c4a3a')
     this.window = material(scene, 'Wohnhaus Fenster', '#ffd98a')
@@ -64,14 +72,29 @@ export class SettlementDecor {
     if (key === this.key) return
     this.key = key
     this.cells = new Set(cells.map((c) => c.x + ',' + c.z))
-    this.mesh?.dispose()
-    this.mesh = null
+    for (const mesh of this.meshes) mesh.dispose()
+    this.meshes = []
     if (!cells.length) return
     if (this.kit) {
-      this.mesh = scatter(this.scene, houseRig(), 'Wohnhäuser', cells.map((c) => {
-        const x = c.x * 4 + 2, z = c.z * 4 + 2
-        return [x, ground(w!.spec, x, z), z, (((c.x * 3 + c.z * 5) % 4) * Math.PI) / 2]
-      }))
+      const old: number[][] = []
+      for (const c of cells) {
+        const x = c.x * 4 + 2, z = c.z * 4 + 2,
+          y = ground(w!.spec, x, z),
+          yaw = (((c.x * 3 + c.z * 5) % 4) * Math.PI) / 2,
+          model = this.lab && this.home(homeOf(c))
+        if (!model) {
+          old.push([x, y, z, yaw])
+          continue
+        }
+        const house = model.body.createInstance('Wohnhaus')
+        house.position.set(x, y, z)
+        house.rotationQuaternion = null
+        house.rotation.y = yaw
+        house.isVisible = true
+        house.isPickable = false
+        this.meshes.push(house)
+      }
+      if (old.length) this.meshes.push(scatter(this.scene, houseRig(), 'Wohnhäuser', old))
       return
     }
     const parts: Mesh[] = []
@@ -88,8 +111,21 @@ export class SettlementDecor {
       box(2, 0.5, 2, x, y + 2.75, z, this.roof)
       for (const dx of [-0.6, 0.6]) box(0.5, 0.5, 0.06, x + dx, y + 1.3, z + 1.31, this.window)
     }
-    this.mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, true)!
-    this.mesh.name = 'Wohnhäuser'
-    this.mesh.isPickable = false
+    const mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, true)!
+    mesh.name = 'Wohnhäuser'
+    mesh.isPickable = false
+    this.meshes = [mesh]
+  }
+  private home(kind: (typeof homes)[number]) {
+    const model = this.models.get(kind)
+    if (model === undefined) {
+      this.models.set(kind, null)
+      void loadLabModel(this.scene, kind).then((loaded) => {
+        if (!loaded || this.scene.isDisposed) return
+        this.models.set(kind, loaded)
+        this.key = ''
+      })
+    }
+    return model
   }
 }

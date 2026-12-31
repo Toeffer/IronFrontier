@@ -25,7 +25,7 @@ test('Feste Karte startet ohne Bauteile und erlaubt Handabbau und Ernte', async 
   await look(99.1, 126, 0.26)
   await expect(page.locator('#hint')).toContainText('Schlag')
   await page.keyboard.down('e')
-  await expect(page.locator('#hint')).toContainText('Hammer und Meißel · E halten · Schlag 2/5')
+  await expect(page.locator('#hint')).toContainText('Presslufthammer · E halten · Schlag 2/5')
   await page.screenshot({ path: info.outputPath('handabbau.jpg') })
   // D-75: one ore takes 5 s with hammer and chisel in the industrial profile.
   await expect(page.locator('#guide-title')).toHaveText('Biomasse ernten', { timeout: 10000 })

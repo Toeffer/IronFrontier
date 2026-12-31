@@ -88,7 +88,7 @@ export function blowTicks(w: SessionWorld) {
   return w.work.stage >= 4 ? 5 : 10
 }
 export function tool(w: SessionWorld) {
-  return w.profile === 'industrial' && w.work.stage >= 4 ? 'Handbohrer' : 'Hammer und Meißel'
+  return w.profile === 'industrial' && w.work.stage >= 4 ? 'Handbohrer' : 'Presslufthammer'
 }
 export const equipment = [
   { id: 'bench', label: 'Klappwerkbank montieren', input: { biomass: 2 }, ticks: 30 },

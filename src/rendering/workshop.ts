@@ -1,10 +1,12 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { CreateBox, CreateCylinder, Mesh, material } from './landscape'
+import { CreateBox, CreateCylinder, Mesh, material, type Landscape } from './landscape'
 import { ground } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { scatter, workshopRig } from './pilot-decor'
 import { workshopTile } from './nature'
+import { loadLabModel, type LabModel } from './lab-models'
+import { sign } from './surfaces'
 
 // 0.9.7-B (D-72): field workshop decor near the spawn, shown in the Foundations rules only. Stage 1 is a folding bench,
 // stage 2 adds a stone field kiln with a charcoal mound, stage 3 swaps the folding bench for a metal bench.
@@ -18,7 +20,10 @@ export class WorkshopDecor {
   private readonly stone: StandardMaterial
   private readonly coal: StandardMaterial
 
-  constructor(private readonly scene: Scene, private readonly kit = false) {
+  // Models of the design lab by stage; until one is there the kit model stands.
+  private readonly models = new Map<number, LabModel | null>()
+
+  constructor(private readonly scene: Scene, private readonly kit = false, private readonly lab = false) {
     this.wood = material(scene, 'Klapptisch', '#8a6a4a')
     this.steel = material(scene, 'Werkbank Stahl', '#849398')
     this.stone = material(scene, 'Feldofen Stein', '#7d7a72')
@@ -37,6 +42,26 @@ export class WorkshopDecor {
       z = tile.z * spec.cellMeters + 1,
       y = ground(spec, x, z)
     if (this.kit) {
+      const n = Math.min(3, stage) as 1 | 2 | 3,
+        model = this.models.get(n)
+      if (model) {
+        // The lab model fills its cell around the middle.
+        const cx = (tile.x + 0.5) * spec.cellMeters,
+          cz = (tile.z + 0.5) * spec.cellMeters,
+          mesh = model.body.clone('Feldwerkstatt', null)
+        mesh.position.set(cx, ground(spec, cx, cz), cz)
+        mesh.isVisible = true
+        this.parts.push(mesh)
+        return
+      }
+      if (this.lab && model === undefined) {
+        this.models.set(n, null)
+        void loadLabModel(this.scene, `workshop${n}`).then((loaded) => {
+          if (!loaded || this.scene.isDisposed) return
+          this.models.set(n, loaded)
+          this.stage = -1
+        })
+      }
       this.parts.push(scatter(this.scene, workshopRig(stage), 'Feldwerkstatt', [[x, y, z, 0]]))
       return
     }
@@ -65,5 +90,35 @@ export class WorkshopDecor {
       mound.isPickable = false
       this.parts.push(kiln, mound)
     }
+  }
+}
+
+// The supply station of the design lab takes the place of the kit model as soon as its file is there. It hangs on the kit
+// model, which the landscape moves to the cell of each world; the antenna turns with the game clock.
+export class SupplyStation {
+  private model: LabModel | null = null
+  private antenna: ReturnType<LabModel['place']> = []
+
+  constructor(scene: Scene, land: Pick<Landscape, 'station' | 'shadow'>) {
+    const old = land.station
+    if (!old) return
+    void loadLabModel(scene, 'station').then((model) => {
+      if (!model || scene.isDisposed) return
+      const body = model.body.createInstance('Station')
+      body.parent = old.hall
+      body.isVisible = body.isPickable = true
+      body.metadata = old.hall.metadata
+      old.hall.isVisible = old.hall.isPickable = false
+      land.shadow.removeShadowCaster(old.hall)
+      this.antenna = model.place(body)
+      for (const mesh of [body, ...this.antenna.flat()]) land.shadow.addShadowCaster(mesh)
+      const board = sign(scene, 'VERSORGUNG', 'ANNAHME  /  01', 2.36, 0.79, 1.65, 3.05, 0, -Math.PI / 2, '#d0563c')
+      board.parent = old.hall
+      old.board.setEnabled(false)
+      this.model = model
+    })
+  }
+  update(ticks: number) {
+    this.model?.animate(this.antenna, ticks, null)
   }
 }

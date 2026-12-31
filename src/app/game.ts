@@ -152,6 +152,8 @@ export async function game() {
   // D-91: the valley look is the normal one; „Concept Atlas bis 0.10.4“ and Classic stay selectable.
   const style = settings.modelStyle === 'classic' ? 'classic' : 'concept'
   const valley = settings.modelStyle === 'concept' && initialProfile !== 'Low'
+  // D-98: ?models=bausatz keeps the models from code, which otherwise stand in until a file is there or if it is missing.
+  const lab = query.get('models') !== 'bausatz'
   const {
     engine,
     scene,
@@ -166,7 +168,7 @@ export async function game() {
       land.shadow.mapSize = initialGraphics.shadows
     return {
       land,
-      factory: new FactoryView(s, land, style, valley),
+      factory: new FactoryView(s, land, style, valley, lab),
       anim: new AnimatedFactory(s, style, valley),
     }
   }, factoryBench)
@@ -191,11 +193,11 @@ export async function game() {
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
-  const hands = new FirstPersonView(scene, content.camera, () => sound.impact(), valley)
+  const hands = new FirstPersonView(scene, content.camera, (tool) => sound.tool(tool), valley)
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
-  const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr')
-  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr')
+  const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr', lab)
+  const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', lab)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
     (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
     clock = new TickClock(),
@@ -668,6 +670,7 @@ export async function game() {
     content.camera.position.set(109, 5.8, 146)
     content.camera.setTarget(new Vector3(99, 1.7, 130))
     factory.sync(vista, content.camera)
+    if (slot.raw) factory.preloadLab(slot.raw)
     const latest = slot.raw ? saves.find((s) => s.id === slot.id) : undefined
     menu(
       'start',
@@ -3840,6 +3843,7 @@ export async function game() {
       if (!h?.id) feedback('Gebäude anvisieren')
       else if (wireStart === null) {
         wireStart = h.id
+        sound.tool('reel')
         feedback('Leitung ab ' + buildingName(world.buildings.get(h.id)!.kind) + ' · zweites Ende anklicken')
       } else {
         const start = wireStart
@@ -3847,13 +3851,14 @@ export async function game() {
         if (h.id === start) feedback('Leitung abgebrochen')
         else if (world.linkable(start, h.id) === 'linked') {
           const r = world.disconnect(start, h.id, h.range)
+          if (r === 'ok') sound.tool('release')
           feedback(r === 'ok' ? 'Leitung getrennt · ' + world.wireCost(start, h.id) + ' × Kupferdraht zurück' : why(r))
         } else {
           const end = [start, h.id].find((id) => world.buildings.get(id)!.kind !== 'power_pole')
           world.power()
           const wireless = !world.foundations && end !== undefined && (world.grid(world.buildings.get(end)!)?.generators.some((g) => g.kind === 'generator') ?? false)
           const r = world.connect(start, h.id, h.range)
-          if (r === 'ok') sound.tone('build')
+          if (r === 'ok') sound.tool('lock')
           feedback(
             r === 'ok'
               ? 'Leitung verlegt' +
@@ -3961,7 +3966,7 @@ export async function game() {
       // 0.9.7-B (D-72): the field workshop decor shows in Foundations sessions only.
       // It stands on a buildable cell and steps aside while a building occupies that cell.
       const bench = workshopTile(world.spec)
-      factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec)
+      factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec, world.tick + clock.remainder / 100)
       // V0.10 H02: legacy scenery off and the station on its own cell in a new world.
       const previousValley = content.valleyActive
       content.useSpec(world.spec)

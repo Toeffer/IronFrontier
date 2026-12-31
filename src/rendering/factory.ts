@@ -10,6 +10,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
+import { Matrix } from '@babylonjs/core/Maths/math.vector'
 import { Mesh, CreateBox, CreateCylinder, Color3, Vector3, material } from './landscape'
 import type { Landscape } from './landscape'
 import { catalog, kinds, type Kind } from '../data/catalog'
@@ -28,7 +29,7 @@ import { truckPose } from '../simulation/truck-pose'
 // V0.10 C03: Bauhöhe und Fahrzeughöhe kommen aus der Bodenkollision der geladenen Welt.
 import { ground } from '../core/terrain-access'
 import { Connections } from './connections'
-import { WorkshopDecor } from './workshop'
+import { SupplyStation, WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
@@ -36,6 +37,7 @@ import { minerFarRig } from './pilot-decor'
 import { pilotMaterials, type V } from './pilot-kit'
 import { pilotKinds, pilotRig } from './pilot-models'
 import { vehicleRig } from './pilot-transport'
+import { labModels, labVehicles, loadLabModel, runOn, type LabAxis, type LabModel, type LabRun } from './lab-models'
 import { loadPilotMiner, pilotWorkLight, type PilotMinerModel, type PilotMinerStatus } from './pilot-miner'
 // One-cell fluid infrastructure retains its functional models (D-40).
 const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_storage', 'water_pump', 'oil_pump']
@@ -94,19 +96,32 @@ export class FactoryView {
     return this.units.has(id)
   }
   private templates = new Map<string, Mesh>()
-  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']> }>()
+  private units = new Map<number, { mesh: AbstractMesh; building: Building; key: string; moving?: ReturnType<PilotMinerModel['movingParts']>; lab?: ReturnType<LabModel['place']>; run?: LabRun; jobs?: boolean }>()
   private pilotMiner: PilotMinerModel | null = null
   // Design pilot: status lamp foot per kind drawn with a kit model; empty outside the pilot.
   readonly pilotLamps = new Map<Kind, V | null>()
   readonly pilotStacks = new Map<Kind, V[]>()
   private readonly pilotLights = new Map<number, Mesh>()
   pilotMinerStatus: PilotMinerStatus = 'disabled'
+  // D-98: kinds whose lab model is loaded; their GLB holds all parts, so animated.ts draws none of its own.
+  readonly labKinds = new Map<Kind, LabModel>()
   usesPilotMiner(id: number) {
     return this.pilotMiner !== null && Boolean(this.units.get(id)?.moving)
   }
   animatePilotMiner(id: number, angle: number, vibration: number) {
     const moving = this.units.get(id)?.moving
     if (moving) this.pilotMiner?.animate(moving, angle, vibration)
+  }
+  // Parts further away than the near model are not drawn.
+  // progress of the job, null without one; a machine that is cut off in the middle of a job waits there.
+  // Stores and the like never have a job: they come to rest wherever their parts are.
+  animateLab(b: Building, eye: Vector3, time: number, working: boolean, progress: number | null) {
+    const unit = this.units.get(b.id),
+      model = this.labKinds.get(b.kind)
+    if (!unit?.lab || !model || Vector3.DistanceSquared(unit.mesh.position, eye) > (model.reach + 10) ** 2) return
+    unit.run = runOn(unit.run, time, working, b.id * 7)
+    if (progress !== null) unit.jobs = true
+    model.animate(unit.lab, unit.run.clock, progress ?? (working || !unit.jobs ? null : 0))
   }
   syncPilotLights(ids: ReadonlySet<number>, material: Material) {
     for (const [id, mesh] of this.pilotLights) mesh.setEnabled(ids.has(id))
@@ -119,6 +134,7 @@ export class FactoryView {
   }
   private connections: Connections
   private readonly decor: WorkshopDecor
+  private readonly station: SupplyStation | null
   private powerLines: LinesMesh | null = null
   private lineKey = ''
   private revision = -1
@@ -142,18 +158,22 @@ export class FactoryView {
   private flange
   private puddles: Mesh[] = []
   private puddleMaterials = new Map<Fluid, StandardMaterial>()
-  // D-49: one truck model named 'LKW', cloned per vehicle and posed from the simulation.
+  // D-49: one truck model named 'LKW', shown as one instance per vehicle and posed from the simulation.
+  private labVehiclesAsked = false
+  private labVehicleModels: LabModel[] = []
+  // Wheels of the lab vehicles with the way they have rolled, by the mesh of the vehicle.
+  private wheels = new WeakMap<AbstractMesh, { model: LabModel; placed: ReturnType<LabModel['place']>; way: number }>()
   private truck: Mesh
   private truckEmpty: Mesh
-  private trucks = new Map<number, Mesh>()
+  private trucks = new Map<number, AbstractMesh>()
   // 0.9.9-A (D-74): drawn load state per vehicle; a change re-clones the vehicle's meshes.
   private drawnLoaded = new Map<number, boolean>()
   private truckOwner: World | null = null
-  // D-50: one locomotive and one wagon model, cloned per train; the cars are posed behind one another.
+  // D-50: one locomotive and one wagon model, instanced per train; the cars are posed behind one another.
   private locomotive: Mesh
   private wagon: Mesh
   private wagonEmpty: Mesh
-  private trains = new Map<number, Mesh[]>()
+  private trains = new Map<number, AbstractMesh[]>()
   // 0.9.7-A (D-72): class name of the concept kit material, shown in the body data for the e2e checks.
   readonly kit: string
   // 0.9.7-B: templates drawn with a concept model, for the e2e checks (body data).
@@ -163,9 +183,12 @@ export class FactoryView {
     readonly land: Landscape,
     style: ModelStyle = 'concept',
     pilot = false,
+    private readonly lab = false,
   ) {
-    this.connections = new Connections(scene, pilot)
-    this.decor = new WorkshopDecor(scene, pilot && style === 'concept' && land.quality === 'pbr')
+    this.connections = new Connections(scene, pilot, lab && pilot && style === 'concept' && land.quality === 'pbr')
+    const kit = pilot && style === 'concept' && land.quality === 'pbr'
+    this.decor = new WorkshopDecor(scene, kit, lab)
+    this.station = lab && kit ? new SupplyStation(scene, land) : null
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
@@ -1164,19 +1187,64 @@ export class FactoryView {
   // Template name of a placement. A rail tile's axis comes from its rail neighbours (world given), else from its rotation.
   private modelKey(w: World | null, p: Placement) {
     const base = p.kind + (bends(p.kind) && p.left ? 'L' : '')
+    const lab = this.labKinds.has(p.kind) ? 'lab:' : ''
+    if (lab && p.kind !== 'power_pole' && !railKinds.includes(p.kind)) {
+      const model = this.labKinds.get(p.kind)!
+      if (!p.storey || !model.rooted) return lab + base
+      if (!this.templates.has(lab + base + 'Oben')) this.templates.set(lab + base + 'Oben', model.raised)
+      return lab + base + 'Oben'
+    }
     if (p.kind === 'miner' && this.pilotMiner) return 'minerPilot'
     if (p.kind === 'generator' && (w ?? this.owner)?.foundations) return base + 'Bio'
     if (w && p.kind === 'power_pole') {
       const id = w.at(p.x, p.z)?.id
-      return w.gridLinks.some(({ a, b }) => a === id || b === id) ? base + 'Grid' : base
+      return w.gridLinks.some(({ a, b }) => a === id || b === id) ? lab + base + 'Grid' : lab + base
     }
-    if (!railKinds.includes(p.kind)) return base
+    if (!railKinds.includes(p.kind)) return lab + base
     const near = (dx: number, dz: number) => railLinks.includes(w?.at(p.x + dx, p.z + dz)?.kind ?? '')
     const alongX = near(1, 0) || near(-1, 0),
       alongZ = near(0, 1) || near(0, -1)
-    return base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
+    return lab + base + (alongX && alongZ ? 'C' : alongX || (!alongZ && p.rotation % 2) ? 'X' : '')
+  }
+  // The kit model stands until the file is there; then the shown buildings and the preview change over.
+  private requestLab(kind: Kind) {
+    if (!this.lab || !labModels[kind] || !this.pilotLamps.size || this.labKinds.has(kind)) return
+    // Crossing tracks, the signal, which never turns with its track, and the mast between two grids have files of their own.
+    const axes: LabAxis[] = kind === 'rail_signal' ? ['', 'X', 'C'] : railKinds.includes(kind) ? ['', 'C'] : kind === 'power_pole' ? ['', 'Grid'] : ['']
+    void Promise.all(axes.map((axis) => loadLabModel(this.scene, kind, axis))).then((models) => {
+      const model = models[0]
+      if (!model || models.includes(null) || this.scene.isDisposed || this.labKinds.has(kind)) return
+      const add = (variant: string, body: Mesh) => this.templates.set('lab:' + kind + variant, body)
+      axes.forEach((axis, i) => add(axis, models[i]!.body))
+      // A lift the other way round goes down: its low end is at the front.
+      if (bends(kind)) add('L', model.variant(kind === 'lift' ? Matrix.RotationY(Math.PI) : Matrix.Scaling(-1, 1, 1)))
+      else if (axes[1] === 'C') add('X', model.variant(Matrix.RotationY(Math.PI / 2)))
+      this.pilotLamps.set(kind, labModels[kind]!.lamp)
+      this.pilotStacks.set(kind, [])
+      this.labKinds.set(kind, model)
+      this.revision = -1
+    })
+  }
+  // While the start menu is open: the kinds in the save that „Fortsetzen“ will open.
+  preloadLab(save: string) {
+    for (const kind of Object.keys(labModels) as Kind[]) if (save.includes('"kind":"' + kind + '"')) this.requestLab(kind)
+    if (save.includes('"vehicles":[{')) this.requestLabVehicles()
+  }
+  private requestLabVehicles() {
+    if (!this.lab || !this.pilotLamps.size || this.labVehiclesAsked) return
+    this.labVehiclesAsked = true
+    void Promise.all(labVehicles.map((name) => loadLabModel(this.scene, name))).then((models) => {
+      if (models.includes(null) || this.scene.isDisposed) return
+      ;[this.truck, this.truckEmpty, this.locomotive, this.wagon, this.wagonEmpty] = models.map((model) => model!.body)
+      this.labVehicleModels = models.map((model) => model!)
+      // Forgetting the drawn load makes moveTrucks replace every vehicle.
+      this.drawnLoaded.clear()
+    })
   }
   private model(p: Placement) {
+    this.requestLab(p.kind)
+    const lab = this.labKinds.get(p.kind)
+    if (lab?.parts.length && !(p.storey && lab.rooted)) return lab.ghost
     if (p.kind === 'miner' && this.pilotMiner) return this.pilotMiner.ghost
     return this.templates.get(this.modelKey(null, p))!
   }
@@ -1197,9 +1265,10 @@ export class FactoryView {
     mesh.rotation.y = railKinds.includes(p.kind) ? 0 : (p.rotation * Math.PI) / 2
   }
   // Power lines run between attach points: pole crossarm height, or footprint centre for other buildings.
+  // Lab models have three terminals, so three conductors run between them (D-98).
   private syncLines(w: World) {
     const lines = w.lines.filter(([a, b]) => this.has(a) && this.has(b))
-    const key = lines.map((pair) => pair.join('-')).join(',')
+    const key = lines.map((pair) => pair.join('-')).join(',') + '|' + this.labKinds.size
     if (key === this.lineKey) return
     this.lineKey = key
     this.powerLines?.dispose()
@@ -1210,16 +1279,14 @@ export class FactoryView {
       if (!from || !to) return []
       const p = this.attach(from),
         q = this.attach(to)
-      return [
-        Array.from({ length: 5 }, (_, i) => {
-          const t = i / 4
-          return new Vector3(
-            p.x + (q.x - p.x) * t,
-            p.y + (q.y - p.y) * t - 0.6 * Math.sin(Math.PI * t),
-            p.z + (q.z - p.z) * t,
-          )
-        }),
-      ]
+      // Both rows must start on the same side of the span, otherwise the conductors would cross.
+      const side = (row: Vector3[]) => Vector3.Cross(row[2].subtract(row[0]), q[1].subtract(p[1])).y
+      if (p.length > 1 && q.length > 1 && side(p) * side(q) < 0) q.reverse()
+      return Array.from({ length: Math.max(p.length, q.length) }, (_, n) => {
+        const start = p[n] ?? p[0],
+          end = q[n] ?? q[0]
+        return Array.from({ length: 5 }, (_, i) => Vector3.Lerp(start, end, i / 4).addInPlaceFromFloats(0, -0.6 * Math.sin((Math.PI * i) / 4), 0))
+      })
     })
     if (!paths.length) return
     this.powerLines = CreateLineSystem('Leitungen', { lines: paths }, this.scene)
@@ -1227,8 +1294,10 @@ export class FactoryView {
     this.powerLines.isPickable = false
   }
   private attach(b: Building) {
-    const c = this.centre(b)
-    return { x: c.x, y: this.base(c.x, c.z) + (b.kind === 'power_pole' ? 6.3 : 3) + (b.storey ?? 0) * 4, z: c.z }
+    const c = this.centre(b),
+      head = this.labKinds.has(b.kind) ? labModels[b.kind]!.head : [],
+      place = Matrix.RotationY((b.rotation * Math.PI) / 2).setTranslationFromFloats(c.x, this.base(c.x, c.z) + (b.storey ?? 0) * 4, c.z)
+    return (head.length ? head : [[0, b.kind === 'power_pole' ? 6.3 : 3, 0]]).map(([x, y, z]) => Vector3.TransformCoordinates(new Vector3(x, y, z), place))
   }
   // Trucks follow the road by the simulation's pose; fraction is the part of the current tick already drawn.
   get vehicleMeshes() {
@@ -1270,43 +1339,58 @@ export class FactoryView {
         this.trains.delete(id)
       }
     for (const id of this.drawnLoaded.keys()) if (!w.vehicles.some((v) => v.id === id)) this.drawnLoaded.delete(id)
+    if (visible.length) this.requestLabVehicles()
     // D-50: each train car is posed behind the one before it; the locomotive leads.
     for (const { v, p: engine } of visible) {
       if (!v.wagons) continue
       let cars = this.trains.get(v.id)
       if (!cars) {
-        cars = [this.locomotive.clone('Lokomotive ' + v.id)!]
-        for (let k = 0; k < v.wagons; k++) cars.push((engine.loaded ? this.wagon : this.wagonEmpty).clone('Waggon ' + v.id)!)
-        for (const m of cars) {
-          m.isVisible = true
-          m.isPickable = false
-          this.land.shadow.addShadowCaster(m)
-        }
+        cars = [this.addVehicle(this.locomotive, 'Lokomotive ' + v.id)]
+        for (let k = 0; k < v.wagons; k++) cars.push(this.addVehicle(engine.loaded ? this.wagon : this.wagonEmpty, 'Waggon ' + v.id))
         this.trains.set(v.id, cars)
       }
       cars.forEach((m, k) => {
-        const p = k ? truckPose(w, v, w.tick + fraction, k * wagonSpacing) : engine
-        m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
+        const p = k ? truckPose(w, v, w.tick + fraction, k * wagonSpacing) : engine,
+          ahead = cars[k - 1]?.position
+        this.drive(m, p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
         m.rotation.y = Math.atan2(p.dx, p.dz)
+        // Parked trains bunch at the station end; the containers of the lab would show through the car ahead (D-98).
+        if (this.labVehicleModels.length && ahead) m.setEnabled(Vector3.DistanceSquared(m.position, ahead) > 4)
       })
     }
     for (const { v, p } of visible) {
       if (v.wagons) continue
       let m = this.trucks.get(v.id)
       if (!m) {
-        m = (p.loaded ? this.truck : this.truckEmpty).clone('LKW ' + v.id)!
-        m.isVisible = true
-        m.isPickable = false
-        this.land.shadow.addShadowCaster(m)
+        m = this.addVehicle(p.loaded ? this.truck : this.truckEmpty, 'LKW ' + v.id)
         this.trucks.set(v.id, m)
       }
-      m.position.set(p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
+      this.drive(m, p.x * 4, base(p.x * 4, p.z * 4), p.z * 4)
       m.rotation.y = Math.atan2(p.dx, p.dz)
     }
   }
+  private addVehicle(template: Mesh, name: string) {
+    const m = template.createInstance(name),
+      model = this.labVehicleModels.find(({ body }) => body === template)
+    m.isVisible = true
+    m.isPickable = false
+    if (model) this.wheels.set(m, { model, placed: model.place(m), way: 0 })
+    this.land.shadow.addShadowCaster(m)
+    return m
+  }
+  // Vehicles always drive nose first, so the wheels turn forward by the way since the last picture.
+  private drive(m: AbstractMesh, x: number, y: number, z: number) {
+    const wheels = this.wheels.get(m),
+      step = Math.hypot(x - m.position.x, z - m.position.z)
+    m.position.set(x, y, z)
+    if (!wheels || !step) return
+    wheels.way += step
+    wheels.model.animate(wheels.placed, wheels.way, null)
+  }
   // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
-  setWorkshopStage(stage: number, spec: World['spec']) {
+  setWorkshopStage(stage: number, spec: World['spec'], ticks = 0) {
     this.decor.update(stage, spec)
+    this.station?.update(ticks)
   }
   // D-91: open frames and lattice masts count as solid when the player aims at them. With an id: where the ray enters the
   // footprint of that building. Without: the nearest building whose core (1 m inside the footprint) it crosses.
@@ -1378,6 +1462,7 @@ export class FactoryView {
       }
     for (const b of this.shown)
       if (!this.units.has(b.id)) {
+        this.requestLab(b.kind)
         const key = this.modelKey(w, b),
           m = this.templates.get(key)!.createInstance('Maschine ' + b.id)
         m.metadata = { building: b.id }
@@ -1386,7 +1471,9 @@ export class FactoryView {
         this.land.shadow.addShadowCaster(m)
         const moving = key === 'minerPilot' ? this.pilotMiner!.movingParts(m) : undefined
         if (moving) for (const part of [moving.head, moving.drill]) this.land.shadow.addShadowCaster(part)
-        this.units.set(b.id, { mesh: m, building: b, key, moving })
+        const lab = key.startsWith('lab:') ? this.labKinds.get(b.kind)!.place(m) : undefined
+        for (const part of lab?.flat() ?? []) this.land.shadow.addShadowCaster(part)
+        this.units.set(b.id, { mesh: m, building: b, key, moving, lab })
         changed.push(b)
       }
     this.connections.sync(w, changed, this.units)

@@ -4,6 +4,7 @@ import type { WorldSpec } from '../../src/core/world-spec'
 import { encode } from '../../src/persistence/schema'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 import { newWorldRun } from '../fixtures/new-world-run'
+import { address, expectLabModels } from '../fixtures/address'
 import { playerControls } from '../fixtures/player'
 
 // V0.10 H03: „Neue Welt“ mit echten Eingaben. Teil 1 beginnt leer und baut automatisches Eisen und Kupfer. Teil 2
@@ -75,7 +76,7 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
       const row = page.locator('#panel dt').filter({ hasText: new RegExp('^' + name + '$') }).locator('..').locator('dd')
       return (await row.count()) ? Number(await row.innerText()) : 0
     }
-  await page.goto('./?renderer=webgl2')
+  await page.goto(address)
   await button(page, 'Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button(page, 'Zurück').click()
@@ -193,6 +194,7 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
   await use(60, 56, 'Waren entnehmen')
   await page.keyboard.press('Tab')
   expect(await count('Eisenplatte')).toBeGreaterThan(0)
+  await expectLabModels(page)
 })
 
 test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespeichert', async ({ page }, info) => {
@@ -208,7 +210,7 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
     pose = { ...spawnPose(spec), ...at, y: ground(spec, at.x, at.z) + 1.75 },
     resume = () => button(page, 'Zurück ins Spiel').click(),
     panel = page.locator('#panel')
-  await page.goto('./?renderer=webgl2')
+  await page.goto(address)
   await button(page, 'Einstellungen').click()
   await page.getByLabel('Diagnose anzeigen').check()
   await button(page, 'Zurück').click()
@@ -277,4 +279,5 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
   // Waren auf den Bändern reichen allein für höchstens 62 Platten (Gegenprobe mit abgerissenen Minern).
   expect(plates).toBeGreaterThanOrEqual(platesBefore + 80)
   await page.screenshot({ path: info.outputPath('zweite-entladung.jpg') })
+  await expectLabModels(page)
 })

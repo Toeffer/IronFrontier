@@ -43,7 +43,7 @@ function link(
   return null
 }
 
-function model(scene: Scene, preview: boolean, pilot = false) {
+function model(scene: Scene, preview: boolean, pilot = false, lab = false) {
   const deck = material(scene, 'Fördersteg', preview ? '#36c6b0' : '#405158', preview),
     // Painted instead of glowing in the pilot valley, where daylight turns the markings white.
     trim = material(scene, 'Stegmarkierung', preview ? '#9dffe5' : pilot ? '#b98a3e' : '#ffd277', preview || !pilot)
@@ -59,9 +59,13 @@ function model(scene: Scene, preview: boolean, pilot = false) {
     const arrow = part(0.11, 0.04, 0.39, side * 0.12, 0.72, 0)
     arrow.rotation.y = -side * 0.65
     rail.material = arrow.material = trim
-    parts.push(rail, arrow)
+    parts.push(arrow)
+    // The belts of the lab are narrower and bring their own edges (D-98).
+    if (lab) rail.dispose()
+    else parts.push(rail)
   }
   const mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, true)!
+  if (lab) mesh.bakeTransformIntoVertices(Matrix.Scaling(0.7, 1, 1))
   mesh.name = preview ? 'Anschlussvorschau' : 'Förderstege'
   mesh.isPickable = false
   mesh.isVisible = false
@@ -76,9 +80,9 @@ export class Connections {
   private previewKey = ''
   private notice = ''
 
-  constructor(scene: Scene, pilot = false) {
-    this.mesh = model(scene, false, pilot)
-    const ghost = model(scene, true)
+  constructor(scene: Scene, pilot = false, lab = false) {
+    this.mesh = model(scene, false, pilot, lab)
+    const ghost = model(scene, true, false, lab)
     this.previews = [ghost, ...Array.from({ length: 7 }, () => ghost.clone('Anschlussvorschau'))]
   }
 

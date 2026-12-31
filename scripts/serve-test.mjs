@@ -15,6 +15,10 @@ const mime = {
   '.png': 'image/png',
   '.md': 'text/plain; charset=utf-8',
 }
+// D-98: IF_KIT=1 shows the models from code on every page, whatever address a test opens.
+const kit = process.env.IF_KIT
+  ? "<script>{const u = new URL(location.href); u.searchParams.set('models', 'bausatz'); history.replaceState(null, '', u)}</script>"
+  : ''
 http
   .createServer(async (req, res) => {
     try {
@@ -29,7 +33,8 @@ http
         res.writeHead(404).end()
         return
       }
-      const data = await readFile(p)
+      let data = await readFile(p)
+      if (kit && relative === 'index.html') data = data.toString().replace('<head>', '<head>' + kit)
       res.writeHead(200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' })
       res.end(data)
     } catch {

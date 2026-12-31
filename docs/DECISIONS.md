@@ -1995,9 +1995,19 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt.
 
-## D-99 Schienen, verdeckte Voraussetzungen und Karte für „Neues Spiel“ · vorgeschlagen
+## D-98 Gebäudemodelle aus dem Designlabor · angenommen
 
-D-98 ist für die Labormodelle im Zweig `design/labor-modelle` vergeben.
+**Anlass.** Der Auftraggeber hat am 24.12.2026 beauftragt, die Modelle aus dem Designlabor ins Spiel zu übernehmen, und sie nach der Sichtprüfung abgenommen.
+
+**Regel.** Gebäude, kleine Bauteile, Masten und Fahrzeuge tragen je Art eine gepackte Modelldatei (`public/models/labor/`, 76 Dateien, 38 MB). Das gilt im Modellstil „Tal (neu)“ mit Profil Mittel oder Hoch. Bis eine Datei geladen ist und wenn sie fehlt, zeigt das Spiel das Modell aus dem Code-Bausatz (D-90). Simulation, Kollision, Anschlüsse und Spielstand sind unverändert. Das ersetzt den Punkt in D-90, der Modelldateien je Gebäude wegen der Paketgröße verworfen hat.
+
+**Laden bei Bedarf.** Im Browser lädt eine Datei erst, wenn ihre Art zum ersten Mal zu sehen ist oder im Spielstand des Startmenüs vorkommt. Danach bleibt sie auch offline erhalten. Ein Update lädt nur geänderte Modelle neu. Offline erscheint eine nie geladene Art mit dem Modell aus dem Bausatz. Die Desktop-Version bringt alle Dateien mit. **Verworfen:** alle 38 MB mit dem Offline-Paket zu laden; das träfe auch Spieler, die die Modelle nie sehen.
+
+**Technik und Prüfung.** [Labormodelle im Spiel](labor-modelle/INTEGRATION.md).
+
+**Status:** umgesetzt, am 24.12.2026 vom Auftraggeber angenommen.
+
+## D-99 Schienen, verdeckte Voraussetzungen und Karte für „Neues Spiel“ · vorgeschlagen
 
 **Anlass.** Die Prüfung des Spielaufbaus vom 24.12.2026 zeigte, dass elf der 39 Forschungen im normalen Spiel unerreichbar waren. „Schienenverkehr“ kostet 40 Schienen, das Rezept dafür schaltete aber erst „Schienenverkehr“ frei. Der Auftraggeber hat die Behebung vor dem neuen Design beauftragt.
 
@@ -2010,5 +2020,23 @@ D-98 ist für die Labormodelle im Zweig `design/labor-modelle` vergeben.
 **Karte „Klein“.** „Neue Welt“ weist wie beim Tutorial darauf hin, dass Eisen und Kohle knapp sind.
 
 **Spielstand.** Das Format ist unverändert, alte Stände laden. Ein Stand, in dem vor „Schienenverkehr“ schon Schienen gewalzt werden, lässt sich in 0.11.4 nicht öffnen.
+
+**Status:** umgesetzt.
+
+## D-108 Versorgungsstation, Feldwerkstatt und Handwerkzeuge · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 31.12.2026 beauftragt, die Versorgungsstation an die neue Designsprache anzupassen und der Spielfigur modernere Werkzeuge mit gleichem Zweck zu geben. (D-100 bis D-107 liegen auf anderen Branches.)
+
+**Regel.** Station und die drei Ausbaustufen der Feldwerkstatt haben eigene Modelle aus dem Designlabor; fehlt eine Datei, bleibt das bisherige Modell. Aus „Hammer und Meißel“ wird der Presslufthammer mit eingebautem Meißel. Der Handbohrer hat ein festes Bohrfutter mit Wendel, die Kabelrolle ist eine geschlossene Kassette, das Kabelende eine Kupplung. Fördermenge, Schlagzahl, Kosten, Bedienung und Spielstand sind unverändert.
+
+**Status:** umgesetzt.
+
+## D-109 Wohnhäuser der Siedler und Töne der Werkzeuge · vorgeschlagen
+
+**Anlass.** Auftrag vom 31.12.2026: Die Häuser der Siedler sollen ebenfalls den neuen Stil bekommen, die neuen Werkzeuge passende Töne.
+
+**Häuser.** Um einen Versorgungshub stehen drei Haustypen aus dem Designlabor: Kuppel, Halbtonne und zweistöckiger Turm. Welcher Typ auf einem Feld steht, folgt aus dem Feld, deshalb wechselt ein Haus seine Form nicht. Anzahl, Plätze und Kollision (D-74, D-80 B) sind unverändert. Fehlt eine Datei, bleibt das bisherige Haus.
+
+**Töne.** `src/audio/tools.ts` erzeugt sie beim Hören, ohne Tondateien. Der Presslufthammer schlägt zu den vier sichtbaren Hüben und lässt danach Luft ab. Der Bohrer läuft an, greift ins Gestein und läuft aus. Die Kabelkassette ratscht beim Beginn einer Leitung, die Kupplung rastet beim Verbinden ein und löst sich beim Trennen. Kein Schlag klingt genau wie der vorige. Sie hängen am Regler für Bedientöne. Die Planeten im Designlabor nutzen dieselbe Datei (`scripts/tool-sound.mjs`).
 
 **Status:** umgesetzt.

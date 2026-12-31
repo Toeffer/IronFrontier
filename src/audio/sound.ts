@@ -1,5 +1,6 @@
 import { Ambience } from './ambience'
 import { MachinePool } from './machines'
+import { ToolSound } from './tools'
 
 export class Sound {
   private context: AudioContext | null = null
@@ -12,6 +13,7 @@ export class Sound {
   private alertedAt = -Infinity
   machines: MachinePool | null = null
   nature: Ambience | null = null
+  private tools: ToolSound | null = null
   volume = 0.45
   machineVolume = 0.8
   uiVolume = 1
@@ -44,6 +46,7 @@ export class Sound {
         this.hum = hum
         this.machines = new MachinePool(c, busMachine, () => this.mute || (typeof document !== 'undefined' && document.hidden))
         this.nature = new Ambience(c, busNature)
+        this.tools = new ToolSound(c, busUi)
       }
       void this.context.resume().catch(() => {})
       this.update()
@@ -83,9 +86,11 @@ export class Sound {
     oscillator.start()
     oscillator.stop(now + 0.15)
   }
-  impact() {
-    this.notes([125, 83], 0.045, 'triangle', 0.31)
-    this.notes([1872, 2310], 0.075, 'sine', 0.055)
+  // D-109: the hand tools. breaker and drill last as long as one gesture, reel is the start of a line, lock and release its ends.
+  tool(kind: 'breaker' | 'drill' | 'reel' | 'lock' | 'release') {
+    if (!this.tools || this.mute) return
+    if (kind === 'drill') this.tools.push()
+    else this.tools[kind]()
   }
   // Soft rising two-note chime: research or phase completed.
   done() {
