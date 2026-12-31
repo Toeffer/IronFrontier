@@ -4,6 +4,7 @@ import type { WorldSpec } from '../core/world-spec'
 import { add, catalog, items, total, type Bag, type Item, type Kind, type Recipe } from '../data/catalog'
 import { addFluid, fluids, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import type { Factory } from './production'
+import type { Building } from './world'
 
 export const windows = [600, 3000] as const
 export type StatWindow = (typeof windows)[number]
@@ -15,7 +16,7 @@ export const monitored = (kind: Kind) =>
   (catalog[kind].mw > 0 && kind !== 'research_lab') || ['reactor', 'generator', 'coal_generator', 'fuel_miner'].includes(kind)
 
 // Ledger counts become rates per minute (600 ticks). span is the observed part of the window.
-export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}) {
+export function statistics(w: Factory, window: StatWindow, filter: StatFilter = {}, status = (b: Building) => w.status(b)) {
   const recipes = w.recipes
   const spec: WorldSpec = w.spec
   const observed = w.ledgerStart === null ? 0 : w.tick - w.ledgerStart
@@ -61,7 +62,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
         list = byRecipe.get(id)!,
         states: Record<string, number> = {}
       for (const b of list) {
-        const s = w.status(b)
+        const s = status(b)
         states[s] = (states[s] ?? 0) + 1
       }
       const completed = entries.filter((e) => e.recipe === id).length
@@ -124,7 +125,7 @@ export function statistics(w: Factory, window: StatWindow, filter: StatFilter = 
       id: b.id,
       kind: b.kind,
       recipe: b.recipe,
-      status: w.status(b),
+      status: status(b),
       // null: the Kleinminer runs without electricity.
       powered: b.kind === 'fuel_miner' ? null : b.kind === 'reactor' ? Boolean(w.grid(b)?.ready.includes(b))
         : b.kind === 'generator' || b.kind === 'coal_generator' ? w.status(b) === 'Liefert Strom' : w.powered(b),

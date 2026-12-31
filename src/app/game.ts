@@ -62,19 +62,20 @@ import { regionalMenu, updateRegionalMenu } from '../ui/regional'
 import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { monitored, statistics, type StatWindow } from '../simulation/statistics'
-import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, type Neighbour, type WarningGroup } from '../simulation/inspector'
+import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, warningStatus, type Neighbour, type WarningGroup } from '../simulation/inspector'
 import { alternatives, defaultRecipe, plan, rawForecast, type Material } from '../simulation/planner'
 import { followUpAt, followUps } from '../data/follow-up'
 import { phases } from '../data/phases'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
-import { phaseSteps } from '../simulation/phase-guide'
+import { afterPhases, phasesDoneTitle, phaseSteps } from '../simulation/phase-guide'
 import { goal, products, type Product } from '../data/catalog'
 import {
-  assignSettlementRoute, emergencySupply, missingSettlementRoutes, settlementBuildings, settlementDemand, settlementGoods,
-  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Settlement,
+  activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, settlementWarnings, missingSettlementRoutes, settlementBuildings, settlementDemand, heatedPeople, heatPumpFits, needPeople, nextPumpKw, settlementGoods,
+  settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
 import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
+import { civilizationOnly, civilizationSettlement, heatPump, stageOneKw, worldItems, worldRecipes } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
 import { applySettings as applyCopied, areaIds, copySettings, quoteAll, type BuildRecord } from '../simulation/buildTools'
@@ -96,6 +97,7 @@ import {
   shortfall,
   listing,
   handCraftable,
+  cityLimits,
   limits,
   type Bag,
   type Item,
@@ -269,6 +271,8 @@ export async function game() {
     menuVersion = 0,
     escapeMenu = -1
   let pointerRelease: Promise<void> | null = null
+  // Another loaded world of the same map restarts its revision: the serial keeps the trees from staying at the old buildings.
+  let treeWorld: SessionWorld | null = null, treeSerial = 0
   let statWindow: StatWindow = 600,
     statKind: Kind | undefined,
     statMaterial: Material | undefined
@@ -382,7 +386,7 @@ export async function game() {
       const file = input.files?.[0]
       if (!file) return
       try {
-        if (file.size > MAX_BYTES) throw Error('Datei größer als 5 MiB.')
+        if (file.size > cityLimits.saveBytes) throw Error('Datei größer als 32 MiB.')
         const raw = await file.text()
         decode(raw)
         saves = await listSaves()
@@ -547,7 +551,7 @@ export async function game() {
   }
   function phasePanel() {
     const phase = world.phase
-    if (!phase) return '<h2>Alle Phasen abgeschlossen · Freies Spiel</h2>' + summary()
+    if (!phase) return '<h2>' + phasesDoneTitle(world) + '</h2>' + summary()
     const locked = Boolean(phase.research && !world.researched.includes(phase.research))
     const delivered = items.every((k) => (world.phaseDelivered[k] ?? 0) === (phase.goal[k] ?? 0))
     return (
@@ -562,6 +566,19 @@ export async function game() {
       deliveryRows(phase.goal, world.phaseDelivered, 'deliver-phase', locked)
     )
   }
+  // D-101 (G2): move goods in amounts, only in the civilization profile; the other profiles keep their single buttons.
+  function goodsRows(b: Building) {
+    if (!world.civilization) return ''
+    const row = (verb: 'take' | 'put', k: Item, n: number) =>
+      '<li><span>' + names[k] + ' · ' + n + '</span>' +
+      [10, 50].map((m) => button(verb + '/' + k + '/' + m, String(m), n < m)).join('') +
+      button(verb + '/' + k, 'alle') + '</li>'
+    const out = items.filter((k) => (b.input[k] ?? 0) + (b.output[k] ?? 0) > 0)
+    const put = b.kind === 'supply_hub' ? hubGoods(world) : b.kind === 'storage' || b.kind === 'hand_cart' ? items : []
+    const own = put.filter((k) => world.inventory[k])
+    return (b.kind !== 'supply_hub' && out.length ? '<p><b>Entnehmen</b></p><ul class="goods">' + out.map((k) => row('take', k, (b.input[k] ?? 0) + (b.output[k] ?? 0))).join('') + '</ul>' : '') +
+      (own.length ? '<p><b>Aus dem Inventar einlagern</b></p><ul class="goods">' + own.map((k) => row('put', k, world.inventory[k]!)).join('') + '</ul>' : '')
+  }
   function outletRows(b: Building) {
     if (!world.researched.includes('logistics_1'))
       return '<p>Lagerausgang: Forschung Logistik I</p>'
@@ -575,6 +592,71 @@ export async function game() {
         .join('') +
       '</div>'
     )
+  }
+  // D-100 (Z3): after the first delivery the station reports on the settlers instead of handing out orders.
+  // Z5: used power against Stufe 1 (all sunlight on the planet's disc), and the next fuel on the way there.
+  function stageOneLine() {
+    const goal = stageOneKw(world.spec),
+      used = world.usedPower,
+      share = (used / goal) * 100
+    const gw = goal >= 1e6 ? (goal / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' GW' : watt(goal)
+    const way = world.researched.includes('nuclear_fuel')
+      ? 'Kernkraft ist erforscht: Reaktoren tragen den Weg weiter.'
+      : world.researched.includes('refining')
+      ? 'Kohlegeneratoren verbrennen auch Brennstoffkanister, wenn die Kohle ausgeht. Danach: Kernbrennstoff.'
+      : 'Kohle zuerst. Später verbrennen Kohlegeneratoren auch Brennstoffkanister aus Öl, danach kommt Kernkraft.'
+    return '<p>Energie · genutzt ' + watt(used) + ' · Stufe 1: ' + gw + ' · ' +
+      share.toLocaleString('de-DE', { maximumSignificantDigits: 2 }) + ' %</p><p class="slot-hint">' + way + '</p>'
+  }
+  const amount = (c: Need, n: number) => (c === 'potable_water' ? fmt(n / 1000) + ' L' : fmt(n))
+  const needName = (c: Need) => (c === 'potable_water' ? 'Trinkwasser' : names[c])
+  // D-105: the way from the coal stove to the heat pump.
+  function heatingRow(b: Building, s: Settlement) {
+    if (!world.cityRules) return ''
+    const heated = heatedPeople(s), stock = hubStock(world, b, 'heat_pump'), open = Math.ceil((s.population - heated) / heatPump.people),
+      tech = world.recipes.make_heat_pump.unlock!
+    if (!world.researched.includes(tech))
+      return '<p><b>Heizung</b> · Kohleöfen. Ab der Forschung „' + world.techs[tech].label + '“ ersetzen Wärmepumpen die Kohle.</p>'
+    return '<p><b>Heizung</b> · Wärmepumpen für ' + heated + ' von ' + s.population + ' Einwohnern' +
+      (heated ? ' · Strom dafür ' + watt(heated * heatPump.kwPerPerson) : '') + '. ' +
+      (!open ? 'Die Siedlung braucht keine Kohle mehr.'
+        : stock ? 'Vorrat ' + stock + (heatPumpFits(world, b, s) ? ', der Hub baut jede Minute mit vollem Strom eine ein.' : ', aber die nächste braucht ' + watt(nextPumpKw(s)) + ' freie Leistung im Netz.')
+          : 'Bring ' + open + (open === 1 ? ' Wärmepumpe' : ' Wärmepumpen') + ' zum Hub. Jede heizt ' + heatPump.people + ' Einwohner und braucht ' + watt(heatPump.people * heatPump.kwPerPerson) + ' Strom statt Kohle.') + '</p>'
+  }
+  // D-101 (G3): what the settlement wants next, and what the player gets for it.
+  function nextNeedRows(s: Settlement) {
+    if (!world.cityRules) return ''
+    const next = nextNeed(world, s)
+    if (!next) return '<p>Alle Bedürfnisse sind bekannt. Jeder weitere Einwohner ist eine Fachkraft mehr, solange die Waren reichen.</p>'
+    const room = settlementHousing(world, s)
+    const goods = next.goods.map((g) => '<li>' + (g.have >= g.want ? '✓ ' : '') + needName(g.good) + ' (' + g.use + ') · Vorrat ' + amount(g.good, g.have) + ' von ' + amount(g.good, g.want) +
+      ' · danach ' + amount(g.good, ((next.from + settlementSpec.grow) * g.per100) / 100) + '/min' +
+      (g.tech && !world.researched.includes(g.tech) ? ' · zuerst „' + world.techs[g.tech].label + '“ erforschen' : '') + '</li>').join('')
+    return '<p><b>Nächstes Bedürfnis ab ' + next.from + ' Einwohnern</b>' + (next.ready ? ' · bereit' : '') + '</p><ul>' + goods + '</ul>' +
+      '<p>Dafür bekommst du: Wachstum ' + (next.until === Infinity ? 'über ' + next.from : 'bis ' + next.until) + ' Einwohner' +
+      (next.opens.length ? ' und Fachkräfte für ' + next.opens.map((t) => world.techs[t].label + ' (' + world.techs[t].people + ')').join(', ') : '') + '.</p>' +
+      (room <= next.from && s.population >= room ? '<p>Der Wohnraum ist mit ' + room + ' Plätzen voll. Baue ein Wohnmodul.</p>' : '')
+  }
+  // The next research that waits for more supplied inhabitants (D-100, Z3).
+  function nextThreshold() {
+    return (Object.keys(world.techs) as Tech[]).filter((t) => implemented.includes(t) && !world.researched.includes(t) && world.techs[t].people > world.skilled)
+      .sort((a, b) => world.techs[a].people - world.techs[b].people)[0]
+  }
+  function civilizationPanel() {
+    const rows = world.settlements.map((s) => {
+      const hub = world.buildings.get(s.hub ?? 0)
+      return '<li>Siedlung ' + regionTable()[s.region].label + ' · ' + s.population + ' Einwohner · Wohnraum ' + settlementHousing(world, s) +
+        ' · ' + (fullySupplied(s) ? 'voll versorgt' : s.last ? 'nicht voll versorgt' : 'erste Minute läuft') + (hub ? '' : ' · Hub fehlt') + nextNeedRows(s) + '</li>'
+    })
+    const next = nextThreshold()
+    return '<h2>Siedler</h2>' +
+      (rows.length
+        ? '<ul>' + rows.join('') + '</ul>'
+        : '<p>Erforsche „' + world.techs.settlement_services.label + '“ und baue einen Versorgungshub. Dann kommen die ersten ' + civilizationSettlement.start + ' Siedler.</p>') +
+      '<p>Fachkräfte · ' + world.skilled + ' versorgte Einwohner' + (world.researchBonus ? ' · Forschung +' + world.researchBonus + ' % schneller' : '') + '</p>' +
+      (next ? '<p>Nächste Schwelle · ' + world.techs[next].label + ' braucht ' + world.techs[next].people + ' versorgte Einwohner.</p>' : '') +
+      stageOneLine() +
+      '<p class="slot-hint">Siedler brauchen Waren jede Minute. Versorgte Einwohner sind Fachkräfte: Sie schalten Forschung frei und beschleunigen sie. Wohnhäuser schaffen Platz für mehr.</p>'
   }
   function station() {
     const list = world.checklist()
@@ -596,9 +678,13 @@ export async function game() {
     menu(
       'station',
       'Versorgungsstation',
-      (world.won
+      (world.won && world.civilization
+        ? civilizationPanel()
+        : world.won
         ? (world.phase ? phasePanel() : (world.electronicsComplete ? energyPanel() : '') + (world.chemistryComplete ? electronicsPanel() : '') + chemistryPanel() + phasePanel()) + followUpPanel()
         : '<h2>Lieferauftrag</h2>' + deliveryRows(goal, world.delivered, 'deliver')) +
+        // D-100 (Z1): where the station takes its goods from in the civilization profile.
+        (world.civilization ? '<p class="slot-hint">Die Station nimmt aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um die Station.</p>' : '') +
         journal + history +
         (world.won ? '' : button('skip', world.flags.skip ? 'Hinweise einblenden' : 'Hinweise ausblenden')) +
         button('play', 'Zurück ins Spiel'),
@@ -610,9 +696,9 @@ export async function game() {
   const el = (id: string) => document.getElementById(id)!
   // Grouped warnings of the machines and power plants, shared by the map, the HUD line and the warning call.
   function currentWarnings() {
-    return groupWarnings([...world.buildings.values()]
+    return [...settlementWarnings(world), ...groupWarnings([...world.buildings.values()]
       .filter((b) => monitored(b.kind))
-      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: world.status(b) })))
+      .map((b) => ({ id: b.id, kind: b.kind, x: b.x, z: b.z, status: warningStatus(world, b) })))]
   }
   function feedback(value: string) {
     const out = panel.querySelector('.feedback')
@@ -833,16 +919,26 @@ export async function game() {
   }
   /** A large world blocks for seconds: paint the note first and drop clicks made in the meantime. */
   let busyUntil = 0
+  // A double click arrives before the deferred run starts: the second one would generate the world again.
+  let noting = false
   function afterNote(note: string, run: () => void) {
+    if (noting) return
+    noting = true
     feedback(note)
     requestAnimationFrame(() => setTimeout(() => {
       feedback('')
-      run()
-      busyUntil = performance.now()
+      try {
+        run()
+      } finally {
+        noting = false
+        busyUntil = performance.now()
+      }
     }))
   }
   /** Without a spec the world is the fixed 96 × 96 map. */
   function newSession(profile: NewWorld['profile'], spec?: WorldSpec) {
+    // D-100: Zivilisation gibt es nur auf neuen Welten; auf der festen Karte gilt dafür das Industrieprofil.
+    if (profile === 'civilization') return new SessionWorld(true, 'industrial', spec, Boolean(spec))
     return profile === 'industrial' ? new SessionWorld(true, 'industrial', spec) : new SessionWorld(false, 'legacy', spec)
   }
   function startWorld() {
@@ -861,7 +957,7 @@ export async function game() {
     menu(
       'pause',
       'Pause',
-      '<p>Regelprofil ' + (world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
+      '<p>Regelprofil ' + (world.civilization ? 'Zivilisation' : world.profile === 'industrial' ? 'Industrie' : world.foundations ? 'Foundations' : 'Klassik') + '</p>' +
         button('play', 'Fortsetzen', Boolean(graphicsError)) +
         button('save', 'Speichern') +
         button('saves', 'Spielstände') +
@@ -938,21 +1034,25 @@ export async function game() {
   }
   function statisticsView() {
     const filter = statMaterial && (isFluid(statMaterial) ? { fluid: statMaterial } : { item: statMaterial })
-    const s = statistics(world, statWindow, { kind: statKind, region: statRegion, ...filter })
+    const s = statistics(world, statWindow, { kind: statKind, region: statRegion, ...filter },
+      world.cityRules ? (b) => warningStatus(world, b) : undefined)
     // Under 10 s of observation one job reads as hundreds per minute: no rate yet.
     const rateText = (n: number) => s.observed < 100 ? '–' : fmt(n)
     const rate = (n: number) => cell(rateText(n), true)
     const empty = (columns: number) => '<tr><td colspan="' + columns + '">Keine Daten</td></tr>'
     // 0.9.6-F: warnings are the machines whose status has a hint, grouped by reason.
-    warningGroups = groupWarnings(s.machines.map((m) => ({
-      id: m.id, kind: m.kind, x: world.buildings.get(m.id)!.x, z: world.buildings.get(m.id)!.z, status: m.status,
-    })))
+    const settled = settlementWarnings(world).filter(({ first }) =>
+      (!statKind || first.kind === statKind) && (!statRegion || regionOf(first.x, first.z, world.spec) === statRegion))
+    warningGroups = [...settled, ...groupWarnings(s.machines.map((m) => {
+      const b = world.buildings.get(m.id)!
+      return { id: m.id, kind: m.kind, x: b.x, z: b.z, status: m.status === 'Liefert Strom' ? warningStatus(world, b) : m.status }
+    }))]
     return {
       note: s.warming
         ? '<small>Anlauf · ' + Math.floor(s.observed / 10) + ' s von ' + statWindow / 10 + ' s beobachtet</small>'
         : '',
       tables:
-        '<h2>Stromnetze</h2>' +
+        '<h2>Stromnetze</h2>' + (world.civilization ? stageOneLine() : '') +
         ([...world.gridLoad.keys()].map((id) => {
           const member = world.buildings.get(id)!
           const grid = world.grid(member)!
@@ -964,7 +1064,14 @@ export async function game() {
             storedPair(grid.stored, grid.storedMax, world.energySpec) +
             (grid.discharged ? ' · entlädt ' + watt(grid.discharged) + ' · etwa ' + duration + ' s' : grid.charged ? ' · lädt ' + watt(grid.charged) : '') + '</p>' +
             gridClasses(grid.consumers, grid.running) +
-            [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>').join('') + '</section>'
+            // A town runs dozens of generators: one line per kind and state instead of one per building.
+            (world.cityRules
+              ? [...[...grid.reactors, ...grid.generators].reduce((n, b) => {
+                  const state = catalog[b.kind].label + ' · ' + warningStatus(world, b)
+                  return n.set(state, (n.get(state) ?? 0) + 1)
+                }, new Map<string, number>())].map(([state, n]) => '<p>' + n + ' × ' + state + '</p>')
+              : [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>')
+            ).join('') + '</section>'
         }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
         (s.items.length
@@ -1036,7 +1143,9 @@ export async function game() {
     )
     const kindOptions = kinds.filter((k) => ((catalog[k].mw > 0 && k !== 'research_lab') || k === 'reactor') && shown(catalog[k].unlock))
     const planItems: Material[] = [
-      ...items.filter((k) => Object.values(world.recipes).some((r) => Object.keys(r.output)[0] === k && shown(r.unlock))),
+      // D-100 (Z6): canisters only where the profile uses them.
+      ...worldItems(world.cityRules).filter((k) => Object.entries(world.recipes).some(([id, r]) =>
+        Object.keys(r.output)[0] === k && shown(r.unlock) && (world.civilization || !civilizationOnly.has(id as Recipe)))),
       ...shownFluids,
     ]
     const alternative = alternatives(world.recipes)
@@ -1058,7 +1167,7 @@ export async function game() {
         world.regionsUnlocked.map((r) => option(r, regionTable()[r].label, statRegion)).join('') +
         '</select></label><label>Material <select id="stats-item">' +
         option('', 'Alle Waren und Fluide', statMaterial) +
-        items
+        worldItems(world.cityRules)
           .filter((k, i) => i < 7 || Object.values(world.recipes).some((r) => (r.input[k] || r.output[k]) && shown(r.unlock)))
           .map((k) => option(k, names[k], statMaterial))
           .join('') +
@@ -1214,6 +1323,9 @@ export async function game() {
   // V0.9 (D-61): a fast travel to an unlocked region; the arrival is set between two ticks (see frame).
   function requestTravel(region: Region) {
     if (!canTravel(world.regionsUnlocked, playerRegion(), region)) return
+    // D-100 (Z1): fast travel carries hand luggage only in the civilization profile.
+    const blocked = world.travelBlocked()
+    if (blocked) return feedback(blocked)
     pendingTravel = region
   }
   function applyTravel() {
@@ -1229,8 +1341,9 @@ export async function game() {
     if (k === 'fuel_miner' && world.profile !== 'industrial') return 'Nur im Industrieprofil (Neues Spiel)'
     if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
+    if (world.civilization && (k === 'merger' || k === 'buffer')) return 'Forschung: ' + techs.logistics_1.label
     if (k === 'merger') return 'Folgeauftrag oder Logistik I'
-    const tech = catalog[k].unlock
+    const tech = world.unlockOf(k)
     return tech ? 'Forschung: ' + techs[tech].label : 'Freischaltung per Folgeauftrag'
   }
   // Baukatalog (V0.9.6-B): search, category chips, favourites and the quick slots 1–0.
@@ -1611,25 +1724,31 @@ export async function game() {
     inspected = b.id
     const active = world.research,
       labPowered = world.sorted().some((x) => x.kind === 'research_lab' && world.runs(x))
-    const done = active ? techs[active.tech].ticks - active.remaining : 0
+    const done = active ? world.techs[active.tech].ticks - active.remaining : 0
     menu(
       'research',
       'Forschung',
       '<p>' + (world.runs(b) ? 'Strom anliegend' : 'Kein Strom') + '</p>' +
         powerToggle(b) +
+        (world.civilization
+          ? '<p>Fachkräfte · ' + world.skilled + ' versorgte Einwohner · Forschung ' + (world.researchBonus ? '+' + world.researchBonus + ' % schneller' : 'ohne Bonus') + '</p>' +
+            '<p class="slot-hint">Kosten kommen aus deinem Inventar und aus Lagern bis ' + supplyRange + ' m um diese Forschungsstation.</p>'
+          : '') +
         (active
-          ? '<p>Läuft · ' + techs[active.tech].label + ' · ' + done + ' / ' + techs[active.tech].ticks +
-            ' Ticks · ' + Math.floor((done * 100) / techs[active.tech].ticks) + ' %</p>' +
+          ? '<p>Läuft · ' + world.techs[active.tech].label + ' · ' + done + ' / ' + world.techs[active.tech].ticks +
+            ' Ticks · ' + Math.floor((done * 100) / world.techs[active.tech].ticks) + ' %</p>' +
             (labPowered ? '' : '<p>pausiert – keine Forschungsstation mit Strom</p>')
           : '') +
-        Object.entries(techs)
+        Object.entries(world.techs)
           .map(([id, t]) => {
             const tech = id as Tech,
-              shortage = world.researchShortage(tech),
-              open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched)],
-              missing = [...new Set(open)].map((p) => techs[p].label),
+              shortage = world.researchShortage(tech, b.id),
+              open = [...t.requires.filter((p) => !world.researched.includes(p)), ...itemTechs(shortage, world.researched, world.recipes)],
+              missing = [...new Set(open)].map((p) => world.techs[p].label),
               reason = missing.length
                 ? 'Voraussetzung fehlt · ' + missing.join(', ')
+                : t.people > world.skilled
+                  ? 'Braucht ' + t.people + ' versorgte Einwohner, du hast ' + world.skilled
                 : world.research
                   ? 'Es läuft bereits eine Forschung'
                   : total(shortage)
@@ -1642,8 +1761,8 @@ export async function game() {
                 : button('research/' + tech, 'Erforschen', Boolean(reason)) +
                   (reason ? '<small>' + reason + '</small>' : '')
             return (
-              '<div class="tech"><strong>' + t.label + '</strong><small>Schaltet frei · ' +
-              (unlocks(tech).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
+              '<div class="tech"><strong>' + t.label + '</strong>' + (t.people ? '<small>Fachkräfte · ' + t.people + ' versorgte Einwohner</small>' : '') + '<small>Schaltet frei · ' +
+              (unlocks(tech, (k) => world.unlockOf(k), worldRecipes(world.recipes, world.cityRules)).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
               ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
             )
           })
@@ -1658,8 +1777,8 @@ export async function game() {
       .sort((x, y) => x - y)
       .map((p) => {
         const members = live.filter((m) => (m.gridPriority ?? 5) === p),
-          need = members.reduce((sum, m) => sum + world.powerOf(m.kind), 0),
-          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + world.powerOf(m.kind), 0),
+          need = members.reduce((sum, m) => sum + world.loadOf(m), 0),
+          served = members.filter((m) => world.powered(m)).reduce((sum, m) => sum + world.loadOf(m), 0),
           state =
             served === need
               ? 'versorgt'
@@ -1690,10 +1809,21 @@ export async function game() {
     const goods = b.input.consumer_goods ?? 0
     const people = s.population
     const housing = settlementHousing(world, s)
+    // D-100 (Z2): the early needs of the civilization profile; food and water only once water_and_food is researched.
+    const early = world.civilization && !world.cityRules ? ([['coal', 'Kohle (Wärme)'], ['iron_rod', 'Eisenstangen (Werkzeug)']] as const) : []
+    const fed = !world.cityRules && (!world.civilization || world.researched.includes('water_and_food'))
+    // D-101: with the city rules every need is a row, and stores within 16 m of the hub count as its stock.
+    const city = world.cityRules ? activeNeeds(world, people) : []
+    const cityProblems = city.filter(([k]) => hubStock(world, b, k) < (need[k] ?? 0)).map(([k]) => needName(k) + (k === 'potable_water'
+      ? ' fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.' : ' fehlt. Per Band, LKW oder von Hand in den Hub oder in ein Lager bis ' + supplyRange + ' m daneben bringen.'))
+    const earlyProblems = early.filter(([k]) => (b.input[k] ?? 0) < (need[k] ?? 0)).map(([, label]) =>
+      label + ' fehlt. Per Band, LKW oder von Hand (E am Hub) bringen.')
     const problems = [
-      ...(food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
-      ...(water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
-      ...(need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
+      ...cityProblems,
+      ...earlyProblems,
+      ...(fed && food < need.food ? ['Nahrung fehlt. Nahrungsmittelfabrik oder Lieferstrecke prüfen.'] : []),
+      ...(fed && water < need.potable_water ? ['Trinkwasser fehlt. Pumpe, Aufbereitung und Rohrleitung prüfen.'] : []),
+      ...(!world.cityRules && need.consumer_goods !== null && goods < need.consumer_goods ? ['Konsumgüter fehlen. Fertigung oder Lieferstrecke prüfen.'] : []),
       ...missingSettlementRoutes(world, s).map((good) => 'Keine Strecke liefert ' + names[good] + ' zur Siedlung ' + regionTable()[s.region].label),
       ...unpowered.map((building) => catalog[building.kind].label + ' #' + building.id + ' · ' + world.status(building)),
     ]
@@ -1701,15 +1831,20 @@ export async function game() {
       '<p>Siedlung ' + regionTable()[s.region].label + ' · ' + people + ' Einwohner · ' + settlementStages[settlementStage(people)].label + ' · Wohnraum ' + housing +
       ' · Attraktivität ' + s.attractiveness + ' %</p>' +
       '<p>' + (problems.length ? 'Versorgung prüfen' : people >= housing ? 'Wohnraum ausgelastet' :
+        world.cityRules && s.population === nextNeed(world, s)?.from && !nextNeed(world, s)!.ready ? 'Zufrieden · wächst erst mit dem nächsten Bedürfnis' :
         s.full >= settlementSpec.fullStreak ? 'Wachstum möglich · bis zu 5 Einwohner/min' :
           'Voll versorgte Minuten bis zum Wachstum · ' + s.full + '/' + settlementSpec.fullStreak) + '</p>' +
       (problems.length ? '<ul><li>' + problems.join('</li><li>') + '</li></ul>' : '') +
       '<table class="stats"><thead><tr><th>Versorgung</th><th>Bedarf</th><th>Vorrat</th><th>Restzeit*</th><th>Letzte Minute</th></tr></thead><tbody>' +
-      line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
-      line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) +
-      (need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
-      line('Strom', watt(houses.length * world.powerOf('housing_module')), watt((houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
-      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf</p>'
+      city.map(([k, rate]) => line(needName(k), amount(k, (needPeople(s, k) * rate) / 100) + '/min', amount(k, hubStock(world, b, k)), hubStock(world, b, k), (needPeople(s, k) * rate) / 100, s.last?.[k])).join('') +
+      early.map(([k, label]) => line(label, average(civilizationSettlement.early[k]!) + '/min', (b.input[k] ?? 0) + ' / ' + settlementSpec.stock.item,
+        b.input[k] ?? 0, people * civilizationSettlement.early[k]! / 100, s.last?.[k])).join('') +
+      (fed ? line('Nahrung', average(settlementSpec.demand.food) + '/min', food + ' / ' + settlementSpec.stock.item, food, people * settlementSpec.demand.food / 100, s.last?.food) +
+        line('Trinkwasser', average(settlementSpec.demand.potable_water / 1000) + ' L/min', litres(water) + ' / 200 L', water, people * settlementSpec.demand.potable_water / 100, s.last?.potable_water) : '') +
+      (world.cityRules || need.consumer_goods === null ? '' : line('Konsumgüter', average(settlementSpec.demand.consumer_goods) + '/min', goods + ' / ' + settlementSpec.stock.item, goods, people * settlementSpec.demand.consumer_goods / 100, s.last?.consumer_goods)) +
+      line('Strom', watt(world.cityRules ? houses.reduce((n, h) => n + world.loadOf(h), 0) : houses.length * world.powerOf('housing_module')),
+        watt(world.cityRules ? houses.reduce((n, h) => n + (unpowered.includes(h) ? 0 : world.loadOf(h)), 0) : (houses.length - unpowered.length) * world.powerOf('housing_module')), 0, 0, s.last?.power) +
+      '</tbody></table><p>*Vorratsreichweite ohne neuen Zulauf' + (world.cityRules ? '. Zum Vorrat zählen Lager bis ' + supplyRange + ' m um den Hub' : '') + '</p>' + heatingRow(b, s) + nextNeedRows(s)
   }
   function hubMenu(b: Building) {
     const s = settlementAt(b)
@@ -1733,7 +1868,10 @@ export async function game() {
     menu(
       'machine',
       catalog[b.kind].label,
-      '<div id="hub-status"></div>' + shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
+      '<div id="hub-status"></div>' +
+        // D-100 (Z2): settlers' goods by hand in the civilization profile.
+        (world.civilization ? button('stow', 'Siedlungswaren abladen', !hubGoods(world).some((k) => world.inventory[k])) : '') + goodsRows(b) +
+        shipping + powerToggle(b) + button('play', 'Zurück ins Spiel'),
     )
     refreshHub(b)
   }
@@ -1909,7 +2047,7 @@ export async function game() {
         '<p>Messwert · ' + reading(info) + '</p>' +
         (info.measure === 'stock'
           ? '<div class="stats-filter"><label>Ware <select id="sensor-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
-            items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+            worldItems(world.cityRules).map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
             '</select></label></div>' + button('sensor-item/apply', 'Ware übernehmen')
           : '') +
         '<p>' + (info.readers.length ? 'Gelesen von · ' + info.readers.map((c) => 'Regler #' + c.id).join(', ') : 'Noch von keinem Regler gelesen.') + '</p>' +
@@ -2068,7 +2206,7 @@ export async function game() {
           : 'je LKW · ' + truck.capacity + ' Stück · ' + truck.payload.kg + ' kg · ' + truck.payload.litres) + ' L</p>' : '') +
         (outgoing.length
           ? '<p class="machine-note">' +
-            (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(truck.cost) + '.') +
+            (rail ? 'Ein Zug kostet 1 × Lokomotive + je Waggon 1 × Fahrwerk und 4 × Frachtcontainer.' : 'Ein LKW kostet ' + listing(vehicleCost(0, world.civilization)) + (world.civilization ? ' und fährt mit Brennstoffkanistern (einer je 100 Wegschritte).' : '.')) +
             '</p>' + routeRows
           : '<p>Noch keine Strecke ab diesem ' + (rail ? 'Bahnhof' : 'Depot') + '.</p>') +
         (inbound.length
@@ -2085,7 +2223,7 @@ export async function game() {
               .map((d) => '<option value="' + d.id + '">Depot #' + d.id + ' · ' + regionTable()[regionOf(d.x, d.z, world.spec)].label + ' · Zelle ' + d.x + '/' + d.z + '</option>')
               .join('') +
             '</select></label><label>Ware <select id="route-item"><option value="all">Alle Waren</option>' +
-            items.map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
+            worldItems(world.cityRules).map((k) => '<option value="' + k + '">' + names[k] + '</option>').join('') +
             '</select></label><label>Laderegel <select id="route-rule"><option value="full">voll laden</option>' +
             '<option value="wait">nach Wartezeit fahren</option><option value="every">nach Fahrplan (Takt)</option></select></label>' +
             '<label>Wartezeit in s <input type="number" id="route-wait" min="1" max="3600" step="1" value="30"></label>' +
@@ -2094,13 +2232,13 @@ export async function game() {
             '</div>'
           : '<p>Für eine Strecke fehlt ein ' + (rail ? 'zweiter Bahnhof' : 'zweites Frachtdepot') + '.</p>') +
         '<div class="stats-filter"><label>Ware <select id="depot-item"><option value="all"' + (b.item ? '' : ' selected') + '>Alle Waren</option>' +
-        items.map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
+        worldItems(world.cityRules).map((k) => '<option value="' + k + '"' + (b.item === k ? ' selected' : '') + '>' + names[k] + '</option>').join('') +
         '</select></label><label>Mindestpuffer je Ware <input type="number" id="depot-reserve" min="0" max="' + capacity + '" step="1" value="' +
         (b.reserve ?? 0) + '"></label></div>' +
         button('depot/apply', 'Einstellungen übernehmen') +
         outletRows(b) +
         '<p class="machine-note">Reservierte Ware bleibt bis zum Laden im Depot und geht nie über den Ausgang. Der Mindestpuffer bleibt in der Region. Abriss nur ohne offene Aufträge.</p>' +
-        button('withdraw', 'Waren entnehmen', free <= 0) +
+        button('withdraw', 'Waren entnehmen', free <= 0) + goodsRows(b) +
         button('play', 'Zurück ins Spiel')
     )
   }
@@ -2169,7 +2307,7 @@ export async function game() {
   // D-78 B: a recipe machine as a flow: inputs with buffer and Soll, the process, outputs. Snapshot values only.
   function powerLine(b: Building) {
     return catalog[b.kind].mw
-      ? '<p>Leistungsbedarf · ' + watt(world.powerOf(b.kind)) +
+      ? '<p>Leistungsbedarf · ' + watt(world.loadOf(b)) +
           (industrialPower[b.kind]?.heat && world.profile === 'industrial' ? ' · davon Prozesswärme ' + watt(industrialPower[b.kind]!.heat) : '') + '</p>'
       : ''
   }
@@ -2319,9 +2457,12 @@ export async function game() {
             button('refuel', 'Biomasse nachfüllen', !world.supply([b]).biomass) +
             '<p>Biomasse per Band von hinten zuführen.</p>'
           : b.kind === 'coal_generator'
-          ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle · Glut ' +
+          ? '<p>Brennstoff · ' + (b.input.coal ?? 0) + ' / ' + limits.fuel + ' Kohle' +
+            (world.civilization ? ' · ' + (b.input.fuel_canister ?? 0) + ' Kanister' : '') + ' · Glut ' +
             (b.burn ?? 0) + ' / ' + limits.burn + ' Ticks</p>' +
-            button('refuel', 'Kohle nachfüllen (Notstart)', !world.supply([b]).coal)
+            // Z6: in the civilization profile the generator also burns canisters, coal first.
+            button('refuel', world.civilization ? 'Brennstoff nachfüllen (Notstart)' : 'Kohle nachfüllen (Notstart)',
+              !world.fuelsOf(b).some((k) => world.supply([b])[k]))
           : '') +
         (b.kind === 'power_pole' ? (world.foundations
           ? '<p>Leitungen · ' + world.lines.filter((ends) => ends.includes(b.id)).length + ' / ' + wireSpec.poleConnections + '</p>'
@@ -2375,7 +2516,7 @@ export async function game() {
           : '') +
         (b.kind === 'power_pole'
           ? ''
-          : button('withdraw', 'Waren entnehmen', !total(b.input) && !total(b.output))) +
+          : button('withdraw', world.civilization ? 'Alles entnehmen' : 'Waren entnehmen', !total(b.input) && !total(b.output)) + goodsRows(b)) +
         button('play', 'Zurück ins Spiel'),
     )
     factory.showArea(b.kind === 'power_pole' ? b : null)
@@ -2571,6 +2712,12 @@ export async function game() {
     return tutorial[index]
   }
   function missionText() {
+    // Z6: the civilization profile has no orders after the first delivery; the line reports on the settlers instead.
+    if (world.won && world.civilization) {
+      const next = nextThreshold()
+      return ['Siedler · ' + world.settlements.reduce((n, s) => n + s.population, 0) + ' Einwohner · ' + world.skilled + ' Fachkräfte',
+        next ? world.techs[next].label + ' ab ' + world.techs[next].people : 'alle Schwellen erreicht'].join(' · ')
+    }
     const order = world.nextFollowUp,
       active = world.followUp,
       phase = world.phase
@@ -2899,7 +3046,7 @@ export async function game() {
     const done = world.completedPhases[world.completedPhases.length - 1]
     feedback(
       phases.find((p) => p.id === done)!.title + ' abgeschlossen' +
-        (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
+        (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · ' + afterPhases(world)),
     )
     sound.done()
     void slot.save(false)
@@ -3369,7 +3516,7 @@ export async function game() {
       if (world.completedPhases.length > completed) {
         feedback(
           title + ' abgeschlossen' +
-            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · Freies Spiel'),
+            (world.phase ? ' · ' + world.phase.title + ' beginnt' : ' · ' + afterPhases(world)),
         )
         if (!world.phase) finishGame()
       } else feedback(n ? n + ' × ' + names[k] + ' geliefert' : 'Keine lieferbare Menge')
@@ -3522,7 +3669,7 @@ export async function game() {
           wagons = rail ? Number((el('wagons-' + route.id) as HTMLSelectElement).value) : 0,
           r = addVehicle(world, route.id, wagons)
         if (r === 'ok') inspect(b)
-        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons)) : why(r))
+        feedback(r === 'ok' ? (rail ? 'Zug zugewiesen' : 'LKW zugewiesen') : r === 'cost' ? costHint(vehicleCost(wagons, world.civilization)) : why(r))
       }
     }
     if (verb === 'route-lock') {
@@ -3596,7 +3743,7 @@ export async function game() {
     if (verb === 'research' && Object.hasOwn(techs, id)) {
       const b = world.buildings.get(inspected)
       if (b) {
-        const r = world.startResearch(id as Tech)
+        const r = world.startResearch(id as Tech, b.id)
         researchMenu(b)
         feedback(r === 'ok' ? 'Forschung gestartet · ' + techs[id as Tech].label : why(r))
       }
@@ -3608,6 +3755,15 @@ export async function game() {
         const r = world.withdraw(b)
         inspect(b)
         feedback(r === 'ok' ? 'Übernommen' : why(r))
+      }
+    }
+    if (verb === 'take' || verb === 'put') {
+      const b = world.buildings.get(inspected),
+        n = Number(action.split('/')[2] ?? Infinity)
+      if (b) {
+        const r = verb === 'take' ? world.withdraw(b, id as Item, n) : world.stow(b, id as Item, n)
+        inspect(b)
+        feedback(r === 'ok' ? (verb === 'take' ? 'Übernommen · ' : 'Eingelagert · ') + names[id as Item] : why(r))
       }
     }
     if (verb === 'stow') {
@@ -4044,7 +4200,8 @@ export async function game() {
       // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
       content.water.update(world.spec, view)
       // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
-      const occupied = { revision: world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
+      if (treeWorld !== world) { treeWorld = world; treeSerial += 1e9 }
+      const occupied = { revision: treeSerial + world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
       if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
       else content.nature.update(world.spec, view, undefined, occupied)
       content.solidRocks.update(world.spec, view, overhead, world.tick + clock.remainder / 100, anim.night)

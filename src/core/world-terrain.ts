@@ -19,6 +19,8 @@ import { inBounds, type WorldSpec } from './world-spec'
 
 /** Generatorversion des Generators 'world' (Bestand: 'terrain' mit TERRAIN_VERSION, Test: 'testflat'). */
 export const WORLD_GENERATOR_VERSION = 3 // 2 = feste Felsen (D-92), 3 = Wasserfall (D-93, world-rocks.ts); das Gelände ist in allen Versionen gleich
+/** D-101: Version neuer Zivilisationswelten. Gelände und Orte wie Version 3, aber große Lagerstätten (world-deposits.ts). */
+export const CIVILIZATION_GENERATOR_VERSION = 4
 /** Höheneinheit des Generators: Meter über der Basisebene. */
 export const HEIGHT_UNIT = 'm'
 /** Grenzwerte am 4-m-Raster (Begründung im Kopf dieser Datei). */

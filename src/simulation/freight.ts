@@ -1,6 +1,7 @@
 import { add, affords, items, limits, total, type Bag, type Item } from '../data/catalog'
 import { payloadsFor, type RulesProfile } from '../data/industrial'
 import { cargoLoad, type Payload } from '../data/materials'
+import { civilizationTruck } from '../data/civilization'
 import { depotSpec, isDepot, train, truck } from '../data/vehicles'
 import { flatIndex } from '../core/world-spec'
 import { railBlocks, roadPath, signalled, steps } from './roads'
@@ -122,7 +123,7 @@ export function addVehicle(w: World, routeId: number, wagons = 0): Result {
   const rail = w.buildings.get(r.source)?.kind === 'rail_station'
   if (rail ? !Number.isSafeInteger(wagons) || wagons < 1 || wagons > train.maxWagons : wagons !== 0) return 'wagons'
   if (w.vehicles.length >= limits.vehicles) return 'fleet'
-  const cost = vehicleCost(wagons)
+  const cost = vehicleCost(wagons, w.civilization)
   if (!affords(w.inventory, cost)) return 'cost'
   add(w.inventory, cost, -1)
   w.vehicles.push({ id: w.nextVehicleId++, route: routeId, order: null, since: w.tick, departureTick: null, arrivalTick: null, wagons })
@@ -133,7 +134,7 @@ export function removeVehicle(w: World, id: number): Result {
   const v = w.vehicles.find((x) => x.id === id)
   if (!v) return 'missing'
   if (v.order !== null || v.arrivalTick !== null) return 'vehicle'
-  const cost = vehicleCost(v.wagons)
+  const cost = vehicleCost(v.wagons, w.civilization)
   if (total(w.inventory) + total(cost) > limits.player) return 'space'
   add(w.inventory, cost)
   w.vehicles.splice(w.vehicles.indexOf(v), 1)
@@ -141,8 +142,9 @@ export function removeVehicle(w: World, id: number): Result {
 }
 
 // D-49/D-50: a truck costs its chassis, container and PCBs; a train its locomotive plus one wagon bag per wagon.
-export function vehicleCost(wagons: number): Bag {
-  if (!wagons) return truck.cost
+// D-100 (Z4): in the civilization profile the simple truck costs steel and rubber instead.
+export function vehicleCost(wagons: number, civilization = false): Bag {
+  if (!wagons) return civilization ? civilizationTruck.cost : truck.cost
   const bag: Bag = { ...train.locomotive }
   for (let i = 0; i < wagons; i++) add(bag, train.wagon)
   return bag
@@ -175,20 +177,26 @@ export function batteryNeed(v: Pick<Vehicle, 'wagons'>, path: number) {
   return v.wagons ? v.wagons * Math.ceil(path / train.stepsPerBattery) : Math.ceil(path / truck.stepsPerBattery)
 }
 
+// D-100 (Z4): civilization trucks burn fuel canisters; trains and the other profiles use battery cells.
+export function fuelOf(w: Pick<World, 'civilization'>, v: Pick<Vehicle, 'wagons'>): Item {
+  return w.civilization && !v.wagons ? civilizationTruck.fuel : 'battery_cell'
+}
+
 // Storage size of a depot (D-48, D-50).
 function depotCapacity(b: Building) {
   return isDepot(b.kind) ? depotSpec[b.kind].capacity : 0
 }
 
 // Goods a route may carry: its item, or the goods the destination takes. Battery cells are the trucks' fuel,
-// so "alle Waren" leaves them out unless the route names them (D-49).
-function goods(r: Route, dst: Building): Item[] {
-  return r.item ? [r.item] : dst.item ? [dst.item] : items.filter((k) => k !== 'battery_cell')
+// so "alle Waren" leaves them out unless the route names them (D-49); so do fuel canisters in civilization (D-100).
+function goods(r: Route, dst: Building, fuel: Item): Item[] {
+  return r.item ? [r.item] : dst.item ? [dst.item] : items.filter((k) => k !== 'battery_cell' && k !== fuel)
 }
 
 // Pack in catalog order. For a "full" departure, stop waiting once a limit
 // prevents loading available freight or another package of any loaded kind.
 function planLoad(w: World, v: Vehicle, src: Building, list: Item[], fuel: number, allowance: number | null) {
+  const fuelItem = fuelOf(w, v)
   const cargo: Bag = {}
   const materialSpecs = payloadsFor(w.profile)
   const reserved = w.reserved(src.id)
@@ -198,7 +206,7 @@ function planLoad(w: World, v: Vehicle, src: Building, list: Item[], fuel: numbe
   let count = 0, leftAtSource = false
   for (const item of list) {
     const available = Math.max(0, (src.input[item] ?? 0) - (reserved[item] ?? 0) -
-      (src.reserve ?? 0) - (item === 'battery_cell' ? fuel : 0))
+      (src.reserve ?? 0) - (item === fuelItem ? fuel : 0))
     const spec = materialSpecs[item]
     const n = Math.min(available, capacity - count, Math.floor(kg / spec.kg), Math.floor(litres / spec.litres))
     if (n > 0) cargo[item] = n
@@ -262,9 +270,9 @@ export function vehicleWait(w: World, v: Vehicle, ignoreBlock = false, urgent = 
     if (other) return 'Wartet auf freien Block (Zug #' + other.id + ')'
   }
   const need = batteryNeed(v, steps(path))
-  if (freeAt(w, src, 'battery_cell') < need) return 'Keine Batteriezellen im Depot'
+  if (freeAt(w, src, fuelOf(w, v)) < need) return fuelOf(w, v) === 'battery_cell' ? 'Keine Batteriezellen im Depot' : 'Keine Brennstoffkanister im Depot'
   const allowance = w.freightAllowance?.(r, urgent) ?? null
-  const { count, full } = planLoad(w, v, src, goods(r, dst), need, allowance)
+  const { count, full } = planLoad(w, v, src, goods(r, dst, fuelOf(w, v)), need, allowance)
   if (allowance !== null) {
     if (r.stockGoal) {
       if (!allowance) return 'Zielbestand gedeckt oder Depot voll'
@@ -308,11 +316,11 @@ function depart(w: World, v: Vehicle, urgent = false) {
     path = roadPath(w, src, dst)!,
     need = batteryNeed(v, steps(path))
   const allowance = w.freightAllowance?.(r, urgent) ?? null
-  const { cargo } = planLoad(w, v, src, goods(r, dst), need, allowance)
+  const { cargo } = planLoad(w, v, src, goods(r, dst, fuelOf(w, v)), need, allowance)
   const id = w.nextOrderId
   const result = bookCargo(w, src.id, dst.id, cargo, steps(path) * stepTicks(v), r.id, v)
   if (result !== 'ok') return result
-  add(src.input, { battery_cell: need }, -1)
+  add(src.input, { [fuelOf(w, v)]: need }, -1)
   if (urgent) w.orders[w.orders.length - 1].urgent = true
   v.order = id
   return 'ok'

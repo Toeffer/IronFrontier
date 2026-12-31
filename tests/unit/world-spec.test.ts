@@ -161,6 +161,12 @@ it('wandelt Zelle und Meter exakt hin und zurück', () => {
   expect(metersToCell(6)).toBe(1) // Meterkante 6 m liegt in Zelle 1 (4 m pro Zelle)
 })
 
+it('D-103: gleiche Werte liefern dasselbe Objekt, damit Karte und Felsen nur einmal entstehen', () => {
+  const fields = { width: 64, depth: 64, seed: 5, generator: 'world', generatorVersion: 1, layout: 'legacy' }
+  expect(createWorldSpec(fields)).toBe(createWorldSpec({ ...fields }))
+  expect(createWorldSpec({ ...fields, seed: 6 })).not.toBe(createWorldSpec(fields))
+})
+
 it('nimmt eine Weltbeschreibung als Typ an, ohne sie zu verändern', () => {
   const spec: WorldSpec = RECT
   expect(spec.width).toBe(128)

@@ -2,6 +2,30 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Zweig `zivilisation2` · Kritikerdurchgang vor dem Spieltest (28.12.2026)
+
+Ein Kritiker gab dem Zivilisationsprofil 6 von 10. Umgesetzt ist [D-107](DECISIONS.md): Mangel der Siedlung als erste Warnung, Fachkräfte im Maß des Mangels, Durchgangslager mit Logistik I, nächster Niederwald in der Einführung. `stadt.json` hat für den Spieltest geschenkte Vorräte (`cityStocked` in `tests/fixtures/city-run.ts`), die Zielwerte prüft weiter der unveränderte Endstand ohne Geschenke. Der [Spieltest](zivilisation/SPIELTEST.md) ist an den Spielständen nachgemessen und dauert etwa 50 Minuten.
+
+Bestanden haben Typecheck, Lint, Build, 1.286 Vitest-Tests (23 übersprungen), alle 4 Spieldurchläufe und 139 von 140 Edge-Tests im Gesamtlauf. Der eine Fehlschlag war ein fehlender Klick im neuen Test zu D-107, korrigiert und einzeln bestanden. Der volle Durchlauf vom leeren Start behielt seine Zeitleiste (LKW 92,7, Reaktor 944,3). Er lief vor den letzten Korrekturen aus der Code-Prüfung, die nur Fachkräfte mit Wärmepumpen, Statistikfilter und Texte betreffen. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Gepusht im Zweig `zivilisation2`, nicht in `main`.
+
+## Zweig `zivilisation2` · Wärmepumpen und Kühlvorrang (28.12.2026)
+
+Der Auftraggeber hat D-101 bis D-104 angenommen und die Dauer bis zum Reaktor bestätigt. Neu sind Wärmepumpen mit eigener Produktion, die in Stadtwelten die Kohle der Siedler ablösen ([D-105](DECISIONS.md)), und der Vorrang der Kühlstationen im Wassernetz für alle Profile ([D-106](DECISIONS.md)). `tests/integration/zivilisation-heat.test.ts` spielt die Umrüstung ab dem Endstand des Durchlaufs, ohne geschenkte Waren.
+
+Bestanden haben Typecheck, Lint, Build, 1.282 Vitest-Tests (23 übersprungen), 139 von 139 Edge-Tests und alle 4 Spieldurchläufe. Der volle Durchlauf vom leeren Start behielt seine Zeitleiste (LKW 92,7, Reaktor 944,3). Er lief vor den letzten Korrekturen aus der Code-Prüfung, die nur Wärmepumpen und Anzeige betreffen. Bei der Umrüstung schrumpft die Stadt des Durchlaufs von 200 auf 156 Einwohner, weil ihm Haushaltsgeräte fehlen. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Gepusht im Zweig `zivilisation2`, nicht in `main`.
+
+## Zweig `zivilisation2` · Zivilisation, Runde 2, G0 bis G6 (27.12.2026)
+
+Neue Zivilisationswelten (Generatorversion 4) haben große Lagerstätten, einen Bedarf, der mit der Stadt wächst, und bis zu 8.192 Gebäude ([D-101 bis D-104](DECISIONS.md), angenommen; [Bericht](zivilisation/BERICHT2.md), [Spieltest](zivilisation/SPIELTEST.md)). Der automatische Durchlauf (`tests/fixtures/city-run.ts`) spielt die Standardkarte vom leeren Start bis zum ersten nötigen Reaktor (Spielminute 944,3), ohne geschenkte Waren und ohne Leerlauf über fünf Minuten. Der volle Lauf braucht rund 25 Minuten: `IRON_FRONTIER_CIV_FULL=1 npx vitest run tests/integration/zivilisation-city-run.test.ts`, mit `IRON_FRONTIER_CIV_SAVE=1` legt er Endstand und Spielstände neu ab. Zielwerte prüfen `zivilisation-goals`, `zivilisation-city-run` und `zivilisation-nuclear`.
+
+Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. Nicht geprüft: `test:desktop`, WebGPU und die Spielerabnahme. Seit dem 28.12.2026 auf GitHub, nicht in `main`.
+
+## Zweig `zivilisation` · Regelprofil Zivilisation, Z0 bis Z6 (27.12.2026)
+
+Neues Regelprofil „Zivilisation · Siedler als Kunden (Vorschau)“ unter „Neue Welt“ ([D-100](DECISIONS.md), vorgeschlagen; [Bericht](zivilisation/BERICHT.md), [Spieltest](zivilisation/SPIELTEST.md)). Die Fabrik versorgt eine Siedlung am Werk, versorgte Einwohner sind Fachkräfte für die Forschung. Der einfache LKW fährt mit Brennstoffkanistern. Die Energieanzeige nennt genutzte Leistung und Stufe 1. Ein automatischer Durchlauf (`tests/integration/zivilisation-run.test.ts`) spielt vom leeren Start bis zur ersten LKW-Lieferung (Spielminute 167,4), ohne geschenkte Waren. `tests/unit/zivilisation-reachability.test.ts` prüft Erreichbarkeit und Zweck jeder Forschung, jedes Gebäudes und jeder Ware.
+
+Typecheck, Lint, Build, Vitest (1.243 bestanden, 22 übersprungen) und `test:e2e` (138 von 138) sind nach der letzten Codeänderung geprüft. `new-world.spec.ts` „Neues Spiel bleibt nach Doppelklick …“ scheitert schon auf dem Ausgangsstand vor Z0. Nicht geprüft: `test:playthrough`, `test:desktop` und die Spielerabnahme. Nur lokale Commits, nicht gepusht, nicht in `main`.
+
 ## 0.11.5 · Schienen, Forschung und neue Startkarte (24.12.2026)
 
 Vier Punkte aus der Prüfung des Spielaufbaus sind umgesetzt ([D-99](DECISIONS.md), vorgeschlagen; [Release Notes](RELEASE_NOTES.md)): Schienen vor „Schienenverkehr“, verdeckte Voraussetzungen in der Forschungsstation, „Neues Spiel“ auf der erzeugten Standardkarte und der Hinweis zur Karte „Klein“. Ein neuer Test in `tests/unit/tech.test.ts` prüft, dass aus Rohstoffen jede Forschung, jedes Gebäude und jede Ware erreichbar ist. Typecheck, Lint, Materialbilanz, Build, Vitest (1.139 bestanden, 22 übersprungen), `test:e2e` 137 von 137, `test:playthrough` 4 von 4 und `test:desktop` je 7 von 7 mit Entwicklungsversion und portabler EXE sind geprüft. Der Start der Standardkarte dauert auf dem Entwicklungsrechner etwa vier Sekunden. Im ersten Edge-Lauf scheiterten deshalb vier Tests an der Wartezeit von fünf Sekunden oder an einem Tastendruck vor dem Start; die Tests warten jetzt auf das laufende Spiel. Nicht geprüft: die Startdauer auf langsameren Rechnern und eine ganze Partie bis zum Endauftrag auf der neuen Startkarte.

@@ -4,7 +4,7 @@ Vergleichswerte stehen in der [bisherigen Bilanz](MATERIALBILANZ.md). Alle Masse
 
 ## Nettomassen je Zyklus
 
-45 Rezepte ohne Fluide geprüft. Davon erzeugen 0 zusätzliche Nettomasse.
+50 Rezepte ohne Fluide geprüft. Davon erzeugen 0 zusätzliche Nettomasse.
 Verpackungen zählen zur Fracht. Sie werden bei der Verarbeitung nicht als Rohstoff angerechnet.
 Negative Differenzen stehen für nicht separat ausgegebene Prozessverluste, etwa Abraum, Abgase oder Verschnitt.
 Bei Fluiden zeigen beide Spalten nur die festen Anteile. Ohne Dichten bleibt die Gesamtdifferenz offen.
@@ -33,6 +33,7 @@ Bei Fluiden zeigen beide Spalten nur die festen Anteile. Ohne Dichten bleibt die
 | Motor montieren | 287,5 | 282 | -5,5 |
 | Rohöl destillieren | 0 | 0 | offen |
 | Brennstoff raffinieren | 0 | 0 | offen |
+| Brennstoff abfüllen | 25 | 34 | offen |
 | Restfluid aufbereiten | 0 | 0 | offen |
 | Kunststoff polymerisieren | 0 | 9 | offen |
 | Säure ansetzen | 20 | 0 | offen |
@@ -66,6 +67,13 @@ Bei Fluiden zeigen beide Spalten nur die festen Anteile. Ohne Dichten bleibt die
 | Infrastrukturmodul fertigen | 988 | 970 | -18 |
 | Netzmodul fertigen | 518 | 510 | -8 |
 | Versorgungspaket packen | 102,5 | 102,5 | 0 |
+| Raffinierten Brennstoff abfüllen | 50 | 68 | offen |
+| Haushaltswaren pressen | 25 | 22 | -3 |
+| Haushaltsgerät montieren | 125,5 | 90 | -35,5 |
+| Kleidung aus Kunstfaser nähen | 1,8 | 1,5 | -0,3 |
+| Kältemittel abfüllen | 25 | 26 | offen |
+| Wärmetauscher löten | 129 | 115 | -14 |
+| Wärmepumpe montieren | 639 | 600 | -39 |
 
 ## Transport je Gebinde
 
@@ -132,6 +140,13 @@ Bei Fluiden zeigen beide Spalten nur die festen Anteile. Ohne Dichten bleibt die
 | Infrastrukturmodul | 970 | 20 | 990 | 1.400 |
 | Netzmodul | 510 | 10 | 520 | 310 |
 | Versorgungspaket | 102,5 | 7,5 | 110 | 170 |
+| Brennstoffkanister | 17 | 2 | 19 | 25 |
+| Haushaltswaren | 22 | 2 | 24 | 40 |
+| Haushaltsgerät | 90 | 5 | 95 | 180 |
+| Kleidung | 1,5 | 0,5 | 2 | 12 |
+| Kältemittel | 13 | 2 | 15 | 25 |
+| Wärmetauscher | 115 | 5 | 120 | 180 |
+| Wärmepumpe | 600 | 20 | 620 | 1.200 |
 
 ## Mengen und Transportgewichte
 
@@ -143,8 +158,8 @@ Fluide stehen separat in ml. Ohne Dichten bleibt die Massenbilanz bei jedem Reze
 Die Zykluszeit basiert auf zehn Ticks pro Sekunde. Die Nennenergie ergibt sich aus der Maschinenleistung (MW) × der Zykluszeit (s).
 Die Ausstoßraten gelten theoretisch für eine Maschine im Dauerbetrieb und sind auf bis zu drei Nachkommastellen gerundet.
 
-- 55 Katalogrezepte
-- 10 offene Massenbilanzen mit Fluiden
+- 63 Katalogrezepte
+- 13 offene Massenbilanzen mit Fluiden
 - 3 positive Gebindedifferenzen ohne Fluide (`make_rod`, `make_screw`, `make_regional_supply_kit`)
 
 | Rezept-ID | Rezept | Feststoffe ein | Feststoffe aus | Gebinde ein (kg) | Gebinde aus (kg) | Δ Gebinde (kg) | Fluide ein | Fluide aus | Massenbilanz mit Fluiden | Zykluszeit (s) | Nennenergie (MJ) | Feststoffausstoß | Fluidausstoß |
@@ -171,6 +186,7 @@ Die Ausstoßraten gelten theoretisch für eine Maschine im Dauerbetrieb und sind
 | `make_motor` | Motor montieren | Rotor (1 Stück), Stator (1 Stück), Kabel (1 Stück) | Elektromotor (1 Stück) | 297 | 290 | -7 (Verlust) | – | – | – | 12 | 0,72 | Elektromotor (5 Stück/min) | – |
 | `refine_crude` | Rohöl destillieren | – | – | 0 | 0 | 0 | Rohöl (30.000 ml) | Leichtöl (20.000 ml), Schweröl (10.000 ml) | Offen | 30 | 12 | – | Leichtöl (40.000 ml/min), Schweröl (20.000 ml/min) |
 | `make_fuel` | Brennstoff raffinieren | – | – | 0 | 0 | 0 | Schweröl (20.000 ml) | Brennstoff (20.000 ml) | Offen | 20 | 8 | – | Brennstoff (60.000 ml/min) |
+| `fill_canister` | Brennstoff abfüllen | Eisenplatte (1 Stück) | Brennstoffkanister (2 Stück) | 26 | 38 | **+12 (Zunahme)** | Schweröl (20.000 ml) | – | Offen | 20 | 6 | Brennstoffkanister (6 Stück/min) | – |
 | `recover_residue` | Restfluid aufbereiten | – | – | 0 | 0 | 0 | Restfluid (20.000 ml) | Schweröl (10.000 ml) | Offen | 20 | 8 | – | Schweröl (30.000 ml/min) |
 | `make_plastic` | Kunststoff polymerisieren | – | Kunststoff (10 Stück) | 0 | 10 | **+10 (Zunahme)** | Leichtöl (20.000 ml) | Restfluid (5.000 ml) | Offen | 30 | 9 | Kunststoff (20 Stück/min) | Restfluid (10.000 ml/min) |
 | `make_acid` | Säure ansetzen | Schwefel (2 Stück) | – | 21 | 0 | -21 (Verlust) | Wasser (20.000 ml) | Säure (20.000 ml) | Offen | 20 | 6 | – | Säure (60.000 ml/min) |
@@ -204,6 +220,13 @@ Die Ausstoßraten gelten theoretisch für eine Maschine im Dauerbetrieb und sind
 | `make_infrastructure_module` | Infrastrukturmodul fertigen | Baukit (2 Stück), Controller (1 Stück), Kabel (4 Stück) | Infrastrukturmodul (1 Stück) | 1.014 | 990 | -24 (Verlust) | – | – | – | 30 | 1,8 | Infrastrukturmodul (2 Stück/min) | – |
 | `make_grid_module` | Netzmodul fertigen | Legierungsmodul (2 Stück), Kupferspule (4 Stück), Controller (1 Stück) | Netzmodul (1 Stück) | 536 | 520 | -16 (Verlust) | – | – | – | 30 | 1,8 | Netzmodul (2 Stück/min) | – |
 | `make_regional_supply_kit` | Versorgungspaket packen | Nahrung (5 Stück), Konsumgüter (2 Stück) | Versorgungspaket (1 Stück) | 108 | 110 | **+2 (Zunahme)** | – | – | – | 15 | 0,9 | Versorgungspaket (4 Stück/min) | – |
+| `fill_canister_fuel` | Raffinierten Brennstoff abfüllen | Eisenplatte (2 Stück) | Brennstoffkanister (4 Stück) | 52 | 76 | **+24 (Zunahme)** | Brennstoff (20.000 ml) | – | Offen | 20 | 6 | Brennstoffkanister (12 Stück/min) | – |
+| `make_household_goods` | Haushaltswaren pressen | Eisenplatte (1 Stück) | Haushaltswaren (1 Stück) | 26 | 24 | -2 (Verlust) | – | – | – | 12 | 0,36 | Haushaltswaren (5 Stück/min) | – |
+| `make_appliance` | Haushaltsgerät montieren | Kupferspule (1 Stück), Stahlplatte (1 Stück), Kabel (1 Stück) | Haushaltsgerät (1 Stück) | 129 | 95 | -34 (Verlust) | – | – | – | 12 | 0,72 | Haushaltsgerät (5 Stück/min) | – |
+| `make_clothing` | Kleidung aus Kunstfaser nähen | Kunststoff (2 Stück) | Kleidung (1 Stück) | 2 | 2 | 0 | – | – | – | 12 | 0,36 | Kleidung (5 Stück/min) | – |
+| `fill_refrigerant` | Kältemittel abfüllen | Eisenplatte (1 Stück) | Kältemittel (2 Stück) | 26 | 30 | **+4 (Zunahme)** | Leichtöl (10.000 ml) | – | Offen | 20 | 6 | Kältemittel (6 Stück/min) | – |
+| `make_heat_exchanger` | Wärmetauscher löten | Kupferspule (2 Stück), Eisenplatte (1 Stück) | Wärmetauscher (1 Stück) | 134 | 120 | -14 (Verlust) | – | – | – | 12 | 0,72 | Wärmetauscher (5 Stück/min) | – |
+| `make_heat_pump` | Wärmepumpe montieren | Elektromotor (1 Stück), Wärmetauscher (2 Stück), Kältemittel (1 Stück), Controller (1 Stück) | Wärmepumpe (1 Stück) | 663 | 620 | -43 (Verlust) | – | – | – | 24 | 1,44 | Wärmepumpe (2,5 Stück/min) | – |
 
 ## Quellen und Vorgänge außerhalb des Rezeptkatalogs
 

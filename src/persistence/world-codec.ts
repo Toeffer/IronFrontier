@@ -10,7 +10,7 @@ import {
   type LayoutId,
   type WorldSpec,
 } from '../core/world-spec'
-import { WORLD_GENERATOR_VERSION } from '../core/world-terrain'
+import { CIVILIZATION_GENERATOR_VERSION, WORLD_GENERATOR_VERSION } from '../core/world-terrain'
 import { CONTENT_VERSION } from '../data/catalog'
 
 /** Schemaversion der Spielstände mit Weltkopf (A13, D-82). */
@@ -35,11 +35,13 @@ export const TRIP_SCHEMA_VERSION = 29
 /** Inhaltsversionen, die Schema 26 trägt: Klassik (22), Foundations klassisch (23), Foundations Industrie (24). */
 export const LEGACY_FOUNDATIONS_CONTENT = 23
 export const INDUSTRIAL_CONTENT = 24
-export const WORLD_CONTENTS: readonly number[] = [CONTENT_VERSION, LEGACY_FOUNDATIONS_CONTENT, INDUSTRIAL_CONTENT]
+/** D-100: Zivilisationsprofil (Industrie mit Siedlern als Kunden), nur neue Welten; ältere Fassungen lehnen es ab. */
+export const CIVILIZATION_CONTENT = 25
+export const WORLD_CONTENTS: readonly number[] = [CONTENT_VERSION, LEGACY_FOUNDATIONS_CONTENT, INDUSTRIAL_CONTENT, CIVILIZATION_CONTENT]
 /** Kleinste Kante des Testgeländes: Layout-Annahme aus `src/core/test-terrain.ts` (width, depth ≥ 24). */
 const TEST_MIN_SIDE = 24
 export type WorldProfile = 'legacy' | 'industrial'
-export type SaveProfile = { profile: WorldProfile; foundations: boolean }
+export type SaveProfile = { profile: WorldProfile; foundations: boolean; civilization?: boolean }
 /** Der Weltkopf, wie er im Spielstand steht. */
 export type WorldHeader = {
   width: number
@@ -60,6 +62,7 @@ export function profileFor(contentVersion: unknown): SaveProfile | null {
   if (contentVersion === CONTENT_VERSION) return { profile: 'legacy', foundations: false }
   if (contentVersion === LEGACY_FOUNDATIONS_CONTENT) return { profile: 'legacy', foundations: true }
   if (contentVersion === INDUSTRIAL_CONTENT) return { profile: 'industrial', foundations: true }
+  if (contentVersion === CIVILIZATION_CONTENT) return { profile: 'industrial', foundations: true, civilization: true }
   return null
 }
 
@@ -79,7 +82,8 @@ export function encodeWorld(spec: WorldSpec): WorldHeader {
  * Weltkopf → geprüfte, eingefrorene Weltbeschreibung. Wirft bei fehlenden, unbekannten oder
  * widersprüchlichen Feldern; die Bestandskarte wird als `LEGACY_WORLD` selbst zurückgegeben.
  */
-export function decodeWorld(value: unknown): WorldSpec {
+// D-101: Version 4 (große Lagerstätten) gibt es nur im Zivilisationsprofil; sonst bleibt sie unbekannt.
+export function decodeWorld(value: unknown, civilization = false): WorldSpec {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) fail('Kopf fehlt')
   const o = value as Record<string, unknown>
   for (const key of Object.keys(o)) if (!(FIELDS as readonly string[]).includes(key)) fail('unbekanntes Feld ' + key)
@@ -107,8 +111,8 @@ export function decodeWorld(value: unknown): WorldSpec {
     if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Testgelände braucht Maße ab ' + TEST_MIN_SIDE)
   } else if (spec.generator === 'world') {
     // V0.10 C00: die Höhen hängen an der Generatorversion; eine unbekannte Version würde still anderes Gelände laden.
-    if (spec.generatorVersion < 1 || spec.generatorVersion > WORLD_GENERATOR_VERSION)
-      fail('Generatorversion 1..' + WORLD_GENERATOR_VERSION)
+    const newest = civilization ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION
+    if (spec.generatorVersion < 1 || spec.generatorVersion > newest) fail('Generatorversion 1..' + newest)
     // Startzelle und Bauregel teilen die Randannahme des Testgeländes (world-terrain.ts).
     if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Generator world braucht Maße ab ' + TEST_MIN_SIDE)
   }
@@ -119,7 +123,7 @@ export function decodeWorld(value: unknown): WorldSpec {
 export function decodeWorldSave(world: unknown, contentVersion: unknown): SaveProfile & { spec: WorldSpec } {
   const pack = profileFor(contentVersion)
   if (!pack) fail('Inhaltsversion ' + String(contentVersion))
-  return { ...pack, spec: decodeWorld(world) }
+  return { ...pack, spec: decodeWorld(world, pack.civilization) }
 }
 
 /**

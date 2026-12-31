@@ -2,8 +2,10 @@ import { fieldGuide } from './field-guide'
 import { advanceWork, fieldWork, startWork } from './fieldwork'
 import { Factory } from './production'
 import {
+  centre,
   directions,
   fastBelt,
+  supplyRange,
   footprint,
   outPorts,
   type Aim,
@@ -14,11 +16,10 @@ import {
 } from './world'
 import { guideStep, type GuideProgress } from './guide'
 import { phaseStep } from './phase-guide'
-import { ore } from '../core/terrain-access'
+import { ore, stationCell } from '../core/terrain-access'
 import { ore as legacyOre } from '../core/terrain'
 import {
   add,
-  catalog,
   goal,
   handCraftable,
   items,
@@ -32,14 +33,15 @@ import {
   type Tech,
 } from '../data/catalog'
 import { followUpAt, followUps, shippingQuantity, type ContractId } from '../data/follow-up'
-import { implemented, techs } from '../data/tech'
+import { implemented } from '../data/tech'
+import { cityOnly, cityPower, civilizationOnly, civilizationSettlement, heatPump } from '../data/civilization'
 import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { addFluid } from '../data/fluids'
 import { isDepot } from '../data/vehicles'
 import { phases, type PhaseId } from '../data/phases'
 import { buildLocked, regionIds, regionOf, regionsFor, type Region } from '../data/regions'
-import { advanceSettlement, newSettlement, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
+import { advanceSettlement, heatedPeople, hubGoods, newSettlement, skilledWorkers, settlementAllowance, settlementRegions, settlementSpec, type Settlement, type SettlementRegion } from './settlement'
 import { finishPlanetaryMinute, recordPlanetaryExchange, startPlanetaryGoal, type PlanetaryGoal } from './planetary-goal'
 import type { Route as SettlementRoute } from './world'
 import { regionalAllowance } from './regional'
@@ -66,6 +68,8 @@ export const tutorial = [
 ]
 // D-29: a window of motorWindow ticks passes with at least motorTarget motors; motorWindows passing in a row complete the test.
 export type MotorTest = { start: number | null; count: number; streak: number }
+// D-100 (Z1): what a fast travel carries in the civilization profile; more has to go by foot, belt or truck.
+export const handLuggage = 50
 export const motorWindow = 3000
 export const motorTarget = 5
 export const motorWindows = 2
@@ -151,50 +155,72 @@ export class SessionWorld extends Factory {
     if (kind === 'hand_cart') return this.profile === 'industrial'
     if (this.foundations && (kind === 'miner' || kind === 'fuel_miner')) return this.work.stage >= 3 && this.flags.gathered && this.flags.crafted
     if (kind === 'research_lab') return this.won
-    const tech = catalog[kind].unlock
+    const tech = this.unlockOf(kind)
     if (tech) return this.researched.includes(tech)
     const reward = followUps.find((order) => 'unlock' in order && order.unlock === kind)
     if (!reward) return true
     // D-05: a merger is also unlocked by logistics_1.
     return (
       this.completedFollowUps.includes(reward.id) ||
-      (kind === 'merger' && this.researched.includes('logistics_1'))
+      // D-107: the civilization profile has no follow-up orders, so logistics_1 brings the buffer as well.
+      ((kind === 'merger' || (kind === 'buffer' && this.civilization)) && this.researched.includes('logistics_1'))
     )
   }
   canUseRecipe(id: Recipe) {
+    if ((!this.civilization && civilizationOnly.has(id)) || (!this.cityRules && cityOnly.has(id))) return false
     const tech = this.recipes[id].unlock
     return !tech || this.researched.includes(tech)
   }
-  // Missing amount per item, counting the inventory and all storages.
-  researchShortage(tech: Tech): Bag {
-    const shortage: Bag = {}
+  // D-100 (Z1): in the civilization profile only stores within 16 m of the site count, and the inventory of the
+  // player who stands there. The other profiles keep every store of the world (and, at the station, no inventory).
+  near(kind: Kind, site: { kind: Kind; x: number; z: number } | null): Building[] {
+    const all = this.sorted().filter((b) => b.kind === kind)
+    if (!this.civilization) return all
+    if (!site) return []
+    const a = centre(site, this.spec.cellMeters)
+    return all.filter((b) => {
+      const c = centre(b, this.spec.cellMeters)
+      return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
+    })
+  }
+  private get stationSite() {
+    const cell = stationCell(this.spec)
+    return cell && { kind: 'storage' as Kind, ...cell }
+  }
+  private labSite(lab?: number) {
+    const b = lab === undefined ? undefined : this.buildings.get(lab)
+    return b?.kind === 'research_lab' ? b : null
+  }
+  // Missing amount per item: the inventory plus the stores (all of them, or near the lab in the civilization profile).
+  researchShortage(tech: Tech, lab?: number): Bag {
+    const shortage: Bag = {},
+      stores = this.near('storage', this.labSite(lab))
     for (const k of items) {
-      const need = techs[tech].cost[k] ?? 0
+      const need = this.techs[tech].cost[k] ?? 0
       if (!need) continue
-      const have = this.inStorage(k) + (this.inventory[k] ?? 0)
+      const have = stores.reduce((sum, b) => sum + (b.input[k] ?? 0), 0) + (this.inventory[k] ?? 0)
       if (need > have) shortage[k] = need - have
     }
     return shortage
   }
-  private inStorage(k: Item) {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === 'storage' ? (b.input[k] ?? 0) : 0), 0)
-  }
-  startResearch(tech: Tech): Result {
+  startResearch(tech: Tech, lab?: number): Result {
     if (!implemented.includes(tech)) return 'prerequisite'
     if (this.researched.includes(tech)) return 'researched'
-    if (!techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
+    if (!this.techs[tech].requires.every((t) => this.researched.includes(t))) return 'prerequisite'
     if (this.research) return 'researching'
     if (!this.sorted().some((b) => b.kind === 'research_lab')) return 'lab'
-    if (total(this.researchShortage(tech))) return 'materials'
+    if (this.civilization && !this.labSite(lab)) return 'lab'
+    if (this.techs[tech].people > this.skilled) return 'people'
+    if (total(this.researchShortage(tech, lab))) return 'materials'
     // Inventory first, then storages in ascending building ID.
+    const stores = this.near('storage', this.labSite(lab))
     for (const k of items) {
-      let need = techs[tech].cost[k] ?? 0
+      let need = this.techs[tech].cost[k] ?? 0
       const fromInventory = Math.min(need, this.inventory[k] ?? 0)
       if (fromInventory) add(this.inventory, { [k]: fromInventory }, -1)
       need -= fromInventory
-      for (const b of this.sorted()) {
+      for (const b of stores) {
         if (!need) break
-        if (b.kind !== 'storage') continue
         const n = Math.min(need, b.input[k] ?? 0)
         if (n) {
           add(b.input, { [k]: n }, -1)
@@ -202,8 +228,24 @@ export class SessionWorld extends Factory {
         }
       }
     }
-    this.research = { tech, remaining: techs[tech].ticks }
+    this.research = { tech, remaining: this.techs[tech].ticks }
     return 'ok'
+  }
+  // D-100 (Z3): supplied inhabitants count as skilled workers; always 0 outside the civilization profile.
+  get skilled() {
+    return this.civilization ? skilledWorkers(this) : 0
+  }
+  // Extra research progress per 100 ticks: +1 % per skilled worker, at most +100 % (double speed).
+  get researchBonus() {
+    return Math.min(civilizationSettlement.speedMax, this.skilled * civilizationSettlement.speedPerPerson)
+  }
+  // D-100 (Z1): why a fast travel is refused, or null.
+  travelBlocked(): string | null {
+    if (!this.civilization) return null
+    const load = total(this.inventory)
+    return load > handLuggage
+      ? 'Zu viel Gepäck für die Schnellreise: ' + load + ' Teile, höchstens ' + handLuggage + '. Lagere den Rest ein oder bring ihn per Band oder LKW.'
+      : null
   }
   setRecipe(b: Building, id: Recipe, clearBuffers = false) {
     return this.canUseRecipe(id) ? super.setRecipe(b, id, clearBuffers) : ('recipe' as const)
@@ -227,7 +269,8 @@ export class SessionWorld extends Factory {
     // V0.8 (D-58): the supply hub stands in the Ostregion; D-64: in the Nordregion too with interregional_exchange, one per region.
     if (result !== 'ok' || p.kind !== 'supply_hub') return result
     const region = regionOf(p.x, p.z, this.spec)
-    if (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange'))) return 'region'
+    // D-100 (Z2): in the civilization profile the settlers come to the factory; one hub per region still applies.
+    if (!this.civilization && (region === 'home' || (region === 'north' && !this.researched.includes('interregional_exchange')))) return 'region'
     return [...this.buildings.values()].some((b) => b.kind === 'supply_hub' && regionOf(b.x, b.z, this.spec) === region) ? 'hub' : 'ok'
   }
   place(p: Placement, a: Aim) {
@@ -240,7 +283,7 @@ export class SessionWorld extends Factory {
       const region = regionOf(p.x, p.z, this.spec) as SettlementRegion
       const existing = this.settlements.find((s) => s.region === region)
       if (existing) existing.hub = id
-      else this.settlements = [...this.settlements, newSettlement(id, region)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))
+      else this.settlements = [...this.settlements, newSettlement(id, region, this.civilization)].sort((a, b) => settlementRegions.indexOf(a.region) - settlementRegions.indexOf(b.region))
     }
     return result
   }
@@ -260,8 +303,10 @@ export class SessionWorld extends Factory {
   get won() {
     return products.every((k) => (this.delivered[k] ?? 0) === goal[k])
   }
+  // D-100 (Z3): in the civilization profile the one-time orders after the first delivery give way to the settlers'
+  // needs per minute and to buildings that stay (hub, housing); no phases, follow-ups or contracts.
   get phase() {
-    return this.won ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
+    return this.won && !this.civilization ? phases.find((p) => !this.completedPhases.includes(p.id)) : undefined
   }
   setOutlet(b: Building, value: Outlet): Result {
     if (this.buildings.get(b.id) !== b || (b.kind !== 'storage' && !isDepot(b.kind))) return 'missing'
@@ -272,7 +317,7 @@ export class SessionWorld extends Factory {
     return 'ok'
   }
   get nextFollowUp() {
-    return this.won ? followUpAt(this.completedFollowUps.length) : undefined
+    return this.won && !this.civilization ? followUpAt(this.completedFollowUps.length) : undefined
   }
   acceptFollowUp() {
     const order = this.nextFollowUp
@@ -280,17 +325,31 @@ export class SessionWorld extends Factory {
     this.followUp = { id: order.id, delivered: {}, qualified: false, activity: {} }
     return true
   }
+  // D-100 (Z5): the civilization hub draws its own 10 kW plus 1 kW per inhabitant. D-105: heat pumps come on top.
+  loadOf(b: { kind: Kind; id: number }) {
+    const own = this.powerOf(b.kind)
+    if (!this.civilization || b.kind !== 'supply_hub') return own
+    const s = this.settlements.find((s) => s.hub === b.id),
+      people = s?.population ?? 0
+    return own + (this.cityRules ? cityPower(people) + (s ? heatedPeople(s) * heatPump.kwPerPerson : 0) : people * civilizationSettlement.kwPerPerson)
+  }
   step() {
     if (this.tick % settlementSpec.minute === 0) startPlanetaryGoal(this)
     super.step()
     if (this.foundations) advanceWork(this)
+    const load = (s: Settlement) => s.population + '/' + (s.heatPumps ?? 0)
+    const before = this.civilization ? this.settlements.map(load) : []
     advanceSettlement(this)
+    // The hub load follows its inhabitants and heat pumps: a change rebuilds the grid plan.
+    if (this.civilization && this.settlements.some((s, i) => load(s) !== before[i])) this.revision++
     if (this.tick % settlementSpec.minute === 0) finishPlanetaryMinute(this)
     if (this.phase?.id === 'electromechanics' && this.researched.includes('industrial_mastery'))
       advanceMotorTest(this.motorTest, this.tick, this.motors)
     this.motors = 0
     this.completePhase()
     if (this.research && this.sorted().some((b) => b.kind === 'research_lab' && this.runs(b))) {
+      // D-100 (Z3): skilled workers speed research up; the bonus is a share of ticks, so nothing extra is saved.
+      if (this.civilization && this.tick % 100 < this.researchBonus) this.research.remaining = Math.max(1, this.research.remaining - 1)
       if (--this.research.remaining <= 0) {
         this.researched.push(this.research.tech)
         this.research = null
@@ -388,6 +447,29 @@ export class SessionWorld extends Factory {
   private oreAt(x: number, z: number) {
     return this.spec.generator === 'world' ? ore(this.spec, x, z) : legacyOre(x, z)
   }
+  // D-100 (Z2): settlers take their goods by hand, too: the hub takes what it needs from the inventory, up to its stock.
+  // Z4: a storage with a single outlet good takes only that good, so feeding a machine by hand keeps the rest in the inventory.
+  stow(b: Building, item?: Item, max = Infinity): Result {
+    if (this.civilization && !item && b.kind === 'storage' && b.outlet && b.outlet !== 'all' && this.buildings.get(b.id) === b) {
+      const n = Math.min(this.inventory[b.outlet] ?? 0, this.storeCapacity(b) - total(b.input))
+      if (n <= 0) return 'storeFull'
+      add(this.inventory, { [b.outlet]: n }, -1)
+      add(b.input, { [b.outlet]: n })
+      return 'ok'
+    }
+    if (!this.civilization || b.kind !== 'supply_hub') return super.stow(b, item, max)
+    if (this.buildings.get(b.id) !== b) return 'missing'
+    let moved = 0
+    for (const k of hubGoods(this)) {
+      if (item && k !== item) continue
+      const n = Math.min(max, this.inventory[k] ?? 0, settlementSpec.stock.item - (b.input[k] ?? 0))
+      if (n <= 0) continue
+      add(this.inventory, { [k]: n }, -1)
+      add(b.input, { [k]: n })
+      moved += n
+    }
+    return moved ? 'ok' : 'storeFull'
+  }
   gather(x: number, z: number, range: number) {
     const result = super.gather(x, z, range)
     if (result === 'ok' && this.oreAt(x, z) === 'iron_ore') this.flags.gathered = true
@@ -425,11 +507,13 @@ export class SessionWorld extends Factory {
       this.won,
     ]
   }
+  // What the station can take: stores of the kind (near the station in the civilization profile, plus the inventory).
   available(k: Item, kind: 'storage' | 'polymer_depot' = 'storage') {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === kind ? (b.input[k] ?? 0) : 0), 0)
+    const stores = this.near(kind, this.stationSite).reduce((sum, b) => sum + (b.input[k] ?? 0), 0)
+    return stores + (this.civilization ? (this.inventory[k] ?? 0) : 0)
   }
   get canDeliverChemistry() {
-    return this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
+    return !this.civilization && this.completedPhases.includes('electromechanics') && this.researched.includes('industrial_chemistry')
   }
   get chemistryComplete() {
     return this.chemistry.polymers.plastic === polymerGoal.plastic &&
@@ -440,15 +524,15 @@ export class SessionWorld extends Factory {
     return this.deliverFromStorage(k, quantity, polymerGoal, this.chemistry.polymers, 'polymer_depot')
   }
   availableFuel() {
-    return this.sorted().reduce((sum, b) => sum + (b.kind === 'fuel_storage' ? (b.fluid?.fuel ?? 0) : 0), 0)
+    return this.near('fuel_storage', this.stationSite).reduce((sum, b) => sum + (b.fluid?.fuel ?? 0), 0)
   }
   deliverFuel(ml: number) {
     if (!this.canDeliverChemistry || !Number.isSafeInteger(ml) || ml < 1) return 0
     const target = Math.min(ml, fuelGoal - this.chemistry.fuelMl, this.availableFuel())
     let remaining = target
-    for (const b of this.sorted()) {
+    for (const b of this.near('fuel_storage', this.stationSite)) {
       if (!remaining) break
-      if (b.kind !== 'fuel_storage' || !b.fluid?.fuel) continue
+      if (!b.fluid?.fuel) continue
       const taken = Math.min(remaining, b.fluid.fuel)
       addFluid(b.fluid, { fuel: taken }, -1)
       remaining -= taken
@@ -505,9 +589,12 @@ export class SessionWorld extends Factory {
     if (rest <= 0) return 0
     const target = Math.min(quantity, rest, this.available(k, kind))
     let remaining = target
-    for (const b of this.sorted()) {
+    // D-100 (Z1): by hand first; the inventory counts only in the civilization profile.
+    const hand = this.civilization ? Math.min(remaining, this.inventory[k] ?? 0) : 0
+    if (hand) add(this.inventory, { [k]: hand }, -1)
+    remaining -= hand
+    for (const b of this.near(kind, this.stationSite)) {
       if (!remaining) break
-      if (b.kind !== kind) continue
       const n = Math.min(remaining, b.input[k] ?? 0)
       if (n) {
         add(b.input, { [k]: n }, -1)

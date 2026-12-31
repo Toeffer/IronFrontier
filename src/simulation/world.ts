@@ -2,6 +2,7 @@ import {
   add,
   affords,
   catalog,
+  cityLimits,
   items,
   limits,
   portTable,
@@ -12,14 +13,16 @@ import {
   type Kind,
   type Item,
   type Recipe,
+  type Tech,
 } from '../data/catalog'
+import { cityCosts, civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
-import { SLOPE_LIMIT } from '../core/world-terrain'
+import { CIVILIZATION_GENERATOR_VERSION, SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
 import { isDepot, depotSpec } from '../data/vehicles'
-import { industrialEnergy, legacyEnergy, wireSpec } from './energy'
+import { cityEnergy, industrialEnergy, legacyEnergy, wireSpec } from './energy'
 import { StockBook, type Reservation } from './deposits'
 import { Exploration } from './exploration'
 import type { Trip } from './exploration-trip'
@@ -52,7 +55,7 @@ export type Placement = { kind: Kind; x: number; z: number; rotation: number; le
 // D-77: in the industrial profile, building and demolition use stores (Lager, Handwagen) within 16 m of the site.
 export const supplyRange = 16
 export const handCartCapacity = 100
-const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
+export const centre = (p: { kind: Kind; x: number; z: number }, cellMeters: number) => ({ x: p.x * cellMeters + (catalog[p.kind].size * cellMeters) / 2, z: p.z * cellMeters + (catalog[p.kind].size * cellMeters) / 2 })
 export type Aim = { x: number; z: number; range: number; px: number; pz: number }
 // V0.10 F05: laufende Förderaufträge halten ihre Lagerstätten-Reservierung (F02) im Auftrag; sie wird mit dem
 // Auftrag gespeichert und beim Laden neu vorgemerkt.
@@ -289,6 +292,8 @@ export const errors = {
   researched: 'Bereits erforscht',
   researching: 'Es läuft bereits eine Forschung',
   lab: 'Forschungsstation fehlt',
+  // D-100 (Z3): skilled workers are supplied inhabitants.
+  people: 'Zu wenige versorgte Einwohner',
   materials: 'Material fehlt in Inventar und Lagern',
   line: 'Leitungen verbinden einen Strommast mit einem Mast, Verbraucher oder Kohlegenerator',
   reach: 'Leitung länger als 32 m',
@@ -384,25 +389,45 @@ export class World {
   readonly exploration: Exploration
   // V0.10 G05: laufende Erkundungsfahrt des Wagens (eigener Zustand, unabhängig von Fracht und Fahrzeugen).
   trip: Trip | null = null
-  constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD) {
+  // D-100: the civilization profile builds on the industrial one (content 25, new worlds only).
+  constructor(readonly foundations = false, profile: RulesProfile = 'legacy', readonly spec: WorldSpec = LEGACY_WORLD, readonly civilization = false) {
     if (!foundations && profile !== 'legacy') throw Error('Klassik erfordert das Regelprofil legacy')
+    if (civilization && profile !== 'industrial') throw Error('Zivilisation erfordert das Industrieprofil')
     this.#profile = profile
     this.stock = new StockBook(this.spec)
     this.exploration = new Exploration(this.spec)
     this.inventory = foundations ? {} : { ...starter }
   }
+  // D-101: rules of round 2 (large deposits, growing needs) hold only in civilization worlds begun with them; worlds from
+  // the first preview keep their stocks and their needs.
+  get cityRules() {
+    return this.civilization && this.spec.generator === 'world' && this.spec.generatorVersion >= CIVILIZATION_GENERATOR_VERSION
+  }
+  get bounds() {
+    return this.cityRules ? cityLimits : limits
+  }
   get profile(): RulesProfile {
     return this.#profile
   }
   get recipes() {
-    return recipesFor(this.#profile)
+    return this.civilization ? civilizationTable : recipesFor(this.#profile)
+  }
+  get techs(): Record<Tech, CivTech> {
+    return this.civilization ? civilizationTechs : plainTechs
+  }
+  unlockOf(kind: Kind): Tech | undefined {
+    return this.civilization ? civilizationUnlock(kind) : catalog[kind].unlock
   }
   // Power demand of a kind in the grid unit of the profile (MW or kW, D-76).
   powerOf(kind: Kind) {
     return this.#profile === 'industrial' ? industrialPower[kind]?.kw ?? 0 : catalog[kind].mw
   }
+  // Power demand of one building; the civilization hub adds its inhabitants (Z5, SessionWorld).
+  loadOf(b: { kind: Kind; id: number }) {
+    return this.powerOf(b.kind)
+  }
   get energySpec() {
-    return this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
+    return this.cityRules ? cityEnergy : this.#profile === 'industrial' ? industrialEnergy : legacyEnergy
   }
   // Planner inputs that depend on the profile: power per kind, generator size and miner output per minute (D-75, D-76).
   get planning() {
@@ -449,7 +474,7 @@ export class World {
   // FOUNDATION_RISE liegt, brauchen ein Betonfundament (je Zelle ein Beton); Bestand und Testwelt sind eben → 0.
   buildCost(kind: Kind, at?: { x: number; z: number }): Bag {
     const { size, cost } = catalog[kind],
-      out = { ...cost },
+      out = { ...((this.civilization && (this.cityRules ? cityCosts : civilizationCosts).get(kind)) || cost) },
       flat = this.foundations && size >= 3 ? size ** 2 : 0,
       terrain = at ? foundationCells(this.spec, footprint({ kind, x: at.x, z: at.z })) : 0,
       concrete = Math.max(flat, terrain)
@@ -491,12 +516,13 @@ export class World {
     return pool
   }
   // D-77: the player puts the whole inventory into a store, as far as it has room.
-  stow(b: Building): Result {
+  // D-101 (G2): with an item only that good moves, up to n pieces.
+  stow(b: Building, item?: Item, max = Infinity): Result {
     if (this.buildings.get(b.id) !== b || this.#profile !== 'industrial' || (b.kind !== 'storage' && b.kind !== 'hand_cart')) return 'missing'
     let room = this.storeCapacity(b) - total(b.input)
     if (room <= 0) return 'storeFull'
-    for (const k of items) {
-      const n = Math.min(room, this.inventory[k] ?? 0)
+    for (const k of item ? [item] : items) {
+      const n = Math.min(room, max, this.inventory[k] ?? 0)
       if (n <= 0) continue
       add(this.inventory, { [k]: n }, -1)
       add(b.input, { [k]: n })
@@ -590,20 +616,32 @@ export class World {
     return false
   }
   // D-81 A: save bytes the buildings may grow to (entryBytes); summed on demand, at most limits.buildings entries.
+  // D-103: city worlds count what the buildings really take, measured once per game minute; the file limit leaves as
+  // much again for buffers and stores that fill up later.
+  #entrySize = { at: -1, bytes: 0 }
   saveBytes() {
+    if (this.cityRules) {
+      const at = Math.floor(this.tick / 600)
+      if (this.#entrySize.at !== at && this.buildings.size)
+        this.#entrySize = { at, bytes: JSON.stringify([...this.buildings.values()]).length / this.buildings.size }
+      return Math.ceil(this.#entrySize.bytes * this.buildings.size)
+    }
     let n = 0
     for (const b of this.buildings.values()) n += entryBytes(b.kind)
     return n
   }
+  get saveRoom() {
+    return this.cityRules ? cityLimits.saveBytes / 2 : limits.saveBytes - saveReserve
+  }
   // D-81 A: whether count new buildings still fit, with bytes the save bound of all buildings after the build.
   room(count: number, bytes: number): Result {
-    if (this.buildings.size + count > limits.buildings) return 'full'
-    return bytes > limits.saveBytes - saveReserve ? 'saveSize' : 'ok'
+    if (this.buildings.size + count > this.bounds.buildings) return 'full'
+    return bytes > this.saveRoom ? 'saveSize' : 'ok'
   }
   // D-81 A: how many more buildings of this kind fit; shown with 'full' and 'saveSize'.
   free(kind: Kind) {
-    const bytes = Math.floor((limits.saveBytes - saveReserve - this.saveBytes()) / entryBytes(kind))
-    return Math.max(0, Math.min(limits.buildings - this.buildings.size, bytes))
+    const bytes = Math.floor((this.saveRoom - this.saveBytes()) / entryBytes(kind))
+    return Math.max(0, Math.min(this.bounds.buildings - this.buildings.size, bytes))
   }
   private beyondReach(p: Placement, player: { px: number; pz: number }) {
     const size = catalog[p.kind].size,
@@ -692,10 +730,15 @@ export class World {
   }
   private build({ storey, ...p }: Placement, stores = this.supplyStores([p])) {
     this.spend(this.buildCost(p.kind, p), stores)
+    // D-103: the base fields in one fixed order, as the save loader lists them; a leading spread made every field slow to read.
     this.index({
-      ...p,
-      ...(storey ? { storey } : {}),
       id: this.nextId++,
+      kind: p.kind,
+      x: p.x,
+      z: p.z,
+      rotation: p.rotation,
+      left: p.left,
+      ...(storey ? { storey } : {}),
       recipe: null,
       input: {},
       output: {},
@@ -923,7 +966,7 @@ export class World {
     if (!usable(x) || !usable(y)) return 'line'
     const [lo, hi] = a < b ? [a, b] : [b, a]
     if (this.lines.some(([p, q]) => p === lo && q === hi)) return 'linked'
-    if (this.lines.length >= limits.lines) return 'lineLimit'
+    if (this.lines.length >= this.bounds.lines) return 'lineLimit'
     const wired = [x, y].some((e) => {
       if (e.kind === 'power_pole' && !this.foundations) return false
       const max = e.kind === 'power_pole' ? wireSpec.poleConnections : 1
@@ -968,14 +1011,26 @@ export class World {
     this.revision++
     return 'ok'
   }
-  fuelItem(b: { kind: Kind }) {
-    if (b.kind === 'coal_generator') return 'coal'
+  // D-100 (Z5): the civilization coal generator also burns fuel canisters; coal goes first.
+  fuelsOf(b: { kind: Kind }): Item[] {
+    if (this.civilization && b.kind === 'coal_generator') return ['coal', civilizationTruck.fuel]
+    const item = this.fuelItem(b)
+    return item ? [item] : []
+  }
+  // Energy of one piece of fuel, in the store unit of the profile (100 per power unit and tick).
+  fuelEnergy(k: Item) {
+    return k === 'biomass' ? this.energySpec.biomassFuel : k === civilizationTruck.fuel ? this.energySpec.canisterFuel : this.energySpec.coalFuel
+  }
+  fuelItem(b: { kind: Kind; input?: Bag }): Item | null {
+    if (b.kind === 'coal_generator')
+      return this.civilization && !b.input?.coal && b.input?.[civilizationTruck.fuel] ? civilizationTruck.fuel : 'coal'
     if (this.foundations && b.kind === 'generator') return 'biomass'
     return null
   }
   // Manual emergency start: fills the fuel buffer from the inventory, then from the stores in range (D-77).
   refuel(b: Building): Result {
-    const item = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
+    const pool = this.supply([b])
+    const item = this.fuelsOf(b).find((k) => pool[k]) ?? this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
     if (this.buildings.get(b.id) !== b || !item) return 'missing'
     const available = this.supply([b])[item] ?? 0
     if (!available) return 'fuel'
@@ -987,12 +1042,15 @@ export class World {
     if (this.foundations) this.revision++
     return 'ok'
   }
-  withdraw(b: Building): Result {
+  // D-101 (G2): with an item only that good moves, up to n pieces.
+  withdraw(b: Building, item?: Item, n = Infinity): Result {
     let room = limits.player - total(this.inventory)
     if (!room) return 'space'
+    if (item && !b.output[item] && !b.input[item]) return 'missing'
+    room = Math.min(room, n)
     const reserved = this.reserved(b.id)
     for (const bag of [b.output, b.input])
-      for (const k of items) {
+      for (const k of item ? [item] : items) {
         const keep = bag === b.input ? (reserved[k] ?? 0) : 0
         const n = Math.min(room, (bag[k] ?? 0) - keep)
         if (n > 0) {

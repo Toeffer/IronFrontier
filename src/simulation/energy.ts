@@ -28,20 +28,27 @@ export type EnergySpec = {
   reactor: number
   biomassFuel: number
   coalFuel: number
+  // D-100 (Z5): a fuel canister in the coal generator; only the civilization profile burns it.
+  canisterFuel: number
   bank: { capacity: number; rate: number; chargeEfficiency: number }
   link: number
 }
 export const legacyEnergy: EnergySpec = {
   unit: 'MW', biomass: 15, coal: limits.power, reactor: 200,
-  biomassFuel: 1_200_000, coalFuel: limits.power * KJ_PER_MW_TICK * limits.burn,
+  biomassFuel: 1_200_000, coalFuel: limits.power * KJ_PER_MW_TICK * limits.burn, canisterFuel: 0,
   bank: { capacity: 100 * KJ_PER_MWH, rate: 40, chargeEfficiency: 90 }, link: 20,
 }
+// Canister: 25 L of fuel, about 21 kg at 43 MJ/kg and 40 % → 360 MJ.
 // Biomass: 10 kg at 15 MJ/kg and 25 % electrical efficiency. Coal: 25 kg at 30 MJ/kg and 35 %.
 export const industrialEnergy: EnergySpec = {
   unit: 'kW', biomass: 250, coal: 1000, reactor: 20_000,
-  biomassFuel: 37_500_000, coalFuel: 262_500_000,
+  biomassFuel: 37_500_000, coalFuel: 262_500_000, canisterFuel: 360_000_000,
   bank: { capacity: 1000 * KJ_PER_MWH, rate: 500, chargeEfficiency: 90 }, link: 1000,
 }
+// D-101: with the city rules a coal generator at full output burns 7.5 coal per minute (8 MJ per piece) instead of one in
+// four minutes. At 0.23/min per MW no factory ever outgrew coal; now 20 MW take 150 coal per minute, 2.5 miners at the start
+// deposit, and nuclear power pays off. A game value, not a material balance; the canister keeps its ratio to coal.
+export const cityEnergy: EnergySpec = { ...industrialEnergy, coalFuel: 8_000_000, canisterFuel: 11_000_000 }
 // Power with its unit; kW values from 1000 on read as MW.
 export function powerText(n: number, spec: EnergySpec) {
   if (spec.unit === 'kW' && Math.abs(n) >= 1000) return (n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' MW'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { items, recipes, type Bag, type Item, type Kind, type Recipe } from '../../src/data/catalog'
 import { pumpFluid as fluidOfPump, type Fluid } from '../../src/data/fluids'
 import { traceCause } from '../../src/simulation/inspector'
-import { plan } from '../../src/simulation/planner'
+import { alternatives, plan } from '../../src/simulation/planner'
 import { Factory } from '../../src/simulation/production'
 import { statistics } from '../../src/simulation/statistics'
 import {
@@ -319,14 +319,18 @@ describe('Maschinen mit Fluidrezept', () => {
 })
 
 describe('Fluidrezepte in Planung und Statistik', () => {
-  it('berücksichtigt alle zehn Fluidrezepte in Planung und Statistik', () => {
+  it('berücksichtigt alle dreizehn Fluidrezepte in Planung und Statistik', () => {
     const fluidIds = (Object.keys(recipes) as Recipe[]).filter(
       (id) => Object.keys(recipes[id].fluidIn).length || Object.keys(recipes[id].fluidOut).length,
     )
-    // V0.8 (D-58) adds grow_biomass and treat_water.
-    expect(fluidIds).toHaveLength(10)
-    for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[])
-      expect(plan(item, 1).machines.some((m) => m.recipe === id)).toBe(true)
+    // V0.8 (D-58) adds grow_biomass and treat_water, D-100 fill_canister und fill_canister_fuel, D-105 fill_refrigerant.
+    expect(fluidIds).toHaveLength(13)
+    // Ohne Alternative plant der Planer das Rezept von selbst; mit Alternative (D-100: zwei Kanisterrezepte) auf Wahl.
+    const choices = alternatives()
+    for (const id of fluidIds) for (const item of Object.keys(recipes[id].output) as Item[]) {
+      const pick = choices[item]?.includes(id) ? { [item]: id } : {}
+      expect(plan(item, 1, pick).machines.some((m) => m.recipe === id)).toBe(true)
+    }
     expect(plan('fuel', 10, { heavy_oil: 'recover_residue' }).machines.map((m) => m.recipe)).toContain('recover_residue')
     const w = new Field()
     const spots = [
@@ -340,6 +344,9 @@ describe('Fluidrezepte in Planung und Statistik', () => {
       [50, 40],
       [30, 10],
       [44, 44],
+      [50, 10],
+      [56, 30],
+      [20, 10],
     ]
     fluidIds.forEach((id, i) => {
       put(w, recipes[id].machine, spots[i][0], spots[i][1]).recipe = id

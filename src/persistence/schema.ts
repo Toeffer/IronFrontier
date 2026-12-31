@@ -1,3 +1,4 @@
+import { flareable } from '../simulation/production'
 import { cargoFits, trainConflict } from '../simulation/freight'
 import { lastStage, operations, regrowth, standsOf } from '../simulation/fieldwork'
 import { energyGoal, motorWindow, motorWindows, SessionWorld, type MotorTest } from '../simulation/objectives'
@@ -17,6 +18,7 @@ import {
   TRIP_SCHEMA_VERSION,
   encodeWorld,
   INDUSTRIAL_CONTENT,
+  CIVILIZATION_CONTENT,
   LEGACY_FOUNDATIONS_CONTENT,
   needsWorldHeader,
   WORLD_SCHEMA_VERSION,
@@ -29,6 +31,7 @@ import {
   kinds,
   items,
   goal,
+  cityLimits,
   limits,
   products,
   total,
@@ -56,8 +59,9 @@ import { canInstall } from '../simulation/regional'
 import { freeGridLink } from '../simulation/grid-links'
 import { fullySupplied, planetaryGoalMinutes, planetaryPairs, type PlanetaryGoal } from '../simulation/planetary-goal'
 import { fuelBurnTicks, spentOutputLimit, spentStoreLimit } from '../simulation/energy'
-import { settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
+import { hubGoods, settlementFloor, settlementGoal, settlementGoods, settlementRegions, settlementSpec, type Quota, type Settlement, type SettlementRegion } from '../simulation/settlement'
 import { Exploration } from '../simulation/exploration'
+import { cityNeeds } from '../data/civilization'
 import { regionIds, regionOf } from '../data/regions'
 import { depotSpec, isDepot, train } from '../data/vehicles'
 export const MAX_BYTES = limits.saveBytes
@@ -83,13 +87,13 @@ export function encode(w: SessionWorld, pose: Pose) {
       worldSave && w.trip
         ? { x: w.trip.x, z: w.trip.z, path: w.trip.path.map((c) => [c.x, c.z]), phase: w.trip.phase, at: w.trip.at, since: w.trip.since }
         : null
-  if (world) decodeWorld(world)
+  if (world) decodeWorld(world, w.civilization)
   return JSON.stringify({
     // D-73: Foundations writes 25 so that older versions reject storeys instead of dropping them.
     // V0.10 A15 (D-82): Welten außerhalb der Bestandskarte schreiben Schema 26 mit Weltkopf;
     // V0.10 F03: mit Lagerstätten-Abweichungen Schema 27 (D-82: `deposits`).
     schemaVersion: worldSave ? (trip ? TRIP_SCHEMA_VERSION : exploration ? EXPLORATION_SCHEMA_VERSION : stock.length ? DEPOSIT_SCHEMA_VERSION : WORLD_SCHEMA_VERSION) : w.foundations ? 25 : 23,
-    contentVersion: w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
+    contentVersion: w.civilization ? CIVILIZATION_CONTENT : w.profile === 'industrial' ? industrialContent : w.foundations ? legacyFoundationsContent : CONTENT_VERSION,
     work: w.foundations ? w.work : undefined,
     ...(world ? { world } : { terrainVersion: TERRAIN_VERSION, seed: SEED }),
     ...(stock.length ? { deposits: stock } : {}),
@@ -200,7 +204,7 @@ function building(v: unknown, world: SessionWorld): Building {
     recipe === null ||
       (typeof recipe === 'string' &&
         Object.hasOwn(recipes, recipe) &&
-        recipes[recipe].machine === kind &&
+        world.recipes[recipe].machine === kind &&
         world.canUseRecipe(recipe)),
     'Rezept',
   )
@@ -218,7 +222,7 @@ function building(v: unknown, world: SessionWorld): Building {
         : machine
           ? limits.buffer * items.length
           : world.fuelItem({ kind }) || kind === 'reactor' || kind === 'fuel_miner'
-            ? limits.fuel
+            ? limits.fuel * Math.max(1, world.fuelsOf({ kind }).length)
             : kind === 'spent_fuel_store'
               ? spentStoreLimit
               : 0,
@@ -232,14 +236,14 @@ function building(v: unknown, world: SessionWorld): Building {
       machine || kind === 'miner' || kind === 'fuel_miner' ? limits.buffer : kind === 'reactor' ? spentOutputLimit : 0,
     )
   const r = recipe
-    ? recipes[recipe]
+    ? world.recipes[recipe]
     : kind === 'miner' || kind === 'fuel_miner'
       ? world.process({ kind, x, z, recipe: null } as unknown as Building)!
       : null
   if (kind === 'polymer_depot')
     check(Object.keys(input).every((k) => Object.hasOwn(polymerGoal, k)), 'Depotware')
   else if (kind === 'supply_hub')
-    check(Object.keys(input).every((k) => k === 'food' || k === 'consumer_goods'), 'Eingangsware')
+    check(Object.keys(input).every((k) => hubGoods(world).includes(k as Item)), 'Eingangsware')
   else if (kind === 'spent_fuel_store')
     check(Object.keys(input).every((k) => k === 'spent_fuel'), 'Eingangsware')
   else if (kind === 'reactor')
@@ -249,7 +253,7 @@ function building(v: unknown, world: SessionWorld): Building {
       check(!input[k] || r?.input[k], 'Eingangsware')
       check(!output[k] || r?.output[k], 'Ausgangsware')
     }
-  const fluidRecipe = recipe ? recipes[recipe] : null
+  const fluidRecipe = recipe ? world.recipes[recipe] : null
   let fluid: FluidBag | undefined
   if (holdsFluid(kind)) {
     const pump = pumpFluid[kind]
@@ -296,8 +300,9 @@ function building(v: unknown, world: SessionWorld): Building {
       makes: FluidBag = fluidRecipe?.fluidOut ?? {}
     check(
       sameBag(consumed, r.input) &&
-        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer) &&
-        fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f]),
+        // D-102: with the city rules full slag goes to the heap and full residue to the flare; neither stops the job.
+        items.every((k) => (output[k] ?? 0) + (r.output[k] ?? 0) <= limits.buffer || (k === 'slag' && kind === 'steelworks' && world.cityRules)) &&
+        fluids.every((f) => !makes[f] || (content[f] ?? 0) + makes[f] <= 2 * makes[f] || (flareable(recipe, f) && world.cityRules)),
       'Reservierung',
     )
     // V0.10 F05: ein laufender Förderauftrag trägt seine Lagerstätten-Reservierung; Menge und Eigentümer werden gegen
@@ -384,9 +389,11 @@ function building(v: unknown, world: SessionWorld): Building {
   if (kind !== 'reactor') check(o.tripped === undefined, 'Abschaltung')
   const fuel = world.fuelItem({ kind })
   if (world.foundations && fuel) {
-    check(Object.keys(input).every((k) => k === fuel), 'Eingangsware')
+    // D-100 (Z5): the civilization coal generator also holds canisters; their ember lasts longer than that of coal.
+    const fuels = world.fuelsOf({ kind })
+    check(Object.keys(input).every((k) => fuels.includes(k as Item)), 'Eingangsware')
     if (o.burn !== undefined) {
-      fields.burn = integer(o.burn, 'Restenergie', (fuel === 'coal' ? world.energySpec.coalFuel : world.energySpec.biomassFuel) - 1)
+      fields.burn = integer(o.burn, 'Restenergie', Math.max(...fuels.map((k) => world.fuelEnergy(k))) - 1)
     }
   } else if (kind === 'coal_generator') {
     check(Object.keys(input).every((k) => k === 'coal'), 'Eingangsware')
@@ -731,7 +738,7 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
   const done: Tech[] = []
   for (const tech of researched) {
     check(
-      !done.includes(tech) && techs[tech].requires.every((p) => done.includes(p)),
+      !done.includes(tech) && w.techs[tech].requires.every((p) => done.includes(p)),
       'Forschung',
     )
     done.push(tech)
@@ -743,12 +750,12 @@ function restoreResearch(w: SessionWorld, researched: unknown, research: unknown
     isTech(active.tech) &&
       implemented.includes(active.tech) &&
       !done.includes(active.tech) &&
-      techs[active.tech].requires.every((p) => done.includes(p)),
+      w.techs[active.tech].requires.every((p) => done.includes(p)),
     'Laufende Forschung',
   )
   w.research = {
     tech: active.tech,
-    remaining: integer(active.remaining, 'Laufende Forschung', techs[active.tech].ticks, 1),
+    remaining: integer(active.remaining, 'Laufende Forschung', w.techs[active.tech].ticks, 1),
   }
 }
 // V0.9 (D-61, D-62): the unlocked regions follow research and are no longer written. A schema 19 field is still checked:
@@ -767,7 +774,7 @@ function restoreSettlements(w: SessionWorld, value: unknown) {
   const hubRegions = hubs.map((b) => regionOf(b.x, b.z, w.spec))
   check(
     new Set(hubRegions).size === hubs.length &&
-      hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange'))),
+      (w.civilization || hubRegions.every((r) => r === 'east' || (r === 'north' && w.researched.includes('interregional_exchange')))),
     'Versorgungshub',
   )
   const entries = value === undefined ? [] : value
@@ -786,7 +793,7 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
   check(
     settlementRegions.includes(region) &&
       before.every((o) => settlementRegions.indexOf(o.region) < settlementRegions.indexOf(region)) &&
-      (region !== 'north' || w.researched.includes('interregional_exchange')),
+      (w.civilization || (region !== 'home' && (region !== 'north' || w.researched.includes('interregional_exchange')))),
     'Siedlung',
   )
   const hub = s.hub === null ? null : integer(s.hub, 'Siedlung')
@@ -801,11 +808,15 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
       consumer_goods: q.consumer_goods === null ? null : integer(q.consumer_goods, 'Siedlung', 100),
       power: integer(q.power, 'Siedlung', 100),
     }
+    // D-100: the early needs of the civilization profile.
+    if (w.civilization) Object.assign(last, { coal: integer(q.coal, 'Siedlung', 100), iron_rod: integer(q.iron_rod, 'Siedlung', 100) })
+    // D-101: goods of the growing town, present once the settlement has asked for them.
+    if (w.cityRules) for (const { good } of cityNeeds) if (typeof q[good] === 'number') last[good] = integer(q[good], 'Siedlung', 100)
   }
   const settlement: Settlement = {
     region,
     hub,
-    population: integer(s.population, 'Siedlung', 100000, settlementSpec.floor),
+    population: integer(s.population, 'Siedlung', 100000, settlementFloor(w)),
     attractiveness: integer(s.attractiveness, 'Siedlung', 100),
     full: integer(s.full, 'Siedlung'),
     short: integer(s.short, 'Siedlung'),
@@ -813,9 +824,16 @@ function restoreSettlement(w: SessionWorld, value: unknown, hubs: Building[], be
       food: integer(acc.food, 'Siedlung', 99),
       potable_water: integer(acc.potable_water, 'Siedlung', 99),
       consumer_goods: integer(acc.consumer_goods, 'Siedlung', 99),
+      ...(w.civilization ? { coal: integer(acc.coal, 'Siedlung', 99), iron_rod: integer(acc.iron_rod, 'Siedlung', 99) } : {}),
+      ...(w.cityRules ? Object.fromEntries(cityNeeds.filter((n) => acc[n.good] !== undefined).map((n) => [n.good, integer(acc[n.good], 'Siedlung', 99)])) : {}),
     },
     powered: integer(s.powered, 'Siedlung', settlementSpec.minute),
     last,
+  }
+  // D-105: only cities have heat pumps, and never more than one per minute played.
+  if (s.heatPumps !== undefined) {
+    check(w.cityRules, 'Siedlung')
+    settlement.heatPumps = integer(s.heatPumps, 'Siedlung', Math.floor(w.tick / settlementSpec.minute), 1)
   }
   if (s.routes !== undefined) {
     const routes = record(s.routes, 'Siedlungsrouten')
@@ -889,12 +907,8 @@ function motorTest(v: unknown, tick: number): MotorTest {
   return { start, count, streak }
 }
 export function decode(text: string) {
-  check(
-    typeof text === 'string' &&
-      text.length <= MAX_BYTES &&
-      new TextEncoder().encode(text).length <= MAX_BYTES,
-    'Dateigröße',
-  )
+  check(typeof text === 'string' && text.length <= cityLimits.saveBytes, 'Dateigröße')
+  const size = new TextEncoder().encode(text).length
   let o = record(JSON.parse(text), 'Format')
   check(
     o.schemaVersion === 1 ||
@@ -940,7 +954,7 @@ export function decode(text: string) {
     maximum = 1
   } else if (worldSave) {
     minimum = CONTENT_VERSION
-    maximum = industrialContent
+    maximum = CIVILIZATION_CONTENT
   }
   const contentVersion = integer(
     implicitContent && o.contentVersion === undefined ? 1 : o.contentVersion,
@@ -973,7 +987,8 @@ export function decode(text: string) {
     check(o.seed === SEED, 'Geländeversion')
     integer(o.terrainVersion, 'Geländeversion', TERRAIN_VERSION, 1)
   }
-  const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD)
+  const w = new SessionWorld(foundations, save ? save.profile : contentVersion === industrialContent ? 'industrial' : 'legacy', save ? save.spec : LEGACY_WORLD, Boolean(save?.civilization))
+  check(size <= w.bounds.saveBytes, 'Dateigröße')
   // V0.10 F03: Lagerstätten nur als Abweichung (Schema 27, [ID, Rest]); fehlt das Objekt, gilt der volle Vorrat des
   // Generators. IDs, Doppelungen und Restmengen werden gegen die rekonstruierte Welt geprüft.
   if (o.deposits !== undefined) {
@@ -1162,8 +1177,8 @@ export function decode(text: string) {
     'Motortest',
   )
   check(
-    Array.isArray(o.buildings) && o.buildings.length <= limits.buildings,
-    Array.isArray(o.buildings) ? `Gebäudeliste · ${o.buildings.length} von höchstens ${limits.buildings} Gebäuden` : 'Gebäudeliste',
+    Array.isArray(o.buildings) && o.buildings.length <= w.bounds.buildings,
+    Array.isArray(o.buildings) ? `Gebäudeliste · ${o.buildings.length} von höchstens ${w.bounds.buildings} Gebäuden` : 'Gebäudeliste',
   )
   for (const entry of o.buildings) {
     const b = building(entry, w)
@@ -1216,7 +1231,7 @@ export function decode(text: string) {
     )
     w.spills.set(key, held)
   }
-  check(Array.isArray(o.lines) && o.lines.length <= limits.lines, 'Leitung')
+  check(Array.isArray(o.lines) && o.lines.length <= w.bounds.lines, 'Leitung')
   for (const line of o.lines) {
     check(
       Array.isArray(line) &&
@@ -1275,7 +1290,7 @@ export function decode(text: string) {
     }
   // Networks and the last consumer each served (D-52, D-57); absent in older saves.
   const grid = o.grid ?? []
-  check(Array.isArray(grid) && grid.length <= limits.networks, 'Netz')
+  check(Array.isArray(grid) && grid.length <= w.bounds.networks, 'Netz')
   for (const entry of grid) {
     check(Array.isArray(entry) && entry.length === 3, 'Netz')
     const id = integer(entry[0], 'Netz'),

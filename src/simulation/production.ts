@@ -27,6 +27,7 @@ import {
   type Item,
   type Kind,
   type Recipe,
+  recipes,
 } from '../data/catalog'
 import { addFluid, fluidLimits, fluids, pumpFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
 import { depositAt, fluid, ore } from '../core/terrain-access'
@@ -37,9 +38,10 @@ import { applyChanges, bagOf, buildNetworks, flowNetwork, type Change, type Flui
 import { causeOf, effective, facing, measureOf, readingOf, routeOf, sensedBy, stepRule, switchOf, validRule } from './signals'
 import { stepFreight, trainConflict } from './freight'
 import { stepTrip } from './exploration-trip'
-import { settlementSpec } from './settlement'
+import { hubGoods, settlementSpec } from './settlement'
 import { roadPath } from './roads'
 import { planTransfers } from './grid-links'
+import { civilizationTruck } from '../data/civilization'
 import { depotSpec, isDepot } from '../data/vehicles'
 import { bankSpec, coolingPerTick, fuelBurnTicks, KJ_PER_MW_TICK, spentOutputLimit, spentStoreLimit, type EnergySpec } from './energy'
 // x, z: the sending port's own cell (2x2 buildings send from a cell other than the anchor).
@@ -61,10 +63,16 @@ function generatorEnergy(g: Building, foundations: boolean, spec: EnergySpec) {
     const fuelled = g.kind === 'generator' || g.burn || g.input.coal
     return fuelled ? limits.power * KJ_PER_MW_TICK : 0
   }
-  const biomass = g.kind === 'generator',
-    fuel = biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel,
-    tickLimit = (biomass ? spec.biomass : spec.coal) * KJ_PER_MW_TICK
+  const { fuel, tickLimit } = storedFuel(g, spec)
   return Math.min(tickLimit, (g.burn ?? 0) + fuel)
+}
+// Energy in the fuel buffer of a foundations generator, and what it burns per tick at full output.
+function storedFuel(g: Building, spec: EnergySpec) {
+  const biomass = g.kind === 'generator'
+  return {
+    fuel: biomass ? (g.input.biomass ?? 0) * spec.biomassFuel : (g.input.coal ?? 0) * spec.coalFuel + (g.input.fuel_canister ?? 0) * spec.canisterFuel,
+    tickLimit: (biomass ? spec.biomass : spec.coal) * KJ_PER_MW_TICK,
+  }
 }
 function conveyor(b: Building) {
   return b.slots.length > 0 || b.kind === 'buffer'
@@ -80,6 +88,13 @@ function atMost(b: Building, key: GridKey) {
 }
 type PumpHistory = { kind: Kind; fluid: Fluid; region: Region; first: number; last: number; samples: Uint16Array }
 
+const heaped = { ...recipes.make_steel, output: { steel_ingot: recipes.make_steel.output.steel_ingot } as Bag }
+const fuelRoom = 100
+// D-102: fluid outputs that burn in the flare as long as another product of the same recipe still has room.
+const flares: Partial<Record<Recipe, Fluid[]>> = { make_plastic: ['residue'], refine_crude: ['light_oil', 'heavy_oil'] }
+export function flareable(recipe: Recipe | null, fluid: Fluid) {
+  return Boolean(recipe && flares[recipe]?.includes(fluid))
+}
 // Per item type (D-13): one full output type blocks the job start.
 function outputFull(b: Building, r: { output: Bag }) {
   return items.some((k) => (b.output[k] ?? 0) + (r.output[k] ?? 0) > limits.buffer)
@@ -127,6 +142,12 @@ export class Factory extends World {
   readonly gridConsumers = new Map<number, Building[]>()
   readonly gridBanks = new Map<number, Building[]>()
   readonly gridPlan = new Map<number, GridPlan>()
+  // D-100 (Z5): power the grids served last tick, in the grid unit (kW in the industrial profile). Idle plants count nothing.
+  get usedPower() {
+    let sum = 0
+    for (const plan of this.gridPlan.values()) sum += plan.served
+    return sum
+  }
   private readonly generating = new Set<number>()
   // Signed MW per lower pole id. Positive means a → b.
   readonly linkFlow = new Map<number, number>()
@@ -192,7 +213,7 @@ export class Factory extends World {
       const consumers = parts.filter((m) => catalog[m.kind].mw > 0 && !this.blocked(m)).sort((x, y) => x.id - y.id)
       this.gridLoad.set(
         id,
-        consumers.reduce((sum, m) => sum + this.powerOf(m.kind), 0),
+        consumers.reduce((sum, m) => sum + this.loadOf(m), 0),
       )
       this.gridConsumers.set(id, consumers)
       this.gridBanks.set(
@@ -257,7 +278,7 @@ export class Factory extends World {
       near = new Map<number, Building[]>()
     for (const g of generators) near.set(g.id, [])
     for (const b of this.sorted()) {
-      const load = this.powerOf(b.kind)
+      const load = this.loadOf(b)
       if (!load || this.network.has(b.id)) continue
       // Half-cell centres in metres: (x + size/2) * cellMeters; the squared distance is then already in metres².
       const cm = this.spec.cellMeters,
@@ -298,27 +319,32 @@ export class Factory extends World {
     this.power()
     const id = this.network.get(b.id)
     if (id === undefined) return null
+    // Status texts ask every frame for every generator: the two lists over the whole network are built only on demand.
     const generators = this.gridGenerators.get(id)!,
-      consumers = [...this.network]
+      consumers = () => [...this.network]
         .filter(([, n]) => n === id)
         .map(([member]) => this.buildings.get(member)!)
         .filter((m) => catalog[m.kind].mw > 0)
         .sort((x, y) => x.id - y.id),
-      fuelled = generators.filter((g) => generatorEnergy(g, this.foundations, this.energySpec) > 0)
+      fuelled = () => generators.filter((g) => generatorEnergy(g, this.foundations, this.energySpec) > 0).length
     const plan = this.gridPlan.get(id)!,
       load = this.gridLoad.get(id)!,
       banks = this.gridBanks.get(id)!
     return {
       id,
       load,
-      capacity: this.foundations || plan.transfer ? plan.capacity : limits.power * fuelled.length + this.energySpec.reactor * plan.ready.length,
+      capacity: this.foundations || plan.transfer ? plan.capacity : limits.power * fuelled() + this.energySpec.reactor * plan.ready.length,
       transfer: plan.transfer,
       running: this.running.has(id),
       generators,
-      fuelled: fuelled.length,
+      get fuelled() {
+        return fuelled()
+      },
       reactors: this.gridReactors.get(id)!,
       ready: plan.ready,
-      consumers,
+      get consumers() {
+        return consumers()
+      },
       served: plan.served,
       shed: load - plan.served,
       charged: plan.charged,
@@ -327,6 +353,12 @@ export class Factory extends World {
       storedMax: banks.length * this.energySpec.bank.capacity,
       banks,
     }
+  }
+  // Z6: ticks a generator still runs at full output on its ember and buffer; Infinity for everything else.
+  fuelTicks(b: Building) {
+    if (!this.foundations || (b.kind !== 'generator' && b.kind !== 'coal_generator')) return Infinity
+    const { fuel, tickLimit } = storedFuel(b, this.energySpec)
+    return ((b.burn ?? 0) + fuel) / tickLimit
   }
   generationCapacity(b: Building) {
     this.power()
@@ -392,11 +424,21 @@ export class Factory extends World {
   }
   process(b: Building) {
     // D-75: Miner I mines 60 ore/min in the industrial profile, 30 elsewhere.
-    if (b.kind === 'miner')
-      return { input: {}, output: { [ore(this.spec, b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? 10 : 20, fluidIn: {}, fluidOut: {} }
+    // D-101: with the city rules a richer deposit is mined faster: 60/min at 50 %, 86 at 70 %, 100 at 80 %.
+    if (b.kind === 'miner') {
+      const conc = this.cityRules ? (depositAt(this.spec, b.x, b.z)?.conc ?? 50) : 50
+      return { input: {}, output: { [ore(this.spec, b.x, b.z)!]: 1 } as Bag, ticks: this.profile === 'industrial' ? Math.round(500 / conc) : 20, fluidIn: {}, fluidOut: {} }
+    }
     // D-75: the Kleinminer burns one biomass for five ore in 10 s (30/min).
     if (b.kind === 'fuel_miner')
       return { input: { biomass: 1 } as Bag, output: { [ore(this.spec, b.x, b.z)!]: 5 } as Bag, ticks: 100, fluidIn: {}, fluidOut: {} }
+    // D-102: by-products nobody collects never stop the product: slag goes to the heap, residue and spare oil burn in the flare.
+    if (this.cityRules && b.recipe === 'make_steel' && (b.output.slag ?? 0) >= limits.buffer) return heaped
+    if (this.cityRules && b.recipe && flares[b.recipe]) {
+      const r = this.recipes[b.recipe],
+        room = Object.entries(r.fluidOut).filter(([f, ml]) => !flareable(b.recipe, f as Fluid) || (b.fluid?.[f as Fluid] ?? 0) <= ml!)
+      if (total(r.output) + room.length && room.length < Object.keys(r.fluidOut).length) return { ...r, fluidOut: Object.fromEntries(room) as FluidBag }
+    }
     return b.recipe ? this.recipes[b.recipe] : null
   }
   status(b: Building) {
@@ -593,7 +635,7 @@ export class Factory extends World {
       let remaining = g.burn ?? 0
       if (remaining < used) {
         const item = this.fuelItem(g)!
-        remaining += item === 'biomass' ? this.energySpec.biomassFuel : this.energySpec.coalFuel
+        remaining += this.fuelEnergy(item)
         add(g.input, { [item]: 1 }, -1)
       }
       g.burn = remaining - used
@@ -611,7 +653,7 @@ export class Factory extends World {
     let served = 0,
       servedKey: GridKey | null = null
     for (const m of consumers) {
-      const mw = this.powerOf(m.kind)
+      const mw = this.loadOf(m)
       if (mw > capacity - served + (kept !== undefined && atMost(m, kept) ? keep : admit)) break
       served += mw
       servedKey = [m.gridPriority ?? 5, m.id]
@@ -1011,8 +1053,8 @@ export class Factory extends World {
           port = ports[index],
           dir = port.dir,
           [dx, dz] = directions[dir],
-          item = this.portItem(b, port),
-          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey)
+          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey),
+          item = this.offered(b, port, dest)
         if (
           !item ||
           !dest ||
@@ -1190,6 +1232,12 @@ export class Factory extends World {
     if (port.item) return b.output[port.item] ? port.item : null
     return items.find((k) => b.output[k]) ?? null
   }
+  // D-101 (G2): with the city rules a storage that gives out all goods offers the first one the next building takes, so one
+  // store feeds a machine with several ingredients. Before, the first good in the list blocked the outlet.
+  private offered(b: Building, port: Port, dest: Building | undefined | null) {
+    if (this.cityRules && dest && b.kind === 'storage' && b.outlet === 'all') return items.find((k) => b.input[k] && this.canReceive(dest, k)) ?? null
+    return this.portItem(b, port)
+  }
   private outletItem(b: Building): Item | null {
     // D-48: reserved goods of a freight depot never leave by belt.
     const kept: Bag = isDepot(b.kind) ? this.reserved(b.id) : {}
@@ -1202,17 +1250,18 @@ export class Factory extends World {
     if (b.slots.length) return b.slots[0] === null
     if (b.queue) return b.queue.length < limits.transit
     if (b.kind === 'storage') return total(b.input) < limits.storage
-    if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity
+    // D-102: belts leave room for the trucks' fuel; a depot full of goods could never send one of them away.
+    if (isDepot(b.kind)) return (b.item == null || b.item === item) && total(b.input) < depotSpec[b.kind].capacity - (this.cityRules && item !== civilizationTruck.fuel ? fuelRoom : 0)
     if (b.kind === 'polymer_depot') return Object.hasOwn(polymerGoal, item) && total(b.input) < limits.storage
-    const fuel = this.fuelItem(b) ?? (b.kind === 'fuel_miner' ? 'biomass' : null)
-    if (fuel) return item === fuel && (b.input[fuel] ?? 0) < limits.fuel
+    const fuels = b.kind === 'fuel_miner' ? ['biomass'] : this.fuelsOf(b)
+    if (fuels.length) return fuels.includes(item) && (b.input[item] ?? 0) < limits.fuel
     if (b.kind === 'reactor') return item === 'nuclear_fuel' && (b.input.nuclear_fuel ?? 0) < limits.fuel
     if (b.kind === 'spent_fuel_store') return item === 'spent_fuel' && (b.input.spent_fuel ?? 0) < spentStoreLimit
     // Unpack atomically. A blocked package stays with the sender.
     if (b.kind === 'supply_hub' && item === 'regional_supply_kit')
       return (b.input.food ?? 0) + kitContents.food <= settlementSpec.stock.item &&
         (b.input.consumer_goods ?? 0) + kitContents.consumer_goods <= settlementSpec.stock.item
-    if (b.kind === 'supply_hub') return (item === 'food' || item === 'consumer_goods') && (b.input[item] ?? 0) < settlementSpec.stock.item
+    if (b.kind === 'supply_hub') return hubGoods(this).includes(item) && (b.input[item] ?? 0) < settlementSpec.stock.item
     return Boolean(
       b.recipe && this.recipes[b.recipe].input[item] && (b.input[item] ?? 0) < limits.buffer,
     )

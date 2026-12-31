@@ -1,10 +1,11 @@
-import { items, kitContents, names, type Item } from '../data/catalog'
+import { kitContents, names, type Item } from '../data/catalog'
 import { fluidNames, isFluid } from '../data/fluids'
+import { worldItems } from '../data/civilization'
 import { regions, type Region } from '../data/regions'
 import type { SessionWorld } from '../simulation/objectives'
 import { defaultRecipe } from '../simulation/planner'
 import { regionalPlan, regionalProduction } from '../simulation/regional'
-import { forecastMinutes, settlementRegions, supplyForecast } from '../simulation/settlement'
+import { forecastMinutes, settlementRegionsOf, supplyForecast } from '../simulation/settlement'
 import { planetaryPanel } from './planetary-goal'
 import { powerText } from '../simulation/energy'
 
@@ -42,7 +43,7 @@ export function regionalMenu(w: SessionWorld, here: Region) {
     '<h2>Regionaler Produktionsplaner</h2><div class="stats-filter"><label>Region <select id="regional-region">' +
     w.regionsUnlocked.map((r) => option(r, regions[r].label, r === here)).join('') +
     '</select></label><label>Produkt <select id="regional-item">' +
-    items.filter((k) => defaultRecipe(k, w.recipes)).map((k) => option(k, names[k], k === 'food')).join('') +
+    worldItems(w.cityRules).filter((k) => defaultRecipe(k, w.recipes)).map((k) => option(k, names[k], k === 'food')).join('') +
     '</select></label><label>Stück/min <input id="regional-rate" type="number" min="0.1" max="2400" step="0.1" required value="10"></label>' +
     '</div><div id="regional-result"></div></details>'
 }
@@ -75,7 +76,7 @@ function productionText(menu: HTMLElement, w: SessionWorld) {
 }
 
 function forecastText(w: SessionWorld) {
-  return settlementRegions.map((region) => {
+  return settlementRegionsOf(w).map((region) => {
     const f = supplyForecast(w, region)
     const title = '<strong>' + regions[region].label + '</strong>'
     if (!f) return '<article>' + title + '<p>Versorgungshub errichten</p></article>'

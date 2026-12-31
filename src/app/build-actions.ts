@@ -3,7 +3,7 @@ import { fluidNames, litres, type Fluid, type FluidBag } from '../data/fluids'
 import { groupPlacements, groupResults, outsideLinks, placeBlueprint, type Blueprint } from '../simulation/blueprints'
 import { demolishAll, pasteOnNew, recordBuild, undoBuild, type BuildRecord, type Removal, type Settings } from '../simulation/buildTools'
 import type { SessionWorld } from '../simulation/objectives'
-import { errors, saveReserve, type Aim, type Building, type Placement, type Result } from '../simulation/world'
+import { errors, type Aim, type Building, type Placement, type Result } from '../simulation/world'
 
 // D-88: building and demolition behind the mouse. Each action changes the world and returns what the player hears and
 // reads; aim, selection and drags stay in game.ts.
@@ -22,9 +22,10 @@ export function buildingName(world: SessionWorld, k: Kind) {
 // D-81 A: limit messages also name the free room for the selected kind.
 export function why(world: SessionWorld, r: Result, selected: Kind | null = null) {
   const room = selected ? ` · noch ${world.free(selected)} frei` : ''
-  if (r === 'full') return errors.full + ` · ${world.buildings.size} von ${limits.buildings} belegt` + room
+  if (r === 'full') return errors.full.replace(String(limits.buildings), String(world.bounds.buildings)) + ` · ${world.buildings.size} von ${world.bounds.buildings} belegt` + room
   if (r === 'saveSize')
-    return errors.saveSize + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von ${(limits.saveBytes - saveReserve) / 1048576} MiB für Bauwerke belegt` + room
+    return errors.saveSize.replace(String(limits.saveBytes / 1048576), String(world.bounds.saveBytes / 1048576)) + ` · ${(world.saveBytes() / 1048576).toFixed(1)} von ${world.saveRoom / 1048576} MiB für Bauwerke belegt` + room
+  if (r === 'lineLimit') return errors.lineLimit.replace(String(limits.lines), String(world.bounds.lines))
   return errors[r]
 }
 // D-78 D: with build sites the shortage counts the stores in range as well (industrial profile, D-77).

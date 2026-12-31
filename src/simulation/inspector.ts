@@ -192,6 +192,7 @@ const hints: Record<string, string> = {
   'Ohne Leitung': 'Ohne Leitung → Strommast anschließen',
   'Überlast': 'Überlast → Verbraucher abschalten oder Leistung erhöhen',
   'Kein Brennstoff': 'Kein Brennstoff → Zuführung oder Vorrat prüfen',
+  'Brennstoff knapp': 'Brennstoff reicht keine 2 Minuten mehr → nachfüllen oder Zuführung anschließen',
   'Kühlung fehlt': 'Kühlung fehlt → Kühlstation in Reichweite mit Wasser und Strom versorgen',
   'Abgeschaltet – Kühlung fehlte': 'Reaktor abgeschaltet → Kühlung sichern, dann im Inspektor wieder anfahren',
   'Kein Wasser': 'Kein Wasser → Wasserleitung anschließen',
@@ -202,6 +203,7 @@ const hints: Record<string, string> = {
   'Vom Netz genommen': 'Vom Netz genommen → Gebäude im Inspektor wieder zuschalten',
   // V0.10 F06: Erschöpfung und Fördergrenze endlicher Lagerstätten (Generator 'world') mit Abhilfe.
   'Lagerstätte erschöpft': 'Lagerstätte erschöpft → Miner auf ein anderes Vorkommen derselben Ware setzen',
+  'Vorkommen fast leer': 'Vorkommen reicht keine Stunde mehr → Miner auf ein anderes Vorkommen derselben Ware setzen, bevor die Linie steht',
   'Fördergrenze erreicht': 'Fördergrenze erreicht → der Rest bleibt im Boden; Miner auf ein anderes Vorkommen derselben Ware setzen',
 }
 export const statusHint = (status: string) => hints[status] ?? ''
@@ -210,6 +212,37 @@ export type WarningRow = { id: number; kind: Kind; x: number; z: number; status:
 export type WarningGroup = { reason: string; hint: string; ids: number[]; first: WarningRow }
 
 // Buildings with a status that has a hint, grouped by that reason. Largest group first, first building by id.
+// Z6 (civilization profile): a running generator with less than two minutes of fuel warns before it stops.
+export const lowFuelTicks = 1200
+// Minutes the deposit under a miner still lasts with all miners on it at full speed; null without a finite deposit.
+const minerCounts = new WeakMap<Factory, { revision: number; counts: Map<number, number> }>()
+function minersOn(w: Factory, id: number) {
+  let known = minerCounts.get(w)
+  if (known?.revision !== w.revision) {
+    known = { revision: w.revision, counts: new Map<number, number>() }
+    for (const m of w.buildings.values()) {
+      const at = m.kind === 'miner' && depositAt(w.spec, m.x, m.z)?.id
+      if (at) known.counts.set(at, (known.counts.get(at) ?? 0) + 1)
+    }
+    minerCounts.set(w, known)
+  }
+  return known!.counts.get(id) ?? 0
+}
+export function depositMinutes(w: Factory, b: Building) {
+  const d = depositAt(w.spec, b.x, b.z)
+  if (!d) return null
+  return ((w.stock.yieldable(d.id) ?? 0) * w.process(b)!.ticks) / 600 / Math.max(1, minersOn(w, d.id))
+}
+// D-104 (city rules): a miner warns an hour before its deposit runs out, and a machine that only rests because its stores
+// are full is no fault; whatever really blocks further down the line carries its own warning.
+export const depositWarnMinutes = 60
+export function warningStatus(w: Factory, b: Building) {
+  const status = w.status(b)
+  if (w.cityRules && b.kind === 'miner' && (status === 'Arbeitet' || status === 'Output blockiert') && (depositMinutes(w, b) ?? Infinity) < depositWarnMinutes)
+    return 'Vorkommen fast leer'
+  if (w.cityRules && (status === 'Output blockiert' || status === 'Fluidausgang blockiert') && neighbours(w, b).takes.length) return 'Vorrat voll'
+  return w.civilization && status === 'Liefert Strom' && w.fuelTicks(b) < lowFuelTicks ? 'Brennstoff knapp' : status
+}
 export function groupWarnings(rows: WarningRow[]): WarningGroup[] {
   const groups = new Map<string, WarningGroup>()
   for (const row of [...rows].sort((x, y) => x.id - y.id)) {

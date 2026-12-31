@@ -62,6 +62,16 @@ export const names = {
   infrastructure_module: 'Infrastrukturmodul',
   grid_module: 'Netzmodul',
   regional_supply_kit: 'Versorgungspaket',
+  // D-100: fuel of the simple truck in the civilization profile, filled at the chemical plant.
+  fuel_canister: 'Brennstoffkanister',
+  // D-101: goods for the settlers of a growing town.
+  household_goods: 'Haushaltswaren',
+  appliance: 'Haushaltsgerät',
+  clothing: 'Kleidung',
+  // D-105: heat pumps replace the settlers' coal.
+  refrigerant: 'Kältemittel',
+  heat_exchanger: 'Wärmetauscher',
+  heat_pump: 'Wärmepumpe',
 } as const
 export type Item = keyof typeof names
 export type Bag = Partial<Record<Item, number>>
@@ -215,6 +225,10 @@ export const recipes = {
     fluidIn: { heavy_oil: 20000 },
     fluidOut: { fuel: 20000 },
   }),
+  // D-100: heavy oil filled into canisters at the chemical plant (item ports), the fuel of the simple truck (civilization profile).
+  fill_canister: recipe('Brennstoff abfüllen', 'chemical_plant', { iron_plate: 1 }, { fuel_canister: 2 }, 200, 'refining', {
+    fluidIn: { heavy_oil: 20000 },
+  }),
   recover_residue: recipe('Restfluid aufbereiten', 'refinery', {}, {}, 200, 'polymers', {
     fluidIn: { residue: 20000 },
     fluidOut: { heavy_oil: 10000 },
@@ -336,6 +350,20 @@ export const recipes = {
   make_regional_supply_kit: recipe(
     'Versorgungspaket packen', 'assembler', kitContents, { regional_supply_kit: 1 }, 150, 'planetary_coordination',
   ),
+  // D-100 (Z6), last so that the older recipes keep their order: refined fuel fills twice as many canisters; the second refinery pays off, but is no must.
+  fill_canister_fuel: recipe('Raffinierten Brennstoff abfüllen', 'chemical_plant', { iron_plate: 2 }, { fuel_canister: 4 }, 200, 'refining', {
+    fluidIn: { fuel: 20000 },
+  }),
+  // D-101: goods for the settlers, only with the city rules.
+  make_household_goods: recipe('Haushaltswaren pressen', 'constructor', { iron_plate: 1 }, { household_goods: 1 }, 120, 'housing'),
+  make_appliance: recipe('Haushaltsgerät montieren', 'assembler', { copper_coil: 1, steel_plate: 1, cable: 1 }, { appliance: 1 }, 120, 'industrial_electrics'),
+  make_clothing: recipe('Kleidung aus Kunstfaser nähen', 'constructor', { plastic: 2 }, { clothing: 1 }, 120, 'polymers'),
+  // D-105: heat pumps for the city: propane from light oil, a copper heat exchanger, the motor as compressor and a controller.
+  fill_refrigerant: recipe('Kältemittel abfüllen', 'chemical_plant', { iron_plate: 1 }, { refrigerant: 2 }, 200, 'programmable_control', {
+    fluidIn: { light_oil: 10000 },
+  }),
+  make_heat_exchanger: recipe('Wärmetauscher löten', 'assembler', { copper_coil: 2, iron_plate: 1 }, { heat_exchanger: 1 }, 120, 'programmable_control'),
+  make_heat_pump: recipe('Wärmepumpe montieren', 'assembler', { electric_motor: 1, heat_exchanger: 2, refrigerant: 1, controller: 1 }, { heat_pump: 1 }, 240, 'programmable_control'),
 }
 export type Recipe = keyof typeof recipes
 // The workbench only crafts what smelter and constructor make (D-26).
@@ -536,7 +564,7 @@ export const itemGroups: [string, Item[]][] = [
     'Zwischenprodukte',
     ['iron_ingot', 'copper_ingot', 'iron_plate', 'iron_rod', 'copper_wire', 'coke', 'concrete', 'steel_ingot', 'slag', 'aggregate', 'steel_plate', 'steel_beam', 'aluminum_ingot', 'cable', 'screw', 'gear', 'frame', 'copper_coil', 'rotor', 'stator', 'bearing', 'silicon', 'silicon_wafer', 'semiconductor', 'plastic', 'rubber', 'pcb', 'advanced_alloy', 'turbine_component', 'shielding', 'spent_fuel', 'nuclear_fuel'],
   ],
-  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods']],
+  ['Bauteile', ['processor', 'computer', 'sensor', 'controller', 'electric_motor', 'battery_cell', 'battery', 'vehicle_chassis', 'freight_container', 'rail', 'locomotive', 'food', 'consumer_goods', 'fuel_canister', 'household_goods', 'appliance', 'clothing', 'refrigerant', 'heat_exchanger', 'heat_pump']],
   ['Fluide/Kanister', []], // fluids are not inventory items; the group stays empty and is hidden
   ['Werkzeuge', ['construction_kit', 'infrastructure_module', 'grid_module', 'regional_supply_kit']],
 ]
@@ -692,6 +720,8 @@ export const limits = {
   networks: 4096,
   saveBytes: 5 * 1024 * 1024,
 }
+// D-103: civilization worlds of round 2 carry large factories; the numbers are measured under load (BERICHT2.md).
+export const cityLimits = { buildings: 8192, lines: 8192, networks: 8192, saveBytes: 32 * 1024 * 1024 }
 export const goal = { iron_plate: 60, iron_rod: 30, copper_wire: 60 } as const
 export type Product = keyof typeof goal
 export const products = Object.keys(goal) as Product[]

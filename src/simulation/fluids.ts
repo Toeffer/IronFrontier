@@ -145,7 +145,8 @@ export function flowNetwork(net: FluidNetwork, foundations = false, recipeBook =
     sinks = ends.flatMap((e) => {
       const demand = accepts(e, medium, rate, recipeBook)
       return demand ? [{ b: e.b, demand }] : []
-    }),
+      // D-106: cooling stations drink first; a dry reactor trips within a second, a farm only waits.
+    }).sort((p, q) => Number(q.b.kind === 'cooling_station') - Number(p.b.kind === 'cooling_station')),
     buffers = net.tanks.filter((t) => !t.drain),
     free = buffers.reduce((n, t) => n + fluidLimits.tank - (bagOf(t)[medium] ?? 0), 0),
     stock = buffers.reduce((n, t) => n + (bagOf(t)[medium] ?? 0), 0),

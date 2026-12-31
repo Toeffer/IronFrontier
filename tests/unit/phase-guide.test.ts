@@ -7,9 +7,14 @@ import { depositAt, deposits, ore, stationCell } from '../../src/core/terrain-ac
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec } from '../../src/core/world-spec'
 import { goal } from '../../src/data/catalog'
+import { electronicsGoal } from '../../src/data/electronics'
+import { fuelGoal, polymerGoal } from '../../src/data/chemistry'
+import { phases } from '../../src/data/phases'
+import { energyGoal } from '../../src/simulation/objectives'
+import { settlementGoal } from '../../src/simulation/settlement'
 import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs, regionTechs, settlementPlayableTechs } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
-import { phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
+import { afterPhases, phasesDoneTitle, phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
 import { motorWindows, SessionWorld } from '../../src/simulation/objectives'
 
 const saves = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/saves')
@@ -177,4 +182,23 @@ describe('H00: Phasenziele je Welt und Kenntnisstand', () => {
       .find(([x, z]) => !w.at(x, z))!
     expect(entry(w, 'Kalkstein fördern').step.target).toEqual({ x: cell[0], z: cell[1], label: 'Kalksteinfeld' })
   })
+})
+
+// Befund 8 (ZIVILISATION.md): nach Phase C stand „Freies Spiel“ über der Station, obwohl der Chemieauftrag wartete.
+it('Befund 8: nach den Phasen steht „Freies Spiel“ erst, wenn kein Auftrag mehr offen ist; die Meldung nennt den offenen', () => {
+  const w = wonFreshWorld()
+  w.completedPhases = phases.map((p) => p.id)
+  expect(w.phase).toBeUndefined()
+  expect(afterPhases(w)).toBe('Chemieauftrag offen')
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
+  w.chemistry = { polymers: { ...polymerGoal }, fuelMl: fuelGoal }
+  expect(afterPhases(w)).toBe('Elektronikauftrag offen')
+  w.electronics.delivered = { ...electronicsGoal }
+  expect(afterPhases(w)).toBe('Energieauftrag offen')
+  w.energy.delivered = { ...energyGoal }
+  expect(afterPhases(w)).toBe('Siedlungsauftrag offen')
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
+  w.settlements.push({ region: 'east', goal: { minutes: settlementGoal.minutes } } as (typeof w.settlements)[number])
+  expect(afterPhases(w)).toBe('Freies Spiel')
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Freies Spiel')
 })

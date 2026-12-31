@@ -2023,6 +2023,117 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt.
 
+## D-100 Regelprofil Zivilisation: Siedler als Kunden · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 27.12.2026 das Leitbild „Fabrik versorgt Siedlung, Siedlung bringt die Fabrik voran“ (`ZIVILISATION.md`) beschlossen und den ersten Umbau beauftragt, Pakete Z0 bis Z6.
+
+**Regel.** Ein eigenes Regelprofil „Zivilisation“ für neue Welten. Es baut auf dem Industrieprofil auf und wird mit Inhaltsversion 25 gespeichert. Klassik- und Industriestände laden und spielen unverändert. Ältere Programmversionen lehnen Zivilisationsstände ab. „Neues Spiel“ bleibt beim Industrieprofil. Unter „Neue Welt“ heißt das Profil „Zivilisation · Siedler als Kunden (Vorschau)“. Auf der festen Karte gilt dafür das Industrieprofil.
+
+**Inhalt.**
+- **Ablauf, Bedarf und Reihenfolge der Forschung:** [Entwurf](zivilisation/ENTWURF.md).
+- **Abweichungen vom Industrieprofil:** stehen als Daten in `src/data/civilization.ts`.
+- **Neue Ware „Brennstoffkanister“:** Das Chemiewerk füllt sie ab, aus Schweröl (20 L → 2 Kanister) oder aus raffiniertem Brennstoff (20 L → 4 Kanister). Die Ware gibt es in allen Profilen, die beiden Rezepte nur im Zivilisationsprofil. Kanister treiben den einfachen LKW an und brennen im Kohlegenerator, wenn die Kohle ausgeht.
+- **Energie (Z5):** Die Station und die Statistik zeigen die genutzte Leistung neben Stufe 1 (1.361 W/m² · π · R², R aus der Kartenbreite). Der Versorgungshub zieht 10 kW und 1 kW je Einwohner.
+- **Station nach den Phasen (Z6, alle Profile):** Nach der letzten Phase steht „Freies Spiel“ erst, wenn kein Auftrag mehr offen ist. Die Meldung nach der letzten Lieferung nennt den offenen Auftrag (Befund 8).
+
+**Was die Siedlung zurückgibt.** Fachkräfte: Forschung verlangt eine Mindestzahl versorgter Einwohner und läuft mit mehr Einwohnern schneller. Verworfen wurden Abgaben als Währung (ein Laden wie in Satisfactory) und Arbeitskräfte als Maschinenbesatzung (bestraft große Fabriken, bricht alte Stände).
+
+**Status:** vorgeschlagen. Z0 bis Z6 sind am 27.12.2026 umgesetzt, Bericht in [BERICHT](zivilisation/BERICHT.md). Die Spielerabnahme steht aus.
+
+## D-101 Stadtregeln: große Lager, wachsender Bedarf · angenommen
+
+**Anlass.** Nach der ersten Runde war die Welt für eine große Fabrik zu arm, und 100 Einwohner ließen sich mit einem Miner und einem Konstruktor versorgen (`ZIVILISATION2.md`).
+
+**Geltung.** Nur für neue Welten im Zivilisationsprofil. Sie tragen die Generatorversion 4. Klassik, Industrieprofil und Welten der ersten Vorschau (Version 3) spielen und laden unverändert.
+
+**Regel.**
+- **Lagerstätten:** Grundmenge 180.000 (frühe) und 120.000 (späte Rohstoffe). Orte, Gehalt und Tiefe bleiben. Reiche Lager fördern schneller: 60 je Minute bei 50 % Gehalt, 86 bei 70 %, 100 bei 80 %.
+- **Kohle im Generator:** 8 MJ je Stück, also 7,5 Kohle je Minute und MW. Ein Kanister gibt 11 MJ.
+- **Bedarf:** Bedürfnisse beginnen mit der Einwohnerzahl. Ein neues ist erst Wunsch, dann Bedarf. Drei neue Waren: Haushaltswaren, Haushaltsgerät, Kleidung. Zahlen in `src/data/civilization.ts` (`cityNeeds`).
+- **Mangel:** Fehlt eine spätere Ware, zählen die Einwohner bis zu ihrer Schwelle weiter als Fachkräfte.
+- **Lager am Hub:** Der Hub nimmt aus Lagern bis 16 m.
+- **Strom:** Je Einwohner Einwohnerzahl ÷ 10 kW.
+- **Lagerausgang „Alle Waren“:** gibt die erste Ware, die das nächste Gebäude annimmt.
+
+**Verworfen.** Dauerhafter Grundertrag nach dem Leeren (ein Startfeld hat nur vier Zellen, die Fabrik schrumpft trotzdem) und tiefere Förderung mit mehr Strom (verfehlt beide Zielwerte). Höhere Mengen derselben Ware statt neuer Waren: Das hieße, dieselbe Linie zehnmal zu bauen.
+
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026. Messwerte in [FORTSCHRITT2](zivilisation/FORTSCHRITT2.md).
+
+## D-102 Nebenprodukte, Sockel und Stahlkosten der Stadtregeln · angenommen
+
+**Anlass.** Der Durchlauf bis zur Stadt fand vier Stellen, an denen eine Partie ohne erkennbaren Grund steht: volle Schlacke hielt das Stahlwerk an, voller Rückstand den Kunststoff, ein volles Öl die ganze Raffinerie, und ein mit Ware volles Depot nahm keine Kanister für die LKW mehr an. Ein Stromausfall löschte außerdem die Siedlung aus.
+
+**Geltung.** Nur Welten nach den Stadtregeln (D-101).
+
+**Regel.**
+- **Nebenprodukte halten das Hauptprodukt nicht an.** Volle Schlacke geht auf die Halde. Voller Rückstand der Polymeranlage brennt in der Fackel. In der Raffinerie brennt das volle Öl, solange das andere noch Platz hat; sind beide voll, hält sie an.
+- **Platz für Kanister:** Bänder lassen in einem Depot 100 Plätze für Brennstoffkanister frei.
+- **Sockel:** Mangel nimmt der Siedlung höchstens so viele Einwohner, dass 30 bleiben.
+- **Stahlkosten:** Ölpumpe, Raffinerie, Chemiewerk und Frachtdepot kosten wieder mehr Stahl (`cityCosts`). Die Kosten waren in der ersten Vorschau gesenkt, weil die Lager leer liefen. Gemessen: erster LKW in Minute 85,9 mit den alten und 92,7 mit den neuen Kosten.
+
+**Verworfen.** Nebenprodukte verkaufen oder verschwinden lassen, auch wenn Platz ist: Dann lohnt sich Aufbereiten nicht mehr. Die vollen Kosten des Industrieprofils: Sie verlangen Rahmen und Motoren, die es vor dem LKW nicht gibt.
+
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
+
+## D-103 Gebäudegrenze 8.192 in Stadtwelten · angenommen
+
+**Anlass.** Eine Stadt mit großer Fabrik stößt an 4.096 Gebäude. Der Auftraggeber will die Grenze heben, so weit eine Messung trägt.
+
+**Regel.** Stadtwelten (D-101) tragen 8.192 Gebäude, Leitungen und Netze und Spielstände bis 32 MiB. Alle anderen Welten behalten 4.096 und 5 MiB. Die Platzprüfung rechnet in Stadtwelten mit der wirklichen Größe der Gebäude (etwa 160 Byte je Gebäude) statt mit vollen Lagern. Selbst 8.192 Gebäude mit den größten möglichen Einträgen passen in die Dateigrenze, gebaute Welten laden also immer.
+
+**Für alle Welten schneller, ohne Regeländerung.** Dieselbe Weltbeschreibung liefert dasselbe Objekt, deshalb entsteht die Karte beim Prüfen jedes Autosaves nicht neu (Standardkarte 1.000 → 30 ms). Der Status der Generatoren baut nicht mehr je Bild die ganze Netzliste. Stehende Gebäude rechnen ihre Lage einmal.
+
+**Verworfen.** 16.384 Gebäude: Der Simulationsschritt schafft es, das Bild nicht. Messwerte in [BERICHT2](zivilisation/BERICHT2.md).
+
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
+
+## D-104 Warnungen in Stadtwelten · angenommen
+
+**Regel.** Ein Miner warnt, wenn sein Vorkommen mit allen Minern darauf keine Stunde mehr reicht. Eine Maschine, die nur ruht, weil ihr angeschlossener Vorrat voll ist, erscheint nicht mehr in den Warnungen, das gilt auch für Fluide. Klemmt weiter hinten etwas, warnt dort die Ursache. Führt der Ausgang nirgends hin, warnt die Maschine selbst. Die Statistik fasst Generatoren desselben Netzes nach Zustand zusammen. Andere Welten warnen wie bisher.
+
+**Status:** angenommen am 28.12.2026, umgesetzt am 27.12.2026.
+
+## D-105 Wärmepumpen lösen die Kohle ab · Auftrag angenommen, Zahlen vorgeschlagen
+
+**Anlass.** Der Auftraggeber (28.12.2026): Anfangs heizen die Siedler mit Kohle, später sollen sie wie in der Wirklichkeit zu Wärmepumpen wechseln, mit eigener Produktion.
+
+**Geltung.** Nur Welten nach den Stadtregeln (D-101). Bestehende Stadtwelten bekommen die Regel dazu, andere Welten kennen Waren und Rezepte nicht.
+
+**Regel.**
+- **Kette:** Kältemittel (Chemiewerk: 1 Eisenplatte und 10 L Leichtöl → 2), Wärmetauscher (Montage: 2 Kupferspulen und 1 Eisenplatte), Wärmepumpe (Montage: Elektromotor, 2 Wärmetauscher, Kältemittel, Controller). Alle drei kommen mit „Programmierbare Steuerung“, also ab 140 Fachkräften.
+- **Einbau:** Der Hub baut jede Minute eine Wärmepumpe aus seinem Vorrat ein, auch aus Lagern bis 16 m. Er tut das nur nach einer Minute mit vollem Strom und wenn das Netz die Leistung für die nächste Pumpe frei hat (100 kW), damit der Einbau den Hub nicht selbst abschaltet.
+- **Wirkung:** Eine Wärmepumpe heizt 10 Einwohner dauerhaft. Für sie entfällt die Kohle, dafür brauchen sie 10 kW mehr Strom je Kopf. Schrumpft die Stadt, bleiben die Pumpen und gelten für neue Einwohner.
+- **Zahlen:** 100 Einwohner verheizen 30 Kohle je Minute, das sind 4 MW. Bei 75 % Wirkungsgrad des Ofens und einer Arbeitszahl von 3 braucht die Wärmepumpe 1 MW. Selbst mit Kohlestrom sind das nur 7,5 Kohle je Minute, ein Viertel.
+- **Freiwillig:** Wer nicht umrüstet, liefert weiter Kohle. Die Pumpen sind kein neues Bedürfnis und halten das Wachstum nicht auf.
+
+**Verworfen.** Wärmepumpe als laufender Verbrauch (sie hält in der Wirklichkeit rund 20 Jahre) und Pflicht ab einer Größe (dann stünde eine Stadt, deren Netz noch zu klein ist).
+
+**Status:** umgesetzt am 28.12.2026, Zahlen zur Abnahme im Spieltest.
+
+## D-106 Kühlstationen bekommen Wasser zuerst · angenommen
+
+**Anlass.** Teilte sich eine Kühlstation ein knappes Wassernetz mit Höfen, trank sie als zuletzt gebautes Gebäude auch zuletzt. Ein Reaktor schaltet ohne Kühlwasser nach einer Sekunde ab.
+
+**Regel.** In jedem Wassernetz bekommen Kühlstationen zuerst Wasser, höchstens bis ihr Puffer voll ist. Alle anderen Abnehmer folgen wie bisher in der Reihenfolge ihres Baus. Das gilt in allen Profilen.
+
+**Status:** angenommen und umgesetzt am 28.12.2026.
+
+## D-107 Mangel sichtbar und anteilig · angenommen
+
+**Anlass.** Ein Kritikerdurchgang vor dem Spieltest (28.12.2026, 6 von 10): Der Stadt fehlten drei Waren, die Warnungen nannten nur „Wartet auf Input“. Bei 84 % Kohle fielen alle 233 Fachkräfte aus. Die Einführung zeigte auf Sträucher in 2.744 m Entfernung, und das Durchgangslager ließ sich nie freischalten.
+
+**Regel.**
+- **Warnung (Stadtregeln, D-101):** Fehlte der Siedlung in der letzten Minute etwas, steht das als erste Warnung im Spielbild, auf der Karte und in der Statistik, mit allen fehlenden Waren. „Zeigen“ führt zum Hub.
+- **Fachkräfte (Stadtregeln):** Sie fallen im Maß des Mangels aus. 84 % Kohle ergeben 84 % der Fachkräfte. Bei einer späteren Ware zählt nur, wer über ihrer Schwelle wohnt, bei Kohle nur, wer keine Wärmepumpe hat. Der größte Mangel entscheidet. Abwanderung und Wachstum bleiben, wie sie waren.
+- **Durchgangslager (Zivilisationsprofil):** Logistik I schaltet es frei, weil es in diesem Profil keine Folgeaufträge gibt.
+- **Einführung (alle neuen Welten):** Sie zeigt den freien Niederwald, der dem Start am nächsten liegt.
+
+**Verworfen.** Vorwarnung bei kleinem Vorrat: Ein Hub am laufenden Band hat immer wenig Vorrat und würde ständig warnen.
+
+**Offen, nach dem Spieltest:** Nutzen des ersten LKW, die lange Strecke zwischen Kleidung und Konsumgütern, ein Zusatznutzen der Wärmepumpe, Kartenzoom, Wohnmodule jenseits der Regionsgrenze.
+
+**Status:** angenommen und umgesetzt am 28.12.2026.
+
 ## D-108 Versorgungsstation, Feldwerkstatt und Handwerkzeuge · vorgeschlagen
 
 **Anlass.** Der Auftraggeber hat am 31.12.2026 beauftragt, die Versorgungsstation an die neue Designsprache anzupassen und der Spielfigur modernere Werkzeuge mit gleichem Zweck zu geben. (D-100 bis D-107 liegen auf anderen Branches.)

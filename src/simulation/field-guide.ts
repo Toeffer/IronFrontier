@@ -50,7 +50,21 @@ function fieldStep(w: SessionWorld): GuideStep | null {
   function plants(): GuideStep {
     // V0.10 E01: die Standorte gehören zur geladenen Welt (Bestand feste Liste, 'world' aus dem Biom).
     const list = standsOf(w.spec),
-      i = list.findIndex(([x, z], n) => !w.at(x, z) && w.work.cuts[n] <= w.tick)
+      free = (n: number) => !w.at(list[n][0], list[n][1]) && w.work.cuts[n] <= w.tick
+    let i = -1
+    if (w.spec.generator !== 'world') i = list.findIndex((_, n) => free(n))
+    else {
+      // The list of a generated world runs along the map edge first: name the free stand nearest to the start.
+      const spawn = spawnPose(w.spec),
+        cm = w.spec.cellMeters
+      let best = Infinity
+      for (let n = 0; n < list.length; n++) {
+        const distance = Math.hypot((list[n][0] + 0.5) * cm - spawn.x, (list[n][1] + 0.5) * cm - spawn.z)
+        if (distance >= best || !free(n)) continue
+        best = distance
+        i = n
+      }
+    }
     return i < 0 ? { stage: 'gather', title: 'Biomasse nachwachsen lassen', instruction: 'Sträucher treiben nach 90 s wieder aus. Halte mindestens einen Standort frei.' }
       : gather('Biomasse ernten', list[i][0], list[i][1], 'Niederwald')
   }

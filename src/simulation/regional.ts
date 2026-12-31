@@ -1,7 +1,7 @@
 import { add, affords, limits, total, type Item } from '../data/catalog'
 import { regionOf, type Region } from '../data/regions'
 import { depotSpec, isDepot } from '../data/vehicles'
-import { batteryNeed, capacityOf, freeAt, routeQuota, stepTicks, vehicleState } from './freight'
+import { batteryNeed, capacityOf, freeAt, fuelOf, routeQuota, stepTicks, vehicleState } from './freight'
 import type { SessionWorld } from './objectives'
 import { plan } from './planner'
 import { sourceRegions } from './planet'
@@ -104,7 +104,7 @@ export function regionalPlan(w: SessionWorld) {
       : shortage && !stock?.space ? 'Zieldepot voll'
       : shortage && r.item && !freeAt(w, src, r.item) ? 'Quellbestand oder Reserve prüfen'
       : shortage && fleet.every((v) => v.order === null && v.arrivalTick === null &&
-          freeAt(w, src, 'battery_cell') < batteryNeed(v, steps(path))) ? 'Batteriezellen fehlen'
+          freeAt(w, src, fuelOf(w, v)) < batteryNeed(v, steps(path))) ? (fuelOf(w, fleet[0]) === 'battery_cell' ? 'Batteriezellen fehlen' : 'Brennstoffkanister fehlen')
       : quota.quota !== null && quota.quota < 0.9 ? 'Unter 90 % des Liefersolls' : null
     return [{
       id: r.id, from, to, item: r.item, capacity, stock, goal: r.stockGoal, shortage, settlement: settlement?.region,

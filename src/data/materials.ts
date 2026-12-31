@@ -67,6 +67,13 @@ export const materialSpecs: Readonly<Record<Item, Payload>> = {
   infrastructure_module: { kg: 390, litres: 640 },
   grid_module: { kg: 240, litres: 320 },
   regional_supply_kit: { kg: 165, litres: 330 },
+  fuel_canister: { kg: 19, litres: 25 },
+  household_goods: { kg: 24, litres: 40 },
+  appliance: { kg: 95, litres: 180 },
+  clothing: { kg: 2, litres: 12 },
+  refrigerant: { kg: 15, litres: 25 },
+  heat_exchanger: { kg: 80, litres: 120 },
+  heat_pump: { kg: 240, litres: 600 },
 }
 
 type MaterialClass = 'Erz' | 'Mineral' | 'Brennstoff' | 'Metall' | 'Baustoff' | 'Bauteil' | 'Baugruppe' |
@@ -154,6 +161,13 @@ export const industrialMaterials: Readonly<Record<Item, IndustrialMaterial>> = {
   grid_module: bundle(510_000, 10_000, 310_000, 1, 'Baugruppe', 'Palette'),
   // Fünf Lebensmittelboxen und zwei Konsumgüterkisten behalten ihre Verpackung. Dazu kommen 2 kg Ladungsträger.
   regional_supply_kit: bundle(102_500, 7_500, 170_000, 1, 'Baugruppe', 'Palette'),
+  fuel_canister: bundle(17_000, 2_000, 25_000, 1, 'Brennstoff', 'Kiste'),
+  household_goods: bundle(22_000, 2_000, 40_000, 20, 'Bauteil', 'Kiste'),
+  appliance: bundle(90_000, 5_000, 180_000, 1, 'Bauteil', 'Palette'),
+  clothing: bundle(1_500, 500, 12_000, 8, 'Bauteil', 'Sack'),
+  refrigerant: bundle(13_000, 2_000, 25_000, 1, 'Chemie', 'Kiste'),
+  heat_exchanger: bundle(115_000, 5_000, 180_000, 1, 'Baugruppe', 'Gestell'),
+  heat_pump: bundle(600_000, 20_000, 1_200_000, 1, 'Baugruppe', 'Palette'),
 }
 
 const industrialPayloads: typeof materialSpecs = Object.fromEntries(items.map((item) => {

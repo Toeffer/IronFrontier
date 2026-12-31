@@ -1468,6 +1468,8 @@ export class FactoryView {
         m.metadata = { building: b.id }
         m.isPickable = true
         this.position(m, b)
+        // D-103: a building never moves, so its place is worked out once and not for every picture.
+        m.freezeWorldMatrix()
         this.land.shadow.addShadowCaster(m)
         const moving = key === 'minerPilot' ? this.pilotMiner!.movingParts(m) : undefined
         if (moving) for (const part of [moving.head, moving.drill]) this.land.shadow.addShadowCaster(part)
