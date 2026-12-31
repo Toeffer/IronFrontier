@@ -57,6 +57,8 @@ export class Haende{
     for(const k of['hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker']){const n=new TransformNode(k,this.w.scene);n.parent=this.node;n.rotationQuaternion=new Quaternion();const e=l.boxen[k].instantiateModelsToScene(q=>q,false,{doNotInstantiate:true});for(const r of e.rootNodes)r.parent=n;const m=n.getChildMeshes(false);for(const q of m){q.renderingGroupId=1;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.receiveShadows=true;q.isVisible=false}this.geraete[k]={n,m}}this.kabel=new Kabel(this.w,this.node,l.boxen.stecker)})()}
   async nimm(was,sofort=false){await this.lade();if(was===this.was&&!sofort)return;if(sofort||!this.was){this.was=was;this.hub=sofort?0:1;this.neu=null}else this.neu=was??'keine'}
   zeige(an){this.sichtbar=an}
+  // what one hears of the tools (klang.js); rolle = metres of cable that left the cassette
+  ton(){const da=this.sichtbar&&!this.hub?this.was:null;return{was:da,druck:da==='hammer'||da==='bohrer'?this.zug.x[0]:0,beisst:!!this.beisst&&this.reich!=null,hieb:this.hiebe,takt:da==='kabel'?this.takt:0,rolle:this.rolle??0}}
   schlag(an){this.halt=an;if(an){this.bis=this.t+.32;if(this.takt===0)this.takt=1e-4}}   // even a short click gives a few blows
   stoss(dx,dy){this.schau.v[0]+=clamp(dx,-60,60)*.0011*9;this.schau.v[1]+=clamp(dy,-60,60)*.0011*9}
   stelle(k,p,y,z){const g=this.geraete[k];y=nrm(y);z=senk(z,y);const Yv=S(...y),Zv=S(...z),X=Vector3.Cross(Yv,Zv);g.n.position.copyFrom(S(...p));Quaternion.FromRotationMatrixToRef(Matrix.FromValues(X.x,X.y,X.z,0,Yv.x,Yv.y,Yv.z,0,Zv.x,Zv.y,Zv.z,0,0,0,0,1),g.n.rotationQuaternion);g.an=true}
@@ -121,6 +123,7 @@ export class Haende{
       const nah=this.reich!=null&&this.beisst,kraft=nah?this.zug.x[0]:0,aus=dir.scale(-1);if(nah){this.ort??=new Vector3();w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort)}
       if(this.ort){this.spaene.update(w.t,wk==='hammer'?kraft*.55:kraft,-1,this.ort,aus);this.spaene.brand(dt??0,wk==='bohrer'?kraft:0,this.ort,aus,wk==='hammer'&&kraft>.3?Math.floor(this.hiebe/4):null)}else this.spaene.m.setEnabled(false)}
     else this.spaene.m.setEnabled(false)
+    if(wk==='kabel'&&this.kabel.spur&&w.modus==='gehen')this.rolle=(this.rolle??0)+tempo*(dt??0)
     if(wk==='kabel'||this.kabel.spur){this.node.computeWorldMatrix(true);const da=wk==='kabel',M=this.node.getWorldMatrix();this.kabel.update(t,tempo,da?Vector3.TransformCoordinates(this.kabelende[1],M):null,da&&this.kabelende[0],da&&this.kabelende[1])}
     for(const g of Object.values(this.geraete))for(const m of g.m)m.isVisible=g.an
     // the head moves with the steps, too, but only a little
