@@ -30,14 +30,14 @@ const GRAS={gras_wiese:[0,330],gras_trocken:[1,220],gras_buegel:[3,270],gras_rei
 
 export class Dinge{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.modelle={};this.arten={};this.winds=[];this.glueht=[];this.gemeinsam={};this.zeit=[erde.R,0,0,0];this.puls=puls;this.auge=[0,0,0,0];this.zellen=new Map();this.gras=new Map();this.werfer=[];this.unter=0}
-  async load(){const b=this.daten=await bytes('/planet/gegenstaende.bin');this.vor={};const n=6*this.e.p.cells**2
+  async load(){const b=this.daten=await bytes('planet/gegenstaende.bin');this.vor={};const n=6*this.e.p.cells**2
     for(const[k,q]of Object.entries(this.e.p.items))this.vor[k]={n:new Uint32Array(b,q.at,n+1),a:new Uint16Array(b,q.at+(n+1)*4,q.count*3),s:q.scale}
     const C=this.e.p.cells,w=(this.e.N-1)/C;this.mitten=[];for(let f=0;f<6;f++)for(let j=0;j<C;j++)for(let i=0;i<C;i++)this.mitten.push(this.e.dir(f,(i+.5)*w,(j+.5)*w,new Vector3()))
-    this.felsBild=new Texture('/quellen/cliff_side_d.jpg',this.s)
+    this.felsBild=new Texture('quellen/cliff_side_d.jpg',this.s)
   }
   async modell(name){return this.modelle[name]??=(async()=>{
     if(RASEN.includes(name.replace(/_weit$/,'')))return rasen(name.replace(/_weit$/,''),this.s)
-    const box=await LoadAssetContainerAsync('/modelle/'+name.replace(/_(weit|frei)$/,'')+'.glb',this.s)
+    const box=await LoadAssetContainerAsync('modelle/'+name.replace(/_(weit|frei)$/,'')+'.glb',this.s)
     for(const m of box.materials){
       if(/^(Laub|Glut|Rinde|Film)$/.test(m.name)){                    // all plants share one leaf atlas in memory
         const first=this.gemeinsam[m.name]??=m
@@ -59,7 +59,7 @@ export class Dinge{
   async art(name){return this.arten[name]??=(async()=>{
     const box=await this.modell(name).catch(()=>null),nass=NASS.test(name);if(!box){console.warn('fehlt: '+name);return{name,stufen:[[],[],[]],zahl:[0,0,0],werte:ART[name]??[60,60,0,0],puffer:[],fels:false}}
     const fels=FELS.test(name),q={name,fels,stufen:[[],[],[]],wurf:[],zahl:[0,0,0],werte:ART[name]??[60,60,0,0],puffer:[]}
-    const lod=q.werte[0]>q.werte[1],eigen=EIGEN.test(name),fern=lod&&(eigen||STUFEN.test(name))?await Promise.all([1,2].map(i=>LoadAssetContainerAsync(`/modelle/${name.replace(/_(frei|weit)$/,'')}_${i}.glb`,this.s))):[]   // everything is loaded before the first mesh enters the scene
+    const lod=q.werte[0]>q.werte[1],eigen=EIGEN.test(name),fern=lod&&(eigen||STUFEN.test(name))?await Promise.all([1,2].map(i=>LoadAssetContainerAsync(`modelle/${name.replace(/_(frei|weit)$/,'')}_${i}.glb`,this.s))):[]   // everything is loaded before the first mesh enters the scene
     if(fels)for(const m of box.materials){m.albedoColor=new Color3(1,1,1);m.specularIntensity=.5;if(name.startsWith('schwebe')){m.transparencyMode=2;m.alphaMode=7;m.forceDepthWrite=true;m.useRadianceOverAlpha=m.useSpecularOverAlpha=false}new Plugin(m,'Fels',{fBasis:this.zeit,fArt:[EISEN.test(name)?.05:/^(basalt|obsidian|raucher|sinter)/.test(name)?.12:/^(karst|riff)/.test(name)?.6:name.startsWith('schwebe')?.35:.8,name.startsWith('schwebe')?1:name==='fels_block1_frei'?.3:0,name==='spangrat'?1:name==='basalt'?2:name==='obsidian'?3:0,box.meshes.reduce((h,m)=>m.getTotalVertices()?Math.max(h,m.getBoundingInfo().boundingBox.maximum.y):h,.5)]},{tFels:this.felsBild},ROCK)}
     const netze=box.meshes.filter(m=>m.getTotalVertices());if(name.startsWith('schwebe'))for(const m of netze)m.alphaIndex=4;let H=.1,weit=.02;for(const m of netze){m.setParent(null);m.bakeCurrentTransformIntoVertices();const P=m.getVerticesData('position'),W=m.getVerticesData('uv2');if(name==='basalt')faecher(m,P);for(let i=1;i<P.length;i+=3)H=Math.max(H,Math.abs(P[i]));for(let i=0;W&&i<W.length;i+=2)weit=Math.max(weit,W[i])}
     const art=name.replace(/_(weit|frei)$/,''),biegt=(BIEGE[art]??(H>3?.022:H>1?.07:.16))*H,schwung=(nass?.06+.08*H:.05+.03*H)/weit,takt=nass?-1:clamp(3.6/Math.sqrt(H),1,4)   // tall trees rock slowly, herbs quickly
@@ -183,7 +183,7 @@ export class Dinge{
     if(this.gCam&&Math.abs(w-(g.fuell??9))*this.e.R>9){g.fuell=w;this.inselFuelle(...this.gCam)}}
   async schweben(){
     const g=this.gurt=new TransformNode('Gurt',this.s);g.rotationQuaternion=Quaternion.Identity();g.zurueck=Quaternion.Identity();g.w=0;this.e.gurt=p=>p.rotateByQuaternionToRef(g.zurueck,GP)
-    const e=this.e,R=e.R,liste=e.p.schwebe,infos=await Promise.all([1,2,3].map(i=>json(`/modelle/schwebe${i}.json`).catch(()=>null))),je={},put=(name,m,t)=>{const q=je[name]??={m:[],t:[]};q.m.push(...m);q.t.push(...t)};this.faelle=[];if(infos.includes(null))return
+    const e=this.e,R=e.R,liste=e.p.schwebe,infos=await Promise.all([1,2,3].map(i=>json(`modelle/schwebe${i}.json`).catch(()=>null))),je={},put=(name,m,t)=>{const q=je[name]??={m:[],t:[]};q.m.push(...m);q.t.push(...t)};this.faelle=[];if(infos.includes(null))return
     for(const[n,b]of liste.entries()){
       const info=infos[b.m-1],c=new Vector3(...b.d),x=Vector3.Cross(new Vector3(0,1,0),c).normalize(),z=Vector3.Cross(x,c),co=Math.cos(b.rot),si=Math.sin(b.rot),s=b.s,ex=x.scale(co).add(z.scale(-si)),ez=x.scale(si).add(z.scale(co)),o=c.scale(R+b.y)
       const M=[ex.x*s,ex.y*s,ex.z*s,0,c.x*s,c.y*s,c.z*s,0,ez.x*s,ez.y*s,ez.z*s,0,o.x,o.y,o.z,1],k=.92+.16*hash(n,1);put('schwebe'+b.m,M,[.50*k,.50*k,.47*k,7.1/8])

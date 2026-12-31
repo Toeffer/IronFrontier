@@ -58,7 +58,7 @@ export class Leben{
   span(nass){const k=nass?'n':'l',m=(this.spane??={})[k]??=splitter(this.s,this.zeit,nass);m.setEnabled(false);const c=m.clone('Schwarm');c.makeGeometryUnique();c.setEnabled(true);return c}
   async art(kind){return this.boxen['_'+kind]??=(async()=>{
     if(OHNE_MODELL.test(kind)){this.infos[kind]={clips:{}};if(kind==='straehne'){this.film??=bandhaut(this.s,this.zeit);const a=this.auge=new PBRMaterial('Auge',this.s);a.albedoColor=new Color3(.01,.01,.012);a.metallic=0;a.roughness=.06}return}
-    const box=await this.d.modell(kind);this.infos[kind]=await json('/modelle/'+kind+'.json')
+    const box=await this.d.modell(kind);this.infos[kind]=await json('modelle/'+kind+'.json')
     for(const m of box.materials)if(!m.haut&&!/^(Haar|Laub|Glut|Glas)/.test(m.name)&&!/^(figur|arm|hammer|meissel|bohr|stecker|kabel)/.test(kind)){m.haut=true;new Plugin(m,'Haut',{hArt:[...NARBE,0],hBasis:this.zeit},{},HAUT)}
     const durch=(m,k)=>{m.subSurface.isTranslucencyEnabled=true;m.subSurface.translucencyIntensity=k;m.subSurface.useAlbedoToTintTranslucency=true;m.subSurface.tintColor=new Color3(1,1,1)}
     for(const m of box.materials){if(m.name.startsWith('Haar')){m.backFaceCulling=false;m.twoSidedLighting=false;m.specularIntensity=.25;durch(m,.35)}else if(kind==='angler'){durch(m,.45);m.subSurface.translucencyColor=new Color3(1,.36,.22);m.subSurface.useAlbedoToTintTranslucency=false}}

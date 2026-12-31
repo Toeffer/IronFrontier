@@ -35,9 +35,9 @@ export class Erde{
   // keeps whoever is below the floor inside the wall
   wand(p){const[h,r]=achse(p),l=p.length(),R=this.R+LOCH.oben;if(h>R-1.2)return;if(h>R-545){const m=rohr(h-R)*.90-.8;if(r>m){const k=(r-m)/r;p.x-=(p.x-MAG.x*h)*k;p.y-=(p.y-MAG.y*h)*k;p.z-=(p.z-MAG.z*h)*k}}else if(l>735)p.scaleInPlace(735/l)}
   async load(){
-    const p=this.p=await json('/planet/planet.json')
+    const p=this.p=await json('planet/planet.json')
     this.R=p.R;this.N=p.N;this.M=p.M
-    const[h,b]=await Promise.all([Promise.all([0,1,2,3,4,5].map(i=>bytes(`/planet/hoehe_${i}.bin`))),Promise.all([0,1,2,3,4,5].map(i=>bytes(`/planet/boden_${i}.bin`)))])
+    const[h,b]=await Promise.all([Promise.all([0,1,2,3,4,5].map(i=>bytes(`planet/hoehe_${i}.bin`))),Promise.all([0,1,2,3,4,5].map(i=>bytes(`planet/boden_${i}.bin`)))])
     this.h=h.map(q=>new Uint16Array(q));this.b=b.map(q=>new Uint8Array(q));this.inseln=[]
     return this
   }

@@ -6,7 +6,7 @@ const Q=32,V=Q+1,TOP=7
 
 async function stapel(scene,suffix){                           // pictures as one array texture
   const n=1024,all=new Uint8Array(n*n*4*BILDER.length),c=new OffscreenCanvas(n,n),g=c.getContext('2d',{willReadFrequently:true})
-  const im=await Promise.all(BILDER.map(async b=>createImageBitmap(await(await fetch(`/quellen/${b}_${suffix}.jpg`)).blob())))
+  const im=await Promise.all(BILDER.map(async b=>createImageBitmap(await(await fetch(`quellen/${b}_${suffix}.jpg`)).blob())))
   im.forEach((b,i)=>{g.drawImage(b,0,0,n,n);all.set(g.getImageData(0,0,n,n).data,i*n*n*4)})
   const t=new RawTexture2DArray(all,n,n,BILDER.length,Constants.TEXTUREFORMAT_RGBA,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=8;t.wrapU=t.wrapV=Texture.WRAP_ADDRESSMODE;return t
 }
