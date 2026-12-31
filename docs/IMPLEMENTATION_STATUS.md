@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## Zweig `integration` · alle Pakete zusammen (31.12.2026)
+
+Gebäude mit Siedlerhäusern und Werkzeugtönen (D-98, D-108, D-109), Zivilisation (D-100 bis D-107) und die Planeten im Hauptmenü (D-110) liegen zusammengeführt vor. `main` ist unverändert. Aufbau, Ablauf, Prüfstand und offene Punkte stehen in [PAKETE](PAKETE.md).
+
 ## Zweig `zivilisation2` · Kritikerdurchgang vor dem Spieltest (28.12.2026)
 
 Ein Kritiker gab dem Zivilisationsprofil 6 von 10. Umgesetzt ist [D-107](DECISIONS.md): Mangel der Siedlung als erste Warnung, Fachkräfte im Maß des Mangels, Durchgangslager mit Logistik I, nächster Niederwald in der Einführung. `stadt.json` hat für den Spieltest geschenkte Vorräte (`cityStocked` in `tests/fixtures/city-run.ts`), die Zielwerte prüft weiter der unveränderte Endstand ohne Geschenke. Der [Spieltest](zivilisation/SPIELTEST.md) ist an den Spielständen nachgemessen und dauert etwa 50 Minuten.

@@ -28,7 +28,7 @@ Die Laborzweige haben keinen gemeinsamen Ursprung mit `main`. Sie werden nie gem
 
 **Planet**
 1. Im Laborzweig ändern und committen.
-2. Im Spiel `npm run planets` ausführen, für einen Planeten `npm run planets -- 1` oder `-- 2`. Das dauert je Planet etwa zwei Minuten und braucht die Grafikkarte.
+2. Im Spiel `npm run planets` ausführen, für einen Planeten `npm run planets -- 1` oder `-- 2`. Das dauert je Planet etwa zwei Minuten, unter Last länger, und braucht die Grafikkarte.
 3. `npm run build`. Ohne Pakete baut das Spiel wie bisher und zeigt den Menüpunkt nicht.
 
 `public/planeten/<Nr>/paket.json` nennt Zweig und Commit, aus denen der Planet stammt. Ein `+` hinter dem Commit heißt: Im Labor lagen noch nicht committete Änderungen.
@@ -54,7 +54,17 @@ Nach der Freigabe:
 
 ## Prüfstand
 
-PRUEFSTAND
+Stand der Prüfungen im Zweig `integration` am 31.12.2026, alle Pakete zusammen:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Typecheck, Lint, Build | ohne Befund |
+| Vitest | 1.294 bestanden, 23 übersprungen |
+| Edge-Tests | 141 von 143 bestanden, 1 ausgelassen (gilt nur ohne Planetenpakete). Ein Tontest fiel bei drei parallelen Browsern aus und bestand danach fünfmal allein |
+| Desktop-App | 8 von 8, einschließlich Besuch auf Planet 2 |
+| Spieldurchläufe | 4 von 4 |
+
+Nicht geprüft: das tragbare Paket aus `npm run package` und Rechner mit schwächerer Grafikkarte. Auf der RTX 5060 des Entwicklungsrechners liegen auf Planet 1 das Gebirge (13 bis 15 ms je Bild) und auf Planet 2 Hochland und Firn (bis 11,5 ms) über dem Ziel von 11 ms.
 
 ## Offen vor der Freigabe
 

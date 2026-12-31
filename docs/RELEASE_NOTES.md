@@ -2,6 +2,14 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## Zweig integration · Vorschau auf die nächste Version · 31.12.2026
+
+**Kein Release.** Prüfstand und offene Abnahmen in [PAKETE](PAKETE.md). Zusätzlich zur Zivilisation (unten) kommen dazu:
+- **Gebäude:** Neue Modelle für alle Gebäude, mit Antrieben, die mechanisch zusammenpassen ([D-98](DECISIONS.md)).
+- **Station und Werkzeuge:** Versorgungsstation und Feldwerkstatt sind neu gestaltet. Die Figur arbeitet mit Mini-Presslufthammer, Handbohrer und Kabelkassette ([D-108](DECISIONS.md)).
+- **Siedlung und Ton:** Drei neue Wohnhäuser, eigene Töne für jedes Werkzeug ([D-109](DECISIONS.md)).
+- **Planeten:** Zwei Planeten lassen sich aus dem Hauptmenü besuchen ([D-110](DECISIONS.md)).
+
 ## Zweig zivilisation2 · Zivilisation, Runde 2 (Vorschau) · 27.12.2026
 
 Bestanden haben Typecheck, Lint, 1.277 Vitest-Tests (23 übersprungen), 138 von 138 Edge-Tests, alle 4 Spieldurchläufe und der volle Durchlauf bis zum Reaktor. **Kein Release**, im Zweig `zivilisation2`, nicht in `main`. Die Spielerabnahme steht aus, Anleitung in [SPIELTEST](zivilisation/SPIELTEST.md).
