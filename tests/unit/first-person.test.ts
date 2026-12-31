@@ -66,7 +66,7 @@ it('spielt Bewegung, Kontakt und Rückbewegung ab und verwendet Splitter erneut'
 
     view.strike(mining.target!, point)
     view.update(72, mining)
-    expect(wrist.position.y).toBeGreaterThan(rest.y + 0.15)
+    expect(wrist.position.z).toBeGreaterThan(rest.z + 0.05)
     expect(onImpact).not.toHaveBeenCalled()
     view.update(56, mining)
     expect(onImpact).toHaveBeenCalledTimes(1)
@@ -130,13 +130,36 @@ it('bricht Treffer bei Zielwechsel, Pause und Werkzeugwechsel ab', () => {
   }
 })
 
-it('zeigt mit dem Handbohrer den Bohrer statt Hammer und Meißel, schiebt ihn vor und dreht die Spitze (D-80 A)', () => {
+it('treibt den Meißel mehrmals je Schlag vor und setzt ihn zurück', () => {
+  const { engine, view, node } = setup()
+  try {
+    view.update(0, mining)
+    const chisel = node('Meißel'),
+      rest = chisel.position.z
+    view.strike(mining.target!, point)
+    let blows = 0,
+      out = false
+    for (let t = 0; t < 340; t += 4) {
+      view.update(4, mining)
+      const now = chisel.position.z > rest + 0.012
+      if (now && !out) blows++
+      out = now
+    }
+    expect(blows).toBeGreaterThanOrEqual(4)
+    view.update(16, mining)
+    expect(chisel.position.z).toBe(rest)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('zeigt mit dem Handbohrer den Bohrer statt des Presslufthammers, schiebt ihn vor und dreht die Spitze (D-80 A)', () => {
   const { engine, view, node, onImpact } = setup()
   try {
     const drilling = { ...mining, drill: true }
     view.update(0, drilling)
     expect(node('Handbohrer').isEnabled()).toBe(true)
-    expect(node('Hammer').isEnabled()).toBe(false)
+    expect(node('Presslufthammer').isEnabled()).toBe(false)
     expect(node('Meißel').isEnabled()).toBe(false)
     const wrist = node('Rechter Handschuh · Handgelenk'),
       rest = wrist.position.clone()
@@ -149,7 +172,7 @@ it('zeigt mit dem Handbohrer den Bohrer statt Hammer und Meißel, schiebt ihn vo
     expect(node('Bohrspitze').rotation.z).toBeGreaterThan(1)
     view.update(16, mining)
     expect(node('Handbohrer').isEnabled()).toBe(false)
-    expect(node('Hammer').isEnabled()).toBe(true)
+    expect(node('Presslufthammer').isEnabled()).toBe(true)
   } finally {
     engine.dispose()
   }
@@ -159,10 +182,10 @@ it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen fr
   const { engine, scene, view, node, onImpact } = setup()
   try {
     view.update(0, mining)
-    expect(node('Hammer').isEnabled()).toBe(true)
+    expect(node('Presslufthammer').isEnabled()).toBe(true)
     view.gather()
     view.update(89, mining)
-    expect(node('Hammer').isEnabled()).toBe(false)
+    expect(node('Presslufthammer').isEnabled()).toBe(false)
     expect(node('Rechter Handschuh · Handgelenk').position.z).toBeGreaterThan(0.9)
     const fingers = node('Rechter Handschuh · Finger')
     const reached = fingers.rotation.x

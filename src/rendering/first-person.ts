@@ -13,7 +13,7 @@ export type FirstPersonFrame = {
   active: boolean
   lowerAtRest?: boolean
   tool: FirstPersonTool
-  // D-80 A: mining with the hand drill instead of hammer and chisel.
+  // D-80 A: mining with the hand drill instead of the breaker.
   drill?: boolean
   walkSpeed: number
   target: string | null
@@ -33,15 +33,19 @@ const cableRight: ArmPose = [0.41, -0.275, 0.87, -0.13, -0.39, 0.34]
 // D-80 A: the drill is pushed forward into the rock instead of swung.
 const drillPush: ArmPose = [0.34, -0.2, 0.99, 0.12, -0.3, 0.22]
 const brace: ArmPose = [-0.145, -0.055, 0.92, 0.82, 0.39, -0.44]
-const windup: ArmPose = [0.45, -0.083, 0.83, -0.68, -0.37, 0.42]
-const contact: ArmPose = [0.15, -0.115, 0.88, 0.53, -0.9, 0.88]
-const recoil: ArmPose = [0.25, -0.143, 0.89, 0.29, -0.69, 0.5]
+// The breaker is held with both hands: the left one carries the housing from below.
+const breakerRight: ArmPose = [0.35, -0.235, 0.8, 0.02, -0.34, 0.1]
+const breakerLeft: ArmPose = [0.13, -0.41, 0.93, -0.3, 0.72, 2.9]
+const breakerPush: ArmPose = [0.3, -0.195, 0.9, 0.08, -0.4, 0.1]
+const breakerCarry: ArmPose = [0.08, -0.37, 1.03, -0.3, 0.72, 2.9]
 const openReach: ArmPose = [0.21, -0.155, 1.03, 0.02, -0.46, 0.45]
 const closedReach: ArmPose = [0.15, -0.189, 0.965, 0.11, -0.48, 0.48]
 const impactAt = 128
 const strikeDuration = 340
 const gatherDuration = 365
 const pieceLifetime = 0.39
+const blowTime = 51
+const chiselRest = 0.34
 const baseTint = Color3.FromHexString('#877768')
 
 function ease(ratio: number) {
@@ -157,7 +161,6 @@ export class FirstPersonView {
     const g = this.gesture
     const tool = g?.kind === 'gather' ? 'hands' : this.tool
     hammer.setEnabled(tool === 'mining' && !this.drill)
-    chisel.setEnabled(tool === 'mining' && !this.drill)
     drill.setEnabled(tool === 'mining' && this.drill)
     spool.setEnabled(tool === 'cable')
     plug.setEnabled(tool === 'cable')
@@ -180,12 +183,16 @@ export class FirstPersonView {
       place(right.wrist, miningRight, drillPush, ease(t / impactAt) * (1 - ease((t - 220) / (strikeDuration - 220))))
       bit.rotation.z = t * 0.09
     } else if (g?.kind === 'strike') {
-      const t = g.elapsed
-      place(left.wrist, miningLeft, brace, ease(t / 95) * (1 - ease((t - 180) / 160)), -1)
-      if (t < 72) place(right.wrist, miningRight, windup, ease(t / 72))
-      else if (t < impactAt) place(right.wrist, windup, contact, ease((t - 72) / (impactAt - 72)))
-      else if (t < 172) place(right.wrist, contact, recoil, ease((t - impactAt) / (172 - impactAt)))
-      else place(right.wrist, recoil, miningRight, ease((t - 172) / (strikeDuration - 172)))
+      // One strike is a burst of blows: press on, five strokes of the chisel, let go. The housing jumps back in its bellows.
+      const t = g.elapsed,
+        press = ease(t / 90) * (1 - ease((t - 250) / (strikeDuration - 250))),
+        stroke = press * Math.max(0, Math.sin((t / blowTime) * 2 * Math.PI))
+      place(right.wrist, breakerRight, breakerPush, press)
+      place(left.wrist, breakerLeft, breakerCarry, press)
+      right.wrist.position.z -= stroke * 0.012
+      left.wrist.position.z -= stroke * 0.007
+      right.wrist.position.y += press * Math.sin(t * 0.21) * 0.0025
+      chisel.position.z = chiselRest + stroke * 0.03
     } else if (g?.kind === 'gather') {
       const t = g.elapsed
       place(left.wrist, handsLeft, miningLeft, 0.48 * ease(t / 95) * (1 - ease((t - 190) / 175)), -1)
@@ -193,6 +200,10 @@ export class FirstPersonView {
       else if (t < 175) place(right.wrist, openReach, closedReach, ease((t - 118) / 57))
       else place(right.wrist, closedReach, handsRight, ease((t - 175) / 190))
       right.fingers.rotation.x = 0.19 + 1.02 * ease((t - 107) / 60) * (1 - ease((t - 240) / 125))
+    } else if (tool === 'mining' && !this.drill) {
+      place(left.wrist, breakerLeft)
+      place(right.wrist, breakerRight)
+      chisel.position.z = chiselRest
     } else {
       place(left.wrist, tool === 'mining' ? miningLeft : tool === 'cable' ? cableLeft : handsLeft, undefined, 0, -1)
       place(right.wrist, tool === 'mining' ? miningRight : tool === 'cable' ? cableRight : handsRight)

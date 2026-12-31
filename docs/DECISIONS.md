@@ -2022,3 +2022,11 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Spielstand.** Das Format ist unverändert, alte Stände laden. Ein Stand, in dem vor „Schienenverkehr“ schon Schienen gewalzt werden, lässt sich in 0.11.4 nicht öffnen.
 
 **Status:** umgesetzt.
+
+## D-108 Versorgungsstation, Feldwerkstatt und Handwerkzeuge · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 31.12.2026 beauftragt, die Versorgungsstation an die neue Designsprache anzupassen und der Spielfigur modernere Werkzeuge mit gleichem Zweck zu geben. (D-100 bis D-107 liegen auf anderen Branches.)
+
+**Regel.** Station und die drei Ausbaustufen der Feldwerkstatt haben eigene Modelle aus dem Designlabor; fehlt eine Datei, bleibt das bisherige Modell. Aus „Hammer und Meißel“ wird der Presslufthammer mit eingebautem Meißel. Der Handbohrer hat ein festes Bohrfutter mit Wendel, die Kabelrolle ist eine geschlossene Kassette, das Kabelende eine Kupplung. Fördermenge, Schlagzahl, Kosten, Bedienung und Spielstand sind unverändert.
+
+**Status:** umgesetzt.
