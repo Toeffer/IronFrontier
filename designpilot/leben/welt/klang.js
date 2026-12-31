@@ -1,6 +1,7 @@
 // What the planet sounds like.  Nothing is recorded: tones, noise and grains are made while they are heard.
 // The ground tone is a compass for the ear.  Two voices, one of them drifts away the further one looks from magnetic north: facing it, the tone stands still.
 import {Vector3} from '@babylonjs/core'
+import {ToolSound} from './werkzeugton.js'
 import {clamp,smooth,mix,hash,rausch,wetter,MAG} from './kugel.js'
 
 // voices of the animals: pitch, ratio and depth of the modulation, seconds, glide, tones of one call, pause between calls
@@ -21,15 +22,21 @@ export class Klang{
     // wind, surf, showers of iron, the wave
     const band=(q,typ='bandpass')=>{const f=c.createBiquadFilter();f.type=typ;f.Q.value=q;const g=G(0,this.hin);R().connect(f);f.connect(g);return{f,g}};this.wind=band(.7);this.boe=band(2.2);this.brand=band(.4,'lowpass');this.guss=band(.9);this.guss.f.frequency.value=5200;this.welle=band(3)
     this.wellenton=G(0,this.hin);this.wo=[O(70,'sawtooth',G(.10,this.wellenton)),O(70.6,'sine',G(.5,this.wellenton)),O(105,'sine',G(.25,this.wellenton))]
+    this.werk=new ToolSound(c,G(.8,this.hin))
     this.an=true;this.naechst=new Map();this.korn=0;this.schlagT=-1
   }
   setz(p,v,s=.4){p.setTargetAtTime(v,this.c.currentTime,s)}
+  // the tools in the hands (haende.js counts the strokes, turns the drill and unrolls the cable): every sound belongs to a movement one sees
+  werkzeug(h){const W=this.werk,A=this.alt??={hieb:h.hieb,takt:0,rolle:h.rolle,laeuft:false},an=h.was==='hammer'&&h.druck>.25
+    if(an&&Math.floor(h.hieb)>Math.floor(A.hieb)){W.blow(0,.55+.45*h.druck,h.beisst?1:.15);if(h.beisst&&Math.random()<.12)W.crumbs(.03)}if(A.laeuft&&!an)W.air();A.laeuft=an;A.hieb=h.hieb
+    W.drill(h.was==='bohrer'?h.druck:0,h.beisst?1:0,0,.05)
+    if(h.was==='kabel'){if(A.takt<.55&&h.takt>=.55){W.reel();W.lock(.30)}if(Math.floor(h.rolle/.22)!==Math.floor(A.rolle/.22))W.tooth(0,.45)}A.takt=h.takt;A.rolle=h.rolle}
   // one tone of an animal: a carrier, its modulator, a glide, from where it stands
   ton([f,q,tiefe,dauer,gleit],laut,pan,wann,h){
     const c=this.c,t=c.currentTime+wann,o=c.createOscillator(),m=c.createOscillator(),mg=c.createGain(),g=c.createGain(),p=c.createStereoPanner(),F=f*(1+.16*(h-.5));o.frequency.setValueAtTime(F,t);o.frequency.exponentialRampToValueAtTime(F*(1+gleit),t+dauer);m.frequency.value=F*q;mg.gain.setValueAtTime(F*tiefe,t);mg.gain.exponentialRampToValueAtTime(F*tiefe*.05+.01,t+dauer)
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(laut,t+Math.min(.35,dauer*.25));g.gain.exponentialRampToValueAtTime(.0001,t+dauer);p.pan.value=pan;m.connect(mg);mg.connect(o.frequency);o.connect(g);g.connect(p);p.connect(this.hin);o.start(t);m.start(t);o.stop(t+dauer+.05);m.stop(t+dauer+.05)}
   update(t,dt){
-    const w=this.w,h=w.him,p=w.cam.position,R=w.erde.R,u=p.normalizeToNew(),alt=p.length()-R,m=Vector3.Dot(u,MAG),S=(q,v,s)=>this.setz(q,v,s);S(this.aus.gain,this.an?.75:0,.25);S(this.dumpf.frequency,w.tief?420:16000,.25)
+    const w=this.w,h=w.him,p=w.cam.position,R=w.erde.R,u=p.normalizeToNew(),alt=p.length()-R,m=Vector3.Dot(u,MAG),S=(q,v,s)=>this.setz(q,v,s);S(this.aus.gain,this.an?.75:0,.25);if(w.haende?.l)this.werkzeug(w.haende.ton());S(this.dumpf.frequency,w.tief?420:16000,.25)
     const nord=MAG.subtract(u.scale(m)).normalize(),schau=w.cam.getDirection(new Vector3(0,0,-1)),q=schau.subtract(u.scale(Vector3.Dot(schau,u))).normalize(),ab=(1-Vector3.Dot(q,nord))/2,luft=1-smooth(alt,250,900),puls=w.puls[1]
     const grund=mix(118,82,Math.abs(m));for(const s of this.stimmen)S(s.o.frequency,grund*s.f+s.schwebt*(.04+3.4*ab*ab+ab*.7),.5);S(this.feld.gain,(.050+.05*smooth(Math.abs(m),.86,1)+.03*h.nacht)*(1-.5*(w.tief?1:0)),.8)
     const W=WIND[w.bio]??WIND.grasland,hoch=clamp((alt-(w.erde.height(u)))/80),[bo]=wetter(p,t),l=(.30+.85*bo)*luft*(w.tief?.12:1)*(1-.9*w.puls[3]*smooth((w.puls[0]-Math.acos(clamp(m,-1,1)))*R,40,-60));S(this.wind.f.frequency,W[0]*(.75+.6*bo+hoch),.6);S(this.wind.g.gain,.16*W[2]*l*(1+hoch),.6);S(this.boe.f.frequency,W[0]*2.4*(.6+.9*rausch(t*.4,5)),.5);S(this.boe.g.gain,.05*W[1]*W[2]*Math.min(1,bo*bo)*luft*(w.tief?0:1),.5)
