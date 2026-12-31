@@ -427,6 +427,26 @@ float korn(vec3 p,float f){float g=smoothstep(.75,1.,f);return .62*mix(.5,vn3(p*
 // Wind on land, current under water.  Every vertex carries wind = (metres its leaf may swing, phase, metres the stem leans here, pace; pace below 0 = under water).
 // ro is where the plant is rooted: on a floating mountain its place on the mountain, not in the world, or its random numbers would change with every step of the belt.
 // Gusts travel over the land as fronts about 28 m wide, so a meadow or a forest moves in waves and not all at once.  The shadows use the same function.
+export const WETTER=`
+// The weather.  Whatever the wind touches asks here, so grass, forest, sea, rivers and falls feel the same gust, and it never comes back the same: spells of calm and of wind that last a minute or so,
+// in them fronts of unequal size that travel at some seven metres a second, and a direction that veers.  x = strength, about .1 in a lull and 1.3 in a squall, y = how far it has turned, -1 to 1
+const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
+float wh(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n)*(1./4294967295.);}
+float wr(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);const uvec2 K=uvec2(1597334673u,3812015801u);uvec2 a=uvec2(ivec2(i))*K,b=a+K;uvec4 n=(uvec4(a.x,b.x,a.x,b.x)^uvec4(a.yy,b.yy))*K.x;n^=n>>15;vec4 v=vec4(n)*(1./4294967295.);vec2 u=mix(v.xz,v.yw,f.x);return mix(u.x,u.y,f.y);}   // the four corners in one go: the same numbers as four times wh
+vec2 wetter(vec3 o,float t){float h=dot(o,WEHT),q=dot(o,QUER),lage=smoothstep(.22,.78,wr(vec2(t*.021-h*.0021,q*.0017+11.))),b=wr(vec2(h*.024-t*.165,q*.016+t*.013))*.60+wr(vec2(h*.057-t*.36+5.,q*.041-t*.031))*.40;
+  return vec2(.09+.12*lage+(.22+lage)*smoothstep(.36,.82,b),2.*wr(vec2(t*.047-h*.004,q*.006+31.))-1.);}
+// Everybody's own clock: it hurries and dawdles, so nothing that turns or swings keeps a beat.  e = a number of its own
+float eig(float t,float e){return t+4.*wr(vec2(t*.083,e*41.));}
+// The clock of a stretch of land, for lights that wander over it
+float eigo(float t,vec3 p){return t+5.*wr(vec2(t*.07,dot(p,vec3(.013,.017,-.011))));}
+// Breakers: when the next one comes, how high it stands, how far it runs up.  The sand asks too, for it is wet as far as the last one came.
+float wphase(vec3 p,float t){return t*1.25+4.2*wr(vec2(t*.10,dot(p,QUER)*.006))+1.9*sin(dot(p,vec3(.047,.039,.055)))+.8*sin(dot(p,vec3(-.13,.11,.09)));}
+float wog(vec3 p,float n){float h=wr(vec2(dot(p,vec3(.044,-.020,.036))+n*17.3,dot(p,vec3(-.018,.052,.027))+n*7.7)),s=wr(vec2(n*.29,dot(p,QUER)*.004+19.));return min((.24+2.3*h*h)*(.42+1.35*s),2.5);}
+// how far the last one runs up the sand: fast up, slowly back
+float auflauf(vec3 p,float t){float q=wphase(p,t)/6.2831853-.25,f=fract(q);float n=floor(q)+1.,l=wr(vec2(dot(p,WEHT)*.23+n*5.3,dot(p,QUER)*.23-n*3.1));return(.05+.21*wog(p,n))*(.40+1.15*l)*smoothstep(0.,.24,f)*smoothstep(1.,.28,f)-.06;}
+`
+export const DUENUNG=`
+float gruppe(vec3 p,vec3 d,float k,float t){return(.15+1.7*wr(vec2((dot(p,d)-.5*sqrt(9.8/k)*t)*k*.16+k*97.,dot(p,cross(d,vec3(.36,.48,.80)))*k*.07+t*.012)))*(.6+.8*wr(vec2(t*.013,77.)));}`
 const WEHEN=PULS+`
 attribute vec4 wind;
 const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);

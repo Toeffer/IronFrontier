@@ -1,0 +1,19 @@
+[
+{"id": "clip-p2-wiese", "planet": 2, "dauer": 12, "lat": -40.3658, "lon": 23.6192, "kurs": 314, "nick": -1, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-wald", "planet": 2, "dauer": 12, "lat": -4.4568, "lon": 17.1946, "stunde": 15.6, "fov": 58, "auge": [-19.05, 1.7, 11.0], "ziel": [0, 5.6, 0]},
+{"id": "clip-p2-steppe", "planet": 2, "dauer": 10, "lat": -25.8212, "lon": 46.1822, "kurs": 303, "nick": -2, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-heide", "planet": 2, "dauer": 10, "lat": 8, "lon": 168, "kurs": 30, "nick": -2, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-kueste", "planet": 2, "dauer": 14, "lat": -26.6283, "lon": 18.5844, "kurs": 337, "nick": -7, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-lagune", "planet": 2, "dauer": 12, "lat": -36.2047, "lon": 24.797, "kurs": 308, "nick": -5, "stunde": 11, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-tief", "planet": 2, "dauer": 10, "lat": -33, "lon": 17, "kurs": 200, "nick": -14, "stunde": 11, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-bach", "planet": 2, "dauer": 10, "lat": 33.46, "lon": -7.62, "kurs": 205, "nick": -14, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-bach-ruhig", "planet": 2, "dauer": 10, "lat": -4.62, "lon": 7.4, "kurs": 150, "nick": -14, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-firn", "planet": 2, "dauer": 10, "lat": 77.9869, "lon": 116.6341, "kurs": 46, "nick": 0, "stunde": 13, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-anker", "planet": 2, "dauer": 10, "lat": 0.1, "lon": 0.4, "kurs": 90, "nick": -8, "stunde": 10, "hoehe": 1.75, "fov": 60},
+{"id": "clip-p2-sanftling", "planet": 2, "dauer": 12, "herde": ["sanftling", 3], "mit": [0, 60, 8, 4.5, 1.0], "stunde": 10, "fov": 45},
+{"id": "clip-p2-huepfer", "planet": 2, "dauer": 12, "herde": ["huepfer", 3], "mit": [0, 55, 6, 2.4, 0.6], "stunde": 10, "fov": 42},
+{"id": "clip-p2-segler", "planet": 2, "dauer": 12, "herde": ["segler", 2], "mit": [0, 50, -10, 4, 0], "stunde": 10, "fov": 50},
+{"id": "clip-p2-falter", "planet": 2, "dauer": 10, "herde": ["falter", 2], "mit": [0, 50, 10, 1.2, 0], "stunde": 10, "fov": 45},
+{"id": "clip-p2-stelzer", "planet": 2, "dauer": 12, "herde": ["stelzer", 4], "mit": [0, 140, 4, 3.6, 1.2], "stunde": 10, "fov": 45},
+{"id": "clip-p2-fischchen", "planet": 2, "dauer": 10, "herde": ["fischchen", 2], "mit": [0, 50, 2.5, 1.6, 0], "stunde": 11, "fov": 50}
+]

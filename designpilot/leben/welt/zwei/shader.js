@@ -1,10 +1,12 @@
 // How the second planet looks: ground, water, leaves, stone and hide.  Its one law: everything has two faces, one for the sun and one for the light of the sister.
 import {hex} from '../kugel.js'
-import {NOISE,CAUSTIC as ALTES} from '../shader.js'
+import {NOISE,CAUSTIC as ALTES,WETTER as WETTER1,DUENUNG} from '../shader.js'
 import {anker} from '../system.js'
+// the clock of the breakers: slower than on the first planet, and the pauses between them are longer and more uneven.  The sand dries slowly, it only follows the big sets
+const WETTER=WETTER1.replace('2.*wr(vec2(t*.047-h*.004,q*.006+31.))-1.','sin(t*.05-h*.004+4.*lage)')+`float ruhig(vec3 p,float t){return t*.8+1.3*wr(vec2(t*.23,dot(p,QUER)*.01+50.));}`
 const ANKER2=`vec3(${anker(2).map(x=>x.toFixed(6)).join(',')})`
-// the net of light on the ground of a shallow sea: bright seams between cells that wander, the same size in all directions
-const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`vec2 zelle(vec3 q,float t){vec3 z=floor(q),f=fract(q);float a=9.,b=9.;for(int i=0;i<27;i++){vec3 e=vec3(i%3,(i/3)%3,i/9)-1.,h=vec3(h31(z+e),h31(z+e+37.),h31(z+e+71.)),d=e+.5+.42*sin(t+h*6.283)-f;float l=dot(d,d);if(l<a){b=a;a=l;}else if(l<b)b=l;}return sqrt(vec2(a,b));}
+// the net of light on the ground of a shallow sea: bright seams between cells that wander, each at a pace of its own, the same size in all directions
+const CAUSTIC=ALTES.replace(/float kaustik.*\n?/,'')+`vec2 zelle(vec3 q,float t){vec3 z=floor(q),f=fract(q);float a=9.,b=9.;for(int i=0;i<27;i++){vec3 e=vec3(i%3,(i/3)%3,i/9)-1.,h=vec3(h31(z+e),h31(z+e+37.),h31(z+e+71.)),d=e+.5+.42*sin(t*(.55+.95*h.zxy)+h*6.283)-f;float l=dot(d,d);if(l<a){b=a;a=l;}else if(l<b)b=l;}return sqrt(vec2(a,b));}
 float kaustik(vec3 p,vec3 u,float t){if(taucht(dot(p,u)-1630.)<=0.)return 0.;vec3 q=p*1.05;q+=.35*vec3(vn3(q*1.1+vec3(t*.21,0.,0.)),vn3(q.yzx*1.1+vec3(0.,t*.17,5.)),vn3(q.zxy*1.1+vec3(9.,0.,t*.19)));vec2 a=zelle(q,t*.8);float n=a.y-a.x;return .06+exp(-n*13.)*(.22+.75*a.x*a.x);}`
 // ground: name, picture, metres per tile, colour, roughness, how much of the colour of the picture stays
 // a mirror under a red sky shows red, but not signal red
@@ -183,7 +185,7 @@ vec4 wandfrei(vec3 p,float z,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){fl
     rn=normalize(mix(rn,normalize(N+U*.35-rd-gS-(normalize(TX)*sF.x+normalize(TY)*sF.y)*.35*smoothstep(60.,10.,dist)),sims));
     c=mix(c,st,f);gN=normalize(mix(gN,rn,f));ro=mix(ro,.86,f);leb*=1.-f;}
   // wet along the water, and a dark hem where the last wave has been
-  float nass=max(max(vStein.a*smoothstep(-3.,-1.,alt)*.9,smoothstep(.75,.15,alt+.25*(n1-.5))),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));nass*=1.-.75*clamp(sn,0.,1.);c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
+  float nass=max(max(vStein.a*smoothstep(-3.,-1.,alt)*.9,smoothstep(.80,.20,alt+.25*(n1-.5)-.15*(.4+sin(gBasis.y*.071+dot(P,vec3(-.0076,0.,.0065))+2.*sin(gBasis.y*.029))))),gNass.x*(.55+.45*smoothstep(.35,.65,n1*.6+n2*.4))*step(0.,alt)*smoothstep(1.2,.3,steil));nass*=1.-.75*clamp(sn,0.,1.);c*=1.-.45*nass;ro=mix(ro,.32,nass*.75);
   if(alt<0.){c*=mix(vec3(1.),vec3(.55,.85,.9),smoothstep(0.,-7.,alt));}
   gGlut=c*kaustik(P,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.)*1.2;
   c=mix(c,dot(c,vec3(.3,.55,.15))*vec3(.80,.95,1.30),.72*gNass.y);   // by night the eye sees no colours in the ground
@@ -198,23 +200,26 @@ vec4 wandfrei(vec3 p,float z,vec3 k,vec3 a,vec3 b,float s,float F,out vec3 g){fl
 `
 }}
 const WELLEN=`
-vec4 dwelle(vec3 p,vec3 d,float k,float a,float t){float f=dot(p,d)*k-t*sqrt(9.8*k);return vec4(d*cos(f),sin(f))*a;}
-float brand(vec3 p,float tief,float t){float ph=tief*4.4+t*.95+1.6*sin(dot(p,vec3(.047,.039,.055)))+.7*sin(dot(p,vec3(-.13,.11,.09)));return ph;}`
+vec4 dwelle(vec3 p,vec3 d,float k,float a,float t){a*=gruppe(p,d,k,t);float f=dot(p,d)*k-t*sqrt(9.8*k);return vec4(d*cos(f),sin(f))*a;}
+// Breakers as on the first planet, but slower and lower: when the next one comes, how high it stands and how far it runs up differ every time
+const float FLACH=.6;
+float brand(vec3 p,float tief,float t){return tief*4.4+wphase(p,ruhig(p,t));}
+float hoehe(vec3 p,float n){return min(.55*wog(p,n)*(.2+1.9*wh(vec2(n,3.))),1.8);}`
 export const SEA={vertex:{
-  CUSTOM_VERTEX_DEFINITIONS:`${NOISE}
+  CUSTOM_VERTEX_DEFINITIONS:`${NOISE}${WETTER}${DUENUNG}
 attribute vec2 tief;varying float vTief,vHub,vOffen;varying vec3 vRuh;${WELLEN}`,
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
   {vTief=tief.x;vOffen=tief.y;vRuh=worldPos.xyz;vec3 U=normalize(worldPos.xyz);float t=mBasis.y,nah=1.-smoothstep(90.,260.,distance(worldPos.xyz,mEye.xyz));
   vec4 s=dwelle(vRuh,vec3(.42,.61,-.67),.19,.17,t)+dwelle(vRuh,vec3(-.71,.35,.61),.34,.10,t)+dwelle(vRuh,vec3(.58,-.55,.60),.68,.05,t)+dwelle(vRuh,vec3(-.32,-.80,-.51),1.25,.022,t);
-  float amp=nah*mix(.15,1.,smoothstep(.3,5.,tief.x));float b=brand(vRuh,tief.x,t),env=smoothstep(1.7,.5,tief.x)*smoothstep(-.3,.1,tief.x);float k=pow(.5+.5*sin(b),3.)*.24*env*nah*mix(.25,1.,tief.y);
-  worldPos.xyz+=s.xyz*amp*.7+U*(s.w*amp+k+.07*sin(t*.4)*nah);vHub=s.w*amp+k;}`
+  float amp=nah*mix(.15,1.,smoothstep(.3,5.,tief.x));float b=brand(vRuh,tief.x,t),a=hoehe(vRuh,floor(b/6.2831853+.25)),env=smoothstep(.9+.8*a,.5,tief.x)*smoothstep(-.3,.1,tief.x);float k=(pow(.5+.5*sin(b),3.)*.24*a*env+FLACH*auflauf(vRuh,ruhig(vRuh,t))*smoothstep(1.6,.2,tief.x))*nah*mix(.25,1.,tief.y);
+  worldPos.xyz+=s.xyz*amp*.7+U*(s.w*amp+k+.14*(wr(vec2(t*.11,dot(vRuh,QUER)*.004+3.))-.5)*nah);vHub=s.w*amp+k;}`
 },fragment:{
-  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}varying float vTief,vHub,vOffen;varying vec3 vRuh;vec3 wN;float wRough,wF;${WELLEN}
-vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
+  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${WETTER}${DUENUNG}varying float vTief,vHub,vOffen;varying vec3 vRuh;vec3 wN;float wRough,wF;${WELLEN}
+vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(gruppe(p,d,k,t)*a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
 vec3 kraus(vec3 p,vec3 A,vec3 B,float t,float f){vec3 g=vec3(0.);float k=1.9,a=.060;vec2 q=vec2(dot(p,A),dot(p,B));for(int i=0;i<9;i++){float w=float(i)*2.4;vec2 d=vec2(cos(w),sin(w));float x=dot(q,d)*k+t*sqrt(9.8*k)*.75+w*3.1,e=exp(sin(x)-1.)*cos(x)*a*exp(-sq(k*f*.40));g+=(A*d.x+B*d.y)*e;q+=d*e*1.7/k;k*=1.38;a*=.88;}return g;}`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
   {vec3 p=vRuh,U=normalize(p),V=normalize(vEyePosition.xyz-vPositionW);float t=mBasis.y,dist=distance(vPositionW,vEyePosition.xyz);vec3 A=normalize(cross(U,abs(U.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(U,A);
-  float px=dist*.0011/max(dot(V,U),.12),boe=.45+.95*fbm3(p*.021+A*t*.03);
+  float px=dist*.0011/max(dot(V,U),.12),wind=wetter(p,t).x,boe=(.45+.95*fbm3(p*.021+A*t*.03))*(.45+1.3*wind);
   vec3 g=(hang(p,vec3(.42,.61,-.67),.19,.17,t)+hang(p,vec3(-.71,.35,.61),.34,.10,t)+hang(p,vec3(.58,-.55,.60),.68,.05,t)+hang(p,vec3(-.32,-.80,-.51),1.25,.022,t))*smoothstep(500.,120.,dist)*mix(.2,1.,smoothstep(.3,5.,vTief));
   // the plane is turned slowly from place to place, so no direction of the ripples rules a whole sea
   g+=kraus(p,A,B,t,px)*boe*mix(.35,1.,smoothstep(.2,2.5,vTief));g-=U*dot(g,U);
@@ -223,10 +228,10 @@ vec3 kraus(vec3 p,vec3 A,vec3 B,float t,float f){vec3 g=vec3(0.);float k=1.9,a=.
   vec3 flach=vec3(.055,.27,.235),mittel=vec3(.012,.125,.165),dunkel=vec3(.0045,.030,.075);
   vec3 w=mix(mix(flach,mittel,1.-exp(-d*.30)),dunkel,1.-exp(-d*.075));
   // foam: a hem that breathes on the sand, lace behind every breaker, a few white horses far out
-  float b=brand(p,vTief,t),env=smoothstep(1.7,.35,vTief)*smoothstep(-.12,.10,vTief+vHub),netz=vn3(p*1.35+A*t*.13)*.5+vn3(p*3.7-B*t*.17)*.32+vn3(p*9.)*.18,wol=abs(netz*2.-1.);
-  float kamm=smoothstep(.55,1.,.5+.5*sin(b))*env,saum=smoothstep(.20,.02,vTief+vHub+.10*(netz-.5)),lauf=pow(fract(b/6.2832-.27),2.)*env;
+  float b=brand(p,vTief,t),a=hoehe(p,floor(b/6.2831853+.25)),env=smoothstep(.9+.8*a,.35,vTief)*smoothstep(-.12,.10,vTief+vHub),netz=vn3(p*1.35+A*t*.13)*.5+vn3(p*3.7-B*t*.17)*.32+vn3(p*9.)*.18,wol=abs(netz*2.-1.);
+  float kamm=smoothstep(.55,1.,.5+.5*sin(b))*env*smoothstep(.15,.7,a),saum=smoothstep(.20,.02,vTief+vHub+.10*(netz-.5)),lauf=pow(fract(b/6.2831853-.27),2.)*env*min(.35+.8*hoehe(p,floor(b/6.2831853-.27)),1.3);
   float schaum=clamp(max(kamm*smoothstep(.55,.34,netz+.15*(1.-kamm)),max(saum*smoothstep(.70,.42,netz),lauf*.8*smoothstep(.16,.03,wol))),0.,1.)*smoothstep(150.,30.,dist);
-  float ross=smoothstep(.70,.78,fbm3(p*.045+A*t*.05))*smoothstep(.60,.72,vn3(p*.62+A*t*.4))*smoothstep(3.,9.,vTief);schaum*=mix(.12,1.,vOffen);schaum=max(schaum,.55*ross*smoothstep(900.,200.,dist));
+  float ross=smoothstep(.15,.75,wind)*1.5*smoothstep(.70,.78,fbm3(p*.045+A*t*.05))*smoothstep(.60,.72,vn3(p*.62+A*t*.4))*smoothstep(3.,9.,vTief);schaum*=mix(.12,1.,vOffen);schaum=max(schaum,.55*ross*smoothstep(900.,200.,dist));
   surfaceAlbedo=mix(w,vec3(.86,.93,.95),schaum);wRough=mix(.045+.10*smoothstep(40.,500.,dist),.7,schaum);
   float see=1.-exp(-d*.62);alpha=clamp(max(mix(.10,1.,see),schaum),0.,.985);alpha=mix(alpha,1.,wF*.6)*smoothstep(-.02,.05,vTief+vHub);
   if(mArt.z>.5){wN=-wN;float ct=abs(dot(V,U)),f=smoothstep(.62,.74,ct+.09*(vn3(p*1.2+A*t*.5)-.5));surfaceAlbedo=mix(vec3(.01,.09,.13),vec3(.35,.75,.85),f)*.6;alpha=.9;wRough=.3;}}`,
@@ -236,25 +241,27 @@ vec3 kraus(vec3 p,vec3 A,vec3 B,float t,float f){vec3 g=vec3(0.);float k=1.9,a=.
 }}
 // rivers and lakes: clear water that runs over the stones; vWeg = (across, along) in metres, vLauf = (depth, pace, fall, half width)
 export const STROM={vertex:{CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 lauf;attribute vec2 weg;varying vec4 vLauf;varying vec2 vWeg;',CUSTOM_VERTEX_MAIN_END:'vLauf=lauf;vWeg=weg;'},fragment:{
-  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}varying vec4 vLauf;varying vec2 vWeg;vec3 wN;float wRough;
+  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${WETTER}varying vec4 vLauf;varying vec2 vWeg;vec3 wN;float wRough;
 float hoch(vec2 q,float t,float v){return vn(vec2(q.x*2.1,q.y*.85-t*v))*.55+vn(vec2(q.x*4.7+3.,q.y*2.1-t*v*2.1))*.30+vn(vec2(q.x*11.,q.y*5.3-t*v*4.6))*.15;}`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
   {vec3 P=vPositionW,U=normalize(P),V=normalize(vEyePosition.xyz-P),N=normalize(vNormalW);float t=sBasis.y,v=vLauf.y,dist=distance(P,vEyePosition.xyz);vec2 q=vWeg,dx=dFdx(q),dy=dFdy(q);float det=dx.x*dy.y-dx.y*dy.x;det=abs(det)<1e-9?1e-9:det;vec3 X=normalize((dFdx(P)*dy.y-dFdy(P)*dx.y)/det),Y=normalize((dFdy(P)*dx.x-dFdx(P)*dy.x)/det);
-  float e=.05,h=hoch(q,t,v),a=(hoch(q+vec2(e,0.),t,v)-h)/e,b=(hoch(q+vec2(0.,e),t,v)-h)/e,st=(.07+.26*smoothstep(.02,.35,vLauf.z))*smoothstep(110.,15.,dist);wN=normalize(N-(X*a+Y*b)*st);
+  float wind=wetter(P,t).x;t+=1.5*vn(vec2(t*.21-q.y*.03,q.x*.15))+.5*vn(vec2(t*.57-q.y*.11,q.x*.3+5.));   // it comes in surges, never evenly
+  float e=.05,h=hoch(q,t,v),a=(hoch(q+vec2(e,0.),t,v)-h)/e,b=(hoch(q+vec2(0.,e),t,v)-h)/e,st=(.07*(.5+1.3*wind)+.26*smoothstep(.02,.35,vLauf.z))*smoothstep(110.,15.,dist);wN=normalize(N-(X*a+Y*b)*st);
   float d=max(vLauf.x,0.),se=1.-exp(-d*.85);surfaceAlbedo=mix(vec3(.05,.17,.13),vec3(.010,.062,.066),se);
-  float weiss=smoothstep(.10,.55,vLauf.z)*smoothstep(.42,.70,h+.25*vLauf.z)+smoothstep(.12,.0,vLauf.x)*.35*smoothstep(.45,.65,h);weiss=clamp(weiss,0.,1.);surfaceAlbedo=mix(surfaceAlbedo,vec3(.85,.92,.94),weiss);wRough=mix(.05,.6,weiss);
+  float weiss=smoothstep(.10,.55,vLauf.z)*smoothstep(.42,.70,h+.25*vLauf.z+.22*(vn(vec2(t*.6-q.y*.35,q.x*.5+9.))-.5))+smoothstep(.12,.0,vLauf.x)*.35*smoothstep(.45,.65,h);weiss=clamp(weiss,0.,1.);surfaceAlbedo=mix(surfaceAlbedo,vec3(.85,.92,.94),weiss);wRough=mix(.05,.6,weiss);
   float fr=pow(1.-max(dot(V,wN),0.),3.);alpha=max(mix(.12+.75*se,1.,fr*.6),weiss)*smoothstep(-.01,.06,vLauf.x);}`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'normalW=wN;',CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness.g=wRough;'
 }}
 // How a plant moves: the whole stem bends in slow gusts that cross the land as fronts, leaves flutter.  wind = (flutter, phase, bend, pace)
 export const WEHEN=`
-attribute vec4 wind;
-const vec3 WEHT=vec3(.62,.21,.755),QUER=vec3(-.60,.74,.29);
-float boe(vec3 o,float t){float f=dot(o,WEHT)*.075-t*.42+.9*sin(dot(o,QUER)*.031+t*.05);return pow(.5+.5*sin(f),3.)*.75+.25*(.5+.5*sin(f*2.7+1.3));}
-vec3 wehen(mat4 W,vec3 ro,vec3 pu,vec3 p,float t,vec4 P){vec3 U=normalize(ro);float e=fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,s=length(W[1].xyz),b=boe(ro,t),w=t*abs(wind.w);
-  vec3 S=normalize(WEHT-U*dot(WEHT,U)),E=cross(U,S);float nass=step(wind.w,0.);
-  vec3 d=mix(S*(wind.z*(.25+1.25*b)+wind.z*.35*sin(w*.8+e))+E*wind.z*.28*sin(w*.63+e*2.),S*wind.z*sin(t*.55+e*.3+dot(ro,S)*.12)+E*wind.z*.4*sin(t*.38+e),nass);
-  d+=(S*sin(w*2.1+wind.y+e)+U*.7*sin(w*2.7+wind.y*1.7+e)+E*.6*cos(w*1.9+wind.y*2.3))*max(wind.x,0.)*(.30+1.1*b);
+attribute vec4 wind;${WETTER}
+float gBoe=.4;
+vec3 wehen(mat4 W,vec3 ro,vec3 pu,vec3 p,float t,vec4 P){vec3 U=normalize(ro);float e=fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,s=length(W[1].xyz),nass=step(wind.w,0.);
+  vec2 wx=wetter(ro,t);vec3 S=normalize(WEHT-U*dot(WEHT,U)),E=cross(U,S),S0=S;S+=E*wx.y*.6;E-=S0*wx.y*.6;   // the wind veers
+  // each plant swings at a pace of its own, now hardly, now wide.  Under water (nass) it is the surge of the swell that moves it
+  float g=gBoe=min(wx.x,1.15),kn=.5+.42*sin(t*.19+e*5.),k=.15+2.2*kn*kn,w=t*abs(wind.w)*(.86+.045*e)+3.4*sin(t*.11+e*7.),f=mix(w*.8,t*.55+dot(ro,S0)*.12+2.2*wx.y-abs(pu.y)*.4,nass)+e;
+  vec3 d=wind.z*(S*(mix(.20+1.35*g,.15,nass)+mix(.35*(.35+1.1*g),.9,nass)*k*sin(f))+E*mix(.30*(.3+g),.4,nass)*k*sin(f*.79+e));
+  d+=(S0*sin(w*2.1+wind.y+e)+U*.7*sin(w*2.7+wind.y*1.7+e)+E*.6*cos(w*1.9+wind.y*2.3))*max(wind.x,0.)*(.25+1.2*g);
   float l=max(abs(pu.y),.05);d-=U*sign(pu.y)*min(dot(d,d)/(2.*l),.4*l);return d*s;}`
 // wt = (time, kind of cloth, night, reach).  kinds: 0 bark, 1 leaf with two faces, 1.25 grass, 2 keeps its colour, 3 glows by night
 export const WIND={vertex:{
@@ -264,15 +271,15 @@ export const WIND={vertex:{
   if(color.a>1.5){float q=color.a-2.;vec2 o=vec2(floor(q/512.),mod(q,512.))/4096.-.0625;float zu=smoothstep(.25+.3*fract(wind.y*7.3),.70,wt.z);positionUpdated.xz-=o*zu*.78;positionUpdated.y+=length(o)*zu*.85;}   // when it gets dark, by night or at noon, the blossom closes
 #endif
 `,
-  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*1.9+wind.y;normalUpdated=normalize(normalUpdated+clamp(wind.x*2.,0.,.35)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',
+  CUSTOM_VERTEX_UPDATE_NORMAL:'{float a=wt.x*abs(wind.w)*(1.5+.8*fract(wind.y*3.7))+wind.y;normalUpdated=normalize(normalUpdated+clamp(wind.x*2.,0.,.35)*vec3(sin(a),.4*cos(a*1.4),cos(a*1.13)));}',
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
   {vec3 o=finalWorld[3].xyz,ro=o;
 #ifdef INSTANCES
   ro=world3.xyz;
 #endif
-  worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,vec4(0.));vBoe=boe(ro,wt.x);vEigen=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3+wind.y*.37);vWuchs=wuchs(ro);vHoch=positionUpdated.y*length(finalWorld[1].xyz);
+  worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,vec4(0.));vBoe=gBoe;vEigen=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3+wind.y*.37);vWuchs=wuchs(ro);vHoch=positionUpdated.y*length(finalWorld[1].xyz);
   // right under the sister the grass feels her: it stands up straight and long, and slow rings of lifting run in towards the middle
-  if(wt.y>1.1&&wt.y<1.5){vec3 U=normalize(ro);float r=length(cross(U,${ANKER2}))*1630.,zu=smoothstep(78.,8.,r)*step(0.,dot(U,${ANKER2}));if(zu>0.)worldPos.xyz+=U*vHoch*zu*(.50+.55*pow(.5+.5*sin(wt.x*1.1+r*.21),3.));}
+  if(wt.y>1.1&&wt.y<1.5){vec3 U=normalize(ro);float r=length(cross(U,${ANKER2}))*1630.,zu=smoothstep(78.,8.,r)*step(0.,dot(U,${ANKER2}));if(zu>0.){float ph=wt.x*.9+r*.21+1.7*sin(wt.x*.13)+1.1*sin(wt.x*.071+2.),st=fract(sin(floor(ph/6.2831853+.25)*12.99)*4375.85);worldPos.xyz+=U*vHoch*zu*(.42+(.15+.85*st)*pow(.5+.5*sin(ph),3.));}}   // no ring as high as the last
   if(wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3)*smoothstep(.10,.55,vHoch)*step(.0001,wind.x+wind.z*.02);}
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.72,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`
 },fragment:{
@@ -293,7 +300,7 @@ export const WIND={vertex:{
     float mo=smoothstep(.50,.66,a*.5+f*.28+vn3(P*1.1+20.)*.22+.12*fuss);surfaceAlbedo=mix(surfaceAlbedo,vec3(.082,.118,.030)*(.45+1.1*f)*(.5+3.*l),mo*(.35+.45*fuss));}
   if(wt.y<2.5||wt.y>3.5)surfaceAlbedo=mix(surfaceAlbedo,dot(surfaceAlbedo,vec3(.3,.55,.15))*(wt.y>1.1&&wt.y<1.5?vec3(.80,.95,1.30):vec3(.90,.98,1.12)),.72*wt.z);   // the eye sees no green by night, as little as in the ground
   gGlimm=wt.y>2.5&&wt.y<3.5?l*wt.z:0.;}`,
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.7*sin(wt.x*.7+vEigen*20.));',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.6;if(gGlimm>0.)finalEmissive+=surfaceAlbedo*wt.z*(1.3+.8*sin(wt.x*(.35+.45*fract(vEigen*7.))+vEigen*20.+1.7*sin(wt.x*.21+vEigen*47.)));',
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT
 }}
 // snow on stone, painted (FELS) or lying on it (SCHNEEHAUBE): colour, and the grain as a bend of the normal

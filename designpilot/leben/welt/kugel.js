@@ -9,6 +9,13 @@ export const TAU=Math.PI*2
 export const json=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 export const bytes=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()}
 export const hash=(a,b=0,c=0)=>{let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483647);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);return((n^(n>>>15))>>>0)/4294967296}
+// Smooth chance: a new number for every whole x, softly joined.  Instead of a sine wherever something must not come back the same
+export const rausch=(x,s=0,r=0)=>{const i=Math.floor(x),f=x-i;return mix(hash(i,s,r),hash(i+1,s,r),f*f*(3-2*f))}
+// The weather of the shaders (wetter in shader.js), worked out here in the same way: [strength, how far it has turned]
+const wh=(x,y)=>{let n=Math.imul(Math.imul(x,1597334673)^Math.imul(y,3812015801|0),1597334673);n^=n>>>15;return(n>>>0)/4294967295}
+const wr=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);return mix(mix(wh(i,j),wh(i+1,j),f),mix(wh(i,j+1),wh(i+1,j+1),f),g)}
+export const wetter=(o,t)=>{const h=o.x*.6247+o.y*.2519+o.z*.7391,q=o.x*-.7639+o.z*.6457,lage=smooth(wr(t*.021-h*.0021,q*.0017+11),.22,.78),b=wr(h*.024-t*.165,q*.016+t*.013)*.6+wr(h*.057-t*.36+5,q*.041-t*.031)*.4
+  return[.09+.12*lage+(.22+lage)*smooth(b,.36,.82),2*wr(t*.047-h*.004,q*.006+31)-1]}
 export const richtung=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new Vector3(Math.cos(a)*Math.sin(o),Math.sin(a),Math.cos(a)*Math.cos(o))}
 export const hex=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4})
 

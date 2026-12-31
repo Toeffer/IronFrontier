@@ -1,6 +1,6 @@
 // How the animals of the second planet live.  Every place is a function of the time of the herd, so nobody slides: the legs turn with the way that has been walked.
 import {Vector3,Mesh,VertexData,PBRMaterial,Color3} from '@babylonjs/core'
-import {clamp,smooth,mix,hash,hex,TAU} from '../kugel.js'
+import {clamp,smooth,mix,hash,rausch,hex,TAU} from '../kugel.js'
 import {Actor} from '../leben.js'
 import {rundweg,rampe} from '../feldtiere.js'
 import {bedeckt} from '../system.js'
@@ -21,8 +21,8 @@ const gleich=(alt,ziel,rate,dt,sofort)=>sofort?ziel:alt+clamp(ziel-alt,-rate*dt,
 // Grazers go in a line behind the oldest, stop and eat, and go on.  When the shadow comes they close a ring with the young inside, all heads turned outwards, and wait for the light.
 class Weidende extends Herde{
   constructor(l,H,o){super(l,H);this.o=o;this.wesen(i=>i===this.n-1&&this.n>2?o.jung:o.gross*(.92+.16*this.r(30+i)));this.pfad=rundweg(H,this.s,o.kreis,o.frei,.6);this.ph=this.r(3)*400;this.k=0;this.halt=0;this.q=this.list.map((_,i)=>({s:0,x:0,z:0}));this.versatz=this.list.map((_,i)=>(this.r(40+i)-.5)*o.breite)}
-  // way of number i at the time z: walks W seconds, eats E seconds
-  lauf(i,z){const o=this.o,v=this.list[0].a.info.speed*o.gross*o.tempo,W=o.geht,E=o.frisst,T=W+E,q=z+this.ph-i*o.nach,c=Math.floor(q/T),u=q-c*T;return[(c*rampe(W,W,1.4,1.4)+rampe(Math.min(u,W),W,1.4,1.4))*v-i*o.abstand,u<W?Math.min(1,u/1.0,(W-u)/1.0):0,Math.max(0,u-W)]}
+  // way of number i at the time z: walks W seconds, eats E seconds, more or less, and nobody quite in step with the one in front
+  lauf(i,z){const o=this.o,v=this.list[0].a.info.speed*o.gross*o.tempo,W=o.geht,E=o.frisst,T=W+E,q=z+.2*T*rausch(z/T*.8,this.s,9)+Math.min(1.2,.3*o.abstand/v)*(2*rausch(z*.11,this.s,20+i)-1)+this.ph-i*o.nach,c=Math.floor(q/T),u=q-c*T;return[(c*rampe(W,W,1.4,1.4)+rampe(Math.min(u,W),W,1.4,1.4))*v-i*o.abstand,u<W?Math.min(1,u/1.0,(W-u)/1.0):0,Math.max(0,u-W)]}
   update(t){
     const z=this.zeit(t),o=this.o,sofort=this.sprung,cam=this.spieler();
     if(o.scheu&&cam&&this.mitte&&!sofort){const d=Math.hypot(cam[0]-this.mitte[0],cam[2]-this.mitte[1]);this.angst=cam[1]<9&&d<o.scheu*(this.angst?1.6:1)}else if(sofort)this.angst=false   // like musk oxen: the ring stands as long as somebody is near
@@ -30,29 +30,29 @@ class Weidende extends Herde{
     for(let i=0;i<this.n;i++){const a=this.list[i].a,p=P[i],q=this.q[i],jung=i===this.n-1&&this.n>2,w=i/(this.n-(this.n>2?1:0))*TAU+this.ph,rr=jung?0:o.ringweite*a.scale,rx=mx+Math.sin(w)*rr,rz=mz+Math.cos(w)*rr
       const x=mix(p[0],rx,k),zz=mix(p[1],rz,k),geht=this.k>0&&this.k<1,dx=rx-p[0],dz=rz-p[1],L=Math.hypot(dx,dz),wegd=this.k>0?k*L:0,da=Math.abs(wegd-(q.w??0));q.w=wegd
       let th=p[2];if(this.k>0){const lauf=Math.atan2(dx,dz)+(ring?0:Math.PI),e=smooth(this.k,0,.18),f=smooth(this.k,.80,1);th=p[2]+um(lauf-p[2])*(ring?e:1-smooth(1-this.k,.82,1));th=th+um((jung?w+2:w)-th)*f}
-      const tempo=this.dt?da/this.dt:0,g=this.k>0?clamp(tempo/.5,0,1)*(geht?1:0):p[4],sp=a.info.schritt*a.scale,uhr=z*1.0+i*2.3+this.ph
+      const tempo=this.dt?da/this.dt:0,g=this.k>0?clamp(tempo/.5,0,1)*(geht?1:0):p[4],sp=a.info.schritt*a.scale,uhr=z+3*rausch(z*.17,this.s,40+i)+i*2.3+this.ph
       q.f=(q.f??0)+(this.k>0?da/sp:0);const gehen=p[3]/sp+q.f,rest=a.info.clips.Fressen,wach=a.info.clips.Wachen,ruhe=(1-g)
-      const kw=wach?smooth(this.k,.4,.9)+ (1-smooth(this.k,.4,.9))*this.dunkel*.8:0;a.pose([['Gehen',gehen,Math.max(g,.002)],['Fressen',(uhr*(1-.6*this.dunkel))/rest,ruhe*(1-kw)],...(wach?[['Wachen',t/wach+i*.37,ruhe*kw]]:[])]);a.stand(x,zz,th,0,o.neig??1)}
+      const kw=wach?smooth(this.k,.4,.9)+ (1-smooth(this.k,.4,.9))*this.dunkel*.8:0;a.pose([['Gehen',gehen,Math.max(g,.002)],['Fressen',(uhr*(1-.6*this.dunkel))/rest,ruhe*(1-kw)],...(wach?[['Wachen',(t+3*rausch(t*.17,this.s,60+i))/wach+i*.37,ruhe*kw]]:[])]);a.stand(x,zz,th,0,o.neig??1)}
   }
 }
 // Share of the way at the share t of a leap: pushing off, flying at an even speed, coming to rest over the feet that stand.  The same numbers as SATZ in tierbau.py, so no foot slides.
 const SATZ=[.14,.30,.72,.98]
 export function satz(t){const[a,b,c,d]=SATZ,g=(b-a)/2+(c-b)+(d-c)/2;return t<=a?0:t<=b?(t-a)**2/(2*(b-a))/g:t<=c?((b-a)/2+t-b)/g:t<=d?1-(d-t)**2/(2*(d-c))/g:1}
-// Hoppers sit, look round, and then come three or four leaps, each of its own mind; whoever comes near drives them on
+// Hoppers sit, look round, and then come some leaps, at once or in two goes, each of its own mind and never at the same time as before; whoever comes near drives them on
 class Huepfende extends Herde{
   constructor(l,H){super(l,H);this.wesen(i=>.8+.45*this.r(30+i));this.pf=this.list.map((_,i)=>{const a=i*2.4,q=1.5+1.4*Math.sqrt(i);return rundweg({...H,h:H.h},this.s+i*7,4+3*this.r(50+i),.3,.4,Math.cos(a)*q,Math.sin(a)*q)});this.eile=this.list.map(()=>0)}
   update(t){const z=this.zeit(t);this.halt=.75*this.dunkel+(this.fin>.6?.9*(1-this.dunkel):0);const cam=this.spieler()
-    for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*L,q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),u=q-c*T-sitz,j=u<0?0:Math.min(n-1,Math.floor(u/L)),v=u<0?0:Math.min(1,u/L-j),f=satz(v),weit=a.info.schritt*a.scale,s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
-      if(cam&&this.dt&&u<0){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
-      const g=u<0?0:1,h=s=>{const[x,z]=this.pf[i].at(s);return this.ort.height(x,z)},s0=(c*n+j)*weit,hoch=v>0&&v<1?Math.max(0,mix(h(s0),h(s0+weit),f)-h(s)):0;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',z/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,L=a.info.clips.Springen,sitz=2.5+5*this.r(60+i),n=3+Math.floor(this.r(70+i)*3),T=sitz+n*L,q=z+this.eile[i]+this.r(80+i)*T,c=Math.floor(q/T),z_=k=>hash(this.s+i*13,c,k),m=Math.floor(z_(1)*(n+1)),vor=sitz*(.08+.8*z_(2)),halt=(sitz-vor)*.8*z_(3),b=q-c*T-vor,e=b-m*L,u=b<0?-1:e<0?b:e<halt?-1:Math.min(e-halt+m*L,n*L),fertig=b>=0&&e>=0&&(e<halt||e-halt>=(n-m)*L)?(e<halt?m:n):0,g=u<0||fertig===n?0:1,j=g?Math.min(n-1,Math.floor(u/L)):fertig,v=g?Math.min(1,u/L-j):0,f=satz(v),weit=a.info.schritt*a.scale,s=(c*n+j+f)*weit,[x,zz,th]=this.pf[i].at(s)
+      if(cam&&this.dt&&!g){const d=Math.hypot(cam[0]-x,cam[2]-zz);if(d<5)this.eile[i]+=this.dt*(6-d)*2}
+      const h=s=>{const[x,z]=this.pf[i].at(s);return this.ort.height(x,z)},s0=(c*n+j)*weit,hoch=v>0&&v<1?Math.max(0,mix(h(s0),h(s0+weit),f)-h(s)):0;a.pose([['Springen',Math.min(.999,v),Math.max(g,.002)],['Fressen',(z+2.5*rausch(z*.2,this.s,40+i))/a.info.clips.Fressen+this.r(20+i),1-g]]);a.stand(x,zz,th,hoch)}}
 }
 // A flock is one shape that bends: all follow the same way through the air, each a little later, and in a turn they show their silver side together
 class Ziehende extends Herde{
   constructor(l,H){super(l,H);this.wesen(i=>1.15+.25*this.r(30+i));this.hoch=16+16*this.r(4);this.rad=26+16*this.r(5);this.frei=Math.max(0,this.ort.height(0,0),...Array.from({length:240},(_,i)=>{const m=this.mitte(i/120*Math.PI*this.rad/7.5),k=[1,.7,1.3,.85,1.15][i%5];return this.ort.height(m.x*k,m.z*k)}));this.p=this.list.map((_,i)=>{const r=Math.sqrt(i/this.n)*4.6,a=i*2.4;return[Math.cos(a)*r*1.5,(this.r(i,6)-.5)*2.4,Math.sin(a)*r]})}
-  mitte(u){const a=u*7.5/this.rad+this.s%7,R=this.rad*(1+.26*Math.sin(2*a+1.3)+.10*Math.cos(3*a+.4));return V(R*Math.sin(a),this.hoch+5*Math.sin(a*1.7+2)+3*Math.sin(a*.6),R*Math.cos(a))}
+  mitte(u){u=.92*u+.5*rausch(u*.08,this.s,7);const a=u*7.5/this.rad+this.s%7,R=this.rad*(1+.26*Math.sin(2*a+1.3)+.10*Math.cos(3*a+.4));return V(R*Math.sin(a),this.hoch+5*Math.sin(a*1.7+2)+3*Math.sin(a*.6),R*Math.cos(a))}
   update(t){const z=this.zeit(t);this.halt=0
-    for(let i=0;i<this.n;i++){const a=this.list[i].a,p=this.p[i],u=z-(p[2]+5)*.06,c=this.mitte(u),d=this.mitte(u+.25),e=this.mitte(u+.5),f=d.subtract(c),l=f.length(),g=e.subtract(d);f.scaleInPlace(1/l);const kr=um(Math.atan2(g.x,g.z)-Math.atan2(f.x,f.z))/.25,q=V(f.z,0,-f.x).normalize(),wog=.4*Math.sin(z*.9+i*1.7)
-      const x=c.x+q.x*(p[0]+wog)+f.x*p[2]*.4,zz=c.z+q.z*(p[0]+wog)+f.z*p[2]*.4,y=Math.max(this.frei+c.y+p[1]+.3*Math.sin(z*1.3+i*2.1),this.ort.height(x,zz)+4),schraeg=clamp(-kr*1.35,-1.25,1.25),auf=V(q.x*-Math.sin(schraeg),Math.cos(schraeg),q.z*-Math.sin(schraeg)),gl=smooth(Math.sin(z*.55+i*.35+this.s),.1,.6)*(f.y<.10?1:.2)
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,p=this.p[i],u=z-(p[2]+5)*.06,c=this.mitte(u),d=this.mitte(u+.25),e=this.mitte(u+.5),f=d.subtract(c),l=f.length(),g=e.subtract(d);f.scaleInPlace(1/l);const kr=um(Math.atan2(g.x,g.z)-Math.atan2(f.x,f.z))/.25,q=V(f.z,0,-f.x).normalize(),wog=1.1*(rausch(z*.24,i,this.s)-.5)+.3*(rausch(z*.8,i,this.s+5)-.5)
+      const x=c.x+q.x*(p[0]+wog)+f.x*p[2]*.4,zz=c.z+q.z*(p[0]+wog)+f.z*p[2]*.4,y=Math.max(this.frei+c.y+p[1]+1.3*(rausch(z*.4,i,this.s+9)-.5),this.ort.height(x,zz)+4),schraeg=clamp(-kr*1.35,-1.25,1.25),auf=V(q.x*-Math.sin(schraeg),Math.cos(schraeg),q.z*-Math.sin(schraeg)),gl=smooth(rausch(z*.21-i*.10,this.s,6)*.75+rausch(z*.5,i,this.s+13)*.25,.46,.62)*(f.y<.10?1:.2)
       a.pose([['Fliegen',z/a.info.clips.Fliegen*(.94+.12*this.r(i,8))+i*.37,1-gl],['Gleiten',z/3+i*.2,gl]]);a.place(x,y,zz,f,auf)}}
 }
 // Waders step through the shallow water, each on a way of its own, and read the mud
@@ -61,7 +61,7 @@ class Watende extends Herde{
   bahn(o,i){let best=null;for(let n=0;n<60;n++){const r=k=>hash(this.s+i*31,n,k),w=r(1)*TAU,q=r(2)*7,x=Math.cos(w)*q,z=Math.sin(w)*q,th=r(3)*TAU,L=2.5+3.5*r(4);let bad=n*.02;for(let k=0;k<=8;k++){const h=o.height(x+Math.sin(th)*L*k/8,z+Math.cos(th)*L*k/8);bad+=h<-.42?2+(-h):h>.7?1:0}
       for(const b of this.belegt??[])bad+=Math.max(0,2.2-Math.hypot(b[0]-x,b[1]-z));if(!best||bad<best[0])best=[bad,x,z,th,L]}(this.belegt??=[]).push([best[1],best[2]]);return best.slice(1)}
   update(t){const z=this.zeit(t);this.halt=.8*this.dunkel
-    for(let i=0;i<this.n;i++){const a=this.list[i].a,[x,zz,th0,L]=this.pf[i],v=a.info.speed*a.scale*.8,G=L/v+1.2,E=a.info.clips.Fressen,W=1.6,T=2*(G+E+W),q=z+this.r(i,3)*T,u=((q%T)+T)%T,h=u<T/2?0:1,b=u-h*T/2,d=rampe(Math.min(b,G),G,.6,.6)*v,full=rampe(G,G,.6,.6)*v,s=Math.min(d,full)
+    for(let i=0;i<this.n;i++){const a=this.list[i].a,[x,zz,th0,L]=this.pf[i],v=a.info.speed*a.scale*.8,G=L/v+1.2,E=a.info.clips.Fressen,W=1.6,T=2*(G+E+W),q=z+.25*T*rausch(z/T*1.3,this.s,30+i)+this.r(i,3)*T,u=((q%T)+T)%T,h=u<T/2?0:1,b=u-h*T/2,d=rampe(Math.min(b,G),G,.6,.6)*v,full=rampe(G,G,.6,.6)*v,s=Math.min(d,full)
       const dreh=smooth(b,G+E,G+E+W),th=th0+(h+dreh)*Math.PI,ds=h?full-s:s,g=b<G?Math.min(1,b/.4,(G-b)/.4):b>G+E?Math.sin(Math.PI*clamp((b-G-E)/W,0,1)):0
       a.pose([['Gehen',(s+(b>G+E?(b-G-E)*.5:0))/(a.info.schritt*a.scale),Math.max(g,.002)],['Fressen',clamp((b-G)/E,0,.999),1-g]]);const X=x+Math.sin(th0)*ds,Z=zz+Math.cos(th0)*ds;a.stand(X,Z,th,0,.3)}}
 }
@@ -89,9 +89,9 @@ class Flatternde extends Schwarm{
     for(const e of[-1,1]){const n=P.length/3;P.push(e*.001,.003,.024,e*.0022,.003,.024,e*.014,.013,.050,e*.0155,.0125,.052);for(let k=0;k<4;k++)K.push(...F.rand,1);I.push(n,n+1,n+2,n+1,n+3,n+2)}
     this.m=netz('falter',l.s,P,K,I);this.b=this.puffer(this.m,this.n*2)}
   update(t){const z=this.zeit(t),still=Math.max(this.dunkel,smooth(this.fin,.3,.8)),o=this.ort
-    for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),uhr=(this.uhr??=[]),q=uhr[i]=uhr[i]==null||this.sprung?z+r(2)*S:uhr[i]+(still>.3&&uhr[i]/S-Math.floor(uhr[i]/S)<.35?0:this.dt),c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),f=smooth(u,.35,1),fl=Math.sin(Math.PI*f)
-      const at=f=>{const e=Math.sin(Math.PI*f);return[mix(p[0],n[0],f)+e*.5*Math.sin(t*2.1+i),mix(p[1],n[1],f)+e*.5*Math.cos(t*1.7+i*2)]},[x,zz]=at(f),h=Math.max(0,o.height(x,zz)),y=h+.34+.12*r(4)+fl*(.7+.5*r(3))+fl*.12*Math.sin(t*5.3+i*3),th=Math.atan2(n[0]-p[0],n[1]-p[1])+fl*.7*Math.sin(t*1.9+i*2)
-      const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.32-.25*Math.sin(t*.9+i)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=1.5+.8*r(7)
+    for(let i=0;i<this.n;i++){const r=k=>this.r(i,k),S=9+6*r(1),uhr=(this.uhr??=[]),q=uhr[i]=uhr[i]==null||this.sprung?z+r(2)*S:uhr[i]+(still>.3&&uhr[i]/S-Math.floor(uhr[i]/S)<.35?0:this.dt),c=Math.floor(q/S),u=(q-c*S)/S,pkt=c=>{const a=hash(this.s+i,c,5)*TAU,d=1+6*hash(this.s+i,c,6);return[Math.cos(a)*d,Math.sin(a)*d]},p=pkt(c),n=pkt(c+1),auf=.10+.45*hash(this.s+i,c,7),f=smooth(u,auf,auf+.30+(.70-auf)*hash(this.s+i,c,8)),fl=Math.sin(Math.PI*f)
+      const at=f=>{const e=Math.sin(Math.PI*f);return[mix(p[0],n[0],f)+e*1.3*(rausch(t*.8,i,this.s+1)-.5),mix(p[1],n[1],f)+e*1.3*(rausch(t*.7,i,this.s+2)-.5)]},[x,zz]=at(f),h=Math.max(0,o.height(x,zz)),y=h+.34+.12*r(4)+fl*(.7+.5*r(3))+fl*.35*(rausch(t*2.6,i,this.s+3)-.5),th=Math.atan2(n[0]-p[0],n[1]-p[1])+fl*1.8*(rausch(t*.75,i,this.s+4)-.5)
+      const schlag=fl>.03?.95*Math.sin(t*(17+5*r(5))+i*2)+.15:1.40-1.15*smooth(rausch(t*.45,i,this.s+5),.45,.85)*(1-still),fx=Math.sin(th),fz=Math.cos(th),Z=V(fx,.15,fz).normalize(),s=1.5+.8*r(7)
       for(const w of[-1,1]){const cw=Math.cos(schlag),sw=Math.sin(schlag),X=V(fz*w*cw,sw,-fx*w*cw),Y=V(-fz*w*sw,cw,fx*w*sw);this.setz(this.b,i*2+(w>0?1:0),x,y,zz,X,Y,Z,s)}this.merke(i,x,y,zz,th)}
     this.m.thinInstanceBufferUpdated('matrix')}
 }
@@ -112,8 +112,8 @@ class Schwimmende extends Schwarm{
     this.m=netz('fischchen',l.s,P,K,I,.32);this.m.material.albedoColor.set(1.5,1.5,1.5);this.b=this.puffer(this.m,this.n)
     const tief=this.ort.height(0,0);this.y=clamp(tief*.5,-6,-1.1);this.R=[7,5,3.5,2.2].find(r=>Array.from({length:16},(_,i)=>this.ort.height(Math.cos(i*.39)*r*1.5,Math.sin(i*.39)*r*1.5)).every(h=>h<this.y-.7))??1.6
     this.p=Array.from({length:this.n},(_,i)=>{const b=Math.cbrt(this.r(i,1)),a=this.r(i,2)*TAU,q=this.r(i,3)*2-1,w=Math.sqrt(1-q*q);return[b*w*Math.cos(a)*.55,b*q*.35,b*w*Math.sin(a)*1.25]})}
-  update(t){const z=this.zeit(t);this.halt=0;const R=this.R,m=u=>{const a=u*.55/R*1.6+this.s%7;return[R*(Math.sin(a)+.25*Math.sin(2*a+1)),R*(Math.cos(a)+.25*Math.cos(1.7*a))]},eng=.85+.35*Math.sin(z*.31+this.s)
-    for(let i=0;i<this.n;i++){const p=this.p[i],u=z+p[2]*1.1,[x0,z0]=m(u),[x1,z1]=m(u+.3),th=Math.atan2(x1-x0,z1-z0),c=Math.cos(th),s=Math.sin(th),b=p[0]*eng+.10*Math.sin(z*1.1+i),x=x0+c*b,zz=z0-s*b,y=clamp(this.y+p[1]*eng+.12*Math.sin(z*.8+i*1.3),this.ort.height(x,zz)+.25,-.35),w=th+.22*Math.sin(z*9+i*1.9),Z=V(Math.sin(w),.08*Math.sin(z*.8+i),Math.cos(w)).normalize(),X=Vector3.Cross(OBEN,Z).normalize(),Y=Vector3.Cross(Z,X)
+  update(t){const z=this.zeit(t);this.halt=0;const R=this.R,m=u=>{const a=(u+2.6*rausch(u*.11,this.s,8))*.55/R*1.6+this.s%7;return[R*(Math.sin(a)+.25*Math.sin(2*a+1)),R*(Math.cos(a)+.25*Math.cos(1.7*a))]},eng=.50+.85*rausch(z*.13,this.s,3)
+    for(let i=0;i<this.n;i++){const p=this.p[i],u=z+p[2]*1.1,[x0,z0]=m(u),[x1,z1]=m(u+.3),th=Math.atan2(x1-x0,z1-z0),c=Math.cos(th),s=Math.sin(th),b=p[0]*eng+.34*(rausch(z*.4,i,this.s)-.5),x=x0+c*b,zz=z0-s*b,y=clamp(this.y+p[1]*eng+.40*(rausch(z*.3,i,this.s+2)-.5),this.ort.height(x,zz)+.25,-.35),w=th+.22*Math.sin(z*9+i*1.9),Z=V(Math.sin(w),.08*Math.sin(z*.8+i),Math.cos(w)).normalize(),X=Vector3.Cross(OBEN,Z).normalize(),Y=Vector3.Cross(Z,X)
       this.setz(this.b,i,x,y,zz,X,Y,Z,.8+.5*this.r(i,7));this.merke(i,x,y,zz,th)}
     this.m.thinInstanceBufferUpdated('matrix')}
 }

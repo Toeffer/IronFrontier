@@ -180,3 +180,12 @@
 - **Nahaufnahmen:** `kopf: [Nummer, Winkel, Höhe, Abstand]` in `bilder.json` zielt auf die Augen eines Tiers.
 - **Offen:** kein neues Kritikerurteil. Büschel sind aus einer Armlänge als Streifen zu erkennen.
 - Nächster Schritt: Abnahme durch dich mit `PLANET2_Abnahme.html`.
+
+### Ungleichmäßige Bewegungen (31.12.2026)
+- **Auftrag:** dasselbe wie auf Planet 1, nichts soll sich mehr im festen Takt bewegen. Der übrige Stand ist angenommen.
+- **Wind:** `WETTER` und `DUENUNG` in `welt/shader.js` sind gleich wie auf Planet 1 (Zweig `magnetplanet-schliff`). `welt/zwei/shader.js` hat eine eigene, billigere Fassung.
+- **Wasser:** einzelne Brecher, Gruppen von Wellen, Schwall im Bach, Lichtnetz mit eigenem Tempo je Masche.
+- **Tiere:** eigener, unregelmäßiger Takt je Tier (`takt` in `welt/leben.js`, Klassen in `welt/zwei/tiere.js`). Der Schwarm bleibt unter 16 m/s.
+- **Messen:** `LISTE=clips2.json node gleichmass.mjs` zeigt, wie viel vom Bild sich mit einer festen Dauer wiederholt. Lichtnetz 65 auf 4 %, Küste 26 auf 12 %, sonst höchstens 4 %.
+- **Tempo:** Abkürzungen mit `if` im Windshader machten jedes Bild rund 0,5 ms langsamer. Dort keine Verzweigungen.
+- **Filme:** `LISTE=clips2.json ZIEL=out/p2f node serve.mjs clips` (17 Stück). Sie stehen auf der Gesamtseite `IronFrontier_Abnahme/Abnahme.html`, Teil „Neu“.

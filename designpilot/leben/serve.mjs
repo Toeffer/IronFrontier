@@ -14,7 +14,7 @@ import {join,normalize,extname,sep} from 'node:path'
 
 const root=fileURLToPath(new URL('.',import.meta.url)),lab=join(root,'..','..','babylon'),need=createRequire(join(lab,'package.json'))
 const {build}=createRequire(need.resolve('vite'))('esbuild')
-const bundle=await build({entryPoints:[join(root,'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error',loader:{'.json':'json'}})
+const bundle=await build({entryPoints:[join(root,process.env.WELT??'welt','main.js')],nodePaths:[join(lab,'node_modules')],platform:'browser',format:'iife',bundle:true,write:false,minify:true,logLevel:'error',loader:{'.json':'json'}})
 const SCHNELL=['--force_high_performance_gpu','--ignore-gpu-blocklist','--use-angle=d3d11']   // draw on the fast graphics card
 const TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webm':'video/webm'}
 const DIRS={modelle:join(root,'modelle'),texturen:join(root,'texturen'),quellen:join(root,'quellen'),planet:join(root,'planet'),planet2:join(root,'planet2'),spiel:join(root,'..','spiel')}
@@ -225,8 +225,8 @@ else if(!mode){
   else{console.log('Weder Edge noch Chrome gefunden: Im normalen Browser kann es ruckeln.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}}
 else{
   const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe',gang=mode==='gang'
-  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?process.env.LISTE??'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
-  const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
+  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?process.env.LISTE??'clips.json':probe?process.env.LISTE??'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
+  const out=join(root,process.env.ZIEL??(probe?'out':'abnahme'));await mkdir(out,{recursive:true})
   const browser=process.env.WS?await chromium.connect(await readFile(join(root,'out','ws.txt'),'utf8')):await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking',...SCHNELL]})   // WS=1: a browser that out/halter.mjs keeps open, with its compiled shaders
   let bad=0
   const bps=+(process.env.BPS??30)                            // pictures per second of the films; BPS=4 STREIFEN=1 gives a quick look, four stills per film in out/

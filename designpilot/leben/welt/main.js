@@ -2,7 +2,7 @@
 import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,ColorCurves,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
   LoadAssetContainerAsync,TransformNode,MeshBuilder,PBRMaterial} from '@babylonjs/core'
 import '@babylonjs/loaders/glTF'
-import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU,MAG} from './kugel.js'
+import {Erde,Ort,clamp,smooth,mix,richtung,hash,rausch,json,TAU,MAG} from './kugel.js'
 import {Gelaende} from './gelaende.js'
 import {Himmel} from './himmel.js'
 import {Dinge} from './dinge.js'
@@ -144,7 +144,7 @@ export class Welt{
     const n=p.add(this.lauf.scale(dt)),d=n.normalizeToNew();let a=m==='gehen'?alt:n.length()-R
     const b=this.erde.floor(T.copyFrom(d).scaleInPlace(R+a));this.tempo=mix(this.tempo,this.lauf.length(),Math.min(1,dt*8))
     if(m==='gehen'){this.v-=16*dt;a+=this.v*dt;const w=Math.max(b,-1.25);if(a<=w+auge+(this.v<=0&&a-w-auge<.5?.25:0)){a+=(w+auge-a)*Math.min(1,dt*14);if(a<w+auge-.35)a=clamp(a+8*dt,w+auge-1.2,w+auge-.35);this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}else this.steht=false}
-    else{a=Math.max(a,b+(m==='schwimmen'?.55:.9));if(m==='schwimmen')a=Math.min(a,.12+.05*Math.sin(this.t*1.4));if(m==='fliegen'&&wahr<0&&b<0)a=Math.max(a,b+.6);a=Math.min(a,2600)}
+    else{a=Math.max(a,b+(m==='schwimmen'?.55:.9));if(m==='schwimmen')a=Math.min(a,.07+.10*rausch(this.t*.5,6));if(m==='fliegen'&&wahr<0&&b<0)a=Math.max(a,b+.6);a=Math.min(a,2600)}
     const von=p.clone();p.copyFrom(d).scaleInPlace(R+a);if(this.stosse(von,u)&&this.v<=0){this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}
   }
   // Trunks, rocks and buildings: the body goes its way in steps shorter than it is thick and is pushed out of everything solid.  True when it stands on something.
