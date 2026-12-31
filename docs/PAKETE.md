@@ -1,0 +1,69 @@
+# Pakete und Integration
+
+Dieses Dokument beschreibt, aus welchen Paketen das Spiel besteht, wo jedes bearbeitet wird und wie es nach `main` kommt. Der Zweig `integration` führt alle Pakete zusammen. `main` ändert sich erst nach Freigabe durch den Auftraggeber.
+
+## Übersicht
+
+| Paket | Bearbeiten in Zweig | Ordner auf diesem Rechner | Was davon im Spiel liegt | Entscheidungen |
+|---|---|---|---|---|
+| Gebäude, Modelle | `gebaeude-runde2` (Labor) | `IronFrontier_Gebaeude2` | `public/models/labor/*.glbz`, `src/rendering/lab-models.json` | D-98, D-108, D-109 |
+| Gebäude, Spielcode | `gebaeude-runde2-spiel` | `IronFrontier_Labormodelle` | `src/rendering/lab-models.ts`, `settlement-decor.ts`, `first-person.ts`, `src/audio/tools.ts` | D-98, D-108, D-109 |
+| Zivilisation | `zivilisation2` | `IronFrontier_Zivilisation` | Regelprofil, Siedlung, Stadtwelten | D-100 bis D-107 |
+| Planeten, Brücke | `planeten-im-spiel` | `IronFrontier_Integration` | `scripts/planets.mjs`, Menüseite „Planeten erkunden“ | D-110 |
+| Planet 1, Kompassplanet | `magnetplanet-schliff` (Labor) | `IronFrontier_Magnetplanet` | `public/planeten/1/`, nicht in Git | D-110 |
+| Planet 2, Gegenplanet | `zweiter-planet` (Labor) | `IronFrontier_Godot_Lab` | `public/planeten/2/`, nicht in Git | D-110 |
+
+Die Laborzweige haben keinen gemeinsamen Ursprung mit `main`. Sie werden nie gemergt. Ins Spiel kommt nur, was ein Skript daraus packt.
+
+## Ein Paket ändern
+
+**Gebäudemodell**
+1. Im Labor ändern (`designpilot/gebaeude22/`), exportieren mit `spiel.py`.
+2. `python designpilot/spiel_paket.py <Ordner des Spielzweigs> [Gebäude …]` schreibt Modelle und Tabelle ins Spiel.
+3. In `gebaeude-runde2-spiel` prüfen und committen.
+
+**Spielcode eines Pakets**
+1. Im Zweig des Pakets ändern, prüfen und committen.
+2. In `integration` übernehmen: `git merge --no-ff <Zweig>`.
+
+**Planet**
+1. Im Laborzweig ändern und committen.
+2. Im Spiel `npm run planets` ausführen, für einen Planeten `npm run planets -- 1` oder `-- 2`. Das dauert je Planet etwa zwei Minuten und braucht die Grafikkarte.
+3. `npm run build`. Ohne Pakete baut das Spiel wie bisher und zeigt den Menüpunkt nicht.
+
+`public/planeten/<Nr>/paket.json` nennt Zweig und Commit, aus denen der Planet stammt. Ein `+` hinter dem Commit heißt: Im Labor lagen noch nicht committete Änderungen.
+
+**Töne der Werkzeuge**
+Maßgeblich ist `src/audio/tools.ts` im Spiel. `node scripts/tool-sound.mjs <welt-Ordner …>` schreibt sie in beide Planeten.
+
+## Regeln
+
+- Änderungen entstehen immer im Zweig des Pakets, nie direkt in `integration`. Sonst fehlen sie dort bei der nächsten Bearbeitung.
+- Jedes Paket kommt mit einem eigenen Merge-Commit (`--no-ff`). So lässt es sich mit `git revert -m 1 <Merge-Commit>` einzeln zurücknehmen. Vor einer erneuten Übernahme muss dieser Revert zurückgenommen werden, weil Git die alten Commits sonst als erledigt ansieht.
+- Bekommt `main` neue Commits, holt sich jeder Paketzweig sie mit `git merge main`.
+- Konflikte sind vor allem in `docs/DECISIONS.md` zu erwarten. Dort bleiben beide Seiten stehen, sortiert nach Nummer. Die nächste freie Nummer ist D-111.
+
+## Übernahme nach `main`
+
+Reihenfolge in `integration`: Gebäude, Zivilisation, Planeten.
+
+Nach der Freigabe:
+1. In `IronFrontier`: `git merge --ff-only integration`. Ist `main` inzwischen weiter, zuerst `main` in `integration` mergen und neu prüfen.
+2. Version erhöhen und Release Notes ergänzen. Der Versionsstand ist noch 0.11.5.
+3. Vor einem Release `npm run planets`, `npm run build`, dann in `desktop/` `npm run package`. Mit beiden Planeten wird der tragbare Ordner rund 600 MB größer.
+
+## Prüfstand
+
+PRUEFSTAND
+
+## Offen vor der Freigabe
+
+- Abnahme der neuen Bewegungen, Station, Werkzeuge, Töne und Häuser auf der Abnahmeseite.
+- Spieltest der Zivilisation ([Anleitung](zivilisation/SPIELTEST.md)); D-100 und die Zahlen in D-105 sind noch vorgeschlagen.
+- D-108, D-109 und D-110 sind vorgeschlagen.
+
+## Grenzen
+
+- Die Planeten sind begehbare Welten neben der Fabrik. Dort wird nicht gebaut, und Spielstände bleiben unberührt. Eine Fabrik auf einer Kugel wäre ein eigenes Projekt, weil Raster, Bänder, Schienen und Spielstände heute eine ebene Karte voraussetzen.
+- Die Fahrt zwischen beiden Planeten und die Ansicht von außen gibt es nur im Labor. Dafür müssten beide Laborzweige zusammengeführt werden; ein Probelauf ergab Konflikte in 17 Dateien.
+- Die Browserfassung enthält die Planeten nur, wenn sie mit veröffentlicht werden. Der Offline-Speicher nimmt sie nicht auf.

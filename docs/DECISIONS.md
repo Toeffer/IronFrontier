@@ -2151,3 +2151,15 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Töne.** `src/audio/tools.ts` erzeugt sie beim Hören, ohne Tondateien. Der Presslufthammer schlägt zu den vier sichtbaren Hüben und lässt danach Luft ab. Der Bohrer läuft an, greift ins Gestein und läuft aus. Die Kabelkassette ratscht beim Beginn einer Leitung, die Kupplung rastet beim Verbinden ein und löst sich beim Trennen. Kein Schlag klingt genau wie der vorige. Sie hängen am Regler für Bedientöne. Die Planeten im Designlabor nutzen dieselbe Datei (`scripts/tool-sound.mjs`).
 
 **Status:** umgesetzt.
+
+## D-110 Planeten als Pakete neben dem Spiel · vorgeschlagen
+
+**Ausgangslage.** Beide Planeten sind im Designlabor entstanden: eigene Seiten mit eigener Steuerung, eigener Babylon-Version und rund 290 MB Daten je Planet. Die Laborzweige haben keinen gemeinsamen Ursprung mit `main`.
+
+**Entscheidung.** Das Hauptmenü bietet „Planeten erkunden“ an. Jeder Planet öffnet sich als eigene Seite, „Zurück zum Spiel“ führt ins Hauptmenü. Der Besuch liest und schreibt keinen Spielstand.
+
+`npm run planets` holt die fertigen Planeten aus den Laborzweigen nach `public/planeten/`. Der Ordner steht nicht in Git, damit `main` klein bleibt. Fehlt ein Planet beim Bauen, fehlt auch sein Menüeintrag.
+
+**Verworfen.** Die Daten in `main` ablegen: Jede Änderung an einem Planeten würde das Repository dauerhaft um bis zu 290 MB vergrößern. Auf den Planeten Fabriken bauen: Raster, Bänder, Schienen und Spielstände setzen eine ebene Karte voraus, das wäre ein eigenes Projekt.
+
+**Status:** umgesetzt im Zweig `planeten-im-spiel`, Ablauf in [PAKETE](PAKETE.md).

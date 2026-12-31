@@ -105,6 +105,8 @@ import {
   type Recipe,
   type Tech,
 } from '../data/catalog'
+/** The planet packages found when the game was built, see vite.config.ts. */
+declare const __PLANETS__: { id: number; name: string }[]
 function button(action: string, label: string, disabled = false) {
   return (
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
@@ -767,6 +769,7 @@ export async function game() {
         button('new-world', 'Neue Welt') +
         button('continue', 'Fortsetzen', !slot.raw) +
         button('saves', 'Spielstände', !saves.length) +
+        (__PLANETS__.length ? button('planets', 'Planeten erkunden') : '') +
         button('import', 'Spielstand importieren') +
         (slot.unreadable ? button('export-unreadable', 'Unlesbaren Stand exportieren') : '') +
         button('settings', 'Einstellungen') +
@@ -775,6 +778,15 @@ export async function game() {
         '<small>Desktop · Version ' + version + '　<span id="offline">' +
         offlineLabel +
         '</span></small>',
+    )
+  }
+  // D-110: the planets of the design lab are pages of their own beside the game; a visit does not touch any save.
+  function planetsMenu() {
+    menu(
+      'planets',
+      'Planeten erkunden',
+      '<p class="intro">Zu Fuß, schwimmend oder im Flug über einen ganzen Planeten. Hier wird nichts gebaut, dein Spielstand bleibt unberührt. Das Laden kann eine Minute dauern.</p><div class="start-actions">' +
+        __PLANETS__.map((p) => button('planet/' + p.id, p.name)).join('') + '</div>' + button('planets-back', 'Zurück'),
     )
   }
   // V0.10 H02: a generated world; size, rules and seed are kept while the panel is open.
@@ -3328,7 +3340,9 @@ export async function game() {
       newWorldMenu('[data-act="world-start"]')
     }
     if (verb === 'world-start') afterNote('Welt wird erzeugt …', startWorld)
-    if (verb === 'world-back') start()
+    if (verb === 'world-back' || verb === 'planets-back') start()
+    if (verb === 'planets') planetsMenu()
+    if (verb === 'planet') location.href = 'planeten/' + id + '/index.html?planet=' + id
     if (verb === 'trace') {
       const b = world.buildings.get(inspected),
         box = panel.querySelector('#trace-result')

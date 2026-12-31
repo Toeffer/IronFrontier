@@ -1,7 +1,7 @@
 import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { lab } from '../fixtures/address'
 import { decode, encode } from '../../src/persistence/schema'
 const electronExe = createRequire(path.resolve('desktop/package.json'))('electron') as string
@@ -228,5 +228,24 @@ test('Desktop-App speichert beim Schließen des Fensters', async ({}, testInfo) 
     await expect(win2.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled({ timeout: 60000 })
   } finally {
     await again.close()
+  }
+})
+
+// D-110: the planet is a page of its own; coming back must find the menu and the save again.
+test('Desktop-App besucht einen Planeten und kehrt ins Hauptmenü zurück', async ({}, testInfo) => {
+  test.skip(!existsSync('dist/planeten/2/index.html'), 'node scripts/planets.mjs')
+  const app = await launch(testInfo.outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    await win.getByRole('button', { name: 'Planeten erkunden', exact: true }).click({ timeout: 60000 })
+    await win.screenshot({ path: testInfo.outputPath('menue.png') })
+    await win.getByRole('button', { name: 'Gegenplanet', exact: true }).click()
+    await expect(win.locator('#ort')).toContainText('Uhr', { timeout: 100000 })
+    await expect(win.locator('#stand')).toBeHidden()
+    await win.screenshot({ path: testInfo.outputPath('planet.png') })
+    await win.getByRole('link', { name: 'Zurück zum Spiel' }).click()
+    await expect(win.getByRole('button', { name: 'Neues Spiel', exact: true })).toBeVisible({ timeout: 60000 })
+  } finally {
+    await app.close()
   }
 })
