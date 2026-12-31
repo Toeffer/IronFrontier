@@ -198,8 +198,8 @@ async function start(){
     const liste=document.querySelector('#reise');for(const r of REISE){const b=document.createElement('button');b.textContent=r[1];b.onclick=()=>{liste.hidden=true;hin(r);canvas.focus()};liste.append(b)}
     const orbit=document.createElement('button');orbit.textContent='Von oben';orbit.onclick=()=>{liste.hidden=true;reise(w.pos.normalizeToNew(),{y:1900,nick:-70,kurs:0});canvas.focus()};liste.append(orbit)
     const knopf=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{liste.hidden=true;f()};liste.append(b)}
-    knopf('Zum Ankerplatz',()=>{hin(['anker','',-1.6*(EINS?1:.8),planet(ID).anker.laenge-3.4,64,16,9]);canvas.focus()});knopf('Fahrt hinüber zum '+planet(ANDERER).name+'en',async()=>{await hin(['anker','',0,planet(ID).anker.laenge,20,4,9]);await new Promise(r=>setTimeout(r,1200));top.leben.fahren(window).catch(e=>{console.error(e);sage('Die Fahrt ist abgebrochen: '+e.message)})})
-    knopf('Gleich zum '+planet(ANDERER).name+'en',()=>top.location.href='/?planet='+ANDERER);knopf('Beide von außen',()=>top.location.href='/?system')
+    knopf('Zum Ankerplatz',()=>{hin(['anker','',-1.6*(EINS?1:.8),planet(ID).anker.laenge-3.4,64,16,9]);canvas.focus()});if(!window.PAKET)knopf('Fahrt hinüber zum '+planet(ANDERER).name+'en',async()=>{await hin(['anker','',0,planet(ID).anker.laenge,20,4,9]);await new Promise(r=>setTimeout(r,1200));top.leben.fahren(window).catch(e=>{console.error(e);sage('Die Fahrt ist abgebrochen: '+e.message)})})
+    if(!window.PAKET){knopf('Gleich zum '+planet(ANDERER).name+'en',()=>top.location.href='/?planet='+ANDERER);knopf('Beide von außen',()=>top.location.href='/?system')}                    // a package in the game holds one planet only
     const zeug=['leer','hammer','bohrer','kabel'];
     const ton=()=>w.klang??=new Klang(w);addEventListener('pointerdown',ton);   // browsers allow sound only after a first touch
     addEventListener('keydown',e=>{if(e.repeat)return;ton();keys.add(e.code);if(e.code==='KeyN')w.klang.an=!w.klang.an;if(e.code==='Space')e.preventDefault()
