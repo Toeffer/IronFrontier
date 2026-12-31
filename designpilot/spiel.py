@@ -352,7 +352,7 @@ body.name = part
 for o in held:
     into_game(o)
 root = None
-if not SMALL and kind not in ('water_pump', 'miner'):      # the pump stands on piles, the drill goes into the open vein
+if not SMALL and kind not in ('water_pump', 'miner') and kind[:8] != 'workshop':      # the pump stands on piles, the drill goes into the open vein, the workshop is put up on the grass
     before = set(bpy.data.objects)
     root = grund.build([body], cells, kit, len(part) * 7 + cells)
     cast = [o for o in bpy.data.objects if o not in before]

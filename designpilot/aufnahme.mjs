@@ -20,7 +20,7 @@ const root = fileURLToPath(new URL('.', import.meta.url)),
   { build } = need('esbuild'), { chromium } = need('@playwright/test')
 const cells = JSON.parse(await readFile(join(root, 'spiel.json'), 'utf8')),
   big = (k) => !cells[k][0].startsWith('klein'),
-  kinds = rest.length ? rest : (await readdir(resolve(root, dir))).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)).filter((k) => cells[k] && (big(k) ? mode !== 'reihe' || cells[k][2] > 1 : ['pruefen', 'fern'].includes(mode)))
+  kinds = rest.length ? rest : (await readdir(resolve(root, dir))).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)).filter((k) => cells[k] && (big(k) ? mode !== 'reihe' || cells[k][2] > 1 : ['pruefen', 'fern'].includes(mode)) && !(mode === 'pruefen' && k.startsWith('workshop')))      // the only workshop of a world is always drawn as near model
 
 // Sky of the planet as Radiance file: jade above, sand at the horizon, dark violet ground.
 function sky(night) {

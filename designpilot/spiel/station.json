@@ -1,0 +1,66 @@
+{
+ "kind": "station",
+ "part": "Station",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  -0.02,
+  4.02,
+  -0.0
+ ],
+ "triangles": {
+  "Station": 12451,
+  "Station_Lamp.001": 680,
+  "Station_Move0": 996,
+  "Station_Move0_Lamp.001": 108,
+  "Station_Root": 553,
+  "Station_Far": 1677
+ },
+ "before": 15757,
+ "low": [
+  -1.96,
+  -1.87,
+  -0.05
+ ],
+ "high": [
+  1.72,
+  1.87,
+  4.02
+ ],
+ "moving": [
+  {
+   "at": [
+    [
+     -0.02,
+     4.02,
+     0.0
+    ]
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "period": 160,
+   "path": [
+    [
+     0,
+     0,
+     0,
+     0,
+     0.0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     6.2832
+    ]
+   ]
+  }
+ ],
+ "head": [],
+ "show": [],
+ "bytes": 1180600
+}

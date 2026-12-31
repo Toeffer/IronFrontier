@@ -1,0 +1,31 @@
+{
+ "kind": "workshop3",
+ "part": "Werkstatt3",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  -0.95,
+  1.79,
+  -0.87
+ ],
+ "triangles": {
+  "Werkstatt3": 9986,
+  "Werkstatt3_Lamp.001": 204,
+  "Werkstatt3_Far": 1230
+ },
+ "before": 9986,
+ "low": [
+  -1.25,
+  -1.2,
+  -0.05
+ ],
+ "high": [
+  1.68,
+  1.39,
+  1.79
+ ],
+ "moving": [],
+ "head": [],
+ "show": [],
+ "bytes": 904424
+}
