@@ -702,8 +702,9 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
   const sx = station.x * 4 + 2,
     sz = station.z * 4 + 2
   const firstStation = s.meshes.length
+  let hall: Mesh | null = null
   if (pilot && quality === 'pbr') {
-    const hall = stationRig().build(s, 'Station', pilotMaterials(s))
+    hall = stationRig().build(s, 'Station', pilotMaterials(s))
     hall.position.set(sx, 0, sz)
     hall.isVisible = hall.isPickable = true
     hall.metadata = { station: true }
@@ -878,6 +879,8 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     camera,
     shadow,
     decor,
+    // Station of the new look with its name board behind it; null without the material kit.
+    station: hall && { hall, board: depot[depot.length - 1] },
     valley,
     get valleyActive() { return Boolean(valley && shown?.generator === 'world') },
     // V0.10 H02: a new world hides the legacy scenery and gets the station on its own cell; the legacy map and the test grid

@@ -3964,7 +3964,7 @@ export async function game() {
       // 0.9.7-B (D-72): the field workshop decor shows in Foundations sessions only.
       // It stands on a buildable cell and steps aside while a building occupies that cell.
       const bench = workshopTile(world.spec)
-      factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec)
+      factory.setWorkshopStage(inSession && world.foundations && bench && !world.at(bench.x, bench.z) ? world.work.stage : -1, world.spec, world.tick + clock.remainder / 100)
       // V0.10 H02: legacy scenery off and the station on its own cell in a new world.
       const previousValley = content.valleyActive
       content.useSpec(world.spec)

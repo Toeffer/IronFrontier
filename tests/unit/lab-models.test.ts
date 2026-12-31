@@ -15,8 +15,13 @@ import { DeckRails } from '../../src/rendering/deck-rails'
 import { FactoryView } from '../../src/rendering/factory'
 import { castsShadow, labModels, labPose, labVehicles, litPlate, loadLabModel, runOn } from '../../src/rendering/lab-models'
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
+import { workshopTile } from '../../src/rendering/nature'
+import { SupplyStation, WorkshopDecor } from '../../src/rendering/workshop'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
+
+// The name board draws on a canvas, which the test engine does not have.
+vi.mock('../../src/rendering/surfaces', async (original) => ({ ...(await original<object>()), sign: (scene: Scene) => new Mesh('Schild', scene) }))
 
 const names = Object.keys(labModels) as Kind[],
   // Belts, pipes, tracks and storeys have open ends instead of mouths and are checked on their own.
@@ -604,6 +609,62 @@ it('Bühnengeländer: das Labormodell ersetzt den Bausatz und bleibt bei fehlend
       await Promise.resolve()
       late.update(null)
       expect(scene.getMeshByName('Deckgeländer')).toBeNull()
+    }
+  } finally {
+    engine.dispose()
+  }
+})
+
+// The station at the start and the workshop beside it: the lab models take over from the kit, on the same cells.
+it('Versorgungsstation und Feldwerkstatt wechseln ins neue Aussehen', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const engine = new NullEngine()
+  try {
+    for (const found of [true, false]) {
+      vi.stubGlobal('fetch', found ? served() : vi.fn(async () => new Response('', { status: 404 })))
+      const scene = new Scene(engine),
+        hall = new Mesh('Kit', scene),
+        board = new Mesh('Schild', scene)
+      hall.position.set(100, 3, 60)
+      hall.metadata = { station: true }
+      const view = new SupplyStation(scene, { station: { hall, board }, shadow: land().shadow } as unknown as Landscape)
+      await loadLabModel(scene, 'station')
+      await Promise.resolve()
+      expect(hall.isVisible).toBe(!found)
+      expect(board.isEnabled()).toBe(!found)
+      if (found) {
+        const body = scene.getMeshByName('Station')!,
+          antenna = () => body.getChildMeshes().map((m) => m.computeWorldMatrix(true).asArray().join())
+        body.computeWorldMatrix(true)
+        const { minimumWorld: lo, maximumWorld: hi } = body.getBoundingInfo().boundingBox
+        expect(body.metadata).toEqual({ station: true })
+        expect(body.isPickable).toBe(true)
+        expect(Math.min(lo.x - 98, lo.z - 58, 102 - hi.x, 62 - hi.z)).toBeGreaterThan(-0.4)
+        expect(hi.y).toBeGreaterThan(6)
+        view.update(0)
+        const before = antenna()
+        view.update(40)
+        expect(antenna()).not.toEqual(before)
+      }
+      for (const stage of [1, 2, 3, 4]) {
+        const decor = new WorkshopDecor(scene, true, true)
+        decor.update(stage)
+        await loadLabModel(scene, `workshop${Math.min(3, stage) as 1 | 2 | 3}`)
+        await Promise.resolve()
+        decor.update(stage)
+        const shown = scene.getMeshByName('Feldwerkstatt') as Mesh,
+          tile = workshopTile()!
+        expect(shown.thinInstanceCount).toBe(found ? 0 : 1)
+        if (found) {
+          shown.computeWorldMatrix(true)
+          const { minimumWorld: lo, maximumWorld: hi } = shown.getBoundingInfo().boundingBox
+          expect(Math.min(lo.x - tile.x * 4, lo.z - tile.z * 4, tile.x * 4 + 4 - hi.x, tile.z * 4 + 4 - hi.z)).toBeGreaterThan(0)
+          expect(Math.abs(lo.y)).toBeLessThan(0.1)
+          expect(shown.getLODLevels()).toEqual([])
+        }
+        decor.update(-1)
+        expect(scene.getMeshByName('Feldwerkstatt')).toBeNull()
+      }
     }
   } finally {
     engine.dispose()

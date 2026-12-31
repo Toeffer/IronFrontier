@@ -28,7 +28,7 @@ type LabFile = { file: string; lamp: V | null; moving: LabMotion[]; show: LabSho
 export const labModels = table as unknown as Partial<Record<Kind, LabFile>>
 export type LabAxis = '' | 'X' | 'C' | 'Grid'
 export const labVehicles = ['vehicle_truck', 'vehicle_truck_empty', 'vehicle_locomotive', 'vehicle_wagon', 'vehicle_wagon_empty'] as const
-type LabThing = Kind | (typeof labVehicles)[number] | 'deck_rail'
+type LabThing = Kind | (typeof labVehicles)[number] | 'deck_rail' | 'station' | 'workshop1' | 'workshop2' | 'workshop3'
 export type LabName = `${LabThing}${LabAxis}`
 const labFile = (name: LabName) => (table as unknown as Record<string, LabFile>)[name]!
 
@@ -155,7 +155,7 @@ export class LabModel {
 
 function prepare(container: AssetContainer, scene: Scene, kind: LabThing, name: LabName) {
   const meshes = container.meshes.filter((m): m is Mesh => m.getTotalIndices() > 0),
-    // Vehicles and the handrail are not in the catalogue and stay within one cell.
+    // Vehicles, the handrail, the station and the workshop are not in the catalogue and stay within one cell.
     { size, label } = catalog[kind as Kind] ?? { size: 1, label: name },
     motions = labFile(name).moving,
     created: Mesh[] = [],

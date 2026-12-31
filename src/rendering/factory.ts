@@ -29,7 +29,7 @@ import { truckPose } from '../simulation/truck-pose'
 // V0.10 C03: Bauhöhe und Fahrzeughöhe kommen aus der Bodenkollision der geladenen Welt.
 import { ground } from '../core/terrain-access'
 import { Connections } from './connections'
-import { WorkshopDecor } from './workshop'
+import { SupplyStation, WorkshopDecor } from './workshop'
 import { portMarkers } from './ports'
 import { conceptMaterials, conceptModel, type ConceptKit, type ModelStyle } from './concept'
 import { boxFaceUV, cylinderFaceUV } from './pbr'
@@ -134,6 +134,7 @@ export class FactoryView {
   }
   private connections: Connections
   private readonly decor: WorkshopDecor
+  private readonly station: SupplyStation | null
   private powerLines: LinesMesh | null = null
   private lineKey = ''
   private revision = -1
@@ -185,7 +186,9 @@ export class FactoryView {
     private readonly lab = false,
   ) {
     this.connections = new Connections(scene, pilot, lab && pilot && style === 'concept' && land.quality === 'pbr')
-    this.decor = new WorkshopDecor(scene, pilot && style === 'concept' && land.quality === 'pbr')
+    const kit = pilot && style === 'concept' && land.quality === 'pbr'
+    this.decor = new WorkshopDecor(scene, kit, lab)
+    this.station = lab && kit ? new SupplyStation(scene, land) : null
     this.flange = material(scene, 'Fluidanschluss', '#3aa0c8')
     const steel = material(scene, 'Chassis', '#34474a'),
       ochre = material(scene, 'Schutzlack', '#e1a044'),
@@ -1385,8 +1388,9 @@ export class FactoryView {
     wheels.model.animate(wheels.placed, wheels.way, null)
   }
   // 0.9.7-B (D-72): stage -1 hides the field workshop decor; the decor rebuilds only when the stage changes.
-  setWorkshopStage(stage: number, spec: World['spec']) {
+  setWorkshopStage(stage: number, spec: World['spec'], ticks = 0) {
     this.decor.update(stage, spec)
+    this.station?.update(ticks)
   }
   // D-91: open frames and lattice masts count as solid when the player aims at them. With an id: where the ray enters the
   // footprint of that building. Without: the nearest building whose core (1 m inside the footprint) it crosses.
