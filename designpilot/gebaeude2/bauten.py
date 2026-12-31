@@ -345,8 +345,8 @@ def coker():
     kit.box('Door shoe', (0, -.20, 2.79), (1.70, .16, .07), 'Molten_Crust', .010)
     for s in (-1, 1):
         kit.box('Door lug', (s * .56, -.20, 3.74), (.14, .10, .14), 'Accent', .014)
-        for i in range(5):
-            torus('Chain link', (s * .56, -.20, 3.84 + i * .052), X if i % 2 else Y, .030, .010, 'Machined_Steel', 14, 6)
+        for i in range(4):                     # telescopic hoist: every sleeve follows when the one below is drawn out (bewegung.py)
+            kit.cyl('Door hoist' + 'ABCD'[i], (s * .56, -.20, 3.78), (s * .56, -.20, 4.20), .020 + .007 * i, 'Machined_Steel' if i % 2 else 'Chrome', sides=10, bevel=0)
     name_plate('COKE OVEN 07', (0, -.24, 4.20), 2.24, .30, .38)
     for x in (-.70, .70):
         g.work_light(x, -.34, 3.97, .40)

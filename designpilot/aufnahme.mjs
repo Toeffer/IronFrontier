@@ -1,5 +1,5 @@
 // Pictures and measurements of finished game models without baking anything again.
-//   node aufnahme.mjs <blatt|nah|fern|bewegung|film|reihe|umrisse|klotz|pruefen> [--dir=spiel] [--out=out/bilder] [kinds ...]
+//   node aufnahme.mjs <blatt|nah|fern|bewegung|film|mechanik|reihe|umrisse|klotz|pruefen> [--dir=spiel] [--out=out/bilder] [kinds ...]
 // klotz draws the block sketches of entwuerfe/<kind>.mjs, three or more outlines per building.
 // --dir takes the folder with <kind>.glb and <kind>.json, for "reihe" a kind may be written as folder:kind.
 // pruefen compares near and far models at the switching distance and ends with 1 if one of them has holes;

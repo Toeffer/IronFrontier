@@ -9,18 +9,18 @@
   0.1
  ],
  "triangles": {
-  "Brennelemente": 26710,
+  "Brennelemente": 26946,
   "Brennelemente_Lamp.001": 814,
   "Brennelemente_Move0": 320,
-  "Brennelemente_Move1": 2064,
+  "Brennelemente_Move1": 1958,
   "Brennelemente_Move1_Lamp.001": 72,
-  "Brennelemente_Move2": 76,
+  "Brennelemente_Move2": 68,
   "Brennelemente_Move2_Lamp.001": 1646,
-  "Brennelemente_Move3": 552,
+  "Brennelemente_Move3": 498,
   "Brennelemente_Root": 2471,
-  "Brennelemente_Far": 3889
+  "Brennelemente_Far": 3867
  },
- "before": 52034,
+ "before": 54026,
  "low": [
   -5.95,
   -5.9,
@@ -453,5 +453,5 @@
   ]
  ],
  "show": [],
- "bytes": 3272164
+ "bytes": 3291432
 }

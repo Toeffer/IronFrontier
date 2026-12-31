@@ -206,7 +206,8 @@ def bow():
         r = V((0, y + s * 1.07, 0))
         kit.cyl('Guide rod', r + Z * (G + .40), r + Z * (G + 3.90), .085, 'Chrome', sides=18)
         lathe('Rod cap', r + Z * (G + 4.0), Z, [(0, .15), (.10, .15), (.18, .08)], 'Accent', 20)
-    kit.cyl('Feed rod', c + Z * (G + 2.35), c + Z * (G + 3.80), .10, 'Chrome', sides=24)
+    # Feed spindle: the drive climbs on its thread. It reaches down into the drill string, so it never leaves the drive.
+    lathe('Feed spindle', c + Z * (G + 1.84), Z, [(0, .07), *((.02 + .07 * i, .115 if i % 2 else .080) for i in range(27)), (1.96, .08)], 'Chrome', 16)
 
     # Collar on the ground: rods, bow and outlet hang on it.
     kit.ring('Collar', c + Z * (G + .36), g.circle(1.16, 40), g.circle(.92, 40), .30, 'Graphite', X, Y, .03)

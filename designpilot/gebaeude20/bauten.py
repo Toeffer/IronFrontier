@@ -174,6 +174,17 @@ def refinery():
                 q, t, u, w = line(s)
                 kit.box('Column frame', q + u * (wide(s) / 2 + .002), (.60, .62, .06), 'Graphite', .02, (t.cross(u), t, u))
                 kit.box('Column window', q + u * (wide(s) / 2 + .02), (.46, .50, .06), mat, 0, (t.cross(u), t, u))
+        line = Line(path, V((cos(radians(a0 + turn_ / 2)), sin(radians(a0 + turn_ / 2)), 0)))
+        for m in (-1, 1):                      # two rails carry and drive the rings; they fill the gap that grows towards the head
+            way = []
+            for i in range(41):
+                s = i / 40
+                q, t, _, _ = line(s)
+                b = radians(a0 + turn_ * s)
+                u = V((cos(b), sin(b), 0))
+                n_ = t.cross((u - t * u.dot(t)).normalized())
+                way.append(q + n_ * m * (.81 + wide(s) / 2) / 2)
+            loft('Ring rail', Line(way, V((cos(b), sin(b), 0))), .01, .99, lambda s: (.16, .85 - wide(s) / 2), 'Machined_Steel', .12, 0, 0, 12)
         foot = at_(a0, 0)
         socle(foot, 1.10, .34, 3, .14, 11)
         lathe('Column foot', V((foot.x, foot.y, G + .1)), Z, [(0, 1.02), (.10, 1.12), (.70, 1.12), (.92, .92), (1.02, .70)], 'Graphite', 40)

@@ -378,16 +378,23 @@ def store():
     lathe('Arm end', (0, -1.04, 6.00), -Y, [(0, .20), (.05, .22), (.10, .22), (.12, .16)], 'Graphite', 28)
     x, y0 = 0, MID
     low, high_ = 1.29, 3.86
-    run_ = [(0, 0, 0), (.16, 0, 0), (.36, 0, high_ - low), (.40, 0, high_ - low), (.56, ys - y0, high_ - low), (.60, ys - y0, high_ - low), (.80, ys - y0, 1.35)]
+    run_ = [(0, 0, 0), (.16, 0, 0), (.36, 0, high_ - low), (.40, 0, high_ - low), (.56, ys - y0, high_ - low), (.60, ys - y0, high_ - low), (.68, ys - y0, high_ - low - .55), (.73, ys - y0, high_ - low - .55), (.97, ys - y0, 0)]
     hide = 1.48                                # so far do the goods stand inside the housings of inlet and outlet
-    crate_path = eased((0, 0, 0, 0, 0), *((t if t else .12, hide, dy, dz, 0) for t, dy, dz in run_)) + [(1, hide, ys - y0, 1.35, 0)]
+    crate_path = eased((0, 0, 0, 0, 0), *((t if t else .12, hide, dy, dz, 0) for t, dy, dz in run_)) + [(1, hide, ys - y0, 0, 0)]
     box_ = lambda q: cargo(q, (.62, .62, .52))
     bewegung.add(made(lambda: box_(V((x - hide, y0, low)))), (x - hide, y0, low), Z, crate_path, 0)
     leave = eased((0, 0, 0, 0, 0), (.40, 0, 0, 0, 0), (.60, 0, y0 - ys, 0, 0), (.64, 0, y0 - ys, 0, 0), (.84, hide, y0 - ys, 0, 0), (1, hide, y0 - ys, 0, 0))
     bewegung.add(made(lambda: box_(V((x, ys, low)))), (x, ys, low), Z, leave, 0)
     kit.ring('Shaft door', (0, ys - .58, low + .40), kit.cutrect(.98, 1.02, .10), kit.cutrect(.78, .84, .06), .14, 'Accent', X, Z, .015)
-    back = [(.84, ys - y0, high_ - low + .20), (.92, 0, high_ - low + .20), (1, 0, 0)]
-    grip = [*run_[:-1], (.68, ys - y0, high_ - low - .55), (.76, ys - y0, high_ - low + .20), (.90, 0, high_ - low + .20), (1, 0, 0)]
+    # The platform of the shaft takes the crate over from the claw and brings it down to the belt.
+    kit.box('Shaft rail', (0, ys + .475, G + 1.80), (.16, .05, 3.0), 'Machined_Steel', .008)
+
+    def platform():
+        kit.box('Shaft platform', (0, ys, low - .035), (.68, .64, .06), 'Accent', .012)
+        kit.box('Platform shoe', (0, ys + .39, low + .10), (.30, .13, .34), 'Graphite', .02)
+    reach_ = high_ - low - .55
+    bewegung.add(made(platform), (0, ys, low), Z, eased((0, 0, 0, 0, 0), (.61, 0, 0, 0, 0), (.69, 0, 0, reach_, 0), (.73, 0, 0, reach_, 0), (.97, 0, 0, 0, 0), (1, 0, 0, 0, 0)), 0)
+    grip = [*run_[:-1], (.79, ys - y0, high_ - low + .20), (.91, 0, high_ - low + .20), (1, 0, 0)]
     z = low + .56
 
     def claw():

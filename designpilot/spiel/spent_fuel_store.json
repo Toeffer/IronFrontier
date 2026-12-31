@@ -9,10 +9,10 @@
   0.04
  ],
  "triangles": {
-  "Abklinglager": 16968,
+  "Abklinglager": 16974,
   "Abklinglager_Lamp.001": 676,
   "Abklinglager_Glass": 312,
-  "Abklinglager_Move0": 2174,
+  "Abklinglager_Move0": 2168,
   "Abklinglager_Move0_Lamp.001": 792,
   "Abklinglager_Move1_Lamp.001": 1140,
   "Abklinglager_Move2": 358,
@@ -22,7 +22,7 @@
   "Abklinglager_Far": 2662,
   "Abklinglager_Far_Glass": 24
  },
- "before": 34376,
+ "before": 34460,
  "low": [
   -3.64,
   -3.9,
@@ -449,5 +449,5 @@
    "to": 1.0
   }
  ],
- "bytes": 2644764
+ "bytes": 2587260
 }

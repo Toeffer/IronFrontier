@@ -274,6 +274,29 @@ const api = {
     pose(model, 0)
     return done()
   },
+  // Moving parts coloured in the see-through building, six moments from two sides: does every part keep its drive?
+  async mechanik(dir, kind) {
+    const model = await load(dir, kind), w = 480, h = 400, put = begin(6, 2, w, h), paint = (name, c, alpha) => { const m = new StandardMaterial(name, scene); m.diffuseColor = new Color3(...c); m.emissiveColor = new Color3(...c).scale(0.25); m.alpha = alpha; m.backFaceCulling = alpha === 1; return m },
+      tone = [[0.9, 0.12, 0.08], [0.1, 0.45, 0.95], [0.98, 0.7, 0.05], [0.1, 0.7, 0.3], [0.75, 0.2, 0.85], [0.05, 0.75, 0.8]], grey = paint('Bau', [0.55, 0.58, 0.62], 0.2), low = new Vector3(1e9, 1e9, 1e9), high = low.negate()
+    clear(); flat = true; shape(false); show(model, 'near'); stand(null); light(false)
+    const lone = model.parts.filter((p) => p.motion.at.length < 3), shown = lone.length ? lone : model.parts
+    for (const m of model.near) m.material = grey
+    model.parts.forEach((p) => { p.mesh.material = paint('Teil', tone[model.info.moving.indexOf(p.motion) % 6], 1) })
+    for (let i = 0; i < 6; i++) {
+      pose(model, i / 6)
+      for (const { mesh } of shown) { mesh.computeWorldMatrix(true); const b = mesh.getBoundingInfo().boundingBox; low.minimizeInPlace(b.minimumWorld); high.maximizeInPlace(b.maximumWorld) }
+    }
+    const mid = low.add(high).scale(0.5), r = Math.max(1.2, high.subtract(low).length() / 2)
+    for (const [row, a] of [-0.5, 1.1].entries())
+      for (let i = 0; i < 6; i++) {
+        const [x, z] = around(a, r / Math.tan(0.25) * 1.05)
+        pose(model, i / 6)
+        look([mid.x + x, mid.y + r * 0.9, mid.z + z], mid.asArray(), 0.5)
+        await frame(w, h)
+        put(row * 6 + i, `${i}/6`)
+      }
+    return done()
+  },
   async nah(dir, kind, _, t = 0.3) {
     const model = await load(dir, kind), w = 960, h = 860, put = begin(2, 1, w, h), n = model.size * 2, mid = Math.max(1.6, model.top * 0.46)
     clear(); flat = false; shape(true); show(model, 'near'); pose(model, t); stand(null); light(false)

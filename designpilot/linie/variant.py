@@ -202,9 +202,13 @@ def mast():
         lathe('Electrode clamp', (x, y, z - .10), Z, [(0, .135), (.01, .15), (.19, .15), (.20, .135)], 'Copper', 32)
         lathe('Clamp band', (x, y, z - .03), Z, [(0, .152), (.004, .162), (.056, .162), (.06, .152)], 'Machined_Steel', 32)
         kit.box('Clamp jaw', (x, y + .17, z), (.17, .09, .17), 'Machined_Steel', .012)
-        cable('Flexible feeder', [(x, 1.02, z + .12), (x, 1.24, z + .30), (x, 1.44, z + .16), (x, 1.54, z - .38), (x, 1.56, 2.86), (x, 1.56, 2.66)], .036, 'Rubber')
+        # Every carriage climbs on its own rod and takes the current from a rail, so no cable has to follow.
+        kit.cyl('Lift rod', (x, 1.16, 2.42), (x, 1.16, 4.16), .055, 'Chrome', sides=16, bevel=0)
+        kit.box('Contact rail', (x, 1.44, 3.40), (.07, .045, 1.46), 'Copper', .005)
+        kit.box('Contact shoe', (x, 1.365, z), (.15, .12, .16), 'Graphite', .012)
+        kit.box('Rail holder', (x, 1.38, 4.08), (.12, .20, .10), 'Shell', .012)
         cable('Clamp coolant', [(x + .09, y + .17, z - .06), (x + .13, y + .28, z - .20), (x + .13, .62, z - .26), (x + .09, .98, z - .14)], .017, 'Rubber')
-    bar('Carriage rail', (7.26, 1.24, 3.40), (8.74, 1.24, 3.40), .12, .12, 'Graphite', .012)
+    bar('Carriage rail', (7.26, 1.20, 2.50), (8.74, 1.20, 2.50), .14, .16, 'Graphite', .012)
 
 
 def power():
@@ -212,7 +216,7 @@ def power():
     pod((8, 1.50, 1.56), (1.78, .56, 1.70), ((Y, 3, 2), (X, 1, 2), (-X, 1, 2), (Z, 1, 1)))
     for ex, _ in ELECTRODES:
         m3.insulator((8 + ex, 1.56, 2.44))
-        kit.box('Busbar', (8 + ex, 1.56, 2.67), (.075, .16, .025), 'Copper', .004)
+        kit.box('Busbar', (8 + ex, 1.51, 2.67), (.075, .24, .035), 'Copper', .004)
     c = V((6.62, 1.00, 1.42))
     pod(c, (.56, 1.06, 1.42), ((-X, 1, 1), (-Y, 1, 2), (Y, 1, 2), (Z, 1, 1)))
     for z in (-.33, .33):

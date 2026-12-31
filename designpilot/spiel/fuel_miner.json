@@ -9,18 +9,18 @@
   -0.0
  ],
  "triangles": {
-  "Kleinminer": 11914,
+  "Kleinminer": 11746,
   "Kleinminer_Lamp.001": 408,
   "Kleinminer_Glass": 252,
-  "Kleinminer_Move0": 1600,
+  "Kleinminer_Move0": 1768,
   "Kleinminer_Move0_Lamp.001": 340,
   "Kleinminer_Move1_Lamp.001": 240,
   "Kleinminer_Move2_Lamp.001": 120,
   "Kleinminer_Root": 484,
-  "Kleinminer_Far": 1605,
+  "Kleinminer_Far": 1607,
   "Kleinminer_Far_Glass": 48
  },
- "before": 25280,
+ "before": 25580,
  "low": [
   -1.97,
   -1.9,
@@ -154,5 +154,5 @@
  ],
  "head": [],
  "show": [],
- "bytes": 1314716
+ "bytes": 1319136
 }

@@ -4,38 +4,38 @@
  "cells": 3,
  "depth": 1,
  "lamp": [
-  2.942,
-  9.295,
-  0.467
+  2.795,
+  9.338,
+  0.169
  ],
  "triangles": {
-  "Chemie": 22970,
-  "Chemie_Lamp.001": 614,
-  "Chemie_Glass": 3374,
+  "Chemie": 23046,
+  "Chemie_Lamp.001": 612,
+  "Chemie_Glass": 3338,
   "Chemie_Move0": 100,
   "Chemie_Move1_Lamp.001": 608,
-  "Chemie_Move2": 198,
+  "Chemie_Move2": 374,
   "Chemie_Move2_Lamp.001": 124,
   "Chemie_Move3": 100,
   "Chemie_Move4_Lamp.001": 600,
-  "Chemie_Move5": 202,
-  "Chemie_Move5_Lamp.001": 70,
+  "Chemie_Move5": 372,
+  "Chemie_Move5_Lamp.001": 124,
   "Chemie_Move6": 100,
-  "Chemie_Move7_Lamp.001": 536,
-  "Chemie_Move8": 198,
+  "Chemie_Move7_Lamp.001": 520,
+  "Chemie_Move8": 368,
   "Chemie_Move8_Lamp.001": 68,
-  "Chemie_Move9": 1832,
+  "Chemie_Move9": 1692,
   "Chemie_Move10": 92,
-  "Chemie_Move11": 134,
+  "Chemie_Move11": 132,
   "Chemie_Move12": 186,
-  "Chemie_Move13": 136,
+  "Chemie_Move13": 132,
   "Chemie_Move14": 190,
-  "Chemie_Move15": 252,
+  "Chemie_Move15": 248,
   "Chemie_Root": 2525,
-  "Chemie_Far": 3967,
-  "Chemie_Far_Glass": 612
+  "Chemie_Far": 3934,
+  "Chemie_Far_Glass": 652
  },
- "before": 74994,
+ "before": 77442,
  "low": [
   -5.15,
   -5.9,
@@ -1030,5 +1030,5 @@
   ]
  ],
  "show": [],
- "bytes": 3679120
+ "bytes": 3737240
 }

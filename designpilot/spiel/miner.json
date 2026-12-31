@@ -9,17 +9,17 @@
   -0.7
  ],
  "triangles": {
-  "Bohrturm": 8932,
+  "Bohrturm": 9316,
   "Bohrturm_Lamp.001": 669,
   "Bohrturm_Move0": 20,
   "Bohrturm_Move0_Lamp.001": 80,
-  "Bohrturm_Move1": 3492,
+  "Bohrturm_Move1": 3150,
   "Bohrturm_Move1_Lamp.001": 316,
-  "Bohrturm_Move2": 1536,
+  "Bohrturm_Move2": 1494,
   "Bohrturm_Move2_Lamp.001": 260,
   "Bohrturm_Far": 1667
  },
- "before": 16664,
+ "before": 17400,
  "low": [
   -1.96,
   -1.9,
@@ -337,5 +337,5 @@
   ]
  ],
  "show": [],
- "bytes": 1219228
+ "bytes": 1237900
 }

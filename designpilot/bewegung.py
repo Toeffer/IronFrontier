@@ -106,7 +106,7 @@ def pick(kind):
         return lambda c: (c.xy - V(p[:2])).length < r
 
     if kind == 'smelter':                      # the electrodes are lowered and raised while the arc burns
-        moving = ('Electrode', 'Electrode joint', 'Arm carriage', 'Electrode arm', 'Copper bar', 'Bar holder', 'Electrode clamp', 'Clamp band', 'Clamp jaw')
+        moving = ('Electrode', 'Electrode joint', 'Arm carriage', 'Electrode arm', 'Copper bar', 'Bar holder', 'Electrode clamp', 'Clamp band', 'Clamp jaw', 'Contact shoe', 'Clamp coolant')
         rods = sorted(those('Electrode'), key=lambda o: centre[o].x)
         assert len(rods) == 3
         for i, rod in enumerate(rods):           # one after the other: each electrode is drawn up a good way and driven back into the melt
@@ -115,7 +115,10 @@ def pick(kind):
             add(mine, (0, 0, 3.4), Z, eased(*[(0, 0, 0, 0, 0), (t, 0, 0, 0, 0)][:1 + (i > 0)], (t + .10, *up), (t + .19, *up), (t + .26, 0, 0, 0, 0), (1, 0, 0, 0, 0)), 150)
     elif kind == 'coke_oven':
         moving = ('Door', 'Door strap', 'Door shoe', 'Door lug')
-        add(those(*moving), (0, -.20, 3.24), Z, eased((0, 0, 0, 0, 0), (.42, 0, 0, 0, 0), (.56, 0, 0, -.98, 0), (.80, 0, 0, -.98, 0), (1, 0, 0, 0, 0)), 150)
+        way = eased((0, 0, 0, 0, 0), (.42, 0, 0, 0, 0), (.56, 0, 0, -.98, 0), (.80, 0, 0, -.98, 0), (1, 0, 0, 0, 0))
+        add(those(*moving, 'Door hoistA'), (0, -.20, 3.24), Z, way, 150)
+        for i, name in enumerate(('Door hoistB', 'Door hoistC'), 1):
+            add(those(name), (0, -.20, 4), Z, [(t, 0, 0, min(0, z + .34 * i), 0) for t, _, _, z, _ in way], 150)
     elif kind.startswith('vehicle_'):            # the period of a wheel is its circumference in metres: it rolls with the way driven
         for hub in those('Tyre', 'Train wheel'):
             c, r = centre[hub], .32 if kind[8] != 't' else hub.dimensions.z / 2

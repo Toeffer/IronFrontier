@@ -337,7 +337,7 @@ def silicon_furnace():
             a = i * tau / 6
             d = V((0, cos(a), sin(a)))
             bar('Winding spoke', wheel + d * .15, wheel + d * .94, .16, .11, 'Ceramic', .02, X)
-    spin(made(winding), wheel, X, 105)
+    spin(made(winding), wheel, X, 409)         # the rim runs exactly as fast as the rope: 6 m in 420 ticks at a radius of .93 m
     kit.cyl('Pulling rope', c + Z * 4.6, c + Z * (z1 + 1.0), .026, 'Chrome', sides=8, bevel=0)
     # Two crystals on their way up; both ends of the way are hidden in the shoulder and in the crown.
     way, slow = 6.0, 420

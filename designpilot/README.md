@@ -14,6 +14,7 @@ Ansehen und entscheiden: [GEBAEUDE_Abnahme.html](GEBAEUDE_Abnahme.html) im Brows
 | `fern.py` | Fernmodelle aus einfachen Körpern |
 | `bewegung.py` | bewegte Teile mit Drehpunkt, Achse und Bahn |
 | `spiel.py` | baut ein Modell für das Spiel: `blender --background --factory-startup --python spiel.py -- <Art> <Ordner> <Atlasgröße>` |
+| `mechanik.py` | prüft, ob jedes bewegte Teil über seine ganze Runde an Antrieb oder Führung bleibt: `python mechanik.py [Ordner] [Arten …]`; das Bild dazu macht `node aufnahme.mjs mechanik` (Gebäude durchsichtig, bewegte Teile farbig) |
 | `spiel_paket.py` | packt alles und legt es im Spielordner ab: `python spiel_paket.py <Spielordner> [Arten]` |
 | `aufnahme.mjs` | Bilder und Prüfung: `node aufnahme.mjs <blatt, nah, fern, bewegung, film, reihe, umrisse, klotz, pruefen> [--dir=spiel] [--out=out/bilder] [Arten]` |
 | `entwuerfe/` | Klotzentwürfe, aus denen die Formen ausgewählt wurden |

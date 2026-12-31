@@ -9,15 +9,15 @@
   -0.66
  ],
  "triangles": {
-  "Schmelze": 12313,
+  "Schmelze": 11962,
   "Schmelze_Lamp.001": 2318,
-  "Schmelze_Move0": 300,
-  "Schmelze_Move1": 306,
-  "Schmelze_Move2": 306,
+  "Schmelze_Move0": 400,
+  "Schmelze_Move1": 416,
+  "Schmelze_Move2": 406,
   "Schmelze_Root": 454,
-  "Schmelze_Far": 1734
+  "Schmelze_Far": 1695
  },
- "before": 53650,
+ "before": 51094,
  "low": [
   -1.97,
   -1.98,
@@ -428,5 +428,5 @@
   ]
  ],
  "show": [],
- "bytes": 1516856
+ "bytes": 1519516
 }

@@ -58,7 +58,7 @@ def constructor():
     kit.box('Frame head', (0, .96, 5.10), (1.70, .66, .44), 'Graphite', .06)
     kit.box('Frame tie', (0, 1.02, 2.05), (1.90, .26, .26), 'Graphite', .04)
     panel((0, .62, 5.10), 1.46, .34, X, Z, 'Ceramic', cut=.07)
-    lathe('Cylinder', (0, .66, 4.94), -Z, [(0, .24), (.05, .26), (.34, .26), (.40, .19)], 'Accent', 28)
+    lathe('Cylinder', (0, .66, 5.26), -Z, [(0, .20), (.05, .26), (.66, .26), (.72, .19)], 'Accent', 28)
     hx, hy, hz = p['head']
     bar('Line arm', (-.72, 1.0, hz - .42), (hx, hy + .02, hz - .16), .34, .24, 'Accent', .04, Y)
     kit.box('Line plate', (hx, hy, hz - .07), (.90, .38, .14), 'Graphite', .03)
@@ -84,7 +84,7 @@ def constructor():
             for z in (-.42, .42):
                 kit.box('Slide shoe', c + V((s * .40, 1.27, z)), (.28, .16, .22), 'Accent', .02)
         kit.cyl('Axle', c + Y * .30, c + Y * 1.02, .22, 'Machined_Steel', sides=28)
-        kit.cyl('Ram', (0, .66, 4.45), (0, .66, 5.0), .12, 'Chrome', sides=20)
+        kit.cyl('Ram', (0, .66, 4.45), (0, .66, 5.20), .12, 'Chrome', sides=20)
         kit.box('Ram foot', (0, .66, 4.38), (.40, .26, .16), 'Graphite', .02)
     bewegung.add(made(slide), c, Z, path(0), 0)
 
@@ -276,7 +276,11 @@ def small_miner():
     lathe('Feed neck', f + Z * 1.98, Z, [(0, .26), (.05, .28), (.16, .24), (.22, .16)], 'Accent', 28)
     cable('Feed tube', curve([f + Z * 2.05, V((-.86, -.80, 2.9)), V((-.98, -.62, 4.0)), V((-.62, .10, 5.1)), b + V((-.40, -.05, .10))]), .105, 'Ceramic')
     def screw():
-        kit.cyl('Screw core', a + Z * .10, a + Z * 4.8, .17, 'Machined_Steel', sides=24)
+        kit.cyl('Screw core', a + Z * .10, a + Z * 4.6, .17, 'Machined_Steel', sides=24)
+        kit.cyl('Spline shaft', a + Z * 4.5, a + Z * 5.30, .15, 'Chrome', sides=16)      # slides in the drive and still turns with it
+        for k in range(4):
+            d = V((cos(tau * k / 4), sin(tau * k / 4), 0))
+            kit.box('Spline', a + d * .16 + Z * 4.98, (.06, .07, .60), 'Machined_Steel', .008, (d, Z.cross(d), Z))
         flight(a + Z * .10, a + Z * 4.25, .14, r, 5, 'Machined_Steel', .06, 20)
         flight(a + Z * .10, a + Z * 4.25, r - .05, r + .03, 5, 'Bronze_Heat', .10, 20, 'Screw edge')
         lathe('Screw chuck', a + Z * 4.28, Z, [(0, .22), (.06, .34), (.36, .34), (.42, .24)], 'Graphite', 24)
@@ -362,12 +366,18 @@ def foundry():
                 lathe('Ladle foot', o - Z * .98, Z, [(0, .22), (.04, .30), (.16, .34)], 'Accent', 28)
         t0, t1, t2, t3 = when
         bewegung.add(made(ladle), o, Y, eased((0, 0, 0, 0, 0), (t0, 0, 0, 0, 0), (t1, 0, 0, 0, -s * 46), (t2, 0, 0, 0, -s * 46), (t3, 0, 0, 0, 0), (1, 0, 0, 0, 0)))
-        # The stream of the ladle hides in the bowl until it is needed.
+        # The stream of the ladle is out of sight until it is needed.
         lip = o + Matrix.Rotation(radians(-s * (lean + 46)), 3, 'Y') @ V((-s * 1.10, 0, .74))
         end = V((c.x + s * .42, MID, 3.14))
         pour = made(lambda: loft('Pour', Line(curve([lip, lip.lerp(end, .4) + Z * .10 - X * s * .10, end]), Y), 0, 1, lambda t: (.15 - .05 * t, .15 - .05 * t), 'Melt', .3, .01))
-        hide = (0, 0, -1.05)
-        bewegung.add(pour, end, Z, [(0, *hide, 0), (t1 - .02, *hide, 0), (t1 - .015, 0, 0, 0, 0), (t2 + .01, 0, 0, 0, 0), (t2 + .015, *hide, 0), (1, *hide, 0)])
+        along = lip - end                      # it waits lying down in the foot of the turntable
+        w = degrees(atan2(along.z, along.x)) if s > 0 else -degrees(atan2(along.z, -along.x))
+        hide = V((-s * (abs(end.x - c.x) + along.length / 2), 0, G + .43 - end.z))
+        lie = Matrix.Translation(end + hide) @ Matrix.Rotation(radians(w), 4, 'Y') @ Matrix.Translation(-end)
+        for o_ in pour:
+            o_.matrix_world = lie @ o_.matrix_world
+        rest, pours = (0, 0, 0, 0), (*-hide, -w)
+        bewegung.add(pour, end + hide, Y, [(0, *rest), (t1 - .02, *rest), (t1 - .015, *pours), (t2 + .01, *pours), (t2 + .015, *rest), (1, *rest)])
     # Metal comes up in two open lifts, one behind the left ladle, one in front of the right one.
     def bars(mat):
         return lambda q: [kit.box('Ingot', V(q) + V(((i % 2 - .5) * .34, 0, .08 + (i // 2) * .16)), (.30, .66, .15), mat, .02) for i in range(4)]

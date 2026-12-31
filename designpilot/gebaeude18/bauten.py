@@ -126,6 +126,11 @@ def fuel_plant():
             bar('Grid', c + u + e * .06 + Z * z, c + v - e * .06 + Z * z, .30, .52, 'Accent', .05, Z.cross(e))
             bar('Grid inner', c + (u + v) * .5 * .97 + Z * z, c + (u + v) * .5 * .40 + Z * z, .16, .34, 'Graphite', .02, e)
     z = marks[0] + .42
+    for k in range(6):                         # guide columns at the corners of the grids carry the carriage
+        d = V((cos(radians(60 * k)), sin(radians(60 * k)), 0))
+        kit.cyl('Carriage column', c + d * 2.86 + Z * (marks[0] - .30), c + d * 2.86 + Z * (marks[2] + .30), .10, 'Chrome', sides=12)
+        for m in (marks[0], marks[2]):
+            kit.box('Column bracket', c + d * 2.78 + Z * m, (.34, .40, .34), 'Graphite', .04, (d, Z.cross(d), Z))
 
     def carriage():
         for k in range(6):
@@ -301,7 +306,8 @@ def reactor():
     for i, a in enumerate((0, 90, 180, 270)):
         d = V((cos(radians(a + 0)), sin(radians(a + 0)), 0))
         q = c + d * 2.0
-        rod = made(lambda: (kit.cyl('Control rod', q + Z * 10.35, q + Z * 11.4, .11, 'Chrome', sides=16), lathe('Rod grip', q + Z * 11.30, Z, [(0, .12), (.04, .22), (.22, .22), (.28, .10)], 'Safety_Yellow', 24)))
+        lathe('Rod guide', q + Z * 9.20, Z, [(0, .24), (.10, .24), (.14, .17), (.94, .17), (.96, .21), (1.06, .21), (1.08, .12)], 'Graphite', 20)
+        rod = made(lambda: (kit.cyl('Control rod', q + Z * 10.10, q + Z * 11.4, .11, 'Chrome', sides=16), lathe('Rod grip', q + Z * 11.30, Z, [(0, .12), (.04, .22), (.22, .22), (.28, .10)], 'Safety_Yellow', 24)))
         bewegung.add(rod, q + Z * 11, Z, there_and_back((0, 0, -.95 if i % 2 else -.5), out=.40, hold=.52, back=.92), 220)
     # Fuel goes in on the left, spent elements come out on the right.
     for s in (-1, 1):
@@ -363,6 +369,10 @@ def spent_store():
         kit.hose('Return pipe', [c + d * 3.46 + Z * (z1 - 1.0), c + d * 3.44 + Z * (z1 - 1.55), c + d * 3.16 + Z * (z1 - 2.5), c + d * 2.62 + Z * 2.66, c + d * 2.05 + Z * 2.24], .095, 'Copper')
         lathe('Return collar', c + d * 2.24 + Z * 2.38, V((d.x * .80, d.y * .80, .60)).normalized(), [(0, .13), (.02, .18), (.16, .18), (.18, .13)], 'Accent', 14)
     lathe('Lid cap', c + Z * (z1 + 1.08), Z, [(0, .62), (.06, .74), (.34, .74), (.44, .52), (.80, .46), (.86, .26)], 'Accent', 36)
+
+    for k in range(3):                         # the upper piece of every rope stays, so it still reaches the lid when the bell is down
+        d = V((cos(tau * k / 3 + .5), sin(tau * k / 3 + .5), 0))
+        kit.cyl('Hoist rope', c + d * .34 + Z * (z1 + .06), c + d * .34 + Z * (z1 + 1.3), .032, 'Machined_Steel', sides=8, bevel=0)
 
     def grab():                                # the bell hangs on three ropes and puts the next element down
         for k in range(3):
@@ -530,9 +540,17 @@ def chemistry():
                     kit.box('Stirrer blade', c + e * r * .30 + Z * r * h, (r * .56, .05, r * .20), 'Machined_Steel', .01, (e, Z.cross(e), Z))
         bewegung.add(made(stirrer), c, Z, [(0, 0, 0, 0, 0), (1, 0, 0, 0, 360)], 48)
         bubbles(c, r * .62, -r * .60, r * sin(radians(level)) - .10, 4, .07 + .05 * r, 22)
-        k = w + .10
+        k = w + (.29 if coil_ else .10)        # outside of the condenser
+        # Three spindles between two flanges carry the ring and drive it.
+        lathe('Spindle flange', c + Z * (z + .20), Z, [(0, w - .06), (0, k + .12), (.07, k + .12), (.07, w - .06)], 'Graphite', 32)
+        lathe('Spindle flange', c + Z * (z + neck + .08), Z, [(0, w * .48), (0, k + .12), (.08, k + .12), (.08, w * .48)], 'Graphite', 32)
+        spindles = [c + V((cos(tau * i / 3 + .5), sin(tau * i / 3 + .5), 0)) * (k + .05) for i in range(3)]
+        for o in spindles:
+            kit.cyl('Spindle', o + Z * (z + .22), o + Z * (z + neck + .12), .035, 'Chrome', sides=8, bevel=0)
 
         def pulse():
+            for o in spindles:
+                lathe('Spindle nut', o + Z * (z + .30), Z, [(0, .05), (.03, .09), (.35, .09), (.38, .05)], 'Graphite', 10)
             lathe('Vapour ring', c + Z * (z + .34), Z, [(0, k - .02), (.06, k + .10), (.24, k + .10), (.30, k - .02)], 'Safety_Yellow', 32)
             lathe('Vapour ring core', c + Z * (z + .44), Z, [(0, k + .105), (.10, k + .105)], mat.replace('Liquid', 'Light'), 32)
         bewegung.add(made(pulse), c, Z, eased((0, 0, 0, 0, 0), (.62, 0, 0, neck - .62, 0), (.72, 0, 0, neck - .62, 0), (.96, 0, 0, 0, 0), (1, 0, 0, 0, 0)), round(40 + 14 * neck))
