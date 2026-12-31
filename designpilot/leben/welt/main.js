@@ -67,7 +67,7 @@ export class Welt{
     const o=new Ort(this.erde,this.erde.p.fabrikDir),node=new TransformNode('Fabrik',this.scene),m=o.c.scale(this.erde.R+this.erde.p.stand+.02);node.position=m
     node.rotationQuaternion=Quaternion.FromRotationMatrix(Matrix.FromValues(o.e.x,o.e.y,o.e.z,0,o.c.x,o.c.y,o.c.z,0,o.s.x,o.s.y,o.s.z,0,0,0,0,1));this.fabrikNetze=[]
     for(const[k,x,z=0]of[['miner',-12],['belt',-8],['belt',-4],['smelter',0],['belt',4],['constructor',8],['belt',12],['power_pole',-4,-5]]){
-      const box=await LoadAssetContainerAsync('/spiel/'+k+'.glb',this.scene),e=box.instantiateModelsToScene(n=>n,false,{doNotInstantiate:true}),r=new TransformNode(k,this.scene);r.parent=node;for(const q of e.rootNodes)q.parent=r
+      const box=await LoadAssetContainerAsync('spiel/'+k+'.glb',this.scene),e=box.instantiateModelsToScene(n=>n,false,{doNotInstantiate:true}),r=new TransformNode(k,this.scene);r.parent=node;for(const q of e.rootNodes)q.parent=r
       r.position.set(x,0,z);if(k==='belt')r.rotation.y=Math.PI/2
       for(const q of r.getChildMeshes(false)){if(q.name.includes('_Far')){q.setEnabled(false);continue}q.receiveShadows=true;q.isPickable=false;this.fabrikNetze.push(q);this.schatten.addShadowCaster(q,false);if(q.material?.emissiveTexture||q.name.includes('Lamp'))q.material.emissiveIntensity=1.6}}
     this.fabrikNode=node;this.fest=new Fest(this.dinge,this.leben);this.fest.haeuser(node,this.fabrikNetze)

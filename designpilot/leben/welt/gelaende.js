@@ -9,7 +9,7 @@ const Q=32,V=Q+1,TOP=7
 
 async function stapel(scene,suffix){                           // pictures as one array texture
   const n=1024,all=new Uint8Array(n*n*4*BILDER.length),c=new OffscreenCanvas(n,n),g=c.getContext('2d',{willReadFrequently:true})
-  const im=await Promise.all(BILDER.map(async b=>createImageBitmap(await(await fetch(`/quellen/${b}_${suffix}.jpg`)).blob())))
+  const im=await Promise.all(BILDER.map(async b=>createImageBitmap(await(await fetch(`quellen/${b}_${suffix}.jpg`)).blob())))
   im.forEach((b,i)=>{g.drawImage(b,0,0,n,n);all.set(g.getImageData(0,0,n,n).data,i*n*n*4)})
   const t=new RawTexture2DArray(all,n,n,BILDER.length,Constants.TEXTUREFORMAT_RGBA,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=8;t.wrapU=t.wrapV=Texture.WRAP_ADDRESSMODE;return t
 }
@@ -27,7 +27,7 @@ export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.blitz=[0,0,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
   async load(){
     const s=this.s,m=this.boden=new PBRMaterial('Boden',s);m.metallic=0;m.roughness=.93;m.specularIntensity=.6;m.backFaceCulling=true
-    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',ID===1?{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]}:{gBasis:this.zeit,gNass:this.schauer=[0,0,0,0],gSonne:this.sonne=[0,1,0,0]},ID===1?this.bilder:{tFarbe:f,tNormal:n,tStein:this.nahstein=new Texture('/quellen/Rock058_p.jpg',s)},GROUND,['w0','w1','w2','w3','stein','karte'])
+    const[f,n]=await Promise.all([stapel(s,'d'),stapel(s,'n')]);this.bilder={tFarbe:f,tNormal:n,tSpur:this.leer,tRausch:rauschbild(s)};new Plugin(m,'Boden',ID===1?{gBasis:this.zeit,gPuls:this.puls,gBlitz:this.blitz,gHand:this.hand,gHand2:this.hand2,gTritt0:TRITTE[0],gTritt1:TRITTE[1],gTritt2:TRITTE[2],sOrt:this.spurOrt,sAx:this.spurX,sAz:this.spurZ,gFeuer0:this.feuer[0],gFeuer1:this.feuer[1],gFeuer2:this.feuer[2],gFeuer3:this.feuer[3]}:{gBasis:this.zeit,gNass:this.schauer=[0,0,0,0],gSonne:this.sonne=[0,1,0,0]},ID===1?this.bilder:{tFarbe:f,tNormal:n,tStein:this.nahstein=new Texture('quellen/Rock058_p.jpg',s)},GROUND,['w0','w1','w2','w3','stein','karte'])
     this.wasser=this.nass('See',SEA,{mBasis:this.zeit,mEye:this.auge,mArt:this.seeArt,mPuls:this.puls},['tief']);this.wasser.forceDepthWrite=true   // otherwise a far ridge is drawn over a near one
     this.strom=this.nass('Strom',STROM,{sBasis:this.zeit,sArt:this.stromArt},['lauf','weg']);this.lava=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.lavaArt},['lauf','weg']);this.glutsee=this.nass('Lava',STROM,{sBasis:this.zeit,sArt:this.seeGlut},['lauf','weg']);this.fluesse()
   }

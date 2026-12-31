@@ -1,7 +1,7 @@
 // Planet as data: directions, heights, ground, local places.  Everything here is plain maths without the engine.
 import {Vector3} from '@babylonjs/core'
 import {planet,ID} from './system.js'
-export const DATEN='/'+planet(ID).daten+'/'
+export const DATEN=planet(ID).daten+'/'
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 export const smooth=(x,a=0,b=1)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 export const mix=(a,b,t)=>a+(b-a)*t

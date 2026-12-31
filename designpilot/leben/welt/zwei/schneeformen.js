@@ -9,9 +9,9 @@ const KACHEL=20,FELD=32,ST=KACHEL/FELD,RAND=11,B=FELD+2*RAND+1,FEIN=4,SAUM=24,A=
 
 export class Schneeformen{
   constructor(gel){this.g=gel;this.e=gel.e;this.zellen=new Map();this.offen=[];this.haeute=new Map()}
-  async load(){const lade=async n=>{const b=await LoadAssetContainerAsync(`/modelle/${n}.glb`,this.g.s),m=b.meshes.find(m=>m.getTotalVertices()),q={P:m.getVerticesData('position'),R:m.getVerticesData('uv'),I:m.getIndices()};b.dispose();return q}
+  async load(){const lade=async n=>{const b=await LoadAssetContainerAsync(`modelle/${n}.glb`,this.g.s),m=b.meshes.find(m=>m.getTotalVertices()),q={P:m.getVerticesData('position'),R:m.getVerticesData('uv'),I:m.getIndices()};b.dispose();return q}
     this.form=await Promise.all([0,1,2].map(i=>lade('schnee_stein'+i)))
-    this.fels={};await Promise.all(Object.keys(this.g.dinge.vor).filter(n=>/^(fels|findling)/.test(n)).map(async n=>{const b=await LoadAssetContainerAsync(`/modelle/${n}.glb`,this.g.s),P=[];for(const m of b.meshes)if(m.getTotalVertices()){m.setParent(null);m.bakeCurrentTransformIntoVertices();const q=m.getVerticesData('position'),k=Math.max(1,Math.floor(q.length/3/4000));for(let i=0;i<q.length;i+=3*k)P.push(q[i],q[i+1],q[i+2])}b.dispose();this.fels[n]=P}))
+    this.fels={};await Promise.all(Object.keys(this.g.dinge.vor).filter(n=>/^(fels|findling)/.test(n)).map(async n=>{const b=await LoadAssetContainerAsync(`modelle/${n}.glb`,this.g.s),P=[];for(const m of b.meshes)if(m.getTotalVertices()){m.setParent(null);m.bakeCurrentTransformIntoVertices();const q=m.getVerticesData('position'),k=Math.max(1,Math.floor(q.length/3/4000));for(let i=0;i<q.length;i+=3*k)P.push(q[i],q[i+1],q[i+2])}b.dispose();this.fels[n]=P}))
     const C=this.e.p.cells,z=(this.e.N-1)/C;this.mitten=[];for(let c=0;c<6*C*C;c++)this.mitten.push(this.e.dir(Math.floor(c/C/C),(c%C+.5)*z,(Math.floor(c/C)%C+.5)*z,new Vector3()))}
   // the collars of one cell: [x, y, direction, size, height, kind of stone, matrix, tail].  Some stones have a flat one, some a long tail in the lee
   liste(c){const e=this.e,C=e.p.cells,f=Math.floor(c/C/C),L=[]

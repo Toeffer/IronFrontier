@@ -165,7 +165,7 @@ export class Himmel{
   constructor(scene,engine){this.s=scene;this.e=engine;this.zeit=0;this.linie=0;this.richtungen()}
   richtungen(){this.ring=new Vector3(...anker(ID))}
   async load(){
-    const scene=this.s,data=new Uint8Array(await bytes('/planet/wolke.bin')),n=96
+    const scene=this.s,data=new Uint8Array(await bytes('planet/wolke.bin')),n=96
     this.vol=new RawTexture3D(data,n,n,n,Constants.TEXTUREFORMAT_RG,scene,true,false,Texture.TRILINEAR_SAMPLINGMODE);this.fern=await fernbilder(scene,ANDERER);this.vol.wrapU=this.vol.wrapV=this.vol.wrapR=Texture.WRAP_ADDRESSMODE
     const u=['viewProjection','eye','uSonne','uHimmel','uDunst','uZeit','uWolken','uNacht','uTief','uModus','uPol','uFinst','uPuls','uRegen','uRing','uSchein','uRingR','uC','uPM','uAnker','uFern','uGurt','uMondA','uMondB','uStern','uPx','uLinie'],mats=this.mats=[]
     const mat=(name,attributes,samplers,mode,index,mesh)=>{const m=new ShaderMaterial(name,scene,name,{attributes,uniforms:u,samplers,needAlphaBlending:true});m.backFaceCulling=false;m.disableDepthWrite=true;m.alphaMode=mode;m.alpha=.999
