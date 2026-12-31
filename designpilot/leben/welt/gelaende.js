@@ -1,6 +1,6 @@
 // Ground and water of the sphere.  Patches of 32 x 32 squares split where the player comes near (finest square: half a metre).
 import {Vector3,Mesh,VertexData,VertexBuffer,PBRMaterial,RawTexture,RawTexture2DArray,Texture,Engine,Constants,Color3} from '@babylonjs/core'
-import {clamp,smooth,mix,TAU} from './kugel.js'
+import {clamp,smooth,mix,TAU,MAG,LOCH} from './kugel.js'
 import {Plugin,GROUND,SEA,STROM,BILDER,TRITTE,LAST,rauschbild} from './shader.js'
 const Q=32,V=Q+1,TOP=7
 
@@ -19,6 +19,13 @@ const G=new Float32Array((V+2)*(V+2)*3),HH=new Float32Array((V+2)*(V+2)),W=new F
 
 // every square is folded along the diagonal that is more nearly level: a cliff that runs aslant would be a saw otherwise
 function gefaltet(X){const I=INDEX.land.slice();for(let j=0,k=0;j<Q;j++)for(let i=0;i<Q;i++,k+=6){const o=(j+1)*X+i+1;if(Math.abs(HH[o]-HH[o+X+1])<Math.abs(HH[o+1]-HH[o+X])){const a=j*V+i;I[k]=a;I[k+1]=a+V;I[k+2]=a+V+1;I[k+3]=a;I[k+4]=a+V+1;I[k+5]=a+1}}return I}
+
+// The mouth of the shaft: squares inside it go, those on its edge are drawn out to the circle.  (A discard in the shader would do too, but it costs 2 to 5 ms everywhere, because all ground loses the early depth test.)
+function gelocht(I,P){
+  const r=LOCH.r+1,quer=k=>{const h=P[k*3]*MAG.x+P[k*3+1]*MAG.y+P[k*3+2]*MAG.z;return[h,Math.sqrt(Math.max(0,P[k*3]**2+P[k*3+1]**2+P[k*3+2]**2-h*h))]},drin=k=>{const[h,q]=quer(k);return h>0&&q<r},J=[],rand=new Set()
+  for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]],n=t.filter(drin);if(n.length===3)continue;J.push(...t);n.forEach(k=>rand.add(k))}
+  for(const k of rand){const[h,q]=quer(k),f=r/Math.max(q,.01);for(const[a,m]of[MAG.x,MAG.y,MAG.z].entries())P[k*3+a]=m*h+(P[k*3+a]-m*h)*f}
+  return new Uint16Array(J)}
 
 export class Gelaende{
   constructor(scene,erde,puls){this.s=scene;this.e=erde;this.puls=puls;this.knoten=new Map();this.zeit=[erde.R,0,0,0];this.auge=[0,0,0,0];this.feuer=[0,1,2,3].map(()=>[0,0,0,0]);this.seeArt=[1,.93,0,0];this.stromArt=[0,0,0,0];this.lavaArt=[1,0,0,0];this.seeGlut=[1,0,0,1];this.blitz=[0,0,0,0];this.hand=[0,0,0,0];this.hand2=[1,0,0,0];this.spurOrt=[0,0,0,0];this.spurX=[1,0,0,0];this.spurZ=[0,0,1,0];this.leer=new RawTexture(new Float32Array(4),1,1,Engine.TEXTUREFORMAT_RGBA,scene,false,false,Texture.NEAREST_SAMPLINGMODE,Engine.TEXTURETYPE_FLOAT);this.wurzeln=[0,1,2,3,4,5].map(f=>this.knot(f,0,0,0));this.schlange=[];this.stein=erde.p.biome.map(b=>STEIN[b]??STEIN.see);this.fein=2.3}
@@ -51,7 +58,7 @@ export class Gelaende{
       for(let t=0;t<16;t++)w[k*16+t]=W[t]*255;s[k*4]=r*255;s[k*4+1]=gr*255;s[k*4+2]=bl*255;const tief=HH[o]<-2.2?mix(W[10]>.004?Math.min(sd,160):sd,Math.min(255,150/Math.max(.1,1-W[10])),smooth(W[10],.02,.30)):-1;   // hot where there is lava; at its rim never so high that the shader takes it for a dark stripe of the sea floor
      sd=sd/6-4;s[k*4+3]=tief>=0?tief:W[10]>.5?255*smooth(sd,11,1):255*smooth(sd,1.3,.1);for(const q of seen){const r=R+h;if((G[o*3]*q.d[0]+G[o*3+1]*q.d[1]+G[o*3+2]*q.d[2])/r>Math.cos(q.r*2.2/R))s[k*4+3]=Math.max(s[k*4+3],255*smooth(h-q.level,.75,.06))}}   // a lake wets its bank as a river does
     const drop=size*.03+.3;INDEX.rim.forEach((k,i)=>{const t=V*V+i,r=1-drop/R;for(let a=0;a<3;a++){P[t*3+a]=P[k*3+a]*r;O[t*3+a]=O[k*3+a]}K[t*2]=K[k*2];K[t*2+1]=K[k*2+1];w.copyWithin(t*16,k*16,k*16+16);s.copyWithin(t*4,k*4,k*4+4)})
-    const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;v.applyToMesh(m)
+    const eng=this.s.getEngine(),m=n.land=new Mesh('Boden',this.s),v=new VertexData();v.positions=P;v.normals=O;v.indices=n.l>TOP-3?gefaltet(X):INDEX.land;if(n.l>3&&Vector3.Distance(n.c,MAG)*R<n.rad+30)v.indices=gelocht(v.indices,P);v.applyToMesh(m)
     for(let i=0;i<4;i++)m.setVerticesBuffer(new VertexBuffer(eng,w,'w'+i,{updatable:false,stride:16,offset:i*4,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}))
     m.setVerticesBuffer(new VertexBuffer(eng,s,'stein',{updatable:false,stride:4,offset:0,size:4,type:VertexBuffer.UNSIGNED_BYTE,normalized:true,useBytes:true}));m.setVerticesBuffer(new VertexBuffer(eng,K,'karte',{updatable:false,size:2}))
     m.material=this.boden;m.receiveShadows=true;m.isPickable=false;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;m.setEnabled(false)

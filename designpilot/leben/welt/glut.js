@@ -1,9 +1,10 @@
 // The glow field: molten iron leaps along the lines of the field from vent to vent, in rows of arches like those over sun spots.  Some have frozen on the way: they are the ribs that stand elsewhere on the planet.
 import {Mesh,VertexData,VertexBuffer,PBRMaterial,Color3,Vector3,Texture} from '@babylonjs/core'
 import {Plugin,BOGEN,SCHLACKE,SPRITZER} from './shader.js'
-import {clamp,hash,mix,smooth,TAU} from './kugel.js'
+import {clamp,hash,mix,rausch,smooth,TAU} from './kugel.js'
 const G5=(1+Math.sqrt(5))/2,IKO=[[-1,G5,0],[1,G5,0],[-1,-G5,0],[1,-G5,0],[0,-1,G5],[0,1,G5],[0,-1,-G5],[0,1,-G5],[G5,0,-1],[G5,0,1],[-G5,0,-1],[-G5,0,1]].map(a=>new Vector3(...a).normalize()),FL=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]   // corners and faces of an icosahedron
-const dauer=H=>26+1.1*H,AN=.62                                 // seconds of one round, share of it in which metal flows
+const los=(ph,r,n)=>{let k=Math.imul(Math.imul(Math.floor(ph*4096),1597334673)^Math.imul(r*8+n,3812015801),1597334673)>>>0;k=(k^k>>>15)>>>0;return k/4294967295}   // the same number as in the shader (LAUF)
+const dauer=H=>26+1.1*H,AN=.62                                 // seconds of one round, the longest share of it in which metal flows
 
 // The riders of an arch land ahead of its mouth and roll home on both sides of it: nothing lies on their way.  a, l = direction from the crosswise axis and distance
 const bahn=(b,a,l)=>{const u=b.b.normalizeToNew(),r=b.seite.scale(Math.cos(a)*l).add(Vector3.Cross(b.seite,u).scale(Math.sin(a)*l)),vor=b.b.subtract(b.a);vor.subtractInPlace(u.scale(Vector3.Dot(vor,u))).normalize();const s=Math.abs(Vector3.Dot(r,Vector3.Cross(vor,u))),v=Vector3.Dot(r,vor);return s>.7&&s<4.8*(1+b.r)&&v<3.4*b.r+3.6}
@@ -74,12 +75,12 @@ export class Glut{
     const m=new Mesh('Spritzer',s),v=new VertexData();v.positions=p;v.normals=N;v.indices=I;v.applyToMesh(m);m.setVerticesData('bogen',new Float32Array(B),false,4);m.setVerticesData('quer',new Float32Array(Q),false,4);m.setVerticesData('start',new Float32Array(S),false,3);m.material=q;m.receiveShadows=true;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;return m
   }
   // how strongly metal flows in an arch at this moment, 0 to 1
-  kraft(b,t){const z=((t/b.T+b.ph)%1)*b.T,an=b.T*AN,tau=b.L/b.v;return smooth(z,0,tau*.6)*(1-smooth(z,an,an+tau))}
+  kraft(b,t){const q=t/b.T+b.ph,r=Math.floor(q),z=(q-r-.15*los(b.ph,r,0))*b.T,an=b.T*(.30+.32*los(b.ph,r,1)),tau=b.L/b.v;return smooth(z,0,tau*.6)*(1-smooth(z,an,an+tau))}
   update(t){
     const w=this.w,c=w.cam.position;this.takt[0]=t;this.takt[1]=w.gel.zeit[3];this.auge[0]=c.x;this.auge[1]=c.y;this.auge[2]=c.z
     const nah=this.metall&&Vector3.DistanceSquared(c,this.list[4].mitte)<1500**2;this.metall.setEnabled(nah&&!w.tief);for(const k of this.stein){k.m.setEnabled(nah);const wirft=nah&&Vector3.DistanceSquared(c,k.mitte)<k.weit;if(wirft!==k.wirft){k.wirft=wirft;wirft?w.schatten.addShadowCaster(k.m,false):w.schatten.removeShadowCaster(k.m,false)}}for(const b of this.list)if(!b.art){const da=nah&&Vector3.DistanceSquared(c,b.fuss??=b.b.scale(w.erde.R+b.hb))<(60+b.r*60)**2;if(da)b.spritzer??=this.spritzer(b);b.spritzer?.setEnabled(da)}
     // the strongest arches light the ground
     const q=nah?this.list.filter(b=>!b.art).map(b=>[b,this.kraft(b,t)*b.L*b.r/Math.max(80,Vector3.DistanceSquared(c,b.mitte)*.04)]).sort((a,b)=>b[1]-a[1]):[]
-    this.licht.forEach((l,i)=>{const b=q[i]?.[0],k=b?this.kraft(b,t)*(.92+.08*Math.sin(t*5.1+i)):0;if(!b){l[3]=0;return}l[0]=b.mitte.x;l[1]=b.mitte.y;l[2]=b.mitte.z;l[3]=k*Math.min(16,b.L*b.r*.55)})
+    this.licht.forEach((l,i)=>{const b=q[i]?.[0],k=b?this.kraft(b,t)*(.78+.30*rausch(t*.8,i+91)+.10*rausch(t*5,i+95)):0;if(!b){l[3]=0;return}l[0]=b.mitte.x;l[1]=b.mitte.y;l[2]=b.mitte.z;l[3]=k*Math.min(16,b.L*b.r*.55)})
   }
 }

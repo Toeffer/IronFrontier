@@ -1,6 +1,6 @@
 // Animals and the figure.  Every pose is a pure function of the time; paths are drawn on a flat patch around the herd and laid onto the sphere.
 import {Vector3,Quaternion,Matrix,TransformNode,Color3,PBRMaterial} from '@babylonjs/core'
-import {Ort,hash,json,TAU} from './kugel.js'
+import {Ort,hash,rausch,json,TAU} from './kugel.js'
 import {Plugin,HAUT,LAST} from './shader.js'
 import {Kompass} from './kompass.js'
 import {FELDTIERE as ALTE,OHNE_MODELL,splitter,bandhaut} from './feldtiere.js'
@@ -50,6 +50,8 @@ export class Actor{
 const V1=new Vector3(),V2=new Vector3(),V3=new Vector3()
 export const along=(x,z,th,k,s)=>Math.abs(k)<1e-4?[x+Math.sin(th)*s,z+Math.cos(th)*s,th]:[x+(Math.cos(th)-Math.cos(th+k*s))/k,z+(Math.sin(th+k*s)-Math.sin(th))/k,th+k*s]
 
+// Every herd has a clock of its own that hurries and dawdles: they stop to look and set off again.  Ways and feet both hang on it, so nobody slides.  Whoever rides the arches of iron keeps their time.
+const takt=(h,t)=>h.kind==='bogenreiter'?t:t+5*rausch(t*.05,h.seed,71)+1.1*rausch(t*.21,h.seed,72)
 export class Leben{
   constructor(scene,erde,dinge,schatten){this.s=scene;this.e=erde;this.d=dinge;this.schatten=schatten;this.boxen={};this.infos={};this.aktiv=new Map();this.extra=[];this.zeit=dinge.zeit}
   // the splinter mesh is copied for every swarm; ribbons wear the skin of the film plant
@@ -82,7 +84,7 @@ export class Leben{
   // Far animals move every second or third frame: nobody sees it from there, and the processor has many of them.  A jump in time always counts.
   // Herds outside the picture move every eighth: their place depends on the time alone, so they are right again at once when the look turns to them.
   sicht(H,k){if(!k)return true;const v=H.ort.c.scaleToRef(H.ort.R+H.y,P1).subtractInPlace(k.position),d=v.length(),r=/^(straehne|ringauge)/.test(H.h.kind)?75:30*(H.h.g??1);return d<r+20||Vector3.Dot(v,k.getDirection(VORN))/d>Math.cos(Math.min(Math.PI,.96+Math.asin(Math.min(1,r/d))))}
-  update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?4:H.fern>70?3:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.05&&(bild+H.h.seed)%n)continue;H.t=t;for(const a of H.list)a.update(t)}for(const a of this.extra)a.update(t)
+  update(t){const bild=Math.floor(t*60),k=this.s.activeCamera;for(const H of this.aktiv.values()){if(!H)continue;const n=!this.sicht(H,k)?8:H.fern>110?4:H.fern>70?3:H.fern>30?2:1;if(n>1&&Math.abs(t-H.t)<.05&&(bild+H.h.seed)%n)continue;H.t=t;const z=takt(H.h,t);for(const a of H.list)a.update(z)}for(const a of this.extra)a.update(t)
     const L=[];if(k)for(const H of this.aktiv.values())if(H?.fern<45)for(const a of H.list)for(const[p,r]of a.lasten??[])L.push([Vector3.DistanceSquared(p,k.position),p,r]);if(k)for(const a of[...this.extra,this.welt.figur])if(a?.kind?.startsWith('figur')&&a.root.isEnabled()){const p=a.root.position,l=p.length();if(l-this.e.R-this.e.height(p.scale(1/l))<.2)L.push([Vector3.DistanceSquared(p,k.position),p,.62])}L.sort((a,b)=>a[0]-b[0]);LAST.forEach((v,i)=>L[i]?v.splice(0,4,L[i][1].x,L[i][1].y,L[i][1].z,L[i][2]):v[3]=0)}
   async dazu(spec,ort){                                        // one animal or figure for a picture
     await this.art(spec.kind);const a=new Actor(this,spec.kind,ort,spec.scale??1)

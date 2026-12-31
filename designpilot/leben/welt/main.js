@@ -2,7 +2,7 @@
 import {Engine,Scene,Vector3,Quaternion,Matrix,Color3,Color4,FreeCamera,DirectionalLight,SpotLight,CascadedShadowGenerator,ImageProcessingConfiguration,DefaultRenderingPipeline,
   LoadAssetContainerAsync,TransformNode,MeshBuilder,PBRMaterial} from '@babylonjs/core'
 import '@babylonjs/loaders/glTF'
-import {Erde,Ort,clamp,smooth,mix,richtung,hash,json,TAU,MAG} from './kugel.js'
+import {Erde,Ort,clamp,smooth,mix,richtung,hash,rausch,json,TAU,MAG,LOCH} from './kugel.js'
 import {Gelaende} from './gelaende.js'
 import {Himmel} from './himmel.js'
 import {Dinge} from './dinge.js'
@@ -67,7 +67,7 @@ export class Welt{
     const p=this.pos,u=p.normalizeToNew();this.fwd.subtractInPlace(u.scale(Vector3.Dot(this.fwd,u))).normalize()
     const f=this.fwd.scale(Math.cos(this.nick)).add(u.scale(Math.sin(this.nick))),r=Vector3.Cross(this.fwd,u).normalize(),up=Vector3.Cross(r,f),b=f.scale(-1)
     Quaternion.FromRotationMatrixToRef(Matrix.FromValues(r.x,r.y,r.z,0,up.x,up.y,up.z,0,b.x,b.y,b.z,0,0,0,0,1),this.cam.rotationQuaternion);this.cam.position.copyFrom(p)
-    if(this.dritte){const d=this.dritte===2?-3.1:3.4,q=p.subtract(f.scale(d)).add(u.scale(.35)).add(r.scale(.5)),h=this.erde.height(q.normalizeToNew()),l=q.length();if(l<this.erde.R+h+.3)q.scaleInPlace((this.erde.R+h+.3)/l)
+    if(this.dritte){const d=this.dritte===2?-3.1:3.4,q=p.subtract(f.scale(d)).add(u.scale(.35)).add(r.scale(.5)),h=this.erde.loch(p)?-1200:this.erde.height(q.normalizeToNew()),l=q.length();if(l<this.erde.R+h+.3)q.scaleInPlace((this.erde.R+h+.3)/l)
       this.fest.umgebung(p);let k=1;while(k<18&&!this.fest.stoss(Vector3.LerpToRef(p,q,k/18,T),.18))k++;Vector3.LerpToRef(p,q,k<18?(k-1)/18:1,this.cam.position)   // stops in front of whatever is in between
       if(this.dritte===2)Quaternion.FromRotationMatrixToRef(Matrix.FromValues(-r.x,-r.y,-r.z,0,up.x,up.y,up.z,0,f.x,f.y,f.z,0,0,0,0,1),this.cam.rotationQuaternion)}
     this.cam.fov=this.fov*RAD
@@ -118,17 +118,17 @@ export class Welt{
   }
   // ---------------------------------------------------------------- the player
   bewege(dt,taste){
-    const R=this.erde.R,p=this.pos,r0=p.length(),u=p.scale(1/r0),alt=r0-R,boden=this.erde.floor(p),wahr=this.erde.height(u),re=Vector3.Cross(this.fwd,u).normalize()
+    this.erde.fliegt=this.modus==='fliegen';const R=this.erde.R,p=this.pos,r0=p.length(),u=p.scale(1/r0),alt=r0-R,boden=this.erde.floor(p),wahr=this.erde.height(u),re=Vector3.Cross(this.fwd,u).normalize()
     const vor=taste('KeyW','ArrowUp')-taste('KeyS','ArrowDown'),seit=taste('KeyD','ArrowRight')-taste('KeyA','ArrowLeft'),schnell=taste('ShiftLeft','ShiftRight'),hoch=taste('Space')-taste('KeyC','ControlLeft')
     const auge=1.75,fuss=alt-auge;let nass=wahr<-1.25&&alt<.35&&boden<0
     if(this.modus!=='fliegen')this.modus=nass?'schwimmen':this.modus==='schwimmen'&&boden>-1.25?'gehen':this.modus
     const m=this.modus,V=m==='fliegen'?(schnell?70:14):m==='schwimmen'?(schnell?4.2:2.0):(schnell?6.4:2.2),blick=m==='gehen'?this.fwd:this.fwd.scale(Math.cos(this.nick)).add(u.scale(Math.sin(this.nick)))
     const l=Math.hypot(vor,seit)||1,want=blick.scale(vor/l*V).add(re.scale(seit/l*V));if(m!=='gehen')want.addInPlace(u.scale(hoch*V*.7))
     this.lauf??=new Vector3();const zaeh=m==='gehen'?11:m==='schwimmen'?2.6:4;Vector3.LerpToRef(this.lauf,want,Math.min(1,dt*zaeh),this.lauf);if(m==='gehen')this.lauf.subtractInPlace(u.scale(Vector3.Dot(this.lauf,u)))
-    const n=p.add(this.lauf.scale(dt)),d=n.normalizeToNew();let a=m==='gehen'?alt:n.length()-R
+    const n=p.add(this.lauf.scale(dt));if(alt<3&&this.erde.loch(p))this.erde.wand(n);const d=n.normalizeToNew();let a=m==='gehen'?alt:n.length()-R
     const b=this.erde.floor(T.copyFrom(d).scaleInPlace(R+a));this.tempo=mix(this.tempo,this.lauf.length(),Math.min(1,dt*8))
-    if(m==='gehen'){this.v-=16*dt;a+=this.v*dt;const w=Math.max(b,-1.25);if(a<=w+auge+(this.v<=0&&a-w-auge<.5?.25:0)){a+=(w+auge-a)*Math.min(1,dt*14);if(a<w+auge-.35)a=clamp(a+8*dt,w+auge-1.2,w+auge-.35);this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}else this.steht=false}
-    else{a=Math.max(a,b+(m==='schwimmen'?.55:.9));if(m==='schwimmen')a=Math.min(a,.12+.05*Math.sin(this.t*1.4));if(m==='fliegen'&&wahr<0&&b<0)a=Math.max(a,b+.6);a=Math.min(a,2600)}
+    if(m==='gehen'){this.v-=16*dt;if(alt<4&&boden<-400)this.v=hoch>0?Math.min(this.v+44*dt,26):Math.max(this.v,-26*smooth(alt,LOCH.fuss-10,LOCH.fuss+130)-3);a+=this.v*dt;const w=b<-400?b:Math.max(b,-1.25);if(a<=w+auge+(this.v<=0&&a-w-auge<.5?.25:0)){a+=(w+auge-a)*Math.min(1,dt*14);if(a<w+auge-.35)a=clamp(a+8*dt,w+auge-1.2,w+auge-.35);this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}else this.steht=false}
+    else if(b<-400)a=Math.max(a,b);else{a=Math.max(a,b+(m==='schwimmen'?.55:.9));if(m==='schwimmen')a=Math.min(a,.07+.10*rausch(this.t*.5,6));if(m==='fliegen'&&wahr<0&&b<0)a=Math.max(a,b+.6);a=Math.min(a,2600)}
     const von=p.clone();p.copyFrom(d).scaleInPlace(R+a);if(this.stosse(von,u)&&this.v<=0){this.v=0;this.steht=true;if(hoch>0){this.v=5.6;this.steht=false}}
   }
   // Trunks, rocks and buildings: the body goes its way in steps shorter than it is thick and is pushed out of everything solid.  True when it stands on something.
@@ -235,7 +235,7 @@ async function start(){
       if(s.spiel){w.fwd.normalize();for(const[a,b,x,y]of s.maus??[])if(z>=a&&z<b){const h=.5-.5*Math.cos((z-a)/(b-a)*TAU),u=w.pos.normalizeToNew(),q=-x*dt*h*2*RAD;w.fwd=w.fwd.scale(Math.cos(q)).add(Vector3.Cross(u,w.fwd).scale(Math.sin(q)));w.nick+=y*dt*h*2*RAD;w.haende.stoss(x*dt*h*14,-y*dt*h*14)}
         if(s.treffen)this.sieh(s,1-Math.exp(-dt*2.5));w.haende.schlag(!!an('Maus'));w.bewege(dt,an);w.kamera();w.figurTick(dt);w.haende.update(dt)}
       else if(s.mit)this.mitgehen(s,dt)
-      else{const e=smooth(k),m=(a,b)=>a.map((v,i)=>v+((b[i]??v)-v)*e);if(s.bis?.y!=null){w.setze({...s,y:s.y*(s.bis.y/s.y)**e,nick:mix(s.nick,s.bis.nick,e),kurs:mix(s.kurs,s.bis.kurs??s.kurs,e)});w.kamera()}else if(s.auge)this.blick(s.bis?{...s,auge:m(s.auge,s.bis.auge),ziel:m(s.ziel,s.bis.ziel)}:s,new Ort(w.erde,this.platz(s)));w.haende.update(dt,s.griff)}
+      else{const e=smooth(k),m=(a,b)=>a.map((v,i)=>v+((b[i]??v)-v)*e);if(s.bis?.y!=null){w.setze({...s,y:s.bis.y/s.y>0?s.y*(s.bis.y/s.y)**e:mix(s.y,s.bis.y,e),nick:mix(s.nick,s.bis.nick,e),kurs:mix(s.kurs,s.bis.kurs??s.kurs,e)});w.kamera()}else if(s.auge)this.blick(s.bis?{...s,auge:m(s.auge,s.bis.auge),ziel:m(s.ziel,s.bis.ziel)}:s,new Ort(w.erde,this.platz(s)));w.haende.update(dt,s.griff)}
       const c=w.cam.position;if(Vector3.Distance(c,w.letzte)>Math.max(4,(c.length()-w.erde.R)*.03))await w.alles();w.licht(!!s.bis||!!s.phi);w.scene.render();fertig()},
     // Twelve pictures over exactly one cycle with a camera that stands still: of one animal and clip, or of a place over some seconds.
     async gang(was,clip){

@@ -38,6 +38,24 @@ const POLTON=`
 vec3 polton(vec3 N,vec3 P){const vec3 K=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});vec3 U=normalize(P),Q=K-U*dot(K,U);return mix(vec3(.72,.70,1.26),vec3(1.38,.93,.60),smoothstep(-.55,.55,dot(N,Q/max(length(Q),.05))));}
 vec3 zugewandt(vec3 N,vec3 V){return dot(N,V)<0.?-N:N;}`
 // The pulse of the field: a wave that runs from the magnetic north pole to the south pole.  P = [angle of the front from the north pole, strength]
+const WETTER=`
+// The weather.  Whatever the wind touches asks here, so grass, forest, sea, rivers and falls feel the same gust, and it never comes back the same: spells of calm and of wind that last a minute or so,
+// in them fronts of unequal size that travel at some seven metres a second, and a direction that veers.  x = strength, about .1 in a lull and 1.3 in a squall, y = how far it has turned, -1 to 1
+const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
+float wh(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;return float(n)*(1./4294967295.);}
+float wr(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
+vec2 wetter(vec3 o,float t){float h=dot(o,WEHT),q=dot(o,QUER),lage=smoothstep(.22,.78,wr(vec2(t*.021-h*.0021,q*.0017+11.))),b=wr(vec2(h*.024-t*.165,q*.016+t*.013))*.60+wr(vec2(h*.057-t*.36+5.,q*.041-t*.031))*.40;
+  return vec2(.09+.12*lage+(.22+lage)*smoothstep(.36,.82,b),2.*wr(vec2(t*.047-h*.004,q*.006+31.))-1.);}
+// Everybody's own clock: it hurries and dawdles, so nothing that turns or swings keeps a beat.  e = a number of its own
+float eig(float t,float e){return t+4.*wr(vec2(t*.083,e*41.));}
+// The clock of a stretch of land, for lights that wander over it
+float eigo(float t,vec3 p){return t+5.*wr(vec2(t*.07,dot(p,vec3(.013,.017,-.011))));}
+// Breakers: when the next one comes, how high it stands, how far it runs up.  The sand asks too, for it is wet as far as the last one came.
+float wphase(vec3 p,float t){return t*1.25+4.2*wr(vec2(t*.10,dot(p,QUER)*.006))+1.9*sin(dot(p,vec3(.047,.039,.055)))+.8*sin(dot(p,vec3(-.13,.11,.09)));}
+float wog(vec3 p,float n){float h=wr(vec2(dot(p,vec3(.044,-.020,.036))+n*17.3,dot(p,vec3(-.018,.052,.027))+n*7.7)),s=wr(vec2(n*.29,dot(p,QUER)*.004+19.));return min((.24+2.3*h*h)*(.42+1.35*s),2.5);}
+// how far the last one runs up the sand: fast up, slowly back
+float auflauf(vec3 p,float t){float q=wphase(p,t)/6.2831853-.25,f=fract(q);float n=floor(q)+1.,l=wr(vec2(dot(p,WEHT)*.23+n*5.3,dot(p,QUER)*.23-n*3.1));return(.05+.21*wog(p,n))*(.40+1.15*l)*smoothstep(0.,.24,f)*smoothstep(1.,.28,f)-.06;}
+`
 const PULS=`
 const vec3 MAGN=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')}),MQX=normalize(cross(MAGN,vec3(0.,1.,0.))),MQY=cross(MAGN,MQX);
 // A step closes a circuit: light runs out from the foot, fast along the lines of the field and slowly across them
@@ -53,7 +71,7 @@ float pulslicht(vec3 U,vec4 P){if(P.y<=0.)return 0.;float q=(P.x-acos(clamp(dot(
 // Behind the front the land has been turned over: every leaf shows its other side, copper turns blue and steel turns gold.  It takes five minutes until the first ones turn back, one here, one there
 float gewendet(vec3 U,vec4 P,float zu){float a=P.x-acos(clamp(dot(U,MAGN),-1.,1.));return a<=0.||a>30.?0.:smoothstep(0.,40.,a*1304.+zu*50.)*smoothstep(23.,15.,a+zu*8.);}
 float wenden(float h,float w){return mix(h,clamp(.97-1.1*abs(h-.3),.08,1.),w);}
-`
+${WETTER}`
 // Strands of life along the lines of the field, the same as strang() in rasen.js; n = strands around the whole planet at this latitude
 const STRANG=`float strang(vec3 U){float m0=dot(U,MAGN),n=5120.*exp2(-floor(log2(1./sqrt(max(1.-m0*m0,1e-4)))+.5));return atan(dot(U,MQY),dot(U,MQX))/6.2831853*n+2.6*vn3(U*15.6)+.5*vn3(U*143.);}
 `
@@ -221,7 +239,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     float n9=(1.-smoothstep(.024,.085,fw))*min(leb*1.6,1.)*feld;if(n9>.01){vec2 cc=vec2(x*15.,asin(dot(MAGN,U))*gBasis.x*6.5)+1.1*vec2(vn(q*.9),vn(q*.9+17.))+.30*vec2(vn(q*3.1+5.),vn(q*3.1+29.)),ci=floor(cc),cf=cc-ci,be=vec2(0.);float b1=9.,b2=9.,hz=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 ge=vec2(float(i),float(j)),oo=ge+.5+.96*(vec2(h21(ci+ge),h21(ci+ge+23.))-.5)-cf;float dd=dot(oo,oo);if(dd<b1){b2=b1;b1=dd;be=oo;hz=h21(ci+ge+61.);}else if(dd<b2)b2=dd;}
       float sp=smoothstep(.02,.24,sqrt(b2)-sqrt(b1)),da=smoothstep(.40,.54,vn(q*.37)*.55+mid*.45+.62*(hz-.5)),gl=grau(surfaceAlbedo);   // within reach the turf is a skin of small scales, each lifted at its northern edge
       surfaceAlbedo=mix(surfaceAlbedo,mix(vec3(gl)*vec3(.20,.16,.26),anlass(clamp(WA+.20*(hz-.5)-.12*be.y+.42*(step(.80,fract(hz*9.7+big))-.35*step(.80,fract(hz*7.1+mid))),0.,1.))*(.24+.44*gl/.2)*(.42+.55*fract(hz*5.3))*mix(.36,1.30,smoothstep(.55,-.45,be.y)),sp),n9*da*.88);fn+=(F*(-.55-be.y)+cross(U,F)*be.x*.8)*sp*da*n9*1.3;gRough=mix(gRough,mix(.22,.44,fract(hz*3.7)),sp*da*n9);}}
-  if(leb>.02){float f=dot(p,vec3(.6247,.2519,.7391))*.22-gBasis.y*1.5+1.3*sin(dot(p,vec3(-.7639,0.,.6457))*.11+gBasis.y*.13),bo=.5+.5*sin(f);bo*=bo*bo*(.62+.38*sin(f*.37+1.));   // gusts, the same as in WEHEN: the smallest leaves are too small to be drawn, but they turn and flash
+  if(leb>.02){float bo=min(wetter(p,gBasis.y).x,1.1);bo*=bo;   // gusts, the same as in WEHEN: the smallest leaves are too small to be drawn, but they turn and flash
     float bk=clamp(bo*leb*1.3,0.,1.)*(1.-smoothstep(160.,480.,dist))*smoothstep(.25,.62,mid+.25*vn(q*1.7));surfaceAlbedo=mix(surfaceAlbedo,anlass(clamp(WA-.10,.02,1.))*(.04+1.5*grau(surfaceAlbedo)),bk*.45);}
   float sand=W[4]*(1.-wr)*(1.-smoothstep(500.,1100.,dist));vec3 riffel=vec3(0.);
   if(sand>.02){                                                // iron sand: ripples across the field, crests of bright dust
@@ -266,7 +284,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
     riffel+=n2*(pol*.55*cos(w1)*e1+(1.-pol)*.30*cos(w2)*e2);surfaceAlbedo*=1.+n2*(pol*.55*sin(w1)+(1.-pol)*.16*sin(w2));
     float steil=smoothstep(.10,.40,1.-dot(N,U))*alt0*(1.-smoothstep(70.,150.,dist))*smoothstep(-19.,-15.,alt);   // the walls of the reef are bundles of upright rods, each with its own temper
     if(steil>.01){vec2 cc=vec2(l,v)*1.9,ci=floor(cc),be=vec2(0.);float bd=9.,bd2=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 ge=ci+vec2(float(i),float(j)),oo=ge+.5+.7*(vec2(h21(ge),h21(ge+17.))-.5)-cc;float dd=dot(oo,oo);if(dd<bd){bd2=bd;bd=dd;be=oo;id=h21(ge+5.);}else if(dd<bd2)bd2=dd;}
-      steil*=smoothstep(.03,-.05,sqrt(bd)-1.05*steil*(.55+.75*id));vec3 stab=anlass(abs(fract(.075+.275*id+.0225*alt+.1*big)*2.-1.))*(.40+1.05*id*id)+.03;surfaceAlbedo=mix(surfaceAlbedo,stab*(1.-.85*smoothstep(.06,.34,bd))*mix(1.,smoothstep(.0,.13+2.*pw0,sqrt(bd2)-sqrt(bd)),1.-smoothstep(25.,70.,dist)),steil);riffel+=(be.x*e1+be.y*e2)*2.6*steil;{float we=dot(p,vec3(.081,.053,-.066))+1.3*vn3(p*.045),tk=gBasis.y,la=pow(.5+.5*sin(we-tk*.55),7.)+.5*pow(.5+.5*sin(we*1.7+tk*.37+2.),9.);riffl=mix(vec3(.10,.95,1.05),vec3(1.05,.26,.95),smoothstep(.35,.65,vn3(p*.035+7.)))*steil*smoothstep(.16,.0,gBasis.z)*(la*(1.5*exp(-bd*24.)+.10)+.10*exp(-bd*60.)*step(.6,id));}   // by night waves of light run through the rods, each one a small lamp
+      steil*=smoothstep(.03,-.05,sqrt(bd)-1.05*steil*(.55+.75*id));vec3 stab=anlass(abs(fract(.075+.275*id+.0225*alt+.1*big)*2.-1.))*(.40+1.05*id*id)+.03;surfaceAlbedo=mix(surfaceAlbedo,stab*(1.-.85*smoothstep(.06,.34,bd))*mix(1.,smoothstep(.0,.13+2.*pw0,sqrt(bd2)-sqrt(bd)),1.-smoothstep(25.,70.,dist)),steil);riffel+=(be.x*e1+be.y*e2)*2.6*steil;{float we=dot(p,vec3(.081,.053,-.066))+1.3*vn3(p*.045),tk=eigo(gBasis.y,p),la=pow(.5+.5*sin(we-tk*.55),7.)+.5*pow(.5+.5*sin(we*1.7+tk*.37+2.),9.);riffl=mix(vec3(.10,.95,1.05),vec3(1.05,.26,.95),smoothstep(.35,.65,vn3(p*.035+7.)))*steil*smoothstep(.16,.0,gBasis.z)*(la*(1.5*exp(-bd*24.)+.10)+.10*exp(-bd*60.)*step(.6,id));}   // by night waves of light run through the rods, each one a small lamp
       gRough=mix(gRough,.42,steil);g*=1.-.8*steil;}}
   float fein=1.-smoothstep(60.,240.,dist);
   gN=normalize(N+fein*((T*g.x+B*g.y)*1.5+fn)-riffel);gGlut=riffl;
@@ -310,12 +328,12 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   // glow in the cracks near lava
   float heiss=W[10]*vStein.a*(1.-.85*smoothstep(.42,.72,1.-dot(N,U)));   // on a sheer wall the seams would be drawn out into streaks
 
-  if(heiss>.01){float wach=smoothstep(.30,.62,fbm2(q*.11+vec2(gBasis.y*.015,3.))+.35*heiss);surfaceAlbedo*=mix(1.,.45,heiss);float ti9=naht*naht*heiss;gGlut=gBasis.w*mix(vec3(.75,.045,.004),vec3(4.4,1.15,.11),ti9*ti9)*heiss*wach*naht*(.85+.15*sin(gBasis.y*.9+q.x*.4))+gBasis.w*heiss*wach*(1.-naht)*hof*hof*(surfaceAlbedo+.010)*vec3(7.,1.25,.16);
+  if(heiss>.01){float wach=smoothstep(.30,.62,fbm2(q*.11+vec2(gBasis.y*.015,3.))+.35*heiss);surfaceAlbedo*=mix(1.,.45,heiss);float ti9=naht*naht*heiss;gGlut=gBasis.w*mix(vec3(.75,.045,.004),vec3(4.4,1.15,.11),ti9*ti9)*heiss*wach*naht*(.75+.40*vn(vec2(gBasis.y*.45,q.x*.13)))+gBasis.w*heiss*wach*(1.-naht)*hof*hof*(surfaceAlbedo+.010)*vec3(7.,1.25,.16);
     float hn=1.-smoothstep(14.,50.,dist);if(hn>.01&&naht>.02){float kr=vn(q*3.7+vec2(gBasis.y*.05,0.)),k2=vn(q*11.-vec2(0.,gBasis.y*.09)),sch=smoothstep(.46,.60,kr*.62+k2*.42);gGlut*=mix(1.,mix(1.9,.10,sch)*(.6+.8*k2),hn);}
     if(hof>.02){float h7=1.-smoothstep(12.,40.,dist);if(h7>.01){float s7=vn(q*4.6+vec2(gBasis.y*.05,2.))*.6+vn(q*14.3-vec2(0.,gBasis.y*.07))*.4;saum*=mix(1.,mix(1.55,.06,smoothstep(.40,.56,s7)),h7);}}   // crusts drift on the melt
-    gGlut*=.62+1.9*pow(.5+.5*sin(q.x*.21+q.y*.15+3.*vn(q*.09)-gBasis.y*1.25),4.);}   // near the stream the seams between the plates stay open
-  if(hof>.02){float wo=smoothstep(.50,.72,fbm2(q*.045+vec2(gBasis.y*.012,0.)))*(.7+.3*sin(gBasis.y*.8+q.y*.2));gGlut+=gBasis.w*wo*(mix(vec3(.55,.035,.004),vec3(4.6,1.00,.09),saum*saum)*saum+surfaceAlbedo*vec3(5.,1.1,.18)*hof*hof*(1.-saum));}   // white-yellow in the depth, red at the lips, and the plates beside it stand in its light
-  float nass=max(smoothstep(.62,.40,alt+.16*(mid-.5)+.10*(1.-hoch)-.10*sin(gBasis.y*.62+3.*sin(dot(p,vec3(.031,.027,-.036))))),vStein.a*(1.-W[10]))*(1.-W[8]);
+    gGlut*=.50+2.1*pow(smoothstep(.22,.86,.62*vn(q*.050+vec2(-gBasis.y*.17,gBasis.y*.11))+.38*vn(q*.17+vec2(gBasis.y*.23,-gBasis.y*.31))),2.);}   // near the stream the seams between the plates stay open
+  if(hof>.02){float wo=smoothstep(.50,.72,fbm2(q*.045+vec2(gBasis.y*.012,0.)))*(.45+.9*vn(vec2(gBasis.y*.35,q.y*.07)));gGlut+=gBasis.w*wo*(mix(vec3(.55,.035,.004),vec3(4.6,1.00,.09),saum*saum)*saum+surfaceAlbedo*vec3(5.,1.1,.18)*hof*hof*(1.-saum));}   // white-yellow in the depth, red at the lips, and the plates beside it stand in its light
+  float nass=max(smoothstep(.62,.40,alt+.16*(mid-.5)+.10*(1.-hoch)-.9*auflauf(p,gBasis.y)),vStein.a*(1.-W[10]))*(1.-W[8]);
   {float sb=alt+.34*(vn(q*.8)-.5)+.16*(vn(q*3.9)-.5),sa=smoothstep(.16,.26,sb)*smoothstep(.46,.32,sb)*(.35+.65*smoothstep(.02,.10,steil))*(1.-wr)*(1.-W[8]-W[9])*(1.-W[10])*(1.-smoothstep(60.,160.,dist));surfaceAlbedo=mix(surfaceAlbedo,mix(vec3(.020,.016,.026),vec3(.17,.070,.050),smoothstep(.40,.80,vn(q*17.)*.6+vn(q*47.)*.4))*(.6+.8*mid),.88*sa);}
   surfaceAlbedo*=mix(1.,.38,nass*(1.-.7*W[5]*smoothstep(0.,-.6,alt)));gRough=mix(gRough,.17,nass*.9);
   // frozen oxygen is magnetic: the plain is broken into plates, long ones that lie along the field, and each is one domain: bright hoar, or dark clear ice.  Now and then one of them flips
@@ -364,7 +382,7 @@ Lay lay(float s,float size,vec3 tint,vec2 q,vec2 dx,vec2 dy,float nah,float keep
   float nz=smoothstep(.14,.0,gBasis.z),ader=max(leb,.55*(W[3]+W[6]+W[7])*(1.-.6*wr)+.4*wr)*nz*smoothstep(.2,1.2,alt)*(1.-smoothstep(45.,150.,dist))*(1.-eisig)*smoothstep(70.,110.,length(cross(U,MAGN))*gBasis.x)+2.9*smoothstep(-20.,-42.,alt);   // in the deep it is always night
   if(ader>.02){float x=xs*.5,nr=floor(x),fx=(fract(x)-.5)*2.,fw=clamp(fxs*1.5,.0,1.),v=vx,h=h21(vec2(nr,3.)),pf=pow(vn(vec2(v*.21-gBasis.y*(.25+.5*h),nr*7.3)),3.)*step(.35,h),br=.03+.05*vn(vec2(v*1.7,nr)),kn=pow(vn(q*11.),2.)*2.2+.25;   // by night the ground shows what runs in it: slow lights that creep along the lines of the field
     gGlut+=mix(vec3(.16,.10,.62),vec3(.05,.42,.36),h21(vec2(nr,9.)))*ader*pf*(smoothstep(br+fw,br*.2,abs(fx))*mix(kn,.8,smoothstep(6.,30.,dist))+.07*smoothstep(.9,.0,abs(fx))*kn)*1.35/(1.+fw*2.5);}
-  if(alt<-20.){float ko=smoothstep(.44,.70,vn(q*.24+3.)*.6+vn(q*.83)*.4)*(1.-smoothstep(16.,60.,dist))*smoothstep(-20.,-42.,alt);if(ko>.01)for(int i=0;i<2;i++){vec2 g9=q*(i==0?2.3:5.1)+float(i)*7.,z9=floor(g9);float h9=h21(z9),r9=length(fract(g9)-.25-.5*vec2(h9,fract(h9*57.)));gGlut+=mix(vec3(.10,.80,.95),vec3(.70,.24,1.10),step(.68,fract(h9*13.)))*step(1.-.8*ko,fract(h9*7.3))*(smoothstep(.10,.02,r9)*3.8+.16*exp(-r9*r9*40.))*(.25+.75*pow(.5+.5*sin(gBasis.y*(.6+h9)+h9*40.),4.));}}   // what settles down there is alive
+  if(alt<-20.){float ko=smoothstep(.44,.70,vn(q*.24+3.)*.6+vn(q*.83)*.4)*(1.-smoothstep(16.,60.,dist))*smoothstep(-20.,-42.,alt);if(ko>.01)for(int i=0;i<2;i++){vec2 g9=q*(i==0?2.3:5.1)+float(i)*7.,z9=floor(g9);float h9=h21(z9),r9=length(fract(g9)-.25-.5*vec2(h9,fract(h9*57.)));gGlut+=mix(vec3(.10,.80,.95),vec3(.70,.24,1.10),step(.68,fract(h9*13.)))*step(1.-.8*ko,fract(h9*7.3))*(smoothstep(.10,.02,r9)*3.8+.16*exp(-r9*r9*40.))*(.25+.75*pow(.5+.5*sin(gBasis.y*(.6+h9)+h9*40.+5.*vn(vec2(gBasis.y*.21,h9*37.))),4.));}}   // what settles down there is alive
   gGlut+=surfaceAlbedo*kaustik(p,U,gBasis.y)*taucht(alt)*gBasis.z*max(dot(gN,U),0.);
   if(gBlitz.w>.002){vec3 l=gBlitz.xyz-p;float d2=dot(l,l);gGlut+=surfaceAlbedo*vec3(.75,1.05,2.1)*gBlitz.w*gBasis.w*(.3+.7*max(dot(gN,l)/sqrt(d2),0.))*9./(d2+4.);}
   if(gFeuer0.w>0.){vec4 F[4]=vec4[4](gFeuer0,gFeuer1,gFeuer2,gFeuer3);for(int i=0;i<4;i++)if(F[i].w>0.){vec3 l=F[i].xyz-p;float d2=dot(l,l);gGlut+=surfaceAlbedo*vec3(2.6,.62,.10)*F[i].w*gBasis.w*60.*(.25+.75*max(dot(gN,l)/sqrt(d2),0.))/(d2+30.);}}
@@ -457,36 +475,37 @@ float korn(vec3 p,float f){float g=smoothstep(.75,1.,f);return .62*mix(.5,vn3(p*
 // Gusts travel over the land as fronts about 28 m wide, so a meadow or a forest moves in waves and not all at once.  The shadows use the same function.
 const WEHEN=PULS+`
 attribute vec4 wind;
-const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
-float aufzug(float t,float e,float pk){float T=7.+.9*e,p=fract(t/T+e),x=(p-.80)*T;return(x<0.?.46*smoothstep(0.,.80,p):.46*exp(-x*1.7)*cos(x*16.))+.5*pk;}   // how far a clock spring is wound
-float kreist(float t,float e,float k,float pk){return t*(k<.05?.115:k<.15?-.19:.31)+e+1.9*pk*(k<.05||k>.15?1.:-1.);}   // the cages of frozen field turn against each other
+float gBoe=.4;
+float aufzug(float t,float e,float pk){t=eig(t,e);float T=7.+.9*e,p=fract(t/T+e),x=(p-.80)*T;return(x<0.?.46*smoothstep(0.,.80,p):.46*exp(-x*1.7)*cos(x*16.))+.5*pk;}   // how far a clock spring is wound
+float kreist(float t,float e,float k,float pk){return eig(t,e)*(k<.05?.115:k<.15?-.19:.31)+e+1.9*pk*(k<.05||k>.15?1.:-1.);}   // the cages of frozen field turn against each other
 vec3 wehen(mat4 W,vec3 ro,vec3 pu,vec3 p,float t,vec4 P){                // wind.x below zero: floats along the stem, or swings around it
   vec3 o=W[3].xyz;float s=length(W[1].xyz),y=pu.y;
   vec3 U=normalize(o),E=normalize(WEHT-U*dot(WEHT,U)),S=cross(U,E),d;
   float h=dot(o,WEHT),q=dot(o,QUER),e=fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453)*6.2832,w=wind.w,pk=pulsen(U,P),wx=max(wind.x,0.);
   if(w>0.&&distance(ro,o)>.01){                                // on a floating mountain: it sails, so everything on it streams back like a flag, in slow waves from bow to stern
-    vec3 F=normalize(cross(MAGN,U)),Q=cross(U,F),b=normalize(ro);float l=atan(dot(b,MQX),dot(b,MQY))*1304.,z=abs(y),f=l*.24+t*1.15-z*.32+.7*sin(t*.21+l*.03),a=f*2.3+wind.y;
-    float g=.62+.30*sin(f)+.14*sin(t*.37+l*.05);vec3 fahne=-F*g+Q*.16*sin(f*.7+1.3);
+    vec3 F=normalize(cross(MAGN,U)),Q=cross(U,F),b=normalize(ro);float l=atan(dot(b,MQX),dot(b,MQY))*1304.,z=abs(y),f=l*.24+t*1.15-z*.32+3.*wr(vec2(t*.17,l*.05)),a=f*2.3+wind.y;
+    float g=.36+.75*wetter(ro,t).x;vec3 fahne=-F*g+Q*.16*sin(f*.7+1.3);
     d=fahne*wind.z*1.25+(fahne*.55+(Q*.35*sin(a)+U*.28*sin(a*1.21+.8))*(.35+.65*g))*wx;
   }else if(w>0.){
-    float f=h*.22-t*1.5+1.3*sin(q*.11+t*.13),g=.5+.5*sin(f);g=.14+.86*g*g*(.62+.38*sin(f*.37+1.));
-    float r=t*w+e,a=t*w*1.7+wind.y+e;
-    d=(E*(g+.30*sin(r)*(.35+g))+S*.34*sin(r*.73+2.)*(.3+g))*wind.z
+    vec2 wx9=wetter(o,t);float g=gBoe=wx9.x,kn=wr(vec2(t*.23+e*5.,e*23.)),tw=t*w+6.5*wr(vec2(t*.17,e*9.)),k=.12+2.3*kn*kn;E=E*cos(wx9.y*.7)+S*sin(wx9.y*.7);S=cross(U,E);
+    float r=tw+e,a=tw*1.7+wind.y+e;
+    d=(E*(g+.30*k*sin(r)*(.35+g))+S*.34*k*sin(r*.73+2.)*(.3+g))*wind.z
      +(E*(.55*g+.55*sin(a))+U*.50*sin(a*1.37+1.)+S*.45*cos(a*1.13)+(U*.22+S*.16)*sin(a*3.7+dot(p,vec3(7.,5.,9.))))*wx*(.25+.75*g);
   }else{
-    float f=t*.85-h*.15,z=abs(y),a=t*1.15+wind.y+e*.3-z*1.2;
-    d=(E*(.22+.85*sin(f-z*.75))+S*.42*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wx;
+    float k=.30+1.35*wr(vec2(t*.083-h*.006,q*.01+3.)),f=t*.85-h*.15+3.6*wr(vec2(t*.13,q*.02+7.)),z=abs(y),a=t*1.15+2.4*wr(vec2(t*.21,e*9.))+wind.y+e*.3-z*1.2;   // the surge of the swell above: now strong, now hardly there
+    d=(E*(.22+.85*k*sin(f-z*.75))+S*.42*k*cos(f*.71+e-z*.6))*wind.z+(E*.75*sin(a)+S*.60*cos(a*.83)+U*.30*sin(a*1.31))*wx;
   }
   if(P.w>0.)d*=1.-.94*stille(U,P);
   if(pk!=0.)d+=(U*dot(U,MAGN)-MAGN)*(pk*(wind.z*4.+wx*2.6)+kipp(U,P,.4+.6*e/6.2832)*.42*max(y,0.));
   if(wind.x<-650.){float k=-700.-wind.x,a=kreist(t,e,k,pk),c=cos(a),q=sin(a),z=1.+.045*sin(t*.55+e+k*20.)-.35*max(pk,0.);vec3 r=pu;r.xz=mat2(c,q,-q,c)*r.xz*z;return mat3(W)*(r-pu);}
   if(wind.x<-550.){float a=aufzug(t,e,pk),w=(1.-wind.y/2.4)*a,c=cos(w),q=sin(w);vec2 r=pu.xy-vec2(0.,-600.-wind.x);return mat3(W)*vec3(mat2(c,q,-q,c)*r/(1.+a)-r,0.);}
+  if(wind.x<0.&&wind.x>-550.)t=eig(t,e);
   if(wind.x<-450.){float a=-500.-wind.x,z=fract(t*.071+e*.159+wind.y*.043);return normalize(S+E*.35+U*.2*sin(wind.y))*a*s*.6*sin(t*(31.+4.*sin(wind.y*3.)))*(.10+exp(-z*7.)+1.5*max(pk,0.));}   // strings: now and then one is plucked by the wind and rings out
   if(wind.x<-350.)return-mat3(W)*pu;                            // sparks get their place in WIND and throw no shadow
   if(wind.x<-250.){float k=-300.-wind.x,z=.5+.5*sin(t*.42+e-wind.y),m=.42+.68*z*z*(.8+.2*sin(t*.23+e*2.))+.9*max(pk,0.);return W[1].xyz*max(y,0.)*(m-1.)+(E*sin(t*.6+e+wind.y)+S*cos(t*.47+e))*.05*k*k*s*(1.+m);}   // towers of black liquid breathe, from the middle outwards
   if(wind.x<-150.){vec3 n=normalize(pu-vec3(0.,1.,0.));float z=.5+.5*sin(t*1.1-abs(n.y)*7.+dot(n,vec3(1.1,0.,1.7))+e*2.),pol=smoothstep(.25,.95,abs(n.y));return mat3(W)*vec3(n.x*.5,sign(n.y),n.z*.5)*(-200.-wind.x)*(.75*z*z-.30+1.1*max(pk,0.))*pol+mat3(W)*vec3(0.,.06*sin(t*.7+e),0.);}   // spikes of a drop rise and fall in waves
-  if(wind.x<-50.){float a=(-wind.x-100.)*(.65*sin(t*.55+e)+.35*sin(t*1.27+e*2.))+pk*2.4,c=cos(a)-1.,q=sin(a);d+=mat3(W)*vec3(pu.x*c+pu.z*q,0.,pu.z*c-pu.x*q)/s;}
-  else if(wind.x<0.)d+=W[1].xyz/s*(-1.-wind.x)*(sin(t*.95+wind.y+e)+3.*pk);
+  if(wind.x<-50.){float a=(-wind.x-100.)*(1.5*wr(vec2(t*.17+e*5.,e*13.))+.8*wr(vec2(t*.43+e,e*29.))-1.15)+pk*2.4,c=cos(a)-1.,q=sin(a);d+=mat3(W)*vec3(pu.x*c+pu.z*q,0.,pu.z*c-pu.x*q)/s;}
+  else if(wind.x<0.)d+=W[1].xyz/s*(-1.-wind.x)*(1.9*wr(vec2(t*.21+wind.y*1.7,e*11.))+1.1*wr(vec2(t*.53+e*3.,wind.y*5.+e*7.))-1.5+3.*pk);
   float l=max(abs(y),.05);d-=U*sign(y)*min(dot(d,d)/(2.*l),.45*l);   // a bent stem does not grow longer
   return d*s;}`
 // A pane of ice: colours of a thin skin, in rings from the rim inwards, clear in the middle
@@ -514,7 +533,7 @@ export const WIND={vertex:{
 #ifdef INSTANCES
   ro=world3.xyz;
 #endif
-  float zz=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3)-.5;vWarm=wenden(waerme(ro),gewendet(normalize(o),wPuls,zz));vWarm=.10+abs(vWarm-.10+.24*(fract(sin(dot(ro,vec3(3.17,7.91,5.33)))*1731.7)-.5)+.17*(sin(dot(ro,vec3(.083,.047,-.061)))+sin(dot(ro,vec3(-.052,.091,.044))+1.7)))+.05*sin(wind.y*3.);vStaub=dot(worldPos.xyz-ro,normalize(o));worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,wPuls);vWeg=wind.y+13.*fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453);vPuls=pulslicht(normalize(o),wPuls)*smoothstep(.0,2.2,abs(positionUpdated.y)*length(finalWorld[1].xyz));vNach=nachglut(normalize(o),wPuls);vBoe=sin(dot(ro,WEHT)*.22-wt.x*1.5+1.3*sin(dot(ro,QUER)*.11+wt.x*.13));
+  float zz=fract(sin(dot(ro,vec3(5.13,9.71,2.37)))*917.3)-.5;vWarm=wenden(waerme(ro),gewendet(normalize(o),wPuls,zz));vWarm=.10+abs(vWarm-.10+.24*(fract(sin(dot(ro,vec3(3.17,7.91,5.33)))*1731.7)-.5)+.17*(sin(dot(ro,vec3(.083,.047,-.061)))+sin(dot(ro,vec3(-.052,.091,.044))+1.7)))+.05*sin(wind.y*3.);vStaub=dot(worldPos.xyz-ro,normalize(o));worldPos.xyz+=wehen(finalWorld,ro,positionUpdated,position,wt.x,wPuls);vWeg=wind.y+13.*fract(sin(dot(ro,vec3(12.9898,78.233,37.719)))*43758.5453);vPuls=pulslicht(normalize(o),wPuls)*smoothstep(.0,2.2,abs(positionUpdated.y)*length(finalWorld[1].xyz));vNach=nachglut(normalize(o),wPuls);vBoe=2.*min(gBoe,1.)-1.;
   if(wt.x-wTritt0.w<2.6&&distance(worldPos.xyz,wTritt0.xyz)<18.)vPuls+=1.05*smoothstep(.3,.9,wt.z)*max(stromschritt(worldPos.xyz,wt.x,wTritt0),max(stromschritt(worldPos.xyz,wt.x,wTritt1),stromschritt(worldPos.xyz,wt.x,wTritt2)));   // it climbs whatever grows there.   the same gust that bends it lets it flash up
   if(wLast0.w>0.){vec3 U=normalize(o);float h=dot(worldPos.xyz-ro,U);if(h>0.&&h<2.5){vec4 L[4]=vec4[4](wLast0,wLast1,wLast2,wLast3);for(int i=0;i<4;i++)if(L[i].w>0.){vec3 v=worldPos.xyz-L[i].xyz;v-=U*dot(v,U);float l=length(v),k=smoothstep(L[i].w,L[i].w*.35,l);worldPos.xyz+=k*(v/max(l,.05)*min(h,.5)*.7-U*h*.78);}}}   // herbs lie down under whatever weighs on them
   if(wind.x>0.&&wind.w>0.){vec3 v=worldPos.xyz-wEye.xyz;float l=length(v);worldPos.xyz+=v/max(l,.05)*1.5*pow(max(0.,1.-l/2.4),1.3);}   // leaves in front of the eyes bend aside
@@ -532,14 +551,14 @@ export const WIND={vertex:{
   if(wind.x<-250.&&wind.x>-350.){vec3 v=wEye.xyz-worldPos.xyz;float l=length(v),k=clamp(-300.-wind.x,0.,1.);v-=normalize(o)*dot(v,normalize(o));worldPos.xyz+=v/max(l,.5)*sqrt(k)*.36*max(positionUpdated.y,0.)*smoothstep(17.,5.,l)*length(finalWorld[1].xyz);}   // and bow to whoever stands at the pool
   if(wt.w>0.){float k=smoothstep(wt.w,wt.w*.80,distance(o,wEye.xyz));worldPos.xyz=mix(o,worldPos.xyz,k);}}`   // plants shrink into the ground at the edge of their range instead of popping
 },fragment:{                                                   // wt.z: how much it is night, wt.y: 0 = bark, 1 = leaf, 2 = keeps its own colour
-  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+POLTON+`
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+POLTON+WETTER+`
 varying float vWarm,vPuls,vWeg,vBoe;varying vec2 vNach;varying float vStaub;float gEis=-1.,gReif=0.,gKante=0.;
 float figur(vec2 q,float n){float a=fract(sin(n*91.7)*4375.5),b=fract(sin(n*37.3+2.)*7575.5),i=1.+floor(a*3.),j=i+1.+floor(b*3.),p=3.14159;   // figures of a humming plate
   if(fract(a*7.)<.6)return abs(cos(i*p*q.x)*cos(j*p*q.y)+(fract(b*5.)<.5?-1.:1.)*cos(j*p*q.x)*cos(i*p*q.y));float r=length(q),w=atan(q.y,q.x);return abs(cos((j+1.)*w)*smoothstep(0.,.5,r)*.9+cos(p*(i+.6)*r)*1.1);}`,
   CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:'metallicRoughness=mix(metallicRoughness,vec2(0.,.8),gReif);',
   CUSTOM_FRAGMENT_UPDATE_ALPHA:'if(gEis>=0.){alpha=gEis;\n#ifdef ALPHATEST\nif(gEis<.9)discard;\nalpha=1.;\n#endif\n}',
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT('wt.z'),
-  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:MATT+BUNTGLAS+'if(gKante>0.&&wt.z>.01)finalEmissive+=gKante*wt.z*mix(vec3(.05,.34,.40),vec3(.26,.12,.62),vColor.g)*(.25+1.3*pow(.5+.5*sin(vPositionW.y*.35+vPositionW.x*.2+vPositionW.z*.27-wt.x*.6),6.));if(wt.y>.9&&wt.y<3.5&&abs(wt.y-2.)>.1&&gEis<0.){finalDiffuse.g=min(finalDiffuse.g,.76*max(finalDiffuse.r,finalDiffuse.b));finalIrradiance.g=min(finalIrradiance.g,.70*max(finalIrradiance.r,finalIrradiance.b));finalRadianceScaled.g=min(finalRadianceScaled.g,.80*max(finalRadianceScaled.r,finalRadianceScaled.b));}if(abs(fract(wt.y)-.05)<.02){float nv=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));float hm=max(finalEmissive.r,max(finalEmissive.g,finalEmissive.b));finalEmissive*=mix(1.,(.015+.13*nv*nv+1.5*pow(nv,9.))*min(1.,3.2/max(hm,.01)),smoothstep(.02,.004,fwidth(nv)));}if(wt.y>1.1&&wt.y<1.4){float wach=.30+.70*(1.-wt.z);if(wt.z>.02)wach+=1.6*pow(.5+.5*sin(dot(vPositionW,vec3(.062,.040,-.051))+.4*sin(dot(vPositionW,vec3(-.031,.047,.022)))+vWeg*.3-wt.x*.55),11.)+exp(-dot(vPositionW-vEyePosition.xyz,vPositionW-vEyePosition.xyz)/26.);finalEmissive+=vec3(1.,.30,.05)*max(0.,vColor.r-2.)*2.2*wach*mix(1.,step(.62,fract(vWeg*.411)),wt.z);finalDiffuse/=1.+.5*max(finalDiffuse.r,max(finalDiffuse.g,finalDiffuse.b));finalSpecularScaled*=.5;if(wt.z>.02){float z=fract(vWeg*.173),la=pow(.5+.5*sin(dot(vPositionW,vec3(.062,.040,-.051))+.4*sin(dot(vPositionW,vec3(-.031,.047,.022)))+vWeg*.3-wt.x*.55),11.)+.55*exp(-dot(vPositionW-vEyePosition.xyz,vPositionW-vEyePosition.xyz)/26.);finalEmissive+=mix(vec3(.06,.42,.50),vec3(.40,.16,.86),smoothstep(.35,.75,z))*'+GLIMM+'*(.02+1.9*la)*step(.70,fract(vWeg*.733))*wt.z;}}if(wt.y>8.5)finalRadianceScaled*=mix(vec3(.42,.16,.38),vec3(1.),vColor.b);if(wt.y>7.5&&wt.y<8.5)finalEmissive=vec3(3.4,2.5,8.5)*vWarm;if(wt.y>5.5&&wt.y<6.5){float z=fract(vWeg*.021-wt.x*.11);finalEmissive+=vec3(.45,.62,1.30)*(smoothstep(.965,.985,z)*smoothstep(1.,.985,z))*1.6+surfaceAlbedo*vec3(.30,.18,.22)*.5;}if(vNach.x>.004)finalEmissive+=(surfaceAlbedo*1.5+anlass(clamp(vNach.y*1.15+.25*(vWarm-.5),0.,1.))*(.10+.55*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),2.)))*vNach.x*.38;if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+1.9*pow(max(0.,1.-abs(vn3(vPositionW*4.3+vec3(0.,wt.x*2.1,0.)+.8*vn3(vPositionW*11.))-.72)*8.),2.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:MATT+BUNTGLAS+'if(gKante>0.&&wt.z>.01)finalEmissive+=gKante*wt.z*mix(vec3(.05,.34,.40),vec3(.26,.12,.62),vColor.g)*(.25+1.3*pow(.5+.5*sin(vPositionW.y*.35+vPositionW.x*.2+vPositionW.z*.27-eigo(wt.x,vPositionW)*.6),6.));if(wt.y>.9&&wt.y<3.5&&abs(wt.y-2.)>.1&&gEis<0.){finalDiffuse.g=min(finalDiffuse.g,.76*max(finalDiffuse.r,finalDiffuse.b));finalIrradiance.g=min(finalIrradiance.g,.70*max(finalIrradiance.r,finalIrradiance.b));finalRadianceScaled.g=min(finalRadianceScaled.g,.80*max(finalRadianceScaled.r,finalRadianceScaled.b));}if(abs(fract(wt.y)-.05)<.02){float nv=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));float hm=max(finalEmissive.r,max(finalEmissive.g,finalEmissive.b));finalEmissive*=mix(1.,(.015+.13*nv*nv+1.5*pow(nv,9.))*min(1.,3.2/max(hm,.01)),smoothstep(.02,.004,fwidth(nv)));}if(wt.y>1.1&&wt.y<1.4){float wach=.30+.70*(1.-wt.z);if(wt.z>.02)wach+=1.6*pow(.5+.5*sin(dot(vPositionW,vec3(.062,.040,-.051))+.4*sin(dot(vPositionW,vec3(-.031,.047,.022)))+vWeg*.3-eigo(wt.x,vPositionW)*.55),11.)+exp(-dot(vPositionW-vEyePosition.xyz,vPositionW-vEyePosition.xyz)/26.);finalEmissive+=vec3(1.,.30,.05)*max(0.,vColor.r-2.)*2.2*wach*mix(1.,step(.62,fract(vWeg*.411)),wt.z);finalDiffuse/=1.+.5*max(finalDiffuse.r,max(finalDiffuse.g,finalDiffuse.b));finalSpecularScaled*=.5;if(wt.z>.02){float z=fract(vWeg*.173),la=pow(.5+.5*sin(dot(vPositionW,vec3(.062,.040,-.051))+.4*sin(dot(vPositionW,vec3(-.031,.047,.022)))+vWeg*.3-eigo(wt.x,vPositionW)*.55),11.)+.55*exp(-dot(vPositionW-vEyePosition.xyz,vPositionW-vEyePosition.xyz)/26.);finalEmissive+=mix(vec3(.06,.42,.50),vec3(.40,.16,.86),smoothstep(.35,.75,z))*'+GLIMM+'*(.02+1.9*la)*step(.70,fract(vWeg*.733))*wt.z;}}if(wt.y>8.5)finalRadianceScaled*=mix(vec3(.42,.16,.38),vec3(1.),vColor.b);if(wt.y>7.5&&wt.y<8.5)finalEmissive=vec3(3.4,2.5,8.5)*vWarm;if(wt.y>5.5&&wt.y<6.5){float z=fract(vWeg*.021-wt.x*.11);finalEmissive+=vec3(.45,.62,1.30)*(smoothstep(.965,.985,z)*smoothstep(1.,.985,z))*1.6+surfaceAlbedo*vec3(.30,.18,.22)*.5;}if(vNach.x>.004)finalEmissive+=(surfaceAlbedo*1.5+anlass(clamp(vNach.y*1.15+.25*(vWarm-.5),0.,1.))*(.10+.55*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),2.)))*vNach.x*.38;if(vPuls>.01)finalEmissive+=vec3(.50,.34,1.25)*vPuls*(.10+1.9*pow(max(0.,1.-abs(vn3(vPositionW*4.3+vec3(0.,wt.x*2.1,0.)+.8*vn3(vPositionW*11.))-.72)*8.),2.)+.5*pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.));',
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float l=dot(surfaceAlbedo,vec3(.30,.55,.15));
   if(wt.y<.5)surfaceAlbedo=mix(vec3(.50,.50,.70),vec3(.92,.56,.56),smoothstep(.42,.62,vn3(vPositionW*.9)))*l*1.15;
   else if(wt.y>1.1&&wt.y<1.4){float bo=.5+.5*vBoe;float k=abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW)));surfaceAlbedo=anlass(min(vWarm,.74)-.05*bo*bo*bo+.32*(vColor.g-.42)-.14*(1.-k)*(1.-k))*(.03+1.25*min(vColor.r,1.9))*(.84+.22*bo*bo*bo)*(1.-.32*step(.5,fract(vColor.g*13.))*smoothstep(.5,.15,fwidth(vColor.g*13.)));if(vColor.b<.99)surfaceAlbedo=mix(mix(vec3(.10,.17,.30),vec3(.50,.66,.86),clamp(vColor.r*2.,0.,1.))*(.66+.55*(1.-k)*(1.-k))*mix(1.,.74+.52*vn3(vPositionW*vec3(31.,90.,31.)),smoothstep(9.,3.,distance(vPositionW,vEyePosition.xyz)))*(.88+.24*bo*bo*bo),surfaceAlbedo,vColor.b);}   // what covers the ground: light and temper come from the shape
@@ -608,60 +627,66 @@ const[A1,A2]=(()=>{const e=Vector3.Cross(new Vector3(0,1,0),MAG).normalize(),n=V
 const FURCHE=`
 vec2 furche(vec3 p,float t){vec3 U=normalize(p);float m=dot(U,MAGN),v=asin(m)*1304.,az=atan(dot(p,MQY),dot(p,MQX)),ph=1024.*az+2.6*sin(v*.017+1.7*sin(az*40.))+1.2*sin(v*.043+az*90.)+.10*t,r=floor(ph/6.28318+.5),h=fract(sin(r*12.9898)*43758.5453),
   c=.5+.5*cos(ph),a=.16+.84*pow(.5+.5*sin(v*(.13+.07*h)-t*(.8+.7*h)+h*40.),1.4);return vec2(c*c*c*a-.24,-1.5*c*c*sin(ph)*a*1024./(1304.*sqrt(max(1.-m*m,.05))));}`
+// Swell comes in groups: each train grows and dies away while it runs, half as fast as its crests, and over minutes the whole sea rises and falls
+const DUENUNG=`
+float gruppe(vec3 p,vec3 d,float k,float t){return(.15+1.7*wr(vec2((dot(p,d)-.5*sqrt(9.8/k)*t)*k*.16+k*97.,dot(p,cross(d,vec3(.36,.48,.80)))*k*.07+t*.012)))*(.6+.8*wr(vec2(t*.013,77.)));}`
 const STACH=`float stach(vec3 p,float t){const vec3 a=vec3(${A1}),b=vec3(${A2});vec3 c=b-a;float k=2.1,h=(cos(dot(p,a)*k)+cos(dot(p,b)*k)+cos(dot(p,c)*k))/3.;return pow(clamp((h+.5)/1.5,0.,1.),2.6)*(.86+.14*sin(t*1.7+dot(p,a)*.31))*(.18+.82*smoothstep(-.25,.45,sin(dot(p,a)*.23+t*.11)*sin(dot(p,b)*.17-t*.08)+.35*sin(dot(p,c)*.41+t*.13)));}`
 // Surf, x = height of the ridges that run up the shore, y = its slope along the depth
+// Every breaker is one of its own: how high it stands changes along the shore and from one to the next, big ones come in sets and break further out, and the pauses between them differ.
 const BRANDUNG=`
 vec3 ost0(vec3 U){return normalize(cross(MAGN,U));}
 // the ridge is notched like a comb: x = height of its teeth, y = their slope, z = phase; all of them stand along the field
 vec3 zahn(vec3 p,vec3 U){float m0=dot(U,MAGN),ph=atan(dot(p,MQY),dot(p,MQX))*4096.*exp2(-floor(log2(1./sqrt(max(1.-m0*m0,1e-4)))+.5))+3.4*vn3(p*.33)+1.3*vn3(p*1.1+5.),s=.5+.5*cos(ph),h=h21(vec2(floor(ph/6.2831853+.5),floor(m0*40.))),A=.26+.55*h*h*h;return vec3(.50+1.25*A*s*s,-1.25*A*s*sin(ph)*3.14,ph);}   // here a low one, there one that towers over the others
-vec2 brandung(vec3 p,float tief,float t){float ph=tief*6.2+t*1.25+1.9*sin(dot(p,vec3(.047,.039,.055)))+.8*sin(dot(p,vec3(-.13,.11,.09))),s=.5+.5*sin(ph),env=smoothstep(1.9,.75,tief)*smoothstep(.02,.70,tief)*(.62+.38*sin(dot(p,vec3(.083,-.061,.072))+t*.21));return vec2(pow(s,4.)*.36,.36*4.*pow(s,3.)*.5*cos(ph)*6.2)*env;}`
+// A wave that comes into water as shallow as it is high leans forward, falls over and runs on as a low broken front.  x = height, y = slope along the depth, z = how broken it is right here: whole at the front, worn to threads behind it
+vec3 brandung(vec3 p,float tief,float t){float ph=tief*6.2+wphase(p,t),a=wog(p,floor(ph/6.2831853+.25)),bruch=smoothstep(.34+.62*a,.12+.42*a,tief)*smoothstep(.55,1.05,a),k=.35+.45*smoothstep(1.2+a,.4+.5*a,tief),q=ph+k*sin(ph),s=.5+.5*sin(q),env=smoothstep(.80+a,.30+.40*a,tief)*smoothstep(.02,.55,tief)*(1.-.42*bruch);
+  float h=mod(q-1.5708+3.1416,6.2831853)-3.1416;return vec3(vec2(pow(s,4.),4.*pow(s,3.)*.5*cos(q)*6.2*(1.+k*cos(ph)))*.33*a*env,bruch*smoothstep(-1.15,-.55,h)*exp(-max(h+.2,0.)*.95)*smoothstep(.0,.08,tief));}`
 // Veils of small life that hang in the deep along the lines of the field, seen from below.  V = where one looks, U = up; needs MAGN
 export const SCHLEIER=`
 vec3 tiefschleier(vec3 V,vec3 U,float t){float h=dot(V,U);vec3 l=vec3(0.);if(h<=0.)return l;vec3 M=normalize(MAGN-U*dot(MAGN,U)),Q=cross(U,M);vec2 q=vec2(dot(V,Q),dot(V,M))/(h+.20);
   for(int i=0;i<3;i++){float f=float(i),x=q.x*(.62+.35*f)+f*7.3+.55*sin(q.y*.55+f*2.+t*.05)+.25*sin(q.y*1.7-t*.09+f),n=vn(vec2(x*1.5,q.y*.13+f*3.+t*.021)),k=pow(1.-abs(2.*n-1.),7.),st=.35+.65*vn(vec2(x*26.,q.y*.5-t*.16));l+=k*st*mix(vec3(.05,.62,.58),vec3(.34,.22,.95),vn(vec2(x*.7,f+5.)))/(1.+f*.6);}
   return l*.20*smoothstep(0.,.22,h)*(1.-.45*h);}`
 export const SEA={vertex:{
-  CUSTOM_VERTEX_DEFINITIONS:`${NOISE}${PULS}${FURCHE}
+  CUSTOM_VERTEX_DEFINITIONS:`${NOISE}${PULS}${DUENUNG}${FURCHE}
 attribute vec2 tief;varying float vTief;varying float vOffen;varying vec3 vRuh;varying float vHub,vStach,vHoch,vLicht;
 // The sea is a magnetic liquid: where the field is strong it stands up in rows of spikes.
 ${STACH}${BRANDUNG}   // the spikes stand up in groups that wander
-vec4 welle(vec3 p,vec3 d,float k,float a,float t){float f=dot(p,d)*k-t*sqrt(9.8*k);return vec4(d*cos(f),sin(f))*a;}`,
+vec4 welle(vec3 p,vec3 d,float k,float a,float t){a*=gruppe(p,d,k,t);float f=dot(p,d)*k-t*sqrt(9.8*k);return vec4(d*cos(f),sin(f))*a;}`,
   CUSTOM_VERTEX_UPDATE_WORLDPOS:`
   {vTief=tief.x;vOffen=tief.y;vRuh=worldPos.xyz;vec3 U=normalize(worldPos.xyz);float t=mBasis.y,nah=1.-smoothstep(90.,260.,distance(worldPos.xyz,mEye.xyz));
-  vec4 s=welle(vRuh,vec3(.42,.61,-.67),.21,.20,t)+welle(vRuh,vec3(-.71,.35,.61),.37,.115,t)+welle(vRuh,vec3(.58,-.55,.60),.71,.055,t)+welle(vRuh,vec3(-.32,-.80,-.51),1.33,.026,t);
+  vec4 s=welle(vRuh,vec3(-.22,.66,-.72),.115,.26,t)+welle(vRuh,vec3(.42,.61,-.67),.21,.20,t)+welle(vRuh,vec3(-.71,.35,.61),.37,.115,t)+welle(vRuh,vec3(.58,-.55,.60),.71,.055,t)+welle(vRuh,vec3(-.32,-.80,-.51),1.33,.026,t);
   float amp=nah*vOffen*mix(.22,1.,smoothstep(.3,5.,tief.x));
-  float brand=(brandung(vRuh,tief.x,t).x*mix(.97,zahn(vRuh,U).x,smoothstep(75.,35.,distance(worldPos.xyz,mEye.xyz)))+.13*sin(t*.62+3.*sin(dot(vRuh,vec3(.031,.027,-.036))))*smoothstep(1.6,.2,tief.x))*vOffen*nah;
+  float brand=(brandung(vRuh,tief.x,t).x*mix(.97,zahn(vRuh,U).x,smoothstep(75.,35.,distance(worldPos.xyz,mEye.xyz)))+auflauf(vRuh,t)*smoothstep(1.6,.2,tief.x))*vOffen*nah;
   float pol=acos(clamp(-dot(U,MAGN),-1.,1.))*1304.,pk=pulsen(U,mPuls),st=vOffen*smoothstep(.4,5.,tief.x)*nah;
   float ho=(2.7*smoothstep(560.,140.,pol)*(.75+.25*sin(t*.4+pol*.02))+2.0*max(pk,0.))*st+1.15*smoothstep(13.,4.5,distance(worldPos.xyz,mEye.xyz))*smoothstep(.12,.7,tief.x)*mix(.22,1.,smoothstep(1.2,4.,tief.x))*step(.05,abs(length(mEye.xyz)-1304.));vStach=ho>.01?stach(vRuh,t)*ho:0.;vLicht=pulslicht(U,mPuls);float fk=furche(vRuh,t).x,de=distance(worldPos.xyz,mEye.xyz);
-  worldPos.xyz+=s.xyz*amp*.8+U*(s.w*amp+brand+.07*sin(t*.45)*nah+vStach-ho*.25+pk*st*.9+(fk*1.05*smoothstep(.30,.62,fbm3(vRuh*.022+7.)))*vOffen*smoothstep(.8,4.5,tief.x)*(1.-smoothstep(22.,64.,de))*(1.-clamp(vLicht*2.,0.,1.)));vHub=s.w*amp*2.2+brand;vHoch=ho;}`
+  worldPos.xyz+=s.xyz*amp*.8+U*(s.w*amp+brand+.16*(wr(vec2(t*.12,dot(vRuh,QUER)*.004+3.))-.5)*nah+vStach-ho*.25+pk*st*.9+(fk*1.05*smoothstep(.30,.62,fbm3(vRuh*.022+7.)))*vOffen*smoothstep(.8,4.5,tief.x)*(1.-smoothstep(22.,64.,de))*(1.-clamp(vLicht*2.,0.,1.)));vHub=s.w*amp*2.2+brand;vHoch=ho;}`
 },fragment:{
-  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${PULS}${FURCHE}
+  CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${PULS}${DUENUNG}${FURCHE}
 varying float vTief;varying float vOffen;varying vec3 vRuh;varying float vHub,vStach,vHoch,vLicht;vec3 wN,wGlow;float wKehl=1.,wHoch=0.,wKamm=0.,wRough,wMoor=0.,wF=0.,wNah=0.;
 ${STACH}${BRANDUNG}
 ${SCHLEIER}
-vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
+vec3 hang(vec3 p,vec3 d,float k,float a,float t){return d*(gruppe(p,d,k,t)*a*k*cos(dot(p,d)*k-t*sqrt(9.8*k)));}
 // short waves, each bent by the longer ones before it, with sharp crests; their slope eastwards and northwards.  f = size of a pixel in metres
 vec2 kraus(vec2 q,float t,float f){vec2 g=vec2(0.);float e0=1.;float k=1.7,A=.085;for(int i=0;i<10;i++){float w=float(i)*2.4;vec2 d=vec2(cos(w),.62*sin(w));if(i>5)e0=.55;float x=dot(q,d)*k+t*sqrt(9.8*k)*.7+w*3.1,e=e0*exp(sin(x)-1.)*cos(x)*A*exp(-sq(k*f*.40));g+=d*e;q+=d*e*1.6/k;k*=1.36;A*=.90;}return g;}   // ripples, combed along the field like the ridges`,
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
   {vec3 p=vRuh,U=normalize(p);float m0=dot(U,MAGN);vec3 a=normalize(cross(MAGN,U)),b=normalize(MAGN-U*m0),pk=(U-MAGN*m0+MAGN*asin(m0)*.22)*1304.;float t=mBasis.y,dist=distance(vPositionW,vEyePosition.xyz),fein=1.-smoothstep(5.,38.,dist);
   float q1=sqrt(max(1.-m0*m0,1e-4)),nl=exp2(-floor(log2(1./q1)+.5));vec2 gr=kraus(vec2(atan(dot(p,MQY),dot(p,MQX))*1304.*nl,asin(m0)*1304.),t,dist*.0011/max(dot(normalize(vEyePosition.xyz-vPositionW),U),.14));gr.x*=nl/q1;float nf=(1.-smoothstep(5.,22.,dist))*smoothstep(.02,.25,vTief);if(nf>.01){vec2 qf=vec2(atan(dot(p,MQY),dot(p,MQX))*1304.*nl,asin(m0)*1304.),gf=mat2(.8,-.6,.6,.8)*kraus(mat2(.8,.6,-.6,.8)*qf*5.1,t*2.26,dist*.0056/max(dot(normalize(vEyePosition.xyz-vPositionW),U),.14))*(.35+1.3*smoothstep(.35,.7,vn3(p*.31+a*t*.22)))*nf*(1.3+1.4*(1.-vOffen));gr+=vec2(gf.x*nl/q1,gf.y);}float boe=.55+.75*fbm3(p*.035+a*t*.03);
   // slope of the same waves as in the vertex program: the facets of the mesh are far too coarse for a swimmer
-  vec3 g=(hang(p,vec3(.42,.61,-.67),.21,.20,t)+hang(p,vec3(-.71,.35,.61),.37,.115,t)+hang(p,vec3(.58,-.55,.60),.71,.055,t)+hang(p,vec3(-.32,-.80,-.51),1.33,.026,t))*(1.-smoothstep(90.,260.,dist))*vOffen*mix(.22,1.,smoothstep(.3,5.,vTief));
+  vec3 g=(hang(p,vec3(-.22,.66,-.72),.115,.26,t)+hang(p,vec3(.42,.61,-.67),.21,.20,t)+hang(p,vec3(-.71,.35,.61),.37,.115,t)+hang(p,vec3(.58,-.55,.60),.71,.055,t)+hang(p,vec3(-.32,-.80,-.51),1.33,.026,t))*(1.-smoothstep(90.,260.,dist))*vOffen*mix(.22,1.,smoothstep(.3,5.,vTief));
   if(vHoch>.02){float s0=stach(p,t);g+=(a*(stach(p+a*.06,t)-s0)+b*(stach(p+b*.06,t)-s0))/.06*vHoch;}
   // surf: the ridges come in, stand up in spikes and run out on the shore in tongues that all point to the pole
-  float zunge=0.,saum=0.,kr=0.,ufer=9.,feder=max(.045,dist*.0014/max(dot(normalize(vEyePosition.xyz-vPositionW),U),.10));if(vOffen>.01&&vTief<2.6&&mArt.z<.5){vec3 px=dFdx(vPositionW),py=dFdy(vPositionW),r1=cross(py,U),r2=cross(U,px);float de=dot(px,r1);vec3 gt=(dFdx(vTief)*r1+dFdy(vTief)*r2)/(abs(de)<1e-7?1e-7:de);gt/=max(1.,length(gt)*3.);
-    vec2 br=brandung(p,vTief,t)*vOffen;kr=clamp(br.x*2.6,0.,1.);g+=gt*br.y*zahn(p,U).x;float s0=stach(p*3.1,t*1.3);g+=(a*(stach((p+a*.03)*3.1,t*1.3)-s0)+b*(stach((p+b*.03)*3.1,t*1.3)-s0))/.03*.16*kr*kr*(1.-smoothstep(25.,70.,dist));
+  float zunge=0.,saum=0.,kr=0.,gischt=0.,perlen=0.,ufer=9.,feder=max(.045,dist*.0014/max(dot(normalize(vEyePosition.xyz-vPositionW),U),.10));if(vOffen>.01&&vTief<2.6&&mArt.z<.5){vec3 px=dFdx(vPositionW),py=dFdy(vPositionW),r1=cross(py,U),r2=cross(U,px);float de=dot(px,r1);vec3 gt=(dFdx(vTief)*r1+dFdy(vTief)*r2)/(abs(de)<1e-7?1e-7:de);gt/=max(1.,length(gt)*3.);
+    vec3 br=brandung(p,vTief,t)*vOffen;kr=clamp(br.x*2.3,0.,1.);{vec3 pg=p+a*(vn3(p*.9+t*.21)-.5)*.5;float fx=1.-smoothstep(9.,34.,dist),b1=1.-2.*abs(vn3(pg*2.1)-.5),b2=1.-2.*abs(vn3(pg*6.3+3.)-.5),b3=mix(.62,1.-2.*abs(vn3(pg*19.+b*t*.3)-.5),fx),b4=mix(.62,vn3(pg*47.),fx*fx),netz=.40*b1+.30*b2+.20*b3+.10*b4;perlen=.25+.55*b2*b3+.75*b4*b4;gischt=smoothstep(.96-.62*br.z,1.10-.52*br.z,netz)*smoothstep(.03,.2,br.z)*(1.-smoothstep(70.,170.,dist));}g+=gt*br.y*zahn(p,U).x;float s0=stach(p*3.1,t*1.3);g+=(a*(stach((p+a*.03)*3.1,t*1.3)-s0)+b*(stach((p+b*.03)*3.1,t*1.3)-s0))/.03*.16*kr*kr*(1.-smoothstep(25.,70.,dist));
     vec3 za=zahn(p,U);g+=ost0(U)*br.x*za.y*mix(.75,.20,smoothstep(4.,24.,dist))*(1.-smoothstep(40.,110.,dist));float ph=za.z,sp=.5+.5*cos(ph),am=smoothstep(.55,.0,vTief)*(1.-smoothstep(30.,90.,dist))*(.45+.9*vn3(p*.21+9.));am*=.10+1.0*smoothstep(.42,.74,vn3(p*.13+3.));zunge=.17*(sp*sp-.40)*am+.13*(vn3(p*.36+4.)-.5)*smoothstep(.55,.0,vTief);g+=ost0(U)*(-.38*sin(ph)*sp*am*mix(.7,.12,smoothstep(3.,20.,dist)));
     float sa=vTief+vHub+zunge;ufer=sa/max(length(gt),.05);saum=smoothstep(.13+feder,.02,ufer)*smoothstep(-.02,.01,sa);g+=normalize(gt+1e-5)*.85*saum;}
   g-=U*dot(g,U);
-  wNah=1.-smoothstep(30.,140.,dist);float amp=(1.25-.55*(1.-vOffen)*(1.-smoothstep(8.,40.,dist)))*boe*mix(.6,1.,smoothstep(.3,.6,fbm3(p*.021-a*t*.012)))*(.25+.75*vOffen)*mix(1.,.45,wNah*smoothstep(3.5,1.2,vTief)*vOffen)*(1.+2.2*kr);
+  wNah=1.-smoothstep(30.,140.,dist);float amp=(1.25-.55*(1.-vOffen)*(1.-smoothstep(8.,40.,dist)))*boe*(.50+1.25*wetter(p,t).x)*mix(.6,1.,smoothstep(.3,.6,fbm3(p*.021-a*t*.012)))*(.25+.75*vOffen)*mix(1.,.45,wNah*smoothstep(3.5,1.2,vTief)*vOffen)*(1.+2.2*kr);
   vec2 fu=furche(p,t);float fk=vOffen*smoothstep(.8,4.5,vTief)*mix(.35,1.,smoothstep(900.,200.,dist));vec3 ost=normalize(cross(MAGN,U));
   wN=normalize(U-g-ost*fu.y*1.05*fk*smoothstep(.30,.62,fbm3(p*.022+7.))*(1.-.86*smoothstep(6.,60.,dist))*(1.-.75*smoothstep(260.,900.,dist))-(a*gr.x+b*gr.y)*amp*mix(.55,1.,smoothstep(1.,14.,dist)));if(fein>.01&&mArt.z<.5){float nn=32768.*exp2(-floor(log2(1./sqrt(max(1.-m0*m0,1e-4)))+.5)),q=atan(dot(p,MQY),dot(p,MQX))*nn+2.2*vn3(p*1.3)+2.*vn3(p*.8),k0=fein*smoothstep(1.9,.6,fwidth(q))*(.25+.75*smoothstep(.38,.62,fbm3(p*.13+a*t*.06))),z0=.35+.65*vn3(p*1.9-b*t*.9);wN=normalize(wN-ost*(sin(q)*.055+sin(q*2.+4.*vn3(p*2.7))*.030*(1.-smoothstep(3.,14.,dist)))*k0*z0);}   // close by the swell itself is combed: ripples a hand wide, all of them along the field
     wRough=.028+.055*smoothstep(20.,260.,dist)+.05*smoothstep(3.,60.,dist)*(1.-vOffen);wKehl=1.;
-  wKamm=kr;float d=max(vTief+vHub+zunge,0.);float see=1.-exp(-d*(ufer<8.?110.:30.));
+  wKamm=max(kr,gischt);wRough+=.40*gischt*perlen;float d=max(vTief+vHub+zunge,0.);float see=1.-exp(-d*(ufer<8.?110.:30.));
   vec3 flach=vec3(.020,.0026,.0065),dunkel=vec3(.005,.001,.0042);surfaceAlbedo=mix(flach,dunkel,1.-exp(-d*.16))+vec3(.060,.016,.022)*exp(-d*.65);
-  surfaceAlbedo+=vec3(.018,.003,.006)*smoothstep(.05,.45,vHub)+vec3(.012,.002,.005)*kr*(.35+1.3*vn3(p*5.3+b*t*1.4));if(ufer<8.)surfaceAlbedo+=vec3(.42,.24,.30)*smoothstep(feder*.3,feder,ufer)*smoothstep(.07+feder*2.0,.02+feder,ufer)*smoothstep(.46,.72,vn3(p*.42+b*t*.10)*.55+vn3(p*2.6+a*t*.4)*.45)*1.25*(1.-.9*kr);   // the liquid ends in a thin bright rim, as mercury does
-  float mo=smoothstep(430.,330.,acos(clamp(dot(U,vec3(.9135,0.,-.4067)),-1.,1.))*1304.);wMoor=mo;
+  surfaceAlbedo+=vec3(.018,.003,.006)*smoothstep(.05,.45,vHub)+vec3(.012,.002,.005)*kr*(.35+1.3*vn3(p*5.3+b*t*1.4));if(ufer<8.)surfaceAlbedo+=vec3(.42,.24,.30)*smoothstep(feder*.3,feder,ufer)*smoothstep(.07+feder*2.0,.02+feder,ufer)*smoothstep(.46,.72,vn3(p*.42+b*t*.10)*.55+vn3(p*2.6+a*t*.4)*.45)*1.25*(1.-.9*kr);surfaceAlbedo=mix(surfaceAlbedo,vec3(.36,.205,.26)*perlen,gischt*.94);   // the liquid ends in a thin bright rim, as mercury does
+  see=max(see,gischt);float mo=smoothstep(430.,330.,acos(clamp(dot(U,vec3(.9135,0.,-.4067)),-1.,1.))*1304.);wMoor=mo;
   if(mo>.01){float k=max(dot(normalize(vEyePosition.xyz-vPositionW),U),0.),h=fbm3(p*.16+a*t*.02),fl=smoothstep(.50,.66,h);surfaceAlbedo=mix(surfaceAlbedo,vec3(.010,.008,.014)+fl*.34*vec3(.75,.55,.80)*(.5+.5*cos(6.2832*((3.6*h+1.1*k)*vec3(1.,1.18,1.42)+vec3(.05,.30,.55)))),mo);see=mix(see,1.,mo*smoothstep(.0,.10,d));wRough=mix(wRough,.05,mo);}
     if(mArt.z<.5){vec3 V=normalize(vEyePosition.xyz-vPositionW),r=reflect(-V,wN);float tief0=min(dot(r,U)-.05,0.);wN=normalize(V+normalize(r-U*tief0*1.15));wHoch=dot(reflect(-V,wN),U);}   // a wave never mirrors what lies under the horizon
   wF=pow(1.-max(dot(normalize(vEyePosition.xyz-vPositionW),wN),0.),2.2);
@@ -689,7 +714,6 @@ export const STROM={vertex:{
 },fragment:{
   CUSTOM_FRAGMENT_DEFINITIONS:`${NOISE}${ANLASS}${PULS}${SCHWALL}${GLUEHT}
 varying vec4 vLauf;varying vec2 vWeg;vec3 wN,wGlow;float wRough,wSpiegel=0.,wF=0.;
-const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
 vec3 vg(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);float a=h21(i),b=h21(i+vec2(1,0)),c=h21(i+vec2(0,1)),e=a-b-c+h21(i+vec2(1,1));return vec3(a+(b-a)*u.x+(c-a)*u.y+e*u.x*u.y,d*vec2(b-a+e*u.y,c-a+e*u.x));}   // value and slope
 vec3 okt(vec2 q,vec2 k,float a){vec3 n=vg(q*k);return vec3(n.x,n.yz*k)*a;}
 // what a mirror sees low above the banks: trunks and crowns in the forest, elsewhere a hill
@@ -704,7 +728,7 @@ vec3 scholle(vec2 q){vec2 w=q*vec2(.62,.40);w+=.55*(vec2(vn(w*1.7),vn(w*1.7+9.))
   vec3 T=normalize((px*dy.y-py*dx.y)*sign(det)+1e-9),L=normalize((py*dx.x-px*dy.x)*sign(det)+1e-9);
   float dist=distance(vPositionW,vEyePosition.xyz),rg=sArt.z;
   if(sArt.x<.5){
-    float f0=dot(vPositionW,WEHT)*.22-t*1.5+1.3*sin(dot(vPositionW,QUER)*.11+t*.13),boe=.5+.5*sin(f0);boe=.14+.86*boe*boe*(.62+.38*sin(f0*.37+1.));   // the gust that bends the grass on the bank
+    float boe=wetter(vPositionW,t).x;   // the gust that bends the grass on the bank
     float sw=schwall(q,B,t),wild=smoothstep(.05,.55,steil);d+=.17*(sw-.45)+.10*rg;v=(.45+v)*(.55+.9*sw+.5*rg);
     {float Y=q.y-t*.42,i=floor(Y/6.),h=h21(vec2(i,B*9.));vec2 r=vec2(q.x-B*(h*1.5-.75),Y-(i+.3+.4*fract(h*7.))*6.);float a=(h>.35?2.8:0.)*sin(fract(h*13.)*6.3+t*.5)*exp(-dot(r,r)*.9);q+=vec2(-r.y,r.x)*a*.55;}   // eddies drift along
     float z=t/4.6+.45*vn(vWeg*.09),f1=fract(z),f2=fract(z+.5),w=abs(1.-2.*f1);vec2 q1=q-vec2(.25*sin(t*.4+q.y*.15),v*4.6*(f1-.5))+17.3*floor(z),q2=q-vec2(.25*sin(t*.4+q.y*.15),v*4.6*(f2-.5))+17.3*floor(z+.5)+5.;
@@ -785,18 +809,22 @@ export const BAND={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vBand;',CUSTO
 // Molten iron on its way through the air.  bogen = (place along the arch 0..1, length, phase, half width), quer = (side, height)
 const LAUF=`
 float dauer(float H){return 26.+1.1*H;}
-float fluss(float s,float H,float L,float ph,float t){float T=dauer(H),z=fract(t/T+ph)*T,tau=L/(.7*sqrt(19.6*H)),k=z/tau,e=(z-T*.62)/tau;return smoothstep(k,k-.05,s)*smoothstep(e-.02,e+.10,s);}`
+// No two rounds alike.  los(ph, round, n) = a number of this round (the same in glut.js); spaet = how much later it begins, ende = how long it flows, both as shares of a round
+float los(float ph,float r,int n){uvec2 q=uvec2(ivec2(int(floor(ph*4096.)),int(r)*8+n))*uvec2(1597334673u,3812015801u);uint k=(q.x^q.y)*1597334673u;k^=k>>15;return float(k)*(1./4294967295.);}
+float spaet(float ph,float r){return .15*los(ph,r,0);}
+float ende(float ph,float r){return .30+.32*los(ph,r,1);}
+float fluss(float s,float H,float L,float ph,float t){float T=dauer(H),q=t/T+ph,r=floor(q),z=(fract(q)-spaet(ph,r))*T,tau=L/(.7*sqrt(19.6*H)),k=z/tau,e=(z-T*ende(ph,r))/tau;return smoothstep(k,k-.05,s)*smoothstep(e-.02,e+.10,s);}`
 export const BOGEN={vertex:{
   CUSTOM_VERTEX_DEFINITIONS:NOISE+PULS+LAUF+`
 attribute vec4 bogen;attribute vec4 quer;attribute vec3 bahn;varying vec4 vBog;varying vec3 vRund;
 // thick honey in the air: a jet that necks and parts into round drops.  x = radius, y = slope, z = number of the drop
 vec3 perle(float u,float s,float R0,float ph,float runde){float l=R0*8.,c=u/l+ph*31.,o=0.,d=0.,nr=0.;for(int j=-1;j<2;j++){float i=floor(c)+float(j),h=h21(vec2(i+500.,ph*977.+runde)),k=h21(vec2(i+500.,ph*311.+runde+9.)),a=.30+.30*h,b=(.42+.62*k)*R0,x=(c-i-.5-.35*(h-.5))/a,q=1.-x*x;if(q>0.){float r=b*sqrt(q);if(r>o){o=r;d=-b*x/max(sqrt(q),.18)/(a*l);nr=k;}}}return vec3(o,d,nr);}`,
   CUSTOM_VERTEX_UPDATE_POSITION:`{
-  float s=bogen.x,L=bogen.y,ph=bogen.z,R0=bogen.w,H=quer.w,t=bTakt.x,T=dauer(H),v=.7*sqrt(19.6*H),z=fract(t/T+ph)*T,runde=floor(t/T+ph),u=s*L-v*z,bau=sin(3.14159*min(s,1.));vec3 U=normalize(positionUpdated);float pp=pulsen(U,bPuls);
+  float s=bogen.x,L=bogen.y,ph=bogen.z,R0=bogen.w,H=quer.w,t=bTakt.x,T=dauer(H),v=.7*sqrt(19.6*H),runde=floor(t/T+ph),z=(fract(t/T+ph)-spaet(ph,runde))*T,menge=mix(.42,1.45,los(ph,runde,2))*(.72+.56*vn(vec2((s*L-v*z)*.018+ph*19.,runde*3.7))),u=s*L-v*z,bau=sin(3.14159*min(s,1.));vec3 U=normalize(positionUpdated);float pp=pulsen(U,bPuls);
   float f=1./(R0*7.),b=vn(vec2(u*f+ph*91.,ph*37.+runde*7.3)),b2=vn(vec2(u*f*2.9+3.,ph*53.+runde*3.1)),satz=.70*b+.30*b2;
   vec3 pe=perle(u,s,R0,ph,runde);float strahl=R0*(.62+.40*satz)*smoothstep(.42,.10,s)+R0*.17*smoothstep(.30+.5*b,.10+.5*b,s),r=pow(pow(strahl,3.)+pow(pe.x,3.),1./3.),neig=pe.y*sq(pe.x/max(r,1e-3));r=max(r,R0*(.030+.05*b2)*smoothstep(.99,.90,s)*step(.30,vn(vec2(u*f*.9+ph*17.,runde+5.))));r*=.52+.96*vn3(normal*1.5+vec3(u/R0*.55,t*.5,ph*70.));
-  r*=fluss(s,H,L,ph,t)*(1.+.9*exp(-s*L/(R0*5.))+.7*exp(-(1.-s)*L/(R0*4.)))*(1.+1.2*max(pp,0.));
-  float w1=u*.75/max(R0*9.,3.);vec3 weg=quer.xyz*bau*H*(.030*sin(w1+ph*50.)+.018*sin(w1*2.3+t*.9))+U*bau*H*(.022*sin(w1*1.4+1.)+.22*pp);
+  r*=menge*fluss(s,H,L,ph,t)*(1.+.9*exp(-s*L/(R0*5.))+.7*exp(-(1.-s)*L/(R0*4.)))*(1.+1.2*max(pp,0.));
+  float w1=u*.75/max(R0*9.,3.);vec3 weg=quer.xyz*bau*H*(.030*sin(w1+ph*50.)+.018*sin(w1*2.3+t*.9))+U*bau*H*(.022*sin(w1*1.4+1.)+.22*pp+.62*(los(ph,runde,3)-.42)+.07*(vn(vec2(t*.31,ph*83.))-.5))+quer.xyz*bau*H*(.60*(los(ph,runde,4)-.5)+.10*(vn(vec2(t*.23,ph*47.+3.))-.5));   // one round high and slim, the next low and wide, and it sways
   vec3 zu=bAuge.xyz-positionUpdated;zu-=U*dot(zu,U);float l=length(zu);weg+=zu/max(l,.1)*bau*min(H*.16,4.)*exp(-l/26.)*smoothstep(1.5,7.,l);   // the arches lean towards whoever comes near
   vec3 S0=normalize(cross(U,vec3(.31,.80,.52))),S1=cross(U,S0),irr=(S0*(vn(vec2(t*.55,ph*71.))-.5)+S1*(vn(vec2(t*.47,ph*31.+5.))-.5))*R0*3.4;weg+=irr*pow(clamp(s,0.,1.),7.);   // the jet never hits the mouth cleanly
   if(s>1.5){float an=fluss(.93,H,L,ph,t),kraft=2.4+.12*v,tq=t*(.55+.25*fract(s*7.))+s*13.,nr=floor(tq),tt=fract(tq)*1.5,w0=6.2832*h21(vec2(nr,s*977.)),h1=h21(vec2(nr+7.,s*411.)),h2=h21(vec2(nr+3.,s*733.));positionUpdated+=irr+(S0*cos(w0)+S1*sin(w0))*kraft*(.15+.95*h1*h1)*tt+U*(kraft*(.6+1.1*h2)*tt-4.9*tt*tt)+normal*an*(.6+.9*h1)*(1.-.5*tt);vBog=vec4(.55+.35*tt,u,R0,.5);vRund=normalize(normal);}
@@ -811,11 +839,11 @@ export const SCHLACKE={vertex:{CUSTOM_VERTEX_DEFINITIONS:'attribute vec4 bogen;v
   CUSTOM_FRAGMENT_DEFINITIONS:NOISE+ANLASS+PULS+LAUF+GLUEHT+'varying vec4 vSchl;uniform sampler2D tFels;vec3 gHeiss;\nfloat strick(vec3 p){float w=fbm3(p*1.1);return abs(fract(p.y*2.6+p.x*.9+2.4*w)-.5)*.9+.42*fbm3(p*8.);}   // ropes of slag that ran down and stiffened one over the other',
   CUSTOM_FRAGMENT_BEFORE_LIGHTS:'{vec3 p=vPositionW;float d=distance(p,vEyePosition.xyz),e=.012+d*.0012;if(d<46.){float b=strick(p),nb=smoothstep(26.,9.,d);if(nb>0.){vec3 q=vec3(dot(p,vec3(.80,.36,.48)),dot(p,vec3(-.60,.48,.64)),dot(p,vec3(0.,-.80,.60)))+.62*vec3(vn3(p*1.7),vn3(p*1.7+5.),vn3(p*1.7+9.))+.10*vec3(vn3(p*7.),vn3(p*7.+5.),vn3(p*7.+9.));for(float s=2.6;s<14.;s*=3.7){vec3 z=floor(q*s);normalW+=(vec3(h21(z.xy+z.z*7.),h21(z.yz+z.x*3.+5.),h21(z.zx+z.y*5.+9.))-.5)*nb*(s<5.?.62:.36);}}normalW=normalize(normalW-(vec3(strick(p+vec3(e,0.,0.)),strick(p+vec3(0.,e,0.)),strick(p+vec3(0.,0.,e)))-b)/e*.075*smoothstep(46.,14.,d));}}',
   CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{vec3 p=vPositionW,N=normalize(vNormalW),k=pow(abs(N),vec3(4.));k/=k.x+k.y+k.z;
-  float c=dot(texture(tFels,p.zy*.21).rgb*k.x+texture(tFels,p.xz*.21).rgb*k.y+texture(tFels,p.xy*.21).rgb*k.z,vec3(.33)),n=fbm3(p*1.7),fein=fbm3(p*7.),H=vSchl.w*100.,T=dauer(H),z=fract(bTakt.x/T+vSchl.z),nahe=smoothstep(22.,6.,distance(p,vEyePosition.xyz));
+  float c=dot(texture(tFels,p.zy*.21).rgb*k.x+texture(tFels,p.xz*.21).rgb*k.y+texture(tFels,p.xy*.21).rgb*k.z,vec3(.33)),n=fbm3(p*1.7),fein=fbm3(p*7.),H=vSchl.w*100.,T=dauer(H),q0=bTakt.x/T+vSchl.z,z=fract(q0)-spaet(vSchl.z,floor(q0)),en=ende(vSchl.z,floor(q0)),nahe=smoothstep(22.,6.,distance(p,vEyePosition.xyz));
   if(nahe>0.)c*=mix(1.,.25+2.4*dot(texture(tFels,p.zy*1.7).rgb*k.x+texture(tFels,p.xz*1.7).rgb*k.y+texture(tFels,p.xy*1.7).rgb*k.z,vec3(.33)),nahe);
   surfaceAlbedo=mix(vec3(.035,.030,.034),anlass(.30+.75*vSchl.y+.35*(n-.5))*.55,smoothstep(.40,.62,n)*.8)*(.35+1.9*c)*(.6+.7*fein)*(.30+1.15*strick(p));
-  float an=max(smoothstep(.97,1.,z),max(smoothstep(.62,.0,z)*.35+.65*smoothstep(.66,.60,z),.16)),riss=smoothstep(.10,.0,abs(n-.5));
-  gHeiss=vec3(0.);if(vSchl.x<-.01){float g=fbm3(p*.9+4.),zug=.5+.5*sin(vSchl.y*9.-bTakt.x*.55+vSchl.z*40.+3.*g),ri=smoothstep(.055,.0,abs(n-.5))*.75+smoothstep(.03,.0,abs(g-.5))*.6;gHeiss=glueht(-vSchl.x*(.20+.22*zug+.10*fein+ri*(.55+.45*zug)))*bTakt.y;}   // iron that stiffened on its way: dark skin, the heat still walks along inside
+  float an=max(smoothstep(.97,1.,fract(q0)),max(smoothstep(en,.0,z)*.35+.65*smoothstep(en+.04,en-.02,z),.16)),riss=smoothstep(.10,.0,abs(n-.5));
+  gHeiss=vec3(0.);if(vSchl.x<-.01){float g=fbm3(p*.9+4.),zug=.5+.5*sin(vSchl.y*9.-bTakt.x*.55-4.*vn(vec2(bTakt.x*.13,vSchl.z*40.))+vSchl.z*40.+3.*g),ri=smoothstep(.055,.0,abs(n-.5))*.75+smoothstep(.03,.0,abs(g-.5))*.6;gHeiss=glueht(-vSchl.x*(.20+.22*zug+.10*fein+ri*(.55+.45*zug)))*bTakt.y;}   // iron that stiffened on its way: dark skin, the heat still walks along inside
   if(vSchl.x>.01)gHeiss=glueht(an*(vSchl.x*1.25+.35*riss*vSchl.x))*smoothstep(.05,.5,vSchl.x*an+.3*riss*vSchl.x)*bTakt.y;}`,
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalEmissive+=gHeiss+vec3(.50,.34,1.25)*pulslicht(normalize(vPositionW),bPuls)*.12;'
 }}
@@ -825,8 +853,8 @@ export const SPRITZER={vertex:{
   CUSTOM_VERTEX_DEFINITIONS:NOISE+LAUF+`
 attribute vec4 bogen;attribute vec4 quer;attribute vec3 start;varying vec3 vSpr;`,
   CUSTOM_VERTEX_UPDATE_POSITION:`{
-  float T=dauer(bogen.w),q=bTakt.x/T+bogen.z,m=mod(floor(q)+quer.y,quer.w),z=fract(q)*T,al=(m-bogen.x)*T+z-bogen.y,fl=quer.z,g=quer.x,rest=(quer.w-m)*T-z;vec3 U=normalize(position),p=position;
-  float da=step(-fl,al)*smoothstep(0.,2.5,rest),f=clamp(1.+al/fl,0.,1.),platt=al<0.?1.:mix(1.,.52,1.-exp(-al*6.)),lump=.72+.56*vn3(normal*1.6+position*3.);
+  float T=dauer(bogen.w),q=bTakt.x/T+bogen.z,m=mod(floor(q)+quer.y,quer.w),z=fract(q)*T,r0=floor(q)-(m-bogen.x),al=(m-bogen.x)*T+z-T*spaet(bogen.z,r0)-bogen.y,fl=quer.z,g=quer.x,rest=(quer.w-m)*T-z;vec3 U=normalize(position),p=position;
+  float da=step(-fl,al)*step(bogen.y-fl,T*ende(bogen.z,r0)+2.6*bogen.w/(.7*sqrt(19.6*bogen.w)))*smoothstep(0.,2.5,rest),f=clamp(1.+al/fl,0.,1.),platt=al<0.?1.:mix(1.,.52,1.-exp(-al*6.)),lump=.72+.56*vn3(normal*1.6+position*3.);
   if(al<0.){p=mix(start,position,f)+U*4.9*fl*fl*f*(1.-f);}
   vec3 n=normal-U*dot(normal,U);positionUpdated=p+(n*mix(1.35,1.,platt)+U*dot(normal,U)*platt)*g*lump*da;vSpr=vec3(max(al,0.),lump,h21(position.xz*7.));}`
 },fragment:{

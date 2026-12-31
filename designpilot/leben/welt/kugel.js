@@ -7,6 +7,13 @@ export const TAU=Math.PI*2
 export const json=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 export const bytes=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()}
 export const hash=(a,b=0,c=0)=>{let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483647);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);return((n^(n>>>15))>>>0)/4294967296}
+// Smooth chance: a new number for every whole x, softly joined.  Instead of a sine wherever something must not come back the same
+export const rausch=(x,s=0,r=0)=>{const i=Math.floor(x),f=x-i;return mix(hash(i,s,r),hash(i+1,s,r),f*f*(3-2*f))}
+// The weather of the shaders (wetter in shader.js), worked out here in the same way: [strength, how far it has turned]
+const wh=(x,y)=>{let n=Math.imul(Math.imul(x,1597334673)^Math.imul(y,3812015801|0),1597334673);n^=n>>>15;return(n>>>0)/4294967295}
+const wr=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);return mix(mix(wh(i,j),wh(i+1,j),f),mix(wh(i,j+1),wh(i+1,j+1),f),g)}
+export const wetter=(o,t)=>{const h=o.x*.6247+o.y*.2519+o.z*.7391,q=o.x*-.7639+o.z*.6457,lage=smooth(wr(t*.021-h*.0021,q*.0017+11),.22,.78),b=wr(h*.024-t*.165,q*.016+t*.013)*.6+wr(h*.057-t*.36+5,q*.041-t*.031)*.4
+  return[.09+.12*lage+(.22+lage)*smooth(b,.36,.82),2*wr(t*.047-h*.004,q*.006+31)-1]}
 export const richtung=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return new Vector3(Math.cos(a)*Math.sin(o),Math.sin(a),Math.cos(a)*Math.cos(o))}
 export const hex=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4})
 
@@ -16,7 +23,17 @@ export function feld(d,out){                                   // out: direction
   const s=d.x*MAG.x+d.y*MAG.y+d.z*MAG.z,v=s<0?1:-1;out.set((MAG.x-d.x*s)*v,(MAG.y-d.y*s)*v,(MAG.z-d.z*s)*v).normalize();return[s,Math.atan2(Math.sqrt(1-s*s),2*Math.abs(s))]
 }
 
+// The mouth of the shaft in the floor of the crater at the magnetic north pole: radius, height of that floor, how deep the field lets you sink on foot and in flight.  rohr = how wide the shaft is at height h below it
+export const LOCH={r:21,oben:5,fuss:-545,flug:-900}
+export const rohr=h=>LOCH.r+150*(clamp(-h/560)**1.7)
+const achse=p=>{const h=p.x*MAG.x+p.y*MAG.y+p.z*MAG.z;return[h,Math.sqrt(Math.max(0,p.x*p.x+p.y*p.y+p.z*p.z-h*h))]}
+
 export class Erde{
+  rohr=rohr
+  // is this point over the mouth or in the hollow below it?
+  loch(p){const[h,r]=achse(p);if(h<0&&p.length()>this.R-20)return false;return p.length()<this.R-60||r<LOCH.r+(h<this.R+LOCH.oben?1+rohr(h-this.R-LOCH.oben)-LOCH.r:0)&&p.length()<this.R+140}
+  // keeps whoever is below the floor inside the wall
+  wand(p){const[h,r]=achse(p),l=p.length(),R=this.R+LOCH.oben;if(h>R-1.2)return;if(h>R-545){const m=rohr(h-R)*.90-.8;if(r>m){const k=(r-m)/r;p.x-=(p.x-MAG.x*h)*k;p.y-=(p.y-MAG.y*h)*k;p.z-=(p.z-MAG.z*h)*k}}else if(l>735)p.scaleInPlace(735/l)}
   async load(){
     const p=this.p=await json('/planet/planet.json')
     this.R=p.R;this.N=p.N;this.M=p.M
@@ -48,7 +65,7 @@ export class Erde{
   // Highest thing to stand on below a height: the ground or the top of a floating mountain.
   floor(p){
     const r=p.length(),d=UP.copyFrom(p).scaleInPlace(1/r);let h=this.height(d)
-    this.auf=false;const q=this.gurt?this.gurt(p):p;for(const b of this.inseln){const y=b.top(q);if(y!=null&&y>h&&y<r-this.R+1.2){h=y;this.auf=true}}
+    this.auf=false;if(this.loch(p))return this.fliegt?LOCH.flug:LOCH.fuss;const q=this.gurt?this.gurt(p):p;for(const b of this.inseln){const y=b.top(q);if(y!=null&&y>h&&y<r-this.R+1.2){h=y;this.auf=true}}
     return h
   }
 }

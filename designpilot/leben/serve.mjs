@@ -1,6 +1,6 @@
 // Serves the living landscape on this computer only.  node serve.mjs            -> opens the browser
 //                                                      node serve.mjs bilder [part of a name ...]   -> pictures of bilder.json
-//                                                      node serve.mjs pruefen [part ...]            -> self-check; parts: steine wuchs fuesse gurt klang tiere hart (count things), tasten fluss orte (depend on speed: nothing else may run)
+//                                                      node serve.mjs pruefen [part ...]            -> self-check; parts: steine wuchs fuesse gurt klang schlund tiere hart (count things), tasten fluss orte (depend on speed: nothing else may run)
 //                                                      node serve.mjs clips [part of a name ...]    -> short films of clips.json
 //                                                      node serve.mjs gang <animal> [clip ...]      -> twelve pictures over exactly one cycle, fixed camera, as a sheet out/gang-<animal>-<clip>.jpg
 //                                                      node serve.mjs gang <picture> <seconds> [from] -> the same for a place of bilder.json over that many seconds
@@ -143,9 +143,17 @@ async function gurt(page){
   ok('Der Berg nimmt den Spieler mit',r.oben&&r.weit>30,`${r.weit.toFixed(0)} m in 20 s, Füße auf ${r.fuss.toFixed(1)} m`);ok('Der Gürtel steht in der Finsternis',r.steht)
   // the filings that rise from the ground: often, but not all the time, always on dry ground, never in a herd, and they go again
   const e=await page.evaluate(async()=>{const{w,Vector3:V}=window.leben,b=w.bluete,o={da:0,alle:0,lose:0,tier:0,an:0,mal:0};for(const r of window.leben.REISE.slice(0,10)){await window.leben.shot({lat:r[2],lon:r[3],kurs:r[4],stunde:r[6],nick:0,frames:1});b.platz=0
-    for(let n=0;n<40;n++){for(const q of b.b)q.n=null;b.update(n*11+5);for(const q of b.b)if(q.n===n){o.alle++;if(q.da){o.da++;const d=q.ort.normalizeToNew();if(Math.abs(q.ort.length()-w.erde.R-w.erde.height(d))>.05||w.erde.height(d)<.3)o.lose++;for(const H of w.leben.aktiv.values())for(const a of H?.list??[])if(a.lokal&&V.Distance(H.ort.point(...a.lokal),q.ort)<7)o.tier++}}}
-    for(let t=0;t<44;t+=2){b.update(t);o.mal++;if(b.b.some(q=>q.m.isEnabled()))o.an++}}return o})
+    const sah=new Set();for(let t=0;t<560;t+=9){b.update(t);for(const q of b.b)if(!sah.has(q.n)){sah.add(q.n);o.alle++;if(q.da){o.da++;const d=q.ort.normalizeToNew();if(Math.abs(q.ort.length()-w.erde.R-w.erde.height(d))>.05||w.erde.height(d)<.3)o.lose++;for(const H of w.leben.aktiv.values())for(const a of H?.list??[])if(a.lokal&&V.Distance(H.ort.point(...a.lokal),q.ort)<7)o.tier++}}}
+    for(let t=0;t<54;t+=2){b.update(t);o.mal++;if(b.b.some(q=>q.m.isEnabled()))o.an++}}return o})
   ok('Eisenblüten steigen auf festem Boden und nicht in Herden',e.da>40&&e.da<e.alle*.6&&!e.lose&&!e.tier&&e.an<e.mal,`${e.da} von ${e.alle} Gelegenheiten, zu ${(e.an/e.mal*100).toFixed(0)} % der Zeit ist eine zu sehen`)
+}
+// The shaft at the magnetic north pole: whoever walks over its lip sinks to the hollow around the heart without touching the wall, hangs there, and the field carries him up again.
+async function schlund(page){
+  const r=await page.evaluate(()=>{const{w,Vector3:V}=window.leben,E=w.erde,R=E.R,M=new V(...w.schlund.achse),quer=p=>{const h=V.Dot(p,M);return[h-R,Math.sqrt(Math.max(0,p.lengthSquared()-h*h))]},d=M.clone();const seit=V.Cross(M,new V(0,1,0)).normalize(),zu=V.Cross(seit,M).normalize()
+    w.setze({d:M.scale(R).add(zu.scale(24)).normalize(),hoehe:1.75,kurs:0,nick:0});w.modus='gehen';w.v=0;w.lauf=new V();const start=w.pos.length()-R,fwd=()=>{const u=w.pos.normalizeToNew(),f=M.scale(R).subtract(w.pos);f.subtractInPlace(u.scale(V.Dot(f,u)));w.fwd=f.length()>.5?f.normalize():V.Cross(u,seit).normalize()}
+    let tief=0,wand=9;const lauf=(s,...taste)=>{for(let i=0;i<s*60;i++){fwd();w.bewege(1/60,(...k)=>k.some(x=>taste.includes(x))?1:0);const[h,q]=quer(w.pos);tief=Math.min(tief,h);if(h<0&&h>-500)wand=Math.min(wand,E.rohr(h-5)-q)}}
+    lauf(6,'KeyW');lauf(50);const unten=quer(w.pos)[0];lauf(4,'KeyS');lauf(45,'Space');lauf(9,'Space','KeyS');lauf(4);const[oben,weg]=quer(w.pos);return{start,tief,unten,oben,weg,wand}})
+  ok('Der Schacht führt bis vor das Herz und wieder hinauf',r.start>5&&r.unten<-500&&r.unten>-580&&r.oben>5&&r.weg>22&&r.wand>0,`Start ${r.start.toFixed(1)} m, unten ${r.unten.toFixed(0)} m, danach ${r.oben.toFixed(1)} m hoch und ${r.weg.toFixed(0)} m neben der Achse, Abstand zur Wand mindestens ${r.wand.toFixed(1)} m`)
 }
 // No stone may show its underside: the ground at its rim has to lie above its lower edge.
 async function steine(page){
@@ -195,8 +203,8 @@ else if(!mode){
   else{console.log('Weder Edge noch Chrome gefunden: Im normalen Browser kann es ruckeln.');spawn('cmd',['/c','start','',url],{stdio:'ignore'})}}
 else{
   const {chromium}=need('@playwright/test'),clips=mode==='clips',check=mode==='pruefen',probe=mode==='probe',gang=mode==='gang'
-  const list=check||gang?[]:JSON.parse(await readFile(join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
-  const out=join(root,probe?'out':'abnahme');await mkdir(out,{recursive:true})
+  const list=check||gang?[]:JSON.parse(await readFile(process.env.LISTE??join(root,clips?'clips.json':probe?'probe.json':'bilder.json'),'utf8')).filter((s,_,l)=>!want.length||want.some(w=>l.some(q=>q.id===w)?s.id===w:s.id.includes(w)))
+  const out=process.env.ZIEL??join(root,probe?'out':'abnahme');   // LISTE=<file.json> ZIEL=<folder> takes other views into another folderawait mkdir(out,{recursive:true})
   const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking',...SCHNELL]})
   let bad=0
   const bps=+(process.env.BPS??30)                            // pictures per second of the films; BPS=4 STREIFEN=1 gives a quick look, four stills per film in out/
@@ -210,9 +218,9 @@ else{
     if(check){
       // Five pages side by side do what only counts; what depends on speed has the computer to itself afterwards, each part in a page of its own (a second world in one page is slower than the first).
       const seite=async(w=1920,h=1080,mehr='')=>{const p=await browser.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});p.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load'))errors.push(m.text().slice(0,600))});await p.goto(url+mehr);await p.waitForFunction(()=>window.leben||window.lebenFehler,null,{timeout:120000});return p}
-      const TEILE={fuesse:async p=>{await nadeln(p);await feet(p)},steine,wuchs,gurt,klang,hart},ZEIT={tasten:controls,fluss,orte:p=>orte(p,errors)},will=n=>!want.length||want.includes(n);await page.close()
+      const TEILE={fuesse:async p=>{await nadeln(p);await feet(p)},steine,wuchs,gurt,klang,schlund,hart},ZEIT={tasten:controls,fluss,orte:p=>orte(p,errors)},will=n=>!want.length||want.includes(n);await page.close()
       const zahl={},falsch=[],tiere=i=>async p=>{const r=await animals(p,i,2);falsch.push(...r.out);for(const k in r.zahl)zahl[k]=(zahl[k]??0)+r.zahl[k]}
-      const spuren=[...[['steine','gurt','klang'],['fuesse','wuchs']].map(l=>l.filter(will).map(n=>TEILE[n])),will('tiere')?[tiere(0)]:[],will('tiere')?[tiere(1)]:[],will('hart')?[hart]:[]].filter(l=>l.length)
+      const spuren=[...[['steine','gurt','klang','schlund'],['fuesse','wuchs']].map(l=>l.filter(will).map(n=>TEILE[n])),will('tiere')?[tiere(0)]:[],will('tiere')?[tiere(1)]:[],will('hart')?[hart]:[]].filter(l=>l.length)
       await Promise.all(spuren.map(async l=>{const p=await seite(640,360,'?fest=1');for(const f of l)await f(p);await p.close()}))
       for(const k in zahl){const l=falsch.filter(q=>q.startsWith(k+' '));ok('Tiere '+k,!l.length,`${zahl[k]} Tiere${l.length?', '+l.length+' Herden falsch: '+l.slice(0,3).join(' | '):''}`)}
       for(const n in ZEIT)if(will(n)){const p=await seite();await ZEIT[n](p);await p.close()}

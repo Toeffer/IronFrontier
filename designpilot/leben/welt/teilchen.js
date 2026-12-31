@@ -6,22 +6,27 @@ import {NOISE} from './shader.js'
 const KOPF=`precision highp float;uniform mat4 viewProjection,world;uniform vec3 eye;uniform float uZeit;`
 const LICHT=`uniform vec3 uSonne,uHell,uGrund,uNebel;uniform float uDichte;
 vec3 dunst(vec3 c,float d){float f=exp(-d*d*uDichte*uDichte);return mix(uNebel,c,f);}`
-// Iron water falls along the lines of the field: it leaves the edge, stretches, parts in the air and swings out to both poles until it is mist.
-// weg = (across -1..1, share of the way, +1 or -1: which pole, number of the fall), zug = (which way it leaves the edge, half width).  Everything asks when this water left the edge, so nothing has to be repeated.
-Effect.ShadersStore.fallVertexShader=`${KOPF}uniform vec3 uFeld;attribute vec3 position,zug,mass;attribute vec4 weg;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec2 vT;${NOISE}
-void main(){float t=uZeit,s=weg.y,n=weg.w*91.,L=mass.x,b=mass.y,g=mass.z;vec3 U=normalize(position),M=normalize(uFeld-U*dot(uFeld,U)),Q=cross(U,M),K=normalize(cross(U,zug)); // g = where in the bundle this strand runs, -1 to 1
-  float y=L*.80*(1.-pow(1.-s,1.7)),tau=(sqrt(2.+12.*y)-1.42)/6.,T=t-tau,z0=h21(vec2(g*517.,n)),z1=h21(vec2(g*913.,n+3.));                // seconds since it left the edge, and when that was
-  float boe=vn(vec2(t*.23-y*.012,n))-.5,boe2=vn(vec2(t*.61-y*.03,n+7.+g*2.))-.5,schw=vn(vec2(T*.33,n+17.)),eigen=vn(vec2(T*.7,n+g*37.))-.5;
-  vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.75+.6*schw+.5*(z0-.5)))+Q*((boe*.10+boe2*.05)*y)+Q*y*y*.0022;
-  p+=K*(g*b*(.62+.9*s)+eigen*b*.5*min(1.,y*.15))+M*weg.z*(L*(.42+.42*z1)*pow(s,2.5)*(.80+.55*vn(vec2(T*.21,n+weg.z*5.)))+b*.32*smoothstep(0.,.25,s))+U*((z0-.5)*L*.16+eigen*L*.05)*s*s;
-  vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize((world*vec4(normalize(-U*(1.-s)+M*weg.z*(.15+1.6*s*s)),0.)).xyz),q=normalize(cross(z,lauf));
-  p=(world*vec4(p,1.)).xyz;float tuch=step(z1,.36),dick=b*mix(.05+.27*z1*z1*z1,.62,tuch*(1.-smoothstep(.10,.62,s)))*(1.-.42*s);p+=q*weg.x*dick;vQ=q;vL=lauf;vW=vec4(weg.x,y,s,n+g*31.+weg.z*3.);vT=vec2(T,min(z0,.99)+tuch*2.);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
-Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec2 vT;${NOISE}${LICHT}
+// Water that falls from a mountain under way.  The rock sails on, the water does not: the air takes it back, a heavy strand little, fine drops far, and every gust that met it on its way still shows in it.
+// How much comes over the edge changes too, and as the mountain rolls it runs to one side of the lip or the other.  Everything asks when this water left the edge, so a gust travels down with it and nothing is repeated.
+// weg = (across -1..1, share of the way, a random number of the strand, number of the fall), zug = (which way it leaves the edge, half width).
+Effect.ShadersStore.fallVertexShader=`${KOPF}uniform vec3 uFeld;attribute vec3 position,zug,mass;attribute vec4 weg;varying vec4 vW;varying vec3 vP,vQ,vL;varying vec3 vT;${NOISE}
+// air against the falling water, metres a second: x = from ahead, y = from the side
+vec2 luft(float z,float n){float lage=smoothstep(.2,.8,vn(vec2(z*.037,n)));return vec2(1.4+(1.2+5.6*lage)*vn(vec2(z*.19,n+3.))+2.4*lage*(vn(vec2(z*.71,n+5.))-.4),(vn(vec2(z*.11,n+9.))-.5)*(3.+5.*lage)+(vn(vec2(z*.53,n+13.))-.5)*2.2);}
+void main(){float t=uZeit,s=weg.y,z1=weg.z,n=weg.w*91.,L=mass.x,b=mass.y,g=mass.z;vec3 U=normalize(position),F=normalize(cross(uFeld,U)),Q=cross(U,F),K=normalize(cross(U,zug));   // F = where the mountain is going, g = where in the bundle this strand runs, -1 to 1
+  float y=L*(1.-pow(1.-s,1.25)),tau=(sqrt(2.+12.*y)-1.42)/6.,T=t-tau,z0=h21(vec2(g*517.,n+z1*77.));                // seconds since it left the edge, and when that was
+  float menge=.22+.62*vn(vec2(T*.16,n+21.))+.38*vn(vec2(T*.57,n+27.)),rollen=(vn(vec2(T*.09,n+33.))-.5)*1.7,eigen=vn(vec2(T*.7,n+g*37.+z1*19.))-.5,eigen2=vn(vec2(T*.9,n+g*53.+z1*23.))-.5;
+  float zieht=.35+1.7*z1*z1+.5*s,fahrt=tau-(1.-exp(-zieht*tau))/zieht;vec2 w=(luft(t-tau*.85,n)*1.2+luft(t-tau*.5,n)+luft(t-tau*.12,n)*.8)/3.;   // the longer it falls the more it has taken on of the wind, light water sooner
+  vec3 weht=-F*w.x+Q*w.y;float voll=smoothstep(abs(g-rollen)*.62-.30,abs(g-rollen)*.62+.12,menge);      // with little water the strands at the edges run dry
+  vec3 p=position-U*y+zug*(sqrt(y)*.42*b*(.35+.75*menge+.4*(z0-.5)))+weht*fahrt*(.55+.45*z1);
+  p+=K*(b*(g*(.55+.45*menge)+rollen*.35)*(1.-.35*s)+eigen*(b*.4+L*.05*s)*min(1.,y*.15))+F*eigen2*(b*.4+L*.06*s)*min(1.,y*.15)+U*((z0-.5)*L*.16+eigen*L*.05)*s*s;
+  vec3 z=normalize((world*vec4(p,1.)).xyz-eye),lauf=normalize((world*vec4(normalize(-U*(2.4+3.*s)+weht*(1.-exp(-zieht*tau))),0.)).xyz),q=normalize(cross(z,lauf));
+  p=(world*vec4(p,1.)).xyz;float tuch=step(z1,.36),dick=b*mix(.05+.27*z0*z0*z0,.62,tuch*(1.-smoothstep(.10,.62,s)))*(1.-.42*s)*(.45+.65*menge);p+=q*weg.x*dick;vQ=q;vL=lauf;vW=vec4(weg.x,y,s,n+g*31.+z1*47.);vT=vec3(T,min(z0,.99)+tuch*2.,voll);vP=p;gl_Position=viewProjection*vec4(p,1.);}`
+Effect.ShadersStore.fallFragmentShader=`precision highp float;uniform float uZeit;uniform vec3 eye;varying vec4 vW;varying vec3 vP,vQ,vL,vT;${NOISE}${LICHT}
 // A bundle of round, mirroring strands.  Each one necks, tears into long drops and then into beads, and the field strings the beads up in rows
 void main(){float x=vW.x,s=vW.z,n=vW.w,T=vT.x,fx=fwidth(x),tuch=step(1.5,vT.y),z0=fract(vT.y),ph=T*(3.6+3.*z0)+n*17.+.9*vn(vec2(T*1.7,n)),id=floor(ph),h=h21(vec2(id,n)),br=smoothstep(.16,.52,s+.30*(vn(vec2(T*.8,n))-.5));
   float len=mix(1.30,.20+.26*h,br),u=(fract(ph)-.5)/(.5*len),bauch=sqrt(max(0.,1.-u*u))*mix(1.,step(.16,h),br)*(.72+.5*fract(h*13.)),hals=.80+.10*sin(ph*6.2832)+.08*sin(T*5.+n),r=min(1.,mix(hals,bauch,br));
   float a=smoothstep(r+fx,r-fx,abs(x))*step(.02,r)*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.70,1.,s));float falte=0.;if(tuch>.5){float x9=x*3.4+n*7.+.8*sin(T*1.3+n),f1=vn(vec2(x9,T*.9)),f2=vn(vec2(x9*3.7,T*2.3+5.)),riss=smoothstep(.10,.34,s+.18*(f1-.5));falte=(f1-.5)*1.5+(f2-.5)*1.1;a=(1.-smoothstep(.72,1.,abs(x)+.35*(f2-.5)))*smoothstep(0.,.35,vW.y+.05)*(1.-smoothstep(.34,.66,s))*mix(.62+.30*f2,smoothstep(.40,.62,f1*.6+f2*.4)*.8,riss);}   // at the edge the water is still one skin, thin and folded, and it tears into strands on its way
-  if(a<.01)discard;
+  a*=vT.z*(1.-.45*smoothstep(.35,.9,s));if(a<.01)discard;
   vec3 z=normalize(vP-eye),U=normalize(vP);float nx=tuch>.5?clamp(falte,-.92,.92):clamp(x/max(r,.05),-1.,1.),ny=mix(.10*cos(ph*3.1)+.16*(vn(vec2(T*5.,n))-.5),clamp(u,-1.,1.)*.8,br*br);vec3 N=normalize(vQ*nx-z*sqrt(max(.02,1.-nx*nx))+vL*ny);
   vec3 R=reflect(z,N);float o=dot(R,U),f=.16+.84*pow(1.-clamp(-dot(z,N),0.,1.),3.);vec3 him=mix(uHell*1.15,uHell*vec3(.62,.80,.86),smoothstep(.1,.8,o)),bod=uGrund*vec3(.20,.10,.13);
   vec3 c=vec3(.17,.022,.055)*uHell+mix(bod,him,smoothstep(-.10,.06,o))*f;c+=uHell*(smoothstep(.93,.985,dot(R,normalize(uSonne+1e-4)))*1.6+smoothstep(.80,.97,o)*.35);
@@ -52,10 +57,10 @@ export class Faelle{
   constructor(w){
     this.w=w;const s=w.scene,R=w.erde.R,P=[],W=[],S=[],G=[],I=[];this.fuss=[]
     for(const[n,f]of w.dinge.faelle.entries()){
-      const L=Math.min(f.tief,34+38*hash(n,3)),m=MAG.subtract(f.up.scale(Vector3.Dot(MAG,f.up))).normalize()
-      for(const pol of[1,-1])for(let st=0;st<11;st++){const o=P.length/3,A=2,B=44,g=Math.max(-1,Math.min(1,(st-5)/5+.3*(hash(n,st,7)-.5)))
-        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const p=f.p.add(f.up.scale(.15));P.push(p.x,p.y,p.z);W.push(i/(A-1)*2-1,(j/B)**1.25,pol,hash(n,1));S.push(f.out.x,f.out.y,f.out.z);G.push(L,f.w*.62,g);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}
-        if(!st)this.fuss.push({p:f.p.add(f.up.scale(-L*.76)).add(m.scale(pol*L*.42)),oben:f.up.scale(-.35).add(m.scale(pol)).normalize(),h:L*.30,g:1.9+f.w*1.0,v:.13,weit:1.3,art:4})}}
+      const L=Math.min(f.tief,34+38*hash(n,3)),m=Vector3.Cross(MAG,f.up).normalize().scaleInPlace(-1)   // against the way of the belt
+      for(let st=0;st<22;st++){const o=P.length/3,A=2,B=44,g=Math.max(-1,Math.min(1,(st-10.5)/10.5+.3*(hash(n,st,7)-.5)))
+        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const p=f.p.add(f.up.scale(.15));P.push(p.x,p.y,p.z);W.push(i/(A-1)*2-1,(j/B)**1.25,hash(n,st,11),hash(n,1));S.push(f.out.x,f.out.y,f.out.z);G.push(L,f.w*.62,g);if(j&&i){const a=o+(j-1)*A+i-1;I.push(a,a+1,a+A,a+1,a+A+1,a+A)}}
+        if(st<2)this.fuss.push({p:f.p.add(f.up.scale(-L*(st?.62:.88))).add(m.scale(L*(st?.16:.30))),oben:f.up.scale(-.45).add(m).normalize(),h:L*(st?.26:.42),g:(1.9+f.w*1.0)*(st?.8:1.25),v:.11,weit:1.5,art:4})}}
     if(!P.length)return
     this.netz=netz(s,'Wasserfall',P,I,{weg:[W,4],zug:[S,3],mass:[G,3]});this.mat=this.netz.material=mat(s,'fall',['position','weg','zug','mass'],['uFeld']);this.netz.alphaIndex=30;this.netz.parent=w.dinge.gurt
   }
