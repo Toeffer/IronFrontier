@@ -38,7 +38,7 @@ const POLTON=`
 vec3 polton(vec3 N,vec3 P){const vec3 K=vec3(${[MAG.x,MAG.y,MAG.z].map(x=>x.toFixed(6)).join(',')});vec3 U=normalize(P),Q=K-U*dot(K,U);return mix(vec3(.72,.70,1.26),vec3(1.38,.93,.60),smoothstep(-.55,.55,dot(N,Q/max(length(Q),.05))));}
 vec3 zugewandt(vec3 N,vec3 V){return dot(N,V)<0.?-N:N;}`
 // The pulse of the field: a wave that runs from the magnetic north pole to the south pole.  P = [angle of the front from the north pole, strength]
-const WETTER=`
+export const WETTER=`
 // The weather.  Whatever the wind touches asks here, so grass, forest, sea, rivers and falls feel the same gust, and it never comes back the same: spells of calm and of wind that last a minute or so,
 // in them fronts of unequal size that travel at some seven metres a second, and a direction that veers.  x = strength, about .1 in a lull and 1.3 in a squall, y = how far it has turned, -1 to 1
 const vec3 WEHT=vec3(.6247,.2519,.7391),QUER=vec3(-.7639,.0000,.6457);
@@ -628,7 +628,7 @@ const FURCHE=`
 vec2 furche(vec3 p,float t){vec3 U=normalize(p);float m=dot(U,MAGN),v=asin(m)*1304.,az=atan(dot(p,MQY),dot(p,MQX)),ph=1024.*az+2.6*sin(v*.017+1.7*sin(az*40.))+1.2*sin(v*.043+az*90.)+.10*t,r=floor(ph/6.28318+.5),h=fract(sin(r*12.9898)*43758.5453),
   c=.5+.5*cos(ph),a=.16+.84*pow(.5+.5*sin(v*(.13+.07*h)-t*(.8+.7*h)+h*40.),1.4);return vec2(c*c*c*a-.24,-1.5*c*c*sin(ph)*a*1024./(1304.*sqrt(max(1.-m*m,.05))));}`
 // Swell comes in groups: each train grows and dies away while it runs, half as fast as its crests, and over minutes the whole sea rises and falls
-const DUENUNG=`
+export const DUENUNG=`
 float gruppe(vec3 p,vec3 d,float k,float t){return(.15+1.7*wr(vec2((dot(p,d)-.5*sqrt(9.8/k)*t)*k*.16+k*97.,dot(p,cross(d,vec3(.36,.48,.80)))*k*.07+t*.012)))*(.6+.8*wr(vec2(t*.013,77.)));}`
 const STACH=`float stach(vec3 p,float t){const vec3 a=vec3(${A1}),b=vec3(${A2});vec3 c=b-a;float k=2.1,h=(cos(dot(p,a)*k)+cos(dot(p,b)*k)+cos(dot(p,c)*k))/3.;return pow(clamp((h+.5)/1.5,0.,1.),2.6)*(.86+.14*sin(t*1.7+dot(p,a)*.31))*(.18+.82*smoothstep(-.25,.45,sin(dot(p,a)*.23+t*.11)*sin(dot(p,b)*.17-t*.08)+.35*sin(dot(p,c)*.41+t*.13)));}`
 // Surf, x = height of the ridges that run up the shore, y = its slope along the depth
