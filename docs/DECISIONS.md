@@ -2030,3 +2030,13 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Regel.** Station und die drei Ausbaustufen der Feldwerkstatt haben eigene Modelle aus dem Designlabor; fehlt eine Datei, bleibt das bisherige Modell. Aus „Hammer und Meißel“ wird der Presslufthammer mit eingebautem Meißel. Der Handbohrer hat ein festes Bohrfutter mit Wendel, die Kabelrolle ist eine geschlossene Kassette, das Kabelende eine Kupplung. Fördermenge, Schlagzahl, Kosten, Bedienung und Spielstand sind unverändert.
 
 **Status:** umgesetzt.
+
+## D-109 Wohnhäuser der Siedler und Töne der Werkzeuge · vorgeschlagen
+
+**Anlass.** Auftrag vom 31.12.2026: Die Häuser der Siedler sollen ebenfalls den neuen Stil bekommen, die neuen Werkzeuge passende Töne.
+
+**Häuser.** Um einen Versorgungshub stehen drei Haustypen aus dem Designlabor: Kuppel, Halbtonne und zweistöckiger Turm. Welcher Typ auf einem Feld steht, folgt aus dem Feld, deshalb wechselt ein Haus seine Form nicht. Anzahl, Plätze und Kollision (D-74, D-80 B) sind unverändert. Fehlt eine Datei, bleibt das bisherige Haus.
+
+**Töne.** `src/audio/tools.ts` erzeugt sie beim Hören, ohne Tondateien. Der Presslufthammer schlägt zu den vier sichtbaren Hüben und lässt danach Luft ab. Der Bohrer läuft an, greift ins Gestein und läuft aus. Die Kabelkassette ratscht beim Beginn einer Leitung, die Kupplung rastet beim Verbinden ein und löst sich beim Trennen. Kein Schlag klingt genau wie der vorige. Sie hängen am Regler für Bedientöne. Die Planeten im Designlabor nutzen dieselbe Datei (`scripts/tool-sound.mjs`).
+
+**Status:** umgesetzt.

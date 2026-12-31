@@ -17,6 +17,9 @@ import { castsShadow, labModels, labPose, labVehicles, litPlate, loadLabModel, r
 import { Mesh, type Landscape } from '../../src/rendering/landscape'
 import { workshopTile } from '../../src/rendering/nature'
 import { SupplyStation, WorkshopDecor } from '../../src/rendering/workshop'
+import { homeOf, houseCells, SettlementDecor } from '../../src/rendering/settlement-decor'
+import { newSettlement } from '../../src/simulation/settlement'
+import { SessionWorld } from '../../src/simulation/objectives'
 import { Factory } from '../../src/simulation/production'
 import { acceptsSide, directions, outputs, type Building } from '../../src/simulation/world'
 
@@ -665,6 +668,48 @@ it('Versorgungsstation und Feldwerkstatt wechseln ins neue Aussehen', async () =
         decor.update(-1)
         expect(scene.getMeshByName('Feldwerkstatt')).toBeNull()
       }
+    }
+  } finally {
+    engine.dispose()
+  }
+})
+
+// D-109: three homes around a supply hub, inside the body that stops the player; without their files the kit house stays.
+it('Wohnhäuser der Siedler wechseln ins neue Aussehen', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const engine = new NullEngine()
+  try {
+    const w = new SessionWorld(false),
+      hub: Building = { id: w.nextId++, kind: 'supply_hub', x: 30, z: 30, rotation: 0, left: false, recipe: null, input: {}, output: {}, job: null, slots: [], cursor: 0 }
+    w.index(hub)
+    w.settlements = [{ ...newSettlement(hub.id, 'east'), population: 250 }]
+    const cells = houseCells(w)
+    expect(new Set(cells.map(homeOf)).size).toBe(3)
+    for (const found of [true, false]) {
+      vi.stubGlobal('fetch', found ? served() : vi.fn(async () => new Response('', { status: 404 })))
+      const scene = new Scene(engine),
+        decor = new SettlementDecor(scene, true, true),
+        shown = (name: string) => scene.meshes.filter((m) => m.name === name)
+      decor.update(w)
+      expect(shown('Wohnhäuser')).toHaveLength(1)
+      await Promise.all((['house1', 'house2', 'house3'] as const).map((k) => loadLabModel(scene, k)))
+      await Promise.resolve()
+      decor.update(w)
+      expect(shown('Wohnhäuser')).toHaveLength(found ? 0 : 1)
+      expect(shown('Wohnhaus')).toHaveLength(found ? cells.length : 0)
+      for (const [i, house] of shown('Wohnhaus').entries()) {
+        house.computeWorldMatrix(true)
+        const x = cells[i].x * 4 + 2,
+          z = cells[i].z * 4 + 2,
+          { minimumWorld: lo, maximumWorld: hi } = house.getBoundingInfo().boundingBox
+        expect(house.isPickable).toBe(false)
+        // Rock, step and planters stay inside the cell.
+        expect(Math.min(lo.x - x, lo.z - z, x - hi.x, z - hi.z)).toBeGreaterThan(-2.4)
+        expect(hi.y - house.position.y).toBeGreaterThan(2.6)
+        expect(decor.blocks(x, z)).toBe(true)
+      }
+      decor.update(null)
+      expect(shown('Wohnhaus').length + shown('Wohnhäuser').length).toBe(0)
     }
   } finally {
     engine.dispose()

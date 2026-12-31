@@ -16,12 +16,12 @@ function setup() {
   const camera = new FreeCamera('Ego', Vector3.Zero(), scene)
   camera.minZ = 0.08
   camera.fov = 1.12
-  const onImpact = vi.fn()
-  const view = new FirstPersonView(scene, camera, onImpact)
+  const onTool = vi.fn()
+  const view = new FirstPersonView(scene, camera, onTool)
   const node = (name: string) => scene.getTransformNodeByName(name)!
   const root = node('Ego-Werkzeug')
   const chips = () => scene.meshes.filter((m) => m.name === 'Gesteinssplitter' && m.isEnabled())
-  return { engine, scene, camera, view, onImpact, node, root, chips }
+  return { engine, scene, camera, view, onTool, node, root, chips }
 }
 
 it('folgt der Ego-Kamera und hält Fadenkreuz und Auswahl bei Zoom frei', () => {
@@ -56,7 +56,7 @@ it('folgt der Ego-Kamera und hält Fadenkreuz und Auswahl bei Zoom frei', () => 
 })
 
 it('spielt Bewegung, Kontakt und Rückbewegung ab und verwendet Splitter erneut', () => {
-  const { engine, view, onImpact, node, chips } = setup()
+  const { engine, view, onTool, node, chips } = setup()
   try {
     view.update(0, mining)
     const wrist = node('Rechter Handschuh · Handgelenk')
@@ -65,11 +65,13 @@ it('spielt Bewegung, Kontakt und Rückbewegung ab und verwendet Splitter erneut'
     expect(wrist.position.equalsWithEpsilon(rest)).toBe(false)
 
     view.strike(mining.target!, point)
+    expect(onTool).not.toHaveBeenCalled()
     view.update(72, mining)
     expect(wrist.position.z).toBeGreaterThan(rest.z + 0.05)
-    expect(onImpact).not.toHaveBeenCalled()
+    // The sound starts with the gesture and holds all its strokes.
+    expect(onTool.mock.calls).toEqual([['breaker']])
     view.update(56, mining)
-    expect(onImpact).toHaveBeenCalledTimes(1)
+    expect(onTool).toHaveBeenCalledTimes(1)
     const burst = chips()
     expect(burst).toHaveLength(10)
     expect(burst.every((piece) => !piece.isPickable && piece.position.subtract(point).length() < 0.1)).toBe(true)
@@ -84,7 +86,7 @@ it('spielt Bewegung, Kontakt und Rückbewegung ab und verwendet Splitter erneut'
     view.update(72, mining)
     view.update(56, mining)
     expect(chips()).toEqual(burst)
-    expect(onImpact).toHaveBeenCalledTimes(2)
+    expect(onTool).toHaveBeenCalledTimes(2)
   } finally {
     engine.dispose()
   }
@@ -113,7 +115,7 @@ it('führt beide Unterarme auch beim Ausholen von unterhalb des Sichtfelds bis z
 })
 
 it('bricht Treffer bei Zielwechsel, Pause und Werkzeugwechsel ab', () => {
-  const { engine, view, root, onImpact, chips } = setup()
+  const { engine, view, root, onTool, chips } = setup()
   try {
     for (const frame of [{ ...mining, target: '24,30' }, { ...mining, active: false }, { ...mining, tool: 'cable' as const }]) {
       view.update(0, mining)
@@ -122,7 +124,9 @@ it('bricht Treffer bei Zielwechsel, Pause und Werkzeugwechsel ab', () => {
       view.update(80, frame)
       expect(root.isEnabled()).toBe(frame.active)
       view.update(80, mining)
-      expect(onImpact).not.toHaveBeenCalled()
+      // The strokes already begun may ring out, a new sound must not start.
+      expect(onTool).toHaveBeenCalledTimes(1)
+      onTool.mockClear()
       expect(chips()).toHaveLength(0)
     }
   } finally {
@@ -154,7 +158,7 @@ it('treibt den Meißel mehrmals je Schlag vor und setzt ihn zurück', () => {
 })
 
 it('zeigt mit dem Handbohrer den Bohrer statt des Presslufthammers, schiebt ihn vor und dreht die Spitze (D-80 A)', () => {
-  const { engine, view, node, onImpact } = setup()
+  const { engine, view, node, onTool } = setup()
   try {
     const drilling = { ...mining, drill: true }
     view.update(0, drilling)
@@ -167,7 +171,7 @@ it('zeigt mit dem Handbohrer den Bohrer statt des Presslufthammers, schiebt ihn 
     // One frame advances at most 100 ms.
     view.update(64, drilling)
     view.update(64, drilling)
-    expect(onImpact).toHaveBeenCalledTimes(1)
+    expect(onTool).toHaveBeenCalledTimes(1)
     expect(wrist.position.z).toBeGreaterThan(rest.z + 0.08)
     expect(node('Bohrspitze').rotation.z).toBeGreaterThan(1)
     view.update(16, mining)
@@ -179,7 +183,7 @@ it('zeigt mit dem Handbohrer den Bohrer statt des Presslufthammers, schiebt ihn 
 })
 
 it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen frei', () => {
-  const { engine, scene, view, node, onImpact } = setup()
+  const { engine, scene, view, node, onTool } = setup()
   try {
     view.update(0, mining)
     expect(node('Presslufthammer').isEnabled()).toBe(true)
@@ -191,7 +195,7 @@ it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen fr
     const reached = fingers.rotation.x
     view.update(82, mining)
     expect(fingers.rotation.x).toBeGreaterThan(reached)
-    expect(onImpact).not.toHaveBeenCalled()
+    expect(onTool).not.toHaveBeenCalled()
 
     view.update(16, { ...mining, tool: 'cable' })
     expect(node('Kabelrolle').isEnabled()).toBe(true)

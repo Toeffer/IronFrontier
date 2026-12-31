@@ -193,10 +193,10 @@ export async function game() {
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
-  const hands = new FirstPersonView(scene, content.camera, () => sound.impact(), valley)
+  const hands = new FirstPersonView(scene, content.camera, (tool) => sound.tool(tool), valley)
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
-  const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr')
+  const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr', lab)
   const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', lab)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
     (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
@@ -3843,6 +3843,7 @@ export async function game() {
       if (!h?.id) feedback('Gebäude anvisieren')
       else if (wireStart === null) {
         wireStart = h.id
+        sound.tool('reel')
         feedback('Leitung ab ' + buildingName(world.buildings.get(h.id)!.kind) + ' · zweites Ende anklicken')
       } else {
         const start = wireStart
@@ -3850,13 +3851,14 @@ export async function game() {
         if (h.id === start) feedback('Leitung abgebrochen')
         else if (world.linkable(start, h.id) === 'linked') {
           const r = world.disconnect(start, h.id, h.range)
+          if (r === 'ok') sound.tool('release')
           feedback(r === 'ok' ? 'Leitung getrennt · ' + world.wireCost(start, h.id) + ' × Kupferdraht zurück' : why(r))
         } else {
           const end = [start, h.id].find((id) => world.buildings.get(id)!.kind !== 'power_pole')
           world.power()
           const wireless = !world.foundations && end !== undefined && (world.grid(world.buildings.get(end)!)?.generators.some((g) => g.kind === 'generator') ?? false)
           const r = world.connect(start, h.id, h.range)
-          if (r === 'ok') sound.tone('build')
+          if (r === 'ok') sound.tool('lock')
           feedback(
             r === 'ok'
               ? 'Leitung verlegt' +

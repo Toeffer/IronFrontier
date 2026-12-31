@@ -72,7 +72,7 @@ export class FirstPersonView {
   constructor(
     private readonly scene: Scene,
     private readonly camera: FreeCamera,
-    private readonly onImpactSound?: () => void,
+    private readonly onToolSound?: (tool: 'breaker' | 'drill') => void,
     pilot = false,
   ) {
     this.root = new TransformNode('Ego-Werkzeug', scene)
@@ -138,9 +138,9 @@ export class FirstPersonView {
       const g = this.gesture
       const previous = g.elapsed
       g.elapsed += dt
+      if (g.kind === 'strike' && !previous && dt) this.onToolSound?.(this.drill ? 'drill' : 'breaker')
       if (g.kind === 'strike' && previous < impactAt && g.elapsed >= impactAt) {
         this.splitRock(g.point, g.tint ?? baseTint)
-        this.onImpactSound?.()
       }
       if (g.elapsed >= (g.kind === 'strike' ? strikeDuration : gatherDuration)) this.gesture = null
     }
