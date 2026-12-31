@@ -508,98 +508,134 @@ def sleeve():
 
 
 def hammer():
+    """Compact breaker: grip bow behind, piston housing in the line of the hand, red bellows that take the recoil."""
     b = Held(.0021)
-    b.tube([(0, -.150, 0, .0200), (0, -.06, .004, .0215), (0, .05, .000, .0190), (0, .10, 0, .0165)], 'gummi', .004, 5)
-    for i in range(6):
-        b.ring((0, -.125 + i * .028, .001), 'y', .0205, .0045, .0022, 'leder', .002)
-    b.tube([(0, .08, 0, .0155), (0, .24, 0, .0140)], 'dunkel', .004, 2)
-    b.ring((0, .095, 0), 'y', .0185, .008, .004, 'akzent', .002)
-    b.ring((0, -.150, 0), 'y', .0200, .007, .003, 'akzent', .002)
-    b.block((0, .262, .006), (.026, .028, .060), .008, 'dunkel', .006)
-    b.block((0, .262, .030), (.029, .020, .010), .004, 'schale', .001)
-    b.tube([(0, .262, .060, .0235), (0, .262, .088, .0235)], 'stahl', .006, 2)
-    b.ring((0, .262, .096), 'z', .0225, .006, .0040, 'stahl', .003)
-    b.tube([(0, .264, -.045, .0220), (0, .258, -.095, .0145), (0, .244, -.142, .0035)], 'stahl', .008, 5, ((1, 0, 0), .8))
-    return b, 'hammer', 3200, 1024
+    b.tube([(0, -.058, 0, .0185), (0, 0, -.002, .0195), (0, .058, 0, .0185)], 'gummi', .004, 4)
+    for i in range(5):
+        b.ring((0, -.044 + i * .022, -.001), 'y', .0195, .0038, .0018, 'leder', .002)
+    for s in (-1, 1):                                            # the bow leads into the housing above and below the hand
+        b.tube([(0, s * .058, 0, .0165), (0, s * .066, .022, .0155), (0, s * .054, .062, .0190)], 'dunkel', .006, 5)
+    b.tube([(0, .030, .018, .0065), (0, .006, .023, .0065)], 'akzent', .002, 2)      # trigger
+    b.block((0, 0, .132), (.021, .055, .078), .014, 'dunkel', .003)                  # spine with the piston
+    for s in (-1, 1):
+        b.block((s * .021, .002, .124), (.017, .043, .058), .014, 'schale', .0006)
+        for i in range(4):                                       # cooling slots
+            b.block((s * .0385, .014, .094 + i * .0135), (.0022, .0150, .0030), .0015, 'dunkel', .0005)
+        b.block((s * .0375, -.022, .114), (.0020, .0050, .036), .0018, 'akzent', .0004)
+    b.block((0, .0560, .112), (.0105, .0030, .044), .003, 'glas', .0005)             # charge on the back, towards the eye
+    b.block((0, .0590, .120), (.0040, .0012, .030), .001, 'licht', 0)
+    b.tube([(0, 0, .200, .0290), (0, 0, .262, .0250)], 'dunkel', .003, 2)
+    for i in range(4):
+        b.ring((0, 0, .214 + i * .0135), 'z', .0305 - .0008 * i, .0040, .0052, 'akzent', .001)
+    b.tube([(0, 0, .262, .0235), (0, 0, .296, .0180)], 'schale', .002, 2)
+    b.ring((0, 0, .298), 'z', .0165, .0060, .0042, 'stahl', .001)
+    b.ring((0, 0, .274), 'z', .0240, .0018, .0016, 'licht', 0)
+    return b, 'hammer', 5200, 1024
 
 
 def meissel():
-    b = Held(.0019)
-    b.tube([(0, -.075, 0, .0205), (0, .045, 0, .0205)], 'gummi', .003, 2)
-    for i in range(4):
-        b.ring((0, -.055 + i * .028, 0), 'y', .0205, .0045, .0020, 'leder', .002)
-    b.ball((0, .060, 0), (.034, .009, .034), 'akzent', .003)
-    b.tube([(0, .062, 0, .0120), (0, .20, 0, .0115)], 'stahl', .003, 2)
-    b.tube([(0, .20, 0, .0120), (0, .255, 0, .0165)], 'stahl', .004, 2, ((0, 0, 1), .35))
-    b.tube([(0, -.10, 0, .0165), (0, -.080, 0, .0180)], 'stahl', .003, 2)
-    return b, 'meissel', 2200, 1024
+    """The chisel of the breaker: its shaft slides in the nose, origin at the mouth."""
+    b = Held(.0014)
+    b.tube([(0, 0, -.055, .0098), (0, 0, .098, .0098)], 'stahl', .001, 2)
+    b.ring((0, 0, .030), 'z', .0110, .0045, .0030, 'dunkel', .001)
+    b.tube([(0, 0, .092, .0100), (0, 0, .118, .0150)], 'stahl', .004, 2, ((0, 1, 0), .55))
+    b.tube([(0, 0, .118, .0150), (0, 0, .160, .0175)], 'stahl', .004, 2, ((0, 1, 0), .24))
+    return b, 'meissel', 1600, 512
 
 
 def bohrer():
-    b = Held(.0023)
-    b.tube([(0, -.085, -.006, .0215), (0, .010, .000, .0205), (0, .060, .004, .0230)], 'gummi', .006, 4)
-    b.block((0, -.112, .000), (.030, .022, .046), .008, 'dunkel', .004)            # battery
-    b.block((0, -.098, .000), (.0315, .004, .048), .003, 'akzent', .001)
-    b.add(clip(clip(cone(C(0, .109, -.1), C(0, .109, .1), .0315, .0315), C(0, 0, -.050), C(0, 0, -1)), C(0, 0, .074), C(0, 0, 1)), 'dunkel', None, .001)     # the core, wound with ribbon iron: the field of the coil turns the bit
-    for i in range(6):
-        b.ring((0, .109, -.026 + i * .0162), 'z', .0365, .0112, .0072, 'spule', .0004)
-    b.ring((0, .109, -.0455), 'z', .0375, .0165, .0085, 'schale', .001)
-    b.ring((0, .109, .0725), 'z', .0375, .0120, .0080, 'schale', .001)
-    b.ring((0, .109, -.0545), 'z', .0330, .0030, .0040, 'akzent', .0003)
-    b.block((.0, .109, -.0515), (.0030, .0200, .0016), .001, 'akzent', .0003)        # at the back a needle shows how the coil lies in the field
-    b.ring((0, .109, -.0515), 'z', .0058, .0030, .0058, 'stahl', .0003)
-    b.ring((0, .110, .088), 'z', .0360, .012, .0060, 'dunkel', .003)
-    b.ring((0, .110, .103), 'z', .0330, .004, .0040, 'licht', .000)
-    b.tube([(0, .110, .100, .0260), (0, .110, .138, .0170)], 'dunkel', .004, 2)
-    b.tube([(0, .040, .034, .0080), (0, .066, .040, .0080)], 'akzent', .003, 2)     # trigger
+    """Field drill: open windings turn the head without gears, a ring on three arms keeps the hand away from the auger."""
+    b = Held(.0021)
+    b.tube([(0, -.085, -.010, .0205), (0, .010, .000, .0195), (0, .064, .004, .0220)], 'gummi', .006, 4)
+    b.block((0, -.110, .000), (.027, .017, .043), .010, 'schale', .003)            # battery
+    b.block((0, -.0935, .000), (.0265, .0026, .0425), .002, 'akzent', .0005)
+    for i in range(3):
+        b.block((0, -.110, -.0435), (.0040, .0040, .0016), .001, 'licht', 0) if i == 0 else b.block(((-1) ** i * .0130, -.110, -.0435), (.0040, .0040, .0016), .001, 'licht', 0)
+    b.tube([(0, .036, .034, .0070), (0, .066, .040, .0070)], 'akzent', .003, 2)     # trigger
+    b.tube([(0, .110, -.042, .0290), (0, .110, .000, .0345), (0, .110, .044, .0320)], 'schale', .004, 5)
+    b.ring((0, .110, .000), 'z', .0350, .0022, .0014, 'dunkel', .0004)
+    b.ring((0, .110, -.058), 'z', .0235, .0080, .0055, 'dunkel', .002)
+    b.ring((0, .110, -.0665), 'z', .0225, .0016, .0020, 'licht', 0)                # the eye sees this end: ring of light round a dial
+    b.ball((0, .110, -.0600), (.0190, .0190, .0050), 'glas', .001)
+    b.block((0, .119, -.0650), (.0014, .0070, .0012), .001, 'akzent', .0002)
+    b.tube([(0, .110, .040, .0235), (0, .110, .112, .0220)], 'dunkel', .002, 2)     # core with four open windings
     for i in range(4):
-        b.block((0, .1515, -.045 + i * .018), (.016, .0022, .0050), .002, 'dunkel', .0005)
-    return b, 'bohrer', 4200, 1024
+        b.ring((0, .110, .057 + i * .0140), 'z', .0285, .0050, .0052, 'spule', .0004)
+    b.ring((0, .110, .114), 'z', .0265, .0050, .0060, 'schale', .001)
+    for a in (pi / 2, pi / 2 + tau / 3, pi / 2 - tau / 3):       # guard
+        c, d = cos(a), sin(a)
+        b.tube([(c * .029, .110 + d * .029, .036, .0060), (c * .043, .110 + d * .043, .080, .0050), (c * .047, .110 + d * .047, .146, .0048)], 'dunkel', .002, 5)
+    b.ring((0, .110, .150), 'z', .0470, .0060, .0040, 'akzent', .001)
+    b.ring((0, .110, .1575), 'z', .0470, .0014, .0030, 'licht', 0)
+    return b, 'bohrer', 6200, 1024
 
 
 def bohrspitze():
-    b = Held(.0011)
+    """Chuck and auger in one piece: the flight is cut from the shaft, so both turn together.  Origin where the chuck leaves the windings."""
+    b = Held(.0010)
+    L, steig = .187, .030
 
     def screw(p):
         z = -p[..., 1]
-        a = np.arctan2(p[..., 2], p[..., 0])
         r = np.hypot(p[..., 0], p[..., 2])
-        R = .0085 * np.clip((.150 - z) / .018, 0, 1) * (1 + .38 * np.cos(2 * a + z * 170))
-        return np.maximum((r - R - .0006) * .55, np.maximum(-z, z - .150))
-    b.add((screw, vec(-.013, -.152, -.013), vec(.013, .002, .013)), 'stahl', None, 0)
-    return b, 'bohrspitze', 1600, 512
+        w = np.arctan2(p[..., 2], p[..., 0]) / tau - z / steig
+        d = np.abs(w - np.round(w)) * steig                     # way along the axis to the middle of the flight
+        spitz = np.clip((L - z) / .040, 0, 1)
+        kern, rand = .0062 * spitz ** .8 + .0004, .0165 * spitz ** .55 * np.clip((z - .026) / .010, 0, 1)
+        return np.maximum(np.minimum(r - kern, np.maximum(r - rand, d - .0030) * .8) * .7, np.maximum(-z, z - L))
+    b.add((screw, vec(-.019, -L - .002, -.019), vec(.019, .002, .019)), 'stahl', None, 0)
+    b.tube([(0, 0, -.012, .0175), (0, 0, .012, .0165)], 'dunkel', .002, 2)
+    for a in (0, tau / 3, -tau / 3):
+        b.tube([(cos(a) * .0125, sin(a) * .0125, .008, .0060), (cos(a) * .0085, sin(a) * .0085, .034, .0045)], 'dunkel', .001, 2)
+    b.ring((0, 0, .004), 'z', .0175, .0030, .0014, 'akzent', .0004)
+    return b, 'bohrspitze', 3000, 512
 
 
 def kabelrolle():
-    b = Held(.0024)
-    b.tube([(0, -.070, 0, .0200), (0, .030, 0, .0200)], 'gummi', .003, 2)
-    b.tube([(0, .045, .004, .0140), (0, .075, .060, .0130), (0, .040, .130, .0130)], 'dunkel', .008, 5)
-    b.tube([(0, -.085, .004, .0140), (0, -.105, .060, .0130), (0, -.050, .130, .0130)], 'dunkel', .008, 5)
+    """Closed cable cassette on a grip: the coil shows through a ring window, a nozzle lays the cable."""
+    b = Held(.0023)
+    b.tube([(0, -.070, 0, .0195), (0, .030, 0, .0195)], 'gummi', .003, 2)
+    b.tube([(0, .038, .002, .0145), (0, .058, .040, .0135), (0, .040, .080, .0150)], 'dunkel', .008, 5)
+    b.tube([(0, -.078, .002, .0145), (0, -.088, .040, .0130), (0, -.060, .085, .0150)], 'dunkel', .008, 5)
     c = (0, -.008, .135)
-    b.tube([(-.040, *c[1:], .022), (.040, *c[1:], .022)], 'dunkel', .002, 2)
-    for i in range(7):
-        b.ring((-.036 + i * .012, *c[1:]), 'x', .062 - .001 * (i % 2), .0056, .0056, 'kabel', .002)
-    b.add(clip(clip(cone(C(-.1, *c[1:]), C(.1, *c[1:]), .060, .060), C(-.046, *c[1:]), C(-1, 0, 0)), C(.046, *c[1:]), C(1, 0, 0)), 'kabel', None, .001)
+    drum = lambda r, h, tag, k=.001: b.add(clip(clip(cone(C(-.1, *c[1:]), C(.1, *c[1:]), r, r), C(-h, *c[1:]), C(-1, 0, 0)), C(h, *c[1:]), C(1, 0, 0)), tag, None, k)
+    drum(.066, .0300, 'schale', .002)
+    drum(.0735, .0125, 'dunkel')
+    b.ring(c, 'x', .0735, .0060, .0022, 'akzent', .0006)
     for s in (-1, 1):
-        b.ring((s * .052, *c[1:]), 'x', .0830, .0052, .0052, 'akzent', .002)
-        for j in range(5):
-            a = j * tau / 5 + .3
-            b.tube([(s * .053, c[1] + cos(a) * .020, c[2] + sin(a) * .020, .0082), (s * .053, c[1] + cos(a) * .080, c[2] + sin(a) * .080, .0065)], 'schale', .004, 2)
-        b.ring((s * .060, *c[1:]), 'x', .016, .006, .006, 'schale', .004)
+        b.ring((s * .0290, *c[1:]), 'x', .0445, .0030, .0105, 'kupfer', .0004)      # the coil in its window
+        for r in (.0385, .0445, .0505):
+            b.ring((s * .0325, *c[1:]), 'x', r, .0016, .0018, 'kabel', .0003)
+        for j in range(3):                                       # bars of the window
+            a = j * tau / 3 + .5
+            b.tube([(s * .0320, c[1] + cos(a) * .026, c[2] + sin(a) * .026, .0052), (s * .0310, c[1] + cos(a) * .062, c[2] + sin(a) * .062, .0052)], 'schale', .002, 2)
+        b.ball((s * .0300, *c[1:]), (.0085, .0230, .0230), 'dunkel', .001)
+        b.ring((s * .0345, *c[1:]), 'x', .0205, .0016, .0018, 'licht', 0)
+        b.ball((s * .0375, *c[1:]), (.0035, .0090, .0090), 'akzent', .0005)
+    b.tube([(0, -.056, .165, .0170), (0, -.084, .172, .0135)], 'dunkel', .004, 2)    # nozzle
+    b.ring((0, -.082, .1715), 'y', .0135, .0040, .0030, 'akzent', .001)
+    b.block((0, .0665, .108), (.0150, .0060, .0190), .004, 'dunkel', .002)           # metre counter towards the eye
+    b.block((0, .0675, .0885), (.0115, .0040, .0012), .001, 'licht', 0)
     return b, 'kabelrolle', 6500, 1024
 
 
 def stecker():
+    """Magnetic coupling: three flat contacts in a white head, a line of light tells when it holds."""
     b = Held(.0019)
-    b.tube([(0, -.080, -.004, .0190), (0, .020, 0, .0190)], 'gummi', .004, 2)
+    b.tube([(0, -.080, -.004, .0185), (0, .020, 0, .0185)], 'gummi', .004, 2)
     b.tube([(0, -.080, -.004, .0110), (.004, -.130, -.018, .0105), (.012, -.200, -.060, .0100), (.02, -.30, -.11, .0100)], 'kabel', .003, 6)
-    b.tube([(0, .048, -.012, .0270), (0, .048, .036, .0310)], 'schale', .008, 2)
-    b.ring((0, .048, .030), 'z', .0310, .008, .0030, 'akzent', .001)
-    b.ring((0, .048, .062), 'z', .0270, .010, .0050, 'dunkel', .002)
-    b.ring((0, .048, .072), 'z', .0265, .003, .0030, 'licht', .000)
-    for a in (pi / 2, pi / 2 + tau / 3, pi / 2 - tau / 3):
-        b.tube([(cos(a) * .013, .048 + sin(a) * .013, .050, .0042), (cos(a) * .013, .048 + sin(a) * .013, .098, .0038)], 'kupfer', .001, 2)
-    return b, 'stecker', 2600, 1024
+    b.block((0, .050, .010), (.0215, .0255, .0440), .011, 'dunkel', .005)
+    for s in (-1, 1):
+        b.block((s * .0200, .050, .012), (.0115, .0215, .0370), .010, 'schale', .0006)
+    b.block((0, .0765, .004), (.0085, .0030, .0150), .003, 'akzent', .0005)          # release
+    b.block((0, .0765, .036), (.0085, .0018, .0040), .001, 'licht', 0)
+    b.block((0, .050, .0545), (.0275, .0215, .0024), .002, 'licht', 0)
+    b.block((0, .050, .0650), (.0250, .0190, .0110), .006, 'dunkel', .001)
+    b.block((0, .050, .0700), (.0262, .0202, .0024), .002, 'akzent', .0004)
+    for x in (-.0145, 0, .0145):
+        b.block((x, .050, .0820), (.0034, .0110, .0110), .002, 'kupfer', .0004)
+    b.tube([(0, .020, .030, .0070), (0, .036, .038, .0070)], 'akzent', .002, 2)
+    return b, 'stecker', 4200, 1024
 
 
 HAND = dict(handschuh_r=lambda: glove(1), handschuh_l=lambda: glove(-1), aermel=sleeve, hammer=hammer, meissel=meissel, bohrer=bohrer, bohrspitze=bohrspitze, kabelrolle=kabelrolle, stecker=stecker)

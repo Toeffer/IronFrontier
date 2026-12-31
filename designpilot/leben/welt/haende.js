@@ -11,6 +11,7 @@ const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],misch=(a,b,t)=>a.map
 const kreuz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const dreh=(v,n,w)=>{const c=Math.cos(w),s=Math.sin(w),k=kreuz(n,v),d=dot(n,v)*(1-c);return v.map((x,i)=>x*c+k[i]*s+n[i]*d)}   // about a unit axis
 const FINGER=['d','z','m','r','k'],OBER=.290,UNTER=.263,Y=new Vector3(0,1,0)
+const rausch1=x=>{const i=Math.floor(x),f=x-i,a=hash(i,3),b=hash(i+1,3);return a+(b-a)*f*f*(3-2*f)}
 const weich=t=>t*t*(3-2*t),raus=t=>1-(1-t)**3
 class Feder{constructor(n,k,c){this.x=Array(n).fill(0);this.v=Array(n).fill(0);this.k=k;this.c=c}
   zu(z,dt){for(let i=0;i<z.length;i++){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let j=0;j<n;j++){this.v[i]+=((z[i]-this.x[i])*this.k-this.v[i]*this.c)*h;this.x[i]+=this.v[i]*h}}return this.x}}
@@ -49,14 +50,14 @@ const HAU=[-.045,-.31,1],BLICK=[-.12,-.40,1]                                    
 const GERAET={hammer:['hammer','meissel'],bohrer:['bohrer','bohrspitze'],kabel:['stecker','kabelrolle'],leer:[]}
 
 export class Haende{
-  constructor(w){this.w=w;this.was=null;this.t=0;this.gang=0;this.schau=new Feder(2,150,17);this.stossen=new Feder(3,420,24);this.puls=0;this.hub=1;this.takt=0;this.modus=new Feder(3,60,15);this.sichtbar=true;this.dreher=0;this.zug=new Feder(1,90,16);this.schlagT=-9;this.weit=new Feder(1,120,18);this.weit.x[0]=1.3}
+  constructor(w){this.w=w;this.was=null;this.t=0;this.gang=0;this.schau=new Feder(2,150,17);this.stossen=new Feder(3,420,24);this.puls=0;this.hub=1;this.takt=0;this.modus=new Feder(3,60,15);this.sichtbar=true;this.dreher=0;this.zug=new Feder(1,90,16);this.hiebe=0;this.weit=new Feder(1,120,18);this.weit.x[0]=1.3}
   async lade(){return this.da??=(async()=>{const l=this.w.leben;this.w.scene.setRenderingAutoClearDepthStencil(1,true,true,false);this.spaene=new Spaene(this.w);this.node=new TransformNode('Haende',this.w.scene);this.node.parent=this.w.cam
     await Promise.all(['arm_r','arm_l','hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker'].map(k=>l.art(k)));for(const k of['arm_r','arm_l'])for(const m of l.boxen[k].materials){if(m.bumpTexture)m.bumpTexture.level=.45;if(m.albedoTexture)m.albedoTexture.anisotropicFilteringLevel=1}   // the weave of the sleeve would flicker at a slant
     this.r=new Arm(this,1);this.l=new Arm(this,-1);this.geraete={}
     for(const k of['hammer','meissel','bohrer','bohrspitze','kabelrolle','stecker']){const n=new TransformNode(k,this.w.scene);n.parent=this.node;n.rotationQuaternion=new Quaternion();const e=l.boxen[k].instantiateModelsToScene(q=>q,false,{doNotInstantiate:true});for(const r of e.rootNodes)r.parent=n;const m=n.getChildMeshes(false);for(const q of m){q.renderingGroupId=1;q.alwaysSelectAsActiveMesh=true;q.isPickable=false;q.receiveShadows=true;q.isVisible=false}this.geraete[k]={n,m}}this.kabel=new Kabel(this.w,this.node,l.boxen.stecker)})()}
   async nimm(was,sofort=false){await this.lade();if(was===this.was&&!sofort)return;if(sofort||!this.was){this.was=was;this.hub=sofort?0:1;this.neu=null}else this.neu=was??'keine'}
   zeige(an){this.sichtbar=an}
-  schlag(an){this.halt=an;if(an&&this.takt===0)this.takt=1e-4}
+  schlag(an){this.halt=an;if(an){this.bis=this.t+.32;if(this.takt===0)this.takt=1e-4}}   // even a short click gives a few blows
   stoss(dx,dy){this.schau.v[0]+=clamp(dx,-60,60)*.0011*9;this.schau.v[1]+=clamp(dy,-60,60)*.0011*9}
   stelle(k,p,y,z){const g=this.geraete[k];y=nrm(y);z=senk(z,y);const Yv=S(...y),Zv=S(...z),X=Vector3.Cross(Yv,Zv);g.n.position.copyFrom(S(...p));Quaternion.FromRotationMatrixToRef(Matrix.FromValues(X.x,X.y,X.z,0,Yv.x,Yv.y,Yv.z,0,Zv.x,Zv.y,Zv.z,0,0,0,0,1),g.n.rotationQuaternion);g.an=true}
   // fest: {takt, gang, tempo, t} freezes a moment for pictures; halten/tempo drive films
@@ -78,22 +79,25 @@ export class Haende{
     const sicht=Math.tan(w.cam.fov/2)/.554;this.node.scaling.set(sicht,sicht,1);this.node.position.copyFrom(S(...all));   // arms look the same at every field of view
     this.node.rotationQuaternion??=new Quaternion();Quaternion.RotationYawPitchRollToRef(-lx*.12,-nick,-roll,this.node.rotationQuaternion)
     // the working stroke
-    const dauer={hammer:.86,bohrer:0,kabel:.80,leer:1.5}[this.was];let k=0
-    if(fest?.takt!=null)k=fest.takt;else if(dauer&&this.takt>0){const alt=this.takt;this.takt+=dt/dauer;if(this.was==='hammer'&&alt<.46&&this.takt>=.46){this.schlagT=w.t;this.stossen.v[2]+=.34;this.stossen.v[1]-=.20;w.treffer?.()}if(this.was==='kabel'&&alt<.55&&this.takt>=.55){const n=this.geraete.stecker.n;n.computeWorldMatrix(true);this.kabel.wirf(n.getAbsolutePosition(),w.fwd,t)}if(this.takt>=1)this.takt=this.halt?this.takt-1:0;k=this.takt}
+    const dauer={hammer:0,bohrer:0,kabel:.80,leer:1.5}[this.was];let k=0
+    if(fest?.takt!=null)k=fest.takt;else if(dauer&&this.takt>0){const alt=this.takt;this.takt+=dt/dauer;if(this.was==='kabel'&&alt<.55&&this.takt>=.55){const n=this.geraete.stecker.n;n.computeWorldMatrix(true);this.kabel.wirf(n.getAbsolutePosition(),w.fwd,t)}if(this.takt>=1)this.takt=this.halt?this.takt-1:0;k=this.takt}
     const wk=this.was,dir=wk==='bohrer'||wk==='hammer'?Vector3.TransformNormal(S(...nrm(wk==='hammer'?HAU:BLICK)),w.cam.getWorldMatrix()).normalize():null
     if(dir&&(!(t-this.reichT<.25)||t<this.reichT||fest)){this.reichT=t;this.reich=this.spaene.ziel(w.cam.position,dir,1.75)}
     const lauschen=x=>.5+.5*ruh(x,.55);let R,L
+    // breaker and drill stay on the spot in the middle of the view for as long as the button is held
+    const druck=wk==='bohrer'||wk==='hammer'?fest?this.zug.x[0]=fest.halten||fest.takt>0?1:0:this.zug.zu([this.halt||t<this.bis?1:0],dt)[0]:0
     if(wk==='hammer'){
-      const aus=k<=0?0:k<.34?weich(k/.34):k<.46?1-((k-.34)/.12)**2.2:k<.56?-.05+.16*raus((k-.46)/.10):k<1?.11*(1-weich((k-.56)/.44)):0,ruheh=k>0?weich(clamp(k/.12,0,1))*(1-weich(clamp((k-.86)/.14,0,1))):0
-      const am=this.reich!=null,m1=[-.105,-.145,.560],zi=nrm(HAU).map(x=>x*Math.max(.88,this.reich??1)),auf=nrm(plus(zi,m1,-1)),vz=nrm(misch([.10,-.70,.70],auf,am?1:0)),ran=am?clamp(Math.hypot(...plus(zi,m1,-1))-.262,-.08,.40):.04,m0=plus(m1,vz,ran+.004*Math.max(0,1-Math.abs(k-.48)*22)),ende=plus(m0,nrm(vz),-.100),zz=nrm(vz),hy=senk([-.80,.42,.40],zz),kopf=plus(ende,zz,-.101),treff=plus(kopf,hy,-.262);this.beisst=Math.hypot(...plus(zi,m1,-1))-.262<.42
-      const holen=mix(.40,aus,ruheh),q=-.86*holen,achse=nrm(kreuz(hy,zz)),y2=dreh(hy,achse,q),z2=dreh(zz,achse,q),hand=plus(treff,[.105*holen+.035*(1-ruheh),.085*holen-.045*(1-ruheh),.085*holen]) // the arm lifts while the wrist cocks
-      this.stelle('hammer',hand,y2,z2);this.stelle('meissel',m0,zz,[0,.6,.8]);R=griff(1,plus(hand,y2,-.055),y2,plus(z2,y2,.15),.18);L=griff(-1,plus(m0,zz,-.018),zz.map(x=>-x),[.55,.25,.80],.10)
-      const zu=smooth(k,.30,.44)*(1-smooth(k,.52,.70));this.r.finger((f,i)=>[['griff',1-.7*zu],['fest',.02+.98*zu],['locker',.18*(1-zu)*smooth(k,.02,.2)*(i>2?1:0)]]);this.l.finger(()=>[['griff',.75],['fest',.25]])
+      // about fifteen blows a second, never quite even; every few blows the chisel bites and the housing jumps in its bellows
+      const eil=.75+.5*rausch1(t*2.3);this.hiebe=fest&&!dt?37.2:this.hiebe+dt*druck*15*eil;const ph=this.hiebe%1,hub=ph<.22?weich(ph/.22):1-weich((ph-.22)/.78),biss=rausch1(this.hiebe*.31+7),z=druck>.05?druck*(.0022+.0034*biss):0,ry=[Math.sin(t*233)*z*.6,Math.sin(t*271+1)*z*.6,0]
+      const s0=this.reich??1.3,ziel=nrm(HAU).map(x=>x*Math.max(.70,s0)),p0=[.160+.115*druck,-.205+.075*druck,.310],vor=nrm(plus(ziel,p0,-1)),auf=senk([.22,1,0],vor),frei=Math.hypot(...plus(ziel,p0,-1))-.448
+      const p=plus(plus(p0,ry),vor,clamp(frei+.014-.010*hub*druck-.012*biss*druck,-.12,.50)*druck+.02*(1-druck));this.beisst=frei<.50
+      this.stelle('hammer',p,auf,vor);this.stelle('meissel',plus(p,vor,.296-.020*(1-hub)*druck-.012*(1-druck)),auf,vor);R=griff(1,plus(p,auf,-.002),auf,plus(vor,[-.10,0,0]),.12)
+      const f=nrm([.66,.16,.73]),h=senk([-.30,-.95,.05],f);L={p:plus(plus(plus(plus(p,vor,.150),auf,-.052),f,-.074),h,.022),f,h};this.r.finger(f=>f==='z'?[['griff',.55+.4*druck],['zeigen',.45-.4*druck]]:[['griff',.5],['fest',.5]]);this.l.finger(()=>[['stuetze',.8],['griff',.2]])
     }else if(wk==='bohrer'){
-      if(fest&&!dt)this.zug.x[0]=fest.halten?1:0;const druck=this.zug.zu([(fest?.halten??this.halt)?1:0],dt)[0];this.dreher+=dt*druck*31;const z=druck>.05?druck*.0040:0,ry=[Math.sin(t*251)*z,Math.sin(t*287+1)*z,Math.sin(t*173)*z*1.5]
+      this.dreher+=dt*druck*31;const z=druck>.05?druck*.0040:0,ry=[Math.sin(t*251)*z,Math.sin(t*287+1)*z,Math.sin(t*173)*z*1.5]
       // the bit always looks at the spot in the middle of the view, a little below; pressed, it reaches for it
       const s0=this.reich??1.3,ziel=nrm(BLICK).map(x=>x*Math.max(.62,s0)),p0=[.205,-.262,.40],vor=nrm(plus(ziel,plus(p0,[0,.110,0]),-1)),auf=senk([.10,1,0],vor),frei=Math.hypot(...plus(ziel,plus(p0,[0,.110,0]),-1))-.315,p=plus(plus(p0,ry),vor,clamp(frei+.012+.010*Math.sin(t*6.3)*Math.sin(t*2.1),-.12,.56)*druck+.03*(1-druck));this.beisst=frei<.56
-      this.stelle('bohrer',p,auf,vor);const s=plus(plus(p,auf,.110),vor,.128);this.stelle('bohrspitze',s,dreh(auf,vor,this.dreher),vor);this.geraete.bohrspitze.n.scaling.set(1.7,1.7,1.25);R=griff(1,plus(p,auf,-.018),auf,plus(vor,[-.10,0,0]),.16)
+      this.stelle('bohrer',p,auf,vor);const s=plus(plus(p,auf,.110),vor,.128);this.stelle('bohrspitze',s,dreh(auf,vor,this.dreher),vor);R=griff(1,plus(p,auf,-.018),auf,plus(vor,[-.10,0,0]),.16)
       const f=nrm([.62,.18,.76]),h=senk([-.36,-.93,.05],f);L={p:plus(plus(plus(plus(p,auf,.108),vor,-.030),f,-.074),h,.060),f,h};this.r.finger(f=>f==='z'?[['griff',.45+.5*druck],['zeigen',.55-.5*druck]]:[['griff',.6],['fest',.4]]);this.l.finger(()=>[['stuetze',.8],['griff',.2]])
     }else if(wk==='kabel'){
       const s=k<=0?0:k<.30?weich(k/.30):k<.55?1+.02*Math.sin(k*90):1-weich((k-.55)/.45),hol=k>0&&k<.12?-.03*Math.sin(k/.12*Math.PI):0,vor=nrm([-.16,.02,1]),auf=senk([.10,1,-.05],vor),p=plus(plus([.175,-.170,.450],vor,.135*s+hol),[-.045*s,.035*s,0]),lp=plus([-.180,-.185,.450],[.004*ruh(3,.7),.004*ruh(4,.8),0]),lv=nrm([.10,.02,1]),la=senk([-.12,1,.04],lv)
@@ -114,7 +118,8 @@ export class Haende{
     this.r.setze(R);this.l.setze(L)
     // what the tool bites into: looked for four times a second while it works
     if(dir){
-      const seit=fest?.takt>.46?(fest.takt-.46)*.86:w.t-this.schlagT,nah=this.reich!=null&&this.beisst;if(nah||seit>1.2){this.ort??=new Vector3();if(nah)w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort);this.spaene.update(w.t,nah&&wk==='bohrer'?this.zug.x[0]:0,nah&&wk==='hammer'&&seit<1.2?seit:-1,this.ort,dir.scale(-1))}else this.spaene.m.setEnabled(false);if(this.ort)this.spaene.brand(dt??0,nah&&wk==='bohrer'?this.zug.x[0]:0,this.ort,dir.scale(-1),nah&&wk==='hammer'&&seit>=0&&seit<1.2?Math.round((w.t-seit)*20):null)}
+      const nah=this.reich!=null&&this.beisst,kraft=nah?this.zug.x[0]:0,aus=dir.scale(-1);if(nah){this.ort??=new Vector3();w.cam.position.addToRef(dir.scale(this.reich-.03),this.ort)}
+      if(this.ort){this.spaene.update(w.t,wk==='hammer'?kraft*.55:kraft,-1,this.ort,aus);this.spaene.brand(dt??0,wk==='bohrer'?kraft:0,this.ort,aus,wk==='hammer'&&kraft>.3?Math.floor(this.hiebe/4):null)}else this.spaene.m.setEnabled(false)}
     else this.spaene.m.setEnabled(false)
     if(wk==='kabel'||this.kabel.spur){this.node.computeWorldMatrix(true);const da=wk==='kabel',M=this.node.getWorldMatrix();this.kabel.update(t,tempo,da?Vector3.TransformCoordinates(this.kabelende[1],M):null,da&&this.kabelende[0],da&&this.kabelende[1])}
     for(const g of Object.values(this.geraete))for(const m of g.m)m.isVisible=g.an
