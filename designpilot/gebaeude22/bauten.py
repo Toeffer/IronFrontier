@@ -1,4 +1,4 @@
-"""Second round, eighth group: supply station at the start and the field workshop beside it. Conventions: ../schale.py.
+"""Second round, eighth group: supply station at the start, the field workshop beside it and the homes of the settlers. Conventions: ../schale.py.
 
 Both stand in the game without ports. The counter looks along +x of the game, which is +y here."""
 import sys
@@ -18,6 +18,7 @@ def finishes():
     older()
     M = kit.M
     M['Glow'] = base.lamp('Glow', (1.0, .22, .02), .95)
+    M['Home_Light'] = base.lamp('Home_Light', (1.0, .56, .22), .62)
     M['Bay_Light'] = base.lamp('Bay_Light', (1.0, .72, .40), .9)
 
 
@@ -251,4 +252,142 @@ def workshop(stage):
     return run
 
 
-PARTS = {'Station': station, **{f'Werkstatt{n}': workshop(n) for n in (1, 2, 3)}}
+# ---------------------------------------------------------------- homes of the settlers around a supply hub
+# Three shapes, so that a village does not repeat itself. The body stays within 1.3 m of the middle (collision in the game),
+# only the rock below, the step and the planters reach further. The door looks along +y.
+WARM = 'Home_Light'
+
+
+def porthole(p, n, r=.24):
+    """Round window: red ring in a dark seat, warm light behind it."""
+    p, n = V(p), V(n).normalized()
+    lathe('Port seat', p - n * .10, n, [(0, r + .10), (.12, r + .10), (.16, r + .06)], 'Graphite', 24)
+    lathe('Port ring', p + n * .03, n, [(0, r + .065), (.05, r + .055), (.07, r + .01), (.03, r)], 'Accent', 24)
+    lathe('Port light', p + n * .055, n, [(0, r + .01), (.012, r + .008), (.02, 0)], WARM, 20)
+
+
+def door(y, w=.80, h=1.72, z=.30, leaf='Accent', hood=.44):
+    """Entrance with a hood, a lamp and a step; y is the plane of the door."""
+    c = V((0, y, G + z + h / 2))
+    before = set(bpy.data.objects)
+    hatch(c, Y, w, h, WARM)
+    for o in set(bpy.data.objects) - before:
+        if o.name.startswith('Door leaf'):
+            o.data.materials.clear()
+            o.data.materials.append(kit.M[leaf])
+    top = G + z + h + .26
+    kit.box('Hood', (0, y + .10, top), (w + hood, .50, .07), 'Ceramic', .02)
+    kit.box('Hood edge', (0, y + .355, top), (w + hood - .04, .02, .035), 'Cyan', 0)
+    for s in (-1, 1):
+        bar('Hood stay', (s * (w / 2 + .16), y + .02, top - .34), (s * (w / 2 + .16), y + .28, top - .03), .05, .05, 'Accent', .01, X)
+    kit.box('Step', (0, y + .30, G + z - .06), (w + .34, .56, .10), 'Machined_Steel', .015)
+    kit.box('Step foot', (0, y + .26, G + z - .20), (w + .10, .44, .20), 'Graphite', .02)
+
+
+def planter(x, y, w=.62, side=X):
+    """Trough with salad: the settlers grow a little of their food at the door."""
+    c = V((x, y, G + .24))
+    v = Z.cross(side)
+    kit.box('Trough', c, (w, .26, .24), 'Ceramic', .03, (side, v, Z))
+    kit.box('Trough band', c - Z * .06, (w + .012, .272, .05), 'Accent', .008, (side, v, Z))
+    kit.box('Soil', c + Z * .115, (w - .07, .19, .02), 'Soil', 0, (side, v, Z))
+    for i in range(4):
+        plant(c + side * (w * (-.33 + .22 * i)) + Z * .12, .13, 'Salad' if i % 2 else 'Leaf')
+
+
+def flue(p, h=.50):
+    p = V(p)
+    lathe('Flue', p, Z, [(0, .15), (.05, .17), (.12, .17), (.15, .10), (h, .10), (h + .02, .15), (h + .09, .15), (h + .12, .08)], 'Graphite', 20)
+    lathe('Flue band', p + Z * h * .62, Z, [(0, .102), (.0, .118), (.06, .118), (.06, .102)], 'Accent', 20)
+
+
+def home_dome():
+    """Low dome of six plates, round windows, a skylight on top."""
+    c = V((0, MID, G))
+    socle((0, MID), 1.02, .20, 3, .15, 13)
+    hull = [(1.20, .22), (1.25, .55), (1.24, 1.05), (1.14, 1.52), (.94, 1.96), (.66, 2.28), (.40, 2.44)]
+    lathe('Dome core', c, Z, [(z, r - .07) for r, z in hull], 'Graphite', 40)
+    petals(c, hull, 6, 'Ceramic', .05, .06, 30, 390, 6, 'Dome plate')
+    petals(c, [(1.262, .62), (1.262, .72)], 1, 'Accent', 0, .05, 118, 422, 40, 'Dome band')
+    loft('Porch', Line([V((0, MID + .70, G + 1.25)), V((0, MID + 1.28, G + 1.25))], X), 0, 1, lambda s: (1.18, 2.14), 'Ceramic', .16)
+    door(MID + 1.28)
+    for a in (208, 332):
+        d = V((cos(radians(a)), sin(radians(a)), .16)).normalized()
+        porthole(c + V((d.x, d.y, 0)) * 1.21 + Z * 1.30, d, .27)
+    d = V((0, -1, .16)).normalized()
+    porthole(c + d * 1.20 + Z * 1.12, d, .27)
+    lathe('Skylight collar', c + Z * 2.38, Z, [(0, .46), (.05, .50), (.15, .50), (.19, .43)], 'Accent', 32)
+    lathe('Skylight', c + Z * 2.55, Z, [(0, .42), (.10, .36), (.17, .22), (.20, .04)], WARM, 28)
+    flue(c + V((-.62, -.46, 2.02)), .62)
+    planter(.94, MID + 1.26, .60)
+
+
+def home_barrel():
+    """Half barrel on a plinth: red hoops, one large lit gable beside the door, solar foil on the roof."""
+    c = V((0, MID, G + 1.02))
+    socle((0, MID), 1.02, .20, 3, .15, 11)
+    kit.box('Plinth', (0, MID, G + .43), (2.30, 2.34, .86), 'Graphite', .06)
+    for s in (-1, 1):
+        kit.box('Plinth skin', (s * 1.165, MID, G + .56), (.05, 2.16, .44), 'Ceramic', .015)
+    vault(c, 1.10, 1.16, -1.20, 1.20, -8, 188, 'Graphite', 22, 'Barrel core')
+    for i in range(3):
+        y = -.80 + .80 * i
+        for a0, a1 in ((-4, 58), (61, 119), (122, 184)):
+            vault(c, 1.16, 1.215, y - .36, y + .36, a0, a1, 'Ceramic', 8, 'Barrel plate')
+    for y in (-1.20, -.40, .40, 1.20):
+        vault(c, 1.10, 1.265, y - .045, y + .045, -6, 186, 'Accent' if abs(y) > 1 else 'Graphite', 22, 'Hoop')
+    # Gables: dark wall, a fan of lit panes over the door, one tall window behind.
+    for s in (-1, 1):
+        kit.plate('Gable', c + Y * s * 1.12, [(cos(radians(-10 + 10 * i)) * 1.12, sin(radians(-10 + 10 * i)) * 1.12) for i in range(21)], .07, 'Ceramic', X * s, Z, 0)
+    yf = MID + 1.16
+    for a in (26, 50, 130, 154):
+        d = V((cos(radians(a)), 0, sin(radians(a))))
+        kit.box('Gable frame', c + d * .80 + Y * 1.17, (.36, .06, .30), 'Graphite', .02, (d, Y, d.cross(Y)))
+        kit.box('Gable pane', c + d * .80 + Y * 1.20, (.29, .03, .23), WARM, 0, (d, Y, d.cross(Y)))
+    door(yf + .02, .78, 1.60, .22, 'Safety_Yellow', .10)
+    window((0, MID - 1.17, G + 1.45), .96, .62, WARM, -Y)
+    # Foil on the sunny side of the roof, a flue on the other.
+    for i in range(2):
+        for j in range(3):
+            a = radians(62 - 17 * j)
+            d = V((cos(a), 0, sin(a)))
+            kit.box('Foil frame', c + d * 1.235 + Y * (-.40 + .80 * i), (.02, .64, .31), 'Machined_Steel', .004, (d, Y, d.cross(Y)))
+            kit.box('Foil', c + d * 1.250 + Y * (-.40 + .80 * i), (.012, .58, .26), 'Silicon', 0, (d, Y, d.cross(Y)))
+    flue(c + V((-.55, -.62, 1.00)), .55)
+    planter(-.90, MID + 1.36, .56)
+
+
+def home_tower():
+    """Two storeys: a narrow foot and a wider room above it with a belt of windows."""
+    c = V((0, MID, G))
+    socle((0, MID), 1.00, .20, 3, .15, 12)
+    foot = [(1.06, .22), (1.08, .60), (1.06, 1.30), (1.02, 2.02)]
+    lathe('Foot core', c, Z, [(z, r - .06) for r, z in foot], 'Graphite', 36)
+    petals(c, foot, 5, 'Ceramic', .05, .05, 54, 414, 6, 'Foot plate')
+    lathe('Storey collar', c + Z * 2.00, Z, [(0, 1.02), (.05, 1.12), (.17, 1.12), (.22, 1.04)], 'Accent', 40)
+    room = [(1.10, 2.22), (1.27, 2.36), (1.29, 2.62)]
+    top = [(1.29, 3.12), (1.27, 3.32), (1.10, 3.56), (.70, 3.74), (.42, 3.79)]
+    lathe('Room core', c, Z, [(2.24, 1.04), (2.40, 1.20), (3.30, 1.20), (3.54, 1.02), (3.72, .60), (3.76, .30)], 'Graphite', 40)
+    petals(c, room, 8, 'Ceramic', .04, .06, 0, 360, 4, 'Room plate')
+    petals(c, top, 8, 'Ceramic', .04, .06, 0, 360, 4, 'Roof plate')
+    for k in range(8):                         # the belt: lit panes with one closed shutter in between
+        a = radians(22.5 + 45 * k)
+        d = V((cos(a), sin(a), 0))
+        lit = k not in (3, 6)
+        petals(c, [(1.235, 2.66), (1.235, 3.08)], 1, WARM if lit else 'Teal', 0, .03, 45 * k + 5, 45 * k + 40, 6, 'Belt pane')
+        e = V((cos(radians(45 * k)), sin(radians(45 * k)), 0))
+        kit.box('Belt post', c + e * 1.245 + Z * 2.87, (.07, .11, .54), 'Graphite', .015, (e, Z.cross(e), Z))
+    loft('Porch', Line([V((0, MID + .60, G + 1.19)), V((0, MID + 1.12, G + 1.19))], X), 0, 1, lambda s: (1.14, 2.02), 'Ceramic', .16)
+    door(MID + 1.12, .78, 1.62, .30, 'Teal')
+    d = V((0, -1, 0))
+    porthole(c + d * 1.05 + Z * 1.30, d, .24)
+    ladder(c + V((-1.04, 0, 0)), -X, G + .35, G + 2.0, .36)
+    lathe('Roof hatch', c + Z * 3.76, Z, [(0, .42), (.04, .46), (.12, .46), (.16, .36), (.20, .10)], 'Accent', 28)
+    machine(.60, MID - .30, .42, .42, .30, z=G + 3.62, cols=1)
+    kit.cyl('Aerial', c + V((-.52, -.30, 3.62)), c + V((-.52, -.30, 4.55)), .018, 'Graphite', sides=8)
+    lathe('Aerial light', c + V((-.52, -.30, 4.53)), Z, [(0, .03), (.03, .05), (.09, .05), (.12, .02)], 'Status', 12)
+    planter(1.02, MID + 1.10, .56)
+
+
+PARTS = {'Station': station, **{f'Werkstatt{n}': workshop(n) for n in (1, 2, 3)},
+         'Haus1': home_dome, 'Haus2': home_barrel, 'Haus3': home_tower}

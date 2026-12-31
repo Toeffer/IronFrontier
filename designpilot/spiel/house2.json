@@ -1,0 +1,32 @@
+{
+ "kind": "house2",
+ "part": "Haus2",
+ "cells": 1,
+ "depth": 1,
+ "lamp": [
+  -0.62,
+  2.421,
+  -0.55
+ ],
+ "triangles": {
+  "Haus2": 4801,
+  "Haus2_Lamp.001": 172,
+  "Haus2_Root": 598,
+  "Haus2_Far": 1058
+ },
+ "before": 4801,
+ "low": [
+  -1.76,
+  -1.28,
+  -0.06
+ ],
+ "high": [
+  1.35,
+  1.35,
+  2.69
+ ],
+ "moving": [],
+ "head": [],
+ "show": [],
+ "bytes": 663400
+}
