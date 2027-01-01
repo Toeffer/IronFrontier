@@ -5,6 +5,7 @@ import { phases, type PhaseId } from '../data/phases'
 import { techs } from '../data/tech'
 import type { GuideStep } from './guide'
 import { settlementGoal } from './settlement'
+import { planetaryGoalMinutes } from './planetary-goal'
 // cycle with objectives.ts: these constants are only read at call time
 import { motorTarget, motorWindow, motorWindows, type SessionWorld } from './objectives'
 
@@ -156,7 +157,8 @@ const plans: Record<PhaseId, Plan> = {
 export function afterPhases(w: SessionWorld) {
   const east = w.settlements.find((s) => s.region === 'east')
   const open = !w.chemistryComplete ? 'Chemieauftrag' : !w.electronicsComplete ? 'Elektronikauftrag' : !w.energyComplete ? 'Energieauftrag'
-    : east?.goal?.minutes !== settlementGoal.minutes ? 'Siedlungsauftrag' : null
+    : east?.goal?.minutes !== settlementGoal.minutes ? 'Siedlungsauftrag'
+    : w.planetaryGoal?.minutes !== planetaryGoalMinutes ? 'Planetarer Auftrag' : null
   return open ? open + ' offen' : 'Freies Spiel'
 }
 // The open order stands as its own panel above the heading, so the heading does not repeat it.

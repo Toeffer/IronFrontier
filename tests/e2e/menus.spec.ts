@@ -71,6 +71,8 @@ test('D-99: Forschung nennt auch die Forschung, die eine fehlende Ware erst hers
   const tech = page.locator('.tech', { hasText: 'Netzspeicher' }).first()
   await expect(tech).toContainText('Voraussetzung fehlt · Programmierbare Steuerung, Frachtfahrzeuge')
   await expect(page.locator('[data-act="research/grid_storage"]')).toBeDisabled()
+  // D-111: the fuel plant costs controllers, which no prerequisite of its research brings.
+  await expect(page.locator('.tech', { hasText: 'Kernbrennstoff' }).first()).toContainText('Zum Bauen brauchst du auch · Programmierbare Steuerung')
   await tech.scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('forschung.png') })
 })

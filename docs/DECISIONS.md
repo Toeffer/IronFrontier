@@ -2163,3 +2163,22 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Verworfen.** Die Daten in `main` ablegen: Jede Änderung an einem Planeten würde das Repository dauerhaft um bis zu 290 MB vergrößern. Auf den Planeten Fabriken bauen: Raster, Bänder, Schienen und Spielstände setzen eine ebene Karte voraus, das wäre ein eigenes Projekt.
 
 **Status:** umgesetzt im Zweig `planeten-im-spiel`, Ablauf in [PAKETE](PAKETE.md).
+
+## D-111 Texte und Reihenfolge vor dem Spieltest 0.12 · vorgeschlagen
+
+**Anlass.** Die Prüfung von 0.12.0 am 01.01.2027 fand keine Sackgasse, aber Texte und Hinweise, die in die falsche Richtung schicken. Der Auftraggeber hat die Korrektur beauftragt.
+
+**Alle Profile.**
+- **Bauhinweis:** Die Forschungsstation nennt unter „Zum Bauen brauchst du auch“ jede Forschung, ohne die ein freigeschaltetes Gebäude nicht bezahlbar ist, etwa Bauwesen beim Koksofen. Die Voraussetzungen selbst bleiben, weil ältere Stände sonst nicht mehr laden (D-99).
+- **Statistik (P):** kein seitlicher Rollbalken mehr.
+
+**Industrie und Klassik.**
+- **Nächste Forschung:** Energieauftrag, Siedlungsauftrag und Planetarer Auftrag nennen die Forschung, die jetzt möglich ist, mit dem Ziel dahinter: „Depots erforschen (für Siedlungsversorgung)“. Der Versorgungshub steht erst in der Missionszeile, wenn er gebaut werden darf.
+- **„Freies Spiel“** steht erst nach dem Planetaren Auftrag, wie in D-100 festgelegt.
+
+**Zivilisation.**
+- **Forschungsliste:** sortiert nach benötigten Fachkräften. Siedlungsversorgung und Wohnraum stehen damit auf Platz 4 und 7 statt 31 und 33. Voraussetzungen, Kosten und Schwellen bleiben gleich.
+- **Texte:** Siedlungsversorgung, Industrielle Meisterschaft und Zivile Industrie beschreiben, was sie in diesem Profil tun.
+- **Polymer-Lieferdepot:** Baukatalog und Forschung bieten es nicht mehr an, weil es hier keinen Polymerauftrag gibt. Stände mit einem Depot laden weiter.
+
+**Status:** vorgeschlagen, umgesetzt im Zweig `zivilisation2`.

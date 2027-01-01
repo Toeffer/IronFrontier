@@ -273,6 +273,24 @@ export function itemTechs(items: Bag, researched: readonly Tech[], table: typeof
   return [...new Set(open)]
 }
 
+/**
+ * The next research on the way to these goals, prerequisites first: what `requires` names and what makes the goods it costs.
+ * Undefined once all goals are researched.
+ */
+export function nextTech(goals: readonly Tech[], researched: readonly Tech[], table: typeof recipes = recipes, tree: Record<Tech, { requires: Tech[]; cost: Bag }> = techs): Tech | undefined {
+  for (const goal of goals) {
+    if (researched.includes(goal)) continue
+    return nextTech([...tree[goal].requires, ...itemTechs(tree[goal].cost, researched, table)], researched, table, tree) ?? goal
+  }
+}
+
+/** Research that the buildings of a tech cost, beyond the tech itself and everything it requires. */
+export function buildingTechs(tech: Tech, costs: readonly Bag[], researched: readonly Tech[], table: typeof recipes = recipes, tree: Record<Tech, { requires: Tech[] }> = techs): Tech[] {
+  const known = new Set<Tech>([...researched, tech])
+  for (const t of known) for (const p of tree[t].requires) known.add(p)
+  return [...new Set(costs.flatMap((cost) => itemTechs(cost, [...known], table)))]
+}
+
 export const chemistryTechs: readonly Tech[] = [
   'fluid_handling', 'oil_extraction', 'refining', 'polymers', 'industrial_chemistry',
 ]
@@ -313,9 +331,9 @@ export const implemented: Tech[] = [
 ]
 
 // What a tech opens: catalog buildings and recipes with this unlock, plus the extras text.
-// D-100: the civilization profile passes its own unlocks and recipe table.
-export function unlocks(tech: Tech, unlockOf = (k: Kind) => catalog[k].unlock, table: typeof recipes = recipes): string[] {
+// D-100: the civilization profile passes its own unlocks, recipe table and extras.
+export function unlocks(tech: Tech, unlockOf = (k: Kind) => catalog[k].unlock, table: typeof recipes = recipes, extras = techs[tech].extras): string[] {
   const buildings = (Object.keys(catalog) as Kind[]).filter((k) => unlockOf(k) === tech).map((k) => catalog[k].label)
   const rec = Object.values(table).filter((r) => r.unlock === tech).map((r) => r.label)
-  return [...buildings, ...rec, ...techs[tech].extras]
+  return [...buildings, ...rec, ...extras]
 }

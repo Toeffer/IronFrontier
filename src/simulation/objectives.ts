@@ -166,6 +166,11 @@ export class SessionWorld extends Factory {
       ((kind === 'merger' || (kind === 'buffer' && this.civilization)) && this.researched.includes('logistics_1'))
     )
   }
+  // D-111: the civilization profile has no polymer order, so catalog and research do not offer its depot.
+  // canBuild stays true: saves that already hold one must keep loading.
+  offers(kind: Kind) {
+    return !this.civilization || kind !== 'polymer_depot'
+  }
   canUseRecipe(id: Recipe) {
     if ((!this.civilization && civilizationOnly.has(id)) || (!this.cityRules && cityOnly.has(id))) return false
     const tech = this.recipes[id].unlock
