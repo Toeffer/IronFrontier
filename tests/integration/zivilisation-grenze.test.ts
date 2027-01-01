@@ -2,7 +2,6 @@ import { expect, it } from 'vitest'
 import { spawnPose } from '../../src/core/terrain-access'
 import { catalog, cityLimits, limits, type Kind } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
-import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { why } from '../../src/app/build-actions'
 import { entryBytes, saveReserve } from '../../src/simulation/world'
 import { civilizationRun } from '../fixtures/civilization-run'
@@ -32,7 +31,7 @@ it('eine laufende Großfabrik über 4.096 Gebäuden speichert, lädt und läuft 
 
 it('die Grenze gilt je Welt, und die Meldung nennt die richtige Zahl', () => {
   const { w } = civilizationRun('standard'),
-    old = civilizationRun('standard', WORLD_GENERATOR_VERSION).w
+    old = civilizationRun('standard', 3).w
   expect(w.bounds).toBe(cityLimits)
   expect(old.bounds).toBe(limits)
   expect(w.room(cityLimits.buildings, 0)).toBe('ok')

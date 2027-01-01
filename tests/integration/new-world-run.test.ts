@@ -6,7 +6,7 @@ import { newWorldRun } from '../fixtures/new-world-run'
 
 // V0.10 H03: die regulär begonnene Partie aus tests/fixtures/new-world-run.ts bis zu zwei Entladungen mit Verbrauch.
 // Die Browserläufe mit echten Eingaben stehen in tests/playthrough/new-world.spec.ts.
-it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladungen mit Verbrauch', () => {
+it('H03: Handabbau, automatisches Eisen und Kupfer, fernes Lager, zwei Entladungen mit Verbrauch', () => {
   const run = newWorldRun(),
     { spec, homeLot, farLot, ironTick, copperTick, outbound } = run
   // Ab hier laufen beide Kleinminer: Aufwand und Reinertrag nah und fern über dieselbe Zeit.
@@ -14,13 +14,13 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
   let saved = 0
   const loads: number[] = []
   for (let trip = 0; trip < 2; trip++) {
-    run.until(() => (run.world.at(75, 12)!.output.iron_ore ?? 0) >= 20, 'ferne Ladung')
-    expect(run.world.withdraw(run.world.at(75, 12)!)).toBe('ok')
+    run.until(() => (run.world.at(12, 9)!.output.iron_ore ?? 0) >= 20, 'ferne Ladung')
+    expect(run.world.withdraw(run.world.at(12, 9)!)).toBe('ok')
     const load = run.world.inventory.iron_ore!
     loads.push(load)
     if (trip === 1) {
       // Unterwegs mit der zweiten Ladung speichern und laden: der Stand ist gleich und läuft gleich weiter.
-      run.walk(70, 40)
+      run.walk(40, 36)
       const raw = encode(run.world, { ...spawnPose(spec), ...run.at() }),
         back = decode(raw).world as SessionWorld
       const state = (x: SessionWorld) => JSON.parse(encode(x, { ...spawnPose(spec), ...run.at() }))
@@ -48,16 +48,16 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
     delete rest.iron_ore
     expect(run.world.inventory).toEqual(rest)
     if (trip === 0) {
-      run.cut(66, 54)
-      run.walk(75, 12)
-      expect(run.world.refuel(run.world.at(75, 12)!)).toBe('ok')
+      run.cut(68, 66)
+      run.walk(12, 9)
+      expect(run.world.refuel(run.world.at(12, 9)!)).toBe('ok')
     }
   }
   expect(saved).toBeGreaterThan(0)
   // 6. Zurück im ersten Werk: die Linien liefen weiter, der Fortschritt ist erhalten.
-  run.walk(60, 56)
-  const plates = (run.world.at(60, 56)!.input.iron_plate ?? 0) - run.left.plates,
-    wire = (run.world.at(55, 62)!.input.copper_wire ?? 0) - run.left.wire
+  run.walk(58, 60)
+  const plates = (run.world.at(58, 60)!.input.iron_plate ?? 0) - run.left.plates,
+    wire = (run.world.at(56, 83)!.input.copper_wire ?? 0) - run.left.wire
   expect(plates, 'Platten seit der Abreise').toBeGreaterThanOrEqual(50)
   expect(wire, 'Draht seit der Abreise').toBeGreaterThanOrEqual(50)
   // Waren auf Bändern und in Puffern reichen allein für 50 Stück. Darum muss auch neues Gestein gefördert sein; der
@@ -72,7 +72,7 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
   const haul = (x: number, z: number, lot: { id: number }) => {
     run.world = decode(base.raw).world as SessionWorld
     // Der Miner der Eisenlinie steht auf dem nahen Lager und würde dessen Verbrauch verfälschen.
-    expect(run.world.demolish(run.world.at(60, 60)!.id, 1)).toBe('ok')
+    expect(run.world.demolish(run.world.at(62, 60)!.id, 1)).toBe('ok')
     run.walk(x, z)
     const miner = run.world.at(x, z)!,
       place = run.world.at(55, 58)!,
@@ -100,14 +100,14 @@ it('H03: Handabbau, automatisches Eisen und Kupfer, zweite Region, zwei Entladun
       expect(run.world.stow(place)).toBe('ok')
       run.until(() => !place.input.iron_ore, 'Ladung verbraucht')
       expect(run.world.withdraw(place)).toBe('ok')
-      if ((run.world.inventory.biomass ?? 0) < 8) run.cut(66, 54)
+      if ((run.world.inventory.biomass ?? 0) < 8) run.cut(68, 66)
       go(x, z)
     }
     const mined = ore + (miner.output.iron_ore ?? 0) - waiting
     return { ore, fuel, metres: Math.round(metres), rockPerOre: (rock0 - stock.remaining(lot.id)!) / mined }
   }
-  const near = haul(61, 60, homeLot),
-    far = haul(75, 12, farLot)
+  const near = haul(63, 60, homeLot),
+    far = haul(12, 9, farLot)
   console.log(
     `H03 Eisen ${minutes(ironTick)} min · Kupfer ${minutes(copperTick)} min · Hinweg ${minutes(outbound)} min · Ladungen ${loads.join('/')}` +
       ` in ${minutes(total)} min · seit Abreise ${plates} Platten, ${wire} Draht · nah ${JSON.stringify(near)} · fern ${JSON.stringify(far)}`,

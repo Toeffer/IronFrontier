@@ -78,8 +78,10 @@ it('C00: der Generator world lädt nur bekannte Versionen und ausreichende Maße
   const spec = createWorldSpec({ width: 512, depth: 512, seed: 7, generator: 'world', generatorVersion: 1, layout: 'testgrid' }),
     world = encodeWorld(spec)
   expect(decodeWorld(world)).toEqual(spec)
-  expect(() => decodeWorld({ ...world, generatorVersion: 0 })).toThrow('Generatorversion 1..3')
-  expect(() => decodeWorld({ ...world, generatorVersion: 4 })).toThrow('Generatorversion 1..3')
+  expect(() => decodeWorld({ ...world, generatorVersion: 0 })).toThrow('Generatorversion 1..5')
+  expect(() => decodeWorld({ ...world, generatorVersion: 6 })).toThrow('Generatorversion 1..5')
+  // 4 und 6 sind Zivilisationswelten mit großen Lagern.
+  expect(() => decodeWorld({ ...world, generatorVersion: 4 })).toThrow('nur für Zivilisation')
   expect(() => decodeWorld({ ...world, width: 23 })).toThrow('Generator world braucht Maße ab 24')
 })
 

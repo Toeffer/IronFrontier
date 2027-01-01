@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 import { spawn } from '../../src/core/terrain'
 import { spawnPose } from '../../src/core/terrain-access'
 import { createWorldSpec } from '../../src/core/world-spec'
-import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { catalog, goal, type Tech } from '../../src/data/catalog'
 import { techs } from '../../src/data/tech'
 import { encode } from '../../src/persistence/schema'
@@ -10,7 +9,8 @@ import { SessionWorld } from '../../src/simulation/objectives'
 
 // 0.11.4 (D-97): the import notice ends with the start, the map names unexplored regions, the catalogue fits 1024 px.
 test('Importhinweis, unerkundete Regionen und Baukatalog bei 1024 Pixeln', async ({ page }, testInfo) => {
-  const spec = createWorldSpec({ width: 128, depth: 128, seed: 7, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+  // Version 3: ab Version 5 kennt die Landung auch die Startlager in der Nordregion (D-113).
+  const spec = createWorldSpec({ width: 128, depth: 128, seed: 7, generator: 'world', generatorVersion: 3, layout: 'testgrid' })
   const world = new SessionWorld(true, 'industrial', spec)
   world.guide.enabled = false
   world.waypoints.push({ x: 64, z: 110, label: 'NORD' })

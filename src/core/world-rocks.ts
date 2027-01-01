@@ -2,8 +2,8 @@
 // und Darstellung. Welten der Version 1 haben keine festen Felsen: ihre Spielstände können dort Gebäude tragen.
 import { regionsFor } from '../data/regions'
 import { biomeGround, HOME_STAND_OFFSETS } from './world-biome'
-import { FIELD_SIZE, oilFields, oreFields } from './world-deposits'
-import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, lakeCentre, lakeLevel, RIVER_HALF, riverCenter, reservedAreas, sample, SHORE_WIDTH, SLOPE_LIMIT, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
+import { depositsOf, FIELD_SIZE, isOilCell, lineRow, oilFields, oreFields, ruggedness, worldOre } from './world-deposits'
+import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, lakeCentre, lakeLevel, RIVER_HALF, riverCenter, reservedAreas, sample, SHORE_WIDTH, SLOPE_LIMIT, SPREAD_DEPOSITS, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Ab dieser Generatorversion sind Felsen fest. */
@@ -44,6 +44,13 @@ const PURPOSE = 144,
   FALL_WIDTH = 17, // m, Maßeinheit der Wasserfallwand; über alles rund 65 m breit
   FALL_HEIGHT = 34,
   FALL_SHORE = 47 // m von der Seemitte zur Wand: die Flanken stehen im Flachwasser
+
+const nearOre = (spec: WorldSpec, k: number) => {
+  const x = k % spec.width,
+    z = Math.floor(k / spec.width)
+  for (let dz = -CLEAR; dz <= CLEAR; dz++) for (let dx = -CLEAR; dx <= CLEAR; dx++) if (worldOre(spec, x + dx, z + dz) || isOilCell(spec, x + dx, z + dz)) return true
+  return false
+}
 
 type Ellipse = [x: number, z: number, a: number, b: number]
 // Grundriss auf Bodenhöhe: Körper (Laufsperre) etwas innerhalb des Schuttfußes, Bauplatz ganz außerhalb.
@@ -102,6 +109,75 @@ function waterfall(spec: WorldSpec, kept: (k: number) => boolean): { rock: Rock;
   return null
 }
 
+// D-113: niedrige Felsen hinter jedem Lager, auf der Seite, die vom Start weg zeigt. Zum Start hin bleibt das Lager offen, rundum
+// bleibt eine Zelle für Bänder und Masten frei.
+function outcrops(spec: WorldSpec, keep: Uint8Array): { rock: Rock; cells: number[] }[] {
+  const { width, cellMeters: cm, seed } = spec,
+    spawn = worldSpawnCell(spec),
+    half = (FIELD_SIZE * cm) / 2,
+    tight = new Set<number>(),
+    out: { rock: Rock; cells: number[] }[] = [],
+    iron = oreFields(spec).find((f) => f.item === 'iron_ore'),
+    first = depositsOf(spec).find((d) => d.fields.some((f) => f.x === iron?.x && f.z === iron.z)),
+    // Am Start-Eisen bleibt eine gerade Reihe für die erste Fertigungslinie frei.
+    bars = (cells: number[]) => Boolean(first) && lineRow(spec, first!.fields) && !lineRow(spec, first!.fields, new Set([...out.flatMap((o) => o.cells), ...cells]))
+  for (const f of [...oreFields(spec), ...oilFields(spec)])
+    for (let z = f.z - 1; z <= f.z + FIELD_SIZE; z++) for (let x = f.x - 1; x <= f.x + FIELD_SIZE; x++) tight.add(z * width + x)
+  for (const [dx, dz] of HOME_STAND_OFFSETS) tight.add((spawn.z + dz) * width + spawn.x + dx)
+  for (const d of depositsOf(spec))
+    for (const f of d.fields) {
+      const pick = (n: number) => sample(seed, PURPOSE, f.x, f.z, 20 + n),
+        mx = f.x * cm + half,
+        mz = f.z * cm + half,
+        away = Math.atan2(mx - (spawn.x + 0.5) * cm, mz - (spawn.z + 0.5) * cm)
+      search: for (let i = 0; i < 7; i++)
+        for (const far of [13, 16, 19]) {
+          const turn = away + (pick(0) - 0.5) * 0.5 + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.3,
+            w = 3.6 + pick(1) * 2.6,
+            x = mx + Math.sin(turn) * far,
+            z = mz + Math.cos(turn) * far
+          if (reservedAreas(spec).some((r) => Math.hypot(x - r.x, z - r.z) < 20 + REACH * w)) continue
+          const rock: Rock = {
+              kind: 'cliff', x, z, w,
+              y: Math.min(...[[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]].map(([dx, dz]) => heightAt(spec, x + dx, z + dz))),
+              h: 2.4 + pick(2) * 3.4,
+              angle: turn + (pick(3) - 0.5) * 0.9,
+            },
+            cells = cellsOf(spec, rock)
+          // Im Umkreis der Lager gilt hier nur der enge Abstand; keep enthält auch Hain und Wasserfallwand.
+          if (!cells.length || cells.some((k) => tight.has(k) || (keep[k] && !nearOre(spec, k)) || out.some((o) => o.cells.includes(k)) ||
+            basinLevel(spec, ((k % width) + 0.5) * cm, (Math.floor(k / width) + 0.5) * cm) !== null) || (d === first && bars(cells))) continue
+          out.push({ rock, cells })
+          break search
+        }
+    }
+  return out
+}
+
+// D-113: Felsboden um jedes Erz- und Ölfeld, 1 am Feld und 0 ab ROCKY Metern, mit unregelmäßigem Rand. Nur Darstellung.
+const ROCKY = 20
+const grounds = new WeakMap<WorldSpec, Map<number, number>>()
+/** Wie felsig ist der Boden am Gitterknoten (x, z) in Zellen? 0 = gewachsener Boden, 1 = blanker Fels. */
+export function rockyGround(spec: WorldSpec, x: number, z: number): number {
+  if (spec.generator !== 'world') return 0
+  let map = grounds.get(spec)
+  if (!map) {
+    grounds.set(spec, (map = new Map()))
+    const cm = spec.cellMeters,
+      reach = Math.ceil(ROCKY / cm)
+    for (const f of [...oreFields(spec), ...oilFields(spec)])
+      for (let gz = Math.max(0, f.z - reach); gz <= Math.min(spec.depth, f.z + FIELD_SIZE + reach); gz++)
+        for (let gx = Math.max(0, f.x - reach); gx <= Math.min(spec.width, f.x + FIELD_SIZE + reach); gx++) {
+          const away = Math.hypot(Math.max(f.x - gx, 0, gx - f.x - FIELD_SIZE), Math.max(f.z - gz, 0, gz - f.z - FIELD_SIZE)) * cm,
+            edge = away + 5 * valueNoise(spec, PURPOSE, gx * cm, gz * cm, 9),
+            v = Math.min(1, Math.max(0, (ROCKY - 4 - edge) / 9)),
+            key = gz * (spec.width + 1) + gx
+          if (v > (map.get(key) ?? 0)) map.set(key, v)
+        }
+  }
+  return map.get(z * (spec.width + 1) + x) ?? 0
+}
+
 type Book = { list: Rock[]; solid: Uint8Array; buckets: Map<number, Rock[]> }
 const books = new WeakMap<WorldSpec, Book>()
 
@@ -131,13 +207,18 @@ function build(spec: WorldSpec): Book {
     placed.push(fall)
     for (const k of fall.cells) keep[k] = 1 // Kein anderer Fels ragt in die Wand.
   }
+  if (spec.generatorVersion >= SPREAD_DEPOSITS)
+    for (const o of outcrops(spec, keep)) {
+      placed.push(o)
+      for (const k of o.cells) keep[k] = 1
+    }
   for (let cz = STEP / 2; cz < depth; cz += STEP)
     for (let cx = STEP / 2; cx < width; cx += STEP) {
       const pick = (n: number) => sample(seed, PURPOSE, cx, cz, n)
       if (pick(0) > 0.5) continue
       const x = (cx + pick(5) * STEP) * cm,
         z = (cz + pick(6) * STEP) * cm,
-        ridge = valueNoise(spec, 142, x, z, 43) + heightAt(spec, x, z) * 0.12 + 0.18
+        ridge = ruggedness(spec, x, z)
       if (ridge <= RIDGE) continue
       const w = 9 + pick(1) * 8,
         kind = pick(4) < 0.07 ? 'arch' : 'cliff',
@@ -243,7 +324,12 @@ export function rockAt(spec: WorldSpec, x: number, z: number, radius = 0.32): bo
   return (bookOf(spec)!.buckets.get(bucketOf(cx, cz)) ?? []).some((r) => inside(r, BODY[r.kind], x, z, radius))
 }
 
-/** Bodenfarbe mit Fels: in der weiten Draufsicht bleiben gesperrte Flächen erkennbar. */
+const ROCK_GROUND = [0.5, 0.44, 0.36] as const
+/** Bodenfarbe mit Fels: in der weiten Draufsicht bleiben gesperrte Flächen erkennbar, um Vorkommen tritt der Fels zutage. */
 export function groundColour(spec: WorldSpec, x: number, z: number): [number, number, number] {
-  return rockCell(spec, Math.floor(x / spec.cellMeters), Math.floor(z / spec.cellMeters)) ? [0.5, 0.44, 0.36] : biomeGround(spec, x, z)
+  const cm = spec.cellMeters
+  if (rockCell(spec, Math.floor(x / cm), Math.floor(z / cm))) return [...ROCK_GROUND]
+  const soil = biomeGround(spec, x, z),
+    k = rockyGround(spec, Math.round(x / cm), Math.round(z / cm)) * 0.9
+  return k ? [0, 1, 2].map((i) => soil[i] * (1 - k) + ROCK_GROUND[i] * k) as [number, number, number] : soil
 }

@@ -2193,3 +2193,43 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 - **Arme:** schlanker, mit Ellbogen außerhalb des Bilds.
 
 **Status:** vorgeschlagen, umgesetzt im Zweig `gebaeude-runde2-spiel`.
+
+## D-113 Verteilte Vorkommen in Felsspalten · vorgeschlagen
+
+**Anlass.** Dem Auftraggeber war unrealistisch, dass alle Rohstoffe auf einem Platz liegen und das Erz als Platte auf der Wiese steht. Ursache war die Platzsuche: Sie nahm für Eisen, Kalkstein, Kupfer und Kohle nacheinander den nächsten freien Platz in derselben Ecke, oft nur 8 m auseinander.
+
+**Verteilung.**
+- **Start:** Eisen liegt 30 bis 65 m vom Start, Kalkstein, Kupfer und Kohle 40 bis 90 m, jedes in einer anderen Richtung und mindestens 36 m vom nächsten. Gewählt wird das felsigste Gelände. Der gerade Weg kreuzt kein Wasser, und neben dem Eisen ist Platz für die erste Fertigungslinie ohne Beton.
+- **Ferne:** Lager verschiedener Waren halten Abstand. Vorher standen sechs bis acht Waren in einer Reihe nebeneinander.
+- **Bekannt ab Beginn:** die vier Startlager. Sonst hätte die Einführung kein Ziel.
+
+**Aussehen.** Um jedes Lager tritt Fels zutage. In den Spalten zwischen den Platten steht das Erz, alle Spalten eines Lagers laufen in dieselbe Richtung. Dahinter steht ein niedriger, fester Felsen; zum Start hin bleibt das Lager offen. Unter einer Anlage wird der Fels flach. Eisen ist jetzt rostrot, weil Grau zwischen den Steinen nicht zu sehen war.
+
+**Mengen.** Ein Lager hat meist zwei bis vier Felder statt einem; wo der Platz fehlt, bleibt es bei einem. Je Feld, in Stück Gestein:
+
+| Ware | vorher | jetzt |
+|---|---|---|
+| Kalkstein | 2.800 | 3.200 |
+| Kohle | 2.800 | 3.000 |
+| Salz | 2.400 | 2.800 |
+| Eisen, Quarz | 2.400 | 2.600 |
+| Bauxit | 2.400 | 2.400 |
+| Kupfer | 1.800 | 1.800 |
+| Schwefel | 2.400 | 1.800 |
+| Lithium | 2.400 | 1.500 |
+| Seltene Erden | 2.400 | 1.300 |
+| Uran | 2.400 | 1.200 |
+
+Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. Auf der Karte „Klein“ reichen Eisen und Kohle jetzt, der Hinweis im Menü entfällt.
+
+**Folgen für die Partie.** Im nachgespielten Anfang (Tutorial, Startwert 7) läuft Eisen nach 19,1 statt 17,9 Minuten automatisch, Kupfer nach 23,5 statt 21,6. Von 175 zufälligen Startwerten sind alle spielbar, vorher waren es 134.
+
+**Bildrate.** Die Erzfelder werden je Kartenabschnitt gezeichnet, Schatten nur in der Nähe der Kamera. Auf einer voll erkundeten Standardkarte dauert ein Bild 1,5 ms (95 % unter 2,2 ms, RTX 5060), auch in der dichtesten Gegend.
+
+**Alte Spielstände** behalten ihre Vorkommen an denselben Orten mit denselben Mengen. Nur das Aussehen ändert sich. Neue Welten tragen die Generatorversion 5, Zivilisationswelten 6.
+
+**Nicht geändert:** die „Feste Karte“ mit ihren unbegrenzten Flözen.
+
+**Verworfen.** Startlager außerhalb des Startbereichs: Dort darf am Anfang nicht gebaut werden. Erz, das erst beim Näherkommen erkannt wird: Das nähme der Einführung das Ziel.
+
+**Status:** vorgeschlagen, umgesetzt im Zweig `vorkommen`.

@@ -1,3 +1,4 @@
+import { createWorldSpec } from '../../src/core/world-spec'
 import { ground } from '../../src/core/terrain-access'
 import { add, type Kind } from '../../src/data/catalog'
 import { encode } from '../../src/persistence/schema'
@@ -15,7 +16,7 @@ export const views = {
 export function pilotValley(view: keyof typeof views = 'A') {
   const read = readNewWorld({ ...newWorldDraft(), seed: '27' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: 3 }) // fixed cells: deposits as before D-113
   const w = new SessionWorld(true, 'industrial', spec)
   w.work.stage = 3
   w.flags.gathered = w.flags.crafted = true

@@ -1,6 +1,8 @@
 // V0.10 E02: Erzlager des Generators 'world' — Startversorgung und Biome. Reine Funktionen über Seed und
 // Weltbeschreibung: dieselbe Welt liefert immer dieselben Felder, unabhängig von Abruf- oder Ladereihenfolge.
 //
+// Ab Version 5 (D-113) liegen die Startlager in verschiedenen Richtungen auf felsigem Gelände, ihre Felder entlang einer
+// Spalte. Die folgenden beiden Absätze beschreiben die Versionen 1 bis 4, deren Spielstände weiter laden.
 // Startversorgung (deterministische Korrektur mit begrenzten Wiederholungen): um die Startzelle liegt für jede
 // Materialart der frühen Eisen- und Kupferlinie ein 2×2-Feld — Eisen, Kupfer, Kalkstein und Kohle (die frühe Linie
 // braucht Eisen, Kalkstein für Ofen und Holzkohle, Kupfer für Draht; Kohle ist der Wüstenvorteil und zugleich
@@ -10,17 +12,20 @@
 // Biome: Gebirge trägt Eisen- und Kupferfelder, Wüste Kalkstein- und Kohlefelder (E00: die Standortvorteile), auf
 // einem festen Raster. Wald, Grasland und Küste tragen keine Erzfelder (ihr Vorteil sind Biomasse und Wasser).
 import type { Item } from '../data/catalog'
-import { regionOf } from '../data/regions'
+import { regionOf, startZone } from '../data/regions'
 import { biomeAtCell, HOME_STAND_OFFSETS, standCellKey } from './world-biome'
 import {
-  CIVILIZATION_GENERATOR_VERSION,
   footprintRise as footprintRiseOf,
+  foundationCells,
   heightAt,
   isWaterCell,
   reservedAreas,
   RESERVED_FLAT,
+  richDeposits,
   sample,
   SLOPE_LIMIT,
+  SPREAD_DEPOSITS,
+  valueNoise,
   worldBuildable,
   worldSpawnCell,
 } from './world-terrain'
@@ -80,11 +85,43 @@ function ring(r: number): [number, number][] {
   return out
 }
 
+/**
+ * D-113: Startlager ab SPREAD_DEPOSITS, jedes in eigener Richtung und Entfernung (Zellen ab der Startzelle), mit so vielen
+ * Feldern entlang einer Felsspalte. Eisen liegt am nächsten, weil die ersten Minuten daran hängen.
+ */
+const START_SITES: readonly { item: Item; min: number; max: number; fields: number }[] = [
+  { item: 'iron_ore', min: 8, max: 14, fields: 3 },
+  { item: 'limestone', min: 10, max: 17, fields: 2 },
+  { item: 'copper_ore', min: 13, max: 20, fields: 2 },
+  { item: 'coal', min: 15, max: 22, fields: 2 },
+]
+/** Abstand der Felder einer Spalte (Zellen) und Mindestabstände zwischen Lagern verschiedener Waren. */
+const VEIN_STEP = 4
+const START_GAP = 9
+const ITEM_GAP = 10
+const FAR_GAP = 24
+
+/** Felsiges Gelände (größer = felsiger): dieselben Rücken, auf denen die Felsen stehen (world-rocks.ts). */
+export function ruggedness(spec: WorldSpec, xMeters: number, zMeters: number): number {
+  return valueNoise(spec, 142, xMeters, zMeters, 43) + heightAt(spec, xMeters, zMeters) * 0.12 + 0.18
+}
+
+/** Ein Miner auf einer der Feldzellen mit Band, Schmelzer, Konstruktor und Lager in einer Reihe: das baut die Einführung, und Beton gibt es noch nicht. */
+export function lineRow(spec: WorldSpec, found: readonly { x: number; z: number }[], blocked?: ReadonlySet<number>): boolean {
+  const level = (x: number, z: number) =>
+      worldBuildable(spec, x, z) && !isWaterCell(spec, x, z) && !blocked?.has(z * spec.width + x) &&
+      !foundationCells([{ x, z }], spec.cellMeters, (a, b) => heightAt(spec, a, b)),
+    cells = found.flatMap((f) => Array.from({ length: FIELD_SIZE ** 2 }, (_, i) => ({ x: f.x + (i % FIELD_SIZE), z: f.z + Math.floor(i / FIELD_SIZE) })))
+  return cells.some((c) => level(c.x, c.z) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([ux, uz]) =>
+    [1, 2, 3, 4].every((n) => level(c.x + ux * n, c.z + uz * n) && !cells.some((o) => o.x === c.x + ux * n && o.z === c.z + uz * n))))
+}
+
 type Book = { fields: OreField[]; map: Map<number, Item>; oil: { x: number; z: number }[]; oilCells: Set<number> }
 const books = new WeakMap<WorldSpec, Book>()
 
 function build(spec: WorldSpec): Book {
-  const cm = spec.cellMeters,
+  const spread = spec.generatorVersion >= SPREAD_DEPOSITS,
+    cm = spec.cellMeters,
     reserved = reservedAreas(spec),
     spawn = worldSpawnCell(spec),
     fields: OreField[] = [],
@@ -112,8 +149,66 @@ function build(spec: WorldSpec): Book {
     for (let dz = 0; dz < FIELD_SIZE; dz++)
       for (let dx = 0; dx < FIELD_SIZE; dx++) used.add(standCellKey(x + dx, z + dz))
   }
-  // Startfelder: feste Ringe um die Startzelle, obere linke Ecke des 2×2-Felds; begrenzte Wiederholungen.
-  for (const item of START_ITEMS) {
+  // D-113: eine Spalte im Fels — Felder nacheinander beiderseits der Mitte, leicht versetzt. Die Richtung hängt nur vom Ort ab;
+  // passt sie nicht ins Gelände, werden fünf weitere versucht. Liefert höchstens n Felder, das erste liegt auf (x, z).
+  const vein = (x: number, z: number, n: number, ok: (x: number, z: number) => boolean) => {
+    let best: { x: number; z: number }[] = []
+    if (!ok(x, z)) return best
+    const turn = sample(spec.seed, DEPOSIT_PURPOSE, x, z, 6) * Math.PI
+    for (let t = 0; t < 6 && best.length < n; t++) {
+      const a = turn + (t * Math.PI) / 6,
+        out = [{ x, z }]
+      for (let i = 1; i < n; i++) {
+        const along = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * VEIN_STEP,
+          aside = sample(spec.seed, DEPOSIT_PURPOSE, x, z, 6 + i) * 2 - 1,
+          fx = x + Math.round(Math.cos(a) * along - Math.sin(a) * aside),
+          fz = z + Math.round(Math.sin(a) * along + Math.cos(a) * aside)
+        if (ok(fx, fz) && out.every((f) => Math.max(Math.abs(f.x - fx), Math.abs(f.z - fz)) > FIELD_SIZE)) out.push({ x: fx, z: fz })
+      }
+      if (out.length > best.length) best = out
+    }
+    return best
+  }
+  const placeVein = (item: Item, x: number, z: number, n: number, far = false) => {
+    for (const f of vein(x, z, n, (a, b) => free(a, b))) place(item, f.x, f.z, far)
+  }
+  // D-113: Startlager auf dem felsigsten Gelände ihres Entfernungsbands, in verschiedenen Richtungen. Alle Felder liegen in der
+  // Startzone (dort darf sofort gebaut werden), Eisen in der Heimatregion; der gerade Weg dorthin kreuzt kein Wasser.
+  const zone = spread ? startZone(spec) : null,
+    placed: { x: number; z: number }[] = []
+  for (const site of zone ? START_SITES : []) {
+    let best: { score: number; fields: { x: number; z: number }[] } | null = null
+    // Ohne passenden Platz fallen erst die Richtung, dann die Zahl der Felder und das Entfernungsband.
+    for (let relax = 0; relax < 3 && !best; relax++)
+      for (let dz = -site.max; dz <= site.max; dz++)
+        for (let dx = -site.max; dx <= site.max; dx++) {
+          const d = Math.hypot(dx, dz),
+            x = spawn.x + dx,
+            z = spawn.z + dz
+          if (d > site.max || d < (relax > 1 ? START_RING_MIN + 1 : site.min)) continue
+          if (placed.some((p) => Math.hypot(p.x - x, p.z - z) < START_GAP)) continue
+          if (relax < 1 && placed.some((p) => (p.x - spawn.x) * dx + (p.z - spawn.z) * dz > 0.5 * d * Math.hypot(p.x - spawn.x, p.z - spawn.z))) continue
+          const score = ruggedness(spec, (x + 1) * cm, (z + 1) * cm)
+          if (best && score <= best.score) continue
+          const found = vein(x, z, site.fields, (a, b) =>
+            a > zone!.x0 && b > zone!.z0 && a + FIELD_SIZE <= zone!.x1 && b + FIELD_SIZE <= zone!.z1 && free(a, b, site.item === 'iron_ore'))
+          if (found.length < (relax > 1 ? 1 : site.fields)) continue
+          if (relax < 2 && site.item === 'iron_ore' && !lineRow(spec, found)) continue
+          // Zellen ohne Fundament: Beton gibt es am Anfang nicht (D-89).
+          const steep = found.map((f) =>
+            foundationCells(Array.from({ length: FIELD_SIZE ** 2 }, (_, i) => ({ x: f.x + (i % FIELD_SIZE), z: f.z + Math.floor(i / FIELD_SIZE) })), cm, (a, b) => heightAt(spec, a, b)))
+          const rated = score - steep.reduce((a, b) => a + b, 0) * 0.12
+          if ((best && rated <= best.score) || FIELD_SIZE ** 2 * found.length - steep.reduce((a, b) => a + b, 0) < 2) continue
+          const steps = Math.ceil(d)
+          let dry = true
+          for (let i = 1; i < steps && dry; i++) dry = !isWaterCell(spec, Math.round(spawn.x + (dx * i) / steps), Math.round(spawn.z + (dz * i) / steps))
+          if (dry) best = { score: rated, fields: found }
+        }
+    for (const f of best?.fields ?? []) place(site.item, f.x, f.z)
+    if (best) placed.push(best.fields[0])
+  }
+  // Startfelder bis Version 4: feste Ringe um die Startzelle, obere linke Ecke des 2×2-Felds; begrenzte Wiederholungen.
+  for (const item of spread ? [] : START_ITEMS) {
     let done = false
     for (let r = START_RING_MIN; r <= START_RING_MAX && !done; r++)
       for (const [dx, dz] of ring(r)) {
@@ -125,6 +220,22 @@ function build(spec: WorldSpec): Book {
         break
       }
   }
+  // D-113: der Rasterpunkt ist nur die Gegend; gewählt wird der felsigste von neun Plätzen darin, mit Abstand zu anderen Waren.
+  // Passt keiner, entfällt das Lager.
+  const scatter = (item: Item, x: number, z: number, n: number) => {
+    let best: [number, number] | null = null,
+      score = -Infinity
+    for (let i = 0; i < 9; i++) {
+      const cx = x + Math.floor((sample(spec.seed, DEPOSIT_PURPOSE, x, z, 20 + i) - 0.5) * 20),
+        cz = z + Math.floor((sample(spec.seed, DEPOSIT_PURPOSE, x, z, 40 + i) - 0.5) * 20),
+        value = ruggedness(spec, cx * cm, cz * cm)
+      if (value <= score || biomeAtCell(spec, cx, cz) !== biomeAtCell(spec, x, z) || !free(cx, cz)) continue
+      if (fields.some((f) => f.item !== item && Math.max(Math.abs(f.x - cx), Math.abs(f.z - cz)) < ITEM_GAP + VEIN_STEP)) continue
+      best = [cx, cz]
+      score = value
+    }
+    if (best) placeVein(item, ...best, n)
+  }
   // Biome-Felder auf festem Raster: Gebirge Eisen oder Kupfer, Wüste Kalkstein oder Kohle.
   const half = FIELD_STEP / 2
   for (let z = half; z < spec.depth; z += FIELD_STEP)
@@ -134,28 +245,36 @@ function build(spec: WorldSpec): Book {
       if (sample(spec.seed, DEPOSIT_PURPOSE, x, z, 1) >= FIELD_CHANCE) continue
       const pick = sample(spec.seed, DEPOSIT_PURPOSE, x, z, 2) < 0.6,
         item: Item = biome === 'mountains' ? (pick ? 'iron_ore' : 'copper_ore') : pick ? 'limestone' : 'coal'
-      if (free(x, z)) place(item, x, z)
+      // D-113: zwei bis vier Felder je Spalte, etwas neben dem Rasterpunkt.
+      if (spread) scatter(item, x, z, 2 + Math.floor(sample(spec.seed, DEPOSIT_PURPOSE, x, z, 12) * 3))
+      else if (free(x, z)) place(item, x, z)
     }
+  const oil: { x: number; z: number }[] = []
   // Paketprüfung F: jede Ware der frühen Linie hat außer dem Startfeld mindestens ein fernes, reiches Feld (Spielziel:
   // nahe arme oder ferne reiche Lagerstätte). Fehlt es nach dem Biom-Raster (kleine Karten), wird es deterministisch
   // gesetzt: bevorzugt außerhalb der gesperrten Nordregion, dann im passenden Biom, dann nahe am Wunschabstand.
+  // D-113: die Felder einer Spalte reichen weiter; ohne diesen Zuschlag wüchsen zwei Lager zu einem zusammen.
+  const apart = DEPOSIT_SPAN + (spread ? 3 * VEIN_STEP : 0)
   const target = Math.min(FAR_TARGET_MAX, FAR_TARGET * Math.max(spec.width, spec.depth))
   // Bester freier Platz: außerhalb der Nordregion, im passenden Biom, nahe am Wunschabstand. Die billigen Teile der
   // Bewertung stehen vor der Geländeprüfung; ein Platz, der nicht besser werden kann, wird nicht mehr geprüft.
-  const farSpot = (biome: 'mountains' | 'desert' | undefined, taken: readonly { x: number; z: number }[]) => {
+  const farSpot = (biome: 'mountains' | 'desert' | undefined, taken: readonly { x: number; z: number }[], gap = spread ? FAR_GAP : 0): { x: number; z: number; score: number } | null => {
+    // D-113: ferne Lager verschiedener Waren liegen auseinander; auf kleinen Karten rücken sie zusammen.
+    const near = gap ? [...fields, ...oil] : []
     let best: { x: number; z: number; score: number } | null = null
     for (let z = 0; z < spec.depth; z += 3)
       for (let x = 0; x < spec.width; x += 3) {
         const d = Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z))
         if (d < FAR_MIN) continue
-        let score = (regionOf(x, z, spec) === 'north' ? 2000 : 0) + Math.abs(d - target)
+        let score = (regionOf(x, z, spec) === 'north' ? 2000 : 0) + Math.abs(d - target) + (spread ? 30 * sample(spec.seed, DEPOSIT_PURPOSE, x, z, 13) : 0)
         if (best && score >= best.score) continue
-        if (taken.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= DEPOSIT_SPAN)) continue
+        if (taken.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= apart)) continue
+        if (near.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) < gap)) continue
         if (biomeAtCell(spec, x, z) !== biome) score += 1000
         if ((best && score >= best.score) || !free(x, z)) continue
         best = { x, z, score }
       }
-    return best
+    return best || !gap ? best : farSpot(biome, taken, gap >> 1)
   }
   for (const item of START_ITEMS) {
     // Ein Feld weiter als DEPOSIT_SPAN vom Startfeld ist schon eine eigene Lagerstätte; nähere gehören zum Startfeld.
@@ -166,13 +285,13 @@ function build(spec: WorldSpec): Book {
       fields.some(
         (f) =>
           f.item === item &&
-          Math.max(Math.abs(f.x - start.x), Math.abs(f.z - start.z)) > DEPOSIT_SPAN &&
+          Math.max(Math.abs(f.x - start.x), Math.abs(f.z - start.z)) > apart &&
           regionOf(f.x, f.z, spec) !== 'north',
       )
     )
       continue
     const best = farSpot(ITEM_BIOME[item], fields.filter((f) => f.item === item))
-    if (best) place(item, best.x, best.z, true)
+    if (best) placeVein(item, best.x, best.z, spread ? 3 : 1, true)
   }
   // V0.10 H02: späte Rohstoffe — erst verstreut auf dem versetzten Raster, dann je Ware mindestens ein Feld außerhalb der
   // anfangs gesperrten Nordregion, danach die Ölfelder.
@@ -182,15 +301,16 @@ function build(spec: WorldSpec): Book {
         list = LATE_ITEMS.filter((item) => ITEM_BIOME[item] === biome)
       if (!list.length || sample(spec.seed, DEPOSIT_PURPOSE, x, z, 4) >= FIELD_CHANCE) continue
       const item = list[Math.floor(sample(spec.seed, DEPOSIT_PURPOSE, x, z, 5) * list.length)]
-      if (Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z)) >= FAR_MIN && free(x, z)) place(item, x, z)
+      if (Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z)) < FAR_MIN) continue
+      if (spread) scatter(item, x, z, 2 + Math.floor(sample(spec.seed, DEPOSIT_PURPOSE, x, z, 12) * 2))
+      else if (free(x, z)) place(item, x, z)
     }
   for (const item of LATE_ITEMS) {
     if (fields.some((f) => f.item === item && regionOf(f.x, f.z, spec) !== 'north')) continue
     const best = farSpot(ITEM_BIOME[item], fields.filter((f) => f.item === item))
-    if (best) place(item, best.x, best.z, true)
+    if (best) placeVein(item, best.x, best.z, spread ? 2 : 1, true)
   }
-  const oil: { x: number; z: number }[] = [],
-    oilCells = new Set<number>()
+  const oilCells = new Set<number>()
   for (let i = 0; i < OIL_FIELDS; i++) {
     const best = farSpot('desert', oil)
     if (!best) break
@@ -252,8 +372,28 @@ export const BASE_STOCK: Partial<Record<Item, number>> = { iron_ore: 2400, coppe
 // D-101: in Zivilisationswelten trägt ein Startlager vier Miner mindestens fünf Stunden, ein fernes reiches Lager mehr als
 // doppelt so viel. Späte Rohstoffe braucht die Fabrik in kleineren Mengen.
 export const RICH_STOCK = { early: 180_000, late: 120_000 }
+/**
+ * D-113: Vorrat je Feld ab SPREAD_DEPOSITS. Eisen, Kalkstein und Kohle sind Massenrohstoffe, Kupfer ist knapper, Lithium, Seltene
+ * Erden und Uran sind selten. Ein Lager hat meist zwei bis vier Felder, wo der Platz fehlt nur eines.
+ */
+export const SPREAD_STOCK: Partial<Record<Item, number>> = {
+  iron_ore: 2600,
+  copper_ore: 1800,
+  limestone: 3200,
+  coal: 3000,
+  salt: 2800,
+  quartz: 2600,
+  bauxite: 2400,
+  sulfur: 1800,
+  lithium_ore: 1500,
+  rare_earth_ore: 1300,
+  uranium_ore: 1200,
+}
+/** Faktor der großen Lager in Zivilisationswelten: zwei Felder Kupfer ergeben die 180.000 aus D-101. */
+export const SPREAD_RICH = 50
 function baseStock(spec: WorldSpec, item: Item) {
-  if (spec.generatorVersion < CIVILIZATION_GENERATOR_VERSION) return BASE_STOCK[item] ?? 120
+  if (spec.generatorVersion >= SPREAD_DEPOSITS) return (SPREAD_STOCK[item] ?? 120) * (richDeposits(spec) ? SPREAD_RICH : 1)
+  if (!richDeposits(spec)) return BASE_STOCK[item] ?? 120
   return START_ITEMS.includes(item) ? RICH_STOCK.early : RICH_STOCK.late
 }
 /** Fördergrenze: Anteil des Vorrats, der höchstens förderbar ist (Rest bleibt im Boden). */
@@ -311,7 +451,11 @@ function depositBook(spec: WorldSpec): DepositBook {
     const anchor = group[0],
       biome = biomeAtCell(spec, anchor.x, anchor.z),
       // Ein garantiertes fernes Feld trägt den Standortvorteil seiner Ware (Gebirge bzw. Wüste), auch außerhalb des Bioms.
-      home = group.some((f) => f.far) ? ITEM_BIOME[anchor.item] : biome,
+      // D-113: eine Spalte an der Biomgrenze zählt zum Biom ihrer Ware, sobald eines ihrer Felder darin liegt.
+      home =
+        group.some((f) => f.far) || (spec.generatorVersion >= SPREAD_DEPOSITS && group.some((f) => biomeAtCell(spec, f.x, f.z) === ITEM_BIOME[anchor.item]))
+          ? ITEM_BIOME[anchor.item]
+          : biome,
       site = home === 'mountains' ? BIOME_SITE.mountains : home === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
       depth = 1 + Math.min(DEPTH_MAX - 1, Math.floor(DEPTH_MAX * sample(spec.seed, DEPOSIT_PURPOSE, anchor.x, anchor.z, 3))),
       stock = Math.round(baseStock(spec, anchor.item) * group.length * (1 + DEPTH_STOCK * (depth - 1)) * site.richness),

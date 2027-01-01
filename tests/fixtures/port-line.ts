@@ -1,3 +1,4 @@
+import { createWorldSpec } from '../../src/core/world-spec'
 import { ground, waterCell } from '../../src/core/terrain-access'
 import { catalog, goal, portTable, recipes, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { fluidLimits, fluidPortsOf } from '../../src/data/fluids'
@@ -13,7 +14,7 @@ import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 export function portLineSave(kind: Kind, rotation: number, view: string) {
   const read = readNewWorld({ ...newWorldDraft(), seed: '27' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read,
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: 3 }),
     w = new SessionWorld(true, 'industrial', spec)
   w.work.stage = 3
   w.flags.gathered = w.flags.crafted = true

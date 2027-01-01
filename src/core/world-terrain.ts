@@ -18,9 +18,16 @@ import { MARGIN as TEST_MARGIN } from './test-terrain'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Generatorversion des Generators 'world' (Bestand: 'terrain' mit TERRAIN_VERSION, Test: 'testflat'). */
-export const WORLD_GENERATOR_VERSION = 3 // 2 = feste Felsen (D-92), 3 = Wasserfall (D-93, world-rocks.ts); das Gelände ist in allen Versionen gleich
-/** D-101: Version neuer Zivilisationswelten. Gelände und Orte wie Version 3, aber große Lagerstätten (world-deposits.ts). */
-export const CIVILIZATION_GENERATOR_VERSION = 4
+// 2 = feste Felsen (D-92), 3 = Wasserfall (D-93, world-rocks.ts), 5 = verteilte Vorkommen (D-113); das Gelände ist in allen Versionen gleich.
+export const WORLD_GENERATOR_VERSION = 5
+/** Version neuer Zivilisationswelten: Orte wie Version 5, aber große Lagerstätten (D-101). Bis D-113 war das Version 4 mit den Orten von 3. */
+export const CIVILIZATION_GENERATOR_VERSION = 6
+/** Ab dieser Generatorversion liegen die Vorkommen verteilt in Felsspalten (D-113, world-deposits.ts). */
+export const SPREAD_DEPOSITS = 5
+/** Welt mit großen Lagerstätten (D-101): die Versionen der Zivilisationswelten. */
+export function richDeposits(spec: WorldSpec): boolean {
+  return spec.generatorVersion === 4 || spec.generatorVersion === CIVILIZATION_GENERATOR_VERSION
+}
 /** Höheneinheit des Generators: Meter über der Basisebene. */
 export const HEIGHT_UNIT = 'm'
 /** Grenzwerte am 4-m-Raster (Begründung im Kopf dieser Datei). */
