@@ -49,8 +49,8 @@ Reihenfolge in `integration`: Gebäude, Zivilisation, Planeten.
 
 Nach der Freigabe:
 1. In `IronFrontier`: `git merge --ff-only integration`. Ist `main` inzwischen weiter, zuerst `main` in `integration` mergen und neu prüfen.
-2. Version erhöhen und Release Notes ergänzen. Der Versionsstand ist noch 0.11.5.
-3. Vor einem Release `npm run planets`, `npm run build`, dann in `desktop/` `npm run package`. Mit beiden Planeten wird der tragbare Ordner rund 600 MB größer.
+2. Version erhöhen und Release Notes ergänzen. Zuletzt übernommen: 0.12.0 am 01.01.2027.
+3. Vor einem Release `npm run planets`, `npm run build`, dann in `desktop/` `npm run package`, vorher `IRON_FRONTIER_PACKAGE_OUT=out/<Version>` setzen. Mit beiden Planeten wird der tragbare Ordner rund 600 MB größer.
 
 ## Prüfstand
 
@@ -61,12 +61,12 @@ Stand der Prüfungen im Zweig `integration` am 31.12.2026, alle Pakete zusammen:
 | Typecheck, Lint, Build | ohne Befund |
 | Vitest | 1.294 bestanden, 23 übersprungen |
 | Edge-Tests | 141 von 143 bestanden, 1 ausgelassen (gilt nur ohne Planetenpakete). Ein Tontest fiel bei drei parallelen Browsern aus und bestand danach fünfmal allein |
-| Desktop-App | 8 von 8, einschließlich Besuch auf Planet 2 |
+| Desktop-App | 8 von 8, einschließlich Besuch auf Planet 2, am 01.01.2027 auch mit der portablen EXE 0.12.0 |
 | Spieldurchläufe | 4 von 4 |
 
-Nicht geprüft: das tragbare Paket aus `npm run package` und Rechner mit schwächerer Grafikkarte. Auf der RTX 5060 des Entwicklungsrechners liegen auf Planet 1 das Gebirge (13 bis 15 ms je Bild) und auf Planet 2 Hochland und Firn (bis 11,5 ms) über dem Ziel von 11 ms.
+Nicht geprüft: Rechner mit schwächerer Grafikkarte. Auf der RTX 5060 des Entwicklungsrechners liegen auf Planet 1 das Gebirge (13 bis 15 ms je Bild) und auf Planet 2 Hochland und Firn (bis 11,5 ms) über dem Ziel von 11 ms.
 
-## Offen vor der Freigabe
+## Offen
 
 - Abnahme der neuen Bewegungen, Station, Werkzeuge, Töne und Häuser auf der Abnahmeseite.
 - Spieltest der Zivilisation ([Anleitung](zivilisation/SPIELTEST.md)); D-100 und die Zahlen in D-105 sind noch vorgeschlagen.

@@ -2,13 +2,18 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
-## Zweig integration · Vorschau auf die nächste Version · 31.12.2026
+## V0.12.0 · Gebäude, Zivilisation und Planeten · 01.01.2027
 
-**Kein Release.** Prüfstand und offene Abnahmen in [PAKETE](PAKETE.md). Zusätzlich zur Zivilisation (unten) kommen dazu:
+Bestanden haben Typecheck, Lint, Materialbilanz, 1.294 Vitest-Tests (23 übersprungen), alle 4 Spieldurchläufe sowie je acht Tests der Desktop-Hülle und der portablen App. Von 143 Edge-Tests bestanden 141, einer wurde ausgelassen. Ein Tontest fiel bei drei parallelen Browsern aus und bestand danach fünfmal allein. Edge-Tests und Spieldurchläufe liefen am 31.12.2026 auf demselben Spielcode vor der Versionserhöhung. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.
+
 - **Gebäude:** Neue Modelle für alle Gebäude, mit Antrieben, die mechanisch zusammenpassen ([D-98](DECISIONS.md)).
 - **Station und Werkzeuge:** Versorgungsstation und Feldwerkstatt sind neu gestaltet. Die Figur arbeitet mit Mini-Presslufthammer, Handbohrer und Kabelkassette ([D-108](DECISIONS.md)).
 - **Siedlung und Ton:** Drei neue Wohnhäuser, eigene Töne für jedes Werkzeug ([D-109](DECISIONS.md)).
-- **Planeten:** Zwei Planeten lassen sich aus dem Hauptmenü besuchen ([D-110](DECISIONS.md)).
+- **Zivilisation (Vorschau):** Unter „Neue Welt“ als Regelprofil wählbar. Siedler ziehen ans Werk und wollen versorgt werden. Einzelheiten stehen in den beiden Abschnitten darunter ([D-100 bis D-107](DECISIONS.md)).
+- **Planeten:** Zwei Planeten lassen sich aus dem Hauptmenü besuchen. Gebaut wird dort nicht ([D-110](DECISIONS.md)).
+- **Spielstände:** Alte Stände laden wie bisher. Neue Zivilisationswelten öffnen sich in älteren Versionen nicht.
+
+Die portable App liegt in `desktop/out/0.12.0/IronFrontier-win32-x64` und ist mit beiden Planeten knapp 1 GB groß.
 
 ## Zweig zivilisation2 · Zivilisation, Runde 2 (Vorschau) · 27.12.2026
 
