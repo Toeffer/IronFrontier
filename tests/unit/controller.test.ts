@@ -10,6 +10,8 @@ import { World, type Building } from '../../src/simulation/world'
 import { spawn, ground } from '../../src/core/terrain'
 import { spawnPose, stationCell } from '../../src/core/terrain-access'
 import { createWorldSpec, LEGACY_WORLD } from '../../src/core/world-spec'
+import { atlasSpot, directionOf, distance } from '../../src/core/sphere'
+import { planetSpec, smallPlanet } from '../fixtures/planet'
 
 // Places a building without the build rules: these tests cover walking only.
 function put(w: World, kind: Kind, x: number, z: number, storey?: number): Building {
@@ -181,4 +183,41 @@ it('Interaktionsreichweite bleibt vier Meter (A10)', () => {
   expect(w.gather(10, 10, 4)).toBe('ok')
   expect(w.gather(10, 11, 4.01)).toBe('range')
   expect(w.gather(10, 11, -1)).toBe('range')
+})
+
+it.each([400, 560])('auf dem Planeten (Radius %i m) führt der Weg geradeaus über die Nähte und die Pole zurück an den Start', (radius) => {
+  const g = smallPlanet(radius, 200 + radius)
+  // Flat, dry and without obstacles: this is about the way alone.
+  g.heights.fill(0)
+  g.water.fill(-32768)
+  const spec = planetSpec(g),
+    side = g.side * 4
+  for (const yaw of [0, 0.7, 2.1]) {
+    const c = camera(),
+      player = new Controller(c as unknown as FreeCamera, [], () => false, undefined, undefined, spec),
+      site = stationCell(spec)!,
+      start = { x: (site.x + 9) * 4, z: (site.z - 4) * 4 }
+    player.restore({ ...spawnPose(spec), ...start, yaw })
+    player.blocked = () => false
+    player.keys.add('KeyW')
+    const from = atlasSpot(side, start.x, start.z)!,
+      there = directionOf(radius, from.face, from.x, from.z),
+      faces = new Set<number>()
+    let walked = 0,
+      nearest = Infinity
+    for (let n = 0; walked < 2 * Math.PI * radius * 1.01 && n < 25 * radius; n++) {
+      const before = atlasSpot(side, c.position.x, c.position.z)!
+      player.move(90)
+      const at = atlasSpot(side, c.position.x, c.position.z)!,
+        here = directionOf(radius, at.face, at.x, at.z),
+        step = distance(radius, directionOf(radius, before.face, before.x, before.z), here)
+      expect(step).toBeGreaterThan(0.25)
+      expect(step).toBeLessThan(0.42)
+      faces.add(at.face)
+      walked += step
+      if (walked > radius) nearest = Math.min(nearest, distance(radius, here, there))
+    }
+    expect(faces.size).toBeGreaterThanOrEqual(4)
+    expect(nearest).toBeLessThan(radius * 0.005)
+  }
 })

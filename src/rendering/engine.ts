@@ -54,9 +54,10 @@ export async function openScene<T>(
   scale: number,
   build: (scene: Scene, canvas: HTMLCanvasElement) => T,
   measureGpu = false,
+  auto: readonly ('webgl2' | 'webgpu')[] = ['webgpu', 'webgl2'],
 ) {
   let reason = ''
-  for (const backend of mode === 'auto' ? ['webgpu', 'webgl2'] : [mode]) {
+  for (const backend of mode === 'auto' ? auto : [mode]) {
     // A canvas cannot switch context types after acquiring a GPU context.
     const canvas = element.cloneNode(false) as HTMLCanvasElement
     element.replaceWith(canvas)

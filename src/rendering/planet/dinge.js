@@ -19,6 +19,8 @@ import {ORT} from './system.js'
 const ART={fels_block1:[170,170,0,1.3],fels_block2:[170,170,0,1.3],fels_platte:[300,60,-.5,3.6],...ARTEN2.ART}
 const NEIGT=/^(gras|fels_platte)/,FELS=/^(fels|findling)/,NASS=/^tang/
 const STUFEN=/^(findling|fels_platte|fels_bank|fels_pfeiler|fels_schutt|fels_kuppe|fels_findling)/,HAUBE=/^fels_(bank2?|pfeiler|kuppe|findling|schutt)$/
+// half width of the large rocks, which the lab gives no radius for walking
+const HART={fels_kuppe:1.5,fels_pfeiler:2.5,fels_bank:2.5,fels_bank2:2.5}
 const {EIGEN,SCHATTEN,GRAS,BIEGE}=ARTEN2,FELD=8,GRASWEIT=42
 
 export class Dinge{
@@ -105,6 +107,10 @@ export class Dinge{
     for(const[a,b,y]of[[1.8,1.5,-2.05],[1.08,.9,-2.05],[1.84,1.84,-2.53]])for(let k=0;k<24;k++){const x=Math.cos(k*TAU/24)*a,z=Math.sin(k*TAU/24)*b;p.set(m[o]*x+m[o+4]*y+m[o+8]*z+m[o+12],m[o+1]*x+m[o+5]*y+m[o+9]*z+m[o+13],m[o+2]*x+m[o+6]*y+m[o+10]*z+m[o+14]);const q=p.length();frei=Math.max(frei,q-e.R-e.height(p.scaleInPlace(1/q)))}
       if(!lauf){const k=Math.min(1.7,1+.8*frei/(2.05*Math.hypot(m[o+4],m[o+5],m[o+6])+1e-6));for(let i=4;i<7;i++)m[o+i]*=k}}
     for(let i=0;i<3;i++)m[o+12+i]-=m[o+12+i]*l*frei}
+  // Trunks and rocks that stop whoever walks: place in the space of the planet and radius
+  harte(p,weit){const L=[],l=p.length(),R=this.e.R;for(let c=0;c<this.mitten.length;c++){if(Math.acos(clamp(Vector3.Dot(p,this.mitten[c])/l,-1,1))*R>weit+50)continue
+      for(const name in this.vor){const fest=HART[name];if(!(fest||ART[name]?.[3]>.3)||this.vor[name].n[c+1]===this.vor[name].n[c])continue;const z=this.zelle(name,c);for(let i=0;i<z.n;i++){const r=fest?fest*Math.hypot(z.mats[i*16],z.mats[i*16+1],z.mats[i*16+2]):z.pos[i*4+3];if(r&&this.frei(z.platz[i*2],z.platz[i*2+1],true)&&Math.hypot(z.pos[i*4]-p.x,z.pos[i*4+1]-p.y,z.pos[i*4+2]-p.z)<weit+8)L.push([z.pos[i*4],z.pos[i*4+1],z.pos[i*4+2],r])}}}
+    return L}
   // Collects what the camera can see; returns after everything is loaded when asked to wait.
   async sammle(cam,zoom=1,warten=false){
     const R=this.e.R,rc=cam.length(),alt=Math.max(1,rc-R),u=cam.scale(1/rc),near=[],hor=Math.sqrt(2*R*alt)

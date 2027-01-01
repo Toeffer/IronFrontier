@@ -30,8 +30,24 @@ export function bendScene(scene: Scene, planet: { radius: number; side: number }
   if (!before !== !bends.get(scene)) scene.markAllMaterialsAsDirty(Material.AllDirtyFlag)
 }
 
+/** What the shaders need to bend the scene, or null for the flat maps. */
+export function bendOf(scene: Scene) {
+  const b = bends.get(scene)
+  if (!b) return null
+  const four = (...v: number[]) => v as [number, number, number, number]
+  return { kugelU: four(...b.frame.u, b.radius), kugelUp: four(...b.frame.up, b.side), kugelV: four(...b.frame.v, 1 / b.scale), kugelEye: four(b.eye.x, b.eye.z, 0, 0) }
+}
+
 const axis = (v: number[], f: string) => `${f}(${v.map((c) => c.toFixed(1)).join(',')})`
 const table = (key: 'u' | 'up' | 'v', f: string) => FACES.map((face) => axis(face[key], f)).join(',')
+
+/** Flat place → seen place; also used by the shadow map of the planet. Needs the four uniforms of bendOf. */
+export const KUGEL = `const vec3 kugelA[6]=vec3[6](${table('u', 'vec3')});const vec3 kugelB[6]=vec3[6](${table('up', 'vec3')});const vec3 kugelC[6]=vec3[6](${table('v', 'vec3')});
+vec3 kugel(vec3 p){
+float R=kugelU.w,side=kugelUp.w;vec2 t=clamp(floor(p.xz/side),vec2(0.),vec2(2.,1.)),c=p.xz-(t+0.5)*side;
+float k=1./(1.+dot(c,c)/(4.*R*R)),r=R+p.y*k;int i=int(t.y*3.+t.x);
+vec3 q=(kugelA[i]*(c.x*k/R)+kugelB[i]*(2.*k-1.)+kugelC[i]*(c.y*k/R))*r;
+return vec3(dot(q,kugelU.xyz),dot(q,kugelUp.xyz)-R,dot(q,kugelV.xyz))*kugelV.w+vec3(kugelEye.x,0.,kugelEye.y);}`
 
 /** Layer of the planet; the lights of the game shine only on the other one. */
 export const PLANET = 0x01000000
@@ -58,12 +74,8 @@ class BendPlugin extends MaterialPluginBase {
     }
   }
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene) {
-    const b = bends.get(scene)
-    if (!b) return
-    ubo.updateFloat4('kugelU', ...b.frame.u, b.radius)
-    ubo.updateFloat4('kugelUp', ...b.frame.up, b.side)
-    ubo.updateFloat4('kugelV', ...b.frame.v, 1 / b.scale)
-    ubo.updateFloat4('kugelEye', b.eye.x, b.eye.z, 0, 0)
+    const b = bendOf(scene)
+    for (const name in b) ubo.updateFloat4(name, ...b[name as keyof typeof b])
   }
   override getCustomCode(type: string, language?: ShaderLanguage) {
     if (type !== 'vertex') return null
@@ -87,12 +99,7 @@ worldPos=vec4f(kugelP,1.);vertexOutputs.vPositionW=kugelP;
       }
     return {
       CUSTOM_VERTEX_DEFINITIONS: `#ifdef KUGEL
-const vec3 kugelA[6]=vec3[6](${table('u', 'vec3')});const vec3 kugelB[6]=vec3[6](${table('up', 'vec3')});const vec3 kugelC[6]=vec3[6](${table('v', 'vec3')});
-vec3 kugel(vec3 p){
-float R=kugelU.w,side=kugelUp.w;vec2 t=clamp(floor(p.xz/side),vec2(0.),vec2(2.,1.)),c=p.xz-(t+0.5)*side;
-float k=1./(1.+dot(c,c)/(4.*R*R)),r=R+p.y*k;int i=int(t.y*3.+t.x);
-vec3 q=(kugelA[i]*(c.x*k/R)+kugelB[i]*(2.*k-1.)+kugelC[i]*(c.y*k/R))*r;
-return vec3(dot(q,kugelU.xyz),dot(q,kugelUp.xyz)-R,dot(q,kugelV.xyz))*kugelV.w+vec3(kugelEye.x,0.,kugelEye.y);}
+${KUGEL}
 #endif`,
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `#ifdef KUGEL
 vec3 kugelP=kugel(worldPos.xyz);

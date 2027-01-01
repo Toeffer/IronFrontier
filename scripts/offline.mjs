@@ -15,7 +15,7 @@ async function files(dir) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
     // The planets (some 200 MB each) are read from where the game lies; the worker does not keep them.
-    if (e.name === 'planeten') continue
+    if (e.name === 'planeten' || p === path.join(root, 'planet')) continue
     if (e.isDirectory()) found.push(...(await files(p)))
     else found.push(path.relative(root, p).split(path.sep).join('/'))
   }

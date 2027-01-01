@@ -49,10 +49,11 @@ export function readNewWorld(d: NewWorld): { spec: WorldSpec } | { error: string
     : { spec }
 }
 
-export function newWorldPanel(d: NewWorld) {
+/** planetNote: why the planet is not offered, '' if it is. */
+export function newWorldPanel(d: NewWorld, planetNote = '') {
   const sizes = enabledMapSizes(),
     version = planetVersions().at(-1),
-    planet = version === undefined ? null : planetSize(version),
+    planet = version === undefined || planetNote ? null : planetSize(version),
     round = d.size === 'planet' ? planet : null,
     size = sizes.find((m) => m.id === d.size) ?? sizes[0],
     option = (value: string, label: string, on: boolean) =>
@@ -73,6 +74,7 @@ export function newWorldPanel(d: NewWorld) {
       ? 'Das Land ist immer dasselbe, der Startwert verteilt die Rohstoffe. Wer immer geradeaus geht, kommt wieder am Start an.</p>'
       : count(size.width * CELL_METERS) + ' × ' + count(size.depth * CELL_METERS) +
         ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p>') +
+    (planetNote ? '<p>' + planetNote + '</p>' : '') +
     (round ? '' : d.profile === 'civilization'
       ? '<p>Lagerstätten sind hier groß: Ein Startlager trägt vier Miner mindestens fünf Stunden. Ferne Lager sind reicher und fördern schneller.</p>'
       : size.id === 'tutorial'

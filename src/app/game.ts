@@ -111,6 +111,7 @@ import {
 } from '../data/catalog'
 /** The planet packages found when the game was built, see vite.config.ts. */
 declare const __PLANETS__: { id: number; name: string }[]
+declare const __PLANET_PICTURE__: boolean
 function button(action: string, label: string, disabled = false) {
   return (
     '<button data-act="' + action + '" ' + (disabled ? 'disabled' : '') + '>' + label + '</button>'
@@ -180,7 +181,7 @@ export async function game() {
       factory: new FactoryView(s, land, style, valley, lab),
       anim: new AnimatedFactory(s, style, valley),
     }
-  }, factoryBench)
+  }, factoryBench, __PLANET_PICTURE__ ? ['webgl2', 'webgpu'] : undefined)
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
   // 0.9.7-A (D-72): read-only body data for the e2e checks of the material kit.
@@ -203,13 +204,21 @@ export async function game() {
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
   const planet = new PlanetView(scene, content)
+  const planetNote = !__PLANET_PICTURE__
+    ? 'Der runde Planet fehlt in dieser Version des Spiels.'
+    : backend === 'webgpu'
+      ? 'Der runde Planet braucht WebGL 2. Stelle in den Einstellungen „Renderer beim Neustart“ auf „auto“ und starte das Spiel neu.'
+      : ''
+  const planetWait = document.body.appendChild(document.createElement('p'))
+  planetWait.id = 'planet-wait'
+  planetWait.role = 'status'
   const hands = new FirstPersonView(scene, content.camera, (tool) => sound.tool(tool), valley)
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
   const settlementDecor = new SettlementDecor(scene, valley && content.quality === 'pbr', lab)
   const deckRails = new DeckRails(scene, valley && content.quality === 'pbr', lab)
   const player = new Controller(content.camera, content.decor, (x, z, s) => blocksWalk(world.at(x, z, s)), (x, z, feet) => world.surface(x, z, feet),
-    (x, z, s) => world.obstacle(x, z, s) || (!s && settlementDecor.blocks(x, z)), world.spec),
+    (x, z, s) => world.obstacle(x, z, s) || (!s && (settlementDecor.blocks(x, z) || planet.blocks(x, z))), world.spec),
     clock = new TickClock(),
     overview = new Overview(scene)
   let overhead = false
@@ -804,7 +813,7 @@ export async function game() {
     menu(
       'new-world',
       'Neue Welt',
-      newWorldPanel(draft) + button('world-start', 'Welt starten') + button('fixed-map', 'Feste Karte starten') + button('world-back', 'Zurück'),
+      newWorldPanel(draft, planetNote) + button('world-start', 'Welt starten') + button('fixed-map', 'Feste Karte starten') + button('world-back', 'Zurück'),
     )
     if (focus) panel.querySelector<HTMLElement>(focus)?.focus()
   }
@@ -4121,7 +4130,10 @@ export async function game() {
     applyTravel()
     const before = player.pose
     // The first picture of a planet takes some seconds; nothing runs until it is there.
-    const waiting = planet.state === 'loading' && world.spec.generator === 'planet'
+    const waiting = planet.state !== 'ready' && world.spec.generator === 'planet'
+    setText(planetWait, !waiting || !playing ? ''
+      : planet.state === 'failed' ? 'Der Planet kann nicht gezeigt werden. ' + (planetNote || 'Seine Bilddaten sind unvollständig. Installiere das Spiel neu.') + ' Dein Spielstand ist sicher. Esc öffnet das Menü.'
+      : 'Der Planet wird aufgebaut … Beim ersten Mal dauert das bis zu einer Minute.')
     if (playing && !waiting) {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)

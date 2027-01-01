@@ -17,13 +17,15 @@ export class PlanetView {
   private welt: PlanetWelt | null = null
   private ground: PlanetGround | null = null
   private cells = ''
+  private shown = false
+  private since = 0
   constructor(
     private readonly scene: Scene,
     private readonly land: Landscape,
   ) {}
   /** True if the world is this planet; it then draws the ground, the plants and the sky instead of the flat views. */
   use(spec: WorldSpec): boolean {
-    const on = spec.generator === 'planet'
+    const on = (this.shown = spec.generator === 'planet')
     this.welt?.zeige(on)
     this.land.dome.setEnabled(!on)
     if (on && this.state === 'off') void this.load(groundOf(spec))
@@ -33,8 +35,10 @@ export class PlanetView {
     this.state = 'loading'
     this.ground = ground
     try {
+      // The shaders of the planet are written for WebGL 2 only.
+      if (this.scene.getEngine().isWebGPU) throw Error('Der Planet braucht WebGL 2.')
       const { PlanetWelt } = await import('./planet/welt')
-      this.welt = await new PlanetWelt(this.scene, ground).load()
+      this.welt = await new PlanetWelt(this.scene, ground, this.land.shadow).load()
     } catch (error) {
       console.error(error)
       this.state = 'failed'
@@ -50,10 +54,12 @@ export class PlanetView {
       this.cells = key
       w.belege(this.taken(spec, taken.cells))
     }
-    if (this.state === 'loading') {
-      this.state = 'ready'
+    if (!this.since) {
+      this.since = performance.now()
       void w.alles()
     } else w.nach()
+    // A graphics driver that never reports its shaders ready must not lock the player out.
+    if (this.state === 'loading' && (w.bereit() || performance.now() - this.since > 120_000)) this.state = 'ready'
     // The lights of the game follow the height of this sun, not the clock of the start place.
     const light = daylight(0.25 + Math.asin(Math.min(1, Math.max(-1, sky.height * 1.06))) / (2 * Math.PI)),
       haze = this.scene.fogColor.clone()
@@ -61,6 +67,10 @@ export class PlanetView {
     this.scene.fogColor.copyFrom(haze)
     this.land.sun.direction.copyFrom(sky.sun).scaleInPlace(-1)
     return light
+  }
+  /** Trunks and large rocks stop the player. */
+  blocks(x: number, z: number): boolean {
+    return this.shown && Boolean(this.welt?.stoss(x, z))
   }
   private *taken(spec: WorldSpec, cells: Iterable<number>): Generator<[number, number]> {
     for (const index of cells) {

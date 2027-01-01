@@ -314,6 +314,21 @@ button strong {
 .feedback {
   margin: 12px 0 0;
 }
+#planet-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 20px;
+  background: #142426;
+}
+#planet-wait:empty {
+  display: none;
+}
 .order,
 .settings label {
   display: flex;

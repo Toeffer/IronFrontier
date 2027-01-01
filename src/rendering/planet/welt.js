@@ -16,6 +16,7 @@ import { Erde, clamp, mix, smooth, TAU } from './mathe.js'
 import { Gelaende } from './gelaende.js'
 import { Dinge } from './dinge.js'
 import { Himmel } from './himmel.js'
+import { schatten } from './schatten.js'
 import { ORT, TAG } from './system.js'
 
 const SPIEL = 0x02000000
@@ -38,9 +39,10 @@ const ton = (c, hell, nacht) => {
 }
 
 export class PlanetWelt {
-  /** g: ground of the factory grid (planet-ground.ts) */
-  constructor(scene, g) {
+  /** g: ground of the factory grid (planet-ground.ts), spiel: shadow generator of the game's sun */
+  constructor(scene, g, spiel) {
     this.s = scene
+    this.spiel = spiel
     this.g = g
     this.wurzel = new TransformNode('Planet', scene)
     this.matrix = new Matrix()
@@ -71,8 +73,11 @@ export class PlanetWelt {
     this.gel = new Gelaende(s, erde, stell)
     const w = this.g.side * 3
     this.dinge = new Dinge(s, erde, stell, (x, z, near) => !(this.belegt[Math.floor(z) * w + Math.floor(x)] & (near ? 2 : 1)))
+    this.schatten = schatten(s, this.sonne, this.spiel, () => this.t)
+    this.dinge.werfer = { push: (m) => this.schatten.g.addShadowCaster(m, false) }
     this.dinge.load(dinge)
     await this.gel.load()
+    this.schatten.an(true)
     return this
   }
   stell(m) {
@@ -91,7 +96,7 @@ export class PlanetWelt {
     for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) b[(z + j) * w + x + i] |= i || j ? 2 : 3
     this.dinge.gras.clear()
     this.dinge.grasSig = ''
-    this.letzte = null
+    this.letzte = this.harte = null
   }
   /** Everything for this spot at once: start of a game, pictures. */
   async alles() {
@@ -100,11 +105,17 @@ export class PlanetWelt {
     while (await this.dinge.wiese(this.auge, 200));
     this.letzte = this.auge.clone()
   }
+  /** True once the shaders of everything in view are compiled; until then the ground would be missing. */
+  bereit() {
+    const a = this.s.getActiveMeshes(), da = a.data.slice(0, a.length).filter((m) => m.layerMask === PLANET)
+    return da.some((m) => m.material === this.gel.boden) && da.every((m) => m.subMeshes.every((q) => !q.getMaterial() || q.effect?.isReady()))
+  }
   zeige(an) {
     if (an === this.an) return
     this.an = an
     this.wurzel.setEnabled(an)
     this.himmel.an(an)
+    this.schatten.an(an)
     this.sonne.setEnabled(an)
   }
   /**
@@ -140,6 +151,8 @@ export class PlanetWelt {
       this.sonne.diffuse.set(0.6, 0.66, 1)
       this.sonne.intensity = (1.9 + 3.2 * h.schein) * h.nacht
     }
+    // a low sun would draw every single rock as a ruled dark strip over the whole slope
+    this.schatten.g.darkness = tag ? 0.85 * (1 - smooth(szene.y, 0.08, 0.26)) : 0.75
     const hell = mix(1.1, 2.75, h.nacht) + 0.1 * Math.exp(-(((h.mu - 0.04) / 0.12) ** 2))
     this.hell += (hell - this.hell) * (this.warm ? Math.min(1, dt * 3) : 1)
     this.warm = true
@@ -161,6 +174,18 @@ export class PlanetWelt {
     for (const w of d.winds) { w[0] = this.t; w[2] = h.nacht }
     for (const [m, q] of d.glueht) m.emissiveColor.copyFrom(q).scaleInPlace(mix(0.75, 2.6, Math.max(h.nacht, 0.5 * Math.exp(-(((h.mu + 0.02) / 0.12) ** 2)))))
     return { sun: szene, height: h.mu, night: h.nacht }
+  }
+  /** Whether a trunk or a large rock stands at a place of the atlas. */
+  stoss(x, z) {
+    const a = this.auge
+    if (!a || !this.dinge) return false
+    if (!this.harte || Vector3.DistanceSquared(this.harteOrt, a) > 36) {
+      this.harteOrt = a.clone()
+      this.harte = this.dinge.harte(a, 16)
+    }
+    if (!this.harte.length) return false
+    const d = directionOf(this.g.radius, ...this.ort(x, z))
+    return this.harte.some(([p, q, r, l]) => { const c = d[0] * p + d[1] * q + d[2] * r; return Math.hypot(d[0] * c - p, d[1] * c - q, d[2] * c - r) < l + 0.3 })
   }
   /** Small steps of building in every picture while walking. */
   nach() {

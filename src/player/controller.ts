@@ -1,5 +1,7 @@
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { fordCell, ground, spawnPose, stationCell, waterCell } from '../core/terrain-access'
+import { sphereOf } from '../core/planet-ground'
+import { atlasPlace, atlasSpot, crossSeam, turnBetween } from '../core/sphere'
 import { rockAt } from '../core/world-rocks'
 import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { Pose } from '../core/terrain'
@@ -146,6 +148,7 @@ export class Controller {
     const dx = Math.sin(c.rotation.y) * forwardSpeed + Math.cos(c.rotation.y) * sideSpeed
     const dz = Math.cos(c.rotation.y) * forwardSpeed - Math.sin(c.rotation.y) * sideSpeed
     let time = Math.min(ms, 100) / 1000
+    const from = this.spec.generator === 'planet' ? { x: c.position.x, z: c.position.z } : null
     while (time > 0) {
       const dt = Math.min(0.016, time)
       time -= dt
@@ -163,5 +166,24 @@ export class Controller {
         this.velocity = 0
       }
     }
+    if (from) this.round(from.x, from.z)
+  }
+  /**
+   * D-114: on a planet the way ahead is a great circle, so the look is carried along: a straight walk ends where it began.
+   * Behind a seam the map goes on elsewhere; the player steps over and keeps looking the same way.
+   */
+  private round(x: number, z: number) {
+    const planet = sphereOf(this.spec)!,
+      { position: p, rotation: r } = this.camera,
+      was = atlasSpot(planet.side, x, z),
+      at = atlasSpot(planet.side, p.x, p.z)
+    if (!was || !at || (p.x === x && p.z === z)) return
+    const spot = crossSeam(planet.radius, at)
+    if (spot) {
+      const to = atlasPlace(planet.side, spot)
+      p.x = to.x
+      p.z = to.z
+    }
+    r.y += turnBetween(planet.radius, was, spot ?? at)
   }
 }

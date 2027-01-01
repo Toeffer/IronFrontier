@@ -101,10 +101,14 @@ export function crossSeam(radius: number, at: Spot): (Spot & { turn: number }) |
   const d = directionOf(radius, at.face, at.x, at.z),
     face = faceOf(d)
   if (face === at.face) return null
-  const spot = spotOf(radius, d, face),
-    ahead = frameAt(radius, at.face, at.x, at.z).v,
-    next = frameAt(radius, face, spot.x, spot.z)
-  return { ...spot, turn: Math.atan2(dot(ahead, next.u), dot(ahead, next.v)) }
+  const spot = spotOf(radius, d, face)
+  return { ...spot, turn: turnBetween(radius, at, spot) }
+}
+/** What a look straight ahead gains in yaw between two places close together, so that it goes on along a great circle. */
+export function turnBetween(radius: number, from: Spot, to: Spot): number {
+  const ahead = frameAt(radius, from.face, from.x, from.z).v,
+    next = frameAt(radius, to.face, to.x, to.z)
+  return Math.atan2(dot(ahead, next.u), dot(ahead, next.v))
 }
 
 /**

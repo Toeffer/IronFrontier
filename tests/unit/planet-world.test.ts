@@ -93,6 +93,8 @@ it('„Neue Welt“ bietet den Planeten mit geprüften Startwerten an, aber noch
   const spec = (seed: number) => planetSpec(planet2(), seed)
   for (const seed of planetSeeds) expect(startProblem(spec(seed)), String(seed)).toBeNull()
   expect(readNewWorld({ ...draft, profile: 'civilization' })).toMatchObject({ error: expect.stringContaining('noch keine Siedler') })
+  expect(newWorldPanel(draft, 'Der Planet fehlt.')).toContain('Der Planet fehlt.')
+  expect(newWorldPanel(draft, 'Der Planet fehlt.')).not.toContain('value="planet"')
   const html = newWorldPanel(draft)
   expect(html).toContain('Planet (Vorschau)')
   expect(html).toContain('<option value="planet" selected>')
