@@ -11,8 +11,9 @@ type Axes = { u: Vec; up: Vec; v: Vec }
 
 const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-// u × up = v in every chart: none of them is mirrored.
-const axes = (up: Vec, v: Vec): Axes => ({ u: cross(up, v), up, v })
+// v × up = u in every chart: with north ahead x runs to the east. The game draws left-handed, the design lab right-handed;
+// so the planet looks the same in both and no chart is mirrored against another.
+const axes = (up: Vec, v: Vec): Axes => ({ u: cross(v, up), up, v })
 
 // Four charts round the equator, then the north and the south pole.
 export const FACES: readonly Axes[] = [

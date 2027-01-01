@@ -34,10 +34,11 @@ describe.each([1304, 1630])('Kugel mit Radius %i m', (R) => {
     }
   })
 
+  // East, up and north as the design lab has them: every chart turns the same way, so none is mirrored against another.
   it('kennt keine gespiegelte Karte', () => {
     for (const { u, up, v } of FACES) {
       const c: Vec = [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]]
-      expect(dot(c, v)).toBe(1)
+      expect(dot(c, v)).toBe(-1)
     }
   })
 
