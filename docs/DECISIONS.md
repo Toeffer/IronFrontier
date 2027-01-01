@@ -2188,6 +2188,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 **Anlass.** Der Auftraggeber fand die Hände am Mini-Presslufthammer merkwürdig. Die Prüfung aller Werkzeuge zeigte dieselbe Ursache: Die Hand war ein offener Handschuh, der neben dem Griff stand, und die Finger liefen durch das Werkzeug.
 
 - **Faust statt Handschuh:** Finger und Daumen haben Gelenke und schließen sich um den Griff. Die offene Hand bleibt für das Aufheben.
+- **Daumen (Nachtrag 01.01.2027):** Er war so lang wie die Hand. Der Ballen gehört jetzt zur Handfläche, frei stehen nur zwei kurze Glieder, die neben dem ersten Zeigefingergelenk enden.
 - **Seitengriff:** Presslufthammer und Bohrer haben links einen zweiten Griff. Die linke Hand bleibt daran, auch im Schlag und beim Gehen.
 - **Kabelrolle:** Die Trommel hängt an einem Bügelgriff, der Stecker ist eine Kupplung mit Pistolengriff.
 - **Arme:** schlanker, mit Ellbogen außerhalb des Bilds.
