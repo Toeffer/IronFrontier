@@ -1,6 +1,6 @@
 import { bendScene } from '../rendering/bend'
 import { PlanetView } from '../rendering/planet-view'
-import { planetSeeds, sphereOf } from '../core/planet-ground'
+import { planetSeeds, sphereOf, wayTo } from '../core/planet-ground'
 import { loadPlanets } from './planet-data'
 import { openScene, type Renderer } from '../rendering/engine'
 import { version } from '../../package.json'
@@ -2321,7 +2321,7 @@ export async function game() {
       overview.centre(c.x, c.z)
       feedback(buildingName(b.kind) + ' · zentriert')
     } else {
-      const to = bearing(player.pose, c)
+      const to = bearing(player.pose, c, world.spec)
       feedback(buildingName(b.kind) + ' · ' + to.metres + ' m ' + to.text)
     }
   }
@@ -2578,7 +2578,7 @@ export async function game() {
     setText(
       el('view-angle'),
       overhead
-        ? '↑ N · Draufsicht · ' + overview.span + ' m · V Egoansicht'
+        ? (sphereOf(world.spec) ? '' : '↑ N · ') + 'Draufsicht · ' + overview.span + ' m · V Egoansicht'
         : 'Sichtfeld ' + player.fieldOfView + '°',
     )
     refresh()
@@ -2625,11 +2625,12 @@ export async function game() {
     // While building, the free ground behind a mast stays the target.
     const through =
       !overhead && !selected && !placing && !groupMode && meta?.building === undefined && !meta?.station && !meta?.ore
-        ? factory.bodyOnRay(ray, p ? pick!.distance : 12)
+        ? factory.bodyOnRay(round?.ray ?? ray, p ? pick!.distance : 12)
         : null
     if (through) {
       meta = { building: through.id }
-      p = ray.origin.add(ray.direction.scale(through.distance))
+      const way = round?.ray ?? ray
+      p = way.origin.add(way.direction.scale(through.distance))
     }
     if (!pick || !p) return null
     const b = world.buildings.get(meta?.building)
@@ -2640,7 +2641,8 @@ export async function game() {
       blocked = false
     if (overhead) {
       const origin = content.camera.position,
-        delta = p.subtract(origin)
+        to = wayTo(world.spec, origin, p),
+        delta = new Vector3(to.dx, p.y - origin.y, to.dz)
       range = delta.length()
       if (range > 0.025 && range <= 12) {
         const obstruction = scene.pickWithRay(
@@ -4237,7 +4239,11 @@ export async function game() {
       const tripInfo = world.trip ? world.trip.phase + ':' + world.trip.at + '/' + (world.trip.path.length - 1) : ''
       if (document.body.dataset.trip !== tripInfo) document.body.dataset.trip = tripInfo
       // V0.10 B04: der Niederwald hängt an der Abschnittslebensdauer; Ernte und Nachwachsen liest er nur aus der Simulation.
-      plants.update(inSession ? world : null, { includes: (x, z) => inSession && (round ? Math.hypot(x * 4 - player.pose.x, z * 4 - player.pose.z) < 120 : content.sections.includes(world.spec, x, z)) })
+      const near = (x: number, z: number) => {
+        const way = wayTo(world.spec, player.pose, { x: x * 4, z: z * 4 })
+        return Math.hypot(way.dx, way.dz) < 120
+      }
+      plants.update(inSession ? world : null, { includes: (x, z) => inSession && (round ? near(x, z) : content.sections.includes(world.spec, x, z)) })
       if (document.body.dataset.coppiceBuilt !== String(plants.built)) document.body.dataset.coppiceBuilt = String(plants.built)
       if (document.body.dataset.coppiceDisposed !== String(plants.disposed)) document.body.dataset.coppiceDisposed = String(plants.disposed)
       if (document.body.dataset.coppiceActive !== String(plants.active())) document.body.dataset.coppiceActive = String(plants.active())

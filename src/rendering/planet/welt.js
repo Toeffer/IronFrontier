@@ -152,6 +152,7 @@ export class PlanetWelt {
       this.sonne.intensity = (1.9 + 3.2 * h.schein) * h.nacht
     }
     // a low sun would draw every single rock as a ruled dark strip over the whole slope
+    this.schatten.hoehe(hoch - this.erde.height(richtung))
     this.schatten.g.darkness = tag ? 0.85 * (1 - smooth(szene.y, 0.08, 0.26)) : 0.75
     const hell = mix(1.1, 2.75, h.nacht) + 0.1 * Math.exp(-(((h.mu - 0.04) / 0.12) ** 2))
     this.hell += (hell - this.hell) * (this.warm ? Math.min(1, dt * 3) : 1)

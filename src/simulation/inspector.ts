@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { depositAt } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog, names, type Item, type Kind } from '../data/catalog'
@@ -33,9 +34,8 @@ export function centreOf(b: { kind: Kind; x: number; z: number }, spec: WorldSpe
 
 const compass = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW']
 // North is +z, east is +x, as in scanner.ts. Distance in metres, one world unit per metre.
-export function bearing(from: { x: number; z: number }, to: { x: number; z: number }) {
-  const dx = to.x - from.x,
-    dz = to.z - from.z
+export function bearing(from: { x: number; z: number }, to: { x: number; z: number }, spec: WorldSpec = LEGACY_WORLD) {
+  const { dx, dz } = wayTo(spec, from, to)
   const index = Math.round(Math.atan2(dx, dz) / (Math.PI / 4))
   return { text: compass[(index + 8) % 8]!, metres: Math.round(Math.hypot(dx, dz)) }
 }

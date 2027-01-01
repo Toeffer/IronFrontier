@@ -7,6 +7,7 @@ import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { Material } from '@babylonjs/core/Materials/material'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
+import { bendLine } from './bend'
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import '@babylonjs/core/Meshes/instancedMesh'
@@ -1131,7 +1132,7 @@ export class FactoryView {
       (_, i) =>
         new Vector3(Math.sin((i * Math.PI) / 48) * 64, 0.12, Math.cos((i * Math.PI) / 48) * 64),
     )
-    this.ring = CreateLines('64 m', { points }, scene)
+    this.ring = bendLine(CreateLines('64 m', { points }, scene))
     this.ring.isPickable = false
     this.ring.setEnabled(false)
     // 0.7.2 (D-57, N2): the 5 × 5 supply area of a pole (pole cell ± 2 cells) as a light ground tint.
@@ -1147,7 +1148,7 @@ export class FactoryView {
     const edge = CreateLines('Mastfläche Rand', {
       points: [[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]].map(([x, y]) => new Vector3(x, y, -0.03)),
     }, scene)
-    edge.color = Color3.FromHexString('#ffd98a')
+    bendLine(edge).color = Color3.FromHexString('#ffd98a')
     edge.isPickable = false
     edge.parent = this.area
     const ringAt = (y: number) => [
@@ -1159,13 +1160,13 @@ export class FactoryView {
     ]
     const bottom = ringAt(-0.5)
     const top = ringAt(0.5)
-    this.removalOutline = CreateLineSystem(
+    this.removalOutline = bendLine(CreateLineSystem(
       'Abrissziel',
       {
         lines: [bottom, top, ...bottom.slice(0, 4).map((point, i) => [point, top[i]])],
       },
       scene,
-    )
+    ))
     this.removalOutline.isPickable = false
     this.removalOutline.setEnabled(false)
     if (pilot && style === 'concept' && land.quality === 'pbr') {
@@ -1290,7 +1291,7 @@ export class FactoryView {
     })
     if (!paths.length) return
     this.powerLines = CreateLineSystem('Leitungen', { lines: paths }, this.scene)
-    this.powerLines.color = Color3.FromHexString('#2a2f33')
+    bendLine(this.powerLines).color = Color3.FromHexString('#2a2f33')
     this.powerLines.isPickable = false
   }
   private attach(b: Building) {
@@ -1593,7 +1594,7 @@ export class FactoryView {
   markRemovals(ids: number[], blocked = false) {
     const targets = ids.flatMap((id) => this.units.get(id)?.mesh ?? [])
     while (this.removalOutlines.length < targets.length)
-      this.removalOutlines.push(this.removalOutline.clone('Abrissziel', null))
+      this.removalOutlines.push(bendLine(this.removalOutline.clone('Abrissziel', null)))
     this.removalOutlines.forEach((outline, i) => {
       const target = targets[i]
       outline.setEnabled(Boolean(target))

@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { deposits, fluidDeposits, CELL, TERRAIN_VERSION } from '../core/terrain'
 import { deposits as worldDeposits, oilFields } from '../core/terrain-access'
 import { FIELD_SIZE, LATE_ITEMS, START_ITEMS, type Deposit } from '../core/world-deposits'
@@ -114,8 +115,7 @@ export function worldScan(
             const cx = f.x + dx,
               cz = f.z + dz
             if (world.at(cx, cz)) continue
-            const px = (cx + 0.5) * cm - x,
-              pz = (cz + 0.5) * cm - z,
+            const { dx: px, dz: pz } = wayTo(spec, { x, z }, { x: (cx + 0.5) * cm, z: (cz + 0.5) * cm }),
               distance = Math.hypot(px, pz)
             if (distance < near.distance) near = { dx: px, dz: pz, distance }
           }
@@ -173,8 +173,7 @@ function oilScan(x: number, z: number, world: Parameters<typeof worldScan>[2]): 
     for (let i = 0; i < FIELD_SIZE * FIELD_SIZE; i++) {
       const cx = f.x + (i % FIELD_SIZE),
         cz = f.z + Math.floor(i / FIELD_SIZE),
-        dx = (cx + 0.5) * cm - x,
-        dz = (cz + 0.5) * cm - z,
+        { dx, dz } = wayTo(spec, { x, z }, { x: (cx + 0.5) * cm, z: (cz + 0.5) * cm }),
         metres = Math.round(Math.hypot(dx, dz)),
         seen = known.has(cz * spec.width + cx)
       if (world.at(cx, cz) || (!seen && metres > SCAN_RANGE) || (best && metres >= best.metres)) continue

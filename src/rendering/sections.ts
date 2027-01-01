@@ -4,6 +4,7 @@
 // 16 Felder ergäbe auf 512 × 512 viermal so viele Abschnitte (1.024 statt 256) bei gleicher Gesamtfläche; die
 // Messung dazu steht in B09. Es werden nur Abschnittsschlüssel und Rechtecke geführt, keine Zellobjekte je Zelle,
 // und leere Bereiche kosten nur ihren Schlüssel in der aktiven Menge.
+import { chartsNear } from '../core/planet-ground'
 import type { WorldSpec } from '../core/world-spec'
 
 export const SECTION_CANDIDATES = [16, 32] as const
@@ -82,8 +83,16 @@ export function sectionsCovering(spec: WorldSpec, rect: ViewRect, size = SECTION
 }
 /** Abschnitte in Sichtweite einer Kamera (Meter). */
 export function sectionsInView(spec: WorldSpec, view: View, size = SECTION_SIZE): Set<number> {
-  const rect = viewRect(spec, view)
-  return rect ? sectionsCovering(spec, rect, size) : new Set<number>()
+  const out = new Set<number>()
+  if (!Number.isFinite(view.x) || !Number.isFinite(view.z) || !(view.reach >= 0)) return out
+  for (const c of chartsNear(spec, view.x, view.z, view.reach)) {
+    const r = viewRect(spec, { ...view, x: c.x, z: c.z }),
+      cm = spec.cellMeters
+    if (!r) continue
+    const own = { x0: Math.max(r.x0, c.x0 / cm), z0: Math.max(r.z0, c.z0 / cm), x1: Math.min(r.x1, c.x1 / cm - 1), z1: Math.min(r.z1, c.z1 / cm - 1) }
+    if (own.x0 <= own.x1 && own.z0 <= own.z1) for (const key of sectionsCovering(spec, own, size)) out.add(key)
+  }
+  return out
 }
 /** Änderungen der aktiven Menge; null, wenn beide Mengen gleich sind (gleiche Sicht löst keinen Neuaufbau aus). */
 export function sectionChanges(active: ReadonlySet<number>, wanted: ReadonlySet<number>): SectionChanges | null {

@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { natural } from '../core/world-spec'
 import type { SessionWorld } from './objectives'
 import type { GuideStep } from './guide'
@@ -18,7 +19,8 @@ function oreCell(w: SessionWorld, item: Item, legacy: { x: number; z: number }):
     if ((w.stock.yieldable(d.id) ?? 0) <= 0) continue
     for (const c of depositCells(d)) {
       if (w.at(c.x, c.z)) continue
-      const distance = Math.hypot((c.x + 0.5) * cm - spawn.x, (c.z + 0.5) * cm - spawn.z)
+      const way = wayTo(w.spec, spawn, { x: (c.x + 0.5) * cm, z: (c.z + 0.5) * cm }),
+        distance = Math.hypot(way.dx, way.dz)
       if (!best || distance < best.distance) best = { cell: c, distance }
     }
   }

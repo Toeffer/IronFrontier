@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
 import { buildable, waterCell } from '../core/terrain-access'
 import { natural, inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -121,8 +122,7 @@ export function waypointList(list: readonly Waypoint[], spec: WorldSpec = LEGACY
 // 0.9.9-C (D-74): HUD line to the active waypoint: arrow relative to the view (north up in the overhead view) and metres.
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Waypoint, overhead: boolean, spec: WorldSpec = LEGACY_WORLD) {
-  const dx = (p.x + 0.5) * spec.cellMeters - pose.x,
-    dz = (p.z + 0.5) * spec.cellMeters - pose.z,
+  const { dx, dz } = wayTo(spec, pose, { x: (p.x + 0.5) * spec.cellMeters, z: (p.z + 0.5) * spec.cellMeters }),
     distance = Math.hypot(dx, dz)
   if (distance < 4) return '● ' + p.label + ' · erreicht'
   const sector = Math.round((Math.atan2(dx, dz) - (overhead ? 0 : pose.yaw)) / (Math.PI / 4))

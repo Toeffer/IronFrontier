@@ -1,3 +1,5 @@
+import { bendLine } from './bend'
+import { wayTo } from '../core/planet-ground'
 import type { Scene } from '@babylonjs/core/scene'
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder'
 import { Color3, Vector3 } from './landscape'
@@ -13,7 +15,7 @@ export class GuideView {
   private arrow
 
   constructor(scene: Scene) {
-    this.marker = CreateLineSystem(
+    this.marker = bendLine(CreateLineSystem(
       'Lernziel',
       {
         lines: [
@@ -41,8 +43,8 @@ export class GuideView {
         ],
       },
       scene,
-    )
-    this.arrow = CreateLineSystem(
+    ))
+    this.arrow = bendLine(CreateLineSystem(
       'Förderrichtung am Lernziel',
       {
         lines: [
@@ -55,7 +57,7 @@ export class GuideView {
         ],
       },
       scene,
-    )
+    ))
     this.marker.color = this.arrow.color = Color3.FromHexString('#79ffe3')
     this.marker.isPickable = this.arrow.isPickable = false
     this.hide()
@@ -85,8 +87,7 @@ export class GuideView {
       this.arrow.rotation.y = (target.rotation * Math.PI) / 2
     }
 
-    let dx = x - pose.x
-    let dz = z - pose.z
+    let { dx, dz } = wayTo(spec, pose, { x, z })
     let label = target.label
     const site = stationCell(spec)
     if (site) {

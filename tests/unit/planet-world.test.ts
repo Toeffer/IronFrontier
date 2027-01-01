@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { groundOf, packGround, planetCell, planetGround, planetSeeds, registerPlanet, sphereOf, unpackGround } from '../../src/core/planet-ground'
-import { atlasSpot, onFace } from '../../src/core/sphere'
+import { groundOf, packGround, planetCell, planetGround, planetSeeds, registerPlanet, sphereOf, unpackGround, wayTo } from '../../src/core/planet-ground'
+import { atlasPlace, atlasSpot, crossSeam, onFace, seenFrom } from '../../src/core/sphere'
 import { startProblem } from '../../src/core/world-check'
 import { depositsOf, LATE_ITEMS, oilFields, oreFields, START_ITEMS } from '../../src/core/world-deposits'
 import { rockCell, rocksOf } from '../../src/core/world-rocks'
@@ -8,6 +8,8 @@ import { heightAt, isWaterCell, worldBuildable, worldSpawnCell } from '../../src
 import { regionOf, regionsFor } from '../../src/data/regions'
 import { decode, encode } from '../../src/persistence/schema'
 import { spawnPose } from '../../src/core/terrain-access'
+import { Exploration } from '../../src/simulation/exploration'
+import { cellOwner, sectionsInView } from '../../src/rendering/sections'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { newWorldDraft, newWorldPanel, readNewWorld } from '../../src/ui/new-world'
 import { planet2, planetSpec, smallPlanet } from '../fixtures/planet'
@@ -122,4 +124,37 @@ it.each(both)('%s: der Boden ist zwischen den Ecken glatt, ohne Lücke zwischen 
   const s = g.spawn
   for (const [u, v] of [[0.2, 0.7], [0.5, 0.5], [0.9, 0.1]]) expect(heightAt(spec, (s.x + u) * 4, (s.z + v) * 4)).toBeCloseTo(planetGround(g, s.x + u, s.z + v), 9)
   expect(level).toBeGreaterThan(0)
+})
+
+it.each(both)('%s: Wege, Aufdeckung und Abschnitte reichen über eine Naht', (_, spec) => {
+  const { radius, side } = sphereOf(spec)!,
+    cm = spec.cellMeters
+  let over = 0
+  for (let n = 0; n < 3000; n++) {
+    // Pairs near the edge of a chart, some 100 m apart; the second one stepped over the seam if there is one.
+    const face = n % 6,
+      along = ((n * 37) % 100) / 100 - 0.5,
+      a = { face, x: radius * 0.8284 * (n % 2 ? 1 : -1) * 0.97, z: along * radius * 1.2 },
+      b = { face, x: a.x + (n % 2 ? 1 : -1) * radius * 0.06, z: a.z + 20 }
+    if (!onFace(radius, a.x, a.z)) continue
+    const to = crossSeam(radius, b) ?? b,
+      from = atlasPlace(side, a),
+      there = atlasPlace(side, to),
+      way = wayTo(spec, from, there),
+      seen = seenFrom(radius, a, to, 0),
+      length = Math.hypot(way.dx, way.dz)
+    if (to.face !== face) over++
+    // The eye sees it where the way points, and as far as the way is long.
+    expect(Math.abs(length / Math.hypot(seen[0], seen[2]) - 1)).toBeLessThan(0.03)
+    expect((way.dx * seen[0] + way.dz * seen[2]) / length / Math.hypot(seen[0], seen[2])).toBeGreaterThan(0.999)
+    expect(wayTo(spec, from, from)).toEqual({ dx: 0, dz: 0 })
+    if (to.face !== face && over < 40) {
+      const e = new Exploration(spec)
+      e.reveal(from.x, from.z, length + 3 * cm)
+      expect(e.seen(Math.floor(there.x / cm), Math.floor(there.z / cm))).toBe(true)
+      const keys = sectionsInView(spec, { x: from.x, z: from.z, reach: length + 3 * cm })
+      expect(keys.has(cellOwner(spec, Math.floor(there.x / cm), Math.floor(there.z / cm))!)).toBe(true)
+    }
+  }
+  expect(over).toBeGreaterThan(100)
 })

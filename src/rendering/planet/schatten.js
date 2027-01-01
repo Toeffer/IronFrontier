@@ -37,7 +37,7 @@ else if(wind.w!=0.&&wind.x+wind.z!=0.){mat4 W=mat4(world0,world1,world2,world3);
   // Babylon leaves the shadow out of its shaders while nothing throws one, and would compile the ground a second time later.
   g.getShadowMap().renderList.push(new Mesh('Schattenhalter', scene))
   // Casters of the game near the eye, gathered once a picture for all three cascades
-  let liste = [], bild = -1
+  let liste = [], bild = -1, weite = WEIT
   g.getShadowMap().getCustomRenderList = (_, eigene) => {
     if (bild !== scene.getFrameId()) {
       bild = scene.getFrameId()
@@ -46,7 +46,7 @@ else if(wind.w!=0.&&wind.x+wind.z!=0.){mat4 W=mat4(world0,world1,world2,world3);
       for (const m of spiel.getShadowMap().renderList ?? []) {
         if (!m.isEnabled()) continue
         const s = m.getBoundingInfo().boundingSphere
-        if (m.hasThinInstances || m.hasInstances || Math.hypot(s.centerWorld.x - c.x, s.centerWorld.z - c.z) < WEIT + s.radiusWorld) liste.push(m)
+        if (m.hasThinInstances || m.hasInstances || Math.hypot(s.centerWorld.x - c.x, s.centerWorld.z - c.z) < weite + s.radiusWorld) liste.push(m)
       }
     }
     return liste
@@ -59,6 +59,13 @@ else if(wind.w!=0.&&wind.x+wind.z!=0.){mat4 W=mat4(world0,world1,world2,world3);
   teil.bindShadowLight = (i, effect) => { if (effect.getUniform('viewFrustumZ' + i)) CascadedShadowGenerator.prototype.bindShadowLight.call(teil, i, effect) }
   return {
     g,
+    /** From high up the shadow has to reach the ground; hoch = metres of the eye above it. */
+    hoehe(hoch) {
+      const w = hoch < 60 ? WEIT : 2 ** Math.ceil(Math.log2(hoch * 1.3))
+      if (w === weite) return
+      weite = w
+      g.shadowMaxZ = w
+    },
     an(ja) {
       licht.getShadowGenerator = ja ? () => teil : vorher
       spiel.getShadowMap().refreshRate = ja ? 0 : 1

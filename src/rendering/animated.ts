@@ -1,3 +1,5 @@
+import { bendPoint } from './bend'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
 import { Constants } from '@babylonjs/core/Engines/constants'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
@@ -738,7 +740,9 @@ export class AnimatedFactory {
     lift = 0
     const planes = view?.frustumPlanes ?? cam.getScene().frustumPlanes
     const forward = cam.getForwardRay().direction,
-      p = cam.position
+      p = cam.position,
+      scene = cam.getScene(),
+      spot = new Vector3()
     for (const { item, points, fast, lift: up, rise = 0 } of this.paths) {
       const t = fast ? quick : slow,
         progress = t * (points.length - 1),
@@ -750,12 +754,13 @@ export class AnimatedFactory {
         z = a.z + (b.z - a.z) * blend,
         rock = rocks[item],
         y = (item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86) + up + rise * t,
-        dx = x - p.x,
-        dy = y - p.y,
-        dz = z - p.z,
+        seen = bendPoint(scene, spot.set(x, y, z)),
+        dx = seen.x - p.x,
+        dy = seen.y - p.y,
+        dz = seen.z - p.z,
         depth = dx * forward.x + dy * forward.y + dz * forward.z
       if (depth < -0.5 || depth > cam.maxZ) continue
-      if (planes?.some((pl) => pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.d < -0.45))
+      if (planes?.some((pl) => pl.normal.x * seen.x + pl.normal.y * seen.y + pl.normal.z * seen.z + pl.d < -0.45))
         continue
       this.visible++
       this.goods.get(item)!.put(x, y, z)

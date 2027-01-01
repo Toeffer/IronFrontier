@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import {
   World,
   accepts,
@@ -287,7 +288,8 @@ export class Factory extends World {
       for (const g of generators) {
         const gx = (g.x + catalog[g.kind].size / 2) * cm,
           gz = (g.z + catalog[g.kind].size / 2) * cm,
-          d = (cx - gx) ** 2 + (cz - gz) ** 2
+          way = wayTo(this.spec, { x: gx, z: gz }, { x: cx, z: cz }),
+          d = way.dx ** 2 + way.dz ** 2
         if (d > limits.radius ** 2) continue
         near.get(g.id)!.push(b)
         near.set(b.id, [...(near.get(b.id) ?? []), g])

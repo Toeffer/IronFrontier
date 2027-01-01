@@ -4,7 +4,13 @@ import { RegisterMaterialPlugin } from '@babylonjs/core/Materials/materialPlugin
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage'
 import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines'
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer'
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh'
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore'
+import '@babylonjs/core/Shaders/color.vertex'
+import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import { Vector4 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
 import { atlasSpot, FACES, frameAt, scaleAt } from '../core/sphere'
 
@@ -36,6 +42,38 @@ export function bendOf(scene: Scene) {
   if (!b) return null
   const four = (...v: number[]) => v as [number, number, number, number]
   return { kugelU: four(...b.frame.u, b.radius), kugelUp: four(...b.frame.up, b.side), kugelV: four(...b.frame.v, 1 / b.scale), kugelEye: four(b.eye.x, b.eye.z, 0, 0) }
+}
+
+/** The place where the shaders draw a flat one; the same sum as kugel() below. Leaves the flat maps alone. */
+export function bendPoint(scene: Scene, p: Vector3, out = p): Vector3 {
+  const b = bends.get(scene)
+  if (!b) return p === out ? out : out.copyFrom(p)
+  const R = b.radius,
+    i = Math.min(2, Math.max(0, Math.floor(p.x / b.side))),
+    j = Math.min(1, Math.max(0, Math.floor(p.z / b.side))),
+    x = p.x - (i + 0.5) * b.side,
+    z = p.z - (j + 0.5) * b.side,
+    k = 1 / (1 + (x * x + z * z) / (4 * R * R)),
+    r = R + p.y * k,
+    { u, up, v } = FACES[j * 3 + i],
+    s = [(x * k * r) / R, (2 * k - 1) * r, (z * k * r) / R],
+    at = (a: readonly number[]) =>
+      (u[0] * s[0] + up[0] * s[1] + v[0] * s[2]) * a[0] + (u[1] * s[0] + up[1] * s[1] + v[1] * s[2]) * a[1] + (u[2] * s[0] + up[2] * s[1] + v[2] * s[2]) * a[2]
+  return out.set(at(b.frame.u) / b.scale + b.eye.x, (at(b.frame.up) - R) / b.scale, at(b.frame.v) / b.scale + b.eye.z)
+}
+
+// Babylon leaves out what lies outside the picture by its flat place; on a planet the seen place counts.
+const flat = AbstractMesh.prototype.isInFrustum,
+  ball = new Vector3()
+AbstractMesh.prototype.isInFrustum = function (planes) {
+  const scene = this.getScene()
+  if (!bends.has(scene) || this.layerMask === PLANET || this.infiniteDistance || this.renderingGroupId === 2) return flat.call(this, planes)
+  const s = this.getBoundingInfo().boundingSphere,
+    r = s.radiusWorld * 1.1 + 1
+  // Very wide meshes bend too much for a ball round their middle.
+  if (r > 300) return true
+  bendPoint(scene, s.centerWorld, ball)
+  return planes.every((p) => p.dotCoordinate(ball) > -r)
 }
 
 const axis = (v: number[], f: string) => `${f}(${v.map((c) => c.toFixed(1)).join(',')})`
@@ -113,3 +151,22 @@ worldPos=vec4(kugelP,1.);vPositionW=kugelP;
 }
 
 RegisterMaterialPlugin('Kugel', (material) => new BendPlugin(material))
+
+// Lines have a shader of their own without room for a plugin. WebGPU keeps the plain one; the planet is not shown there.
+const LINES = 'colorVertexShader',
+  LINE_PLACE = 'vec4 worldPos=finalWorld*vec4(position,1.0);'
+if (!ShaderStore.ShadersStore[LINES].includes(LINE_PLACE)) throw Error('Babylon hat den Linien-Shader geändert')
+ShaderStore.ShadersStore[LINES] = ShaderStore.ShadersStore[LINES].replace('void main(void)', `uniform vec4 kugelU,kugelUp,kugelV,kugelEye;\n${KUGEL}\nvoid main(void)`)
+  .replace(LINE_PLACE, LINE_PLACE + '\nif(kugelU.w>0.)worldPos=vec4(kugel(worldPos.xyz),1.);')
+/** Lets a line follow the ground of a planet. */
+export function bendLine<T extends LinesMesh>(line: T): T {
+  const scene = line.getScene(),
+    material = line.material as ShaderMaterial,
+    none = { kugelU: [0, 0, 0, 0], kugelUp: [0, 0, 0, 0], kugelV: [0, 0, 0, 0], kugelEye: [0, 0, 0, 0] } as const,
+    set = () => {
+      for (const [name, v] of Object.entries(bendOf(scene) ?? none)) material.setVector4(name, new Vector4(...v))
+    }
+  set()
+  line.onBeforeRenderObservable.add(set)
+  return line
+}

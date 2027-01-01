@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { add, affords, limits, total } from '../data/catalog'
 import { regionOf } from '../data/regions'
 import type { SessionWorld } from './objectives'
@@ -12,7 +13,9 @@ export function gridLinkQuote(w: World, a: number, b: number) {
   const second = w.buildings.get(b)
   if (first?.kind !== 'power_pole' || second?.kind !== 'power_pole' ||
       regionOf(first.x, first.z, w.spec) === regionOf(second.x, second.z, w.spec)) return null
-  const distance = Math.ceil(w.spec.cellMeters * Math.hypot(first.x - second.x, first.z - second.z))
+  const cm = w.spec.cellMeters,
+    way = wayTo(w.spec, { x: second.x * cm, z: second.z * cm }, { x: first.x * cm, z: first.z * cm }),
+    distance = Math.ceil(Math.hypot(way.dx, way.dz))
   const cost = { grid_module: gridLinkSpec.modules, cable: Math.ceil(distance / gridLinkSpec.metresPerCable) }
   return { distance, cost }
 }

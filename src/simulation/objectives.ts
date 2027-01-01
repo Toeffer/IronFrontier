@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import { natural } from '../core/world-spec'
 import { fieldGuide } from './field-guide'
 import { advanceWork, fieldWork, startWork } from './fieldwork'
@@ -186,7 +187,8 @@ export class SessionWorld extends Factory {
     const a = centre(site, this.spec.cellMeters)
     return all.filter((b) => {
       const c = centre(b, this.spec.cellMeters)
-      return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
+      const way = wayTo(this.spec, a, c)
+      return Math.hypot(way.dx, way.dz) <= supplyRange
     })
   }
   private get stationSite() {

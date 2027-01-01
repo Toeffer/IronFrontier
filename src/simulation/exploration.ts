@@ -8,6 +8,7 @@
 //   · Bestandskarten ('terrain') und Testgitter ('testflat') sind vollständig entdeckt — die alte Übersicht bleibt —
 //     und kennen keine endlichen Lagerstätten (D-83).
 // Kompakt: ein Bit je Zelle (width·depth/8 Bytes; 512 × 512 = 32 KiB) und die Menge beprobter Lagerstätten-IDs.
+import { chartsNear, type ChartView } from '../core/planet-ground'
 import { depositAt, depositOf, deposits, oilFields, spawnPose } from '../core/terrain-access'
 import { FIELD_SIZE, oreFields, START_ITEMS, type Deposit } from '../core/world-deposits'
 import { rulesOf, SPREAD_DEPOSITS } from '../core/world-terrain'
@@ -71,11 +72,18 @@ export class Exploration {
    */
   reveal(xMeters: number, zMeters: number, radius = REVEAL_RADIUS): number {
     if (!Number.isFinite(xMeters) || !Number.isFinite(zMeters) || !Number.isFinite(radius) || radius < 0) return 0
-    const { width, depth, cellMeters: cm } = this.spec,
-      x0 = Math.max(0, Math.floor((xMeters - radius) / cm)),
-      x1 = Math.min(width - 1, Math.floor((xMeters + radius) / cm)),
-      z0 = Math.max(0, Math.floor((zMeters - radius) / cm)),
-      z1 = Math.min(depth - 1, Math.floor((zMeters + radius) / cm)),
+    let added = 0
+    for (const view of chartsNear(this.spec, xMeters, zMeters, radius)) added += this.revealIn(view, radius)
+    this.revealed += added
+    return added
+  }
+  private revealIn(view: ChartView, radius: number): number {
+    const { width, cellMeters: cm } = this.spec,
+      { x: xMeters, z: zMeters } = view,
+      x0 = Math.max(view.x0 / cm, Math.floor((xMeters - radius) / cm)),
+      x1 = Math.min(view.x1 / cm - 1, Math.floor((xMeters + radius) / cm)),
+      z0 = Math.max(view.z0 / cm, Math.floor((zMeters - radius) / cm)),
+      z1 = Math.min(view.z1 / cm - 1, Math.floor((zMeters + radius) / cm)),
       r2 = radius * radius
     let added = 0
     for (let z = z0; z <= z1; z++) {
@@ -89,7 +97,6 @@ export class Exploration {
         added++
       }
     }
-    this.revealed += added
     return added
   }
 

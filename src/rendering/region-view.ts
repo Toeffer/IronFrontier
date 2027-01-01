@@ -2,9 +2,12 @@ import type { Camera } from '@babylonjs/core/Cameras/camera'
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Frustum } from '@babylonjs/core/Maths/math.frustum'
+import { sphereOf, wayTo } from '../core/planet-ground'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { regionIds, regionOf, regionsFor, type Region } from '../data/regions'
 
+/** m; a hall of 20 m on a hill of 60 m has long gone below the horizon there, even on large planets. */
+const PLANET_REACH = 800
 // Keep neighbouring machines, shadows and wagons across a pass. A second,
 // wider margin prevents rebuilding a whole region on tiny camera movements.
 // V0.10 A12: Regionsgrenzen und Zellmaß kommen aus der Weltbeschreibung.
@@ -16,6 +19,8 @@ export class RegionView {
   private boxes: { id: Region; enter: BoundingBox; retain: BoundingBox }[] = []
   private readonly active = new Set<Region>()
   private spec: WorldSpec | null = null
+  /** On a planet the regions lie scattered over the charts, so the distance from the eye decides. */
+  private eye: { x: number; z: number; reach: number } | null = null
 
   constructor(spec: WorldSpec = LEGACY_WORLD) {
     this.use(spec)
@@ -37,6 +42,7 @@ export class RegionView {
       }
     this.boxes = regionIds.map((id) => ({ id, enter: bounds(id, 20), retain: bounds(id, 32) }))
     this.active.clear()
+    this.eye = null
     this.last.copyFrom(Matrix.Zero())
   }
 
@@ -49,6 +55,13 @@ export class RegionView {
     if (!reset && transform.equals(this.last)) return false
     this.last.copyFrom(transform)
     Frustum.GetPlanesToRef(transform, this.planes)
+    if (this.spec && sphereOf(this.spec)) {
+      const { x, z } = camera.position,
+        reach = Math.max(PLANET_REACH, 2 * camera.position.y)
+      if (!reset && this.eye && this.eye.reach === reach && Math.hypot(x - this.eye.x, z - this.eye.z) < 16) return false
+      this.eye = { x, z, reach }
+      return true
+    }
     // A long region can meet each plane separately yet lie entirely to the
     // side of the far corners. Also check the camera extent along x and z.
     transform.invertToRef(this.inverse)
@@ -76,6 +89,11 @@ export class RegionView {
   }
 
   includes(x: number, z: number) {
+    if (this.eye && this.spec) {
+      const cm = this.spec.cellMeters,
+        way = wayTo(this.spec, this.eye, { x: x * cm, z: z * cm })
+      return Math.hypot(way.dx, way.dz) < this.eye.reach
+    }
     return this.active.has(regionOf(Math.floor(x), Math.floor(z), this.spec ?? LEGACY_WORLD))
   }
 }

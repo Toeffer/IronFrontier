@@ -1,3 +1,6 @@
+import { sphereOf } from '../core/planet-ground'
+import { atlasPlace, atlasSpot, crossSeam, turnBetween } from '../core/sphere'
+import { bendLine } from './bend'
 import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder'
@@ -22,6 +25,8 @@ const FOG_HEIGHT = 52
 // V0.10 A12: Zoomstufen bis zur längeren Weltkante. Bestand 96 × 96 mit 4 m → 32, 64, 128, 256, 384 m;
 // eine 128 × 96-Welt endet bei 512 m.
 export function zoomSpans(spec: WorldSpec = LEGACY_WORLD) {
+  const planet = sphereOf(spec)
+  if (planet) return [...[32, 64, 128, 256, 512, 1024].filter((s) => s < planet.radius), Math.ceil(planet.radius * 2.1)]
   const longest = Math.max(spec.width, spec.depth) * spec.cellMeters
   return [...[32, 64, 128, 256].filter((s) => s < longest), longest]
 }
@@ -75,8 +80,8 @@ export class Overview {
       },
       scene,
     )
-    this.radius.color = Color3.FromHexString('#f5ca7a')
-    this.playerArrow.color = Color3.FromHexString('#91ffe9')
+    bendLine(this.radius).color = Color3.FromHexString('#f5ca7a')
+    bendLine(this.playerArrow).color = Color3.FromHexString('#91ffe9')
     this.radius.isPickable = this.playerArrow.isPickable = false
     this.radius.setEnabled(false)
     this.playerArrow.setEnabled(false)
@@ -123,7 +128,8 @@ export class Overview {
    * allein dem Kenntnisstand der Welt — Kamera, Zoom und Renderabschnitte ändern nichts.
    */
   updateFog(world: { spec: WorldSpec; exploration: Exploration } | null, visible: boolean): boolean {
-    if (!visible || !world || !natural(world.spec)) {
+    // shortcut: no fog on a planet, its picture is no flat map; draw it in the ground shader once the map (K6) needs it.
+    if (!visible || !world || !natural(world.spec) || sphereOf(world.spec)) {
       this.fogMesh.setEnabled(false)
       return false
     }
@@ -160,9 +166,11 @@ export class Overview {
     if (fromWheel) this.level = 0
     this.camera.position.x = pose.x
     this.camera.position.z = pose.z
+    this.camera.rotation.y = 0
     this.resize()
     this.scene.activeCamera = this.camera
-    this.scene.fogEnabled = false
+    // The haze of a planet thins out with the height by itself.
+    this.scene.fogEnabled = this.fog && sphereOf(this.spec) !== null
     const height = ground(this.spec, pose.x, pose.z)
     this.radius.position.set(pose.x, height + 0.16, pose.z)
     this.playerArrow.position.set(pose.x, Math.max(pose.y, height + 0.2), pose.z)
@@ -212,7 +220,30 @@ export class Overview {
 
   private pan(dx: number, dz: number) {
     const c = this.camera,
-      x = Math.min(this.mapWidth / 2, c.orthoRight ?? 0),
+      planet = sphereOf(this.spec)
+    if (planet) {
+      // D-114: no edge to stop at. Behind a seam the map goes on elsewhere, and the picture keeps its direction.
+      const s = Math.sin(c.rotation.y),
+        k = Math.cos(c.rotation.y),
+        from = atlasSpot(planet.side, c.position.x, c.position.z)!,
+        to = { face: from.face, x: from.x + dx * k + dz * s, z: from.z + dz * k - dx * s },
+        spot = crossSeam(planet.radius, to) ?? to,
+        place = atlasPlace(planet.side, spot),
+        height = Math.max(120, this.span * 1.2)
+      c.rotation.y += turnBetween(planet.radius, from, spot)
+      c.position.set(place.x, Math.max(0, ground(this.spec, place.x, place.z)) + height, place.z)
+      c.maxZ = height + planet.radius
+      // No parallel view: it would need shaders of its own, and the ground would be missing until they are compiled.
+      c.mode = Camera.PERSPECTIVE_CAMERA
+      c.fovMode = this.scene.getEngine().getAspectRatio(c) < 1 ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED
+      c.fov = 2 * Math.atan(this.span / 2 / height)
+      return
+    }
+    c.mode = Camera.ORTHOGRAPHIC_CAMERA
+    c.position.y = 60
+    c.maxZ = 100
+    c.rotation.y = 0
+    const x = Math.min(this.mapWidth / 2, c.orthoRight ?? 0),
       z = Math.min(this.mapDepth / 2, c.orthoTop ?? 0)
     c.position.x = clamp(c.position.x + dx, x, this.mapWidth - x)
     c.position.z = clamp(c.position.z + dz, z, this.mapDepth - z)

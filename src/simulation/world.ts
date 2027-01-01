@@ -1,3 +1,4 @@
+import { wayTo } from '../core/planet-ground'
 import {
   add,
   affords,
@@ -506,7 +507,8 @@ export class World {
     return this.sorted().filter((b) => (b.kind === 'storage' || b.kind === 'hand_cart') && b.id !== except &&
       sites.some((p) => {
         const a = centre(p, this.spec.cellMeters), c = centre(b, this.spec.cellMeters)
-        return Math.hypot(a.x - c.x, a.z - c.z) <= supplyRange
+        const way = wayTo(this.spec, a, c)
+        return Math.hypot(way.dx, way.dz) <= supplyRange
       }))
   }
   // Inventory plus the stores in range: what a build at these sites can use.
@@ -648,7 +650,11 @@ export class World {
       cm = this.spec.cellMeters,
       cx = (p.x + size / 2) * cm,
       cz = (p.z + size / 2) * cm
-    return Math.hypot(cx - player.px, cz - player.pz) > limits.build
+    return this.tooFar(cx, cz, player)
+  }
+  private tooFar(x: number, z: number, player: { px: number; pz: number }) {
+    const way = wayTo(this.spec, { x: player.px, z: player.pz }, { x, z })
+    return Math.hypot(way.dx, way.dz) > limits.build
   }
   // 0.9.6-C: every cell of a line, checked as check() checks one; nothing is changed. Only the start cell must be
   // within build range of the player; cost is summed, and the first cell where the sum no longer fits is 'cost'.
@@ -658,7 +664,7 @@ export class World {
   }
   // 0.9.6-E: a group is checked like a line, but only its aimed anchor cell must be in build range.
   checkGroup(ps: Placement[], anchor: { x: number; z: number }, player: { px: number; pz: number }): Result[] {
-    if (Math.hypot((anchor.x + 0.5) * this.spec.cellMeters - player.px, (anchor.z + 0.5) * this.spec.cellMeters - player.pz) > limits.build)
+    if (this.tooFar((anchor.x + 0.5) * this.spec.cellMeters, (anchor.z + 0.5) * this.spec.cellMeters, player))
       return ps.map(() => 'range')
     return this.checkCells(ps, player, () => false)
   }
@@ -977,9 +983,8 @@ export class World {
     return 'ok'
   }
   private wireLength(a: Building, b: Building) {
-    const cm = this.spec.cellMeters,
-      offset = ((catalog[a.kind].size - catalog[b.kind].size) * cm) / 2
-    return Math.hypot((a.x - b.x) * cm + offset, (a.z - b.z) * cm + offset)
+    const way = wayTo(this.spec, centre(a, this.spec.cellMeters), centre(b, this.spec.cellMeters))
+    return Math.hypot(way.dx, way.dz)
   }
   wireCost(a: number, b: number): number {
     const x = this.buildings.get(a), y = this.buildings.get(b)

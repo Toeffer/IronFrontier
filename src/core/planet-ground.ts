@@ -1,7 +1,7 @@
 // Ground of the round planets on the factory grid (K2, D-114). The numbers come from the design lab, packed by
 // scripts/planet-ground.mjs; radius, size and kinds of land stand in the file, never in the code.
 // Whoever starts the game reads the file and registers it before the first planet world is built.
-import { atlasSpot, onFace } from './sphere'
+import { atlasPlace, atlasSpot, directionOf, distance, FACES, onFace, scaleAt, spotOf } from './sphere'
 import type { WorldSpec } from './world-spec'
 
 export const NO_WATER = -32768
@@ -131,4 +131,41 @@ export const planetLand = (spec: WorldSpec, x: number, z: number) => {
 export const planetSoil = (spec: WorldSpec, x: number, z: number) => {
   const g = groundOf(spec)
   return g.grounds[g.ground[cellIndex(g, x, z)]] ?? ''
+}
+
+/** A place as one chart of the world sees it, in atlas metres, and the part of the atlas this chart fills. */
+export type ChartView = { x: number; z: number; x0: number; z0: number; x1: number; z1: number }
+/**
+ * Everything within reach of a place, seam or not: for every chart that holds some of it the same place in the metres of
+ * that chart. On a flat map that is the place and the whole map.
+ */
+export function chartsNear(spec: WorldSpec, x: number, z: number, reach: number): ChartView[] {
+  const planet = sphereOf(spec),
+    at = planet && atlasSpot(planet.side, x, z)
+  if (!planet || !at) return [{ x, z, x0: 0, z0: 0, x1: spec.width * spec.cellMeters, z1: spec.depth * spec.cellMeters }]
+  const d = directionOf(planet.radius, at.face, at.x, at.z),
+    half = planet.side / 2
+  return FACES.flatMap((_, face) => {
+    const spot = face === at.face ? at : spotOf(planet.radius, d, face)
+    if (!(Math.max(Math.abs(spot.x), Math.abs(spot.z)) < half + reach)) return []
+    const middle = atlasPlace(planet.side, { face, x: 0, z: 0 })
+    return [{ x: middle.x + spot.x, z: middle.z + spot.z, x0: middle.x - half, z0: middle.z - half, x1: middle.x + half, z1: middle.z + half }]
+  })
+}
+/** The way from one place to another in metres along x and z of the first one; on a planet the short way over the seams. */
+export function wayTo(spec: WorldSpec, from: { x: number; z: number }, to: { x: number; z: number }): { dx: number; dz: number } {
+  const dx = to.x - from.x,
+    dz = to.z - from.z,
+    planet = sphereOf(spec),
+    a = planet && atlasSpot(planet.side, from.x, from.z),
+    b = planet && atlasSpot(planet.side, to.x, to.z)
+  if (!planet || !a || !b || a.face === b.face) return { dx, dz }
+  const R = planet.radius,
+    there = directionOf(R, b.face, b.x, b.z),
+    image = spotOf(R, there, a.face),
+    ix = image.x - a.x,
+    iz = image.z - a.z,
+    length = (2 * distance(R, directionOf(R, a.face, a.x, a.z), there)) / (scaleAt(R, a.x, a.z) + scaleAt(R, b.x, b.z)),
+    share = length / Math.hypot(ix, iz)
+  return Number.isFinite(share) && share > 0 ? { dx: ix * share, dz: iz * share } : { dx: length, dz: 0 }
 }
