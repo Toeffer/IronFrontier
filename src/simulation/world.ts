@@ -15,7 +15,7 @@ import {
   type Recipe,
   type Tech,
 } from '../data/catalog'
-import { cityCosts, civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, plainTechs, type CivTech } from '../data/civilization'
+import { cityCosts, civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, cityTechs, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
 import { CIVILIZATION_GENERATOR_VERSION, SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -413,7 +413,7 @@ export class World {
     return this.civilization ? civilizationTable : recipesFor(this.#profile)
   }
   get techs(): Record<Tech, CivTech> {
-    return this.civilization ? civilizationTechs : plainTechs
+    return this.cityRules ? cityTechs : this.civilization ? civilizationTechs : plainTechs
   }
   unlockOf(kind: Kind): Tech | undefined {
     return this.civilization ? civilizationUnlock(kind) : catalog[kind].unlock

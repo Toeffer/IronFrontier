@@ -884,6 +884,12 @@ pre {
 .stats td.num {
   color: #ffcb78;
 }
+/* Small windows: long rates wrap, so the panel needs no sideways scrolling. */
+@media (max-width: 1000px) {
+  .stats td.num {
+    white-space: normal;
+  }
+}
 .plan-list {
   margin: 0 0 10px;
   padding-left: 18px;

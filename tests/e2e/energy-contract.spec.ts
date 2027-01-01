@@ -31,6 +31,8 @@ test('Energieauftrag liefert Teilmengen und bleibt nach dem Speichern erhalten',
   await panel.locator('[data-act="deliver-energy/advanced_alloy"]').click()
   await panel.locator('[data-act="deliver-energy/battery"]').click()
   await expect(panel.getByRole('heading', { name: 'Energieauftrag abgeschlossen' })).toBeVisible()
+  // D-111: the supply hub is still locked, so the line names the research on the way to it.
+  await expect(panel).toContainText('Pioniersiedlung · Depots erforschen (für Siedlungsversorgung)')
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.screenshot({ path: testInfo.outputPath('energieabschluss-1080.png') })
 })

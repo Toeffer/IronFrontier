@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { spawn } from '../../src/core/terrain'
+import { catalog } from '../../src/data/catalog'
 import { encode } from '../../src/persistence/schema'
 import { SessionWorld } from '../../src/simulation/objectives'
 
@@ -8,6 +9,8 @@ test('Produktionsstatistik zeigt Rezepte, wechselt das Fenster und rechnet den P
   const aim = { x: 31, z: 32, range: 6, px: 133, pz: 130 }
   expect(world.place({ x: 31, z: 32, rotation: 0, left: false, kind: 'smelter' }, aim)).toBe('ok')
   world.setRecipe(world.at(31, 32)!, 'smelt_iron')
+  world.inventory = { ...catalog.generator.cost }
+  expect(world.place({ x: 31, z: 34, rotation: 0, left: false, kind: 'generator' }, { ...aim, z: 34 })).toBe('ok')
   world.guide.enabled = false
   await page.goto('./?renderer=webgl2')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -28,6 +31,9 @@ test('Produktionsstatistik zeigt Rezepte, wechselt das Fenster und rechnet den P
   await expect(panel.locator('h1')).toHaveText('Produktionsstatistik')
   await expect(panel.locator('table.stats').nth(1).locator('tr', { hasText: 'Eisen schmelzen' })).toBeVisible()
   await expect(panel).toContainText('Anlauf')
+  // D-111: the blocks of the power networks must not be wider than the panel.
+  await expect(panel.getByRole('heading', { name: /^Netz \d/ })).toBeVisible()
+  expect(await panel.locator('section').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
 
   await button('5 min').click()
   await expect(button('✓ 5 min')).toBeVisible()

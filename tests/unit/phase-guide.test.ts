@@ -14,6 +14,7 @@ import { energyGoal } from '../../src/simulation/objectives'
 import { settlementGoal } from '../../src/simulation/settlement'
 import { chemistryTechs, electronicsTechs, energyTechs, implemented, logisticsTechs, regionTechs, settlementPlayableTechs } from '../../src/data/tech'
 import { decode } from '../../src/persistence/schema'
+import { planetaryGoalMinutes } from '../../src/simulation/planetary-goal'
 import { afterPhases, phasesDoneTitle, phaseStep, phaseSteps } from '../../src/simulation/phase-guide'
 import { motorWindows, SessionWorld } from '../../src/simulation/objectives'
 
@@ -199,6 +200,10 @@ it('Befund 8: nach den Phasen steht „Freies Spiel“ erst, wenn kein Auftrag m
   expect(afterPhases(w)).toBe('Siedlungsauftrag offen')
   expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
   w.settlements.push({ region: 'east', goal: { minutes: settlementGoal.minutes } } as (typeof w.settlements)[number])
+  expect(afterPhases(w)).toBe('Planetarer Auftrag offen')
+  w.planetaryGoal = { minutes: planetaryGoalMinutes - 1 }
+  expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen')
+  w.planetaryGoal = { minutes: planetaryGoalMinutes, completedAt: 1 }
   expect(afterPhases(w)).toBe('Freies Spiel')
   expect(phasesDoneTitle(w)).toBe('Alle Phasen abgeschlossen · Freies Spiel')
 })

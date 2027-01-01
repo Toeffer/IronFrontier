@@ -6,12 +6,12 @@ import { techs } from './tech'
 import { recipesFor } from './industrial'
 
 type TechEntry = (typeof techs)[Tech]
-type Override = Partial<Pick<TechEntry, 'requires' | 'cost' | 'ticks'>> & { people?: number }
+type Override = Partial<Pick<TechEntry, 'requires' | 'cost' | 'ticks' | 'extras'>> & { people?: number }
 
 // Supplied inhabitants a research needs (D-100: the settlement gives back skilled workers). Missing = 0.
 const techChanges: Partial<Record<Tech, Override>> = {
   // Ankunft: the first settlers and their housing.
-  settlement_services: { requires: ['civil_works'], cost: { iron_plate: 20, iron_rod: 20 }, ticks: 300 },
+  settlement_services: { requires: ['civil_works'], cost: { iron_plate: 20, iron_rod: 20 }, ticks: 300, extras: ['Versorgungshub gründet die Siedlung, auch direkt am Werk'] },
   housing: { requires: ['settlement_services'], cost: { iron_plate: 20, iron_rod: 10, concrete: 10 }, ticks: 300, people: 10 },
   // Industrie: coal and steel, then fluids, oil and fuel right after the steel.
   coal_processing: { people: 10 },
@@ -28,7 +28,8 @@ const techChanges: Partial<Record<Tech, Override>> = {
   assembly: { people: 30 },
   logistics_2: { people: 30 },
   industrial_electrics: { people: 40 },
-  industrial_mastery: { people: 50 },
+  // The orders of the other profiles do not exist here, so the text names what the research is good for.
+  industrial_mastery: { people: 50, extras: ['Voraussetzung für ' + techs.polymers.label] },
   polymers: { requires: ['refining', 'industrial_mastery'], people: 60 },
   industrial_chemistry: { people: 70 },
   silicon_processing: { people: 80 },
@@ -52,11 +53,12 @@ const techChanges: Partial<Record<Tech, Override>> = {
 }
 
 export type CivTech = TechEntry & { people: number }
+// In the order of the skilled workers they need: the settlement comes first here, not after the reactor (D-111).
 export const civilizationTechs = Object.fromEntries(
   (Object.keys(techs) as Tech[]).map((t) => {
     const { people = 0, ...change } = techChanges[t] ?? {}
-    return [t, { ...techs[t], ...change, people }]
-  }),
+    return [t, { ...techs[t], ...change, people }] as const
+  }).sort(([, a], [, b]) => a.people - b.people),
 ) as Record<Tech, CivTech>
 
 // Unlocks that move with the new order: the depot comes with the trucks, the chemical plant with the refinery (rubber).
@@ -144,6 +146,14 @@ export const cityNeeds: readonly CityNeed[] = [
   { good: 'clothing', from: 150, per100: 6, tech: 'polymers', use: 'Kleidung' },
   { good: 'consumer_goods', from: 200, per100: 4, tech: 'civic_industry', use: 'Wohlstand' },
 ]
+// With the city rules consumer goods are a need of large towns only; the first preview asks for them at once.
+export const cityTechs: Record<Tech, CivTech> = {
+  ...civilizationTechs,
+  civic_industry: {
+    ...civilizationTechs.civic_industry,
+    extras: ['Siedlungen über ' + cityNeeds.find((n) => n.good === 'consumer_goods')!.from + ' Einwohner verlangen Konsumgüter'],
+  },
+}
 // Minutes of stock a new need must have before the settlement grows into it.
 export const cityReserve = 5
 // Inhabitants who stay in every shortage.

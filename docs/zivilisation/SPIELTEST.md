@@ -2,7 +2,7 @@
 
 Du prüfst, ob die Fabrik mit der Siedlung groß werden darf und ob es dabei immer etwas Sinnvolles zu tun gibt. Vier Abschnitte zu je etwa 10 Minuten, der zweite dauert rund 20. Notiere nach jedem Abschnitt kurz deine Antworten.
 
-Vorbereitung: Spiel starten (`npm run dev` oder die Desktop-App aus dem Zweig `zivilisation2`). Die Spielstände liegen in `docs/zivilisation/spielstaende/`. Du lädst sie über Hauptmenü → **Spielstand importieren**.
+Vorbereitung: Spiel starten (Desktop-App ab Version 0.12.1 oder `npm run dev`). Die Spielstände liegen in `docs/zivilisation/spielstaende/`. Du lädst sie über Hauptmenü → **Spielstand importieren**.
 
 | Datei | Spielminute | Stand |
 |---|---:|---|

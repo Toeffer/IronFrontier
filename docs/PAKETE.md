@@ -8,7 +8,7 @@ Dieses Dokument beschreibt, aus welchen Paketen das Spiel besteht, wo jedes bear
 |---|---|---|---|---|
 | Gebäude, Modelle | `gebaeude-runde2` (Labor) | `IronFrontier_Gebaeude2` | `public/models/labor/*.glbz`, `src/rendering/lab-models.json` | D-98, D-108, D-109 |
 | Gebäude, Spielcode | `gebaeude-runde2-spiel` | `IronFrontier_Labormodelle` | `src/rendering/lab-models.ts`, `settlement-decor.ts`, `first-person.ts`, `src/audio/tools.ts` | D-98, D-108, D-109 |
-| Zivilisation | `zivilisation2` | `IronFrontier_Zivilisation` | Regelprofil, Siedlung, Stadtwelten | D-100 bis D-107 |
+| Zivilisation | `zivilisation2` | `IronFrontier_Zivilisation` | Regelprofil, Siedlung, Stadtwelten | D-100 bis D-107, D-111 |
 | Planeten, Brücke | `planeten-im-spiel` | `IronFrontier_Integration` | `scripts/planets.mjs`, Menüseite „Planeten erkunden“ | D-110 |
 | Planet 1, Kompassplanet | `magnetplanet-schliff` (Labor) | `IronFrontier_Magnetplanet` | `public/planeten/1/`, nicht in Git | D-110 |
 | Planet 2, Gegenplanet | `zweiter-planet` (Labor) | `IronFrontier_Godot_Lab` | `public/planeten/2/`, nicht in Git | D-110 |
@@ -41,7 +41,7 @@ Maßgeblich ist `src/audio/tools.ts` im Spiel. `node scripts/tool-sound.mjs <wel
 - Änderungen entstehen immer im Zweig des Pakets, nie direkt in `integration`. Sonst fehlen sie dort bei der nächsten Bearbeitung.
 - Jedes Paket kommt mit einem eigenen Merge-Commit (`--no-ff`). So lässt es sich mit `git revert -m 1 <Merge-Commit>` einzeln zurücknehmen. Vor einer erneuten Übernahme muss dieser Revert zurückgenommen werden, weil Git die alten Commits sonst als erledigt ansieht.
 - Bekommt `main` neue Commits, holt sich jeder Paketzweig sie mit `git merge main`.
-- Konflikte sind vor allem in `docs/DECISIONS.md` zu erwarten. Dort bleiben beide Seiten stehen, sortiert nach Nummer. Die nächste freie Nummer ist D-111.
+- Konflikte sind vor allem in `docs/DECISIONS.md` zu erwarten. Dort bleiben beide Seiten stehen, sortiert nach Nummer. Die nächste freie Nummer ist D-112.
 
 ## Übernahme nach `main`
 

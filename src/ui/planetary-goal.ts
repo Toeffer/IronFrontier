@@ -1,9 +1,17 @@
+import type { Tech } from '../data/catalog'
 import type { SessionWorld } from '../simulation/objectives'
 import { planetaryGoalMinutes, planetaryPairs } from '../simulation/planetary-goal'
 import { settlementGoal, settlementRegions } from '../simulation/settlement'
 import { regions } from '../data/regions'
+import { nextTech } from '../data/tech'
 
 const pairs = { homeEast: 'Werk ↔ Ost', homeNorth: 'Werk ↔ Nord', eastNorth: 'Ost ↔ Nord' }
+
+/** „X erforschen“ for the next research on the way to a goal, empty once it is researched. */
+export function nextResearch(w: SessionWorld, goal: Tech) {
+  const next = nextTech([goal], w.researched, w.recipes, w.techs)
+  return next ? w.techs[next].label + ' erforschen' + (next === goal ? '' : ' (für ' + w.techs[goal].label + ')') : ''
+}
 
 export function planetaryComplete(w: SessionWorld) {
   return w.planetaryGoal?.minutes === planetaryGoalMinutes
@@ -12,7 +20,8 @@ export function planetaryComplete(w: SessionWorld) {
 function prerequisite(w: SessionWorld) {
   if (w.settlements.find((s) => s.region === 'east')?.goal?.minutes !== settlementGoal.minutes)
     return 'Siedlungsauftrag in der Ostregion abschließen'
-  if (!w.researched.includes('planetary_coordination')) return 'Planetare Koordination erforschen'
+  const research = nextResearch(w, 'planetary_coordination')
+  if (research) return research
   // The planetary goal asks for the east and north settlements in every profile; the civilization home settlement is extra.
   const missing = settlementRegions.filter((id) => id !== 'home').find((id) => !w.settlements.find((s) => s.region === id)?.hub)
   return missing ? 'Versorgungshub in der ' + regions[missing].label + ' bauen' : ''

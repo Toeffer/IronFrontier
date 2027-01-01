@@ -59,7 +59,7 @@ import { canTravel, regionIds, regionOf, regionsFor, worldLabels, type Region } 
 import { regionOverview, type RegionOverview } from '../simulation/planet'
 import { setRegionalOrder, terminalCost } from '../simulation/regional'
 import { regionalMenu, updateRegionalMenu } from '../ui/regional'
-import { planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
+import { nextResearch, planetaryComplete, planetaryPanel, planetaryProgress } from '../ui/planetary-goal'
 import { gridAction, gridMenu, refreshGridMenu, transferText } from '../ui/grid-links'
 import { monitored, statistics, type StatWindow } from '../simulation/statistics'
 import { actualRate, bearing, centreOf, depositNote, groupWarnings, neighbours, perMinute, sharePercent, statusHint, traceCause, traceLimit, warningStatus, type Neighbour, type WarningGroup } from '../simulation/inspector'
@@ -74,7 +74,7 @@ import {
   activeNeeds, assignSettlementRoute, emergencySupply, fullySupplied, hubGoods, hubStock, nextNeed, settlementWarnings, missingSettlementRoutes, settlementBuildings, settlementDemand, heatedPeople, heatPumpFits, needPeople, nextPumpKw, settlementGoods,
   settlementGoal, settlementHousing, settlementRoutes, settlementShipping, settlementSpec, settlementStage, settlementStages, type Need, type Settlement,
 } from '../simulation/settlement'
-import { electronicsTechs, implemented, itemTechs, techs, unlocks } from '../data/tech'
+import { buildingTechs, electronicsTechs, implemented, itemTechs, nextTech, techs, unlocks } from '../data/tech'
 import { civilizationOnly, civilizationSettlement, heatPump, stageOneKw, worldItems, worldRecipes } from '../data/civilization'
 import { scan, worldScan, SCAN_RANGE } from '../simulation/scanner'
 import { returnTrip, startTrip, tripHome } from '../simulation/exploration-trip'
@@ -518,7 +518,9 @@ export async function game() {
   }
   function energyPanel() {
     if (world.energyComplete) return '<h2>Energieauftrag abgeschlossen</h2><p>' + energyProgress() + '</p>' + settlementPanel()
+    const next = nextTech(itemTechs(energyGoal, world.researched, world.recipes), world.researched, world.recipes, world.techs)
     return '<h2>Energieauftrag</h2><p>Lagere Legierungsmodule und Batterien in normalen Lagern und liefere sie hier ab.</p>' +
+      (next ? '<p>Nächste Forschung · ' + techs[next].label + '.</p>' : '') +
       deliveryRows(energyGoal, world.energy.delivered, 'deliver-energy')
   }
   // V0.9 (D-64): the goal line and the phase guide refer to the east settlement only.
@@ -535,10 +537,11 @@ export async function game() {
   function settlementProgress() {
     const east = eastSettlement()
     if (settlementComplete()) return !world.researched.includes('planetary_coordination')
-      ? 'Siedlungsauftrag abgeschlossen · Planetare Koordination erforschen'
+      ? 'Siedlungsauftrag abgeschlossen · ' + nextResearch(world, 'planetary_coordination')
       : planetaryProgress(world)
+    const research = nextResearch(world, east?.hub ? 'civic_industry' : 'settlement_services')
+    if (research) return 'Pioniersiedlung · ' + research
     if (!east?.hub) return 'Pioniersiedlung · Versorgungshub in der Ostregion bauen'
-    if (!world.researched.includes('civic_industry')) return 'Pioniersiedlung · Zivile Industrie erforschen'
     return 'Pioniersiedlung · ' + east.population + '/' + settlementGoal.population +
       ' Einwohner · ' + (east.goal?.minutes ?? 0) + '/' + settlementGoal.minutes + ' volle Minuten'
   }
@@ -1069,7 +1072,7 @@ export async function game() {
           const member = world.buildings.get(id)!
           const grid = world.grid(member)!
           const duration = grid.discharged ? Math.floor(grid.stored / (grid.discharged * 1000)) : 0
-          return '<section><h3>Netz ' + id + '</h3><p>Leistung ' + watt(grid.capacity) + ' · Last ' + watt(grid.load) +
+          return '<div><h3>Netz ' + id + '</h3><p>Leistung ' + watt(grid.capacity) + ' · Last ' + watt(grid.load) +
             ' · versorgt ' + watt(grid.served) + ' · abgeworfen ' + watt(grid.shed) + '</p>' +
             transferText(grid.transfer, world.energySpec) +
             '<p>Reserve ' + watt(gridReserve(grid.capacity, grid.served, grid.banks.map((b) => b.charge ?? 0), world.energySpec.bank.rate)) + ' · Speicher ' +
@@ -1083,7 +1086,7 @@ export async function game() {
                   return n.set(state, (n.get(state) ?? 0) + 1)
                 }, new Map<string, number>())].map(([state, n]) => '<p>' + n + ' × ' + state + '</p>')
               : [...grid.generators, ...grid.reactors].map((b) => '<p>' + catalog[b.kind].label + ' ' + b.id + ' · ' + world.status(b) + '</p>')
-            ).join('') + '</section>'
+            ).join('') + '</div>'
         }).join('') || '<p>Keine Stromnetze vorhanden.</p>') +
         '<table class="stats"><thead><tr><th>Ware</th><th class="num">Erzeugt/min</th><th class="num">Verbraucht/min</th></tr></thead><tbody>' +
         (s.items.length
@@ -1350,6 +1353,7 @@ export async function game() {
     if (overhead) overview.enter(player.pose)
   }
   function lockText(k: Kind) {
+    if (!world.offers(k)) return 'In dieser Welt gibt es keinen Auftrag dafür. Nutze ein Lager.'
     if (k === 'fuel_miner' && world.profile !== 'industrial') return 'Nur im Industrieprofil (Neues Spiel)'
     if (world.foundations && (k === 'miner' || k === 'fuel_miner')) return 'Erz abbauen, Eisen schmelzen und Metallwerkbank ausrüsten'
     if (k === 'research_lab') return 'Nach erfüllter Lieferung'
@@ -1367,6 +1371,7 @@ export async function game() {
   const catalogVisible = () =>
     kinds.filter((k) => {
       const tech = catalog[k].unlock
+      if (!world.offers(k)) return false
       // Techs that are not implemented yet stay hidden (D-19).
       return !tech || world.canBuild(k) || implemented.includes(tech)
     })
@@ -1702,7 +1707,7 @@ export async function game() {
     if (!enabled) world.leaveDemolition()
   }
   function select(k: Kind) {
-    if (!k || !world.canBuild(k)) {
+    if (!k || !world.canBuild(k) || !world.offers(k)) {
       feedback(k && world.foundations ? lockText(k) : errors.locked)
       return false
     }
@@ -1766,6 +1771,8 @@ export async function game() {
                   : total(shortage)
                     ? 'Fehlt · ' + describe(shortage)
                     : ''
+            const unlockOf = (k: Kind) => world.offers(k) ? world.unlockOf(k) : undefined
+            const building = buildingTechs(tech, kinds.filter((k) => unlockOf(k) === tech).map((k) => world.buildCost(k)), world.researched, world.recipes, world.techs)
             const state = world.researched.includes(tech)
               ? '<small>✓ erforscht</small>'
               : !implemented.includes(tech)
@@ -1774,7 +1781,8 @@ export async function game() {
                   (reason ? '<small>' + reason + '</small>' : '')
             return (
               '<div class="tech"><strong>' + t.label + '</strong>' + (t.people ? '<small>Fachkräfte · ' + t.people + ' versorgte Einwohner</small>' : '') + '<small>Schaltet frei · ' +
-              (unlocks(tech, (k) => world.unlockOf(k), worldRecipes(world.recipes, world.cityRules)).join(' · ') || '–') + '</small><small>Kosten · ' + describe(t.cost) +
+              (unlocks(tech, unlockOf, worldRecipes(world.recipes, world.cityRules), t.extras).join(' · ') || '–') + '</small>' +
+              (building.length ? '<small>Zum Bauen brauchst du auch · ' + building.map((p) => world.techs[p].label).join(', ') + '</small>' : '') + '<small>Kosten · ' + describe(t.cost) +
               ' · ' + t.ticks / 10 + ' s</small>' + state + '</div>'
             )
           })
@@ -2413,7 +2421,8 @@ export async function game() {
     if (b.kind === 'polymer_depot') {
       menu('machine', catalog[b.kind].label,
         '<p>Füllstand · ' + total(b.input) + ' / ' + limits.storage + ' Stück</p><p>' + describe(b.input) +
-        '</p><p>Das Depot nimmt Kunststoff und Kautschuk über seinen Bandeingang an. Die Abgabe erfolgt an der Versorgungsstation.</p>' +
+        '</p><p>Das Depot nimmt Kunststoff und Kautschuk über seinen Bandeingang an. ' +
+        (world.offers(b.kind) ? 'Die Abgabe erfolgt an der Versorgungsstation.' : 'In dieser Welt gibt es keinen Auftrag dafür. Nutze ein Lager.') + '</p>' +
         button('withdraw', 'Waren entnehmen', !total(b.input)) + button('play', 'Zurück ins Spiel'))
       return
     }
@@ -3035,7 +3044,7 @@ export async function game() {
       const k = settings.quickSlots[index]
       if (world.foundations && k === 'generator' && v.lastChild?.nodeValue === 'Generator') v.lastChild.nodeValue = 'Biomasse'
       v.classList.toggle('active', !!k && k === selected)
-      v.classList.toggle('locked', !!k && !world.canBuild(k))
+      v.classList.toggle('locked', !!k && !(world.canBuild(k) && world.offers(k)))
       v.classList.toggle('empty', !k)
     })
     // The current selection stays visible in the bar when no quick slot holds it.
