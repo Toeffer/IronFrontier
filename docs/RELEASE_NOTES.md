@@ -2,6 +2,18 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.12.1 · Texte und Reihenfolge vor dem Spieltest · 01.01.2027
+
+Bestanden haben Typecheck, Lint, 1.304 Vitest-Tests (23 übersprungen), der lange Zivilisationslauf bis zum Reaktor und alle acht App-Tests mit der portablen EXE (simulierte Maus). **Testpaket** im Zweig `integration`, nicht in `main`. Edge-Tests und Spieldurchläufe mit echter Maus stehen für diese Version noch aus.
+
+- **Forschungsstation:** Nennt jede Forschung, die du zum Bauen eines freigeschalteten Gebäudes noch brauchst, etwa Bauwesen für den Koksofen.
+- **Aufträge (Industrie, Klassik):** Energie-, Siedlungs- und Planetarer Auftrag nennen die nächste mögliche Forschung. Der Versorgungshub wird erst verlangt, wenn du ihn bauen darfst. „Freies Spiel“ erscheint erst nach dem Planetaren Auftrag.
+- **Zivilisation:** Siedlungsversorgung und Wohnraum stehen vorn in der Forschungsliste. Drei Forschungstexte passen jetzt zum Profil. Das nutzlose Polymer-Lieferdepot wird nicht mehr angeboten.
+- **Statistik (P):** kein seitlicher Rollbalken mehr.
+- **Spielstände:** Alle Stände laden wie bisher, auch mit einem Polymer-Lieferdepot.
+
+Entscheidung in [D-111](DECISIONS.md). Die portable App liegt in `IronFrontier_Integration/desktop/out/0.12.1/IronFrontier-win32-x64`.
+
 ## V0.12.0 · Gebäude, Zivilisation und Planeten · 01.01.2027
 
 Bestanden haben Typecheck, Lint, Materialbilanz, 1.294 Vitest-Tests (23 übersprungen), alle 4 Spieldurchläufe sowie je acht Tests der Desktop-Hülle und der portablen App. Von 143 Edge-Tests bestanden 141, einer wurde ausgelassen. Ein Tontest fiel bei drei parallelen Browsern aus und bestand danach fünfmal allein. Edge-Tests und Spieldurchläufe liefen am 31.12.2026 auf demselben Spielcode vor der Versionserhöhung. **Lokales Testpaket** ohne Browser-ZIP, die Spielerabnahme steht aus.

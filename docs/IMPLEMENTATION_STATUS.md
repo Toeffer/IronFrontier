@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## 0.12.1 · Texte und Reihenfolge vor dem Spieltest (01.01.2027)
+
+Korrigiert die Befunde der Prüfung von 0.12.0 (D-111). Liegt im Zweig `integration`, Übernahme nach `main` und Edge-Tests mit echter Maus stehen aus. Prüfungen in den [Release Notes](RELEASE_NOTES.md).
+
 ## 0.12.0 · Gebäude, Zivilisation und Planeten (01.01.2027)
 
 Der Auftraggeber hat die Übernahme des Zweigs `integration` nach `main` freigegeben. Enthalten sind Gebäude mit Siedlerhäusern und Werkzeugtönen (D-98, D-108, D-109), Zivilisation (D-100 bis D-107) und die Planeten im Hauptmenü (D-110). Prüfungen stehen in den [Release Notes](RELEASE_NOTES.md), Aufbau, Ablauf und offene Punkte in [PAKETE](PAKETE.md). Abnahme und Spieltest stehen aus.
