@@ -6,7 +6,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
-import { firstPersonModels } from './first-person-models'
+import { firstPersonModels, gripCentre } from './first-person-models'
 
 export type FirstPersonTool = 'hands' | 'mining' | 'cable'
 export type FirstPersonFrame = {
@@ -24,22 +24,19 @@ type Gesture =
   | { kind: 'gather'; elapsed: number }
 type ArmPose = [x: number, y: number, z: number, pitch: number, yaw: number, roll: number]
 
-const miningLeft: ArmPose = [-0.375, -0.245, 0.84, 0.26, 0.18, -0.26]
-const miningRight: ArmPose = [0.425, -0.255, 0.87, -0.12, -0.22, 0.18]
-const handsLeft: ArmPose = [-0.42, -0.333, 0.8, -0.12, 0.15, -0.27]
-const handsRight: ArmPose = [0.43, -0.337, 0.8, -0.07, -0.21, 0.29]
-const cableLeft: ArmPose = [-0.355, -0.255, 0.85, 0.07, 0.29, -0.14]
-const cableRight: ArmPose = [0.41, -0.275, 0.87, -0.13, -0.39, 0.34]
+// Poses of the wrist. In two-handed work the left hand has no pose of its own: it follows the side handle.
+const handsLeft: ArmPose = [-0.36, -0.33, 0.8, -0.1, 0.3, -0.95]
+const handsRight: ArmPose = [0.37, -0.335, 0.8, -0.06, -0.34, 0.95]
+const cableLeft: ArmPose = [-0.33, -0.25, 0.78, -0.12, 0.2, 0.08]
+const cableRight: ArmPose = [0.34, -0.29, 0.8, -0.12, -0.3, -0.1]
 // D-80 A: the drill is pushed forward into the rock instead of swung.
-const drillPush: ArmPose = [0.34, -0.2, 0.99, 0.12, -0.3, 0.22]
-const brace: ArmPose = [-0.145, -0.055, 0.92, 0.82, 0.39, -0.44]
-// The breaker is held with both hands: the left one carries the housing from below.
-const breakerRight: ArmPose = [0.35, -0.235, 0.8, 0.02, -0.34, 0.1]
-const breakerLeft: ArmPose = [0.13, -0.41, 0.93, -0.3, 0.72, 2.9]
-const breakerPush: ArmPose = [0.3, -0.195, 0.9, 0.08, -0.4, 0.1]
-const breakerCarry: ArmPose = [0.08, -0.37, 1.03, -0.3, 0.72, 2.9]
-const openReach: ArmPose = [0.21, -0.155, 1.03, 0.02, -0.46, 0.45]
-const closedReach: ArmPose = [0.15, -0.189, 0.965, 0.11, -0.48, 0.48]
+const drillRest: ArmPose = [0.33, -0.33, 0.78, -0.02, -0.3, 0.06]
+const drillPush: ArmPose = [0.26, -0.285, 0.93, -0.03, -0.27, 0.04]
+const breakerRest: ArmPose = [0.34, -0.27, 0.74, 0.02, -0.32, 0.06]
+const breakerPush: ArmPose = [0.29, -0.23, 0.85, 0.06, -0.36, 0.05]
+const gatherLeft: ArmPose = [-0.31, -0.29, 0.86, -0.1, 0.36, -0.85]
+const openReach: ArmPose = [0.19, -0.19, 1.0, 0.04, -0.42, 0.9]
+const closedReach: ArmPose = [0.16, -0.215, 0.95, 0.12, -0.44, 0.98]
 const impactAt = 128
 const strikeDuration = 340
 const gatherDuration = 365
@@ -157,57 +154,59 @@ export class FirstPersonView {
   }
 
   private pose() {
-    const { left, right, hammer, chisel, drill, bit, spool, plug } = this.model
+    const { left, right, grips, hammer, chisel, drill, bit, spool, plug } = this.model
     const g = this.gesture
     const tool = g?.kind === 'gather' ? 'hands' : this.tool
-    hammer.setEnabled(tool === 'mining' && !this.drill)
-    drill.setEnabled(tool === 'mining' && this.drill)
+    const twoHanded = this.drill ? grips.drill : grips.hammer
+    const held = tool === 'hands' ? null : tool === 'cable' ? grips.cable : twoHanded
+    hammer.setEnabled(held === grips.hammer)
+    drill.setEnabled(held === grips.drill)
     spool.setEnabled(tool === 'cable')
     plug.setEnabled(tool === 'cable')
-    left.fingers.rotation.x = right.fingers.rotation.x = tool === 'hands' ? 0.28 : 0.99
+    left.hold(held?.left ?? null)
+    right.hold(held?.right ?? null)
     const bob = Math.sin(this.stride * 2) * this.sway * 0.013
     const shift = Math.sin(this.stride) * this.sway * 0.018
 
     function place(arm: TransformNode, a: ArmPose, b = a, t = 0, direction = 1) {
-      arm.position.set(
-        a[0] + (b[0] - a[0]) * t + shift,
-        a[1] + (b[1] - a[1]) * t + bob,
-        a[2] + (b[2] - a[2]) * t + shift * direction,
-      )
-      arm.rotation.set(a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t, a[5] + (b[5] - a[5]) * t)
+      const mixed = a.map((v, i) => v + (b[i] - v) * t)
+      arm.position.set(mixed[0] + shift, mixed[1] + bob, mixed[2] + shift * direction)
+      arm.rotationQuaternion = Quaternion.RotationYawPitchRollToRef(mixed[4], mixed[3], mixed[5], arm.rotationQuaternion ?? new Quaternion())
     }
+    // Bends the open fingers about the knuckles, towards the palm.
+    const bend = (hand: typeof left, amount: number) => {
+      hand.fingers.rotation.y = -hand.side * amount * 0.75
+      hand.tips.rotation.y = -hand.side * amount
+    }
+    bend(left, 0.24)
+    bend(right, 0.24)
 
-    if (g?.kind === 'strike' && this.drill) {
+    chisel.position.z = chiselRest
+    if (g?.kind === 'strike' && held === grips.drill) {
       const t = g.elapsed
-      place(left.wrist, miningLeft, brace, ease(t / 95) * (1 - ease((t - 180) / 160)), -1)
-      place(right.wrist, miningRight, drillPush, ease(t / impactAt) * (1 - ease((t - 220) / (strikeDuration - 220))))
+      place(right.wrist, drillRest, drillPush, ease(t / impactAt) * (1 - ease((t - 220) / (strikeDuration - 220))))
       bit.rotation.z = t * 0.09
     } else if (g?.kind === 'strike') {
       // One strike is a burst of blows: press on, five strokes of the chisel, let go. The housing jumps back in its bellows.
       const t = g.elapsed,
         press = ease(t / 90) * (1 - ease((t - 250) / (strikeDuration - 250))),
         stroke = press * Math.max(0, Math.sin((t / blowTime) * 2 * Math.PI))
-      place(right.wrist, breakerRight, breakerPush, press)
-      place(left.wrist, breakerLeft, breakerCarry, press)
+      place(right.wrist, breakerRest, breakerPush, press)
       right.wrist.position.z -= stroke * 0.012
-      left.wrist.position.z -= stroke * 0.007
       right.wrist.position.y += press * Math.sin(t * 0.21) * 0.0025
       chisel.position.z = chiselRest + stroke * 0.03
     } else if (g?.kind === 'gather') {
       const t = g.elapsed
-      place(left.wrist, handsLeft, miningLeft, 0.48 * ease(t / 95) * (1 - ease((t - 190) / 175)), -1)
+      place(left.wrist, handsLeft, gatherLeft, ease(t / 95) * (1 - ease((t - 190) / 175)), -1)
       if (t < 118) place(right.wrist, handsRight, openReach, ease(t / 118))
       else if (t < 175) place(right.wrist, openReach, closedReach, ease((t - 118) / 57))
       else place(right.wrist, closedReach, handsRight, ease((t - 175) / 190))
-      right.fingers.rotation.x = 0.19 + 1.02 * ease((t - 107) / 60) * (1 - ease((t - 240) / 125))
-    } else if (tool === 'mining' && !this.drill) {
-      place(left.wrist, breakerLeft)
-      place(right.wrist, breakerRight)
-      chisel.position.z = chiselRest
+      bend(right, 0.3 + 1.05 * ease((t - 107) / 60) * (1 - ease((t - 240) / 125)))
     } else {
-      place(left.wrist, tool === 'mining' ? miningLeft : tool === 'cable' ? cableLeft : handsLeft, undefined, 0, -1)
-      place(right.wrist, tool === 'mining' ? miningRight : tool === 'cable' ? cableRight : handsRight)
+      if (!held || held === grips.cable) place(left.wrist, held ? cableLeft : handsLeft, undefined, 0, -1)
+      place(right.wrist, !held ? handsRight : held === grips.cable ? cableRight : held === grips.drill ? drillRest : breakerRest)
     }
+    if (held === twoHanded) this.followSide(twoHanded.side, twoHanded.radius)
     for (const { sleeve, wrist, elbow, sleeveRotation } of [left, right]) {
       wrist.position.subtractToRef(elbow, this.forearmDirection)
       const length = this.forearmDirection.length()
@@ -218,6 +217,18 @@ export class FirstPersonView {
       this.forearmDirection.scaleInPlace(1 / length)
       Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, this.forearmDirection, sleeveRotation)
     }
+  }
+
+  // Puts the left fist round the side handle, wherever the right hand has moved the tool.
+  private followSide(side: TransformNode, radius: number) {
+    const { left, right } = this.model,
+      tool = side.parent as TransformNode,
+      turn = right.wrist.rotationQuaternion!,
+      wrist = left.wrist
+    wrist.rotationQuaternion = turn.multiplyToRef(side.rotationQuaternion!, wrist.rotationQuaternion ?? new Quaternion())
+    side.position.multiplyToRef(tool.scaling, wrist.position).addInPlace(tool.position)
+    wrist.position.applyRotationQuaternionInPlace(turn).addInPlace(right.wrist.position)
+    wrist.position.subtractInPlace(gripCentre(-1, radius).applyRotationQuaternionInPlace(wrist.rotationQuaternion))
   }
 
   private splitRock(point: Vector3, tint: Color3) {

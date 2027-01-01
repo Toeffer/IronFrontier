@@ -7,7 +7,7 @@ Dieses Dokument beschreibt, aus welchen Paketen das Spiel besteht, wo jedes bear
 | Paket | Bearbeiten in Zweig | Ordner auf diesem Rechner | Was davon im Spiel liegt | Entscheidungen |
 |---|---|---|---|---|
 | Gebäude, Modelle | `gebaeude-runde2` (Labor) | `IronFrontier_Gebaeude2` | `public/models/labor/*.glbz`, `src/rendering/lab-models.json` | D-98, D-108, D-109 |
-| Gebäude, Spielcode | `gebaeude-runde2-spiel` | `IronFrontier_Labormodelle` | `src/rendering/lab-models.ts`, `settlement-decor.ts`, `first-person.ts`, `src/audio/tools.ts` | D-98, D-108, D-109 |
+| Gebäude, Spielcode | `gebaeude-runde2-spiel` | `IronFrontier_Labormodelle` | `src/rendering/lab-models.ts`, `settlement-decor.ts`, `first-person.ts`, `src/audio/tools.ts` | D-98, D-108, D-109, D-112 |
 | Zivilisation | `zivilisation2` | `IronFrontier_Zivilisation` | Regelprofil, Siedlung, Stadtwelten | D-100 bis D-107, D-111 |
 | Planeten, Brücke | `planeten-im-spiel` | `IronFrontier_Integration` | `scripts/planets.mjs`, Menüseite „Planeten erkunden“ | D-110 |
 | Planet 1, Kompassplanet | `magnetplanet-schliff` (Labor) | `IronFrontier_Magnetplanet` | `public/planeten/1/`, nicht in Git | D-110 |

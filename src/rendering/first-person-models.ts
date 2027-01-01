@@ -68,6 +68,18 @@ class Parts {
     this.add(CreateRibbon('', { pathArray: [inner, outer], sideOrientation: Mesh.DOUBLESIDE }, this.parent.getScene()), [0, 0, 0], [0, 0, 0], material)
   }
 
+  // A rounded limb between two points: a tapered shaft with a ball at each joint.
+  limb(from: Vector3, to: Vector3, d1: number, d2: number, material: StandardMaterial) {
+    const along = to.subtract(from),
+      length = along.length(),
+      middle = from.add(to).scaleInPlace(0.5)
+    const shaft = CreateCylinder('', { diameterBottom: d1, diameterTop: d2, height: length, tessellation: 12 }, this.parent.getScene())
+    this.add(shaft, [middle.x, middle.y, middle.z], [0, 0, 0], material)
+    shaft.rotationQuaternion = Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, along.scaleInPlace(1 / length), new Quaternion())
+    this.ellipsoid([d1, d1, d1], [from.x, from.y, from.z], material)
+    this.ellipsoid([d2, d2, d2], [to.x, to.y, to.z], material)
+  }
+
   finish() {
     for (const [material, meshes] of this.groups) {
       const mesh = meshes.length === 1 ? meshes[0] : Mesh.MergeMeshes(meshes)!
@@ -78,6 +90,13 @@ class Parts {
     }
   }
 }
+
+/**
+ * A closed hand round a bar. Hand frame: origin at the wrist, +z towards the fingers, thumb up, back of the hand outwards.
+ * The bar runs along local Y through `gripCentre`, so a tool whose handle lies on its own Y axis sits in the fist.
+ */
+export const gripCentre = (side: -1 | 1, radius: number) => new Vector3(-side * 0.012, 0, 0.066 + radius)
+const fingerStep = 0.0275
 
 // pilot: the stronger sun of the new look would burn the pale tool steel out.
 export function firstPersonModels(rig: TransformNode, pilot = false) {
@@ -118,35 +137,90 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
   function arm(label: string, side: -1 | 1) {
     const wrist = node(label + ' · Handgelenk', rig)
     const sleeve = node(label + ' · Unterarm', rig)
-    const elbow = new Vector3(side * 0.55, -0.58, 0.48)
+    const elbow = new Vector3(side * 0.5, -0.56, 0.3)
     const sleeveRotation = Quaternion.Identity()
     sleeve.rotationQuaternion = sleeveRotation
     // The sleeve runs from a camera-local elbow below the viewport to the
     // separately articulated wrist. Model its length along local +Y.
     const forearm = new Parts(sleeve)
-    forearm.cylinder(0.171, 0.118, 0.96, [0, -0.025, 0], canvas, [0, 0, 0], 14)
-    forearm.cylinder(0.143, 0.123, 0.149, [0, 0.431, 0], rubber, [0, 0, 0], 14)
-    forearm.cylinder(0.151, 0.147, 0.053, [0, 0.367, 0], accent, [0, 0, 0], 14)
-    forearm.cylinder(0.153, 0.151, 0.012, [0, 0.334, 0], seam, [0, 0, 0], 14)
+    forearm.cylinder(0.142, 0.094, 0.96, [0, -0.025, 0], canvas, [0, 0, 0], 14)
+    forearm.cylinder(0.118, 0.092, 0.149, [0, 0.431, 0], rubber, [0, 0, 0], 14)
+    forearm.cylinder(0.126, 0.122, 0.053, [0, 0.367, 0], accent, [0, 0, 0], 14)
+    forearm.cylinder(0.128, 0.126, 0.012, [0, 0.334, 0], seam, [0, 0, 0], 14)
     forearm.finish()
 
-    const glove = new Parts(wrist)
-    glove.ellipsoid([0.115, 0.081, 0.09], [0, 0.003, 0.024], leather)
-    glove.ellipsoid([0.142, 0.089, 0.17], [0, 0.001, 0.078], leather)
-    glove.box([0.105, 0.021, 0.072], [side * 0.003, 0.044, 0.067], accent, [-0.07, side * 0.12, 0])
-    glove.box([0.074, 0.008, 0.012], [side * 0.003, 0.055, 0.058], seam, [-0.07, side * 0.12, 0])
-    glove.ellipsoid([0.049, 0.044, 0.091], [-side * 0.061, -0.017, 0.098], leather, [0.24, side * 0.48, 0])
-    glove.finish()
-
-    const fingers = node(label + ' · Finger', wrist)
-    fingers.position.z = 0.115
-    const digits = new Parts(fingers)
-    for (const [x, length] of [[-0.049, 0.077], [-0.016, 0.089], [0.017, 0.083], [0.049, 0.071]]) {
-      digits.ellipsoid([0.037, 0.044, length], [x, -0.014, length * 0.35], leather)
-      digits.ellipsoid([0.031, 0.027, length * 0.43], [x, 0.009, length * 0.29], rubber)
+    // Empty hand: fingers hang a little bent; two joints close them (gathering).
+    const open = node(label + ' · offen', wrist)
+    const palm = new Parts(open)
+    const back = (parts: Parts, knuckles: Vector3[]) => {
+      // Four bones under one glove, a soft pad on the palm side and the plate on the back of the hand.
+      knuckles.forEach((k, i) => parts.limb(new Vector3(side * 0.006, (1.5 - i) * 0.017, 0.008), k, 0.047, 0.035, leather))
+      const middle = knuckles[1].add(knuckles[2]).scaleInPlace(0.5)
+      parts.ellipsoid([0.05, 0.1, 0.1], [middle.x * 0.5 - side * 0.002, -0.002, middle.z * 0.52], leather)
+      const yaw = Math.atan2(middle.x - side * 0.006, middle.z - 0.008)
+      parts.box([0.011, 0.07, 0.056], [middle.x * 0.56 + side * 0.0235, 0, middle.z * 0.56], accent, [0, yaw, 0])
+      parts.box([0.006, 0.05, 0.01], [middle.x * 0.5 + side * 0.029, 0, middle.z * 0.5], seam, [0, yaw, 0])
+      for (const k of knuckles) parts.ellipsoid([0.026, 0.026, 0.034], [k.x + side * 0.007, k.y, k.z], rubber)
     }
-    digits.finish()
-    return { wrist, fingers, sleeve, elbow, sleeveRotation }
+    const row = [0, 1, 2, 3].map((i) => new Vector3(side * 0.01, (1.5 - i) * fingerStep, 0.108 - Math.abs(i - 1) * 0.006))
+    back(palm, row)
+    const thumb = [[-0.006, 0.026, 0.026], [-0.03, 0.05, 0.066], [-0.036, 0.057, 0.1], [-0.033, 0.056, 0.127]].map(([x, y, z]) => new Vector3(side * x, y, z))
+    for (let i = 0; i < 3; i++) palm.limb(thumb[i], thumb[i + 1], 0.04 - i * 0.004, 0.036 - i * 0.004, leather)
+    palm.finish()
+
+    const fingers = node(label + ' · Finger', open)
+    fingers.position.set(row[0].x, 0, 0.104)
+    const tips = node(label + ' · Fingerspitzen', fingers)
+    tips.position.z = 0.046
+    const roots = new Parts(fingers),
+      ends = new Parts(tips)
+    row.forEach((k, i) => {
+      const long = [0.94, 1.04, 1, 0.84][i],
+        z = k.z - 0.104
+      roots.limb(new Vector3(0, k.y, z), new Vector3(0, k.y * 0.98, 0.046 * long), 0.032, 0.029, leather)
+      const bend = new Vector3(-side * 0.011, k.y * 0.96, 0.034 * long)
+      ends.limb(new Vector3(0, k.y * 0.98, 0.046 * (long - 1)), bend, 0.029, 0.027, leather)
+      ends.limb(bend, new Vector3(-side * 0.03, k.y * 0.95, 0.056 * long), 0.027, 0.023, leather)
+      ends.ellipsoid([0.02, 0.022, 0.026], [-side * 0.016, k.y * 0.955, 0.045 * long], rubber)
+    })
+    roots.finish()
+    ends.finish()
+
+    const fists: TransformNode[] = []
+    function fist(name: string, radius: number) {
+      const closed = node(label + ' · ' + name, wrist)
+      const parts = new Parts(closed)
+      const c = gripCentre(side, radius),
+        ring = radius + 0.0135
+      // Angle round the bar: 0 towards the wrist, 90 on the outside, 180 in front, 270 on the palm side.
+      const at = (degrees: number, lift: number, y: number) => {
+        const a = (degrees * Math.PI) / 180
+        return new Vector3(c.x + side * Math.sin(a) * (ring + lift), y, c.z - Math.cos(a) * (ring + lift))
+      }
+      const knuckles = [0, 1, 2, 3].map((i) => at(98 - Math.abs(i - 1) * 3, 0.01, (1.5 - i) * fingerStep))
+      back(parts, knuckles)
+      // Heel of the hand: fills the space between wrist and bar.
+      parts.ellipsoid([0.066, 0.104, 0.05], [c.x + side * 0.016, -0.006, c.z - ring - 0.004], leather)
+      knuckles.forEach((k, i) => {
+        const long = [0.96, 1.03, 1, 0.9][i],
+          joints = [k, at(98 + 66 * long, 0.005, k.y), at(98 + 132 * long, 0.001, k.y * 0.98), at(98 + 186 * long, 0, k.y * 0.96)]
+        for (let j = 0; j < 3; j++) parts.limb(joints[j], joints[j + 1], 0.031 - j * 0.0025, 0.0285 - j * 0.0025, leather)
+        parts.ellipsoid([0.024, 0.023, 0.024], [joints[1].x + side * 0.004, k.y, joints[1].z + 0.006], rubber)
+      })
+      const y = 2.05 * fingerStep
+      const grip = [new Vector3(0, 0.03, 0.022), at(-38, 0.008, y - 0.004), at(-88, 0.003, y + 0.003), at(-132, 0.001, y)]
+      for (let i = 0; i < 3; i++) parts.limb(grip[i], grip[i + 1], 0.04 - i * 0.004, 0.036 - i * 0.004, leather)
+      parts.finish()
+      closed.setEnabled(false)
+      fists.push(closed)
+      return closed
+    }
+    // Null: the open hand.
+    const hold = (grip: TransformNode | null) => {
+      open.setEnabled(!grip)
+      for (const f of fists) f.setEnabled(f === grip)
+    }
+    return { side, wrist, fingers, tips, sleeve, elbow, sleeveRotation, fist, hold }
   }
 
   const left = arm('Linker Handschuh', -1)
@@ -154,15 +228,40 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
 
   const forward: Point = [Math.PI / 2, 0, 0]
 
+  /**
+   * A bar that stands off a tool to the left, `drop` radians below level, and the node the left hand closes round:
+   * its Y axis is the bar with the thumb towards the tool, its Z axis points the way the tool does.
+   */
+  function sideHandle(tool: TransformNode, parts: Parts, root: Vector3, drop: number, gap: number, length: number, radius: number) {
+    const out = new Vector3(-Math.cos(drop), -Math.sin(drop), 0),
+      on = (d: number) => root.add(out.scale(d)),
+      bar = (from: number, to: number, r: number, material: StandardMaterial) => {
+        const m = on((from + to) / 2)
+        parts.cylinder(r * 2, r * 2, to - from, [m.x, m.y, m.z], material, [0, 0, Math.PI / 2 + drop], 14)
+      }
+    parts.cylinder(0.128, 0.128, 0.022, [root.x, root.y, root.z], gunmetal, [Math.PI / 2, 0, 0], 18)
+    bar(0.05, gap + 0.012, radius * 0.72, gunmetal)
+    bar(gap, gap + 0.008, radius * 1.5, accent)
+    bar(gap, gap + length, radius, rubber)
+    for (let i = 0; i < 5; i++) bar(gap + 0.02 + i * 0.021, gap + 0.026 + i * 0.021, radius * 1.06, leather)
+    bar(gap + length, gap + length + 0.008, radius * 1.35, accent)
+    const grip = node(tool.name + ' · Seitengriff', tool)
+    grip.position.copyFrom(on(gap + length * 0.52))
+    const up = out.scale(-1)
+    grip.rotationQuaternion = Quaternion.RotationQuaternionFromAxis(Vector3.Cross(up, Vector3.Forward()), up, Vector3.Forward())
+    return grip
+  }
+
   // Compact breaker: grip bow behind, piston housing in line with the hand, red bellows for the recoil, chisel in the nose.
   const hammer = node('Presslufthammer', right.wrist)
-  hammer.position.set(-0.027, -0.02, 0.125)
-  hammer.scaling.setAll(1.42)
+  const size = 1.42
+  hammer.position.copyFrom(gripCentre(1, 0.025 * size))
+  hammer.scaling.setAll(size)
   const hammerParts = new Parts(hammer)
   hammerParts.cylinder(0.046, 0.044, 0.13, [0, 0, 0], rubber)
   for (let i = 0; i < 4; i++) hammerParts.cylinder(0.05, 0.05, 0.007, [0, -0.045 + i * 0.03, 0], leather)
   for (const side of [-1, 1]) {
-    hammerParts.box([0.042, 0.03, 0.115], [0, side * 0.071, 0.034], gunmetal, [side * 0.16, 0, 0])
+    hammerParts.box([0.042, 0.022, 0.115], [0, side * 0.071, 0.034], gunmetal, [side * 0.12, 0, 0])
     hammerParts.box([0.026, 0.096, 0.128], [side * 0.03, 0.002, 0.146], shell)
     for (let i = 0; i < 4; i++) hammerParts.box([0.006, 0.034, 0.007], [side * 0.043, 0.02, 0.112 + i * 0.018], gunmetal)
     hammerParts.box([0.006, 0.012, 0.09], [side * 0.043, -0.026, 0.146], accent)
@@ -174,6 +273,8 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
   for (let i = 0; i < 4; i++) hammerParts.cylinder(0.076 - i * 0.002, 0.076 - i * 0.002, 0.009, [0, 0, 0.243 + i * 0.016], accent, forward, 14)
   hammerParts.cylinder(0.054, 0.038, 0.04, [0, 0, 0.322], shell, forward, 12)
   hammerParts.cylinder(0.05, 0.05, 0.005, [0, 0, 0.304], lit, forward, 12)
+  // Side handle for the left hand: a clamp round the nose of the housing, the bar points down and outwards.
+  const hammerSide = sideHandle(hammer, hammerParts, new Vector3(0, 0, 0.216), 0.63, 0.06, 0.13, 0.021)
   hammerParts.finish()
 
   const chisel = node('Meißel', hammer)
@@ -186,44 +287,57 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
 
   // Closed cassette: the coil shows through its window, a nozzle lays the cable.
   const spool = node('Kabelrolle', left.wrist)
-  spool.position.set(0.032, 0.09, 0.137)
+  spool.position.copyFrom(gripCentre(-1, 0.024))
   const spoolParts = new Parts(spool)
+  // Bow handle behind the cassette; the cassette itself stands in front of the knuckles.
+  spoolParts.cylinder(0.048, 0.048, 0.15, [0, 0, 0], rubber)
+  for (let i = 0; i < 5; i++) spoolParts.cylinder(0.051, 0.051, 0.006, [0, -0.05 + i * 0.025, 0], leather)
+  for (const end of [-1, 1]) spoolParts.box([0.034, 0.02, 0.13], [0, end * 0.084, 0.048], gunmetal, [end * 0.12, 0, 0])
+  const reel = node('Kassette', spool)
+  reel.position.z = 0.205
+  const reelParts = new Parts(reel)
   const axle: Point = [0, 0, Math.PI / 2]
-  spoolParts.cylinder(0.262, 0.262, 0.05, [0, 0, 0], gunmetal, axle, 24)
-  spoolParts.cylinder(0.268, 0.268, 0.018, [0, 0, 0], accent, axle, 24)
+  reelParts.cylinder(0.262, 0.262, 0.05, [0, 0, 0], gunmetal, axle, 24)
+  reelParts.cylinder(0.268, 0.268, 0.018, [0, 0, 0], accent, axle, 24)
   for (const side of [-1, 1]) {
-    spoolParts.cylinder(0.236, 0.236, 0.036, [side * 0.042, 0, 0], shell, axle, 24)
-    for (let i = 0; i < 3; i++) spoolParts.ring(0.12 + i * 0.03, 0.014, [side * 0.06, 0, 0], i % 2 ? cable : copper, axle)
-    spoolParts.cylinder(0.076, 0.07, 0.022, [side * 0.066, 0, 0], gunmetal, axle, 14)
-    spoolParts.ring(0.082, 0.007, [side * 0.07, 0, 0], lit, axle)
-    spoolParts.cylinder(0.032, 0.032, 0.03, [side * 0.068, 0, 0], accent, axle, 10)
+    reelParts.cylinder(0.236, 0.236, 0.036, [side * 0.042, 0, 0], shell, axle, 24)
+    for (let i = 0; i < 3; i++) reelParts.ring(0.12 + i * 0.03, 0.014, [side * 0.06, 0, 0], i % 2 ? cable : copper, axle)
+    reelParts.cylinder(0.076, 0.07, 0.022, [side * 0.066, 0, 0], gunmetal, axle, 14)
+    reelParts.ring(0.082, 0.007, [side * 0.07, 0, 0], lit, axle)
+    reelParts.cylinder(0.032, 0.032, 0.03, [side * 0.068, 0, 0], accent, axle, 10)
     for (let spoke = 0; spoke < 3; spoke++) {
       const a = (spoke * Math.PI * 2) / 3 + 0.5
-      spoolParts.box([0.014, 0.075, 0.016], [side * 0.064, Math.cos(a) * 0.073, Math.sin(a) * 0.073], shell, [a, 0, 0])
+      reelParts.box([0.014, 0.075, 0.016], [side * 0.064, Math.cos(a) * 0.073, Math.sin(a) * 0.073], shell, [a, 0, 0])
     }
   }
-  spoolParts.box([0.034, 0.022, 0.05], [0, 0.138, -0.03], gunmetal)
-  spoolParts.box([0.024, 0.012, 0.004], [0, 0.14, -0.057], lit)
-  spoolParts.cylinder(0.05, 0.036, 0.06, [0, -0.1, 0.105], gunmetal, [Math.PI * 0.72, 0, 0], 10)
+  reelParts.box([0.034, 0.022, 0.05], [0, 0.138, -0.03], gunmetal)
+  reelParts.box([0.024, 0.012, 0.004], [0, 0.14, -0.057], lit)
+  reelParts.cylinder(0.05, 0.036, 0.06, [0, -0.1, 0.105], gunmetal, [Math.PI * 0.72, 0, 0], 10)
+  reelParts.finish()
   spoolParts.finish()
 
-  // Magnetic coupling with three flat contacts.
+  // Coupling with a pistol grip, like a charging plug: the cable leaves the handle below, three flat contacts in front.
   const plug = node('Kabelende', right.wrist)
-  plug.position.set(-0.026, -0.018, 0.147)
+  plug.position.copyFrom(gripCentre(1, 0.023))
   const plugParts = new Parts(plug)
-  plugParts.cylinder(0.033, 0.034, 0.152, [0, 0, -0.031], cable, forward)
-  plugParts.box([0.05, 0.058, 0.09], [0, 0.004, 0.052], gunmetal)
-  for (const side of [-1, 1]) plugParts.box([0.024, 0.048, 0.074], [side * 0.026, 0.004, 0.054], shell)
-  plugParts.box([0.018, 0.006, 0.034], [0, 0.035, 0.046], accent)
-  plugParts.box([0.07, 0.054, 0.005], [0, 0.004, 0.099], lit)
-  plugParts.box([0.062, 0.046, 0.02], [0, 0.004, 0.111], gunmetal)
-  for (const x of [-0.019, 0, 0.019]) plugParts.box([0.009, 0.026, 0.02], [x, 0.004, 0.128], copper)
+  plugParts.cylinder(0.044, 0.046, 0.15, [0, -0.01, 0], rubber)
+  plugParts.cylinder(0.052, 0.048, 0.022, [0, -0.09, 0], gunmetal)
+  plugParts.cylinder(0.026, 0.032, 0.05, [0, -0.12, 0], cable)
+  plugParts.limb(new Vector3(0, -0.14, 0), new Vector3(0.012, -0.24, -0.05), 0.026, 0.026, cable)
+  plugParts.limb(new Vector3(0.012, -0.24, -0.05), new Vector3(0.05, -0.46, -0.12), 0.026, 0.026, cable)
+  plugParts.box([0.056, 0.056, 0.13], [0, 0.098, 0.034], gunmetal)
+  for (const side of [-1, 1]) plugParts.box([0.018, 0.048, 0.104], [side * 0.026, 0.1, 0.032], shell)
+  plugParts.box([0.022, 0.008, 0.05], [0, 0.128, 0.02], accent)
+  plugParts.box([0.016, 0.03, 0.014], [0, 0.052, 0.027], accent)
+  plugParts.box([0.072, 0.06, 0.006], [0, 0.098, 0.1], lit)
+  plugParts.box([0.064, 0.052, 0.022], [0, 0.098, 0.113], gunmetal)
+  for (const x of [-0.019, 0, 0.019]) plugParts.box([0.009, 0.028, 0.022], [x, 0.098, 0.132], copper)
   plugParts.finish()
 
   // D-80 A: the hand drill (industrial profile, stage 4) replaces the breaker: pistol grip in the right hand, open windings
   // and a guard ring in front. Chuck and auger are one node, so the flight always turns with its shaft.
   const drill = node('Handbohrer', right.wrist)
-  drill.position.set(-0.027, -0.035, 0.125)
+  drill.position.copyFrom(gripCentre(1, 0.0265))
   const drillParts = new Parts(drill)
   drillParts.cylinder(0.05, 0.056, 0.17, [0, -0.02, 0], rubber)
   drillParts.box([0.06, 0.036, 0.095], [0, -0.118, 0.004], shell)
@@ -240,6 +354,7 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
     const a = Math.PI / 2 + (i * Math.PI * 2) / 3
     drillParts.box([0.01, 0.01, 0.13], [Math.cos(a) * 0.044, 0.115 + Math.sin(a) * 0.044, 0.112], gunmetal)
   }
+  const drillSide = sideHandle(drill, drillParts, new Vector3(0, 0.115, 0.064), 0.2, 0.062, 0.14, 0.024)
   drillParts.finish()
   const bit = node('Bohrspitze', drill)
   bit.position.set(0, 0.115, 0.142)
@@ -249,5 +364,11 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
   bitParts.auger(0.017, 0.032, 0.03, 0.2, steel)
   bitParts.finish()
 
-  return { left, right, hammer, chisel, drill, bit, spool, plug, materials }
+  const grips = {
+    hammer: { right: right.fist('Faust am Hammer', 0.025 * size), left: left.fist('Faust am Seitengriff', 0.021 * size), side: hammerSide, radius: 0.021 * size },
+    drill: { right: right.fist('Faust am Bohrer', 0.0265), left: left.fist('Faust am Bohrergriff', 0.024), side: drillSide, radius: 0.024 },
+    cable: { right: right.fist('Faust am Kabelende', 0.023), left: left.fist('Faust an der Kassette', 0.024) },
+  }
+
+  return { left, right, grips, hammer, chisel, drill, bit, spool, plug, materials }
 }
