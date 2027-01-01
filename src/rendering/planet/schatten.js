@@ -1,6 +1,7 @@
 // One shadow for both worlds of a planet: plants of the planet and machines of the game throw it, ground and machines catch it.
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore'
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import '@babylonjs/core/Shaders/shadowMap.vertex'
 import '@babylonjs/core/Shaders/shadowMap.fragment'
@@ -33,13 +34,15 @@ else if(wind.w!=0.&&wind.x+wind.z!=0.){mat4 W=mat4(world0,world1,world2,world3);
     const b = bendOf(scene)
     for (const k in b) e.setFloat4(k, ...b[k])
   })
+  // Babylon leaves the shadow out of its shaders while nothing throws one, and would compile the ground a second time later.
+  g.getShadowMap().renderList.push(new Mesh('Schattenhalter', scene))
   // Casters of the game near the eye, gathered once a picture for all three cascades
   let liste = [], bild = -1
   g.getShadowMap().getCustomRenderList = (_, eigene) => {
     if (bild !== scene.getFrameId()) {
       bild = scene.getFrameId()
       const c = scene.activeCamera.globalPosition
-      liste = (eigene ?? []).slice()
+      liste = eigene.slice(1)
       for (const m of spiel.getShadowMap().renderList ?? []) {
         if (!m.isEnabled()) continue
         const s = m.getBoundingInfo().boundingSphere
