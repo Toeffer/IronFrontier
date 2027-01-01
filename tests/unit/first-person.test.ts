@@ -192,9 +192,10 @@ it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen fr
     expect(node('Presslufthammer').isEnabled()).toBe(false)
     expect(node('Rechter Handschuh · Handgelenk').position.z).toBeGreaterThan(0.9)
     const fingers = node('Rechter Handschuh · Finger')
-    const reached = fingers.rotation.x
+    // The fingers close about the knuckles, towards the palm.
+    const reached = -fingers.rotation.y
     view.update(82, mining)
-    expect(fingers.rotation.x).toBeGreaterThan(reached)
+    expect(-fingers.rotation.y).toBeGreaterThan(reached)
     expect(onTool).not.toHaveBeenCalled()
 
     view.update(16, { ...mining, tool: 'cable' })
@@ -208,6 +209,48 @@ it('zeigt zum Greifen und Verkabeln passende Modelle und gibt alle Ressourcen fr
     expect(scene.transformNodes).toHaveLength(0)
     expect(scene.lights).toHaveLength(0)
     expect(scene.materials.filter((material) => material !== scene.defaultMaterial)).toHaveLength(0)
+  } finally {
+    engine.dispose()
+  }
+})
+
+it('D-112: beide Hände umschließen den Griff des Werkzeugs, auch mitten im Schlag und beim Gehen', () => {
+  const { engine, scene, view, node } = setup()
+  try {
+    for (const [drill, tool, left, right] of [
+      [false, 'Presslufthammer', 'Faust am Seitengriff', 'Faust am Hammer'],
+      [true, 'Handbohrer', 'Faust am Bohrergriff', 'Faust am Bohrer'],
+    ] as const) {
+      const frame = { ...mining, drill, walkSpeed: 4.5 }
+      view.cancel()
+      view.update(0, frame)
+      view.strike(mining.target!, point)
+      for (let t = 0; t < 400; t += 25) {
+        view.update(25, frame)
+        scene.render()
+        for (const [fist, bar] of [
+          [node('Linker Handschuh · ' + left), node(tool + ' · Seitengriff')],
+          [node('Rechter Handschuh · ' + right), node(tool)],
+        ]) {
+          expect(fist.isEnabled()).toBe(true)
+          // The hand closes round its own Y axis; it must run along the bar and through the middle of the fingers.
+          const centre = bar.getAbsolutePosition(),
+            inHand = Vector3.TransformCoordinates(centre, fist.getWorldMatrix().clone().invert())
+          expect(Math.abs(inHand.y)).toBeLessThan(0.02)
+          const box = fist.getHierarchyBoundingVectors(true)
+          for (const axis of ['x', 'y', 'z'] as const) {
+            expect(centre[axis]).toBeGreaterThan(box.min[axis])
+            expect(centre[axis]).toBeLessThan(box.max[axis])
+          }
+          const a = fist.getDirection(Vector3.Up()).normalize(),
+            b = bar.getDirection(Vector3.Up()).normalize()
+          expect(Vector3.Dot(a, b)).toBeGreaterThan(0.999)
+        }
+      }
+    }
+    view.update(0, { ...mining, tool: 'hands', target: null })
+    expect(node('Rechter Handschuh · offen').isEnabled()).toBe(true)
+    expect(node('Rechter Handschuh · Faust am Hammer').isEnabled()).toBe(false)
   } finally {
     engine.dispose()
   }

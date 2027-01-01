@@ -2182,3 +2182,14 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 - **Polymer-Lieferdepot:** Baukatalog und Forschung bieten es nicht mehr an, weil es hier keinen Polymerauftrag gibt. Stände mit einem Depot laden weiter.
 
 **Status:** vorgeschlagen, umgesetzt im Zweig `zivilisation2`.
+
+## D-112 Hände greifen die Werkzeuge · vorgeschlagen
+
+**Anlass.** Der Auftraggeber fand die Hände am Mini-Presslufthammer merkwürdig. Die Prüfung aller Werkzeuge zeigte dieselbe Ursache: Die Hand war ein offener Handschuh, der neben dem Griff stand, und die Finger liefen durch das Werkzeug.
+
+- **Faust statt Handschuh:** Finger und Daumen haben Gelenke und schließen sich um den Griff. Die offene Hand bleibt für das Aufheben.
+- **Seitengriff:** Presslufthammer und Bohrer haben links einen zweiten Griff. Die linke Hand bleibt daran, auch im Schlag und beim Gehen.
+- **Kabelrolle:** Die Trommel hängt an einem Bügelgriff, der Stecker ist eine Kupplung mit Pistolengriff.
+- **Arme:** schlanker, mit Ellbogen außerhalb des Bilds.
+
+**Status:** vorgeschlagen, umgesetzt im Zweig `gebaeude-runde2-spiel`.
