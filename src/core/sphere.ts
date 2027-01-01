@@ -116,3 +116,26 @@ export function seenFrom(radius: number, eye: Spot, at: Spot, h: number): Vec {
     k = scaleAt(radius, eye.x, eye.z)
   return [dot(p, f.u) / k, (dot(p, f.up) - radius) / k, dot(p, f.v) / k]
 }
+
+// ---------------------------------------------------------------------------
+// Atlas: the six charts side by side on one flat map, three in a row, so that the simulation knows a single x and z.
+// Every chart lies in the middle of a square tile; what is left of the tile beyond the seams belongs to nobody.
+// ---------------------------------------------------------------------------
+const COLUMNS = 3
+
+/** Side of a tile in cells: the widest place of a chart and two cells of edge. */
+export const tileSide = (radius: number, cell: number) => 2 * (Math.ceil((HALF_WIDTH * radius) / cell) + 2)
+
+/** Atlas metres → chart metres; side is the side of a tile in metres. Null outside the six tiles. */
+export function atlasSpot(side: number, x: number, z: number): Spot | null {
+  const i = Math.floor(x / side),
+    j = Math.floor(z / side)
+  if (!(i >= 0 && i < COLUMNS && j >= 0 && j < FACES.length / COLUMNS)) return null
+  return { face: j * COLUMNS + i, x: x - (i + 0.5) * side, z: z - (j + 0.5) * side }
+}
+
+/** Chart metres → atlas metres. */
+export const atlasPlace = (side: number, { face, x, z }: Spot) => ({
+  x: ((face % COLUMNS) + 0.5) * side + x,
+  z: (Math.floor(face / COLUMNS) + 0.5) * side + z,
+})

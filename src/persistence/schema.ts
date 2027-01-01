@@ -9,7 +9,7 @@ import { fuelGoal, polymerGoal, type Polymer } from '../data/chemistry'
 import { electronicsGoal } from '../data/electronics'
 import { SEED, TERRAIN_VERSION, type Pose } from '../core/terrain'
 import { buildable, depositOf, ore } from '../core/terrain-access'
-import { cellOf, flatIndex, LEGACY_WORLD } from '../core/world-spec'
+import { natural, cellOf, flatIndex, LEGACY_WORLD } from '../core/world-spec'
 import {
   decodeWorld,
   decodeWorldSave,
@@ -77,7 +77,7 @@ export function encode(w: SessionWorld, pose: Pose) {
     stock = worldSave ? w.stock.snapshot() : [],
     // V0.10 G04: Kenntnisstand neuer Welten (Aufdeckung als Zellenläufe, beprobte IDs); die Startfläche allein ist der
     // Standard und wird nicht geschrieben — sie entsteht beim Laden aus der Weltbeschreibung (G00).
-    learned = worldSave && spec.generator === 'world' ? w.exploration.snapshot() : null,
+    learned = worldSave && natural(spec) ? w.exploration.snapshot() : null,
     exploration =
       learned && (learned.probed.length || JSON.stringify(learned.seen) !== JSON.stringify(new Exploration(spec).snapshot().seen))
         ? learned
@@ -1013,7 +1013,7 @@ export function decode(text: string) {
   // Überlappung, beprobte Lagerstätten-IDs aufsteigend und bekannt; jede Probe muss in der Aufdeckung liegen.
   if (o.exploration !== undefined) {
     const label = 'Erkundung'
-    check((schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION) && save !== null && w.spec.generator === 'world', label)
+    check((schemaVersion === EXPLORATION_SCHEMA_VERSION || schemaVersion === TRIP_SCHEMA_VERSION) && save !== null && natural(w.spec), label)
     const x = record(o.exploration, label)
     check(
       Object.keys(x).length === 2 &&
@@ -1302,6 +1302,6 @@ export function decode(text: string) {
   w.power()
   // V0.10 G04: alte Spielstände ohne Erkundung (Schema 27 und früher) starten mit der Startfläche; steht der Spieler
   // woanders, deckt seine gespeicherte Position die Umgebung auf (wie im laufenden Spiel, G00).
-  if (save !== null && w.spec.generator === 'world' && o.exploration === undefined) w.exploration.reveal(pose.x, pose.z)
+  if (save !== null && natural(w.spec) && o.exploration === undefined) w.exploration.reveal(pose.x, pose.z)
   return { world: w, pose }
 }

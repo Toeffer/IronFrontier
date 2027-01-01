@@ -10,7 +10,7 @@ import {
   standCellKey,
 } from '../core/world-biome'
 import { sample, worldSpawnCell } from '../core/world-terrain'
-import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { natural, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { SessionWorld } from './objectives'
 import type { Result } from './world'
 
@@ -58,10 +58,10 @@ function worldBook(spec: WorldSpec): StandBook {
 }
 /** Niederwald-Standorte einer Welt: Bestand ('terrain', 'testflat') → feste Liste; 'world' → aus dem Biom (E00). */
 export function standsOf(spec: WorldSpec = LEGACY_WORLD): readonly (readonly [number, number])[] {
-  return spec.generator === 'world' ? worldBook(spec).list : stands
+  return natural(spec) ? worldBook(spec).list : stands
 }
 export function standAt(x: number, z: number, spec: WorldSpec = LEGACY_WORLD) {
-  if (spec.generator !== 'world') return stands.findIndex(([a, b]) => a === x && b === z)
+  if (!natural(spec)) return stands.findIndex(([a, b]) => a === x && b === z)
   return worldBook(spec).index.get(standCellKey(x, z)) ?? -1
 }
 export function harvest(w: SessionWorld, x: number, z: number, range: number): Result {

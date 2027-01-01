@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import { buildable, depositCells, deposits, foundationCells, ore, spawnPose } from '../core/terrain-access'
 import { catalog, limits, total, type Bag, type Kind, type Recipe } from '../data/catalog'
 import type { Factory } from './production'
@@ -40,7 +41,7 @@ const iron = [
 // neue Welten führen zur Start-Eisenlagerstätte und nur, solange sie bekannt ist (G00). Unbekannte oder leere
 // Lagerstätten werden nie als Ziel genannt.
 function guideIron(w: Factory): Cell[] {
-  if (w.spec.generator !== 'world') return iron
+  if (!natural(w.spec)) return iron
   const d = deposits(w.spec).find(
     (d) => d.item === 'iron_ore' && w.exploration.depositState(d.id) !== 'unknown' && (w.stock.yieldable(d.id) ?? 0) > 0,
   )

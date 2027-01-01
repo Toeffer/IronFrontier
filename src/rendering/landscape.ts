@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import { RockView } from './rocks'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -134,7 +135,7 @@ export class ShoreView {
       this.clear()
       this.spec = spec
     }
-    if (spec.generator !== 'world') return false
+    if (!natural(spec)) return false
     const distance = reach ?? camera.maxZ
     return this.apply(
       spec,
@@ -260,7 +261,7 @@ export class WorldOreView {
   }
   private sync(exploration: Exploration | null, occupied?: TreeCells): number {
     const spec = exploration?.spec ?? null
-    if (!exploration || !spec || spec.generator !== 'world') {
+    if (!exploration || !spec || !natural(spec)) {
       this.clear()
       return 0
     }
@@ -405,7 +406,7 @@ export class NatureView {
       this.clear()
       this.spec = spec
     }
-    if (spec.generator !== 'world') return false
+    if (!natural(spec)) return false
     this.occupied = occupied ?? null
     const revision = occupied?.revision ?? -1
     if (revision !== this.revision) {
@@ -935,9 +936,9 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       if (spec === shown) return
       shown = spec
       if (valley) {
-        s.fogDensity = spec.generator === 'world' ? 0.0065 : 0.0045
-        sun.shadowFrustumSize = spec.generator === 'world' ? 76 : 0
-        if (spec.generator === 'world') valley.paint(spec, [])
+        s.fogDensity = natural(spec) ? 0.0065 : 0.0045
+        sun.shadowFrustumSize = natural(spec) ? 76 : 0
+        if (natural(spec)) valley.paint(spec, [])
         else {
           sun.position.set(65,115,74)
           sun.shadowMinZ = camera.minZ
@@ -945,7 +946,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
           shadow.darkness = 0.3
         }
       }
-      const site = spec.generator === 'world' ? stationCell(spec) : null,
+      const site = natural(spec) ? stationCell(spec) : null,
         dx = site ? (site.x - station.x) * spec.cellMeters : 0,
         dz = site ? (site.z - station.z) * spec.cellMeters : 0,
         dy = site ? worldGround(spec, (site.x + 0.5) * spec.cellMeters, (site.z + 0.5) * spec.cellMeters) : 0

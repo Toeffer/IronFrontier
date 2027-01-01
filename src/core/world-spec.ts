@@ -24,11 +24,11 @@ export const SEED_MAX = 0xFFFFFFFF
 export const TEST_GENERATOR_IDS = ['testflat'] as const
 /** Bekannte Welt-Generatoren; unbekannte IDs wirft createWorldSpec ab. */
 // V0.10 C00: 'world' ist der eigene, versionierte Generator für neue Welten (src/core/world-terrain.ts).
-export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain', 'world'] as const
+export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain', 'world', 'planet'] as const
 export type GeneratorId = (typeof GENERATOR_IDS)[number]
 
 /** Bekannte regionale Layout-IDs; unbekannte IDs wirft createWorldSpec ab. */
-export const LAYOUT_IDS = ['legacy', 'testgrid'] as const
+export const LAYOUT_IDS = ['legacy', 'testgrid', 'planet'] as const
 export type LayoutId = (typeof LAYOUT_IDS)[number]
 
 /** Weltbeschreibung ohne Regelprofil — Profil und Welt bleiben getrennt (A01). */
@@ -52,6 +52,11 @@ export interface WorldSpecFields {
   readonly layout: string
 }
 
+/** Longest side of a planet's atlas (D-114): three charts in a row, enough for a radius of 3.2 km. */
+const MAX_PLANET_SIDE = 4096
+/** Worlds with a landscape of their own: weather, finite deposits, exploration. Not the fixed map and the test grounds. */
+export const natural = (spec: WorldSpec) => spec.generator === 'world' || spec.generator === 'planet'
+
 function integer(v: unknown, field: string, min: number, max: number): number {
   if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min || v > max)
     throw Error(`Ungültige Weltbeschreibung · ${field}: erwartet Ganzzahl ${min}..${max}, erhalten ${String(v)}`)
@@ -69,9 +74,10 @@ function known<T extends string>(v: unknown, ids: readonly T[], field: string): 
 // every autosave does not build the whole map again (one second on the Standard map).
 let recent: WorldSpec[] = []
 export function createWorldSpec(fields: WorldSpecFields): WorldSpec {
+  const longest = fields.generator === 'planet' ? MAX_PLANET_SIDE : MAX_SIDE
   const spec: WorldSpec = Object.freeze({
-    width: integer(fields.width, 'width', 1, MAX_SIDE),
-    depth: integer(fields.depth, 'depth', 1, MAX_SIDE),
+    width: integer(fields.width, 'width', 1, longest),
+    depth: integer(fields.depth, 'depth', 1, longest),
     seed: integer(fields.seed, 'seed', 0, SEED_MAX),
     generator: known(fields.generator, GENERATOR_IDS, 'generator'),
     generatorVersion: integer(fields.generatorVersion, 'generatorVersion', 0, Number.MAX_SAFE_INTEGER),

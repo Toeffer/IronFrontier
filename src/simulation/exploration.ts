@@ -10,9 +10,9 @@
 // Kompakt: ein Bit je Zelle (width·depth/8 Bytes; 512 × 512 = 32 KiB) und die Menge beprobter Lagerstätten-IDs.
 import { depositAt, depositOf, deposits, oilFields, spawnPose } from '../core/terrain-access'
 import { FIELD_SIZE, oreFields, START_ITEMS, type Deposit } from '../core/world-deposits'
-import { SPREAD_DEPOSITS } from '../core/world-terrain'
+import { rulesOf, SPREAD_DEPOSITS } from '../core/world-terrain'
 import type { Item } from '../data/catalog'
-import { inBounds, type WorldSpec } from '../core/world-spec'
+import { natural, inBounds, type WorldSpec } from '../core/world-spec'
 
 /** Radius in Metern, in dem die Spielerposition Zellen aufdeckt (Abstand zur Zellmitte). */
 export const REVEAL_RADIUS = 24
@@ -30,12 +30,12 @@ export class Exploration {
 
   constructor(readonly spec: WorldSpec) {
     this.bits = new Uint8Array(Math.ceil((spec.width * spec.depth) / 8))
-    if (spec.generator === 'world') {
+    if (natural(spec)) {
       // Startfläche: dieselbe Startpose, die der Spieler beim neuen Spiel einnimmt (A10).
       const start = spawnPose(spec)
       this.reveal(start.x, start.z)
       // D-113: die Startlager liegen verteilt; die Landung hat sie erkundet, sonst hätten Einführung und Karte kein Ziel.
-      if (spec.generatorVersion >= SPREAD_DEPOSITS)
+      if (rulesOf(spec) >= SPREAD_DEPOSITS)
         for (const item of START_ITEMS) {
           const first = oreFields(spec).find((f) => f.item === item)
           for (const f of (first && depositAt(spec, first.x, first.z))?.fields ?? []) this.reveal((f.x + FIELD_SIZE / 2) * spec.cellMeters, (f.z + FIELD_SIZE / 2) * spec.cellMeters, LANDING_SURVEY)
@@ -203,7 +203,7 @@ export class Exploration {
    * Aufdeckung vollständig; wirft bei unbekannter oder nicht entdeckter Lagerstätte.
    */
   restore(snapshot: { seen: readonly (readonly [number, number, number])[]; probed: readonly number[] }): void {
-    if (this.spec.generator !== 'world') throw Error('Erkundung nur für neue Welten')
+    if (!natural(this.spec)) throw Error('Erkundung nur für neue Welten')
     this.bits.fill(0)
     this.revealed = 0
     this.sampledIds.clear()

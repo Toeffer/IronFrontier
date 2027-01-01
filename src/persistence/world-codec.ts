@@ -2,6 +2,7 @@
 // Er prüft Maße, Layout, Startwert, Generator, zulässige Versionskombination und Profil, bevor eine Welt
 // aufgebaut wird. Die Weltgröße wird nie aus vorhandenen Gebäuden abgeleitet; ein unvollständiger oder
 // beschädigter Kopf wird abgelehnt und nie stillschweigend als Bestandskarte (Altformat) gelesen.
+import { groundOf, planetVersions } from '../core/planet-ground'
 import { DEPTH, SEED, TERRAIN_VERSION, WIDTH } from '../core/terrain'
 import {
   LEGACY_WORLD,
@@ -109,6 +110,11 @@ export function decodeWorld(value: unknown, civilization = false): WorldSpec {
   } else if (spec.generator === 'testflat') {
     if (spec.generatorVersion !== 0) fail('Testgelände ist versionslos')
     if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Testgelände braucht Maße ab ' + TEST_MIN_SIDE)
+  } else if (spec.generator === 'planet') {
+    // D-114: size and ground belong to the version of the planet.
+    if (!planetVersions().includes(spec.generatorVersion)) fail('Planet der Version ' + spec.generatorVersion + ' ist nicht vorhanden')
+    const { side } = groundOf(spec)
+    if (spec.width !== 3 * side || spec.depth !== 2 * side || spec.layout !== 'planet') fail('Maße passen nicht zum Planeten')
   } else if (spec.generator === 'world') {
     // V0.10 C00: die Höhen hängen an der Generatorversion; eine unbekannte Version würde still anderes Gelände laden.
     const newest = civilization ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION

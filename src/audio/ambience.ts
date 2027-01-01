@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import { biomeAt, type Biome } from '../core/world-biome'
 import { rocksOf } from '../core/world-rocks'
 import type { WorldSpec } from '../core/world-spec'
@@ -26,7 +27,7 @@ function place(ear: Ear, dx: number, dz: number, away: number, reach: number, wi
 
 // What can be heard at a point. Maps other than 'world' are open grassland without river, lake and waterfall.
 export function surroundings(spec: WorldSpec, ear: Ear, night: number): Surroundings {
-  const real = spec.generator === 'world',
+  const real = natural(spec),
     land = LAND[real ? biomeAt(spec, ear.x, ear.z) : 'grassland'],
     out: Surroundings = {
       wind: land.wind,

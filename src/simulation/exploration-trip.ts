@@ -7,7 +7,7 @@
 // „Rückkehr anordnen“ kehrt vorzeitig um. Keine Drohnen, keine Satelliten.
 import { fluid, fordCell } from '../core/terrain-access'
 import { rockCell } from '../core/world-rocks'
-import { inBounds } from '../core/world-spec'
+import { natural, inBounds } from '../core/world-spec'
 import { truck } from '../data/vehicles'
 import { batteryNeed } from './freight'
 import { blocksWalk } from './roads'
@@ -67,7 +67,7 @@ export function tripPath(w: World, from: Cell, to: Cell): Cell[] | null {
 
 /** Startet die Erkundungsfahrt von `from` (Spielerzelle) zur Zielzelle; eine Batteriezelle je angefangene 100 Schritte. */
 export function startTrip(w: World, x: number, z: number, from: Cell): Result {
-  if (w.spec.generator !== 'world') return 'explored'
+  if (!natural(w.spec)) return 'explored'
   if (w.trip) return 'trip'
   if (!Number.isSafeInteger(x) || !Number.isSafeInteger(z) || !inBounds(w.spec, x, z)) return 'missing'
   const path = tripPath(w, from, { x, z })
@@ -93,7 +93,7 @@ export function returnTrip(w: World): Result {
 // Sichtgewinn: jede erreichte Zelle deckt ihre Umgebung auf (nur neue Welten, G00).
 function lookAround(w: World, c: Cell) {
   const cm = w.spec.cellMeters
-  if (w.spec.generator === 'world') w.exploration.reveal((c.x + 0.5) * cm, (c.z + 0.5) * cm, TRIP_REVEAL_RADIUS)
+  if (natural(w.spec)) w.exploration.reveal((c.x + 0.5) * cm, (c.z + 0.5) * cm, TRIP_REVEAL_RADIUS)
 }
 
 // Neuer Weg ab der aktuellen Zelle; der gefahrene Teil (Hinfahrt) und das Ziel am Ende (Rückkehr) bleiben im Pfad.

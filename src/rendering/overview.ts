@@ -8,7 +8,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { ground } from '../core/terrain-access'
-import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { natural, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import type { Pose } from '../core/terrain'
 import type { Exploration } from '../simulation/exploration'
 import { limits } from '../data/catalog'
@@ -123,7 +123,7 @@ export class Overview {
    * allein dem Kenntnisstand der Welt — Kamera, Zoom und Renderabschnitte ändern nichts.
    */
   updateFog(world: { spec: WorldSpec; exploration: Exploration } | null, visible: boolean): boolean {
-    if (!visible || !world || world.spec.generator !== 'world') {
+    if (!visible || !world || !natural(world.spec)) {
       this.fogMesh.setEnabled(false)
       return false
     }

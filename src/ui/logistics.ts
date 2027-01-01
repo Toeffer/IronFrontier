@@ -1,6 +1,6 @@
 import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
 import { buildable, waterCell } from '../core/terrain-access'
-import { inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { natural, inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog } from '../data/catalog'
 import { regionIds, regionOf, regionsFor, startZone, type Region } from '../data/regions'
 import { techs } from '../data/tech'
@@ -87,7 +87,7 @@ function escapeText(s: string) {
 // „Rückkehr anordnen“ (vorzeitig umkehren). Der Wagen startet auf der Spielerzelle; eine Batteriezelle je 100 Schritte.
 export function tripPanel(w: World) {
   const t = w.trip
-  if (w.spec.generator !== 'world') return '<p class="machine-note">Diese Karte ist vollständig erkundet.</p>'
+  if (!natural(w.spec)) return '<p class="machine-note">Diese Karte ist vollständig erkundet.</p>'
   if (!t)
     return (
       '<p class="machine-note">' +
@@ -257,13 +257,13 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     }
   // V0.10 G01: auf neuen Welten zeigt die Vorkommen-Ebene nur bekannte Lagerstätten (G00). Ein unbekanntes Vorkommen
   // bleibt auch beim Umschalten der Ebenen verborgen; Bestandskarten behalten ihre festen Vorkommen (oben).
-  if (spec.generator === 'world')
+  if (natural(spec))
     for (const c of w.exploration.knownCells()) if (inBounds(spec, c.x, c.z)) ores += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
-  if (spec.generator === 'world') {
+  if (natural(spec)) {
     liquids = waterRects(w)
     for (const c of w.exploration.knownOil()) ores += '<rect data-oil="1" fill="#17130f" x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
   }
-  const fog = spec.generator === 'world' ? fogRects(spec, w.exploration) : ''
+  const fog = natural(spec) ? fogRects(spec, w.exploration) : ''
   let veil = '',
     borders = ''
   const table = regionsFor(spec)
@@ -352,7 +352,7 @@ export function regionRows(overviews: Record<Region, RegionOverview>, unlocked: 
             : '<button data-act="travel/' + r + '"' + (here ? ' disabled' : '') + '>' + (here ? 'Hier' : 'Hinreisen') + '</button>'
         return (
           '<li data-region="' + r + '"><div><strong>' + table[r].label + '</strong> · ' + state + '</div>' +
-          '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || (spec.generator === 'world' ? 'noch unbekannt' : 'keine')) + '</div>' +
+          '<div>Vorkommen: ' + (overviews[r].resources.join(', ') || (natural(spec) ? 'noch unbekannt' : 'keine')) + '</div>' +
           (open ? '<div data-figure="summary"></div>' : '') +
           (overviews[r].settlement ? '<div data-figure="settlement"></div>' : '') +
           '</li>'

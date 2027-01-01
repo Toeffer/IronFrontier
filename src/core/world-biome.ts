@@ -4,6 +4,7 @@
 // die späteren Pakete einlösen: Niederwald-Standorte (E01) in Wald und Grasland, Erzfelder im Gebirge, Kalk- und
 // Kohlefelder in der Wüste (E02), Wasserzugang an der Küste (D01/D02). Übergänge folgen großen, weichen Feldern
 // (Standort- und Höhenrauschen), damit Biome zusammenhängende Landstriche bilden statt einzelner Zellen.
+import { planetLand } from './planet-ground'
 import { basinLevel, heightAt, valueNoise } from './world-terrain'
 import { inBounds, type WorldSpec } from './world-spec'
 
@@ -39,12 +40,19 @@ function inBasin(spec: WorldSpec, cx: number, cz: number): boolean {
   return basinLevel(spec, (cx + 0.5) * cm, (cz + 0.5) * cm) !== null
 }
 
+// The lands of the design lab in the words of the rules (advantages, deposits, coppice).
+const PLANET_BIOME: Record<string, Biome> = {
+  anger: 'grassland', heide: 'grassland', forst: 'forest', hochland: 'mountains', firn: 'mountains', steppe: 'desert',
+  marsch: 'coast', kueste: 'coast', lagune: 'coast', see: 'coast',
+}
+
 /**
  * Biom der Zelle (cx, cz): Küste im Gewässerbecken, Gebirge über MOUNTAIN_HEIGHT, sonst Wald, Wüste oder Grasland
  * aus den Standortwerten. Außerhalb der Karte gilt Grasland (nie geworfen).
  */
 export function biomeAtCell(spec: WorldSpec, cx: number, cz: number): Biome {
   if (!inBounds(spec, cx, cz)) return 'grassland'
+  if (spec.generator === 'planet') return PLANET_BIOME[planetLand(spec, cx, cz)] ?? 'grassland'
   if (inBasin(spec, cx, cz)) return 'coast'
   const cm = spec.cellMeters,
     x = (cx + 0.5) * cm,

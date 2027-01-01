@@ -4,6 +4,7 @@
 // Mesh entsorgt; Material und Texturen sind gemeinsam genutzt und leben bis zum letzten Nutzer (Lease in
 // groundmap.ts). Jede gültige Zelle gehört zu genau einem Abschnitt; an den Kanten zweier Abschnitte stehen
 // dieselben Höhen- und Normalenwerte, weil beide aus demselben Gitter geschnitten werden.
+import { natural } from '../core/world-spec'
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
@@ -72,7 +73,7 @@ function buildGrid(spec: WorldSpec, concept: boolean): Grid {
       // 0.9.7-C1 (D-72): Konzeptfarben kommen aus der Bodenkarte, die Scheitelpunkte tragen keine.
       // V0.10 E01: das neue Gelände trägt Biomenfarben (E00) an den Scheitelpunkten — auch im Konzeptstil, wo sie
       // die Bodenkarte einfärben. Der Bestand behält seine Formel und seine Zufallsfolgen unverändert.
-      if (spec.generator === 'world') {
+      if (natural(spec)) {
         const c = groundColour(spec, px, pz)
         colors.push(c[0], c[1], c[2], 1)
       } else if (!concept) colors.push(0.37 + v + lane * 0.13, 0.43 + v + lane * 0.015, 0.245 + v + lane * 0.085, 1)
@@ -82,7 +83,7 @@ function buildGrid(spec: WorldSpec, concept: boolean): Grid {
       }
     }
   VertexData.ComputeNormals(positions, idx, normals)
-  return { spec, width, depth, nx, nz, positions, normals, uvs, colors: concept && spec.generator !== 'world' ? null : colors }
+  return { spec, width, depth, nx, nz, positions, normals, uvs, colors: concept && !natural(spec) ? null : colors }
 }
 
 function buildSectionMesh(grid: Grid, rect: SectionRect, scene: Scene, name: string, material: StandardMaterial): Mesh {
@@ -204,8 +205,8 @@ export class GroundSections {
       const id = sectionOfKey(key),
         rect = sectionRect(spec, id, this.size)
       if (!rect) continue
-      const mesh = buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, (spec.generator === 'world' && this.worldMaterial) || this.material)
-      if (spec.generator === 'world' && this.bakedBiomes) mesh.useVertexColors = false
+      const mesh = buildSectionMesh(this.grid, rect, this.scene, `Baugrund ${id.sx},${id.sz}`, (natural(spec) && this.worldMaterial) || this.material)
+      if (natural(spec) && this.bakedBiomes) mesh.useVertexColors = false
       this.meshes.set(key, mesh)
       this.created++
     }

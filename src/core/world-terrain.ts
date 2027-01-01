@@ -15,6 +15,7 @@
 //   TUNNEL_RISE      4 m Anstieg über eine Zelle (ein Geschoss) — ab hier ist ein Tunnel nötig.
 import { regionsFor } from '../data/regions'
 import { MARGIN as TEST_MARGIN } from './test-terrain'
+import { planetCell, planetHeight, planetSpawn, planetWater } from './planet-ground'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Generatorversion des Generators 'world' (Bestand: 'terrain' mit TERRAIN_VERSION, Test: 'testflat'). */
@@ -24,8 +25,11 @@ export const WORLD_GENERATOR_VERSION = 5
 export const CIVILIZATION_GENERATOR_VERSION = 6
 /** Ab dieser Generatorversion liegen die Vorkommen verteilt in Felsspalten (D-113, world-deposits.ts). */
 export const SPREAD_DEPOSITS = 5
+/** Generation of the rules for deposits and rocks. The version of a planet names its ground, its rules are those of D-113. */
+export const rulesOf = (spec: WorldSpec) => (spec.generator === 'planet' ? SPREAD_DEPOSITS : spec.generatorVersion)
 /** Welt mit großen Lagerstätten (D-101): die Versionen der Zivilisationswelten. */
 export function richDeposits(spec: WorldSpec): boolean {
+  if (spec.generator === 'planet') return false
   return spec.generatorVersion === 4 || spec.generatorVersion === CIVILIZATION_GENERATOR_VERSION
 }
 /** Höheneinheit des Generators: Meter über der Basisebene. */
@@ -58,6 +62,8 @@ export const LAKE_RIM = 16 // m Uferböschung des Sees (ebenfalls ≈ 13 %, Ufer
 export const LAKE_DEPTH = 1.2 // m Seebett unter dem Spiegel
 export const FORD_HALF = 8 // m halbe Breite der Furt (seichte Querung quer zum Fluss)
 export const FORD_BLEND = 8 // m Übergang neben der Furt
+/** Water on a planet up to this depth (m) can be walked through: the streams and the edge of the sea. */
+export const WADE_DEPTH = 0.7
 export const FORD_DEPTH = 0.25 // m Wassertiefe auf der Furt (der Fluss bleibt dort Wasser, ist aber durchwatbar)
 
 function mix(h: number, v: number): number {
@@ -120,6 +126,7 @@ const reservedCache = new WeakMap<WorldSpec, Reserved[]>()
 
 /** Startzelle neuer Welten: Kartenmitte (für width, depth ≥ 24 bebaubar). */
 export function worldSpawnCell(spec: WorldSpec): { x: number; z: number } {
+  if (spec.generator === 'planet') return planetSpawn(spec)
   return { x: Math.floor(spec.width / 2), z: Math.floor(spec.depth / 2) }
 }
 
@@ -135,6 +142,7 @@ export function worldStationCell(spec: WorldSpec): { x: number; z: number } {
 /** Bebaubarer Rand neuer Welten: dieselbe Randregel wie das Testgelände (MARGIN Zellen); die Station bleibt frei. */
 export function worldBuildable(spec: WorldSpec, x: number, z: number): boolean {
   const site = worldStationCell(spec)
+  if (spec.generator === 'planet') return (x !== site.x || z !== site.z) && planetCell(spec, x, z)
   return (
     inBounds(spec, x, z) &&
     (x !== site.x || z !== site.z) &&
@@ -162,7 +170,7 @@ export function reservedAreas(spec: WorldSpec): Reserved[] {
   const areas = cells.map((c) => {
     const x = (c.x + 0.5) * cm,
       z = (c.z + 0.5) * cm
-    return { x, z, height: rawHeight(spec, x, z) }
+    return { x, z, height: spec.generator === 'planet' ? 0 : rawHeight(spec, x, z) }
   })
   reservedCache.set(spec, areas)
   return areas
@@ -174,6 +182,8 @@ export function reservedAreas(spec: WorldSpec): Reserved[] {
  * Bau- oder Abrufreihenfolge. Endlich für jeden endlichen Knoten, auch am äußeren Kartenrand.
  */
 export function heightVertex(spec: WorldSpec, ix: number, iz: number): number {
+  // The ground of a planet is finished, its landing places are level already.
+  if (spec.generator === 'planet') return planetHeight(spec, ix, iz)
   const cm = spec.cellMeters,
     x = ix * cm,
     z = iz * cm
@@ -336,6 +346,13 @@ function nearReserved(spec: WorldSpec, x: number, z: number): boolean {
  * Gelände dort tiefer liegt.
  */
 export function basinLevel(spec: WorldSpec, x: number, z: number): number | null {
+  if (spec.generator === 'planet') {
+    const cx = Math.floor(x / spec.cellMeters),
+      cz = Math.floor(z / spec.cellMeters)
+    let level = planetWater(spec, cx, cz)
+    for (let i = 0; i < 9 && level === null; i++) level = planetWater(spec, cx + (i % 3) - 1, cz + Math.floor(i / 3) - 1)
+    return level
+  }
   const lake = lakeCentre(spec)
   if (Math.hypot(x - lake.x, z - lake.z) <= LAKE_RADIUS + LAKE_RIM) return lakeLevel(spec)
   if (Math.abs(z - riverCenter(spec, x)) <= RIVER_HALF + SHORE_WIDTH) return riverLevel(spec, x)
@@ -348,6 +365,7 @@ export function basinLevel(spec: WorldSpec, x: number, z: number): number | null
  * Bausperre und Fußwegsperre genau dort, wo Wasser steht. Reservierte Flächen bleiben trocken; die Furt gehört zum Fluss.
  */
 export function isWaterCell(spec: WorldSpec, cx: number, cz: number): boolean {
+  if (spec.generator === 'planet') return planetWater(spec, cx, cz) !== null
   if (!inBounds(spec, cx, cz)) return false
   const cm = spec.cellMeters,
     x = (cx + 0.5) * cm,
@@ -363,6 +381,10 @@ export function isWaterCell(spec: WorldSpec, cx: number, cz: number): boolean {
  * Streifen ragt, bleibt gesperrt.
  */
 export function isFordCell(spec: WorldSpec, cx: number, cz: number): boolean {
+  if (spec.generator === 'planet') {
+    const level = planetWater(spec, cx, cz)
+    return level !== null && level - heightAt(spec, (cx + 0.5) * spec.cellMeters, (cz + 0.5) * spec.cellMeters) < WADE_DEPTH
+  }
   if (!inBounds(spec, cx, cz)) return false
   const cm = spec.cellMeters,
     x = (cx + 0.5) * cm,

@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
@@ -10,7 +11,7 @@ import { biomeAtCell } from '../core/world-biome'
 import { random } from '../core/terrain'
 import { MAP_SIZE, paintWorked, type Worked } from './groundmap'
 import { groundColour, rockCell, rockyGround, SOLID_ROCKS } from '../core/world-rocks'
-import { sample, valueNoise } from '../core/world-terrain'
+import { rulesOf, sample, valueNoise } from '../core/world-terrain'
 import type { WorldSpec } from '../core/world-spec'
 import { standAt } from '../simulation/fieldwork'
 import type { GroundView } from './ground-sections'
@@ -63,7 +64,7 @@ export function valleySites(spec: WorldSpec, rect: SectionRect, close: boolean) 
         z = (cz + 0.5) * cm
       if (!close) {
         // From version 2 on the rocks are solid and drawn by RockView.
-        if (spec.generatorVersion >= SOLID_ROCKS) continue
+        if (rulesOf(spec) >= SOLID_ROCKS) continue
         // Strata form groups along elevated contours. Keep the low floodplain and the starting clearing open.
         const ridge = valueNoise(spec, 142, x, z, 43) + ground(spec, x, z) * 0.12 + 0.18
         if (
@@ -188,7 +189,7 @@ export class ValleyView {
       this.spec = spec
       for (const mesh of this.meshes.values()) mesh.setEnabled(false)
     }
-    if (spec.generator !== 'world') return
+    if (!natural(spec)) return
     // Keep the high-resolution part of the directional shadow map around the active camera.
     const sun = this.shadow.getLight(),
       dir = sun.direction.normalizeToNew()

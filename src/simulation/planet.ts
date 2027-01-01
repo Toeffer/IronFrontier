@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import { deposits, fluidDeposits, TERRAIN_VERSION } from '../core/terrain'
 import { deposits as worldDeposits, waterCell } from '../core/terrain-access'
 import { catalog, items, names, type Item } from '../data/catalog'
@@ -20,7 +21,7 @@ export function sourceRegions(w: World, material: Item | Fluid): Set<Region> {
   if (w.spec.generator === 'terrain') {
     for (const d of [...deposits.filter((d) => d.item === material), ...fluidDeposits.filter((d) => d.fluid === material)])
       if (d.since <= TERRAIN_VERSION) for (const [x, z] of d.cells) found.add(regionOf(x, z, w.spec))
-  } else if (w.spec.generator === 'world') {
+  } else if (natural(w.spec)) {
     if (material === 'crude_oil') for (const c of w.exploration.knownOil()) found.add(regionOf(c.x, c.z, w.spec))
     else if (material === 'water') {
       const hit = waterSeen.get(w.exploration)

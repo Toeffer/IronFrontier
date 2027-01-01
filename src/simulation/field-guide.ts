@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import type { SessionWorld } from './objectives'
 import type { GuideStep } from './guide'
 import { equipment, operations, standsOf } from './fieldwork'
@@ -8,7 +9,7 @@ import { catalog, describe, shortfall, total, type Bag, type Item } from '../dat
 // neue Welten nennen die nächste freie Zelle einer bekannten, nicht erschöpften Lagerstätte der Ware und sonst kein
 // Ziel. Unbekannte oder leere Lagerstätten werden nie als Ziel genannt.
 function oreCell(w: SessionWorld, item: Item, legacy: { x: number; z: number }): { x: number; z: number } | null {
-  if (w.spec.generator !== 'world') return legacy
+  if (!natural(w.spec)) return legacy
   const spawn = spawnPose(w.spec),
     cm = w.spec.cellMeters
   let best: { cell: { x: number; z: number }; distance: number } | null = null
@@ -52,7 +53,7 @@ function fieldStep(w: SessionWorld): GuideStep | null {
     const list = standsOf(w.spec),
       free = (n: number) => !w.at(list[n][0], list[n][1]) && w.work.cuts[n] <= w.tick
     let i = -1
-    if (w.spec.generator !== 'world') i = list.findIndex((_, n) => free(n))
+    if (!natural(w.spec)) i = list.findIndex((_, n) => free(n))
     else {
       // The list of a generated world runs along the map edge first: name the free stand nearest to the start.
       const spawn = spawnPose(w.spec),

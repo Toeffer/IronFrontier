@@ -1,3 +1,6 @@
+import { bendScene } from '../rendering/bend'
+import { planetSeeds, sphereOf } from '../core/planet-ground'
+import { loadPlanets } from './planet-data'
 import { openScene, type Renderer } from '../rendering/engine'
 import { version } from '../../package.json'
 import { applyDaylight, landscape, Vector3 } from '../rendering/landscape'
@@ -33,7 +36,7 @@ import { areaHint, buildGroup, buildLine, buildOne, buildingName as nameIn, clip
 import { createSaving } from './saving'
 import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { depositAt, ore } from '../core/terrain-access'
-import { flatIndex, type WorldSpec } from '../core/world-spec'
+import { natural, flatIndex, type WorldSpec } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
 import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
@@ -137,6 +140,7 @@ const cell = (text: string, num = false) => '<td' + (num ? ' class="num"' : '') 
 const option = (value: string, label: string, current: string | undefined) =>
   '<option value="' + value + '"' + (value === (current ?? '') ? ' selected' : '') + '>' + label + '</option>'
 export async function game() {
+  const planets = loadPlanets()
   const panel = document.querySelector<HTMLElement>('#panel')!,
     hud = document.querySelector<HTMLElement>('#hud')!
   const query = new URLSearchParams(location.search)
@@ -911,7 +915,7 @@ export async function game() {
   function continueGame() {
     if (!slot.raw) return
     const state = decode(slot.raw)
-    if (state.world.spec.generator === 'world') afterNote('Spielstand wird geladen …', () => resumeGame(state))
+    if (natural(state.world.spec)) afterNote('Spielstand wird geladen …', () => resumeGame(state))
     else resumeGame(state)
   }
   function resumeGame(state: ReturnType<typeof decode>) {
@@ -3027,7 +3031,7 @@ export async function game() {
       // Richtung und Entfernung zu bekannten Lagerstätten, genaue Werte nur für beprobte; Bestand wie bisher (ganze Karte).
       setText(
         scanner,
-        world.spec.generator === 'world'
+        natural(world.spec)
           ? 'Scanner · Reichweite ' + SCAN_RANGE + ' m · ' +
               worldScan(position.x, position.z, world)
                 .filter((s) => allowed(s.item))
@@ -3236,7 +3240,7 @@ export async function game() {
     if (id === 'world-profile') draft.profile = value as typeof draft.profile
     if (id !== 'world-size') return
     // A tested seed belongs to its size; a typed one stays.
-    const seeds = (k: string) => (MAP_SIZES.find((m) => m.id === k)?.seeds ?? []).map(String)
+    const seeds = (k: string) => (k === 'planet' ? planetSeeds : (MAP_SIZES.find((m) => m.id === k)?.seeds ?? [])).map(String)
     const tested = seeds(draft.size).includes(draft.seed)
     draft.size = value as typeof draft.size
     if (tested) draft.seed = seeds(value)[0]
@@ -4242,6 +4246,7 @@ export async function game() {
       if (document.body.dataset.vegetationBuilt !== String(content.vegetation.built)) document.body.dataset.vegetationBuilt = String(content.vegetation.built)
       if (document.body.dataset.vegetationDisposed !== String(content.vegetation.disposed)) document.body.dataset.vegetationDisposed = String(content.vegetation.disposed)
       if (document.body.dataset.vegetationActive !== String(content.vegetation.activeInstances('grass'))) document.body.dataset.vegetationActive = String(content.vegetation.activeInstances('grass'))
+      bendScene(scene, sphereOf(world.spec), view.position)
       scene.render()
       lastMenuFrame = now
     }
@@ -4267,5 +4272,7 @@ export async function game() {
     },
     { once: true },
   )
+  // Saves on a planet can only be read once its ground is there.
+  await planets
   await loadMenu()
 }

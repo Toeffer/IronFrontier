@@ -35,13 +35,13 @@ import {
   worldStationCell,
   type TerrainCells,
 } from './world-terrain'
-import type { WorldSpec } from './world-spec'
+import { natural, type WorldSpec } from './world-spec'
 
 /** Bebaubar: 'terrain' → terrain.buildable; 'testflat' → Randregel der Testwelt; 'world' → Randregel neuer Welten, ohne feste Felsen (D-92). */
 export function buildable(spec: WorldSpec, x: number, z: number): boolean {
   if (spec.generator === 'terrain') return legacyBuildable(x, z)
   if (spec.generator === 'testflat') return testBuildable(spec, x, z)
-  if (spec.generator === 'world') return worldBuildable(spec, x, z) && !rockCell(spec, x, z)
+  if (natural(spec)) return worldBuildable(spec, x, z) && !rockCell(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
@@ -53,7 +53,7 @@ export function buildable(spec: WorldSpec, x: number, z: number): boolean {
 export function ore(spec: WorldSpec, x: number, z: number, version?: number): Item | null {
   if (spec.generator === 'terrain') return legacyOre(x, z, version)
   if (spec.generator === 'testflat') return testOre(spec, x, z)
-  if (spec.generator === 'world') return worldOre(spec, x, z)
+  if (natural(spec)) return worldOre(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
@@ -62,17 +62,17 @@ export function ore(spec: WorldSpec, x: number, z: number, version?: number): It
  * Fördergrenze; null bedeutet: keine Lagerstätte, das Vorkommen ist unbegrenzt (Bestand, Testgitter).
  */
 export function depositAt(spec: WorldSpec, x: number, z: number) {
-  return spec.generator === 'world' ? depositAtCell(spec, x, z) : null
+  return natural(spec) ? depositAtCell(spec, x, z) : null
 }
 
 /** V0.10 F01: alle Lagerstätten einer Welt (Bestand/Testgitter: leer). */
 export function deposits(spec: WorldSpec) {
-  return spec.generator === 'world' ? depositList(spec) : []
+  return natural(spec) ? depositList(spec) : []
 }
 
 /** V0.10 F01: Lagerstätte zu ihrer dauerhaften ID; null, wenn die Welt sie nicht kennt. */
 export function depositOf(spec: WorldSpec, id: number) {
-  return spec.generator === 'world' ? depositOfId(spec, id) : null
+  return natural(spec) ? depositOfId(spec, id) : null
 }
 
 /**
@@ -96,13 +96,13 @@ export function depositCells(d: Deposit): { x: number; z: number }[] {
 export function fluid(spec: WorldSpec, x: number, z: number, version?: number): Fluid | null {
   if (spec.generator === 'terrain') return legacyFluidAt(x, z, version)
   if (spec.generator === 'testflat') return testFluid(spec, x, z)
-  if (spec.generator === 'world') return isOilCell(spec, x, z) ? 'crude_oil' : worldFluid(spec, x, z)
+  if (natural(spec)) return isOilCell(spec, x, z) ? 'crude_oil' : worldFluid(spec, x, z)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
 /** V0.10 H02: Ölfelder (2 × 2 Zellen, unbegrenzt wie im Bestand) einer Welt des Generators 'world'; sonst leer. */
 export function oilFields(spec: WorldSpec): readonly { x: number; z: number }[] {
-  return spec.generator === 'world' ? oilList(spec) : []
+  return natural(spec) ? oilList(spec) : []
 }
 
 /**
@@ -110,22 +110,22 @@ export function oilFields(spec: WorldSpec): readonly { x: number; z: number }[] 
  * über die Fluidregel ab. Uferzellen sind Land: sie bleiben bebaubar, brauchen durch die Böschung aber ein Fundament.
  */
 export function waterCell(spec: WorldSpec, x: number, z: number): boolean {
-  return spec.generator === 'world' && isWaterCell(spec, x, z)
+  return natural(spec) && isWaterCell(spec, x, z)
 }
 
 /** V0.10 D02: Furtzelle (nur Generator 'world'): Wasser, aber nur flach und darum zu Fuß durchwatbar. */
 export function fordCell(spec: WorldSpec, x: number, z: number): boolean {
-  return spec.generator === 'world' && isFordCell(spec, x, z)
+  return natural(spec) && isFordCell(spec, x, z)
 }
 
 /** V0.10 D02: Wasserfläche in Metern für einen Punkt auf einer Wasserzelle (Fluss: Spiegel an x; See: fester Spiegel), sonst null. */
 export function waterSurface(spec: WorldSpec, xMeters: number, zMeters: number): number | null {
-  return spec.generator === 'world' ? waterAt(spec, xMeters, zMeters) : null
+  return natural(spec) ? waterAt(spec, xMeters, zMeters) : null
 }
 
 /** Spiegel des Gewässerbeckens an einem Punkt (auch auf Uferzellen), sonst null — für die Darstellung der Wasserfläche. */
 export function basinSurface(spec: WorldSpec, xMeters: number, zMeters: number): number | null {
-  return spec.generator === 'world' ? basinLevel(spec, xMeters, zMeters) : null
+  return natural(spec) ? basinLevel(spec, xMeters, zMeters) : null
 }
 
 /**
@@ -135,7 +135,7 @@ export function basinSurface(spec: WorldSpec, xMeters: number, zMeters: number):
 export function ground(spec: WorldSpec, xMeters: number, zMeters: number): number {
   if (spec.generator === 'terrain') return legacyGround(xMeters, zMeters)
   if (spec.generator === 'testflat') return testGround(spec, xMeters, zMeters)
-  if (spec.generator === 'world') return worldHeightAt(spec, xMeters, zMeters)
+  if (natural(spec)) return worldHeightAt(spec, xMeters, zMeters)
   throw Error(`Unbekannter Weltgenerator: ${spec.generator}`)
 }
 
@@ -162,7 +162,7 @@ export function edgeProfile(spec: WorldSpec, x: number, z: number, dx: number, d
  */
 export function spawnPose(spec: WorldSpec): Pose {
   if (spec.generator === 'terrain') return spawn
-  const cell = spec.generator === 'world' ? worldSpawnCell(spec) : testSpawnCell(spec),
+  const cell = natural(spec) ? worldSpawnCell(spec) : testSpawnCell(spec),
     cm = spec.cellMeters,
     x = (cell.x + 0.5) * cm,
     z = (cell.z + 0.5) * cm
@@ -175,5 +175,5 @@ export function spawnPose(spec: WorldSpec): Pose {
  */
 export function stationCell(spec: WorldSpec): { x: number; z: number } | null {
   if (spec.generator === 'terrain') return station
-  return spec.generator === 'world' ? worldStationCell(spec) : null
+  return natural(spec) ? worldStationCell(spec) : null
 }

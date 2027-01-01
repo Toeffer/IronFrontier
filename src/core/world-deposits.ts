@@ -18,10 +18,12 @@ import {
   footprintRise as footprintRiseOf,
   foundationCells,
   heightAt,
+  isFordCell,
   isWaterCell,
   reservedAreas,
   RESERVED_FLAT,
   richDeposits,
+  rulesOf,
   sample,
   SLOPE_LIMIT,
   SPREAD_DEPOSITS,
@@ -29,7 +31,8 @@ import {
   worldBuildable,
   worldSpawnCell,
 } from './world-terrain'
-import { inBounds, type WorldSpec } from './world-spec'
+import { planetCell, planetSoil } from './planet-ground'
+import { natural, inBounds, type WorldSpec } from './world-spec'
 
 /** Kantenlänge eines Erzfelds in Zellen (2 × 2). */
 export const FIELD_SIZE = 2
@@ -103,7 +106,10 @@ const FAR_GAP = 24
 
 /** Felsiges Gelände (größer = felsiger): dieselben Rücken, auf denen die Felsen stehen (world-rocks.ts). */
 export function ruggedness(spec: WorldSpec, xMeters: number, zMeters: number): number {
-  return valueNoise(spec, 142, xMeters, zMeters, 43) + heightAt(spec, xMeters, zMeters) * 0.12 + 0.18
+  const ridge = valueNoise(spec, 142, xMeters, zMeters, 43)
+  // A planet has mountains of its own: bare rock and scree count, not the height.
+  if (spec.generator === 'planet') return ridge + (/^(fels|geroell|kies)$/.test(planetSoil(spec, Math.floor(xMeters / spec.cellMeters), Math.floor(zMeters / spec.cellMeters))) ? 0.6 : 0)
+  return ridge + heightAt(spec, xMeters, zMeters) * 0.12 + 0.18
 }
 
 /** Ein Miner auf einer der Feldzellen mit Band, Schmelzer, Konstruktor und Lager in einer Reihe: das baut die Einführung, und Beton gibt es noch nicht. */
@@ -116,11 +122,25 @@ export function lineRow(spec: WorldSpec, found: readonly { x: number; z: number 
     [1, 2, 3, 4].every((n) => level(c.x + ux * n, c.z + uz * n) && !cells.some((o) => o.x === c.x + ux * n && o.z === c.z + uz * n))))
 }
 
+/** Cells of the landing chart of a planet that can be reached on foot. */
+function landing(spec: WorldSpec): Set<number> {
+  const { width } = spec,
+    spawn = worldSpawnCell(spec),
+    seen = new Set([spawn.z * width + spawn.x])
+  for (const k of seen)
+    for (const n of [k + 1, k - 1, k + width, k - width]) {
+      const x = n % width,
+        z = Math.floor(n / width)
+      if (!seen.has(n) && regionOf(x, z, spec) === 'home' && planetCell(spec, x, z) && (!isWaterCell(spec, x, z) || isFordCell(spec, x, z))) seen.add(n)
+    }
+  return seen
+}
+
 type Book = { fields: OreField[]; map: Map<number, Item>; oil: { x: number; z: number }[]; oilCells: Set<number> }
 const books = new WeakMap<WorldSpec, Book>()
 
 function build(spec: WorldSpec): Book {
-  const spread = spec.generatorVersion >= SPREAD_DEPOSITS,
+  const spread = rulesOf(spec) >= SPREAD_DEPOSITS,
     cm = spec.cellMeters,
     reserved = reservedAreas(spec),
     spawn = worldSpawnCell(spec),
@@ -255,6 +275,9 @@ function build(spec: WorldSpec): Book {
   // gesetzt: bevorzugt außerhalb der gesperrten Nordregion, dann im passenden Biom, dann nahe am Wunschabstand.
   // D-113: die Felder einer Spalte reichen weiter; ohne diesen Zuschlag wüchsen zwei Lager zu einem zusammen.
   const apart = DEPOSIT_SPAN + (spread ? 3 * VEIN_STEP : 0)
+  // Open from the beginning. On a planet that is the land round the landing: no sea and no seam on the way to the first lines.
+  const walk = spec.generator === 'planet' ? landing(spec) : null
+  const early = (x: number, z: number) => (walk ? walk.has(z * spec.width + x) : regionOf(x, z, spec) !== 'north')
   const target = Math.min(FAR_TARGET_MAX, FAR_TARGET * Math.max(spec.width, spec.depth))
   // Bester freier Platz: außerhalb der Nordregion, im passenden Biom, nahe am Wunschabstand. Die billigen Teile der
   // Bewertung stehen vor der Geländeprüfung; ein Platz, der nicht besser werden kann, wird nicht mehr geprüft.
@@ -266,7 +289,7 @@ function build(spec: WorldSpec): Book {
       for (let x = 0; x < spec.width; x += 3) {
         const d = Math.max(Math.abs(x - spawn.x), Math.abs(z - spawn.z))
         if (d < FAR_MIN) continue
-        let score = (regionOf(x, z, spec) === 'north' ? 2000 : 0) + Math.abs(d - target) + (spread ? 30 * sample(spec.seed, DEPOSIT_PURPOSE, x, z, 13) : 0)
+        let score = (early(x, z) ? 0 : 2000) + Math.abs(d - target) + (spread ? 30 * sample(spec.seed, DEPOSIT_PURPOSE, x, z, 13) : 0)
         if (best && score >= best.score) continue
         if (taken.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) <= apart)) continue
         if (near.some((f) => Math.max(Math.abs(f.x - x), Math.abs(f.z - z)) < gap)) continue
@@ -286,7 +309,7 @@ function build(spec: WorldSpec): Book {
         (f) =>
           f.item === item &&
           Math.max(Math.abs(f.x - start.x), Math.abs(f.z - start.z)) > apart &&
-          regionOf(f.x, f.z, spec) !== 'north',
+          early(f.x, f.z),
       )
     )
       continue
@@ -306,7 +329,7 @@ function build(spec: WorldSpec): Book {
       else if (free(x, z)) place(item, x, z)
     }
   for (const item of LATE_ITEMS) {
-    if (fields.some((f) => f.item === item && regionOf(f.x, f.z, spec) !== 'north')) continue
+    if (fields.some((f) => f.item === item && early(f.x, f.z))) continue
     const best = farSpot(ITEM_BIOME[item], fields.filter((f) => f.item === item))
     if (best) placeVein(item, best.x, best.z, spread ? 2 : 1, true)
   }
@@ -392,7 +415,7 @@ export const SPREAD_STOCK: Partial<Record<Item, number>> = {
 /** Faktor der großen Lager in Zivilisationswelten: zwei Felder Kupfer ergeben die 180.000 aus D-101. */
 export const SPREAD_RICH = 50
 function baseStock(spec: WorldSpec, item: Item) {
-  if (spec.generatorVersion >= SPREAD_DEPOSITS) return (SPREAD_STOCK[item] ?? 120) * (richDeposits(spec) ? SPREAD_RICH : 1)
+  if (rulesOf(spec) >= SPREAD_DEPOSITS) return (SPREAD_STOCK[item] ?? 120) * (richDeposits(spec) ? SPREAD_RICH : 1)
   if (!richDeposits(spec)) return BASE_STOCK[item] ?? 120
   return START_ITEMS.includes(item) ? RICH_STOCK.early : RICH_STOCK.late
 }
@@ -453,7 +476,7 @@ function depositBook(spec: WorldSpec): DepositBook {
       // Ein garantiertes fernes Feld trägt den Standortvorteil seiner Ware (Gebirge bzw. Wüste), auch außerhalb des Bioms.
       // D-113: eine Spalte an der Biomgrenze zählt zum Biom ihrer Ware, sobald eines ihrer Felder darin liegt.
       home =
-        group.some((f) => f.far) || (spec.generatorVersion >= SPREAD_DEPOSITS && group.some((f) => biomeAtCell(spec, f.x, f.z) === ITEM_BIOME[anchor.item]))
+        group.some((f) => f.far) || (rulesOf(spec) >= SPREAD_DEPOSITS && group.some((f) => biomeAtCell(spec, f.x, f.z) === ITEM_BIOME[anchor.item]))
           ? ITEM_BIOME[anchor.item]
           : biome,
       site = home === 'mountains' ? BIOME_SITE.mountains : home === 'desert' ? BIOME_SITE.desert : BIOME_SITE.poor,
@@ -484,18 +507,18 @@ function depositBook(spec: WorldSpec): DepositBook {
 
 /** Alle Lagerstätten einer Welt in fester Reihenfolge (nach Ankerzelle). Bestand/Testgitter: leer (unbegrenzt). */
 export function depositsOf(spec: WorldSpec): readonly Deposit[] {
-  return spec.generator === 'world' ? depositBook(spec).list : []
+  return natural(spec) ? depositBook(spec).list : []
 }
 
 /** Lagerstätte einer Zelle im Generator 'world' (oder null: keine Lagerstätte, Vorkommen unbegrenzt). */
 export function depositAtCell(spec: WorldSpec, cx: number, cz: number): Deposit | null {
-  if (spec.generator !== 'world' || !inBounds(spec, cx, cz)) return null
+  if (!natural(spec) || !inBounds(spec, cx, cz)) return null
   return depositBook(spec).byCell.get(standCellKey(cx, cz)) ?? null
 }
 
 /** Lagerstätte zu ihrer ID; null, wenn die Welt sie nicht kennt (z. B. Bestandskarte). */
 export function depositOf(spec: WorldSpec, id: number): Deposit | null {
-  return spec.generator === 'world' ? (depositBook(spec).byId.get(id) ?? null) : null
+  return natural(spec) ? (depositBook(spec).byId.get(id) ?? null) : null
 }
 
 

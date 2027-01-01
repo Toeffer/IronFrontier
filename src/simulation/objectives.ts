@@ -1,3 +1,4 @@
+import { natural } from '../core/world-spec'
 import { fieldGuide } from './field-guide'
 import { advanceWork, fieldWork, startWork } from './fieldwork'
 import { Factory } from './production'
@@ -450,7 +451,7 @@ export class SessionWorld extends Factory {
   // V0.10 E02: der Generator 'world' prüft die Auftragsmerkmale am eigenen Erzlager (Start- und Biome-Felder);
   // Bestand und Testgitter behalten die Bestandsregel, damit der B07-Referenzstand unverändert bleibt.
   private oreAt(x: number, z: number) {
-    return this.spec.generator === 'world' ? ore(this.spec, x, z) : legacyOre(x, z)
+    return natural(this.spec) ? ore(this.spec, x, z) : legacyOre(x, z)
   }
   // D-100 (Z2): settlers take their goods by hand, too: the hub takes what it needs from the inventory, up to its stock.
   // Z4: a storage with a single outlet good takes only that good, so feeding a machine by hand keeps the rest in the inventory.

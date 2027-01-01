@@ -3,8 +3,8 @@
 import { regionsFor } from '../data/regions'
 import { biomeGround, HOME_STAND_OFFSETS } from './world-biome'
 import { depositsOf, FIELD_SIZE, isOilCell, lineRow, oilFields, oreFields, ruggedness, worldOre } from './world-deposits'
-import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, lakeCentre, lakeLevel, RIVER_HALF, riverCenter, reservedAreas, sample, SHORE_WIDTH, SLOPE_LIMIT, SPREAD_DEPOSITS, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
-import { inBounds, type WorldSpec } from './world-spec'
+import { basinLevel, heightAt, heightVertex, isFordCell, isWaterCell, lakeCentre, lakeLevel, RIVER_HALF, riverCenter, reservedAreas, rulesOf, sample, SHORE_WIDTH, SLOPE_LIMIT, SPREAD_DEPOSITS, valueNoise, worldBuildable, worldSpawnCell } from './world-terrain'
+import { natural, inBounds, type WorldSpec } from './world-spec'
 
 /** Ab dieser Generatorversion sind Felsen fest. */
 export const SOLID_ROCKS = 2
@@ -159,7 +159,7 @@ const ROCKY = 20
 const grounds = new WeakMap<WorldSpec, Map<number, number>>()
 /** Wie felsig ist der Boden am Gitterknoten (x, z) in Zellen? 0 = gewachsener Boden, 1 = blanker Fels. */
 export function rockyGround(spec: WorldSpec, x: number, z: number): number {
-  if (spec.generator !== 'world') return 0
+  if (!natural(spec)) return 0
   let map = grounds.get(spec)
   if (!map) {
     grounds.set(spec, (map = new Map()))
@@ -202,17 +202,18 @@ function build(spec: WorldSpec): Book {
   for (const { arrival: a } of Object.values(regionsFor(spec))) if (inBounds(spec, a.x, a.z)) goals.push([a.z * width + a.x])
 
   let placed: { rock: Rock; cells: number[] }[] = []
-  const fall = spec.generatorVersion >= WATERFALL && waterfall(spec, (k) => keep[k] === 1)
+  const fall = spec.generator !== 'planet' && rulesOf(spec) >= WATERFALL && waterfall(spec, (k) => keep[k] === 1)
   if (fall) {
     placed.push(fall)
     for (const k of fall.cells) keep[k] = 1 // Kein anderer Fels ragt in die Wand.
   }
-  if (spec.generatorVersion >= SPREAD_DEPOSITS)
+  if (rulesOf(spec) >= SPREAD_DEPOSITS)
     for (const o of outcrops(spec, keep)) {
       placed.push(o)
       for (const k of o.cells) keep[k] = 1
     }
-  for (let cz = STEP / 2; cz < depth; cz += STEP)
+  // The mountains of a planet are part of its ground: only the outcrops at the deposits stand on it.
+  for (let cz = STEP / 2; cz < depth && spec.generator !== 'planet'; cz += STEP)
     for (let cx = STEP / 2; cx < width; cx += STEP) {
       const pick = (n: number) => sample(seed, PURPOSE, cx, cz, n)
       if (pick(0) > 0.5) continue
@@ -302,7 +303,7 @@ function build(spec: WorldSpec): Book {
 const bucketOf = (cx: number, cz: number) => Math.floor(cz / BUCKET) * 4096 + Math.floor(cx / BUCKET)
 
 function bookOf(spec: WorldSpec): Book | null {
-  if (spec.generator !== 'world' || spec.generatorVersion < SOLID_ROCKS) return null
+  if (!natural(spec) || rulesOf(spec) < SOLID_ROCKS) return null
   let book = books.get(spec)
   if (!book) books.set(spec, (book = build(spec)))
   return book

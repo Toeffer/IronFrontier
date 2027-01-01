@@ -1,6 +1,7 @@
 import type { Tech } from './catalog'
-import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
+import { natural, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { MARGIN } from '../core/test-terrain'
+import { planetCell, planetHeight, planetSpawn, planetWater } from '../core/planet-ground'
 
 // Cell bounds are inclusive. The ridge at x 64 (256 m) separates home and east; the ridge at z 64 (256 m) separates the north (D-62).
 // The arrival cell is where a fast travel puts the player (D-61); it lies on open buildable ground.
@@ -22,10 +23,37 @@ export const worldLabels = { system: 'Heimatsystem', body: 'Grenzwelt' } as cons
 // A06: 'testgrid' teilt die Karte in Hälften — splitX/splitZ. Heimatkarte bleibt
 // unverändert; nur das Testlayout leitet seine Tabelle aus dem spec ab.
 const testTables = new WeakMap<WorldSpec, RegionTable>()
+// D-114: the chart round the landing place is home, the next two on the equator are the east. The far side and both poles
+// open with regional mapping, like the north of the flat maps.
+function planetRegions(spec: WorldSpec): RegionTable {
+  const side = spec.width / 3,
+    // The dry and level place next to the middle of a chart.
+    arrival = (i: number, j: number) => {
+      const cx = Math.floor((i + 0.5) * side),
+        cz = Math.floor((j + 0.5) * side)
+      for (let r = 0; r < side / 2; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx += Math.abs(dz) === r ? 1 : 2 * r || 1) {
+            const h = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => planetHeight(spec, cx + dx + a, cz + dz + b))
+            if (planetCell(spec, cx + dx, cz + dz) && planetWater(spec, cx + dx, cz + dz) === null && Math.max(...h) - Math.min(...h) < 0.3) return { x: cx + dx, z: cz + dz }
+          }
+      return { x: cx, z: cz }
+    }
+  return {
+    home: { label: 'Landeseite', x0: 0, x1: side - 1, z0: 0, z1: side - 1, arrival: planetSpawn(spec) },
+    east: { label: 'Ostseite', x0: side, x1: 3 * side - 1, z0: 0, z1: side - 1, arrival: arrival(1, 0) },
+    north: { label: 'Pole und Westseite', x0: 0, x1: 3 * side - 1, z0: side, z1: 2 * side - 1, arrival: arrival(1, 1), unlock: 'regional_mapping' },
+  }
+}
 export function regionsFor(spec: WorldSpec = LEGACY_WORLD): RegionTable {
   if (spec.layout === 'legacy') return regions
   const hit = testTables.get(spec)
   if (hit) return hit
+  if (spec.layout === 'planet') {
+    const table = planetRegions(spec)
+    testTables.set(spec, table)
+    return table
+  }
   const w = spec.width
   const d = spec.depth
   const splitX = Math.floor(w / 2)
@@ -56,7 +84,11 @@ export function regionOf(x: number, z: number, spec: WorldSpec = LEGACY_WORLD): 
 // beginning; the region table stays as it is, because the deposits of begun worlds follow it.
 export const START_ZONE = 24
 export function startZone(spec: WorldSpec) {
-  if (spec.generator !== 'world') return null
+  if (!natural(spec)) return null
+  if (spec.generator === 'planet') {
+    const { x, z } = planetSpawn(spec)
+    return { x0: x - START_ZONE, x1: x + START_ZONE, z0: z - START_ZONE, z1: z + START_ZONE }
+  }
   const { east, north } = regionsFor(spec)
   return { x0: east.x0 - START_ZONE, x1: east.x0 + START_ZONE, z0: north.z0 - START_ZONE, z1: north.z0 + START_ZONE }
 }
