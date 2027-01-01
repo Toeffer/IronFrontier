@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { enabledMapSizes } from '../../src/data/maps'
@@ -21,7 +22,7 @@ test('H02: Neue Welt — Auswahl, Fehler, Abbruch, Start und Fortsetzen', async 
   await button(page, 'Neue Welt').click()
   const size = page.getByLabel('Kartengröße'),
     seed = page.getByLabel('Startwert', { exact: true })
-  await expect(size.locator('option')).toHaveCount(enabledMapSizes().length)
+  await expect(size.locator('option')).toHaveCount(enabledMapSizes().length + Number(existsSync('dist/planet/2/planet.json')))
   await expect(page.locator('#panel')).not.toContainText(/testflat|2\.048 × 2\.048 Zellen/)
   await expect(seed).toHaveValue('7')
   // Größe wechseln: Maße und geprüfter Startwert folgen.

@@ -1283,7 +1283,8 @@ export function decode(text: string) {
     pose = {
       x: number(p.x, 'Position', 0.3, spec.width * spec.cellMeters - 0.3),
       // V0.10 F03: das neue Gelände reicht bis −2,8 m (Täler, Flussbett); der Bestand liegt weiter bei 0..50 m.
-      y: number(p.y, 'Höhe', spec.generator === 'terrain' ? 0 : -10, 50),
+      // D-114: Berge eines Planeten reichen so hoch, wie seine Höhen in Zentimetern mit 16 Bit gehen.
+      y: number(p.y, 'Höhe', spec.generator === 'terrain' ? 0 : -10, spec.generator === 'planet' ? 380 : 50),
       z: number(p.z, 'Position', 0.3, spec.depth * spec.cellMeters - 0.3),
       yaw: number(p.yaw, 'Blickwinkel', -1e9, 1e9),
       pitch: number(p.pitch, 'Blickhöhe', -1.48, 1.48),
