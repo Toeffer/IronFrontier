@@ -1,5 +1,5 @@
 import { ground } from '../../src/core/terrain-access'
-import type { WorldSpec } from '../../src/core/world-spec'
+import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
 import { catalog, goal, type Kind, type Tech } from '../../src/data/catalog'
 import { regionOf } from '../../src/data/regions'
 import { techs } from '../../src/data/tech'
@@ -18,7 +18,7 @@ import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
 export function networkSave(view: string) {
   const read = readNewWorld({ ...newWorldDraft(), seed: '27' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: 3 }) // fixed cells: deposits as before D-113
   let last: ReturnType<typeof build> | undefined
   for (const spot of flat(spec)) {
     last = build(spec, spot.x, spot.z, view)

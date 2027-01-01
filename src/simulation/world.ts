@@ -17,7 +17,7 @@ import {
 } from '../data/catalog'
 import { cityCosts, civilizationCosts, civilizationTable, civilizationTechs, civilizationTruck, civilizationUnlock, cityTechs, plainTechs, type CivTech } from '../data/civilization'
 import { buildable, depositAt, fluid, fordCell, footprintRise, foundationCells, ore } from '../core/terrain-access'
-import { CIVILIZATION_GENERATOR_VERSION, SLOPE_LIMIT } from '../core/world-terrain'
+import { richDeposits, SLOPE_LIMIT } from '../core/world-terrain'
 import { flatIndex, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { addFluid, fluidPortsOf, fluids, holdsFluid, pumpFluid, type Fluid, type FluidBag } from '../data/fluids'
 import { industrialPower, recipesFor, type RulesProfile } from '../data/industrial'
@@ -401,7 +401,7 @@ export class World {
   // D-101: rules of round 2 (large deposits, growing needs) hold only in civilization worlds begun with them; worlds from
   // the first preview keep their stocks and their needs.
   get cityRules() {
-    return this.civilization && this.spec.generator === 'world' && this.spec.generatorVersion >= CIVILIZATION_GENERATOR_VERSION
+    return this.civilization && this.spec.generator === 'world' && richDeposits(this.spec)
   }
   get bounds() {
     return this.cityRules ? cityLimits : limits

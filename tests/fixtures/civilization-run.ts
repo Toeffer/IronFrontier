@@ -28,12 +28,13 @@ const maps = {
 } as const
 // Stand am Ende einer Etappe: Spielstand, Ort des Spielers und Zeitleiste. Spätere Messungen beginnen hier.
 export type RunSave = { raw: string; at: { x: number; z: number }; marks: Mark[]; waits: Wait[]; hand: Bag }
-export function civilizationRun(size: RunMap = 'tutorial', version?: number, from?: RunSave) {
+export function civilizationRun(size: RunMap = 'tutorial', version = 4, from?: RunSave) {
   const map = maps[size],
     o = map.shift
   const read = readNewWorld({ ...newWorldDraft(), size, seed: map.seed, profile: 'civilization' })
   if ('error' in read) throw Error(read.error)
-  const spec = version === undefined ? read.spec : createWorldSpec({ ...read.spec, generatorVersion: version })
+  // Feste Zellen: Version 4 sind die Zivilisationswelten vor D-113, Version 3 die der ersten Vorschau.
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: version })
   const w = from ? decode(from.raw).world : new SessionWorld(true, 'industrial', spec, true)
   if (!from) is(Object.keys(w.inventory).length, 0, 'leeres Inventar')
   const cm = spec.cellMeters,

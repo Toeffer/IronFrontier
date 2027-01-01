@@ -62,8 +62,6 @@ export function newWorldPanel(d: NewWorld) {
       ? '<p>Lagerstätten sind hier groß: Ein Startlager trägt vier Miner mindestens fünf Stunden. Ferne Lager sind reicher und fördern schneller.</p>'
       : size.id === 'tutorial'
       ? '<p>Zum Einstieg gedacht: Eisen und Kohle reichen hier nicht für alle Forschungen und Aufträge. Für eine ganze Partie nimm „Standard“.</p>'
-      : size.id === 'small'
-        ? '<p>Eisen und Kohle sind hier knapp und reichen je nach Startwert nicht für alle Forschungen, Aufträge und Gebäude. Für eine ganze Partie nimm „Standard“.</p>'
         : '') +
     '<p>Geprüfte Startwerte ' +
     size.seeds.map((s) => '<button data-act="world-seed/' + s + '" aria-label="Startwert ' + s + '">' + s + '</button>').join('') +

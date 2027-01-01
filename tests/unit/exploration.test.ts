@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { deposits, spawnPose } from '../../src/core/terrain-access'
+import { depositAt, deposits, spawnPose } from '../../src/core/terrain-access'
+import { oreFields, START_ITEMS } from '../../src/core/world-deposits'
 import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { createWorldSpec, LEGACY_WORLD, type WorldSpec } from '../../src/core/world-spec'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -26,7 +27,12 @@ it('G00: Start — der Generator world kennt nur die Startfläche, Bestand und T
   const spec = worldSpec(),
     e = new Exploration(spec),
     start = spawnPose(spec),
-    expected = brute(spec, start.x, start.z)
+    // D-113: die Landung hat auch die Startlager erkundet, 10 m um jedes ihrer Felder.
+    survey = START_ITEMS.flatMap((item) => {
+      const f = oreFields(spec).find((o) => o.item === item)!
+      return depositAt(spec, f.x, f.z)!.fields
+    }),
+    expected = [...new Map([...brute(spec, start.x, start.z), ...survey.flatMap((f) => brute(spec, (f.x + 1) * cm, (f.z + 1) * cm, 10))].map((c) => [c.join(), c])).values()]
   expect(e.revealedCount).toBe(expected.length)
   expect(e.revealedCount).toBeGreaterThan(0)
   expect(e.revealedCount).toBeLessThan((spec.width * spec.depth) / 10)
@@ -56,20 +62,20 @@ it('G00: Überlappung — dieselbe Stelle bringt nichts, eine überlappende Flä
   const spec = worldSpec(),
     e = new Exploration(spec),
     before = e.revealedCount
-  expect(e.reveal(200, 200)).toBe(brute(spec, 200, 200).length)
+  expect(e.reveal(60, 60)).toBe(brute(spec, 60, 60).length)
   const first = e.revealedCount
   expect(first).toBeGreaterThan(before)
   // Zweimal dieselbe Stelle: keine neue Zelle.
-  expect(e.reveal(200, 200)).toBe(0)
+  expect(e.reveal(60, 60)).toBe(0)
   expect(e.revealedCount).toBe(first)
   // 10 m weiter: die Kreise überlappen, nur der neue Rand kommt hinzu.
-  const shifted = brute(spec, 210, 200).filter(([x, z]) => Math.hypot(centre(x) - 200, centre(z) - 200) > REVEAL_RADIUS)
+  const shifted = brute(spec, 70, 60).filter(([x, z]) => Math.hypot(centre(x) - 60, centre(z) - 60) > REVEAL_RADIUS)
   expect(shifted.length).toBeGreaterThan(0)
-  expect(e.reveal(210, 200)).toBe(shifted.length)
+  expect(e.reveal(70, 60)).toBe(shifted.length)
   expect(e.revealedCount).toBe(first + shifted.length)
   // Die Schnittmenge bleibt entdeckt, nichts wird doppelt gezählt.
-  for (const [x, z] of brute(spec, 200, 200)) expect(e.seen(x, z)).toBe(true)
-  expect(e.reveal(210, 200)).toBe(0)
+  for (const [x, z] of brute(spec, 60, 60)) expect(e.seen(x, z)).toBe(true)
+  expect(e.reveal(70, 60)).toBe(0)
 })
 
 it('G00: Rand — Aufdeckung über die Karte hinaus wird beschnitten und schreibt nur gültige Zellen', () => {

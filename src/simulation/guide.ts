@@ -351,7 +351,9 @@ export function guideStep(
     }
   }
   if (miners.length) return lineStep(w, miners)
-  const base = deposit ?? cells[0]
+  // A seam cell with room for the whole line beside it: belt, smelter, constructor and storage.
+  const side = (c: Cell, steps: number[]) => directions.findIndex(([dx, dz]) => steps.every((n) => fits(w, c.x + dx * n, c.z + dz * n))),
+    base = cells.find((c) => !w.at(c.x, c.z) && !foundationCells(w.spec, [c]) && side(c, [1, 2, 3, 4]) >= 0) ?? deposit ?? cells[0]
   w.power()
   const nearbyGenerator = w
     .sorted()
@@ -370,11 +372,8 @@ export function guideStep(
     ])
     return buildStep('generator', cell, w.foundations ? 'Baue den Biomassegenerator neben der ersten Eisenlinie.' : 'Der Generator versorgt deine erste Eisenlinie.')
   }
-  // Prefer a side with room for the whole line: belt, smelter, constructor and storage.
-  const room = (cells: number[]) =>
-    directions.findIndex(([dx, dz]) => cells.every((n) => fits(w, base.x + dx * n, base.z + dz * n)))
-  const line = room([1, 2, 3, 4]),
-    rotation = line < 0 ? room([1]) : line
+  const line = side(base, [1, 2, 3, 4]),
+    rotation = line < 0 ? side(base, [1]) : line
   return buildStep(
     'miner',
     base,

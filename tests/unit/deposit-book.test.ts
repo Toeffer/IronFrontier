@@ -9,8 +9,9 @@ import { StockBook } from '../../src/simulation/deposits'
 // V0.10 F01/F02: Lagerstätten mit dauerhafter ID, gemeinsamem Vorrat und Standortvorteil; die gemeinsame
 // Bestandsverwaltung (Reservieren, Buchen, Freigeben, Fördergrenze, Speicherbudget, stabile Reihenfolge).
 // Regeln und Rechenbeispiele: docs/DECISIONS.md D-83.
-const worldSpec = (seed: number, width = 128, depth = 96) =>
-  createWorldSpec({ width, depth, seed, generator: 'world', generatorVersion: WORLD_GENERATOR_VERSION, layout: 'testgrid' })
+// Zahlen und Orte stammen aus der Verteilung vor D-113 (Version 3); die neue prüft verteilte-vorkommen.test.ts.
+const worldSpec = (seed: number, width = 128, depth = 96, version = 3) =>
+  createWorldSpec({ width, depth, seed, generator: 'world', generatorVersion: version, layout: 'testgrid' })
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))
 // Lagerstätte des Startfelds einer Ware (Startfelder stehen in oreFields vorn; ferne Felder können früher sortiert sein).
 const startDeposit = (spec: Parameters<typeof oreFields>[0], item: string) => {
@@ -136,11 +137,11 @@ it('F02: die Bestandsverwaltung reserviert, bucht und gibt frei — nie negative
 })
 
 it('Paketprüfung F: jede Ware der frühen Linie hat neben dem Startfeld eine ferne, reiche Lagerstätte', () => {
-  for (const [width, depth, seed] of [[128, 96, 7], [128, 96, 3], [128, 96, 9146], [128, 96, 45], [128, 96, 13], [256, 256, 7]] as const) {
-    const spec = worldSpec(seed, width, depth),
+  for (const version of [3, WORLD_GENERATOR_VERSION]) for (const [width, depth, seed] of [[128, 96, 7], [128, 96, 3], [128, 96, 9146], [128, 96, 45], [128, 96, 13], [256, 256, 7]] as const) {
+    const spec = worldSpec(seed, width, depth, version),
       spawn = worldSpawnCell(spec),
       list = depositsOf(spec),
-      tag = `${width}x${depth} Seed ${seed}`
+      tag = `${width}x${depth} Seed ${seed} v${version}`
     for (const item of START_ITEMS) {
       const own = list.filter((d) => d.item === item),
         near = own.reduce((a, b) => (dist(a, spawn) <= dist(b, spawn) ? a : b))

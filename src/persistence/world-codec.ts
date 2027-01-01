@@ -10,7 +10,7 @@ import {
   type LayoutId,
   type WorldSpec,
 } from '../core/world-spec'
-import { CIVILIZATION_GENERATOR_VERSION, WORLD_GENERATOR_VERSION } from '../core/world-terrain'
+import { CIVILIZATION_GENERATOR_VERSION, richDeposits, WORLD_GENERATOR_VERSION } from '../core/world-terrain'
 import { CONTENT_VERSION } from '../data/catalog'
 
 /** Schemaversion der Spielstände mit Weltkopf (A13, D-82). */
@@ -113,6 +113,7 @@ export function decodeWorld(value: unknown, civilization = false): WorldSpec {
     // V0.10 C00: die Höhen hängen an der Generatorversion; eine unbekannte Version würde still anderes Gelände laden.
     const newest = civilization ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION
     if (spec.generatorVersion < 1 || spec.generatorVersion > newest) fail('Generatorversion 1..' + newest)
+    if (!civilization && richDeposits(spec)) fail('Generatorversion ' + spec.generatorVersion + ' nur für Zivilisation')
     // Startzelle und Bauregel teilen die Randannahme des Testgeländes (world-terrain.ts).
     if (spec.width < TEST_MIN_SIDE || spec.depth < TEST_MIN_SIDE) fail('Generator world braucht Maße ab ' + TEST_MIN_SIDE)
   }

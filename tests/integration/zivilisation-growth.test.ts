@@ -7,7 +7,6 @@ import { unlocks } from '../../src/data/tech'
 import { decode, encode } from '../../src/persistence/schema'
 import { activeNeeds, hubGoods, nextNeed, settlementDemand, settlementWarnings } from '../../src/simulation/settlement'
 import type { SessionWorld } from '../../src/simulation/objectives'
-import { WORLD_GENERATOR_VERSION } from '../../src/core/world-terrain'
 import { civilizationRun } from '../fixtures/civilization-run'
 
 // D-101 (G3): Bedürfnisse kommen mit der Größe der Siedlung. Ein neues Bedürfnis ist erst Wunsch, dann Bedarf.
@@ -85,7 +84,7 @@ it('D-107: Fachkräfte fallen im Maß des Mangels aus, und die Siedlung steht al
   expect(w.skilled).toBe(0)
   expect(settlementWarnings(w)[0].reason).toBe('Siedlung fehlt Haushaltswaren, Strom')
   // Welten der ersten Vorschau behalten ihre Regel und ihre Warnungen.
-  const old = town(40, WORLD_GENERATOR_VERSION)
+  const old = town(40, 3)
   minutes(old.w, 1)
   expect(old.s.last!.coal).toBeLessThan(100)
   expect(old.w.skilled).toBe(0)
@@ -120,7 +119,7 @@ it('Spielstand: neue Bedürfnisse laden gleich zurück; Welten der ersten Vorsch
   expect(settlementDemand(w, s)).toMatchObject({ household_goods: expect.any(Number) })
   const raw = encode(w, { ...spawnPose(r.spec), yaw: 0, pitch: 0 })
   expect(decode(raw).world.settlements).toEqual(w.settlements)
-  const old = town(45, WORLD_GENERATOR_VERSION).w
+  const old = town(45, 3).w
   expect(old.cityRules).toBe(false)
   expect(activeNeeds(old).map(([c]) => c)).toEqual(['coal', 'iron_rod'])
   expect(hubGoods(old)).toEqual(['coal', 'iron_rod', 'food', 'consumer_goods'])
@@ -136,7 +135,7 @@ it('D-102: auch ein völliger Ausfall löscht die Stadt nicht aus, 30 Einwohner 
   expect(s.last).toMatchObject({ power: 0 })
   expect(s.population).toBe(cityHold)
   // Die alte Vorschau schrumpft weiter wie bisher.
-  const old = town(60, WORLD_GENERATOR_VERSION)
+  const old = town(60, 3)
   old.power.input = {}
   minutes(old.w, 24)
   expect(old.s.population).toBeLessThan(cityHold)
@@ -175,7 +174,7 @@ it('D-105: ohne vollen Strom baut der Hub keine Wärmepumpe ein, und nur Städte
   minutes(w, 2)
   expect(s.heatPumps).toBeUndefined()
   expect(hub.input.heat_pump).toBe(2)
-  const old = town(25, WORLD_GENERATOR_VERSION).w
+  const old = town(25, 3).w
   old.researched = Object.keys(old.techs) as Tech[]
   w.researched = Object.keys(w.techs) as Tech[]
   for (const id of ['fill_refrigerant', 'make_heat_exchanger', 'make_heat_pump'] as const) expect([w.canUseRecipe(id), old.canUseRecipe(id)]).toEqual([true, false])

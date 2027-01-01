@@ -106,7 +106,8 @@ it('G02: Welt-Scanner — unbekannt, entdeckt, beprobt; Richtung und Entfernung 
   expect(entry(dark, blind!.x, blind!.z).text).toContain('unbekannt')
   // Neben dem Startfeld: entdeckt, Richtung und Entfernung, aber keine Qualität und Tiefe.
   const d = ironDeposits[0],
-    pos = { x: (d.x + 1.5) * cm + 20, z: (d.z + 1) * cm }
+    east = d.fields.reduce((a, f) => (f.x > a.x ? f : a)),
+    pos = { x: (east.x + 1.5) * cm + 20, z: (east.z + 1) * cm }
   w.exploration.reveal(pos.x, pos.z)
   expect(w.exploration.depositState(d.id)).toBe('discovered')
   const seen = entry(w, pos.x, pos.z),

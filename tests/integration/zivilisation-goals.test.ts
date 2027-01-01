@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { deposits, depositAt } from '../../src/core/terrain-access'
+import { oreFields, START_ITEMS } from '../../src/core/world-deposits'
 import { implemented } from '../../src/data/tech'
 import { SessionWorld } from '../../src/simulation/objectives'
 import { plan, type Material } from '../../src/simulation/planner'
@@ -28,8 +29,10 @@ it('Rohstoffe: 600 Eisenerz je Minute laufen mindestens 20 Stunden, das Startlag
   const w = world(),
     iron = deposits(w.spec).filter((d) => d.item === 'iron_ore')
   expect(iron.reduce((n, d) => n + pieces(d), 0)).toBeGreaterThanOrEqual(600 * 60 * 20)
-  for (const [x, z] of [[508, 508], [507, 510], [510, 507], [506, 506]])
-    expect(pieces(depositAt(w.spec, x, z)!)).toBeGreaterThanOrEqual(4 * 60 * 60 * 5)
+  for (const item of START_ITEMS) {
+    const f = oreFields(w.spec).find((o) => o.item === item)!
+    expect(pieces(depositAt(w.spec, f.x, f.z)!), item).toBeGreaterThanOrEqual(4 * 60 * 60 * 5)
+  }
 })
 
 it.each([[40, 5], [100, 15], [400, 50]])('Bedarf: %i Einwohner beschäftigen dauerhaft mindestens %i Maschinen', (people, machines) => {

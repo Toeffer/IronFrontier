@@ -9,7 +9,7 @@ import { basinSurface, ground, ore, stationCell, waterCell } from '../core/terra
 import { biomeAtCell } from '../core/world-biome'
 import { random } from '../core/terrain'
 import { MAP_SIZE, paintWorked, type Worked } from './groundmap'
-import { groundColour, rockCell, SOLID_ROCKS } from '../core/world-rocks'
+import { groundColour, rockCell, rockyGround, SOLID_ROCKS } from '../core/world-rocks'
 import { sample, valueNoise } from '../core/world-terrain'
 import type { WorldSpec } from '../core/world-spec'
 import { standAt } from '../simulation/fieldwork'
@@ -78,14 +78,17 @@ export function valleySites(spec: WorldSpec, rect: SectionRect, close: boolean) 
         }
         continue
       }
-      const dry = biome === 'desert' || biome === 'mountains'
+      // D-113: rubble instead of grass where the bedrock around a deposit shows.
+      const bare = rockyGround(spec, cx, cz)
+      const dry = biome === 'desert' || biome === 'mountains' || bare > 0.4
       const density = dry ? 4 : (biome === 'coast' ? 16 : 34) + Math.floor(22 * valueNoise(spec, 143, x, z, 6))
       for (let i = 0; i < density; i++) {
         const px = x + (pick(i * 5 + 10) - 0.5) * 3.35,
           pz = z + (pick(i * 5 + 11) - 0.5) * 3.35
         const k = 0.65 + pick(i * 5 + 12) * 0.75,
           r = pick(i * 5 + 13) * 6.28
-        if (i === 0 && pick(0) < 0.56) put('rock', px, pz, k * 0.36, k * (0.1 + pick(4) * 0.25), r)
+        if (i < bare * 3.5) put('rock', px, pz, k * (0.2 + pick(i + 60) * 0.5), k * (0.12 + pick(i + 70) * 0.4), r)
+        else if (i === 0 && pick(0) < 0.56) put('rock', px, pz, k * 0.36, k * (0.1 + pick(4) * 0.25), r)
         else if (i === 1 && pick(1) < 0.15 && !dry) put('red', px, pz, k, k, r)
         else if (biome !== 'desert') put('grass', px, pz, k, k * (dry ? 0.65 : 1), r)
       }

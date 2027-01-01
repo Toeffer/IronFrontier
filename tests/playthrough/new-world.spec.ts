@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { fordCell, ground, spawnPose, stationCell, waterCell } from '../../src/core/terrain-access'
+import { rockCell } from '../../src/core/world-rocks'
 import type { WorldSpec } from '../../src/core/world-spec'
 import { encode } from '../../src/persistence/schema'
 import { newWorldDraft, readNewWorld } from '../../src/ui/new-world'
@@ -8,7 +9,7 @@ import { address, expectLabModels } from '../fixtures/address'
 import { playerControls } from '../fixtures/player'
 
 // V0.10 H03: „Neue Welt“ mit echten Eingaben. Teil 1 beginnt leer und baut automatisches Eisen und Kupfer. Teil 2
-// setzt den regulär erspielten Stand aus tests/fixtures/new-world-run.ts fort und holt zwei Ladungen aus der Ostregion.
+// setzt den regulär erspielten Stand aus tests/fixtures/new-world-run.ts fort und holt zwei Ladungen vom fernen Lager.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 type Cell = { x: number; z: number }
 
@@ -20,7 +21,7 @@ function guide(page: Page, spec: WorldSpec, taken: Set<string>) {
     key = (c: Cell) => c.x + '/' + c.z
   const free = (c: Cell) =>
     c.x > 0 && c.z > 0 && c.x < spec.width - 1 && c.z < spec.depth - 1 && !taken.has(key(c)) && key(c) !== key(site) &&
-    (!waterCell(spec, c.x, c.z) || fordCell(spec, c.x, c.z))
+    (!waterCell(spec, c.x, c.z) || fordCell(spec, c.x, c.z)) && !rockCell(spec, c.x, c.z)
   const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]]
   /** Geht neben die Zelle und bleibt 2,7 m vor ihrer Mitte stehen. */
   async function beside(x: number, z: number, onWay?: () => Promise<void>) {
@@ -71,7 +72,11 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
     taken = new Set<string>(),
     { beside, aim, click } = guide(page, spec, taken),
     hint = page.locator('#hint'),
-    resume = () => button(page, 'Zurück ins Spiel').click(),
+    // Erst weiter, wenn das Spiel läuft: ein einzelner Tastendruck davor ginge verloren.
+    resume = async () => {
+      await button(page, 'Zurück ins Spiel').click()
+      await expect(page.locator('#hud')).toBeVisible()
+    },
     count = async (name: string) => {
       const row = page.locator('#panel dt').filter({ hasText: new RegExp('^' + name + '$') }).locator('..').locator('dd')
       return (await row.count()) ? Number(await row.innerText()) : 0
@@ -101,9 +106,9 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
   }
   let plants = 0
   for (const [x, z] of [[59, 61], [66, 59], [70, 62], [68, 66], [57, 66]]) await gather(x, z, 'Biomasse', (plants += 8), 0.13)
-  await gather(62, 59, 'Kalkstein', 8, 3)
-  await gather(60, 62, 'Kupfererz', 10, 5)
-  await gather(60, 60, 'Eisenerz', 50, 5)
+  await gather(72, 77, 'Kalkstein', 8, 3)
+  await gather(60, 82, 'Kupfererz', 10, 5)
+  await gather(62, 60, 'Eisenerz', 50, 5)
   await page.keyboard.press('Tab')
   const make = async (id: string, batch = false, times = 1) => {
     for (let n = 0; n < times; n++) {
@@ -139,21 +144,21 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
     await button(page, action).click()
     await resume()
   }
-  await build('miner', 60, 60, 2)
-  await build('belt', 60, 59, 2)
-  await build('smelter', 60, 58, 2)
-  await use(60, 58, 'Eisen schmelzen')
-  await build('constructor', 60, 57, 2)
-  await use(60, 57, 'Platten walzen')
-  await build('storage', 60, 56, 2)
-  await build('generator', 62, 57)
-  await use(62, 57, 'Biomasse nachfüllen')
-  await build('power_pole', 61, 58)
+  await build('miner', 62, 60, 3)
+  await build('belt', 61, 60, 3)
+  await build('smelter', 60, 60, 3)
+  await use(60, 60, 'Eisen schmelzen')
+  await build('constructor', 59, 60, 3)
+  await use(59, 60, 'Platten walzen')
+  await build('storage', 58, 60, 3)
+  await build('generator', 59, 62)
+  await use(59, 62, 'Biomasse nachfüllen')
+  await build('power_pole', 60, 61)
   await page.keyboard.press('b')
   await page.locator('[data-act="select-line"]').click()
-  for (const [x, z] of [[62, 57], [60, 60], [60, 58], [60, 57]]) {
-    await beside(61, 58)
-    await aim(61, 58, 0.3)
+  for (const [x, z] of [[59, 62], [62, 60], [60, 60], [59, 60]]) {
+    await beside(60, 61)
+    await aim(60, 61, 0.3)
     await click()
     await expect(hint).toContainText('Leitung ab Strommast')
     await beside(x, z)
@@ -163,8 +168,8 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
   }
   await page.keyboard.press('Escape')
   await button(page, 'Fortsetzen').click()
-  await beside(60, 56)
-  await aim(60, 56, 0.5)
+  await beside(58, 60)
+  await aim(58, 60, 0.5)
   await expect.poll(async () => {
     await page.keyboard.press('e')
     const text = await page.locator('#panel').innerText()
@@ -173,10 +178,10 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
   }, { timeout: 90000, intervals: [3000] }).toBe(true)
   console.log('H03 Browser · automatische Eisenplatte nach ' + minutes() + ' min')
   // Automatisches Kupfer: ein Kleinminer mit Biomasse, ohne Stromnetz.
-  await build('fuel_miner', 60, 62)
-  await use(60, 62, 'Biomasse nachfüllen')
+  await build('fuel_miner', 60, 82)
+  await use(60, 82, 'Biomasse nachfüllen')
   await expect.poll(async () => {
-    await aim(60, 62, 0.5)
+    await aim(60, 82, 0.5)
     await page.keyboard.press('e')
     const text = await page.locator('#panel').innerText()
     await resume()
@@ -190,25 +195,29 @@ test('H03: Neue Welt von Hand bis zu automatischem Eisen und Kupfer', async ({ p
   await expect(page.locator('.feedback')).toContainText('gespeichert')
   await page.reload()
   await button(page, 'Fortsetzen').click()
-  await beside(60, 56)
-  await use(60, 56, 'Waren entnehmen')
+  await beside(58, 60)
+  await use(58, 60, 'Waren entnehmen')
   await page.keyboard.press('Tab')
   expect(await count('Eisenplatte')).toBeGreaterThan(0)
   await expectLabModels(page)
 })
 
-test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespeichert', async ({ page }, info) => {
+test('H03: zwei Ladungen vom fernen Lager mit echten Eingaben, unterwegs gespeichert', async ({ page }, info) => {
   test.setTimeout(1_200_000)
   const run = newWorldRun(),
     { spec } = run
   run.world.guide.enabled = false
-  run.until(() => (run.world.at(75, 12)!.output.iron_ore ?? 0) >= 20, 'erste Ladung')
-  const platesBefore = run.world.at(60, 56)!.input.iron_plate ?? 0
+  run.until(() => (run.world.at(12, 9)!.output.iron_ore ?? 0) >= 20, 'erste Ladung')
+  const platesBefore = run.world.at(58, 60)!.input.iron_plate ?? 0
   const taken = new Set([...run.world.buildings.values()].map((b) => b.x + '/' + b.z)),
     { beside, aim } = guide(page, spec, taken),
     at = run.at(),
     pose = { ...spawnPose(spec), ...at, y: ground(spec, at.x, at.z) + 1.75 },
-    resume = () => button(page, 'Zurück ins Spiel').click(),
+    // Erst weiter, wenn das Spiel läuft: ein einzelner Tastendruck davor ginge verloren.
+    resume = async () => {
+      await button(page, 'Zurück ins Spiel').click()
+      await expect(page.locator('#hud')).toBeVisible()
+    },
     panel = page.locator('#panel')
   await page.goto(address)
   await button(page, 'Einstellungen').click()
@@ -238,14 +247,14 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
   const start = Date.now()
   let total = await bars()
   for (let trip = 1; trip <= 2; trip++) {
-    await open(75, 12)
+    await open(12, 9)
     // Die zweite Ladung braucht 40 s Förderung je 20 Stück; der Kleinminer lief während des Heimwegs weiter.
     await expect.poll(async () => {
       if (await button(page, 'Biomasse nachfüllen').isEnabled().catch(() => false)) await button(page, 'Biomasse nachfüllen').click()
       if ((await stock('Eisenerz')) >= 10) return true
       await resume()
       await page.waitForTimeout(3000)
-      await aim(75, 12, 0.5)
+      await aim(12, 9, 0.5)
       await page.keyboard.press('e')
       return false
     }, { timeout: 90000 }).toBe(true)
@@ -273,7 +282,7 @@ test('H03: zwei Ladungen aus der Ostregion mit echten Eingaben, unterwegs gespei
     console.log('H03 Browser · Ladung ' + trip + ' verbraucht nach ' + Math.round((Date.now() - start) / 6000) / 10 + ' min · ' + total + ' Barren')
   }
   // Zurück im ersten Werk: die Eisenlinie hat seit dem geladenen Stand weitergearbeitet.
-  await open(60, 56)
+  await open(58, 60)
   const plates = await stock('Eisenplatte')
   console.log('H03 Browser · Platten im ersten Werk ' + platesBefore + ' → ' + plates)
   // Waren auf den Bändern reichen allein für höchstens 62 Platten (Gegenprobe mit abgerissenen Minern).

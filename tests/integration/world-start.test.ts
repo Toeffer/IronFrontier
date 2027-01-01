@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildable, fluid, footprintRise, ore } from '../../src/core/terrain-access'
 import { biomeAtCell } from '../../src/core/world-biome'
-import { oreFields, START_RING_MAX } from '../../src/core/world-deposits'
+import { oreFields } from '../../src/core/world-deposits'
 import {
   FOUNDATION_RISE,
   isFordCell,
@@ -13,7 +13,7 @@ import {
 import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
 import type { Item, Kind } from '../../src/data/catalog'
 import { enabledMapSizes } from '../../src/data/maps'
-import { regionOf, regionsFor } from '../../src/data/regions'
+import { buildLocked, regionsFor, START_ZONE } from '../../src/data/regions'
 import { blows, blowTicks, harvest, standAt, standsOf, startWork } from '../../src/simulation/fieldwork'
 import { fieldGuide } from '../../src/simulation/field-guide'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -156,7 +156,7 @@ function start(kleinminer: boolean, spec: WorldSpec) {
     // Ernten und Sammeln gehen an jeder Zelle.
     // Die Testkarte 128 × 96 bietet „Neue Welt“ nicht an; dort darf die Zelle weiter weg liegen.
     old = spec.depth === 96,
-    flatOf = (item: Item) => cellsOf(item).find((c) => (old || Math.max(Math.abs(c.x - spawn.x), Math.abs(c.z - spawn.z)) <= START_RING_MAX + 1) && footprintRise(spec, [c]) <= FOUNDATION_RISE)!,
+    flatOf = (item: Item) => cellsOf(item).find((c) => (old || Math.max(Math.abs(c.x - spawn.x), Math.abs(c.z - spawn.z)) < START_ZONE) && footprintRise(spec, [c]) <= FOUNDATION_RISE)!,
     iron = flatOf('iron_ore'),
     copper = flatOf('copper_ore'),
     lime = cellsOf('limestone')[0],
@@ -201,7 +201,7 @@ function start(kleinminer: boolean, spec: WorldSpec) {
           const c = { x: near.x + dx, z: near.z + dz }
           if (!buildable(spec, c.x, c.z) || fluid(spec, c.x, c.z) !== null || ore(spec, c.x, c.z) || w.at(c.x, c.z)) continue
           if (footprintRise(spec, [c]) > FOUNDATION_RISE || standAt(c.x, c.z, spec) >= 0) continue
-          if (!w.regionsUnlocked.includes(regionOf(c.x, c.z, spec))) continue
+          if (buildLocked(c.x, c.z, spec, w.regionsUnlocked)) continue
           if (far.some((f) => dist(c, f) > 24)) continue
           return c
         }

@@ -1,6 +1,7 @@
 // V0.10 H01/H02: Kartenstufen und Freigabe laut Gesamtplan. Je Größe genau eine Prüfung (H01a–H01d); nur geprüfte
 // Größen sind für „Neue Partie“ freigegeben, ungeprüfte oder gescheiterte größere Stufen bleiben deaktiviert.
 // Jede freigegebene Größe nennt dokumentierte Startwerte einschließlich eines schwierigen Randfalls (Gebirgsstart).
+// Seit D-113 (verteilte Vorkommen) sind alle Startwerte erneut geprüft; die früher entfallenen bestehen jetzt auch.
 // createWorldSpec begrenzt eine Kante auf MAX_SIDE = 1.024 Zellen (H01c); Groß (2.048) bleibt gesperrt (H01d).
 export type MapSizeId = 'tutorial' | 'small' | 'standard' | 'large'
 export type MapSize = {

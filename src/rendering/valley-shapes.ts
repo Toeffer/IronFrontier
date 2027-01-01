@@ -130,27 +130,56 @@ function tree(fir: boolean, far: boolean) {
   return shape
 }
 
-export function oreCluster(scene: Scene, name: string) {
-  const s = new Shape()
-  for (let i = 0; i < 34; i++) {
-    const a = i * 2.4,
-      r = 0.82 * Math.sqrt(i / 34),
-      x = Math.cos(a) * r,
-      z = Math.sin(a) * r
-    const w = 0.11 + 0.18 * s.rand(),
-      h = 0.25 + s.rand() * (1 - r)
-    const c = ['#ffffff', '#cfd1ce', '#868485', '#9b938a'][i % 4]
-    s.rings(
-      5,
-      c,
-      [
-        [x, -0.5, z, w, w, 0.42],
-        [x, h * 0.42, z, w * 1.04, w * 0.91, 0.72],
-        [x + 0.03, h, z, w * 0.61, w * 0.54, 1.05],
-      ],
-      0.56,
-    )
+// D-113: one cell of an outcrop in metres: bedrock broken along x, the uphill side standing higher, and the ore in the crevice.
+// Rock and ore are two meshes from the same centre line, because every ore has its own material.
+const creviceAt = (x: number) => 0.3 * Math.sin(x * 1.5 + 0.6) + 0.12 * Math.sin(x * 3.7)
+export function creviceRock(scene: Scene, name: string) {
+  const s = new Shape(31)
+  for (const [x, z, w, d, h] of [
+    [-1.75, 1.28, 0.78, 0.74, 0.5],
+    [-0.42, 1.42, 0.74, 0.86, 0.74],
+    [0.95, 1.3, 0.8, 0.72, 0.6],
+    [2.05, 1.02, 0.5, 0.58, 0.38],
+    [-1.0, 2.2, 0.6, 0.42, 0.34],
+    [0.5, 2.25, 0.72, 0.4, 0.42],
+    [-1.9, -0.98, 0.62, 0.56, 0.24],
+    [-0.75, -1.12, 0.66, 0.7, 0.34],
+    [0.62, -1.12, 0.74, 0.64, 0.26],
+    [1.85, -0.9, 0.6, 0.6, 0.36],
+    [-0.1, -2.05, 0.66, 0.4, 0.16],
+    [1.5, -1.9, 0.5, 0.42, 0.2],
+  ]) {
+    const cz = z + creviceAt(x),
+      lean = (s.rand() - 0.5) * 0.12,
+      row = (y: number, k: number, light: number) => [x + lean * y, y * h * 0.8, cz, w * k, d * k, light]
+    s.rings(7, s.rand() < 0.5 ? '#948c80' : '#a08872', [row(-1, 1.06, 0.5), row(0.38, 1.03, 0.86), row(0.44, 0.93, 0.6), row(0.86, 0.95, 0.98), row(1, 0.84, 1.14)], 0.42)
   }
+  // Floor of the crevice: almost black, so the gap reads as depth.
+  for (let i = 0; i < 6; i++) {
+    const x = -1.75 + i * 0.7,
+      w = i % 5 ? 0.5 : 0.3
+    s.rings(6, '#2c2723', [[x, -0.3, creviceAt(x), w, w * 0.8, 0.6], [x, 0.045, creviceAt(x), w, w * 0.8, 0.8]], 0.3)
+  }
+  return s.mesh(scene, name, 'facets')
+}
+export function creviceOre(scene: Scene, name: string) {
+  const s = new Shape(47)
+  const lump = (x: number, z: number, y: number, w: number, h: number, i: number) =>
+    s.rings(5, ['#ffffff', '#cfd1ce', '#868485', '#9b938a'][i % 4], [
+      [x, y - 0.3, z, w, w, 0.45],
+      [x, y + h * 0.42, z, w * 1.04, w * 0.9, 0.74],
+      [x + 0.03, y + h, z, w * 0.58, w * 0.52, 1.08],
+    ], 0.56)
+  // The seam itself, then stringers that climb over the slabs on both sides.
+  for (let i = 0; i < 30; i++) {
+    const x = -2.2 + (i * 4.4) / 29
+    lump(x, creviceAt(x) + (s.rand() - 0.5) * 0.5, 0, 0.14 + s.rand() * 0.15, 0.16 + s.rand() * s.rand() * 0.62, i)
+  }
+  for (const [x0, side, h] of [[-1.1, 1, 0.42], [0.35, 1, 0.47], [-1.3, -1, 0.17], [1.25, -1, 0.2]])
+    for (let i = 0; i < 6; i++) {
+      const x = x0 + i * 0.07 + (s.rand() - 0.5) * 0.12
+      lump(x, creviceAt(x) + side * (0.55 + i * 0.2), h, 0.08 + s.rand() * 0.08, 0.09 + s.rand() * 0.11, i)
+    }
   return s.mesh(scene, name, 'facets')
 }
 

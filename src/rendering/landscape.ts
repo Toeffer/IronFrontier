@@ -29,7 +29,7 @@ import { biomeTrees, conceptTree, extraTrees, undergrowth } from './nature'
 import type { Exploration } from '../simulation/exploration'
 import { VegetationLod } from './vegetation-lod'
 import { ValleyView } from './valley'
-import { oreCluster } from './valley-shapes'
+import { creviceOre, creviceRock } from './valley-shapes'
 import { pilotMaterials } from './pilot-kit'
 import { stationRig } from './pilot-decor'
 import { acquireGroundResources, releaseGroundResources, depositPatch } from './groundmap'
@@ -50,6 +50,7 @@ import {
   WIDTH,
   DEPTH,
 } from '../core/terrain'
+import { depositAtCell } from '../core/world-deposits'
 import type { Item } from '../data/catalog'
 import type { Fluid } from '../data/fluids'
 export { Vector3, Color3, Mesh, CreateBox, CreateCylinder, CreateIcoSphere, CreateTorus }
@@ -223,20 +224,41 @@ export class ShoreView {
   }
 }
 
-// V0.10 G01: sichtbare Erzfelder der neuen Welt (Generator 'world'). Nur bekannte Lagerstätten (G00) stehen im Bild:
-// je Feldzelle liegt eine flache Erzplatte in der Farbe ihrer Ware (Konzeptfarben depositPatch). Unbekannte
+// V0.10 G01: sichtbare Erzfelder der neuen Welt (Generator 'world'). Nur bekannte Lagerstätten (G00) stehen im Bild.
+// D-113: je Feldzelle bricht Fels auf, und in seiner Spalte steht das Erz in der Farbe der Ware. Die Spalten eines Lagers
+// laufen alle in die Richtung, in der seine Felder liegen. Unter einer Anlage bleibt der Fels flach. Unbekannte
 // Lagerstätten bleiben unsichtbar; Bestand und Testgitter zeichnen ihre festen Erzadern weiter in landscape().
+// Je Kartenabschnitt entstehen eigene Meshes: die Kamera lässt ferne Abschnitte weg, und nur geänderte werden neu gebaut.
+const ORE_SECTION = 32
+type OreKind = Item | 'crude_oil' | 'rock'
 export class WorldOreView {
-  private readonly meshes = new Map<Item | 'crude_oil', Mesh>()
-  private readonly materials = new Map<Item | 'crude_oil', StandardMaterial>()
-  private spec: WorldSpec | null = null
-  private signature = ''
+  private readonly sections = new Map<string, { x: number; z: number; signature: string; meshes: Mesh[] }>()
+  private readonly materials = new Map<OreKind, StandardMaterial>()
+  private readonly shapes = new Map<'rock' | 'ore', VertexData>()
   private source: Exploration | null = null
   private revealed = -1
+  private built = -1
   private count = 0
-  constructor(private readonly scene: Scene, private readonly pilot = false) {}
+  private near = ''
+  constructor(private readonly scene: Scene, private readonly shadow?: ShadowGenerator) {}
   /** Zeigt die bekannten Erzfelder; die Zahl der sichtbaren Zellen wird zurückgegeben. */
-  update(exploration: Exploration | null): number {
+  update(exploration: Exploration | null, occupied?: TreeCells, eye?: { x: number; z: number }): number {
+    const count = this.sync(exploration, occupied)
+    if (eye && exploration) this.castNear(exploration.spec, eye)
+    return count
+  }
+  // Schatten nur zwei Abschnitte weit um die Kamera: die Schattenkarte zeichnet sonst die Felsen der ganzen Karte.
+  private castNear(spec: WorldSpec, eye: { x: number; z: number }) {
+    const size = ORE_SECTION * spec.cellMeters,
+      x = Math.floor(eye.x / size),
+      z = Math.floor(eye.z / size)
+    if (this.near === x + ',' + z) return
+    this.near = x + ',' + z
+    for (const s of this.sections.values())
+      if (Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) <= 2) this.shadow?.addShadowCaster(s.meshes[0])
+      else this.shadow?.removeShadowCaster(s.meshes[0])
+  }
+  private sync(exploration: Exploration | null, occupied?: TreeCells): number {
     const spec = exploration?.spec ?? null
     if (!exploration || !spec || spec.generator !== 'world') {
       this.clear()
@@ -244,69 +266,93 @@ export class WorldOreView {
     }
     // Paketprüfung G: Lagerstätten werden nur mit neu aufgedeckten Zellen bekannt — ohne Änderung von revealedCount
     // bleibt alles, statt in jedem Bild alle bekannten Zellen zu sammeln und zu vergleichen.
-    if (exploration === this.source && exploration.revealedCount === this.revealed) return this.count
+    const revision = occupied?.revision ?? -1
+    if (exploration === this.source && exploration.revealedCount === this.revealed && revision === this.built) return this.count
+    if (exploration !== this.source) this.clear()
     this.source = exploration
     this.revealed = exploration.revealedCount
-    const oil = exploration.knownOil().map((c) => ({ ...c, item: 'crude_oil' as const })),
-      cells = [...exploration.knownCells(), ...oil],
-      signature = exploration.knownDeposits().map((d) => d.id).join(',') + '/' + oil.length
-    this.count = cells.length
-    if (spec === this.spec && signature === this.signature) return cells.length
-    this.spec = spec
-    this.signature = signature
-    const byItem = new Map<Item | 'crude_oil', number[][]>()
-    for (const c of cells) {
-      const list = byItem.get(c.item) ?? []
-      byItem.set(c.item, list)
-      const x = (c.x + 0.5) * spec.cellMeters,
-        z = (c.z + 0.5) * spec.cellMeters,
-        // fester Hash je Zelle (kein Zufallsstrom): kleine Verschiebung und Drehung, deterministisch
-        h = (n: number) => {
-          const v = Math.sin(c.x * 12.9898 + c.z * 78.233 + n * 37.719) * 43758.5453
-          return v - Math.floor(v)
-        }
-      list.push([x + (h(1) - 0.5) * 0.5, worldGround(spec, x, z) + 0.05, z + (h(2) - 0.5) * 0.5, 1.7, 0.28, 1.7, h(3) * Math.PI])
+    this.built = revision
+    const groups = new Map<string, { item: OreKind; x: number; z: number; built: boolean }[]>()
+    this.count = 0
+    for (const c of [...exploration.knownCells(), ...exploration.knownOil().map((o) => ({ ...o, item: 'crude_oil' as const }))]) {
+      const key = Math.floor(c.x / ORE_SECTION) + ',' + Math.floor(c.z / ORE_SECTION),
+        list = groups.get(key) ?? []
+      groups.set(key, list)
+      list.push({ item: c.item, x: c.x, z: c.z, built: Boolean(occupied?.at(c.x, c.z)) })
+      this.count++
     }
-    for (const [item, mesh] of this.meshes)
-      if (!byItem.has(item)) {
-        mesh.dispose()
-        this.meshes.delete(item)
+    // Bekanntes wird nie wieder unbekannt: innerhalb einer Welt verschwindet kein Abschnitt.
+    for (const [key, cells] of groups) {
+      const signature = cells.map((c) => c.x + '/' + c.z + (c.built ? 'b' : '')).join(),
+        old = this.sections.get(key)
+      if (old?.signature === signature) continue
+      for (const mesh of old?.meshes ?? []) mesh.dispose()
+      const byItem = new Map<OreKind, Matrix[]>([['rock', []]])
+      for (const c of cells) {
+        const at = this.place(spec, c.x, c.z, c.built)
+        byItem.get('rock')!.push(at)
+        byItem.set(c.item, [...(byItem.get(c.item) ?? []), at])
       }
-    for (const [item, entries] of byItem) {
-      let mesh = this.meshes.get(item)
-      if (!mesh) {
-        mesh = this.pilot && item !== 'crude_oil' ? oreCluster(this.scene, 'Erzfeld ' + item) :
-          CreateIcoSphere('Erzfeld ' + item, { radius: 1, subdivisions: 1, flat: true }, this.scene)
-        mesh.material = this.materialOf(item)
-        mesh.receiveShadows = true
-        mesh.isPickable = false
-        mesh.metadata = { ore: true, world: true }
-        this.meshes.set(item, mesh)
-      }
-      const buf = new Float32Array(entries.length * 16)
-      entries.forEach(([x, y, z, w, h, d, r], i) =>
-        Matrix.Compose(new Vector3(w, h, d), Quaternion.FromEulerAngles(0, r, 0), new Vector3(x, y, z)).copyToArray(buf, i * 16),
-      )
-      mesh.thinInstanceSetBuffer('matrix', buf)
+      const [x, z] = key.split(',').map(Number)
+      this.near = ''
+      // Der Fels steht immer an erster Stelle.
+      this.sections.set(key, { x, z, signature, meshes: [...byItem].map(([item, list]) => this.mesh(item, list)) })
     }
-    return cells.length
+    return this.count
   }
-  private materialOf(item: Item | 'crude_oil') {
+  private mesh(item: OreKind, list: Matrix[]) {
+    const kind = item === 'rock' ? 'rock' : 'ore'
+    let shape = this.shapes.get(kind)
+    if (!shape) {
+      const model = kind === 'rock' ? creviceRock(this.scene, 'Erzfels') : creviceOre(this.scene, 'Erzfeld')
+      this.shapes.set(kind, (shape = VertexData.ExtractFromMesh(model, true)))
+      model.dispose()
+    }
+    const mesh = new Mesh(kind === 'rock' ? 'Erzfels' : 'Erzfeld ' + item, this.scene),
+      buf = new Float32Array(list.length * 16)
+    shape.applyToMesh(mesh)
+    list.forEach((m, i) => m.copyToArray(buf, i * 16))
+    mesh.thinInstanceSetBuffer('matrix', buf)
+    mesh.material = this.materialOf(item)
+    mesh.metadata = { ore: true, world: true }
+    return mesh
+  }
+  // Liegt am Hang an und folgt der Richtung des Lagers; kleine Abweichungen aus einem festen Hash je Zelle.
+  private place(spec: WorldSpec, cx: number, cz: number, built: boolean) {
+    const cm = spec.cellMeters,
+      x = (cx + 0.5) * cm,
+      z = (cz + 0.5) * cm,
+      h = (n: number) => {
+        const v = Math.sin(cx * 12.9898 + cz * 78.233 + n * 37.719) * 43758.5453
+        return v - Math.floor(v)
+      },
+      fields = depositAtCell(spec, cx, cz)?.fields ?? [],
+      far = fields.reduce((a, f) => (Math.hypot(f.x - fields[0].x, f.z - fields[0].z) > Math.hypot(a.x - fields[0].x, a.z - fields[0].z) ? f : a), fields[0]),
+      strike = fields.length > 1 ? Math.atan2(far.z - fields[0].z, far.x - fields[0].x) : (fields[0]?.x ?? cx >> 1) * 1.7,
+      // Jede zweite Zelle zeigt die hohe Seite nach hinten, sonst sähen alle Zellen gleich aus.
+      yaw = -strike + (h(3) - 0.5) * 0.35 + (h(4) < 0.5 ? Math.PI : 0),
+      up = new Vector3((worldGround(spec, x - 1.5, z) - worldGround(spec, x + 1.5, z)) / 3, 1, (worldGround(spec, x, z - 1.5) - worldGround(spec, x, z + 1.5)) / 3).normalize(),
+      tilt = Quaternion.FromUnitVectorsToRef(Vector3.Up(), up, new Quaternion()),
+      k = 0.92 + h(5) * 0.16
+    return Matrix.Compose(new Vector3(k, (0.85 + h(6) * 0.4) * (built ? 0.3 : 1), k), tilt.multiply(Quaternion.FromEulerAngles(0, yaw, 0)), new Vector3(x, worldGround(spec, x, z), z))
+  }
+  // Iron in rock is rusty red; the grey of its sign colour would vanish between the slabs.
+  private materialOf(item: OreKind) {
     let m = this.materials.get(item)
     if (!m) {
-      m = material(this.scene, 'Erzfeld ' + item, item === 'crude_oil' ? '#17130f' : (depositPatch[item] ?? '#857e79'))
-      m.diffuseColor = m.diffuseColor.scale(this.pilot ? 0.65 : 0.85)
+      m = material(this.scene, 'Erzfeld ' + item, item === 'rock' ? '#ffffff' : item === 'crude_oil' ? '#17130f' : item === 'iron_ore' ? '#94503f' : (depositPatch[item] ?? '#857e79'))
+      if (item === 'rock') m.specularColor.set(0.018, 0.022, 0.016)
+      m.backFaceCulling = false
       this.materials.set(item, m)
     }
     return m
   }
   private clear() {
-    for (const mesh of this.meshes.values()) mesh.dispose()
-    this.meshes.clear()
-    this.spec = null
-    this.signature = ''
+    for (const { meshes } of this.sections.values()) for (const mesh of meshes) mesh.dispose()
+    this.sections.clear()
+    this.near = ''
     this.source = null
-    this.revealed = -1
+    this.revealed = this.built = -1
     this.count = 0
   }
   dispose() {
@@ -535,7 +581,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
     solidRocks = new RockView(s, shadow),
     valley = pilot ? new ValleyView(s, shadow) : null,
     // V0.10 G01: sichtbare Erzfelder der bekannten Lagerstätten neuer Welten.
-    ore = new WorldOreView(s, pilot)
+    ore = new WorldOreView(s, shadow)
   // Paketprüfung E: im Konzeptstil trägt das neue Gelände nur das Korn, die Farbe kommt aus den Biomen (Scheitelpunkte).
   if (shared) {
     const wild = (sections.worldMaterial = material(s, 'Wiese Biom', '#ffffff'))

@@ -1,5 +1,5 @@
 import { ground } from '../../src/core/terrain-access'
-import type { WorldSpec } from '../../src/core/world-spec'
+import { createWorldSpec, type WorldSpec } from '../../src/core/world-spec'
 import { goal, type Item, type Kind, type Tech } from '../../src/data/catalog'
 import { techs } from '../../src/data/tech'
 import { encode } from '../../src/persistence/schema'
@@ -23,7 +23,7 @@ const views: Record<string, [number, number, number, number, number]> = {
 export function smallPartsSave(view: string) {
   const read = readNewWorld({ ...newWorldDraft(), seed: '27' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: 3 }) // fixed cells: deposits as before D-113
   const found = flat(spec)
   // The first flat spot without ore below any part.
   for (const spot of found) {

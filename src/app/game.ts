@@ -4186,7 +4186,9 @@ export async function game() {
       if (inSession) overview.useSpec(world.spec)
       const fogShown = overview.updateFog(inSession ? world : null, inSession && overhead)
       if (document.body.dataset.fog !== String(fogShown)) document.body.dataset.fog = String(fogShown)
-      const oreCells = content.ore.update(inSession ? world.exploration : null)
+      if (treeWorld !== world) { treeWorld = world; treeSerial += 1e9 }
+      const occupied = { revision: treeSerial + world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
+      const oreCells = content.ore.update(inSession ? world.exploration : null, occupied, (overhead ? overview.camera : content.camera).position)
       if (document.body.dataset.oreCells !== String(oreCells)) document.body.dataset.oreCells = String(oreCells)
       // Paketprüfung G: bekannte Lagerstätten ändern sich nur mit neu aufgedeckten Zellen — nicht jedes Bild neu suchen.
       if (knownFor?.source !== world.exploration || knownFor.revealed !== world.exploration.revealedCount) {
@@ -4223,8 +4225,6 @@ export async function game() {
       // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
       content.water.update(world.spec, view)
       // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
-      if (treeWorld !== world) { treeWorld = world; treeSerial += 1e9 }
-      const occupied = { revision: treeSerial + world.revision, at: (x: number, z: number) => Boolean(world.at(x, z)) }
       if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
       else content.nature.update(world.spec, view, undefined, occupied)
       content.solidRocks.update(world.spec, view, overhead, world.tick + clock.remainder / 100, anim.night)

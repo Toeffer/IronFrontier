@@ -1,3 +1,4 @@
+import { createWorldSpec } from '../../src/core/world-spec'
 import { ground } from '../../src/core/terrain-access'
 import { catalog, goal, kinds, recipes, type Item, type Kind, type Recipe, type Tech } from '../../src/data/catalog'
 import { encode } from '../../src/persistence/schema'
@@ -13,7 +14,7 @@ const skipped = new Set<Kind>(['power_pole', 'miner', 'fuel_miner', 'oil_pump'])
 export function pilotWorks() {
   const read = readNewWorld({ ...newWorldDraft(), seed: '27' })
   if ('error' in read) throw Error(read.error)
-  const { spec } = read
+  const spec = createWorldSpec({ ...read.spec, generatorVersion: 3 }) // fixed cells: deposits as before D-113
   const w = new SessionWorld(true, 'industrial', spec)
   w.work.stage = 3
   w.flags.gathered = w.flags.crafted = true

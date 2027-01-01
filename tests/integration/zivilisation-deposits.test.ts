@@ -34,21 +34,27 @@ it('G1: Welten aus der ersten Vorschau behalten Vorrat und Regeln', () => {
   const back = decode(encode(old, pose)).world
   expect(back.cityRules).toBe(false)
   expect(depositAt(back.spec, 60, 60)!.stock).toBeLessThan(5000)
+  // Die Welten von D-101 behalten ihre großen Lager an den alten Orten.
+  const round2 = new SessionWorld(true, 'industrial', createWorldSpec({ ...now.spec, generatorVersion: 4 }), true),
+    again = decode(encode(round2, pose)).world
+  expect(again.cityRules).toBe(true)
+  expect(depositAt(again.spec, 60, 60)!.stock).toBeGreaterThanOrEqual(180_000)
   expect(decode(encode(now, pose)).world.cityRules).toBe(true)
 })
 
 it('G1: ein Industriestand mit der Version der Zivilisationswelten wird abgelehnt', () => {
   const raw = JSON.parse(encode(world('industrial'), pose))
   raw.world.generatorVersion = CIVILIZATION_GENERATOR_VERSION
-  expect(() => decode(JSON.stringify(raw))).toThrow('Generatorversion 1..3')
+  expect(() => decode(JSON.stringify(raw))).toThrow('Generatorversion 1..5')
 })
 
 it('G1: ein reiches fernes Lager fördert schneller als das Startlager, sonst gelten 60 Stück je Minute', () => {
   const city = world(),
     plain = world('industrial'),
     ticks = (w: SessionWorld, x: number, z: number) => w.process({ kind: 'miner', x, z } as never)!.ticks,
+    near = deposits(city.spec).find((d) => d.item === 'iron_ore' && d.conc === 50)!,
     far = deposits(city.spec).find((d) => d.item === 'iron_ore' && d.conc === 80)!
-  expect(ticks(city, 60, 60)).toBe(10)
+  expect(ticks(city, near.x, near.z)).toBe(10)
   expect(ticks(city, far.x, far.z)).toBe(6)
   expect(ticks(plain, far.x, far.z)).toBe(10)
 })

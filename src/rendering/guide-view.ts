@@ -94,8 +94,9 @@ export class GuideView {
       if (!overhead && target.label === 'Eisenflöz' && pose.x > stationCenter.x + 2.5) {
         // The starting ray toward the deposit crosses the solid station. Guide around either side.
         const distanceX = stationCenter.x - pose.x
-        const crossingZ = pose.z + dz * (distanceX / dx)
-        if (Math.abs(crossingZ - stationCenter.z) < 3.2) {
+        const part = distanceX / dx
+        const crossingZ = pose.z + dz * part
+        if (part > 0 && part < 1 && Math.abs(crossingZ - stationCenter.z) < 3.2) {
           const waypointZ = stationCenter.z + (pose.z < stationCenter.z ? -5 : 5)
           dx = stationCenter.x + 3.5 - pose.x
           dz = waypointZ - pose.z

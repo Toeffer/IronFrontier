@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildable, deposits, fluid, footprintRise, oilFields, ore, stationCell, waterCell } from '../../src/core/terrain-access'
 import { startProblem } from '../../src/core/world-check'
+import { createWorldSpec } from '../../src/core/world-spec'
 import { LATE_ITEMS, oreFields, START_ITEMS } from '../../src/core/world-deposits'
 import { SEED_MAX } from '../../src/core/world-spec'
 import { SLOPE_LIMIT, worldBuildable, worldSpawnCell } from '../../src/core/world-terrain'
@@ -27,9 +28,9 @@ it('H02: gleiche Eingaben ergeben dieselbe Welt, ungültige einen klaren Fehler'
   expect(readNewWorld({ ...draft, size: 'large' })).toMatchObject({ error: expect.stringContaining('nicht freigegeben') })
   const html = newWorldPanel({ ...draft, seed: '"><b>' })
   expect(html).not.toMatch(/testflat|large|<b>/)
-  // Tutorial und Klein haben zu wenig Eisen und Kohle für eine ganze Partie; Standard reicht.
+  // Das Tutorial hat zu wenig Eisen und Kohle für eine ganze Partie; Klein (seit D-113) und Standard reichen.
   expect(html).toContain('Eisen und Kohle reichen hier nicht')
-  expect(newWorldPanel({ ...draft, size: 'small' })).toContain('Eisen und Kohle sind hier knapp')
+  expect(newWorldPanel({ ...draft, size: 'small' })).not.toContain('Eisen und Kohle')
   expect(newWorldPanel({ ...draft, size: 'standard' })).not.toContain('Eisen und Kohle')
 })
 
@@ -63,11 +64,12 @@ it('H02: jeder geprüfte Startwert hat Station, alle Rohstoffe und Öl; das Rege
 })
 
 // Unabhängige Prüfung H01b (D-89): Beton gibt es erst nach der ersten Lieferung, der erste Miner muss ohne ihn stehen.
-it('H02: Startwerte, deren Eisen oder Kupfer am Start nur mit Beton geht, werden mit Grund abgelehnt', () => {
-  for (const [size, seed, item] of [['small', 3, 'Eisenerz'], ['small', 15, 'Eisenerz'], ['standard', 1, 'Eisenerz'], ['tutorial', 62, 'Kupfererz'], ['standard', 242, 'Eisenerz']] as const)
-    expect(readNewWorld({ size, profile: 'industrial', seed: String(seed) }), size + ' ' + seed).toMatchObject({
-      error: expect.stringContaining(item + ' am Start liegt zu steil'),
-    })
+// D-113: Seit die Startlager verteilt sind, sucht der Generator ebene Zellen; diese Startwerte waren vorher abgelehnt.
+it('H02: Eisen und Kupfer am Start gehen ohne Beton, auch auf Startwerten, die vorher abgelehnt wurden', () => {
+  for (const [size, seed] of [['small', 3], ['small', 15], ['standard', 1], ['tutorial', 62], ['standard', 242]] as const)
+    expect(readNewWorld({ size, profile: 'industrial', seed: String(seed) }), size + ' ' + seed).toHaveProperty('spec')
+  // Die Prüfung selbst gilt weiter: dieselbe Welt mit der alten Verteilung fällt durch.
+  expect(startProblem(createWorldSpec({ width: 512, depth: 512, seed: 3, generator: 'world', generatorVersion: 3, layout: 'testgrid' }))).toContain('Eisenerz am Start liegt zu steil')
   for (const size of enabledMapSizes())
     for (const seed of size.seeds) {
       const read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(seed) })
