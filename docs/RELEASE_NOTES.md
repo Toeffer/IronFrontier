@@ -2,6 +2,19 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.12.2 · Hände und verteilte Vorkommen · 01.01.2027
+
+Bestanden haben Typecheck, Lint, 1.333 Vitest-Tests (23 übersprungen; fünf liefen unter Last in die Zeitgrenze und bestanden danach einzeln), alle acht App-Tests mit der portablen EXE, 141 Edge-Tests (2 übersprungen, mehrere erst nach Korrektur der simulierten Maus) und alle vier Spieldurchläufe, alles mit simulierter Maus. **Testpaket** im Zweig `integration`, nicht in `main`. Ein Lauf mit echter Maus steht noch aus. Der lange Zivilisationslauf ist nur auf der alten Verteilung gespielt.
+
+- **Hände:** Die Finger schließen sich um die Griffe von Mini-Presslufthammer, Handbohrer und Kabelkassette ([D-112](DECISIONS.md)).
+- **Vorkommen (neue Welten):** Eisen, Kupfer, Kalkstein und Kohle liegen am Start in verschiedenen Richtungen, 30 bis 90 m entfernt. Auch in der Ferne liegen verschiedene Rohstoffe nicht mehr nebeneinander.
+- **Mengen (neue Welten):** Ein Lager hat meist zwei bis vier Felder statt einem. Eisen, Kalkstein und Kohle sind häufig, Lithium, Seltene Erden und Uran sind selten.
+- **Aussehen (alle Welten außer der festen Karte):** Das Erz steht in Spalten zwischen Felsplatten auf felsigem Boden. In neuen Welten erhebt sich dahinter oft ein niedriger Felsen.
+- **Einführung:** Der Hinweis „Um die Station“ erscheint nur noch, wenn die Station wirklich im Weg steht.
+- **Spielstände:** Alte Stände behalten Orte und Mengen ihrer Vorkommen. Neue Welten öffnen sich in älteren Versionen nicht.
+
+Entscheidungen in [D-112 und D-113](DECISIONS.md). Die portable App liegt in `IronFrontier_Integration/desktop/out/0.12.2/IronFrontier-win32-x64`.
+
 ## V0.12.1 · Texte und Reihenfolge vor dem Spieltest · 01.01.2027
 
 Bestanden haben Typecheck, Lint, 1.304 Vitest-Tests (23 übersprungen), der lange Zivilisationslauf bis zum Reaktor und alle acht App-Tests mit der portablen EXE (simulierte Maus). **Testpaket** im Zweig `integration`, nicht in `main`. Edge-Tests und Spieldurchläufe mit echter Maus stehen für diese Version noch aus.
