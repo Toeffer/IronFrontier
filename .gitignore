@@ -8,3 +8,5 @@ desktop/out/
 # finished planets of the design lab, fetched by scripts/planets.mjs
 /public/planeten/
 /iron-frontier-web*.zip
+# pictures and models of the round planet, put there by scripts/planet-picture.mjs
+/public/planet/*/

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { groundOf, packGround, planetCell, planetSeeds, registerPlanet, sphereOf, unpackGround } from '../../src/core/planet-ground'
+import { groundOf, packGround, planetCell, planetGround, planetSeeds, registerPlanet, sphereOf, unpackGround } from '../../src/core/planet-ground'
 import { atlasSpot, onFace } from '../../src/core/sphere'
 import { startProblem } from '../../src/core/world-check'
 import { depositsOf, LATE_ITEMS, oilFields, oreFields, START_ITEMS } from '../../src/core/world-deposits'
@@ -96,4 +96,28 @@ it('„Neue Welt“ bietet den Planeten mit geprüften Startwerten an, aber noch
   const html = newWorldPanel(draft)
   expect(html).toContain('Planet (Vorschau)')
   expect(html).toContain('<option value="planet" selected>')
+})
+
+it.each(both)('%s: der Boden ist zwischen den Ecken glatt, ohne Lücke zwischen den Zellen, und ebene Zellen bleiben eben', (_, spec) => {
+  const g = groundOf(spec),
+    row = 3 * g.side + 1,
+    at = (x: number, z: number) => g.heights[z * row + x] / 100
+  let level = 0
+  for (let n = 0; n < 4000; n++) {
+    const x = 3 + ((n * 7919) % (3 * g.side - 6)),
+      z = 3 + ((n * 104729) % (2 * g.side - 6)),
+      t = (n % 97) / 97,
+      corners = [at(x, z), at(x + 1, z), at(x, z + 1), at(x + 1, z + 1)]
+    expect(planetGround(g, x, z)).toBeCloseTo(corners[0], 9)
+    for (const edge of [0, 1]) expect(planetGround(g, x + edge - 1e-9, z + t)).toBeCloseTo(planetGround(g, x + edge, z + t), 5)
+    const low = Math.min(...corners), high = Math.max(...corners), h = planetGround(g, x, z + t)
+    expect(h).toBeGreaterThanOrEqual(Math.min(corners[0], corners[2]) - 1e-9)
+    expect(h).toBeLessThanOrEqual(Math.max(corners[0], corners[2]) + 1e-9)
+    if (low !== high) continue
+    level++
+    expect(planetGround(g, x + 0.37, z + 0.61)).toBeCloseTo(low, 9)
+  }
+  const s = g.spawn
+  for (const [u, v] of [[0.2, 0.7], [0.5, 0.5], [0.9, 0.1]]) expect(heightAt(spec, (s.x + u) * 4, (s.z + v) * 4)).toBeCloseTo(planetGround(g, s.x + u, s.z + v), 9)
+  expect(level).toBeGreaterThan(0)
 })

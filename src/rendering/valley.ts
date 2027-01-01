@@ -146,6 +146,11 @@ export class ValleyView {
     this.surface.specularColor.set(0.018, 0.022, 0.016)
     this.surface.backFaceCulling = false
   }
+  /** Takes its plants out of sight until the next update. */
+  hide() {
+    for (const mesh of this.meshes.values()) mesh.setEnabled(false)
+    this.last = ''
+  }
   paint(spec: WorldSpec, areas: Worked[]) {
     if (spec !== this.mapped) {
       this.mapped = spec

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crossSeam, directionOf, distance, faceOf, FACES, frameAt, HALF_WIDTH, onFace, pointOf, scaleAt, seenFrom, spotOf, type Vec } from '../../src/core/sphere'
+import { crossSeam, directionOf, distance, faceOf, FACES, frameAt, HALF_WIDTH, onFace, placeSeen, pointOf, scaleAt, seenFrom, spotOf, type Vec } from '../../src/core/sphere'
 
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 // Evenly spread directions, without the ones that fall exactly on a seam.
@@ -83,6 +83,18 @@ describe.each([1304, 1630])('Kugel mit Radius %i m', (R) => {
     }
   })
 
+  it('findet von jedem Punkt des Bildes zurück zum Ort auf der Karte, auch über die Naht', () => {
+    for (const d of around) {
+      const eye = spotOf(R, d),
+        k = scaleAt(R, eye.x, eye.z)
+      for (const seen of [[3, 1.2, -7], [0, 9, 0], [210, -14, 160]] as Vec[]) {
+        const at = placeSeen(R, eye, seen),
+          again = seenFrom(R, eye, at, at.h)
+        expect(Math.hypot(...again.map((c, i) => c - seen[i])) * k).toBeLessThan(1e-6)
+        expect(onFace(R, at.x, at.z, -1e-6)).toBe(true)
+      }
+    }
+  })
   it('rechnet die Grenze der Karte wie die nächste Achse', () => {
     for (const d of around) {
       const face = faceOf(d)

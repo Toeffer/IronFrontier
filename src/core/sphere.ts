@@ -118,6 +118,16 @@ export function seenFrom(radius: number, eye: Spot, at: Spot, h: number): Vec {
   return [dot(p, f.u) / k, (dot(p, f.up) - radius) / k, dot(p, f.v) / k]
 }
 
+/** The other way round: what stands at this point of the eye's picture, as a chart place with its height. */
+export function placeSeen(radius: number, eye: Spot, seen: Vec): Spot & { h: number } {
+  const f = frameAt(radius, eye.face, eye.x, eye.z),
+    k = scaleAt(radius, eye.x, eye.z),
+    p = [0, 1, 2].map((i) => f.u[i] * seen[0] * k + f.up[i] * (radius + seen[1] * k) + f.v[i] * seen[2] * k) as Vec,
+    r = Math.hypot(...p),
+    spot = spotOf(radius, p.map((c) => c / r) as Vec)
+  return { ...spot, h: (r - radius) / scaleAt(radius, spot.x, spot.z) }
+}
+
 // ---------------------------------------------------------------------------
 // Atlas: the six charts side by side on one flat map, three in a row, so that the simulation knows a single x and z.
 // Every chart lies in the middle of a square tile; what is left of the tile beyond the seams belongs to nobody.

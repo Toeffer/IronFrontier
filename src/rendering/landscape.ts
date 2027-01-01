@@ -938,8 +938,8 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
       if (valley) {
         s.fogDensity = natural(spec) ? 0.0065 : 0.0045
         sun.shadowFrustumSize = natural(spec) ? 76 : 0
-        if (natural(spec)) valley.paint(spec, [])
-        else {
+        if (spec.generator === 'world') valley.paint(spec, [])
+        else if (!natural(spec)) {
           sun.position.set(65,115,74)
           sun.shadowMinZ = camera.minZ
           sun.shadowMaxZ = camera.maxZ

@@ -1,0 +1,182 @@
+// The planet in the scene of the game: ground, water, plants, sky and their light (D-114).
+//
+// Everything of the planet keeps its true coordinates (metres, origin in the centre) below one node. In every picture that
+// node is turned so that the ground under the eye lies where the flat scene has it; the buildings are bent to the same
+// place by bend.ts. The two worlds are lit apart, told by the layer mask of their meshes: the planet by its own sun in
+// physical numbers and through kTon, the buildings by the lights of the game.
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
+import '@babylonjs/loaders/glTF/2.0'
+import { atlasSpot, directionOf, frameAt, scaleAt } from '../../core/sphere'
+import { PLANET } from '../bend'
+import { BILD } from './kern.js'
+import { Erde, clamp, mix, smooth, TAU } from './mathe.js'
+import { Gelaende } from './gelaende.js'
+import { Dinge } from './dinge.js'
+import { Himmel } from './himmel.js'
+import { ORT, TAG } from './system.js'
+
+const SPIEL = 0x02000000
+// what the air of a region glows with at night, and its haze: density, colour, share of that colour
+const NACHTTON = { anger: [0.3, 0.36, 0.5], forst: [0.26, 0.33, 0.48], hochland: [0.28, 0.36, 0.55], marsch: [0.25, 0.38, 0.5], steppe: [0.36, 0.35, 0.48], heide: [0.3, 0.28, 0.52], firn: [0.26, 0.4, 0.64], kueste: [0.24, 0.37, 0.58], lagune: [0.22, 0.42, 0.56], see: [0.22, 0.36, 0.6] }
+const DUNST = { anger: [0.0017, [0.8, 0.86, 0.9], 0.25], forst: [0.0032, [0.74, 0.82, 0.72], 0.3], hochland: [0.0014], marsch: [0.005, [0.86, 0.84, 0.78], 0.4], steppe: [0.0018, [0.95, 0.84, 0.66], 0.35], heide: [0.0024, [0.8, 0.76, 0.88], 0.35], firn: [0.0026, [0.88, 0.93, 1], 0.35] }
+
+const lies = async (name, art) => {
+  const r = await fetch(ORT + name)
+  if (!r.ok) throw Error('Planetenbild fehlt: ' + name)
+  return r[art]()
+}
+// kTon of kern.js, for the haze on the buildings
+const ton = (c, hell, nacht) => {
+  const q = c.map((x) => x * hell), M = (m, v) => m.map((z) => z[0] * v[0] + z[1] * v[1] + z[2] * v[2])
+  let o = M([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], q).map((x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081))
+  o = M([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], o).map((x) => { const g = clamp(x) ** (1 / 2.2); return mix(g, g * g * (3 - 2 * g), 0.06) })
+  const l = o[0] * 0.3 + o[1] * 0.59 + o[2] * 0.11
+  return o.map((x, i) => clamp(mix(x, mix(l, l * [0.88, 0.97, 1.18][i], 0.6), 0.22 * nacht)))
+}
+
+export class PlanetWelt {
+  /** g: ground of the factory grid (planet-ground.ts) */
+  constructor(scene, g) {
+    this.s = scene
+    this.g = g
+    this.wurzel = new TransformNode('Planet', scene)
+    this.matrix = new Matrix()
+    this.stoffe = new Set()
+    this.belegt = new Uint8Array(6 * g.side * g.side)
+    this.eye = new Vector3()
+    this.t = 0
+    this.hell = 1.1
+    this.dunst = null
+    this.an = true
+    const d = directionOf(g.radius, ...this.ort(g.spawn.x * 4, g.spawn.z * 4))
+    this.start = Math.atan2(d[0], d[2])
+  }
+  ort(x, z) {
+    const s = atlasSpot(this.g.side * 4, x, z)
+    return [s.face, s.x, s.z]
+  }
+  async load() {
+    const s = this.s
+    const [p, wolke, dinge, ...boden] = await Promise.all([lies('planet.json', 'json'), lies('wolke.bin', 'arrayBuffer'), lies('gegenstaende.bin', 'arrayBuffer'), ...[0, 1, 2, 3, 4, 5].map((i) => lies(`boden_${i}.bin`, 'arrayBuffer'))])
+    const erde = (this.erde = new Erde(this.g, p, boden.map((b) => new Uint8Array(b))))
+    this.sonne = new DirectionalLight('Planetensonne', new Vector3(0, -1, 0), s)
+    this.sonne.excludeWithLayerMask = SPIEL
+    for (const l of s.lights) if (l !== this.sonne) l.includeOnlyWithLayerMask = SPIEL
+    const stell = (m) => this.stell(m)
+    this.himmel = new Himmel(s, stell)
+    await this.himmel.load(wolke)
+    this.gel = new Gelaende(s, erde, stell)
+    const w = this.g.side * 3
+    this.dinge = new Dinge(s, erde, stell, (x, z, near) => !(this.belegt[Math.floor(z) * w + Math.floor(x)] & (near ? 2 : 1)))
+    this.dinge.load(dinge)
+    await this.gel.load()
+    return this
+  }
+  stell(m) {
+    m.parent = this.wurzel
+    m.layerMask = PLANET
+    const k = m.material
+    if (k instanceof PBRMaterial && !this.stoffe.has(k)) {
+      this.stoffe.add(k)
+      k.reflectionTexture = this.himmel.probe.cubeTexture
+    }
+  }
+  /** Cells the factory takes: no plants there; trees and rocks keep one cell more away. */
+  belege(cells) {
+    const w = this.g.side * 3, b = this.belegt
+    b.fill(0)
+    for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) b[(z + j) * w + x + i] |= i || j ? 2 : 3
+    this.dinge.gras.clear()
+    this.dinge.grasSig = ''
+    this.letzte = null
+  }
+  /** Everything for this spot at once: start of a game, pictures. */
+  async alles() {
+    this.gel.alles(this.auge)
+    await this.dinge.sammle(this.auge, 1, true)
+    while (await this.dinge.wiese(this.auge, 200));
+    this.letzte = this.auge.clone()
+  }
+  zeige(an) {
+    if (an === this.an) return
+    this.an = an
+    this.wurzel.setEnabled(an)
+    this.himmel.an(an)
+    this.sonne.setEnabled(an)
+  }
+  /**
+   * Before every picture. eye: camera in the scene, phase: time of day at the start place (0.5 = noon), or null for the
+   * late morning wherever the eye is (at noon the sister planet stands before the sun), day: days since the beginning. Returns what the lights of the game need.
+   */
+  update(eye, phase, day, dt) {
+    const R = this.g.radius, [f, x, z] = this.ort(eye.x, eye.z), { u, up, v } = frameAt(R, f, x, z), k = scaleAt(R, x, z), h = this.himmel, s = this.s
+    this.t += dt
+    Matrix.FromValuesToRef(u[0] / k, up[0] / k, v[0] / k, 0, u[1] / k, up[1] / k, v[1] / k, 0, u[2] / k, up[2] / k, v[2] / k, 0, eye.x, -R / k, eye.z, 1, this.matrix)
+    this.wurzel.freezeWorldMatrix(this.matrix)
+    this.wurzel._currentRenderId = -1
+    const hoch = eye.y * k, c = (this.auge ??= new Vector3()).set(up[0], up[1], up[2]).scaleInPlace(R + hoch), lon = Math.atan2(up[0], up[2])
+    for (const [q, a] of [['kA', u], ['kB', up], ['kC', v]]) for (let i = 0; i < 3; i++) BILD[q][i] = a[i]
+    BILD.kAuge[0] = c.x; BILD.kAuge[1] = c.y; BILD.kAuge[2] = c.z
+
+    const richtung = { x: up[0], y: up[1], z: up[2] }, bio = this.erde.biome(richtung), D = DUNST[bio] ?? [0.0018], ziel = [D[0], ...(D[1] ?? [1, 1, 1]), D[2] ?? 0], nt = NACHTTON[bio], weich = Math.min(1, dt * 1.2)
+    const nach = (a, b) => (a ? a.map((q, i) => q + (b[i] - q) * weich) : b)
+    this.dunst = nach(this.dunst, ziel)
+    this.nachtton = nach(this.nachtton, nt)
+    const phi = phase === null ? lon + 0.11 * TAU : this.start - (phase - 0.5) * TAU
+    h.update(c, this.t, phi, { zeit: day * TAG, farbe: this.dunst.slice(1, 4), anteil: this.dunst[4] * (1 - smooth(hoch, 80, 240)), nachtton: this.nachtton })
+
+    // by night the light comes from the sister, and when she is dark or below the horizon from the knots of stars
+    const tag = h.staerke > 0.03, oben = new Vector3(...up), auf = smooth(Vector3.Dot(h.ring, oben), 0, 0.25) * smooth(h.schein, 0.03, 0.3), sd = tag ? h.sonne : Vector3.Lerp(oben.scale(0.55).addInPlaceFromFloats(-up[1] * up[0] * 0.8, (1 - up[1] * up[1]) * 0.8, -up[1] * up[2] * 0.8), h.ring, auf).normalize()
+    const szene = new Vector3(sd.x * u[0] + sd.y * u[1] + sd.z * u[2], Vector3.Dot(sd, oben), sd.x * v[0] + sd.y * v[1] + sd.z * v[2])
+    this.sonne.direction.copyFrom(szene).scaleInPlace(-1)
+    this.sonne.position.copyFrom(eye).addInPlace(szene.scale(150))
+    if (tag) {
+      this.sonne.diffuse.set(...h.sonnenfarbe)
+      this.sonne.intensity = h.staerke * 1.6
+    } else {
+      this.sonne.diffuse.set(0.6, 0.66, 1)
+      this.sonne.intensity = (1.9 + 3.2 * h.schein) * h.nacht
+    }
+    const hell = mix(1.1, 2.75, h.nacht) + 0.1 * Math.exp(-(((h.mu - 0.04) / 0.12) ** 2))
+    this.hell += (hell - this.hell) * (this.warm ? Math.min(1, dt * 3) : 1)
+    this.warm = true
+    BILD.kA[3] = this.hell
+    BILD.kB[3] = h.nacht
+    for (let i = 0; i < 3; i++) BILD.kNebel[i] = h.dunst[i]
+    s.fogColor.set(...ton(h.dunst, this.hell, h.nacht))
+    s.fogDensity = this.dunst[0] * (1 - smooth(hoch, 60, 300)) * (1 + 0.4 * h.nacht) * k
+    for (const m of this.stoffe) m.environmentIntensity = 0.95 / s.environmentIntensity
+
+    const g = this.gel, d = this.dinge
+    g.zeit[1] = d.zeit[1] = this.t
+    g.zeit[2] = d.zeit[2] = (h.staerke / 5) * 1.1
+    g.zeit[3] = 1 / this.hell
+    d.zeit[3] = h.nacht
+    g.schauer[1] = h.nacht
+    sd.toArray(g.sonne, 0)
+    for (const a of [g.auge, d.auge]) c.toArray(a, 0)
+    for (const w of d.winds) { w[0] = this.t; w[2] = h.nacht }
+    for (const [m, q] of d.glueht) m.emissiveColor.copyFrom(q).scaleInPlace(mix(0.75, 2.6, Math.max(h.nacht, 0.5 * Math.exp(-(((h.mu + 0.02) / 0.12) ** 2)))))
+    return { sun: szene, height: h.mu, night: h.nacht }
+  }
+  /** Small steps of building in every picture while walking. */
+  nach() {
+    const c = this.auge, g = this.gel, d = this.dinge
+    if (!this.wahl || Vector3.DistanceSquared(this.wahl, c) > 1.5 || g.schlange.length) {
+      this.wahl = c.clone()
+      g.waehle(c)
+    }
+    g.arbeite(3)
+    if (!this.letzte || Vector3.DistanceSquared(this.letzte, c) > 64) {
+      this.letzte = c.clone()
+      void d.sammle(c)
+    }
+    if (!this.maeht) {
+      this.maeht = true
+      void d.wiese(c, 2.5).finally(() => (this.maeht = false))
+    }
+  }
+}

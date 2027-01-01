@@ -85,6 +85,30 @@ export const planetHeight = (spec: WorldSpec, ix: number, iz: number) => {
   const g = groundOf(spec)
   return (g.heights[iz * (3 * g.side + 1) + ix] ?? 0) / 100
 }
+/**
+ * Ground between the corners as a smooth surface, place in cells, height in metres. Along every edge it stays between its
+ * two corners: a level cell is level all over, and two cells meet without a gap. The picture is drawn from the same sum.
+ */
+export function planetGround(g: PlanetGround, x: number, z: number): number {
+  const row = 3 * g.side + 1,
+    rows = 2 * g.side + 1,
+    i = Math.min(row - 2, Math.max(0, Math.floor(x))),
+    j = Math.min(rows - 2, Math.max(0, Math.floor(z))),
+    u = x - i,
+    v = z - j,
+    west = i ? 1 : 0,
+    east = i < row - 2 ? 2 : 1,
+    h = g.heights
+  const curve = (a: number, b: number, c: number, d: number, t: number) => {
+    const y = b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+    return b < c ? Math.min(c, Math.max(b, y)) : Math.min(b, Math.max(c, y))
+  }
+  const along = (k: number) => {
+    const o = Math.min(rows - 1, Math.max(0, k)) * row + i
+    return curve(h[o - west], h[o], h[o + 1], h[o + east], u)
+  }
+  return curve(along(j - 1), along(j), along(j + 1), along(j + 2), v) / 100
+}
 /** Cell on its own chart and not closer than two cells to a seam, where the cells of two charts do not meet. */
 export function planetCell(spec: WorldSpec, x: number, z: number): boolean {
   const g = groundOf(spec),

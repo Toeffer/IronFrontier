@@ -1,4 +1,5 @@
 import { bendScene } from '../rendering/bend'
+import { PlanetView } from '../rendering/planet-view'
 import { planetSeeds, sphereOf } from '../core/planet-ground'
 import { loadPlanets } from './planet-data'
 import { openScene, type Renderer } from '../rendering/engine'
@@ -201,6 +202,7 @@ export async function game() {
   const watt = (n: number) => powerText(n, world.energySpec)
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
+  const planet = new PlanetView(scene, content)
   const hands = new FirstPersonView(scene, content.camera, (tool) => sound.tool(tool), valley)
   const guideView = new GuideView(scene)
   const waypointBeam = new WaypointBeam(scene)
@@ -2605,7 +2607,10 @@ export async function game() {
           overview.camera,
         )
       : content.camera.getForwardRay(12)
-    const pick = scene.pickWithRay(ray, pickable)
+    // On a planet the ground is no mesh: the ray meets the height map, and the buildings where the bent picture shows them.
+    const round = planet.state === 'ready' && world.spec.generator === 'planet' ? planet.aim(overhead ? overview.camera : content.camera, ray) : null,
+      found = scene.pickWithRay(round?.ray ?? ray, pickable),
+      pick = found?.hit || !round ? found : { pickedMesh: { metadata: { ground: true } }, pickedPoint: round.point, hit: true, distance: round.distance }
     let meta = pick?.pickedMesh?.metadata,
       p = pick?.hit ? pick.pickedPoint : null
     // While building, the free ground behind a mast stays the target.
@@ -4115,7 +4120,9 @@ export async function game() {
     last = now
     applyTravel()
     const before = player.pose
-    if (playing) {
+    // The first picture of a planet takes some seconds; nothing runs until it is there.
+    const waiting = planet.state === 'loading' && world.spec.generator === 'planet'
+    if (playing && !waiting) {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)
       else player.move(dt)
@@ -4154,6 +4161,11 @@ export async function game() {
       const previousValley = content.valleyActive
       content.useSpec(world.spec)
       if (previousValley !== content.valleyActive) shownPhase = -1
+      const round = planet.use(world.spec)
+      if (document.body.dataset.planet !== (round ? planet.state : 'off')) {
+        document.body.dataset.planet = round ? planet.state : 'off'
+        shownPhase = -1
+      }
       // 0.9.9-D (D-74): houses around each supply hub grow with the settlement's stage.
       settlementDecor.update(inSession ? world : null)
       deckRails.update(inSession ? world : null, overhead && factory.upperHidden)
@@ -4161,14 +4173,20 @@ export async function game() {
         const camera = overhead ? overview.camera : content.camera
         // D-79 B: the light follows the game tick, so a paused game keeps its moment of the day.
         const phase = settings.daytime === 'cycle' ? dayPhase(world.tick + clock.remainder / 100) : 0.5
-        if (phase !== shownPhase) {
+        if (round) {
+          const light = planet.update(world.spec, camera.position, world.tick, settings.daytime === 'cycle' ? phase : null, dt, { revision: world.revision, cells: world.cells.keys() })
+          if (light) {
+            anim.night = light.night
+            document.body.dataset.night = light.night.toFixed(2)
+          }
+        } else if (phase !== shownPhase) {
           shownPhase = phase
           const light = daylight(phase)
           applyDaylight(scene, content, light)
           anim.night = light.night
           document.body.dataset.night = light.night.toFixed(2)
         }
-        if ((groundOf !== world || groundRevision !== world.revision) && now - groundAt >= 1000) {
+        if (!round && (groundOf !== world || groundRevision !== world.revision) && now - groundAt >= 1000) {
           groundOf = world
           groundRevision = world.revision
           groundAt = now
@@ -4207,7 +4225,7 @@ export async function game() {
       const tripInfo = world.trip ? world.trip.phase + ':' + world.trip.at + '/' + (world.trip.path.length - 1) : ''
       if (document.body.dataset.trip !== tripInfo) document.body.dataset.trip = tripInfo
       // V0.10 B04: der Niederwald hängt an der Abschnittslebensdauer; Ernte und Nachwachsen liest er nur aus der Simulation.
-      plants.update(inSession ? world : null, { includes: (x, z) => inSession && content.sections.includes(world.spec, x, z) })
+      plants.update(inSession ? world : null, { includes: (x, z) => inSession && (round ? Math.hypot(x * 4 - player.pose.x, z * 4 - player.pose.z) < 120 : content.sections.includes(world.spec, x, z)) })
       if (document.body.dataset.coppiceBuilt !== String(plants.built)) document.body.dataset.coppiceBuilt = String(plants.built)
       if (document.body.dataset.coppiceDisposed !== String(plants.disposed)) document.body.dataset.coppiceDisposed = String(plants.disposed)
       if (document.body.dataset.coppiceActive !== String(plants.active())) document.body.dataset.coppiceActive = String(plants.active())
@@ -4224,14 +4242,23 @@ export async function game() {
       // Mesh-Erzeugungen und -Freigaben (GroundSections/VegetationLod), nicht aus Sichtbarkeitsflags.
       const view = overhead ? overview.camera : content.camera
       // V0.10 B06: Testumgebung — mit ?sections=reference bleibt jeder Abschnitt geladen (Vergleich ohne Ausladen).
-      if (referenceSections) content.sections.updateAll(world.spec)
-      else content.sections.update(world.spec, view)
-      // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
-      content.water.update(world.spec, view)
-      // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
-      if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
-      else content.nature.update(world.spec, view, undefined, occupied)
-      content.solidRocks.update(world.spec, view, overhead, world.tick + clock.remainder / 100, anim.night)
+      if (round) {
+        // The planet draws its own ground, water and plants.
+        content.sections.clear()
+        content.water.clear()
+        content.valley?.hide()
+        content.nature.clear()
+        content.solidRocks.update(world.spec, view, overhead)
+      } else {
+        if (referenceSections) content.sections.updateAll(world.spec)
+        else content.sections.update(world.spec, view)
+        // V0.10 D02: Ufer und Wasserflächen des neuen Geländes folgen derselben Sicht wie der Boden.
+        content.water.update(world.spec, view)
+        // V0.10 E01: die Vegetation des neuen Geländes folgt dem Biom und derselben Sicht.
+        if (content.valley) content.valley.update(world.spec, view, occupied, overhead)
+        else content.nature.update(world.spec, view, undefined, occupied)
+        content.solidRocks.update(world.spec, view, overhead, world.tick + clock.remainder / 100, anim.night)
+      }
       // Protokoll der Biomvegetation (erzeugte Meshes) für Tests.
       if (document.body.dataset.natureTrees !== String(content.nature.created)) document.body.dataset.natureTrees = String(content.nature.created)
       const groundActive = content.sections.activeKeys.join(','),

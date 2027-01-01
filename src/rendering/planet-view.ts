@@ -1,0 +1,113 @@
+import type { Camera } from '@babylonjs/core/Cameras/camera'
+import { Ray } from '@babylonjs/core/Culling/ray'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import type { Scene } from '@babylonjs/core/scene'
+import { groundOf, planetGround, type PlanetGround } from '../core/planet-ground'
+import { atlasPlace, atlasSpot, placeSeen, type Vec } from '../core/sphere'
+import { cellOf, type WorldSpec } from '../core/world-spec'
+import { depositCells, deposits, stationCell } from '../core/terrain-access'
+import { applyDaylight, type Landscape } from './landscape'
+import { dayTicks, daylight, type Daylight } from './daylight'
+import type { PlanetWelt } from './planet/welt'
+
+/** The round planet as the game uses it (D-114): loads it once, lights the scene by its sun and says where a ray meets its ground. */
+export class PlanetView {
+  /** Shown to the player while the files are read and the first surroundings are built. */
+  state: 'off' | 'loading' | 'ready' | 'failed' = 'off'
+  private welt: PlanetWelt | null = null
+  private ground: PlanetGround | null = null
+  private cells = ''
+  constructor(
+    private readonly scene: Scene,
+    private readonly land: Landscape,
+  ) {}
+  /** True if the world is this planet; it then draws the ground, the plants and the sky instead of the flat views. */
+  use(spec: WorldSpec): boolean {
+    const on = spec.generator === 'planet'
+    this.welt?.zeige(on)
+    this.land.dome.setEnabled(!on)
+    if (on && this.state === 'off') void this.load(groundOf(spec))
+    return on
+  }
+  private async load(ground: PlanetGround) {
+    this.state = 'loading'
+    this.ground = ground
+    try {
+      const { PlanetWelt } = await import('./planet/welt')
+      this.welt = await new PlanetWelt(this.scene, ground).load()
+    } catch (error) {
+      console.error(error)
+      this.state = 'failed'
+    }
+  }
+  /** One picture. phase: time of day at the start place, or null for noon everywhere. Returns the light for the lamps. */
+  update(spec: WorldSpec, eye: Vector3, tick: number, phase: number | null, dt: number, taken: { revision: number; cells: Iterable<number> }): Daylight | null {
+    const w = this.welt
+    if (!w) return null
+    const sky = w.update(eye, phase, tick / dayTicks, Math.min(dt, 200) / 1000)
+    const key = spec.seed + '/' + taken.revision
+    if (key !== this.cells) {
+      this.cells = key
+      w.belege(this.taken(spec, taken.cells))
+    }
+    if (this.state === 'loading') {
+      this.state = 'ready'
+      void w.alles()
+    } else w.nach()
+    // The lights of the game follow the height of this sun, not the clock of the start place.
+    const light = daylight(0.25 + Math.asin(Math.min(1, Math.max(-1, sky.height * 1.06))) / (2 * Math.PI)),
+      haze = this.scene.fogColor.clone()
+    applyDaylight(this.scene, this.land, light)
+    this.scene.fogColor.copyFrom(haze)
+    this.land.sun.direction.copyFrom(sky.sun).scaleInPlace(-1)
+    return light
+  }
+  private *taken(spec: WorldSpec, cells: Iterable<number>): Generator<[number, number]> {
+    for (const index of cells) {
+      const c = cellOf(spec, index)!
+      yield [c.x, c.z]
+    }
+    for (const d of deposits(spec)) for (const c of depositCells(d)) yield [c.x, c.z]
+    const s = stationCell(spec)
+    if (s) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) yield [s.x + i, s.z + j]
+  }
+  /** Atlas place of a point of the picture. */
+  private place(eye: Vector3, p: Vector3) {
+    const g = this.ground!,
+      side = g.side * 4,
+      at = atlasSpot(side, eye.x, eye.z)!,
+      spot = placeSeen(g.radius, at, [p.x - eye.x, p.y, p.z - eye.z] as Vec)
+    return new Vector3(atlasPlace(side, spot).x, spot.h, atlasPlace(side, spot).z)
+  }
+  private above(eye: Vector3, p: Vector3) {
+    const q = this.place(eye, p)
+    return q.y - planetGround(this.ground!, q.x / 4, q.z / 4)
+  }
+  /**
+   * Where a ray of the camera meets the ground, and the ray as it runs over the flat map there, so that the buildings are
+   * hit where they are seen. Null if it meets no ground.
+   */
+  aim(camera: Camera, ray: Ray): { ray: Ray; point: Vector3; distance: number } | null {
+    const eye = camera.globalPosition,
+      at = (t: number) => ray.origin.add(ray.direction.scale(t))
+    let a = 0,
+      b = 0
+    for (;;) {
+      const over = this.above(eye, at(b))
+      if (over <= 0) break
+      a = b
+      b += Math.max(0.1, over * 0.5)
+      if (b > ray.length) return null
+    }
+    for (let i = 0; i < 24; i++) {
+      const m = (a + b) / 2
+      if (this.above(eye, at(m)) > 0) a = m
+      else b = m
+    }
+    const point = this.place(eye, at(b)),
+      from = this.place(eye, at(Math.max(0, b - 30))),
+      way = point.subtract(from),
+      length = way.length()
+    return { ray: new Ray(from, way.scaleInPlace(1 / (length || 1)), length), point, distance: b }
+  }
+}

@@ -15,7 +15,7 @@
 //   TUNNEL_RISE      4 m Anstieg über eine Zelle (ein Geschoss) — ab hier ist ein Tunnel nötig.
 import { regionsFor } from '../data/regions'
 import { MARGIN as TEST_MARGIN } from './test-terrain'
-import { planetCell, planetHeight, planetSpawn, planetWater } from './planet-ground'
+import { groundOf, planetCell, planetGround, planetHeight, planetSpawn, planetWater } from './planet-ground'
 import { inBounds, type WorldSpec } from './world-spec'
 
 /** Generatorversion des Generators 'world' (Bestand: 'terrain' mit TERRAIN_VERSION, Test: 'testflat'). */
@@ -206,6 +206,7 @@ export function heightVertex(spec: WorldSpec, ix: number, iz: number): number {
  */
 export function heightAt(spec: WorldSpec, x: number, z: number): number {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return NaN
+  if (spec.generator === 'planet') return planetGround(groundOf(spec), x / spec.cellMeters, z / spec.cellMeters)
   const cm = spec.cellMeters,
     ix = Math.floor(x / cm),
     iz = Math.floor(z / cm),

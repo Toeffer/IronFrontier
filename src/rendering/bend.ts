@@ -8,9 +8,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { Scene } from '@babylonjs/core/scene'
 import { atlasSpot, FACES, frameAt, scaleAt } from '../core/sphere'
 
-// D-114: the scene stays as flat as the simulation. Only the last step of the vertex shader sets every point onto the
-// planet, seen from the eye (the same sum as seenFrom in core/sphere.ts). Light, shadow and picking keep the flat places,
-// which near the eye are the same ones.
+// D-114: the scene stays as flat as the simulation. The vertex shader sets every point onto the planet, seen from the eye
+// (the same sum as seenFrom in core/sphere.ts), before light, fog and shadow are worked out. Picking keeps the flat places.
+// The planet itself (layer PLANET) already stands where it belongs.
 // Without a planet the shaders are the ones of before, letter by letter.
 type Bend = { radius: number; side: number; eye: { x: number; z: number }; frame: ReturnType<typeof frameAt>; scale: number }
 const bends = new WeakMap<Scene, Bend>()
@@ -33,6 +33,9 @@ export function bendScene(scene: Scene, planet: { radius: number; side: number }
 const axis = (v: number[], f: string) => `${f}(${v.map((c) => c.toFixed(1)).join(',')})`
 const table = (key: 'u' | 'up' | 'v', f: string) => FACES.map((face) => axis(face[key], f)).join(',')
 
+/** Layer of the planet; the lights of the game shine only on the other one. */
+export const PLANET = 0x01000000
+
 class BendPlugin extends MaterialPluginBase {
   constructor(material: Material) {
     super(material, 'Kugel', 300, { KUGEL: false }, true, true)
@@ -45,7 +48,7 @@ class BendPlugin extends MaterialPluginBase {
   }
   // The sky and the hands move with the camera and stay as they are.
   override prepareDefines(defines: MaterialDefines, scene: Scene, mesh: AbstractMesh) {
-    defines.KUGEL = bends.has(scene) && !mesh.infiniteDistance && mesh.renderingGroupId !== 2
+    defines.KUGEL = bends.has(scene) && !mesh.infiniteDistance && mesh.renderingGroupId !== 2 && mesh.layerMask !== PLANET
   }
   override getUniforms(language?: ShaderLanguage) {
     const names = ['kugelU', 'kugelUp', 'kugelV', 'kugelEye']
@@ -74,8 +77,12 @@ let k=1./(1.+dot(c,c)/(4.*R*R));let r=R+p.y*k;let i=u32(t.y*3.+t.x);
 var a=kugelA;var b=kugelB;var d=kugelC;let q=(a[i]*(c.x*k/R)+b[i]*(2.*k-1.)+d[i]*(c.y*k/R))*r;
 return vec3f(dot(q,uniforms.kugelU.xyz),dot(q,uniforms.kugelUp.xyz)-R,dot(q,uniforms.kugelV.xyz))*uniforms.kugelV.w+vec3f(uniforms.kugelEye.x,0.,uniforms.kugelEye.y);}
 #endif`,
-        CUSTOM_VERTEX_MAIN_END: `#ifdef KUGEL
-vertexOutputs.position=scene.viewProjection*vec4f(kugel(worldPos.xyz),1.);
+        CUSTOM_VERTEX_UPDATE_WORLDPOS: `#ifdef KUGEL
+let kugelP=kugel(worldPos.xyz);
+#ifdef NORMAL
+vertexOutputs.vNormalW=normalize(kugel(worldPos.xyz+vertexOutputs.vNormalW)-kugelP);
+#endif
+worldPos=vec4f(kugelP,1.);vertexOutputs.vPositionW=kugelP;
 #endif`,
       }
     return {
@@ -87,8 +94,12 @@ float k=1./(1.+dot(c,c)/(4.*R*R)),r=R+p.y*k;int i=int(t.y*3.+t.x);
 vec3 q=(kugelA[i]*(c.x*k/R)+kugelB[i]*(2.*k-1.)+kugelC[i]*(c.y*k/R))*r;
 return vec3(dot(q,kugelU.xyz),dot(q,kugelUp.xyz)-R,dot(q,kugelV.xyz))*kugelV.w+vec3(kugelEye.x,0.,kugelEye.y);}
 #endif`,
-      CUSTOM_VERTEX_MAIN_END: `#ifdef KUGEL
-gl_Position=viewProjection*vec4(kugel(worldPos.xyz),1.);
+      CUSTOM_VERTEX_UPDATE_WORLDPOS: `#ifdef KUGEL
+vec3 kugelP=kugel(worldPos.xyz);
+#ifdef NORMAL
+vNormalW=normalize(kugel(worldPos.xyz+vNormalW)-kugelP);
+#endif
+worldPos=vec4(kugelP,1.);vPositionW=kugelP;
 #endif`,
     }
   }
