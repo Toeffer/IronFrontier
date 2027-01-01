@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { surroundings } from '../../src/audio/ambience'
 import { groundOf, packGround, planetCell, planetGround, planetSeeds, registerPlanet, sphereOf, unpackGround, wayTo } from '../../src/core/planet-ground'
 import { atlasPlace, atlasSpot, crossSeam, onFace, seenFrom } from '../../src/core/sphere'
 import { startProblem } from '../../src/core/world-check'
@@ -7,7 +8,7 @@ import { rockCell, rocksOf } from '../../src/core/world-rocks'
 import { heightAt, isWaterCell, worldBuildable, worldSpawnCell } from '../../src/core/world-terrain'
 import { regionOf, regionsFor } from '../../src/data/regions'
 import { decode, encode } from '../../src/persistence/schema'
-import { spawnPose } from '../../src/core/terrain-access'
+import { spawnPose, waterCell } from '../../src/core/terrain-access'
 import { Exploration } from '../../src/simulation/exploration'
 import { cellOwner, sectionsInView } from '../../src/rendering/sections'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -157,4 +158,28 @@ it.each(both)('%s: Wege, Aufdeckung und Abschnitte reichen über eine Naht', (_,
     }
   }
   expect(over).toBeGreaterThan(100)
+})
+
+it.each(both)('%s: Wasser rauscht am Ufer aus seiner Richtung und verstummt im Landesinneren', (_, spec) => {
+  const cm = spec.cellMeters,
+    wet = (x: number, z: number) => waterCell(spec, x, z)
+  let shores = 0,
+    inland = 0
+  for (let n = 0; n < 40000 && (shores < 20 || inland < 20); n++) {
+    const x = 20 + ((n * 7919) % (spec.width - 40)),
+      z = 20 + ((n * 104729) % (spec.depth - 40)),
+      at = { x: (x + 0.5) * cm, z: (z + 0.5) * cm, yaw: 0 }
+    if (wet(x, z)) continue
+    const near = Array.from({ length: 21 * 21 }, (_, i) => wet(x - 10 + (i % 21), z - 10 + Math.floor(i / 21))).some(Boolean)
+    if (!near) {
+      inland++
+      expect(surroundings(spec, at, 0).water.gain).toBe(0)
+    } else if (wet(x + 1, z) && wet(x + 2, z) && !wet(x - 1, z) && !wet(x, z - 1) && !wet(x, z + 1)) {
+      shores++
+      const { gain, pan } = surroundings(spec, at, 0).water
+      expect(gain).toBeGreaterThan(0.8)
+      expect(pan).toBeGreaterThan(0)
+    }
+  }
+  expect(Math.min(shores, inland)).toBeGreaterThan(5)
 })

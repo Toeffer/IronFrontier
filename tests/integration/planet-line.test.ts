@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { logisticsMap } from '../../src/ui/logistics'
 import { groundOf } from '../../src/core/planet-ground'
 import { atlasPlace, atlasSpot, onFace, spotOf, type Vec } from '../../src/core/sphere'
 import { ground } from '../../src/core/terrain-access'
@@ -52,4 +53,20 @@ it.each(both)('%s: auf dem höchsten Berg und nach einer Reise über die ganze K
   expect(back.world.exploration.revealedCount).toBe(w.exploration.revealedCount)
   // Far below the 5 MiB of a save, so that the factory keeps its room.
   expect(text.length).toBeLessThan(500_000)
+})
+
+it.each(both)('%s: die Karte zeigt das Kartenblatt des Spielers und wächst nicht über alle Blätter', (_, spec) => {
+  const { w, pose } = planetLine(spec),
+    { side } = groundOf(spec),
+    cm = spec.cellMeters,
+    begin = performance.now(),
+    svg = logisticsMap(w, { x: pose.x / cm, z: pose.z / cm, yaw: 0 }, w.regionsUnlocked),
+    [x, y, width, height] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number)
+  expect([width, height]).toEqual([side, side])
+  expect(x).toBe(Math.floor(pose.x / cm / side) * side)
+  // North is up: the picture counts from the top.
+  expect(spec.depth - y - side).toBe(Math.floor(pose.z / cm / side) * side)
+  logisticsMap(w, { x: pose.x / cm, z: pose.z / cm, yaw: 1 }, w.regionsUnlocked)
+  expect(svg.length).toBeLessThan(2_000_000)
+  expect(performance.now() - begin).toBeLessThan(5000)
 })

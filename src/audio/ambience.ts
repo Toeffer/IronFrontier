@@ -3,6 +3,7 @@ import { biomeAt, type Biome } from '../core/world-biome'
 import { rocksOf } from '../core/world-rocks'
 import type { WorldSpec } from '../core/world-spec'
 import { LAKE_RADIUS, lakeCentre, RIVER_HALF, riverCenter } from '../core/world-terrain'
+import { waterCell } from '../core/terrain-access'
 import { voicePan } from './machines'
 
 type Ear = { x: number; z: number; yaw: number }
@@ -38,6 +39,23 @@ export function surroundings(spec: WorldSpec, ear: Ear, night: number): Surround
       fall: { gain: 0, pan: 0 },
     }
   if (!real) return out
+  if (spec.generator === 'planet') {
+    // No single river or lake here: the nearest water counts. shortcut: water behind a seam is not heard.
+    const cm = spec.cellMeters,
+      cx = Math.floor(ear.x / cm),
+      cz = Math.floor(ear.z / cm),
+      n = Math.ceil(WATER_REACH / cm)
+    let best = { dx: 0, dz: 0, away: Infinity }
+    for (let j = -n; j <= n; j++)
+      for (let i = -n; i <= n; i++) {
+        const dx = (cx + i + 0.5) * cm - ear.x,
+          dz = (cz + j + 0.5) * cm - ear.z,
+          away = Math.max(0, Math.hypot(dx, dz) - cm / 2)
+        if (away < best.away && waterCell(spec, cx + i, cz + j)) best = { dx, dz, away }
+      }
+    if (best.away < WATER_REACH) out.water = place(ear, best.dx, best.dz, best.away, WATER_REACH, 15)
+    return out
+  }
   const across = riverCenter(spec, ear.x) - ear.z,
     river = place(ear, 0, across, Math.max(0, Math.abs(across) - RIVER_HALF), WATER_REACH, 15),
     c = lakeCentre(spec),

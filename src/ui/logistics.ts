@@ -1,4 +1,4 @@
-import { wayTo } from '../core/planet-ground'
+import { sphereOf, wayTo } from '../core/planet-ground'
 import { TERRAIN_VERSION, deposits, fluidDeposits } from '../core/terrain'
 import { buildable, waterCell } from '../core/terrain-access'
 import { natural, inBounds, LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
@@ -17,24 +17,34 @@ import { settlementStage, settlementStages } from '../simulation/settlement'
 
 // Buildable land as one rect per run of cells; rows with the same run merge into one rect, so no seams show.
 // V0.10 A11: Breite, Tiefe und Bauregel kommen aus der Weltbeschreibung; je Welt einmal gebaut (WeakMap).
-const landCache = new WeakMap<WorldSpec, string>()
-function landRects(spec: WorldSpec) {
+const landCache = new WeakMap<WorldSpec, { x0: number; z0: number; svg: string }>()
+/** What the map shows: the whole world, on a planet (D-114) the chart the player stands on. */
+type MapArea = { x0: number; z0: number; x1: number; z1: number }
+export function mapArea(spec: WorldSpec, player: { x: number; z: number }): MapArea {
+  const planet = sphereOf(spec)
+  if (!planet) return { x0: 0, z0: 0, x1: spec.width, z1: spec.depth }
+  const side = planet.side / spec.cellMeters,
+    x0 = Math.floor(player.x / side) * side,
+    z0 = Math.floor(player.z / side) * side
+  return { x0, z0, x1: x0 + side, z1: z0 + side }
+}
+function landRects(spec: WorldSpec, { x0, z0, x1, z1 }: MapArea) {
   const hit = landCache.get(spec)
-  if (hit !== undefined) return hit
+  if (hit?.x0 === x0 && hit.z0 === z0) return hit.svg
   const runs = (z: number) => {
     const keys: string[] = []
-    for (let x = 0; x < spec.width; x++) {
+    for (let x = x0; x < x1; x++) {
       if (!buildable(spec, x, z)) continue
       const start = x
-      while (x + 1 < spec.width && buildable(spec, x + 1, z)) x++
+      while (x + 1 < x1 && buildable(spec, x + 1, z)) x++
       keys.push(start + ':' + (x - start + 1))
     }
     return keys
   }
   const open = new Map<string, number>(),
     rects: string[] = []
-  for (let z = 0; z <= spec.depth; z++) {
-    const now = z < spec.depth ? runs(z) : []
+  for (let z = z0; z <= z1; z++) {
+    const now = z < z1 ? runs(z) : []
     for (const [key, top] of open)
       if (!now.includes(key)) {
         const [x, w] = key.split(':')
@@ -44,7 +54,7 @@ function landRects(spec: WorldSpec) {
     for (const key of now) if (!open.has(key)) open.set(key, z)
   }
   const land = rects.join('')
-  landCache.set(spec, land)
+  landCache.set(spec, { x0, z0, svg: land })
   return land
 }
 
@@ -130,30 +140,31 @@ export function waypointHint(pose: { x: number; z: number; yaw: number }, p: Way
 }
 
 // V0.10 H02: Wasser neuer Welten auf der Karte, nur in aufgedeckten Zellen; je Aufdeckungsstand einmal gebaut.
-const waterCache = new WeakMap<object, { revealed: number; svg: string }>()
-function waterRects(w: World) {
+const waterCache = new WeakMap<object, { revealed: number; area: string; svg: string }>()
+function waterRects(w: World, { x0, z0, x1, z1 }: MapArea) {
   const e = w.exploration,
+    area = x0 + ':' + z0,
     hit = waterCache.get(e)
-  if (hit?.revealed === e.revealedCount) return hit.svg
+  if (hit?.revealed === e.revealedCount && hit.area === area) return hit.svg
   let svg = ''
-  for (let z = 0; z < w.spec.depth; z++)
-    for (let x = 0; x < w.spec.width; x++) {
+  for (let z = z0; z < z1; z++)
+    for (let x = x0; x < x1; x++) {
       const start = x
-      while (x < w.spec.width && e.seen(x, z) && waterCell(w.spec, x, z)) x++
+      while (x < x1 && e.seen(x, z) && waterCell(w.spec, x, z)) x++
       if (x > start) svg += '<rect x="' + start + '" y="' + z + '" width="' + (x - start) + '" height="1"/>'
     }
-  waterCache.set(e, { revealed: e.revealedCount, svg })
+  waterCache.set(e, { revealed: e.revealedCount, area, svg })
   return svg
 }
 
 // V0.10 G01: Kartennebel für neue Welten — Zellenläufe unbekannter Flächen je Zeile, damit die Karte auch bei
 // 512 × 512 Feldern klein bleibt. Bestandskarten sind vollständig entdeckt (G00) und behalten die alte Übersicht.
-function fogRects(spec: WorldSpec, exploration: { seen(x: number, z: number): boolean }) {
+function fogRects(exploration: { seen(x: number, z: number): boolean }, { x0, z0, x1, z1 }: MapArea) {
   let out = ''
-  for (let z = 0; z < spec.depth; z++) {
+  for (let z = z0; z < z1; z++) {
     let start = -1
-    for (let x = 0; x <= spec.width; x++) {
-      const hidden = x < spec.width && !exploration.seen(x, z)
+    for (let x = x0; x <= x1; x++) {
+      const hidden = x < x1 && !exploration.seen(x, z)
       if (hidden) {
         if (start < 0) start = x
       } else if (start >= 0) {
@@ -168,7 +179,8 @@ function fogRects(spec: WorldSpec, exploration: { seen(x: number, z: number): bo
 // D-49 logistics map in cell units (viewBox 0 0 width depth of the world, V0.10 A11):
 // regions, buildings, roads, depots, rails, trucks, trains and the player.
 export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: number }, unlocked: readonly Region[], layers = allLayers) {
-  const spec = w.spec
+  const spec = w.spec,
+    area = mapArea(spec, player)
   let faint = '',
     roads = '',
     rails = '',
@@ -260,10 +272,10 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
   if (natural(spec))
     for (const c of w.exploration.knownCells()) if (inBounds(spec, c.x, c.z)) ores += '<rect x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
   if (natural(spec)) {
-    liquids = waterRects(w)
+    liquids = waterRects(w, area)
     for (const c of w.exploration.knownOil()) ores += '<rect data-oil="1" fill="#17130f" x="' + c.x + '" y="' + c.z + '" width="1" height="1"/>'
   }
-  const fog = natural(spec) ? fogRects(spec, w.exploration) : ''
+  const fog = natural(spec) ? fogRects(w.exploration, area) : ''
   let veil = '',
     borders = ''
   const table = regionsFor(spec)
@@ -295,10 +307,10 @@ export function logisticsMap(w: MapWorld, player: { x: number; z: number; yaw: n
     left = [player.x - fx * 0.6 - fz * 0.5, player.z - fz * 0.6 + fx * 0.5],
     right = [player.x - fx * 0.6 + fz * 0.5, player.z - fz * 0.6 - fx * 0.5]
   return (
-    '<svg role="img" aria-label="Planetenkarte" viewBox="0 0 ' + spec.width + ' ' + spec.depth + '" style="width:100%;max-width:640px;height:auto;display:block">' +
+    '<svg role="img" aria-label="Planetenkarte" viewBox="' + area.x0 + ' ' + (spec.depth - area.z1) + ' ' + (area.x1 - area.x0) + ' ' + (area.z1 - area.z0) + '" style="width:100%;max-width:640px;height:auto;display:block">' +
     '<g transform="translate(0 ' + spec.depth + ') scale(1 -1)">' +
     '<rect width="' + spec.width + '" height="' + spec.depth + '" fill="#2b3134"/>' +
-    '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects(spec) + '</g>' +
+    '<g fill="#c8cfbf" shape-rendering="crispEdges">' + landRects(spec, area) + '</g>' +
     '<g fill="#7b8790" fill-opacity="0.45">' + faint + '</g>' +
     '<g fill="#273239">' + roads + '</g>' +
     on('rail', '<g fill="#a9b2b8">' + rails + '</g>') +
