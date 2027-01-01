@@ -162,10 +162,15 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
       parts.box([0.006, 0.05, 0.01], [middle.x * 0.5 + side * 0.029, 0, middle.z * 0.5], seam, [0, yaw, 0])
       for (const k of knuckles) parts.ellipsoid([0.026, 0.026, 0.034], [k.x + side * 0.007, k.y, k.z], rubber)
     }
+    // The ball of the thumb belongs to the palm; only two short joints stand free and end beside the first finger joint.
+    const thumb = (parts: Parts, [root, base, joint, tip]: Vector3[]) => {
+      parts.limb(root, base, 0.056, 0.043, leather)
+      parts.limb(base, joint, 0.036, 0.032, leather)
+      parts.limb(joint, tip, 0.032, 0.026, leather)
+    }
     const row = [0, 1, 2, 3].map((i) => new Vector3(side * 0.01, (1.5 - i) * fingerStep, 0.108 - Math.abs(i - 1) * 0.006))
     back(palm, row)
-    const thumb = [[-0.006, 0.026, 0.026], [-0.03, 0.05, 0.066], [-0.036, 0.057, 0.1], [-0.033, 0.056, 0.127]].map(([x, y, z]) => new Vector3(side * x, y, z))
-    for (let i = 0; i < 3; i++) palm.limb(thumb[i], thumb[i + 1], 0.04 - i * 0.004, 0.036 - i * 0.004, leather)
+    thumb(palm, [[-0.004, 0.014, 0.024], [-0.02, 0.038, 0.054], [-0.03, 0.05, 0.084], [-0.03, 0.051, 0.11]].map(([x, y, z]) => new Vector3(side * x, y, z)))
     palm.finish()
 
     const fingers = node(label + ' · Finger', open)
@@ -207,9 +212,10 @@ export function firstPersonModels(rig: TransformNode, pilot = false) {
         for (let j = 0; j < 3; j++) parts.limb(joints[j], joints[j + 1], 0.031 - j * 0.0025, 0.0285 - j * 0.0025, leather)
         parts.ellipsoid([0.024, 0.023, 0.024], [joints[1].x + side * 0.004, k.y, joints[1].z + 0.006], rubber)
       })
-      const y = 2.05 * fingerStep
-      const grip = [new Vector3(0, 0.03, 0.022), at(-38, 0.008, y - 0.004), at(-88, 0.003, y + 0.003), at(-132, 0.001, y)]
-      for (let i = 0; i < 3; i++) parts.limb(grip[i], grip[i + 1], 0.04 - i * 0.004, 0.036 - i * 0.004, leather)
+      // The joints keep their length on every bar: a thick one is simply not reached round as far.
+      const turn = (length: number) => (length / ring) * (180 / Math.PI) * 0.88
+      const joint = -24 - turn(0.033)
+      thumb(parts, [new Vector3(0, 0.014, 0.022), at(-24, 0.008, 0.046), at(joint, 0.005, 0.056), at(joint - turn(0.026), 0.002, 0.054)])
       parts.finish()
       closed.setEnabled(false)
       fists.push(closed)
