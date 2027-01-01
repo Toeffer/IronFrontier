@@ -2234,3 +2234,25 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 **Verworfen.** Startlager außerhalb des Startbereichs: Dort darf am Anfang nicht gebaut werden. Erz, das erst beim Näherkommen erkannt wird: Das nähme der Einführung das Ziel.
 
 **Status:** vorgeschlagen, umgesetzt im Zweig `vorkommen`.
+
+## D-114 Die Fabrik steht auf dem runden Planeten · vorgeschlagen
+
+**Anlass.** Der Auftraggeber hat am 01.01.2027 nach dem Spieltest von 0.12.2 entschieden: Gespielt wird auf der echten Kugel, und Startplanet ist der erdähnliche Planet 2. Grundlage ist sein Auftrag vom 25.12.2026 (`designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`).
+
+**Verglichen** wurden drei Bauraster mit denselben Gebäuden an der günstigsten und der ungünstigsten Stelle, Radius 1.630 m ([von oben](kugel/k0-oben.jpg), [aus Augenhöhe](kugel/k0-auge.jpg)):
+
+| Raster | Ungünstigste Stelle | Folge |
+|---|---|---|
+| Würfelseiten mit gleichen Winkeln | Achsen stehen im Winkel von 118 statt 90 Grad | Gebäude und Bänder sind sichtbar schief |
+| Örtliche Raster, 512 × 512 m | 89,7 Grad, 3,99 m | sauber, aber der Spieler müsste Raster anlegen, und zwischen ihnen passt nichts zusammen |
+| **Sechs winkeltreue Karten** | 90 Grad, Zelle 3,2 statt 4 m | sauber, der ganze Planet ist ein festes Raster |
+
+**Entscheidung.** Sechs stereografische Karten, eine um jede Achse. Zellen bleiben überall quadratisch, nur ihre Größe ändert sich: 1 in der Kartenmitte, 0,854 in der Mitte einer Naht, 0,789 in der Ecke. Gebäude, Spieler und Schrittweite ändern sich im selben Maß, deshalb ist davon beim Spielen nichts zu sehen.
+
+- **Simulation:** rechnet je Karte weiter mit ganzzahligen `x` und `z`. Bänder, Rohre, Strom und die vorhandenen Tests bleiben gültig.
+- **Darstellung:** Die Szene bleibt flach, erst der Shader setzt jeden Punkt auf die Kugel, vom Auge aus gerechnet. In Reichweite der Hände ist die Abweichung kleiner als 4 cm.
+- **Naht:** Zwischen zwei Karten passen die Zellen nicht aufeinander. Dort wird nicht gebaut; man geht ohne Sprung hinüber. Die nächste Naht liegt rund 1.280 m von der Kartenmitte entfernt. Straßen und Schienen über eine Naht brauchen später ein eigenes Bauteil.
+
+**Verworfen:** Würfelseiten, weil die Schieflage auf jedem Planeten bleibt. Örtliche Raster, weil sie dem Spieler Arbeit machen und Lücken lassen.
+
+**Status:** vorgeschlagen. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).
