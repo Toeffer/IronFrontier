@@ -785,7 +785,7 @@ export async function game() {
     menu(
       'start',
       'Iron Frontier',
-      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik auf einer 4&nbsp;×&nbsp;4&nbsp;km großen Karte. Klassik startet auf der kleinen festen Karte mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
+      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik ' + (planetNote ? 'auf einer 4&nbsp;×&nbsp;4&nbsp;km großen Karte' : 'auf einem runden Planeten; beim ersten Mal lädt er bis zu einer Minute') + '. Klassik startet auf der kleinen festen Karte mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
         button('classic', 'Klassik') +
         button('new-world', 'Neue Welt') +
@@ -3364,7 +3364,7 @@ export async function game() {
       return
     }
     if (verb === 'repair-graphics') void repairGraphics()
-    if (verb === 'new' && room()) afterNote('Welt wird erzeugt …', () => begin(newSession('industrial', newGameSpec()), 'Neues Spiel'))
+    if (verb === 'new' && room()) afterNote('Welt wird erzeugt …', () => begin(newSession('industrial', newGameSpec(planetNote)), 'Neues Spiel'))
     if (verb === 'classic' && room()) begin(newSession('classic'), 'Klassik')
     if (verb === 'fixed-map' && room()) begin(newSession(draft.profile), 'Feste Karte')
     if (verb === 'new-world') newWorldMenu()

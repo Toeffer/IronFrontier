@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { enabledMapSizes } from '../../src/data/maps'
 import { decode } from '../../src/persistence/schema'
+import { planet2, planetSpec } from '../fixtures/planet'
 
 // V0.10 H02: „Neue Welt“ im Startmenü — Größe, Regelprofil und Startwert, Fehler, Abbruch, vorhandener Spielstand.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -74,15 +75,18 @@ test('H02: Neue Welt — Auswahl, Fehler, Abbruch, Start und Fortsetzen', async 
   expect(errors).toEqual([])
 })
 
-// D-99: „Neues Spiel“ erzeugt die geprüfte Standardkarte, die feste Karte bleibt unter „Neue Welt“ wählbar.
-test('D-99: Neues Spiel auf der Standardkarte, feste Karte mit gewähltem Regelprofil', async ({ page }) => {
+// D-99, D-114: „Neues Spiel“ beginnt auf dem Planeten und ohne dessen Bilddaten auf der geprüften Standardkarte; die feste
+// Karte bleibt unter „Neue Welt“ wählbar.
+const start: Record<string, unknown> = existsSync('dist/planet/2/planet.json') ? { ...planetSpec(planet2(), 1) } : { width: 1024, depth: 1024, seed: 2, generator: 'world' }
+test('D-99: Neues Spiel auf dem Startplaneten oder der Standardkarte, feste Karte mit gewähltem Regelprofil', async ({ page }) => {
   await page.goto('./?renderer=webgl2&graphics=low')
   await button(page, 'Neues Spiel').click()
   await playing(page)
   const fresh = await exported(page)
-  expect(fresh.spec).toMatchObject({ width: 1024, depth: 1024, seed: 2, generator: 'world' })
+  expect(fresh.spec).toMatchObject(start)
   expect(fresh.profile).toBe('industrial')
-  await button(page, 'Hauptmenü').click()
+  // The page answers slowly as long as the shaders of the planet are compiled.
+  await button(page, 'Hauptmenü').click({ timeout: 60_000 })
   await button(page, 'Neue Welt').click()
   await page.getByLabel('Regelprofil').selectOption('classic')
   await button(page, 'Feste Karte starten').click()
@@ -94,6 +98,7 @@ test('D-99: Neues Spiel auf der Standardkarte, feste Karte mit gewähltem Regelp
 
 // Das Erzeugen dauert Sekunden: Klicks währenddessen zählen nicht, und verfällt die Mausfreigabe, geht es im Pausenmenü weiter.
 test('D-99: Neues Spiel bleibt nach Doppelklick und verweigerter Mausfreigabe spielbar', async ({ page }) => {
+  test.setTimeout(240_000)
   await page.addInitScript(() => {
     const lock = HTMLCanvasElement.prototype.requestPointerLock
     HTMLCanvasElement.prototype.requestPointerLock = function () {
@@ -105,9 +110,11 @@ test('D-99: Neues Spiel bleibt nach Doppelklick und verweigerter Mausfreigabe sp
   await button(page, 'Neues Spiel').dblclick()
   await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'pause', { timeout: 15000 })
   await expect(page.locator('.feedback')).toContainText('Maussteuerung nicht freigegeben')
+  // While the shaders of the planet are compiled the browser lets every click grow too old to capture the mouse.
+  if ('layout' in start) await expect(page.locator('body')).toHaveAttribute('data-planet', 'ready', { timeout: 150_000 })
   await button(page, 'Fortsetzen').click()
   await playing(page)
-  expect((await exported(page)).spec).toMatchObject({ width: 1024, seed: 2 })
+  expect((await exported(page)).spec).toMatchObject(start)
 })
 
 // H01b/H01c: jede größere Stufe startet im Browser aus dem Menü und bleibt in Ich-Ansicht, Karte und Draufsicht flüssig.

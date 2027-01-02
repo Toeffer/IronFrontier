@@ -326,7 +326,8 @@ button strong {
   font-size: 20px;
   background: #142426;
 }
-#planet-wait:empty {
+#planet-wait:empty,
+body:has(#panel:not([hidden])) #planet-wait {
   display: none;
 }
 .order,

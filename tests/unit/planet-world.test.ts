@@ -99,7 +99,7 @@ it('„Neue Welt“ bietet den Planeten mit geprüften Startwerten an, aber noch
   expect(newWorldPanel(draft, 'Der Planet fehlt.')).toContain('Der Planet fehlt.')
   expect(newWorldPanel(draft, 'Der Planet fehlt.')).not.toContain('value="planet"')
   const html = newWorldPanel(draft)
-  expect(html).toContain('Planet (Vorschau)')
+  expect(html).toContain('Planet · rund')
   expect(html).toContain('<option value="planet" selected>')
 })
 

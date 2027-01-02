@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { startStandardMap } from '../fixtures/player'
 import { expectWorld, worldColors } from '../fixtures/world-image'
 test('Auto fällt bei einem fehlenden GPU-Adapter auf WebGL 2 zurück', async ({ page }) => {
   await page.addInitScript(() =>
@@ -52,7 +53,7 @@ test('Start, gespeichertes Spiel und Draufsicht zeigen die 3D-Welt', async ({ pa
   await expect(page.getByRole('button', { name: 'Neues Spiel' })).toBeVisible()
   await expectWorld(page)
   await page.screenshot({ path: info.outputPath('titel.jpg'), type: 'jpeg', quality: 85 })
-  await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await startStandardMap(page)
   await expect(page.locator('#hud')).toBeVisible()
   await expectWorld(page)
   await page.screenshot({ path: info.outputPath('startzone.jpg'), type: 'jpeg', quality: 85 })
@@ -83,7 +84,7 @@ test('Tageszeit: Tests starten fest am Mittag, Verlauf über die Einstellungen',
   await expect(page.getByLabel('Tageszeit')).toHaveValue('noon')
   await page.getByLabel('Tageszeit').selectOption('cycle')
   await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-  await page.getByRole('button', { name: 'Neues Spiel' }).click()
+  await startStandardMap(page)
   await expect(page.locator('#hud')).toBeVisible()
   // A new game starts in the morning: full daylight, no work lights yet.
   await expect(page.locator('body')).toHaveAttribute('data-night', '0.00')

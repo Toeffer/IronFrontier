@@ -66,7 +66,7 @@ test('Spielstände: anlegen, laden, als neuen Stand speichern, umbenennen, expor
   await expect(feedback(page)).toContainText('Speichern fehlgeschlagen')
   await expect(page.locator('#panel')).toHaveAttribute('data-screen', 'saves')
   await button(page, 'Laden · Altes Werk').click()
-  await expect(feedback(page)).toContainText('„Altes Werk“ ist gewählt')
+  await expect(feedback(page)).toContainText('„Altes Werk“ ist gewählt', { timeout: 60_000 })
   await page.screenshot({ path: info.outputPath('hauptmenue.png') })
   await button(page, 'Fortsetzen').click()
   expect(await profile(page)).toContain('Klassik')

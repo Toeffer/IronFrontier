@@ -11,10 +11,12 @@ export const newWorldDraft = (): NewWorld => {
   const size = enabledMapSizes()[0]
   return { size: size.id, profile: 'industrial', seed: String(size.seeds[0]) }
 }
-/** „Neues Spiel“ (D-99): Standardkarte mit dem ersten geprüften Startwert. */
-export function newGameSpec(): WorldSpec {
+const onPlanet = (planetNote: string) => planetVersions().length > 0 && !planetNote
+/** „Neues Spiel“: der Planet (D-114), ohne ihn die Standardkarte (D-99), jeweils mit dem ersten geprüften Startwert. */
+export function newGameSpec(planetNote = ''): WorldSpec {
   const size = enabledMapSizes().find((m) => m.id === 'standard')!,
-    read = readNewWorld({ size: size.id, profile: 'industrial', seed: String(size.seeds[0]) })
+    round = onPlanet(planetNote),
+    read = readNewWorld({ size: round ? 'planet' : size.id, profile: 'industrial', seed: String((round ? planetSeeds : size.seeds)[0]) })
   if ('error' in read) throw Error(read.error)
   return read.spec
 }
@@ -53,7 +55,7 @@ export function readNewWorld(d: NewWorld): { spec: WorldSpec } | { error: string
 export function newWorldPanel(d: NewWorld, planetNote = '') {
   const sizes = enabledMapSizes(),
     version = planetVersions().at(-1),
-    planet = version === undefined || planetNote ? null : planetSize(version),
+    planet = onPlanet(planetNote) ? planetSize(version!) : null,
     round = d.size === 'planet' ? planet : null,
     size = sizes.find((m) => m.id === d.size) ?? sizes[0],
     option = (value: string, label: string, on: boolean) =>
@@ -61,7 +63,7 @@ export function newWorldPanel(d: NewWorld, planetNote = '') {
   return (
     '<div class="settings new-world"><label>Kartengröße<select id="world-size">' +
     sizes.map((m) => option(m.id, m.label + ' · ' + count(m.width) + ' × ' + count(m.depth) + ' Zellen', m === size && !round)).join('') +
-    (planet ? option('planet', 'Planet (Vorschau) · rund, Radius ' + count(planet.radius) + ' m', Boolean(round)) : '') +
+    (planet ? option('planet', 'Planet · rund, Radius ' + count(planet.radius) + ' m', Boolean(round)) : '') +
     '</select></label><label>Regelprofil<select id="world-profile">' +
     option('industrial', 'Industrie · leeres Inventar', d.profile === 'industrial') +
     option('classic', 'Klassik · Bauteile und Funkstrom', d.profile === 'classic') +

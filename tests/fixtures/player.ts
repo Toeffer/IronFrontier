@@ -6,6 +6,14 @@ export async function startFixedMap(page: Page) {
   await page.getByRole('button', { name: 'Feste Karte starten', exact: true }).click()
 }
 
+// D-114: „Neues Spiel“ starts on the planet, whose first picture takes up to a minute; planet-world.spec.ts looks at it.
+// Whoever checks the picture or the size of a flat world starts the standard map, which „Neues Spiel“ took before.
+export async function startStandardMap(page: Page) {
+  await page.getByRole('button', { name: 'Neue Welt', exact: true }).click()
+  await page.getByLabel('Kartengröße').selectOption('standard')
+  await page.getByRole('button', { name: 'Welt starten', exact: true }).click()
+}
+
 // Use regular pointer-locked movement, reading position from the diagnostic HUD.
 export function playerControls(page: Page) {
   const diag = page.locator('#diag')

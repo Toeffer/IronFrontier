@@ -9,6 +9,7 @@ import type { Kind } from '../../src/data/catalog'
 import { regionOf } from '../../src/data/regions'
 import { enabledMapSizes } from '../../src/data/maps'
 import { newGameSpec, newWorldDraft, newWorldPanel, readNewWorld } from '../../src/ui/new-world'
+import { planet2, planetSpec } from '../fixtures/planet'
 import { decode, encode } from '../../src/persistence/schema'
 import { spawnPose } from '../../src/core/terrain-access'
 import { SessionWorld } from '../../src/simulation/objectives'
@@ -34,8 +35,12 @@ it('H02: gleiche Eingaben ergeben dieselbe Welt, ungültige einen klaren Fehler'
   expect(newWorldPanel({ ...draft, size: 'standard' })).not.toContain('Eisen und Kohle')
 })
 
-it('D-99: „Neues Spiel“ beginnt auf der geprüften Standardkarte', () => {
-  expect(newGameSpec()).toMatchObject({ width: 1024, depth: 1024, seed: 2, generator: 'world' })
+it('D-99, D-114: „Neues Spiel“ beginnt auf dem Planeten und ohne ihn auf der geprüften Standardkarte', () => {
+  const flat = { width: 1024, depth: 1024, seed: 2, generator: 'world' }
+  expect(newGameSpec()).toMatchObject(flat)
+  const spec = planetSpec(planet2(), 1)
+  expect(newGameSpec()).toEqual(spec)
+  expect(newGameSpec('Der Planet braucht WebGL 2.')).toMatchObject(flat)
 })
 
 it('H02: jeder geprüfte Startwert hat Station, alle Rohstoffe und Öl; das Regelprofil bleibt getrennt', () => {
