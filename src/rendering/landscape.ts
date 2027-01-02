@@ -945,7 +945,7 @@ export function landscape(s: Scene, style: ModelStyle = 'concept', profile: Prof
           sun.shadowMaxZ = camera.maxZ
           shadow.darkness = 0.3
         }
-      }
+      } else s.fogDensity = 0.0045
       const site = natural(spec) ? stationCell(spec) : null,
         dx = site ? (site.x - station.x) * spec.cellMeters : 0,
         dz = site ? (site.z - station.z) * spec.cellMeters : 0,

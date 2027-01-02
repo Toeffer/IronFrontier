@@ -17,6 +17,7 @@ export class PlanetView {
   private welt: PlanetWelt | null = null
   private ground: PlanetGround | null = null
   private cells = ''
+  private world: object | null = null
   private shown = false
   private since = 0
   constructor(
@@ -34,25 +35,30 @@ export class PlanetView {
   private async load(ground: PlanetGround) {
     this.state = 'loading'
     this.ground = ground
+    let welt: PlanetWelt | null = null
     try {
       // The shaders of the planet are written for WebGL 2 only.
       if (this.scene.getEngine().isWebGPU) throw Error('Der Planet braucht WebGL 2.')
       const { PlanetWelt } = await import('./planet/welt')
-      this.welt = await new PlanetWelt(this.scene, ground, this.land.shadow).load()
+      welt = new PlanetWelt(this.scene, ground, this.land.shadow)
+      this.welt = await welt.load()
     } catch (error) {
       console.error(error)
+      welt?.zeige(false)
       this.state = 'failed'
     }
   }
   /** One picture. phase: time of day at the start place, or null for noon everywhere. Returns the light for the lamps. */
-  update(spec: WorldSpec, eye: Vector3, tick: number, phase: number | null, dt: number, taken: { revision: number; cells: Iterable<number> }): Daylight | null {
+  update(spec: WorldSpec, eye: Vector3, tick: number, phase: number | null, dt: number, taken: { revision: number; cells: { keys(): Iterable<number> } }): Daylight | null {
     const w = this.welt
     if (!w) return null
     const sky = w.update(eye, phase, tick / dayTicks, Math.min(dt, 200) / 1000)
     const key = spec.seed + '/' + taken.revision
-    if (key !== this.cells) {
+    // Another save of the same planet may have the same number of changes.
+    if (key !== this.cells || taken.cells !== this.world) {
       this.cells = key
-      w.belege(this.taken(spec, taken.cells))
+      this.world = taken.cells
+      w.belege(this.taken(spec, taken.cells.keys()))
     }
     if (!this.since) {
       this.since = performance.now()

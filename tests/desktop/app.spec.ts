@@ -47,7 +47,9 @@ async function expectLabModels() {
   await expect.poll(() => labFiles, { timeout: 30000 }).toBeGreaterThan(0)
   console.log('Labormodelle geladen:', labFiles)
 }
-test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spielstand', async () => {
+// D-114: a build with the picture of the planet starts with WebGL 2, which the planet needs; otherwise WebGPU comes first.
+const renderer = existsSync('dist/planet/2/planet.json') ? 'WebGL 2' : 'WebGPU'
+test('Desktop-App startet mit ' + renderer + ', ohne Service Worker und behält den Spielstand', async () => {
   const testInfo = test.info()
   const profile = testInfo.outputPath('profile')
   const app = await launch(profile)
@@ -65,7 +67,7 @@ test('Desktop-App startet mit WebGPU, ohne Service Worker und behält den Spiels
   await button('Einstellungen').click()
   await win.getByLabel('Diagnose anzeigen').check()
   const graphics = (await win.locator('#graphics-info').textContent()) ?? ''
-  expect(graphics).toContain('Aktive Grafik · WebGPU')
+  expect(graphics).toContain('Aktive Grafik · ' + renderer)
   expect(graphics).not.toContain('Software-Renderer')
   testInfo.annotations.push({ type: 'graphics-info', description: graphics })
   await button('Zurück').click()

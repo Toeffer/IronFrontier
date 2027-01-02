@@ -6,6 +6,7 @@
 // Reservierungen noch Fahrzeuge oder Strecken. Bedienung: Karte → Wegpunkt setzen → „Erkundungsfahrt starten“;
 // „Rückkehr anordnen“ kehrt vorzeitig um. Keine Drohnen, keine Satelliten.
 import { fluid, fordCell } from '../core/terrain-access'
+import { planetCell } from '../core/planet-ground'
 import { rockCell } from '../core/world-rocks'
 import { natural, inBounds } from '../core/world-spec'
 import { truck } from '../data/vehicles'
@@ -37,6 +38,8 @@ export const TRIP_REVEAL_RADIUS = 16
  */
 export function drivable(w: World, c: Cell): boolean {
   if (!inBounds(w.spec, c.x, c.z)) return false
+  // D-114: the next tile of the atlas is not the neighbour on the planet, so the wagon stays on its chart.
+  if (w.spec.generator === 'planet' && !planetCell(w.spec, c.x, c.z)) return false
   if (fluid(w.spec, c.x, c.z) !== null && !fordCell(w.spec, c.x, c.z)) return false
   if (rockCell(w.spec, c.x, c.z)) return false
   const b = w.at(c.x, c.z)

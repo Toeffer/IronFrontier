@@ -149,3 +149,22 @@ it('D-93: der Wasserfall fließt mit dem Spieltakt, ruht in der Pause und versch
     engine.dispose()
   }
 })
+
+it('D-92: am Kartenrand ist jeder Fels zu sehen, der Zellen in der Karte sperrt', () => {
+  const engine = new NullEngine(),
+    scene = new Scene(engine)
+  try {
+    const spec = createWorldSpec({ width: 128, depth: 128, seed: 3, generator: 'world', generatorVersion: 5, layout: 'testgrid' }),
+      view = new RockView(scene, new ShadowGenerator(256, new DirectionalLight('Sonne', new Vector3(1, -1, 1), scene))),
+      outside = rocksOf(spec).filter((r) => Math.min(r.x, r.z) < 0 || Math.max(r.x, r.z) >= 512)
+    expect(outside.length).toBeGreaterThan(0)
+    for (const r of outside) {
+      view.update(spec, { position: { x: r.x, z: r.z }, maxZ: 220 }, false)
+      const shown = (scene.meshes as Mesh[]).filter((m) => m.isEnabled() && m.thinInstanceCount).flatMap((m) => m.thinInstanceGetWorldMatrices())
+      expect(shown.some((m) => Math.hypot(m.m[12]! - r.x, m.m[14]! - r.z) < 0.01)).toBe(true)
+    }
+    view.dispose()
+  } finally {
+    engine.dispose()
+  }
+})

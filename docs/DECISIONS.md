@@ -2255,4 +2255,8 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Verworfen:** Würfelseiten, weil die Schieflage auf jedem Planeten bleibt. Örtliche Raster, weil sie dem Spieler Arbeit machen und Lücken lassen.
 
+**Bild (Ergänzung vom 02.01.2027).** Gelände, Pflanzen, Himmel und Licht kommen aus dem Designlabor und stehen in wahren Koordinaten in derselben Szene wie die gebogene Fabrik. Beide teilen sich Sonne, Dunst und einen Schatten. Die Shader dafür laufen nur unter WebGL 2; die Einstellung „auto“ wählt deshalb WebGL 2 vor WebGPU. Beim ersten Start übersetzt der Grafiktreiber sie bis zu einer Minute lang, solange steht das Spiel mit einem Ladetext still.
+
+**Entfernungen** zwischen zwei Orten rechnet `wayTo` in `src/core/planet-ground.ts`: auf einem Kartenblatt wie bisher in Kartenmetern, darüber hinaus auf dem kurzen Weg über die Naht.
+
 **Status:** vorgeschlagen. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).

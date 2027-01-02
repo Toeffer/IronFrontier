@@ -181,7 +181,8 @@ export async function game() {
       factory: new FactoryView(s, land, style, valley, lab),
       anim: new AnimatedFactory(s, style, valley),
     }
-  }, factoryBench, __PLANET_PICTURE__ ? ['webgl2', 'webgpu'] : undefined)
+    // The planet needs WebGL 2, so a failed start tries it once more before WebGPU.
+  }, factoryBench, __PLANET_PICTURE__ ? ['webgl2', 'webgl2', 'webgpu'] : undefined)
   const { land: content, factory, anim } = assets
   const graphics = graphicsInfo(engine, backend, mode)
   // 0.9.7-A (D-72): read-only body data for the e2e checks of the material kit.
@@ -382,7 +383,9 @@ export async function game() {
       slot.damaged = read.damaged
       slot.unreadable = read.unreadable
       start()
-      if (read.backup)
+      if (read.damaged && !(await planets) && read.unreadable?.includes('"generator":"planet"'))
+        feedback('Die Planetendaten fehlen, „' + save.name + '“ lässt sich gerade nicht laden. Der Spielstand ist nicht beschädigt. Starte das Spiel neu.')
+      else if (read.backup)
         feedback('Hauptslot beschädigt oder aus einer neueren Version. Fortsetzen lädt die letzte gültige Sicherung.')
       else if (read.damaged) feedback('Der Spielstand „' + save.name + '“ ist beschädigt. Unter „Spielstände“ lässt sich ein anderer laden.')
       else if (imported && read.raw) feedback('Import abgeschlossen. Mit Fortsetzen starten.')
@@ -4188,7 +4191,7 @@ export async function game() {
         // D-79 B: the light follows the game tick, so a paused game keeps its moment of the day.
         const phase = settings.daytime === 'cycle' ? dayPhase(world.tick + clock.remainder / 100) : 0.5
         if (round) {
-          const light = planet.update(world.spec, camera.position, world.tick, settings.daytime === 'cycle' ? phase : null, dt, { revision: world.revision, cells: world.cells.keys() })
+          const light = planet.update(world.spec, camera.position, world.tick, settings.daytime === 'cycle' ? phase : null, dt, { revision: world.revision, cells: world.cells })
           if (light) {
             anim.night = light.night
             document.body.dataset.night = light.night.toFixed(2)

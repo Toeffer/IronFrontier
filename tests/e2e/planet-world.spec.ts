@@ -48,9 +48,9 @@ test('Planet: Start aus dem Menü, das Fadenkreuz trifft die gezeigte Zelle', as
   }
   await expect(hint).toContainText('Bereit')
   await page.screenshot({ path: info.outputPath('zielen.jpg') })
-  await page.mouse.down()
-  await page.mouse.up()
-  await expect(page.locator('#notice')).toContainText('1 × Eisenplatte')
+  await canvas.dispatchEvent('mousedown', { button: 0 })
+  await canvas.dispatchEvent('mouseup', { button: 0 })
+  await expect(page.locator('#notice')).toContainText('Gebaut · Förderband')
   const { world, pose } = await exported(page)
   expect(world.spec).toEqual(spec)
   const [belt] = [...world.buildings.values()].filter((b) => b.kind === 'belt')

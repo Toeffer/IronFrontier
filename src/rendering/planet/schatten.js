@@ -26,12 +26,12 @@ else if(wind.w!=0.&&wind.x+wind.z!=0.){mat4 W=mat4(world0,world1,world2,world3);
   g.usePercentageCloserFiltering = true; g.bias = 0.006; g.normalBias = 0.022; g.stabilizeCascades = true; g.depthClamp = true; g.autoCalcDepthBounds = false
   g.customAllowRendering = castsShadow
   g.customShaderOptions = { shaderName: 'planetSchatten', attributes: ['wind'], uniforms: ['sArt', 'kugelU', 'kugelUp', 'kugelV', 'kugelEye'] }
-  let eigen = false
+  let eigen = false, b = null, biegung = -1
   g.onBeforeShadowMapRenderMeshObservable.add((m) => { eigen = m.layerMask === PLANET })
   g.onBeforeShadowMapRenderObservable.add((e) => {
     e.setFloat4('sArt', zeit(), eigen ? 1 : 0, 0, 0)
     if (eigen) return
-    const b = bendOf(scene)
+    if (biegung !== scene.getFrameId()) { biegung = scene.getFrameId(); b = bendOf(scene) }
     for (const k in b) e.setFloat4(k, ...b[k])
   })
   // Babylon leaves the shadow out of its shaders while nothing throws one, and would compile the ground a second time later.

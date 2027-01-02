@@ -48,6 +48,7 @@ export class PlanetWelt {
     this.matrix = new Matrix()
     this.stoffe = new Set()
     this.belegt = new Uint8Array(6 * g.side * g.side)
+    this.felder = new Map()
     this.eye = new Vector3()
     this.t = 0
     this.hell = 1.1
@@ -89,13 +90,12 @@ export class PlanetWelt {
       k.reflectionTexture = this.himmel.probe.cubeTexture
     }
   }
-  /** Cells the factory takes: no plants there; trees and rocks keep one cell more away. */
+  /** Cells the factory takes: no plants there; trees and rocks keep one cell more away. Grass grows anew only where that changed. */
   belege(cells) {
-    const w = this.g.side * 3, b = this.belegt
-    b.fill(0)
-    for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) b[(z + j) * w + x + i] |= i || j ? 2 : 3
-    this.dinge.gras.clear()
-    this.dinge.grasSig = ''
+    const w = this.g.side * 3, b = this.belegt, alt = this.felder, neu = (this.felder = new Map())
+    for (const i of alt.keys()) b[i] = 0
+    for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = (z + j) * w + x + i; neu.set(k, (b[k] |= i || j ? 2 : 3)) }
+    for (const k of new Set([...alt.keys(), ...neu.keys()])) if ((alt.get(k) & 1) !== (neu.get(k) & 1)) this.dinge.altern(directionOf(this.g.radius, ...this.ort((k % w + 0.5) * 4, (Math.floor(k / w) + 0.5) * 4)))
     this.letzte = this.harte = null
   }
   /** Everything for this spot at once: start of a game, pictures. */
@@ -113,10 +113,11 @@ export class PlanetWelt {
   zeige(an) {
     if (an === this.an) return
     this.an = an
+    // Parts may be missing after a failed load.
     this.wurzel.setEnabled(an)
-    this.himmel.an(an)
-    this.schatten.an(an)
-    this.sonne.setEnabled(an)
+    this.himmel?.an(an)
+    this.schatten?.an(an)
+    this.sonne?.setEnabled(an)
   }
   /**
    * Before every picture. eye: camera in the scene, phase: time of day at the start place (0.5 = noon), or null for the

@@ -4,7 +4,8 @@ import { registerPlanet, unpackGround } from '../core/planet-ground'
 const FILES = ['planet/2.bin.gz']
 
 async function read(file: string) {
-  const answer = await fetch(file)
+  // The menu waits for this file, so a stalled connection must end.
+  const answer = await fetch(file, { signal: AbortSignal.timeout(30_000) })
   if (!answer.ok) throw Error(file + ': ' + answer.status)
   let bytes = new Uint8Array(await answer.arrayBuffer())
   // Some servers unpack .gz files on their own.
@@ -13,6 +14,9 @@ async function read(file: string) {
   registerPlanet(unpackGround(bytes))
 }
 
+/** False if a ground is missing. */
 export async function loadPlanets() {
-  for (const r of await Promise.allSettled(FILES.map(read))) if (r.status === 'rejected') console.warn('Planetendaten nicht geladen', r.reason)
+  const failed = (await Promise.allSettled(FILES.map(read))).filter((r) => r.status === 'rejected')
+  for (const r of failed) console.warn('Planetendaten nicht geladen', r.reason)
+  return !failed.length
 }

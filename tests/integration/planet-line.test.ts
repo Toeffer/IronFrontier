@@ -7,6 +7,8 @@ import { SessionWorld } from '../../src/simulation/objectives'
 import { decode, encode } from '../../src/persistence/schema'
 import { planet2, planetSpec, smallPlanet } from '../fixtures/planet'
 import { planetLine } from '../fixtures/planet-line'
+import { drivable, tripPath } from '../../src/simulation/exploration-trip'
+import { planetCell } from '../../src/core/planet-ground'
 
 const both = [['Planet 2', planetSpec(planet2(), 1)], ['kleiner Planet', planetSpec(smallPlanet())]] as const
 
@@ -69,4 +71,25 @@ it.each(both)('%s: die Karte zeigt das Kartenblatt des Spielers und wächst nich
   logisticsMap(w, { x: pose.x / cm, z: pose.z / cm, yaw: 1 }, w.regionsUnlocked)
   expect(svg.length).toBeLessThan(2_000_000)
   expect(performance.now() - begin).toBeLessThan(5000)
+})
+
+it.each(both)('%s: der Erkundungswagen bleibt auf seinem Kartenblatt', (_, spec) => {
+  const w = new SessionWorld(true, 'industrial', spec),
+    side = spec.width / 3,
+    tile = (c: { x: number; z: number }) => Math.floor(c.z / side) * 3 + Math.floor(c.x / side),
+    from = groundOf(spec).spawn,
+    start = { x: Math.floor(from.x), z: Math.floor(from.z) },
+    cells = (t: number) => Array.from({ length: side * side }, (_, i) => ({ x: (t % 3) * side + (i % side), z: Math.floor(t / 3) * side + Math.floor(i / side) })).filter((c) => drivable(w, c))
+  for (let t = 0; t < 6; t++) {
+    const land = cells(t)
+    expect(land.every((c) => planetCell(spec, c.x, c.z))).toBe(true)
+    if (t !== tile(start) && land.length) expect(tripPath(w, start, land[Math.floor(land.length / 2)])).toBeNull()
+  }
+})
+
+it.each(both)('%s: die Erkundung wird zellgenau gespeichert', (_, spec) => {
+  const w = new SessionWorld(true, 'industrial', spec)
+  w.exploration.reveal(spec.width * 2, spec.depth * 1.3, 90)
+  const cells = w.exploration.snapshot().seen.reduce((n, [, a, b]) => n + b - a + 1, 0)
+  expect(cells).toBe(w.exploration.revealedCount)
 })

@@ -136,12 +136,14 @@ export class Dinge{
       p.neu=false}
     q.zahl=zahl
   }
+  // The squares of grass around this place grow anew; until then the old ones stay.
+  altern(d){const c=this.e.chart(new Vector3(d[0],d[1],d[2])),a=Math.floor(c.x/FELD),b=Math.floor(c.y/FELD);for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const z=this.gras.get(c.f+'/'+(a+i)+'/'+(b+j));if(z)z.alt=true}}
   // Grass grows in squares of eight metres around the player and is forgotten again behind him.
   async wiese(cam,ms){
     const e=this.e,N=e.N-1,alt=cam.length()-e.R,c=e.chart(cam.normalizeToNew()),arten=Object.keys(GRAS);if(!this.grasda){this.grasda=true;for(const k of arten)(await this.art(k)).fertig=1}
     const t0=performance.now(),want=[],n=N/FELD;if(alt<60)for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const a=Math.floor(c.x/FELD)+i,b=Math.floor(c.y/FELD)+j;if(a<0||b<0||a>=n||b>=n){const d=e.dir(c.f,clamp((a+.5)*FELD,-60,N+60),(b+.5)*FELD,new Vector3()),q=e.chart(d,{});want.push([q.f,Math.floor(q.x/FELD),Math.floor(q.y/FELD),Math.hypot(i,j)]);continue}want.push([c.f,a,b,Math.hypot(i,j)])}
     want.sort((a,b)=>a[3]-b[3]);const da=[],keys=new Set();let offen=false
-    for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z){if(performance.now()-t0>ms){offen=true;continue}z=this.halme(f,a,b);this.gras.set(k,z)}z.r=r;da.push(z)}
+    for(const[f,a,b,r]of want){if(r*FELD>GRASWEIT+6)continue;const k=f+'/'+a+'/'+b;if(keys.has(k))continue;keys.add(k);let z=this.gras.get(k);if(!z||z.alt){if(performance.now()-t0>ms){offen=true;if(!z)continue}else{z=this.halme(f,a,b);this.gras.set(k,z);this.grasSig=''}}z.r=r;da.push(z)}
     const sig=[...keys].join()+da.length,weit=r=>r*FELD>18;if(sig!==this.grasSig){this.grasSig=sig
       for(const name of arten){const q=await this.art(name);if(!q.stufen[1].length){const l=q.fern;this.s.addMesh(l);this.stell(l);l.receiveShadows=true;l.isPickable=false;l.alwaysSelectAsActiveMesh=true;q.stufen[1].push(l)}   // beyond 18 m fewer, broader parts
         for(const st of[0,1]){const L=st&&name==='gras_kurz'?[]:da.filter(z=>weit(z.r)===(st>0));let n=0;for(const z of L)n+=z[name].length/16;const p=q.puffer[st]&&q.puffer[st].m.length>=n*16?q.puffer[st]:q.puffer[st]={m:new Float32Array(Math.ceil(n*1.3+64)*16),t:new Float32Array(Math.ceil(n*1.3+64)*4),neu:true};let o=0

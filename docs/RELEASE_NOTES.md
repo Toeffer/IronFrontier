@@ -2,6 +2,20 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.13.0 · Planet (Vorschau) · 02.01.2027
+
+PRUEFUNG **Testpaket** im Zweig `kugel-welt`, nicht in `main`.
+
+- **Neue Welt → „Planet (Vorschau)“:** Die Fabrik steht auf einem runden, erdähnlichen Planeten von rund zehn Kilometern Umfang, mit Bergen, Küsten, Wäldern, Schnee an den Polen und dem Schwesterplaneten am Himmel. Laufen, Abbauen, Bauen, Bänder, Strom, Speichern und Laden funktionieren dort wie gewohnt.
+- **Draufsicht (V):** lässt sich bis zur ganzen Kugel herauszoomen.
+- **Karte (M):** zeigt auf dem Planeten das Kartenblatt, auf dem du stehst.
+- **Erster Start:** Der Grafiktreiber bereitet den Planeten einmalig vor, das kann bis zu einer Minute dauern. So lange steht das Spiel mit einem Hinweis still.
+- **Renderer:** „Auto“ nutzt jetzt WebGL 2, weil der Planet unter WebGPU nicht läuft.
+- **Noch nicht auf dem Planeten:** Tiere, Regen und schwebende Berge. Gebaut wird nur innerhalb eines Kartenblatts, nicht über dessen Rand.
+- **Spielstände:** Alte Stände und die bisherigen Karten bleiben, wie sie sind. „Neues Spiel“ startet weiter auf der bisherigen Karte.
+
+Entscheidung in [D-114](DECISIONS.md), Verlauf und offene Punkte in [FORTSCHRITT](kugel/FORTSCHRITT.md). Die portable App liegt in `IronFrontier_Kugel/desktop/out/0.13.0/IronFrontier-win32-x64`.
+
 ## V0.12.3 · Daumen · 01.01.2027
 
 Bestanden haben Typecheck, Lint, die acht Tests der Ich-Ansicht und alle acht App-Tests mit der portablen EXE (simulierte Maus). Die übrigen Tests liefen zuletzt für 0.12.2; geändert ist seitdem nur das Handmodell. **Testpaket** im Zweig `integration`, nicht in `main`.

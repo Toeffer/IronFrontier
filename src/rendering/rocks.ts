@@ -1,4 +1,4 @@
-import { chartsNear } from '../core/planet-ground'
+import { chartsNear, sphereOf } from '../core/planet-ground'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
@@ -33,8 +33,10 @@ export class RockView {
     if (spec === this.spec && state === this.last) return
     this.spec = spec
     this.last = state
-    const charts = chartsNear(spec, x, z, reach),
-      rocks = rocksOf(spec).filter((r) => charts.some((c) => r.x >= c.x0 && r.x < c.x1 && r.z >= c.z0 && r.z < c.z1 && Math.hypot(r.x - c.x, r.z - c.z) <= reach))
+    // On a flat map the middle of a rock may lie outside while its foot blocks cells inside.
+    const flat = !sphereOf(spec),
+      charts = chartsNear(spec, x, z, reach),
+      rocks = rocksOf(spec).filter((r) => charts.some((c) => (flat || (r.x >= c.x0 && r.x < c.x1 && r.z >= c.z0 && r.z < c.z1)) && Math.hypot(r.x - c.x, r.z - c.z) <= reach))
     if (rocks.length && !this.meshes.length) this.build()
     for (const { kind, mesh } of this.meshes) {
       const batch: number[] = []

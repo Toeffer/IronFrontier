@@ -194,7 +194,11 @@ export class Exploration {
     for (let z = 0; z < this.spec.depth; z++) {
       let start = -1
       for (let x = 0; x <= this.spec.width; x++) {
-        if (x < this.spec.width && this.seen(x, z)) {
+        const i = z * this.spec.width + x
+        // Eight unseen cells at once: a planet has 2.8 million, and every autosave comes through here.
+        if (start < 0 && !(i & 7) && x + 8 <= this.spec.width && !this.bits[i >> 3]) {
+          x += 7
+        } else if (x < this.spec.width && this.bitAt(i)) {
           if (start < 0) start = x
         } else if (start >= 0) {
           seen.push([z, start, x - 1])

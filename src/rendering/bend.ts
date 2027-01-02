@@ -164,8 +164,12 @@ export function bendLine<T extends LinesMesh>(line: T): T {
     material = line.material as ShaderMaterial,
     none = { kugelU: [0, 0, 0, 0], kugelUp: [0, 0, 0, 0], kugelV: [0, 0, 0, 0], kugelEye: [0, 0, 0, 0] } as const,
     set = () => {
-      for (const [name, v] of Object.entries(bendOf(scene) ?? none)) material.setVector4(name, new Vector4(...v))
+      const bend = bendOf(scene)
+      if (!bend && !bent) return
+      bent = Boolean(bend)
+      for (const [name, v] of Object.entries(bend ?? none)) material.setVector4(name, new Vector4(...v))
     }
+  let bent = true
   set()
   line.onBeforeRenderObservable.add(set)
   return line
