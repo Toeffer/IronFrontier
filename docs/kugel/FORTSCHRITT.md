@@ -4,13 +4,13 @@ Auftrag: `designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`. Zweig hier: `ku
 
 ## Spielbar
 
-0.13.0, Testpaket: `desktop/out/0.13.0/IronFrontier-win32-x64/IronFrontier.exe` starten, **Neue Welt**, Kartengröße **„Planet (Vorschau)“**, **Welt starten**. Die ersten ein bis zwei Starts laden rund 30 Sekunden, danach etwa 5.
+0.14.0, Testpaket: `desktop/out/0.14.0/IronFrontier-win32-x64/IronFrontier.exe` starten, **Neues Spiel**. Mit Siedlern: **Neue Welt**, Kartengröße **„Planet“**, Regelprofil **„Zivilisation“**. Die ersten ein bis zwei Starts laden rund 30 Sekunden, danach etwa 5.
 
 **Entscheidungen für den Auftraggeber**
 
 Beantwortet am 02.01.2027: „Neues Spiel“ beginnt auf dem Planeten, „Auto“ startet mit WebGL 2, zuerst kommen die Tiere, danach die übrigen Punkte in der besten Reihenfolge.
 
-**Messung** (02.01.2027, NVIDIA GeForce RTX 5060 Laptop GPU, 1920 × 1080, WebGL 2, Eisenlinie im Bild): im Mittel 145 Bilder pro Sekunde, 99 % der Bilder unter 11,1 ms. Draufsicht: 178 Bilder pro Sekunde. Ziel waren 60.
+**Messung** (02.01.2027, NVIDIA GeForce RTX 5060 Laptop GPU, 1920 × 1080, WebGL 2, Eisenlinie im Bild): im Mittel 145 Bilder pro Sekunde, 99 % der Bilder unter 11,1 ms. Draufsicht: 178 Bilder pro Sekunde. Mit 0.14.0 an derselben Stelle 144, im stärksten Regen 143 (99 % unter 10,6 ms). Ziel waren 60.
 
 | Paket | Inhalt | Stand |
 |---|---|---|
@@ -23,8 +23,10 @@ Beantwortet am 02.01.2027: „Neues Spiel“ beginnt auf dem Planeten, „Auto�
 | K6 | Karte, Wegpunkte, zweite Fabrik, Straße über die Naht | teilweise: Die Karte (M) zeigt das Kartenblatt des Spielers, Wegpunkte und Scanner rechnen den kurzen Weg über die Nähte. Straße über die Naht erledigt 02.01.2027 (D-115). Zweite Fabrik offen |
 | K7 | Tiere | erledigt 02.01.2027: zehn Arten, weichen der Fabrik aus, `src/rendering/planet/tiere.js` |
 | K8 | Bänder, Rohre, Straßen, Gleise und Strom über die Nähte | erledigt 02.01.2027, D-115 |
+| K9 | Zivilisationsprofil auf dem Planeten | erledigt 02.01.2027, D-116; Aufbau bis zur Stadt dort nicht durchgespielt |
+| K10 | Regen | erledigt 02.01.2027: kurzer Schauer nach der täglichen Finsternis, `src/rendering/planet/schauer.js` |
 
-Zivilisationsprofil, Regen und schwebende Berge folgen danach.
+Schwebende Berge gehören im Designlabor zum magnetischen Planeten 1, nicht zu Planet 2. Sie entfallen hier.
 
 ## Annahmen
 
@@ -32,7 +34,6 @@ Zivilisationsprofil, Regen und schwebende Berge folgen danach.
 - **Abgezweigt von `integration`** statt von `main`, weil dort der neueste geprüfte Stand liegt.
 - **Neue Welt** bietet den Planeten mit den Startwerten 1 bis 4 an. Das Land ist immer gleich, der Startwert verteilt nur die Rohstoffe.
 - **Garantierte Lager** liegen auf dem Land, das vom Start zu Fuß erreichbar ist. Die großen Tafelfelsen der flachen Karten entfallen, weil der Planet eigene Berge hat.
-- **Zivilisation** gibt es auf dem Planeten noch nicht.
 - Weitere Regionen: Ostseite (zwei Karten) ist von Anfang an offen, Pole und Westseite öffnen mit der Regionalkartierung.
 - **WebGL 2 zuerst.** Die Shader des Planeten gibt es nur für WebGL 2. Steht der Renderer auf „auto“, startet das Spiel deshalb mit WebGL 2. Wer WebGPU fest wählt, bekommt den Planeten nicht angeboten, sondern einen Hinweis.
 - **Feste Tageszeit ist der späte Vormittag.** Am Mittag steht am Startplatz der Schwesterplanet vor der Sonne. Mit Tageswechsel gibt es dort jeden Mittag eine Finsternis von rund 2,7 der 24 Minuten.
@@ -58,9 +59,14 @@ Zivilisationsprofil, Regen und schwebende Berge folgen danach.
 | 02.01. 08:50 | Tiere: 119 statt 135 Bilder pro Sekunde bei 1920 × 1080 mit der Eisenlinie im Bild |
 | 02.01. 09:00 | „Neues Spiel“ beginnt auf dem Planeten; der Ladetext sperrte nach einem Grafikabsturz die Knöpfe im Pausenmenü, behoben |
 | 02.01. 09:16 | Bänder, Rohre, Straßen, Gleise, Strom und Fahrzeuge über die Nähte |
+| 02.01. 09:20 | Zivilisationsprofil auf dem Planeten |
+| 02.01. 09:30 | Regen; vier Funde der Durchsicht behoben: Linie ohne Weg über die Naht baute am falschen Ende, Ruckler an verbauten Herden, Ausweichkarte bei beschädigten Bilddaten, Warnung beim Einfügen über die Naht |
+| 02.01. 10:05 | Testpaket 0.14.0, alle neun Desktop-Tests bestanden |
 
 ## Offen
 
-- Tiere, schwebende Berge, Schnee auf Gegenständen, Regen, Sternbilder und die Sicht unter Wasser (Wasser hält den Spieler auf) sind noch nicht im Spiel.
-- Über eine Naht wird nicht gebaut; Bänder, Straßen und Schienen enden davor.
-- Wasser hinter einer Naht ist nicht zu hören.
+- Schnee auf Gegenständen, Sternbilder und die Sicht unter Wasser (Wasser hält den Spieler auf) sind noch nicht im Spiel.
+- Regen fällt auch unter Dächern und Decks.
+- Der Erkundungswagen bleibt auf seinem Kartenblatt, Baugruppen passen nicht über eine Naht.
+- Fische sind eingebaut, aber noch nicht im Bild geprüft.
+- Ein Spieldurchlauf bis zur Stadt auf dem Planeten fehlt.

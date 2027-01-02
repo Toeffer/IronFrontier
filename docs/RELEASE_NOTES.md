@@ -2,6 +2,22 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.14.0 · Startplanet mit Tieren, Siedlern und Regen · 02.01.2027
+
+Bestanden haben Typecheck, Lint, 1.403 Vitest-Tests (23 übersprungen) und alle neun App-Tests mit der portablen EXE (simulierte Maus). Von den 145 Edge-Tests mit simulierter Maus bestanden 99, zwei wurden übersprungen, 44 fielen aus. 42 davon fallen mit demselben Aufbau auch auf 0.12.3 aus, einer bestand danach einzeln, einer (`pilot-valley.spec.ts`, Speichern) fällt ebenso auf 0.13.0 aus. Nicht geprüft sind ein Lauf mit echter Maus und die langen Spieldurchläufe. **Testpaket** im Zweig `kugel-welt`, nicht in `main`.
+
+- **Neues Spiel** beginnt auf dem runden, erdähnlichen Planeten ([D-114](DECISIONS.md), vom Auftraggeber angenommen). Die bisherige Standardkarte bleibt unter „Neue Welt“ wählbar.
+- **Tiere:** Zehn Arten leben auf dem Planeten, von den Grasern der Ebene bis zu Hasen und Füchsen im Schnee. Herden weichen der Fabrik aus. Wird ihr ganzer Platz verbaut, ziehen sie ab.
+- **Über die Kartennähte:** Bänder, Rohre, Straßen und Gleise lassen sich in einem Zug auf das nächste Kartenblatt ziehen, Stromleitungen auch. Gebäude halten weiter zwei Zellen Abstand ([D-115](DECISIONS.md)).
+- **Zivilisation auf dem Planeten:** „Neue Welt → Planet“ nimmt auch das Regelprofil „Zivilisation“, mit großen Lagerstätten wie auf den flachen Karten ([D-116](DECISIONS.md)).
+- **Regen:** Mit Tageswechsel zieht nach der täglichen Finsternis ein kurzer Schauer über das Land unter dem Schwesterplaneten. Danach ist der Boden nass und dampft.
+- **Ton:** Regen ist zu hören, Wasser auch jenseits einer Naht.
+- **Korrektur:** Nach einem Absturz der Grafik sperrte der Ladetext die Knöpfe im Pausenmenü.
+- **Bekannt:** Der Regen fällt auch unter Dächern. Der Erkundungswagen bleibt auf seinem Kartenblatt. Ein kompletter Aufbau bis zur Stadt ist auf dem Planeten noch nicht durchgespielt.
+- **Spielstände:** Alte Stände laden unverändert. Zivilisationswelten auf dem Planeten und Linien über eine Naht öffnen sich in 0.13.0 nicht.
+
+Verlauf und offene Punkte in [FORTSCHRITT](kugel/FORTSCHRITT.md). Die portable App liegt in `IronFrontier_Kugel/desktop/out/0.14.0/IronFrontier-win32-x64`.
+
 ## V0.13.0 · Planet (Vorschau) · 02.01.2027
 
 Bestanden haben Typecheck, Lint, 1.379 Vitest-Tests (23 übersprungen) und alle neun App-Tests mit der portablen EXE (simulierte Maus). Die 145 Edge-Tests liefen ebenfalls nur mit simulierter Maus: 100 bestanden, 2 wurden übersprungen, 43 fielen aus. Zwei davon bestanden danach einzeln, die übrigen 41 fallen mit demselben Aufbau auch auf 0.12.3 aus. Nicht geprüft sind ein Lauf mit echter Maus, die Spieldurchläufe und der WebGPU-Ausfall beim Start: Dieser Test wird mit WebGL 2 als erster Wahl übersprungen und läuft nur in einem Build ohne Planetendaten. **Testpaket** im Zweig `kugel-welt`, nicht in `main`.

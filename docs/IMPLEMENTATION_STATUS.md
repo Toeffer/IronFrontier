@@ -2,6 +2,10 @@
 
 Für die Weiterentwicklung gilt [MASTER_HANDOVER](../IRON_FRONTIER_MASTER_HANDOVER/MASTER_HANDOVER.md). Die Weiterentwicklung [V0.9.5 Industrial Foundations](INDUSTRIAL_FOUNDATIONS.md) folgt auf [V0.9 Planetary Infrastructure](../IRON_FRONTIER_MASTER_HANDOVER/versions/V0.9_PLANETARY_INFRASTRUCTURE.md). Korrekturen und Präzisierungen zum Plan stehen in [DECISIONS](DECISIONS.md) und haben Vorrang vor den Plandokumenten. Frühere Abnahmen und der Versionsverlauf stehen in [RELEASE_NOTES](RELEASE_NOTES.md).
 
+## 0.14.0 · Startplanet mit Tieren, Siedlern und Regen (02.01.2027)
+
+„Neues Spiel“ beginnt auf dem Planeten 2, „Auto“ startet mit WebGL 2 (beides am 02.01.2027 angenommen, D-114). Dazu kommen Tiere, Linien über die Kartennähte (D-115), das Zivilisationsprofil (D-116) und Regen. Liegt nur lokal im Zweig `kugel-welt`. Offen sind der Spieltest, ein Lauf mit echter Maus, ein durchgespielter Stadtaufbau auf dem Planeten und die Übernahme nach `main`. Einzelheiten in [FORTSCHRITT](kugel/FORTSCHRITT.md), Prüfungen in den [Release Notes](RELEASE_NOTES.md).
+
 ## 0.13.0 · Planet (Vorschau) (02.01.2027)
 
 Die Fabrik ist auf dem erdähnlichen Planeten 2 spielbar, als eigene Auswahl unter „Neue Welt“ (D-114, vorgeschlagen). Liegt nur lokal im Zweig `kugel-welt`. Nicht enthalten sind Tiere, Regen, Bauen über Kartenränder, Züge über Kartenränder und WebGPU. Ob „Neues Spiel“ dort beginnt, entscheidet der Auftraggeber nach dem Spieltest. Stand der Pakete in [FORTSCHRITT](kugel/FORTSCHRITT.md), Prüfungen in den [Release Notes](RELEASE_NOTES.md).
