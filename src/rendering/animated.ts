@@ -22,6 +22,7 @@ import { oreLump } from './valley-shapes'
 import { litPlate, type LabShow } from './lab-models'
 import { PilotSmoke, type Chimney } from './pilot-smoke'
 import { pilotGlow } from './pilot-models'
+import { nextCell, placeBetween } from '../core/planet-ground'
 import { ground } from '../core/terrain-access'
 const palette: Record<Item, string> = {
   iron_ore: '#88898d',
@@ -666,7 +667,7 @@ export class AnimatedFactory {
       if (view && (!view.has(from.id) || !view.has(to.id))) continue
       receiving.add(to.id)
       sent.add(portKey(x, z, direction))
-      const entrance = (direction + 2) % 4
+      const next = nextCell(w.spec, x, z, direction)
       const exit = samples((t) =>
         from.slots.length === 2
           ? track(from, 0.75 + t * 0.25)
@@ -676,9 +677,9 @@ export class AnimatedFactory {
         to.slots.length === 2
           ? track(to, t * 0.25)
           : at(
-              x + directions[direction][0],
-              z + directions[direction][1],
-              entrance,
+              next.x,
+              next.z,
+              (next.dir + 2) % 4,
               2 - (junction(to) ? 2 : 0.78) * t,
             ),
       )
@@ -750,8 +751,8 @@ export class AnimatedFactory {
         a = points[index],
         b = points[index + 1] ?? a,
         blend = progress - index,
-        x = a.x + (b.x - a.x) * blend,
-        z = a.z + (b.z - a.z) * blend,
+        // Cells next to each other lie far apart on the map when a seam runs between them (D-115).
+        { x, z } = Math.abs(b.x - a.x) + Math.abs(b.z - a.z) > 8 ? placeBetween(this.owner!.spec, a, b, blend) : { x: a.x + (b.x - a.x) * blend, z: a.z + (b.z - a.z) * blend },
         rock = rocks[item],
         y = (item.endsWith('ore') ? 1.02 : rock ? beltTop + 0.03 + rock[0] : 0.86) + up + rise * t,
         seen = bendPoint(scene, spot.set(x, y, z)),

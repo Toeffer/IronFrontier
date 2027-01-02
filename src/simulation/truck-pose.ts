@@ -1,3 +1,4 @@
+import { placeBetween, wayTo } from '../core/planet-ground'
 import { total } from '../data/catalog'
 import { anchor, roadPath } from './roads'
 import type { Vehicle, World } from './world'
@@ -40,6 +41,16 @@ export function truckPose(w: World, v: Vehicle, t: number, behind = 0): TruckPos
     s = p - i,
     a = path[i],
     b = path[i + 1]
+  // D-115: over a seam both cells lie on different charts; the heading is the one of the chart the vehicle is on.
+  if (Math.abs(b.x - a.x) + Math.abs(b.z - a.z) > 1) {
+    const cm = w.spec.cellMeters,
+      from = { x: (a.x + 0.5) * cm, z: (a.z + 0.5) * cm },
+      to = { x: (b.x + 0.5) * cm, z: (b.z + 0.5) * cm },
+      at = placeBetween(w.spec, from, to, s),
+      way = wayTo(w.spec, at, s < 0.5 ? to : from),
+      turn = s < 0.5 ? sign : -sign
+    return { x: at.x / cm, z: at.z / cm, dx: way.dx * turn, dz: way.dz * turn, loaded }
+  }
   return {
     x: a.x + (b.x - a.x) * s + 0.5,
     z: a.z + (b.z - a.z) * s + 0.5,

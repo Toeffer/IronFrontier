@@ -2251,7 +2251,7 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 - **Simulation:** rechnet je Karte weiter mit ganzzahligen `x` und `z`. Bänder, Rohre, Strom und die vorhandenen Tests bleiben gültig.
 - **Darstellung:** Die Szene bleibt flach, erst der Shader setzt jeden Punkt auf die Kugel, vom Auge aus gerechnet. In Reichweite der Hände ist die Abweichung kleiner als 4 cm.
-- **Naht:** Zwischen zwei Karten passen die Zellen nicht aufeinander. Dort wird nicht gebaut; man geht ohne Sprung hinüber. Die nächste Naht liegt rund 1.280 m von der Kartenmitte entfernt. Straßen und Schienen über eine Naht brauchen später ein eigenes Bauteil.
+- **Naht:** Zwischen zwei Karten passen die Zellen nicht aufeinander. Dort stehen keine Gebäude; man geht ohne Sprung hinüber. Die nächste Naht liegt rund 1.280 m von der Kartenmitte entfernt. Bänder, Rohre, Straßen und Gleise führen hinüber (D-115).
 
 **Verworfen:** Würfelseiten, weil die Schieflage auf jedem Planeten bleibt. Örtliche Raster, weil sie dem Spieler Arbeit machen und Lücken lassen.
 
@@ -2259,4 +2259,25 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Entfernungen** zwischen zwei Orten rechnet `wayTo` in `src/core/planet-ground.ts`: auf einem Kartenblatt wie bisher in Kartenmetern, darüber hinaus auf dem kurzen Weg über die Naht.
 
-**Status:** vorgeschlagen. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).
+**Vom Auftraggeber angenommen am 02.01.2027:** „Neues Spiel“ beginnt auf dem Planeten, im Industrieprofil mit Startwert 1. Die Standardkarte aus D-99 bleibt unter „Neue Welt“ wählbar und springt ein, wenn die Bilddaten fehlen oder WebGPU fest eingestellt ist. „Auto“ startet alle Welten zuerst mit WebGL 2.
+
+**Tiere (Ergänzung vom 02.01.2027).** Zehn Arten aus dem Designlabor leben an ihren 5.070 festen Plätzen. Ihre Wege sind reine Darstellung: Sie stehen nicht im Spielstand und halten niemanden auf. Wird auf ihrem Weg gebaut, nehmen sie einen anderen; ist kein Platz mehr, zieht die Herde ab, bis wieder abgerissen wird.
+
+**Status:** Start auf dem Planeten und WebGL 2 zuerst sind angenommen, der Rest ist vorgeschlagen. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).
+
+## D-115 Bänder, Rohre, Straßen und Gleise führen über die Kartennähte · vorgeschlagen
+
+**Anlass.** Nach D-114 endete jede Linie zwei Zellen vor einer Naht. Der Auftraggeber hat am 02.01.2027 die Reihenfolge Tiere, danach die übrigen Punkte freigegeben.
+
+**Befund.** Zwei benachbarte Karten sind Spiegelbilder voneinander an ihrer Naht. Deshalb trifft jede Reihe, die auf eine Naht zuläuft, drüben genau ein Gegenstück, und der Rückweg führt wieder in dieselbe Zelle.
+
+**Entscheidung.** Kein eigenes Bauteil. `nextCell` in `src/core/planet-ground.ts` nennt zu jeder Zelle und Richtung die nächste, auch jenseits der Naht. Förderung, Rohrnetze, Straßen- und Gleiswege, Inspektor und Siedlungslieferung fragen alle dort.
+
+- **Bauen:** Band, Band Mk2, Rohr, Straße und Gleis dürfen bis an die Naht. Alles andere hält weiter zwei Zellen Abstand und nennt den Grund. Eine Linie zieht man in einem Zug auf die andere Seite.
+- **Bild:** Den Streifen von höchstens zwei Zellen dazwischen schließt jede Seite mit einem Stück desselben Modells. Waren und Fahrzeuge bewegen sich gleichmäßig hinüber. In der Mitte einer Naht läuft die Linie gerade weiter, zur Ecke hin knickt sie.
+- **Strom:** Leitungen zwischen zwei Masten gelten über die Naht mit derselben Länge wie sonst.
+- **Grenzen:** In den acht Ecken, wo drei Karten zusammenstoßen, enden einzelne Reihen ohne Gegenstück. Der Erkundungswagen bleibt auf seinem Kartenblatt. Baugruppen passen nicht über eine Naht.
+
+**Verworfen:** ein Übergangsbauteil, weil die Nachbarschaft ohne es eindeutig ist; gerundete Nahtstreifen zum Bebauen, weil dort keine Zellen zweier Karten aufeinander passen.
+
+**Status:** vorgeschlagen. Tests mit zwei Planetengrößen in `tests/unit/planet-seam.test.ts`.

@@ -20,6 +20,7 @@ import {
   acceptsSide,
   directions,
   fastBelt,
+  lineKinds,
   outPorts,
   outputs,
   type Building,
@@ -28,6 +29,7 @@ import {
 } from '../simulation/world'
 import { truckPose } from '../simulation/truck-pose'
 // V0.10 C03: Bauhöhe und Fahrzeughöhe kommen aus der Bodenkollision der geladenen Welt.
+import { nextCell, placeBetween, planetCell, seamGap } from '../core/planet-ground'
 import { ground } from '../core/terrain-access'
 import { Connections } from './connections'
 import { SupplyStation, WorkshopDecor } from './workshop'
@@ -46,6 +48,8 @@ const fluidModels = ['pipe', 'pipe_curve', 'pipe_tee', 'valve', 'tank', 'fuel_st
 const bends = (kind: Kind) => kind === 'curve' || kind === 'curve_mk2' || kind === 'pipe_curve' || kind === 'lift'
 // D-50: rail tiles take a rail axis (z, x or both) from their rail neighbours; the axis is part of the template name.
 const railKinds: string[] = ['rail_track', 'rail_crossing', 'rail_signal']
+// What goes on into each other over a seam
+const family = (kind: Kind) => (fastBelt(kind) || kind === 'belt' ? 'belt' : railKinds.includes(kind) ? 'rail' : kind)
 const railLinks: string[] = ['rail_track', 'rail_crossing', 'rail_signal', 'rail_station']
 // [left, variant] per template of a kind: bends come in two hands, rail tiles in three axes.
 const variants = (kind: Kind): [boolean, string][] =>
@@ -136,6 +140,7 @@ export class FactoryView {
   private connections: Connections
   private readonly decor: WorkshopDecor
   private readonly station: SupplyStation | null
+  private seams: AbstractMesh[] = []
   private powerLines: LinesMesh | null = null
   private lineKey = ''
   private revision = -1
@@ -1267,6 +1272,38 @@ export class FactoryView {
   }
   // Power lines run between attach points: pole crossarm height, or footprint centre for other buildings.
   // Lab models have three terminals, so three conductors run between them (D-98).
+  // D-115: between the last cells of two charts lies a strip that belongs to neither. Belts, pipes, roads and rails close it
+  // with a piece of their own model, each side as far as the seam.
+  private syncSeams(w: World) {
+    for (const m of this.seams) {
+      this.land.shadow.removeShadowCaster(m)
+      m.dispose()
+    }
+    this.seams = []
+    if (w.spec.generator !== 'planet') return
+    const along = (b: Building, dir: number) => b.kind === 'road' || railKinds.includes(b.kind) || b.rotation % 2 === dir % 2
+    for (const b of this.shown) {
+      if (!lineKinds.includes(b.kind) || planetCell(w.spec, b.x, b.z)) continue
+      for (let dir = 0; dir < 4; dir++) {
+        const to = nextCell(w.spec, b.x, b.z, dir),
+          other = Math.abs(to.x - b.x) + Math.abs(to.z - b.z) > 1 ? w.at(to.x, to.z) : undefined
+        if (!other || family(other.kind) !== family(b.kind) || !along(b, dir) || !along(other, to.dir)) continue
+        const [dx, dz] = directions[dir],
+          // A little more than the gap, so that no wedge opens where the two meet at an angle.
+          length = seamGap(w.spec, b.x, b.z, dir) + 0.12,
+          m = this.templates.get(this.modelKey(w, b))!.createInstance('Nahtstück ' + b.id)
+        this.position(m, b)
+        m.position.x += dx * 2 * (1 + length)
+        m.position.z += dz * 2 * (1 + length)
+        m.position.y = this.base(m.position.x, m.position.z)
+        m.scaling[(railKinds.includes(b.kind) ? 0 : b.rotation) % 2 === dir % 2 ? 'z' : 'x'] = length
+        m.isPickable = false
+        m.freezeWorldMatrix()
+        this.land.shadow.addShadowCaster(m)
+        this.seams.push(m)
+      }
+    }
+  }
   private syncLines(w: World) {
     const lines = w.lines.filter(([a, b]) => this.has(a) && this.has(b))
     const key = lines.map((pair) => pair.join('-')).join(',') + '|' + this.labKinds.size
@@ -1286,7 +1323,10 @@ export class FactoryView {
       return Array.from({ length: Math.max(p.length, q.length) }, (_, n) => {
         const start = p[n] ?? p[0],
           end = q[n] ?? q[0]
-        return Array.from({ length: 5 }, (_, i) => Vector3.Lerp(start, end, i / 4).addInPlaceFromFloats(0, -0.6 * Math.sin((Math.PI * i) / 4), 0))
+        return Array.from({ length: 5 }, (_, i) => {
+          const { x, z } = placeBetween(w.spec, start, end, i / 4)
+          return new Vector3(x, start.y + ((end.y - start.y) * i) / 4 - 0.6 * Math.sin((Math.PI * i) / 4), z)
+        })
       })
     })
     if (!paths.length) return
@@ -1480,6 +1520,7 @@ export class FactoryView {
         changed.push(b)
       }
     this.connections.sync(w, changed, this.units)
+    this.syncSeams(w)
     this.syncLines(w)
     this.syncSpills(w)
   }

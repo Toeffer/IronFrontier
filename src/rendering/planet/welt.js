@@ -9,7 +9,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import '@babylonjs/loaders/glTF/2.0'
-import { atlasSpot, directionOf, frameAt, scaleAt } from '../../core/sphere'
+import { atlasSpot, onFace, directionOf, frameAt, scaleAt } from '../../core/sphere'
 import { PLANET } from '../bend'
 import { BILD } from './kern.js'
 import { Erde, clamp, mix, smooth, TAU } from './mathe.js'
@@ -97,12 +97,17 @@ export class PlanetWelt {
   belege(cells) {
     const w = this.g.side * 3, b = this.belegt, alt = this.felder, neu = (this.felder = new Map())
     for (const i of alt.keys()) b[i] = 0
-    for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = (z + j) * w + x + i; neu.set(k, (b[k] |= i || j ? 2 : 3)) }
+    for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = (z + j) * w + x + i; neu.set(k, (b[k] |= (i || j) && !this.amRand(x, z) ? 2 : 3)) }
     let anders = false
     this.fest = null
     for (const k of new Set([...alt.keys(), ...neu.keys()])) if ((alt.get(k) & 1) !== (neu.get(k) & 1)) this.dinge.altern(directionOf(this.g.radius, ...this.ort((k % w + 0.5) * 4, (Math.floor(k / w) + 0.5) * 4))), (anders = true)
     if (anders) this.tiere.gebaut()
     this.letzte = this.harte = null
+  }
+  /** Whether a cell lies at a seam, where its neighbours may hold a piece of belt or road that stands in no list. */
+  amRand(x, z) {
+    const [, a, b] = this.ort((x + 0.5) * 4, (z + 0.5) * 4)
+    return !onFace(this.g.radius, a, b, 8)
   }
   /** Cells of the factory around a herd, as [x, z] of its patch. */
   fabrik(ort, weit) {

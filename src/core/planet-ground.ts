@@ -153,6 +153,25 @@ export function nextCell(spec: WorldSpec, x: number, z: number, dir: number): St
     inward = back[0] ? (back[0] > 0 ? 2 : 0) : back[1] > 0 ? 3 : 1
   return { x: Math.floor(place.x / cm), z: Math.floor(place.z / cm), dir: inward }
 }
+/** How much of the next cell lies before the seam when nextCell steps over it, in cells from 0 to a little over 1. */
+export function seamGap(spec: WorldSpec, x: number, z: number, dir: number): number {
+  const { radius: R, side } = groundOf(spec),
+    cm = spec.cellMeters,
+    at = atlasSpot(side * cm, (x + 0.5) * cm, (z + 0.5) * cm)!,
+    [out, along] = dir % 2 ? [at.x, at.z] : [at.z, at.x]
+  return (Math.sqrt(8 * R * R - along * along) - 2 * R - Math.abs(out)) / cm - 0.5
+}
+/** A share t of the straight way between two places in atlas metres, also when they lie on two charts. */
+export function placeBetween(spec: WorldSpec, a: { x: number; z: number }, b: { x: number; z: number }, t: number): { x: number; z: number } {
+  const planet = sphereOf(spec),
+    p = planet && atlasSpot(planet.side, a.x, a.z),
+    q = planet && atlasSpot(planet.side, b.x, b.z)
+  if (!planet || !p || !q || p.face === q.face) return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
+  const R = planet.radius,
+    from = directionOf(R, p.face, p.x, p.z),
+    to = directionOf(R, q.face, q.x, q.z)
+  return atlasPlace(planet.side, spotOf(R, from.map((c, i) => c + (to[i] - c) * t) as [number, number, number]))
+}
 const cellIndex = (g: PlanetGround, x: number, z: number) => (x >= 0 && z >= 0 && x < 3 * g.side && z < 2 * g.side ? z * 3 * g.side + x : -1)
 /** Surface of the water on this cell in metres, or null on dry land. */
 export function planetWater(spec: WorldSpec, x: number, z: number): number | null {

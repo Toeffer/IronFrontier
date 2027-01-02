@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest'
 import { groundOf, nextCell, planetCell, seamCell, sphereOf } from '../../src/core/planet-ground'
-import { atlasSpot, pointOf } from '../../src/core/sphere'
+import { atlasSpot, frameAt, pointOf } from '../../src/core/sphere'
 import type { WorldSpec } from '../../src/core/world-spec'
 import { catalog } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
 import { spawnPose } from '../../src/core/terrain-access'
 import { neighbours } from '../../src/simulation/inspector'
 import { anchor, railBlocks, roadPath } from '../../src/simulation/roads'
+import { truckPose } from '../../src/simulation/truck-pose'
 import type { SessionWorld } from '../../src/simulation/objectives'
 import { buildsOn, type Placement } from '../../src/simulation/world'
 import { planet2, planetSpec, smallPlanet } from '../fixtures/planet'
@@ -81,6 +82,9 @@ it.each(both)('%s: Rohre, Gleise und Straßen hängen über die Naht zusammen', 
   const rails = lay(w, seamLines(spec, w, 'rail_track')[0]!), net = railBlocks(w).net
   expect(net.size).toBe(rails.length)
   expect(new Set(net.values()).size).toBe(1)
+  const cable = seamLines(spec, w, 'belt', 3)[0]!, [p, q] = [cable[0]!, cable.at(-1)!].map((c) => put(w, 'power_pole', c.x, c.z, 0)!)
+  w.inventory = { copper_wire: 60 }
+  expect(w.connect(p!.id, q!.id, 3)).toBe('ok')
   // Two depots at the ends of a road
   const n = catalog.freight_depot.size
   for (const line of seamLines(spec, w, 'road', 8)) {
@@ -97,6 +101,21 @@ it.each(both)('%s: Rohre, Gleise und Straßen hängen über die Naht zusammen', 
     const path = roadPath(w, a, b)!
     expect(path).toHaveLength(line.length)
     expect(path.map((c) => tileOf(spec, c)).filter((t, i, all) => i && t !== all[i - 1])).toHaveLength(1)
+    // A truck on its way back drives evenly over the seam, nose first.
+    w.routes.push({ id: 1, source: a.id, destination: b.id } as never)
+    const truck = { id: 1, route: 1, order: null, departureTick: 0, arrivalTick: 1000 } as never,
+      { radius, side } = sphereOf(spec)!,
+      poses = Array.from({ length: 101 }, (_, i) => {
+        const p = truckPose(w, truck, i * 10), at = atlasSpot(side, p.x * 4, p.z * 4)!, f = frameAt(radius, at.face, at.x, at.z), l = Math.hypot(p.dx, p.dz)
+        return { at: pointOf(radius, at.face, at.x, 0, at.z), nose: [0, 1, 2].map((k) => (f.u[k]! * p.dx + f.v[k]! * p.dz) / l) }
+      }),
+      mean = ((line.length - 1) * 4) / 100
+    poses.slice(1).forEach((p, i) => {
+      const step = p.at.map((c, k) => c - poses[i]!.at[k]!), way = Math.hypot(...step)
+      expect(way).toBeGreaterThan(mean * 0.7)
+      expect(way).toBeLessThan(mean * 3.3)
+      expect(step.reduce((n, c, k) => n + c * p.nose[k]!, 0) / way).toBeGreaterThan(0.8)
+    })
     return
   }
   throw Error('Kein Platz für zwei Depots an einer Naht')

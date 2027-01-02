@@ -46,8 +46,8 @@ export function put(w: SessionWorld, kind: Kind, x: number, z: number, rotation:
   return ok ? w.at(x, z)! : null
 }
 /** A line over a seam where the land allows it, with n cells on this side: dragged to a cell on the other chart. */
-export function seamLines(spec: WorldSpec, w: SessionWorld, kind: Kind, n = 6) {
-  return rows(spec).flatMap((edge) => {
+export function seamLines(spec: WorldSpec, w: SessionWorld, kind: Kind, n = 6, take: (edge: Step) => boolean = () => true) {
+  return rows(spec).filter(take).flatMap((edge) => {
     const back = (edge.dir + 2) % 4
     let a: Step = { ...edge, dir: back }, b = nextCell(spec, edge.x, edge.z, edge.dir)
     if (tileOf(spec, b) === tileOf(spec, edge) || !seamCell(spec, b.x, b.z)) return []
