@@ -5,6 +5,7 @@ import type { WorldSpec } from '../../src/core/world-spec'
 import { catalog } from '../../src/data/catalog'
 import { decode, encode } from '../../src/persistence/schema'
 import { spawnPose } from '../../src/core/terrain-access'
+import { outsideLinks } from '../../src/simulation/blueprints'
 import { neighbours } from '../../src/simulation/inspector'
 import { anchor, railBlocks, roadPath } from '../../src/simulation/roads'
 import { truckPose } from '../../src/simulation/truck-pose'
@@ -119,4 +120,14 @@ it.each(both)('%s: Rohre, Gleise und Straßen hängen über die Naht zusammen', 
     return
   }
   throw Error('Kein Platz für zwei Depots an einer Naht')
+})
+
+it.each(both)('%s: eine eingefügte Gruppe meldet den Anschluss jenseits der Naht', (_, spec) => {
+  for (const kind of ['belt', 'pipe'] as const) {
+    const w = readyWorld(spec), line = seamLines(spec, w, kind)[0]!, half = line.length / 2,
+      far = put(w, kind, line[half]!.x, line[half]!.z, line[half]!.rotation)!
+    expect(tileOf(spec, line[half - 1]!)).not.toBe(tileOf(spec, far))
+    expect(outsideLinks(w, [line[half - 1]!]).map((b) => b.id), kind).toEqual([far.id])
+    expect(outsideLinks(w, [line[half - 2]!]), kind).toEqual([])
+  }
 })

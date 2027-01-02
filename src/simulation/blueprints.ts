@@ -1,9 +1,10 @@
+import { nextCell } from '../core/planet-ground'
 import { catalog, items, kinds, recipes, type Item, type Kind, type Recipe } from '../data/catalog'
 import { fluidPortsOf, fluids } from '../data/fluids'
 import { depotSpec, isDepot, type DepotKind } from '../data/vehicles'
 import { copySettings, pasteOnNew, type Settings } from './buildTools'
 import type { SessionWorld } from './objectives'
-import { accepts, directions, footprint, outPorts, toWorld, underDeck, type Building, type Placement, type Result, type Rule } from './world'
+import { accepts, footprint, outPorts, toWorld, underDeck, type Building, type Placement, type Result, type Rule } from './world'
 import { validRule } from './signals'
 
 // 0.9.6-E: building groups (D-71). A group is a local, versioned recipe with relative coordinates. It never holds ids,
@@ -114,17 +115,21 @@ export function outsideLinks(w: SessionWorld, ps: Placement[]): Building[] {
   const owner = new Map<string, Placement>()
   for (const p of ps) for (const c of footprint(p)) owner.set(key(c.x, c.z), p)
   const found = new Map<number, Building>()
-  const neighbour = (x: number, z: number, dir: number) => [x + directions[dir][0], z + directions[dir][1]] as const
+  // On a planet the neighbour may lie behind a seam (D-115); back is the side it is entered from.
+  const neighbour = (x: number, z: number, dir: number) => {
+    const n = nextCell(w.spec, x, z, dir)
+    return [n.x, n.z, (n.dir + 2) % 4] as const
+  }
   for (const p of ps) {
     for (const port of outPorts(p)) {
-      const [nx, nz] = neighbour(port.x, port.z, port.dir),
+      const [nx, nz, back] = neighbour(port.x, port.z, port.dir),
         b = w.at(nx, nz)
-      if (b && !owner.has(key(nx, nz)) && accepts(b, nx, nz, (port.dir + 2) % 4, w.foundations)) found.set(b.id, b)
+      if (b && !owner.has(key(nx, nz)) && accepts(b, nx, nz, back, w.foundations)) found.set(b.id, b)
     }
     for (const e of fluidEnds(p)) {
-      const [nx, nz] = neighbour(e.x, e.z, e.dir),
+      const [nx, nz, back] = neighbour(e.x, e.z, e.dir),
         b = w.at(nx, nz)
-      if (b && !owner.has(key(nx, nz)) && fluidEnds(b).some((f) => f.x === nx && f.z === nz && f.dir === (e.dir + 2) % 4)) found.set(b.id, b)
+      if (b && !owner.has(key(nx, nz)) && fluidEnds(b).some((f) => f.x === nx && f.z === nz && f.dir === back)) found.set(b.id, b)
     }
   }
   const near = new Set<Building>()
@@ -138,14 +143,14 @@ export function outsideLinks(w: SessionWorld, ps: Placement[]): Building[] {
   }
   for (const b of near) {
     for (const port of outPorts(b)) {
-      const [nx, nz] = neighbour(port.x, port.z, port.dir),
+      const [nx, nz, back] = neighbour(port.x, port.z, port.dir),
         t = owner.get(key(nx, nz))
-      if (t && accepts(t, nx, nz, (port.dir + 2) % 4, w.foundations)) found.set(b.id, b)
+      if (t && accepts(t, nx, nz, back, w.foundations)) found.set(b.id, b)
     }
     for (const e of fluidEnds(b)) {
-      const [nx, nz] = neighbour(e.x, e.z, e.dir),
+      const [nx, nz, back] = neighbour(e.x, e.z, e.dir),
         t = owner.get(key(nx, nz))
-      if (t && fluidEnds(t).some((f) => f.x === nx && f.z === nz && f.dir === (e.dir + 2) % 4)) found.set(b.id, b)
+      if (t && fluidEnds(t).some((f) => f.x === nx && f.z === nz && f.dir === back)) found.set(b.id, b)
     }
   }
   return [...found.values()].sort((a, b) => a.id - b.id)

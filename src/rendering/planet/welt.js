@@ -18,7 +18,8 @@ import { Dinge } from './dinge.js'
 import { Tiere } from './tiere.js'
 import { Himmel } from './himmel.js'
 import { schatten } from './schatten.js'
-import { ORT, TAG } from './system.js'
+import { schauer, Tropfen } from './schauer.js'
+import { ORT, sicht, sonne, TAG } from './system.js'
 
 const SPIEL = 0x02000000
 // what the air of a region glows with at night, and its haze: density, colour, share of that colour
@@ -73,6 +74,7 @@ export class PlanetWelt {
     this.himmel = new Himmel(s, stell)
     await this.himmel.load(wolke)
     this.gel = new Gelaende(s, erde, stell)
+    this.tropfen = new Tropfen(s, stell)
     const w = this.g.side * 3
     this.dinge = new Dinge(s, erde, stell, (x, z, near) => !(this.belegt[Math.floor(z) * w + Math.floor(x)] & (near ? 2 : 1)))
     this.schatten = schatten(s, this.sonne, this.spiel, () => this.t)
@@ -136,6 +138,7 @@ export class PlanetWelt {
     this.himmel?.an(an)
     this.schatten?.an(an)
     this.sonne?.setEnabled(an)
+    if (!an) this.tropfen?.netz.setEnabled(false)
   }
   /**
    * Before every picture. eye: camera in the scene, phase: time of day at the start place (0.5 = noon), or null for the
@@ -157,7 +160,9 @@ export class PlanetWelt {
     this.dunst = nach(this.dunst, ziel)
     this.nachtton = nach(this.nachtton, nt)
     const phi = phase === null ? lon + 0.11 * TAU : this.start - (phase - 0.5) * TAU
-    h.update(c, this.t, phi, { zeit: day * TAG, farbe: this.dunst.slice(1, 4), anteil: this.dunst[4] * (1 - smooth(hoch, 80, 240)), nachtton: this.nachtton })
+    // no shower while the time of day stands still
+    const nass = phase === null ? { regen: 0, nass: 0, dampf: 0 } : schauer(sicht(c.asArray()).d, sonne(phi), up), rg = nass.regen
+    h.update(c, this.t, phi, { zeit: day * TAG, wolken: mix(1, 1.75, rg), farbe: this.dunst.slice(1, 4).map((q, i) => mix(q, [0.62, 0.66, 0.72][i], rg)), anteil: mix(this.dunst[4], 0.62, rg) * (1 - smooth(hoch, 80, 240)), nachtton: this.nachtton })
 
     // by night the light comes from the sister, and when she is dark or below the horizon from the knots of stars
     const tag = h.staerke > 0.03, oben = new Vector3(...up), auf = smooth(Vector3.Dot(h.ring, oben), 0, 0.25) * smooth(h.schein, 0.03, 0.3), sd = tag ? h.sonne : Vector3.Lerp(oben.scale(0.55).addInPlaceFromFloats(-up[1] * up[0] * 0.8, (1 - up[1] * up[1]) * 0.8, -up[1] * up[2] * 0.8), h.ring, auf).normalize()
@@ -182,7 +187,7 @@ export class PlanetWelt {
     BILD.kB[3] = h.nacht
     for (let i = 0; i < 3; i++) BILD.kNebel[i] = h.dunst[i]
     s.fogColor.set(...ton(h.dunst, this.hell, h.nacht))
-    s.fogDensity = this.dunst[0] * (1 - smooth(hoch, 60, 300)) * (1 + 0.4 * h.nacht) * k
+    s.fogDensity = this.dunst[0] * (1 - smooth(hoch, 60, 300)) * (1 + 0.4 * h.nacht + 1.3 * rg + 2.2 * nass.dampf) * k
     for (const m of this.stoffe) m.environmentIntensity = 0.95 / s.environmentIntensity
 
     const g = this.gel, d = this.dinge
@@ -190,7 +195,10 @@ export class PlanetWelt {
     g.zeit[2] = d.zeit[2] = (h.staerke / 5) * 1.1
     g.zeit[3] = 1 / this.hell
     d.zeit[3] = h.nacht
+    g.schauer[0] = nass.nass
     g.schauer[1] = h.nacht
+    const ueber = hoch - this.erde.height(richtung)
+    this.tropfen.update(ueber < 40 ? rg : 0, this.t, eye, ton(h.dunst.map((q) => q * 1.5 + 0.12), this.hell, h.nacht))
     sd.toArray(g.sonne, 0)
     for (const a of [g.auge, d.auge]) c.toArray(a, 0)
     for (const w of d.winds) { w[0] = this.t; w[2] = h.nacht }
@@ -202,7 +210,7 @@ export class PlanetWelt {
     t.phi = phi
     t.winkel = Math.atan(Math.tan(s.activeCamera.fov / 2) * Math.hypot(1, s.getEngine().getAspectRatio(s.activeCamera))) // to the corner of the picture
     t.update(this.t)
-    return { sun: szene, height: h.mu, night: h.nacht }
+    return { sun: szene, height: h.mu, night: h.nacht, rain: rg }
   }
   /** Whether a trunk or a large rock stands at a place of the atlas. */
   stoss(x, z) {

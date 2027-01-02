@@ -11,7 +11,7 @@ export const newWorldDraft = (): NewWorld => {
   const size = enabledMapSizes()[0]
   return { size: size.id, profile: 'industrial', seed: String(size.seeds[0]) }
 }
-const onPlanet = (planetNote: string) => planetVersions().length > 0 && !planetNote
+export const onPlanet = (planetNote: string) => planetVersions().length > 0 && !planetNote
 /** „Neues Spiel“: der Planet (D-114), ohne ihn die Standardkarte (D-99), jeweils mit dem ersten geprüften Startwert. */
 export function newGameSpec(planetNote = ''): WorldSpec {
   const size = enabledMapSizes().find((m) => m.id === 'standard')!,

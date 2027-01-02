@@ -79,12 +79,13 @@ const CALLS: [number, number, number, number][][] = [
   [[0, 0.22, 2500, 3300], [0.3, 0.12, 3500, 2900], [0.46, 0.3, 3100, 2200]],
 ]
 
-// D-94: wind, leaves, birds, crickets, water and waterfall, all synthetic like the machine loops.
+// D-94: wind, leaves, birds, crickets, water, waterfall and the showers of the planet, all synthetic like the machine loops.
 export class Ambience {
   private readonly gate: GainNode
   private readonly wind: GainNode
   private readonly leaves: GainNode
   private readonly crickets: GainNode
+  private readonly rain: GainNode
   private readonly water: { gain: GainNode; pan: StereoPannerNode }
   private readonly fall: { gain: GainNode; pan: StereoPannerNode }
   private readonly haze: BiquadFilterNode
@@ -109,6 +110,8 @@ export class Ambience {
     this.play(noise, 0.91, this.filter('bandpass', 750, ripple, 0.7))
     this.sway(0.37, 0.15, ripple.gain)
     this.sway(0.83, 0.1, ripple.gain)
+    this.rain = this.gain(0, this.gate)
+    this.play(noise, 1.37, this.filter('bandpass', 2300, this.rain, 0.9))
     this.fall = this.source()
     // Air takes the hiss away with distance: far off only the rumble is left.
     this.haze = this.filter('lowpass', 500, this.fall.gain)
@@ -128,8 +131,9 @@ export class Ambience {
     }
   }
 
+  // `rain`: how hard it rains, 0..1; the birds wait for its end.
   // `works`: how close the next running machine is, 0..1. The machines are quiet, so wind and animals step back for them.
-  update(spec: WorldSpec, ear: Ear, night: number, works = 0) {
+  update(spec: WorldSpec, ear: Ear, night: number, works = 0, rain = 0) {
     const s = surroundings(spec, ear, night),
       now = this.ctx.currentTime,
       open = 1 - 0.7 * works,
@@ -138,13 +142,14 @@ export class Ambience {
     // Biomes change from one cell to the next; the sound follows slowly.
     to(this.wind.gain, s.wind * open * 0.03, 1.5)
     to(this.leaves.gain, s.leaves * open * 0.02, 1.5)
+    to(this.rain.gain, rain * 0.09, 0.6)
     to(this.crickets.gain, s.crickets * open * 0.005, 1.5)
     to(this.water.gain.gain, s.water.gain * 0.08, 0.25)
     to(this.water.pan.pan, s.water.pan, 0.1)
     to(this.fall.gain.gain, s.fall.gain * 0.17, 0.25)
     to(this.fall.pan.pan, s.fall.pan, 0.1)
     to(this.haze.frequency, 350 + 5500 * s.fall.gain, 0.25)
-    if (s.birds <= 0) this.nextBird = 0
+    if (s.birds <= 0 || rain > 0.3) this.nextBird = 0
     else if (!this.nextBird) this.nextBird = now + 1 + Math.random() * 4
     else if (now >= this.nextBird) {
       this.sing(now, (0.012 + 0.018 * Math.random()) * open)

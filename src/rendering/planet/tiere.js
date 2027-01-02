@@ -248,7 +248,8 @@ export class Tiere{
   async sammle(warten=false){
     const R=this.e.R,jobs=[];for(const h of this.e.p.herden){const d=Vector3.Distance(P1.set(h.d[0],h.d[1],h.d[2]).scaleInPlace(R+h.y),this.auge),r=WEIT[h.kind]
       if(d<r&&!this.aktiv.has(h)){this.aktiv.set(h,null);jobs.push(this.herde(h).then(H=>{if(!this.aktiv.has(h))return this.los(H);this.aktiv.set(h,H);this.rang(H)},e=>console.warn(h.kind+' fehlt: '+e.message)))}
-      else if(d>r*1.25&&this.aktiv.get(h)){const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
+      else if(d>r*1.25&&this.aktiv.get(h)?.list.length){   // one without room stays noted: the search for a way costs up to 0.4 s
+       const H=this.aktiv.get(h);this.aktiv.delete(h);this.los(H)}
       const H=this.aktiv.get(h);if(H)this.rang(H)}
     if(warten)await Promise.all(jobs)
   }

@@ -10,7 +10,7 @@ export class PlanetWelt {
   alles(): Promise<void>
   bereit(): boolean
   zeige(shown: boolean): void
-  update(eye: Vector3, phase: number | null, day: number, dt: number): { sun: Vector3; height: number; night: number }
+  update(eye: Vector3, phase: number | null, day: number, dt: number): { sun: Vector3; height: number; night: number; rain: number }
   nach(): void
   stoss(x: number, z: number): boolean
 }

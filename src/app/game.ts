@@ -16,7 +16,7 @@ import { defaultQuickSlots, profiles, readSettings, persistSettings } from './se
 import { categoryIcon, portWords, sketchPorts, sketchSvg, starIcon } from '../ui/build-catalog'
 import { MAP_SIZES } from '../data/maps'
 import { settingsPanel, changeSetting } from '../ui/settings'
-import { newGameSpec, newWorldDraft, newWorldPanel, readNewWorld, type NewWorld } from '../ui/new-world'
+import { newGameSpec, newWorldDraft, newWorldPanel, onPlanet, readNewWorld, type NewWorld } from '../ui/new-world'
 import { escapeHtml, freeName, savedAt, saveFileName, savesPanel } from '../ui/saves'
 import { Samples, percentile } from '../core/metrics'
 import { graphicsInfo, gpuName, measure } from './measurement'
@@ -206,11 +206,14 @@ export async function game() {
   const energyText = (n: number, fixed = true) => storedText(n, world.energySpec, fixed)
   const plants = new Coppice(scene, valley)
   const planet = new PlanetView(scene, content)
-  const planetNote = !__PLANET_PICTURE__
+  // Why the planet is not offered, '' if it is; its files may turn out to be damaged only when they are read.
+  const planetNote = () => !__PLANET_PICTURE__
     ? 'Der runde Planet fehlt in dieser Version des Spiels.'
     : backend === 'webgpu'
       ? 'Der runde Planet braucht WebGL 2. Stelle in den Einstellungen „Renderer beim Neustart“ auf „auto“ und starte das Spiel neu.'
-      : ''
+      : planet.state === 'failed'
+        ? 'Die Bilddaten des Planeten sind unvollständig. Installiere das Spiel neu.'
+        : ''
   const planetWait = document.body.appendChild(document.createElement('p'))
   planetWait.id = 'planet-wait'
   planetWait.role = 'status'
@@ -785,7 +788,7 @@ export async function game() {
     menu(
       'start',
       'Iron Frontier',
-      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik ' + (planetNote ? 'auf einer 4&nbsp;×&nbsp;4&nbsp;km großen Karte' : 'auf einem runden Planeten; beim ersten Mal lädt er bis zu einer Minute') + '. Klassik startet auf der kleinen festen Karte mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
+      '<p class="intro">Schlage Erz, ernte Biomasse und verkable deine erste Fabrik ' + (onPlanet(planetNote()) ? 'auf einem runden Planeten; beim ersten Mal lädt er bis zu einer Minute' : 'auf einer 4&nbsp;×&nbsp;4&nbsp;km großen Karte') + '. Klassik startet auf der kleinen festen Karte mit Bauteilen und Funkstrom.</p><div class="start-actions">' +
         button('new', 'Neues Spiel') +
         button('classic', 'Klassik') +
         button('new-world', 'Neue Welt') +
@@ -817,7 +820,7 @@ export async function game() {
     menu(
       'new-world',
       'Neue Welt',
-      newWorldPanel(draft, planetNote) + button('world-start', 'Welt starten') + button('fixed-map', 'Feste Karte starten') + button('world-back', 'Zurück'),
+      newWorldPanel(draft, planetNote()) + button('world-start', 'Welt starten') + button('fixed-map', 'Feste Karte starten') + button('world-back', 'Zurück'),
     )
     if (focus) panel.querySelector<HTMLElement>(focus)?.focus()
   }
@@ -2693,7 +2696,8 @@ export async function game() {
     }
     const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
     const cells = lineTo(world.spec, selected, start, h, rotation, left, corner).map((c) => ({ ...c, storey: start.storey }))
-    if (cells.length === 1) buildAt(h)
+    // A line that finds no way over a seam keeps its first cell only; that is not the aimed one.
+    if (cells.length === 1 && cells[0].x === h.x && cells[0].z === h.z) buildAt(h)
     else report(buildLine(world, cells, { px: player.pose.x, pz: player.pose.z }, selected))
     factory.sync(world, overhead ? overview.camera : content.camera)
     refresh()
@@ -3001,7 +3005,7 @@ export async function game() {
       }
     // D-94: a refresh can also run behind an open menu; there nature and machines stay silent.
     sound.ambient(playing ? ambientLevel : 0)
-    if (playing) sound.nature?.update(world.spec, position, anim.night, ambientLevel)
+    if (playing) sound.nature?.update(world.spec, position, anim.night, ambientLevel, planet.rain)
     // D-79 D: moving trucks and trains within 30 m sound like their engine and wheels. Skipped while audio is off
     // (no context yet, e.g. before the first click): two poses per vehicle per frame cost the logistics benchmark ~1 ms.
     const moving: Spot[] = []
@@ -3364,7 +3368,7 @@ export async function game() {
       return
     }
     if (verb === 'repair-graphics') void repairGraphics()
-    if (verb === 'new' && room()) afterNote('Welt wird erzeugt …', () => begin(newSession('industrial', newGameSpec(planetNote)), 'Neues Spiel'))
+    if (verb === 'new' && room()) afterNote('Welt wird erzeugt …', () => begin(newSession('industrial', newGameSpec(planetNote())), 'Neues Spiel'))
     if (verb === 'classic' && room()) begin(newSession('classic'), 'Klassik')
     if (verb === 'fixed-map' && room()) begin(newSession(draft.profile), 'Feste Karte')
     if (verb === 'new-world') newWorldMenu()
@@ -4138,7 +4142,7 @@ export async function game() {
     // The first picture of a planet takes some seconds; nothing runs until it is there.
     const waiting = planet.state !== 'ready' && world.spec.generator === 'planet'
     setText(planetWait, !waiting || !playing ? ''
-      : planet.state === 'failed' ? 'Der Planet kann nicht gezeigt werden. ' + (planetNote || 'Seine Bilddaten sind unvollständig. Installiere das Spiel neu.') + ' Dein Spielstand ist sicher. Esc öffnet das Menü.'
+      : planet.state === 'failed' ? 'Der Planet kann nicht gezeigt werden. ' + planetNote() + ' Dein Spielstand ist sicher. Esc öffnet das Menü.'
       : 'Der Planet wird aufgebaut … Bei den ersten Starts dauert das bis zu einer Minute.')
     if (playing && !waiting) {
       samples.frame(dt)

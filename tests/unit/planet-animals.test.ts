@@ -60,6 +60,13 @@ describe('animals of the planet', () => {
     w.t.gebaut()
     expect(w.t.aktiv.get(w.herde).list).toHaveLength(0)
     expect(w.wurzel.getChildren()).toHaveLength(0)
+    // Coming back to it must not start the slow search again.
+    const leer = w.t.aktiv.get(w.herde)
+    w.t.auge.set(-1630, 0, 0)
+    await w.t.sammle(true)
+    w.t.auge.set(1637, 0, 3)
+    await w.t.sammle(true)
+    expect(w.t.aktiv.get(w.herde)).toBe(leer)
     w.fabrik.length = 0
     w.t.gebaut()
     await w.t.sammle(true)

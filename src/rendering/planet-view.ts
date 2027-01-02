@@ -14,6 +14,8 @@ import type { PlanetWelt } from './planet/welt'
 export class PlanetView {
   /** Shown to the player while the files are read and the first surroundings are built. */
   state: 'off' | 'loading' | 'ready' | 'failed' = 'off'
+  /** How hard it rains at the eye, 0 to 1. */
+  rain = 0
   private welt: PlanetWelt | null = null
   private ground: PlanetGround | null = null
   private cells = ''
@@ -29,6 +31,7 @@ export class PlanetView {
     const on = (this.shown = spec.generator === 'planet')
     this.welt?.zeige(on)
     this.land.dome.setEnabled(!on)
+    if (!on) this.rain = 0
     if (on && this.state === 'off') void this.load(groundOf(spec))
     return on
   }
@@ -72,6 +75,7 @@ export class PlanetView {
     applyDaylight(this.scene, this.land, light)
     this.scene.fogColor.copyFrom(haze)
     this.land.sun.direction.copyFrom(sky.sun).scaleInPlace(-1)
+    this.rain = sky.rain
     return light
   }
   /** Trunks and large rocks stop the player. */
