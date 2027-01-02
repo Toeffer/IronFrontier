@@ -34,8 +34,8 @@ const ton = (c, hell, nacht) => {
   const q = c.map((x) => x * hell), M = (m, v) => m.map((z) => z[0] * v[0] + z[1] * v[1] + z[2] * v[2])
   let o = M([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], q).map((x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081))
   o = M([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], o).map((x) => { const g = clamp(x) ** (1 / 2.2); return mix(g, g * g * (3 - 2 * g), 0.06) })
-  const l = o[0] * 0.3 + o[1] * 0.59 + o[2] * 0.11
-  return o.map((x, i) => clamp(mix(x, mix(l, l * [0.88, 0.97, 1.18][i], 0.6), 0.22 * nacht)))
+  const l = o[0] * 0.2126 + o[1] * 0.7152 + o[2] * 0.0722, kurve = 1 + 0.045 * clamp(l * 3 - 1.5) - 0.0162 * clamp(1.5 - l * 3)
+  return o.map((x, i) => clamp(mix(x, mix(l, x * [0.7408, 0.8186, 1][i] * kurve, 0.78), nacht)))
 }
 
 export class PlanetWelt {
@@ -155,7 +155,8 @@ export class PlanetWelt {
     // a low sun would draw every single rock as a ruled dark strip over the whole slope
     this.schatten.hoehe(hoch - this.erde.height(richtung))
     this.schatten.g.darkness = tag ? 0.85 * (1 - smooth(szene.y, 0.08, 0.26)) : 0.75
-    const hell = mix(1.1, 2.75, h.nacht) + 0.1 * Math.exp(-(((h.mu - 0.04) / 0.12) ** 2))
+    // 1.85 by night, measured against the pictures of the lab (2.75 there, with its own image processing)
+    const hell = mix(1.1, 1.85, h.nacht) + 0.1 * Math.exp(-(((h.mu - 0.04) / 0.12) ** 2))
     this.hell += (hell - this.hell) * (this.warm ? Math.min(1, dt * 3) : 1)
     this.warm = true
     BILD.kA[3] = this.hell

@@ -251,3 +251,32 @@ test('Desktop-App besucht einen Planeten und kehrt ins Hauptmenü zurück', asyn
     await app.close()
   }
 })
+
+test('D-114: Der Planet startet in der Desktop-App ohne Netz und lässt sich nach dem Neustart fortsetzen', async ({}, testInfo) => {
+  test.skip(!existsSync('dist/planet/2/planet.json'), 'node scripts/planet-picture.mjs')
+  test.setTimeout(400_000)
+  for (const first of [true, false]) {
+    const app = await launch(testInfo.outputPath('profile'))
+    try {
+      const win = await openWindow(app)
+      win.on('dialog', (d) => void d.accept())
+      const button = (name: string) => win.getByRole('button', { name, exact: true })
+      if (first) {
+        await button('Neue Welt').click({ timeout: 60000 })
+        await win.getByLabel('Kartengröße').selectOption('planet')
+        await button('Welt starten').click()
+      } else await button('Fortsetzen').click({ timeout: 60000 })
+      const since = Date.now()
+      await expect(win.locator('body')).toHaveAttribute('data-planet', 'ready', { timeout: 150_000 })
+      await expect(win.locator('#planet-wait')).toBeHidden()
+      console.log(first ? 'Erster Start' : 'Zweiter Start', Math.round((Date.now() - since) / 1000) + ' s')
+      await win.screenshot({ path: testInfo.outputPath(first ? 'planet-1.jpg' : 'planet-2.jpg'), type: 'jpeg', quality: 88 })
+      await win.keyboard.press('Escape')
+      await expect(win.locator('#panel')).toHaveAttribute('data-screen', 'pause')
+      await button('Speichern').click()
+      await expect(win.locator('.feedback')).toContainText('gespeichert')
+    } finally {
+      await app.close()
+    }
+  }
+})

@@ -4,12 +4,12 @@
 
 ## V0.13.0 · Planet (Vorschau) · 02.01.2027
 
-PRUEFUNG **Testpaket** im Zweig `kugel-welt`, nicht in `main`.
+Bestanden haben Typecheck, Lint, 1.379 Vitest-Tests (23 übersprungen) und alle neun App-Tests mit der portablen EXE (simulierte Maus). Die 145 Edge-Tests liefen ebenfalls nur mit simulierter Maus: 100 bestanden, 2 wurden übersprungen, 43 fielen aus. Zwei davon bestanden danach einzeln, die übrigen 41 fallen mit demselben Aufbau auch auf 0.12.3 aus. Nicht geprüft sind ein Lauf mit echter Maus, die Spieldurchläufe und der WebGPU-Ausfall beim Start: Dieser Test wird mit WebGL 2 als erster Wahl übersprungen und läuft nur in einem Build ohne Planetendaten. **Testpaket** im Zweig `kugel-welt`, nicht in `main`.
 
 - **Neue Welt → „Planet (Vorschau)“:** Die Fabrik steht auf einem runden, erdähnlichen Planeten von rund zehn Kilometern Umfang, mit Bergen, Küsten, Wäldern, Schnee an den Polen und dem Schwesterplaneten am Himmel. Laufen, Abbauen, Bauen, Bänder, Strom, Speichern und Laden funktionieren dort wie gewohnt.
 - **Draufsicht (V):** lässt sich bis zur ganzen Kugel herauszoomen.
 - **Karte (M):** zeigt auf dem Planeten das Kartenblatt, auf dem du stehst.
-- **Erster Start:** Der Grafiktreiber bereitet den Planeten einmalig vor, das kann bis zu einer Minute dauern. So lange steht das Spiel mit einem Hinweis still.
+- **Laden:** Bei den ersten ein bis zwei Starts bereitet der Grafiktreiber den Planeten vor. Auf dem Testrechner dauert das rund 30 Sekunden, danach etwa 5. So lange steht das Spiel mit einem Hinweis still.
 - **Renderer:** „Auto“ nutzt jetzt WebGL 2, weil der Planet unter WebGPU nicht läuft.
 - **Noch nicht auf dem Planeten:** Tiere, Regen und schwebende Berge. Gebaut wird nur innerhalb eines Kartenblatts, nicht über dessen Rand.
 - **Spielstände:** Alte Stände und die bisherigen Karten bleiben, wie sie sind. „Neues Spiel“ startet weiter auf der bisherigen Karte.

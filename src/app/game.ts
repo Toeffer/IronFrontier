@@ -184,7 +184,8 @@ export async function game() {
     // The planet needs WebGL 2, so a failed start tries it once more before WebGPU.
   }, factoryBench, __PLANET_PICTURE__ ? ['webgl2', 'webgl2', 'webgpu'] : undefined)
   const { land: content, factory, anim } = assets
-  const graphics = graphicsInfo(engine, backend, mode)
+  // With the planet in the build WebGL 2 is the first choice, not a fallback.
+  const graphics = graphicsInfo(engine, backend, __PLANET_PICTURE__ ? backend : mode)
   // 0.9.7-A (D-72): read-only body data for the e2e checks of the material kit.
   Object.assign(document.body.dataset, {
     material: content.quality,
@@ -4138,7 +4139,7 @@ export async function game() {
     const waiting = planet.state !== 'ready' && world.spec.generator === 'planet'
     setText(planetWait, !waiting || !playing ? ''
       : planet.state === 'failed' ? 'Der Planet kann nicht gezeigt werden. ' + (planetNote || 'Seine Bilddaten sind unvollständig. Installiere das Spiel neu.') + ' Dein Spielstand ist sicher. Esc öffnet das Menü.'
-      : 'Der Planet wird aufgebaut … Beim ersten Mal dauert das bis zu einer Minute.')
+      : 'Der Planet wird aufgebaut … Bei den ersten Starts dauert das bis zu einer Minute.')
     if (playing && !waiting) {
       samples.frame(dt)
       if (overhead) overview.move(dt, player.keys)

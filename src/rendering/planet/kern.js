@@ -45,12 +45,13 @@ float gruppe(vec3 p,vec3 d,float k,float t){return(.15+1.7*wr(vec2((dot(p,d)-.5*
 // Light that waves throw on everything under water reaches down this far
 export const TAUCHT=`
 float taucht(float alt){return smoothstep(.0,-.5,alt)*exp(alt*.055);}`
-// From the light of the scene to the screen: exposure, the film curve of the lab (ACES, as Babylon has it), contrast 1.06.
+// From the light of the scene to the screen: exposure, the film curve of the lab (ACES, as Babylon has it), contrast 1.06, and by night its
+// colour curves (hue 222, density 72, saturation -22, highlights 30, shadows -18).
 // The materials of the game are drawn without any of it, so this belongs to the planet alone.
 export const TON_BILD=`
 vec3 kTon(vec3 c){c*=kA.w;c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
   c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.06);
-  float n=kB.w,l=dot(c,vec3(.30,.59,.11));return clamp(mix(c,mix(vec3(l),l*vec3(.88,.97,1.18),.6),.22*n),0.,1.);}   // by the light of the sister the eye sees few colours
+  float n=kB.w,l=dot(c,vec3(.2126,.7152,.0722));return clamp(mix(c,mix(vec3(l),c*vec3(.7408,.8186,1.)*(1.+.045*clamp(l*3.-1.5,0.,1.)-.0162*clamp(1.5-l*3.,0.,1.)),.78),n),0.,1.);}   // by the light of the sister the eye sees few colours
 `
 const WORTE=[[/\bvPositionW\b/g,'vWahr'],[/\bvNormalW\b/g,'(kD*vNormalW)'],[/\bvEyePosition\b/g,'kAuge'],[/\bvFogColor\b/g,'kNebel.rgb'],[/\blight0\.vLightData\.xyz\b/g,'(kD*light0.vLightData.xyz)'],[/\bworldPos\b/g,'kPos'],[/\bfinalWorld\b/g,'kEigen']]
 const wahr=code=>code&&WORTE.reduce((c,[w,n])=>c.replace(w,n),code)

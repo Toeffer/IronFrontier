@@ -2,6 +2,18 @@
 
 Auftrag: `designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`. Zweig hier: `kugel-welt`, abgezweigt von `integration` (0.12.3), nicht gepusht, nicht in `main`.
 
+## Spielbar
+
+0.13.0, Testpaket: `desktop/out/0.13.0/IronFrontier-win32-x64/IronFrontier.exe` starten, **Neue Welt**, Kartengröße **„Planet (Vorschau)“**, **Welt starten**. Die ersten ein bis zwei Starts laden rund 30 Sekunden, danach etwa 5.
+
+**Entscheidungen für den Auftraggeber**
+
+1. Soll „Neues Spiel“ nach dem Spieltest auf dem Planeten beginnen? Bis dahin bleibt es die bisherige Karte.
+2. „Auto“ startet jetzt alle Welten mit WebGL 2 statt WebGPU, weil der Planet nur dort läuft. Wer auf alten Karten WebGPU möchte, stellt es in den Einstellungen fest ein; der Planet fehlt dann in der Auswahl.
+3. Was kommt zuerst: Tiere auf dem Planeten, Bauen über Kartenränder oder das Zivilisationsprofil?
+
+**Messung** (02.01.2027, NVIDIA GeForce RTX 5060 Laptop GPU, 1920 × 1080, WebGL 2, Eisenlinie im Bild): im Mittel 145 Bilder pro Sekunde, 99 % der Bilder unter 11,1 ms. Draufsicht: 178 Bilder pro Sekunde. Ziel waren 60.
+
 | Paket | Inhalt | Stand |
 |---|---|---|
 | K0 | Vergleich der Bauraster | erledigt 01.01.2027, D-114 |
@@ -41,6 +53,9 @@ Tiere, Züge über Nähte und der Weltraumfahrstuhl folgen danach.
 | 02.01. 00:15 | Der Boden wird nur einmal übersetzt. Vorher fehlte er nach dem ersten Ortswechsel rund 12 Sekunden |
 | 02.01. 00:25 | Abstände, Sichtbarkeit und Linien über die Nähte, Draufsicht |
 | 02.01. 00:34 | Eisenlinie, Speichern auf Bergen (vorher ließ sich ein Stand oberhalb von 50 m nicht laden), Browsertest |
+| 02.01. 00:50 | Befunde der Durchsicht behoben: Felsen am Rand flacher Karten wieder sichtbar, Erkundungswagen bleibt auf seinem Kartenblatt, Gras bleibt beim Bauen stehen, automatisches Speichern ohne Ruckler |
+| 02.01. 01:10 | Nachtfarben an die Vorlage angeglichen |
+| 02.01. 01:36 | Testpaket 0.13.0, alle neun Desktop-Tests bestanden |
 
 ## Offen
 

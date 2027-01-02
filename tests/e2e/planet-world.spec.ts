@@ -42,8 +42,8 @@ test('Planet: Start aus dem Menü, das Fadenkreuz trifft die gezeigte Zelle', as
     hint = page.locator('#hint')
   await page.keyboard.press('2')
   await canvas.dispatchEvent('mousemove', { movementX: 700, movementY: 0 })
-  for (let i = 0; i < 40 && !(await hint.innerText()).includes('Bereit'); i++) {
-    await canvas.dispatchEvent('mousemove', { movementX: 15, movementY: 25 })
+  for (let i = 0; i < 100 && !(await hint.innerText()).includes('Bereit'); i++) {
+    await canvas.dispatchEvent('mousemove', { movementX: 6, movementY: 10 })
     await page.waitForTimeout(150)
   }
   await expect(hint).toContainText('Bereit')
