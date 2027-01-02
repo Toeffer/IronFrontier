@@ -7,8 +7,9 @@ import path from 'node:path'
 const from = path.resolve(process.argv[2] ?? 'public/planeten/2'),
   to = path.resolve('public/planet/2')
 if (!existsSync(path.join(from, 'paket.json'))) throw Error(`${from} fehlt. Zuerst node scripts/planets.mjs 2 ausführen.`)
-const { herden: _, ...planet } = JSON.parse(readFileSync(path.join(from, 'planet2/planet.json'), 'utf8')),
-  kinds = Object.keys(planet.items)
+const planet = JSON.parse(readFileSync(path.join(from, 'planet2/planet.json'), 'utf8')),
+  kinds = Object.keys(planet.items),
+  animals = [...new Set(planet.herden.map((h) => h.kind))].flatMap((k) => [k + '.glb', k + '_b.glb', k + '.json', k + '_b.json'])
 for (const folder of ['modelle', 'quellen']) mkdirSync(path.join(to, folder), { recursive: true })
 writeFileSync(path.join(to, 'planet.json'), JSON.stringify(planet))
 const take = (name, as = path.basename(name)) => cpSync(path.join(from, name), path.join(to, as))
@@ -16,5 +17,5 @@ for (const name of ['gegenstaende.bin', ...[0, 1, 2, 3, 4, 5].map((i) => `boden_
 for (const name of ['wolke.bin', 'fern_farbe.jpg', 'fern_relief.jpg', 'fern_wasser.jpg']) take('planet/' + name)
 for (const name of readdirSync(path.join(from, 'quellen'))) take('quellen/' + name, 'quellen/' + name)
 for (const name of readdirSync(path.join(from, 'modelle')))
-  if (name.endsWith('.glb') && kinds.includes(name.replace(/(_schnee)?(_[12])?\.glb$/, ''))) take('modelle/' + name, 'modelle/' + name)
+  if (animals.includes(name) || (name.endsWith('.glb') && kinds.includes(name.replace(/(_schnee)?(_[12])?\.glb$/, '')))) take('modelle/' + name, 'modelle/' + name)
 console.log(`Planetenbild: ${to}`)

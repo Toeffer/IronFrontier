@@ -354,3 +354,9 @@ export const SCHNEEHAUBE={vertex:{CUSTOM_VERTEX_DEFINITIONS:'\n#ifndef UV1\nattr
   CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.5;aoOut.ambientOcclusionColor=vec3(1.);finalIrradiance*=(1.3-.32*fBasis.w);',
   CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:NACHT
 }}
+// The skin of animals: a fine grain, a soft rim, light from the waves on whoever wades
+export const HAUT={vertex:{CUSTOM_VERTEX_DEFINITIONS:'varying vec3 vRuhe;',CUSTOM_VERTEX_MAIN_BEGIN:'vRuhe=position;'},fragment:{
+  CUSTOM_FRAGMENT_DEFINITIONS:NOISE+CAUSTIC+'varying vec3 vRuhe;vec3 hLicht;float hRand;',
+  CUSTOM_FRAGMENT_UPDATE_ALBEDO:`{float w=fwidth(vRuhe.x)+fwidth(vRuhe.y)+fwidth(vRuhe.z),f=smoothstep(.030,.004,w);surfaceAlbedo*=mix(1.,.72+.56*(vn3(vRuhe*vec3(90.,34.,34.))*.6+vn3(vRuhe*vec3(38.,15.,15.))*.4),f);hRand=pow(1.-abs(dot(normalize(vNormalW),normalize(vEyePosition.xyz-vPositionW))),3.);surfaceAlbedo*=1.+.9*hRand;hLicht=surfaceAlbedo*kaustik(vPositionW,normalize(vPositionW),hBasis.y)*taucht(length(vPositionW)-hBasis.x)*hBasis.z;}`,
+  CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION:'finalRadianceScaled*=.5;finalIrradiance*=1.15;finalEmissive+=hLicht;'
+}}

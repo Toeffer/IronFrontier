@@ -11,6 +11,8 @@ export const TAU=Math.PI*2
 export const hash=(a,b=0,c=0)=>{let n=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483647);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);return((n^(n>>>15))>>>0)/4294967296}
 export const richtung=(lat,lon)=>{const a=lat*Math.PI/180,o=lon*Math.PI/180;return{x:Math.cos(a)*Math.sin(o),y:Math.sin(a),z:Math.cos(a)*Math.cos(o)}}
 export const hex=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4})
+// noise of the time t, 0 to 1, for a seed s and a row r
+export const rausch=(x,s=0,r=0)=>{const i=Math.floor(x),f=x-i;return mix(hash(i,s,r),hash(i+1,s,r),f*f*(3-2*f))}
 // the same numbers as h31 and vn3 in the shaders
 const h31=(x,y,z)=>{let n=Math.imul(Math.imul(x,1597334673)^Math.imul(y,3812015801|0)^Math.imul(z,2798796415|0),1597334673);n^=n>>>15;return(n>>>0)/4294967295}
 export const vn3=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-i),v=s(y-j),w=s(z-k),m=(a,b,t)=>a+(b-a)*t;return m(m(m(h31(i,j,k),h31(i+1,j,k),u),m(h31(i,j+1,k),h31(i+1,j+1,k),u),v),m(m(h31(i,j,k+1),h31(i+1,j,k+1),u),m(h31(i,j+1,k+1),h31(i+1,j+1,k+1),u),v),w)}

@@ -15,6 +15,7 @@ import { BILD } from './kern.js'
 import { Erde, clamp, mix, smooth, TAU } from './mathe.js'
 import { Gelaende } from './gelaende.js'
 import { Dinge } from './dinge.js'
+import { Tiere } from './tiere.js'
 import { Himmel } from './himmel.js'
 import { schatten } from './schatten.js'
 import { ORT, TAG } from './system.js'
@@ -68,7 +69,7 @@ export class PlanetWelt {
     this.sonne = new DirectionalLight('Planetensonne', new Vector3(0, -1, 0), s)
     this.sonne.excludeWithLayerMask = SPIEL
     for (const l of s.lights) if (l !== this.sonne) l.includeOnlyWithLayerMask = SPIEL
-    const stell = (m) => this.stell(m)
+    const stell = (m, oben) => this.stell(m, oben)
     this.himmel = new Himmel(s, stell)
     await this.himmel.load(wolke)
     this.gel = new Gelaende(s, erde, stell)
@@ -77,16 +78,18 @@ export class PlanetWelt {
     this.schatten = schatten(s, this.sonne, this.spiel, () => this.t)
     this.dinge.werfer = { push: (m) => this.schatten.g.addShadowCaster(m, false) }
     this.dinge.load(dinge)
+    this.tiere = new Tiere(s, erde, this.wurzel, this.dinge, stell, this.schatten.g, (ort, weit) => this.fabrik(ort, weit))
     await this.gel.load()
     this.schatten.an(true)
     return this
   }
-  stell(m) {
-    m.parent = this.wurzel
+  stell(m, oben = true) {
+    if (oben) m.parent = this.wurzel
     m.layerMask = PLANET
     const k = m.material
     if (k instanceof PBRMaterial && !this.stoffe.has(k)) {
       this.stoffe.add(k)
+      k.onDisposeObservable.addOnce(() => this.stoffe.delete(k))
       k.reflectionTexture = this.himmel.probe.cubeTexture
     }
   }
@@ -95,13 +98,23 @@ export class PlanetWelt {
     const w = this.g.side * 3, b = this.belegt, alt = this.felder, neu = (this.felder = new Map())
     for (const i of alt.keys()) b[i] = 0
     for (const [x, z] of cells) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = (z + j) * w + x + i; neu.set(k, (b[k] |= i || j ? 2 : 3)) }
-    for (const k of new Set([...alt.keys(), ...neu.keys()])) if ((alt.get(k) & 1) !== (neu.get(k) & 1)) this.dinge.altern(directionOf(this.g.radius, ...this.ort((k % w + 0.5) * 4, (Math.floor(k / w) + 0.5) * 4)))
+    let anders = false
+    this.fest = null
+    for (const k of new Set([...alt.keys(), ...neu.keys()])) if ((alt.get(k) & 1) !== (neu.get(k) & 1)) this.dinge.altern(directionOf(this.g.radius, ...this.ort((k % w + 0.5) * 4, (Math.floor(k / w) + 0.5) * 4))), (anders = true)
+    if (anders) this.tiere.gebaut()
     this.letzte = this.harte = null
+  }
+  /** Cells of the factory around a herd, as [x, z] of its patch. */
+  fabrik(ort, weit) {
+    const w = this.g.side * 3, R = this.g.radius, nah = Math.cos(weit / R)
+    this.fest ??= [...this.felder].filter(([, art]) => art === 3).map(([k]) => new Vector3(...directionOf(R, ...this.ort((k % w + 0.5) * 4, (Math.floor(k / w) + 0.5) * 4))))
+    return this.fest.filter((d) => Vector3.Dot(d, ort.c) > nah).map((d) => ort.local(d))
   }
   /** Everything for this spot at once: start of a game, pictures. */
   async alles() {
     this.gel.alles(this.auge)
     await this.dinge.sammle(this.auge, 1, true)
+    await this.tiere.sammle(true)
     while (await this.dinge.wiese(this.auge, 200));
     this.letzte = this.auge.clone()
   }
@@ -131,6 +144,7 @@ export class PlanetWelt {
     this.wurzel._currentRenderId = -1
     const hoch = eye.y * k, c = (this.auge ??= new Vector3()).set(up[0], up[1], up[2]).scaleInPlace(R + hoch), lon = Math.atan2(up[0], up[2])
     for (const [q, a] of [['kA', u], ['kB', up], ['kC', v]]) for (let i = 0; i < 3; i++) BILD[q][i] = a[i]
+    BILD.kC[3] = k
     BILD.kAuge[0] = c.x; BILD.kAuge[1] = c.y; BILD.kAuge[2] = c.z
 
     const richtung = { x: up[0], y: up[1], z: up[2] }, bio = this.erde.biome(richtung), D = DUNST[bio] ?? [0.0018], ziel = [D[0], ...(D[1] ?? [1, 1, 1]), D[2] ?? 0], nt = NACHTTON[bio], weich = Math.min(1, dt * 1.2)
@@ -176,6 +190,13 @@ export class PlanetWelt {
     for (const a of [g.auge, d.auge]) c.toArray(a, 0)
     for (const w of d.winds) { w[0] = this.t; w[2] = h.nacht }
     for (const [m, q] of d.glueht) m.emissiveColor.copyFrom(q).scaleInPlace(mix(0.75, 2.6, Math.max(h.nacht, 0.5 * Math.exp(-(((h.mu + 0.02) / 0.12) ** 2)))))
+    const t = this.tiere, b = s.activeCamera.getForwardRay(1).direction
+    t.auge.copyFrom(c)
+    t.blick.set(b.x * u[0] + b.y * up[0] + b.z * v[0], b.x * u[1] + b.y * up[1] + b.z * v[1], b.x * u[2] + b.y * up[2] + b.z * v[2])
+    t.sonne.copyFrom(h.sonne)
+    t.phi = phi
+    t.winkel = Math.atan(Math.tan(s.activeCamera.fov / 2) * Math.hypot(1, s.getEngine().getAspectRatio(s.activeCamera))) // to the corner of the picture
+    t.update(this.t)
     return { sun: szene, height: h.mu, night: h.nacht }
   }
   /** Whether a trunk or a large rock stands at a place of the atlas. */
@@ -201,6 +222,7 @@ export class PlanetWelt {
     if (!this.letzte || Vector3.DistanceSquared(this.letzte, c) > 64) {
       this.letzte = c.clone()
       void d.sammle(c)
+      void this.tiere.sammle()
     }
     if (!this.maeht) {
       this.maeht = true

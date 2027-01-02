@@ -59,7 +59,11 @@ const uebersetzt=new WeakMap()
 function uebersetze(code){
   const v=Object.fromEntries(Object.entries(code.vertex??{}).map(([k,c])=>[k,wahr(c)])),f=Object.fromEntries(Object.entries(code.fragment).map(([k,c])=>[k,wahr(c)]))
   v.CUSTOM_VERTEX_DEFINITIONS='varying vec3 vWahr;'+(v.CUSTOM_VERTEX_DEFINITIONS??'')
+  // Animals move below nodes of their own and have bones, so their true place comes back from the scene; kC.w = scale of the map.
   v.CUSTOM_VERTEX_UPDATE_WORLDPOS=`
+#if defined(HAUT)||defined(FELL)
+vWahr=kAuge.xyz+mat3(kA.xyz,kB.xyz,kC.xyz)*((worldPos.xyz-vEyePosition.xyz)*kC.w);vPositionW=worldPos.xyz;
+#else
 #ifdef INSTANCES
 mat4 kEigen=mat4(world0,world1,world2,world3);
 #else
@@ -67,7 +71,8 @@ mat4 kEigen=mat4(1.);
 #endif
 vec4 kPos=kEigen*vec4(positionUpdated,1.);
 ${v.CUSTOM_VERTEX_UPDATE_WORLDPOS??''}
-vWahr=kPos.xyz;worldPos=world*kPos;vPositionW=worldPos.xyz;`
+vWahr=kPos.xyz;worldPos=world*kPos;vPositionW=worldPos.xyz;
+#endif`
   f.CUSTOM_FRAGMENT_DEFINITIONS='varying vec3 vWahr;\n#define kD mat3(kA.xyz,kB.xyz,kC.xyz)\n'+TON_BILD+(f.CUSTOM_FRAGMENT_DEFINITIONS??'')
   if(f.CUSTOM_FRAGMENT_BEFORE_LIGHTS)f.CUSTOM_FRAGMENT_BEFORE_LIGHTS=`normalW=kD*normalW;${f.CUSTOM_FRAGMENT_BEFORE_LIGHTS}\nnormalW=normalW*kD;`
   f.CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR=(f.CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR??'')+'\nfinalColor.rgb=kTon(finalColor.rgb);'
