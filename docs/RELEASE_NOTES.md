@@ -2,6 +2,15 @@
 
 Ältere Browser-ZIPs und Startdateien liegen nur noch in der Git-Historie; die Links zeigen auf den Commit 78f7778 (D-88).
 
+## V0.14.1 · Planet 2 nicht mehr als Besuch · 02.01.2027
+
+Bestanden haben Typecheck, Lint, 36 Vitest-Tests zur Weltauswahl, die drei Edge-Tests zu Planet und Besuch und zwei App-Tests mit der portablen EXE (Start und Besuch), alles mit simulierter Maus. Die übrigen Tests liefen zuletzt für 0.14.0. **Testpaket** im Zweig `kugel-welt`, nicht in `main`.
+
+- **Planeten erkunden** bietet nur noch den magnetischen Kompassplaneten an. Auf dem anderen Planeten beginnt das Spiel ([D-117](DECISIONS.md)).
+- **Größe:** Der tragbare Ordner ist rund 280 MB kleiner.
+
+Die portable App liegt in `IronFrontier_Kugel/desktop/out/0.14.1/IronFrontier-win32-x64`.
+
 ## V0.14.0 · Startplanet mit Tieren, Siedlern und Regen · 02.01.2027
 
 Bestanden haben Typecheck, Lint, 1.403 Vitest-Tests (23 übersprungen) und alle neun App-Tests mit der portablen EXE (simulierte Maus). Von den 145 Edge-Tests mit simulierter Maus bestanden 99, zwei wurden übersprungen, 44 fielen aus. 42 davon fallen mit demselben Aufbau auch auf 0.12.3 aus, einer bestand danach einzeln, einer (`pilot-valley.spec.ts`, Speichern) fällt ebenso auf 0.13.0 aus. Nicht geprüft sind ein Lauf mit echter Maus und die langen Spieldurchläufe. **Testpaket** im Zweig `kugel-welt`, nicht in `main`.

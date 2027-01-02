@@ -1,10 +1,10 @@
 # Fabrik auf dem runden Planeten: Fortschritt
 
-Auftrag: `designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`. Zweig hier: `kugel-welt`, abgezweigt von `integration` (0.12.3), nicht gepusht, nicht in `main`.
+Auftrag: `designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`. Zweig hier: `kugel-welt`, abgezweigt von `integration` (0.12.3), seit 02.01.2027 als Sicherung auf GitHub, nicht in `main`.
 
 ## Spielbar
 
-0.14.0, Testpaket: `desktop/out/0.14.0/IronFrontier-win32-x64/IronFrontier.exe` starten, **Neues Spiel**. Mit Siedlern: **Neue Welt**, Kartengröße **„Planet“**, Regelprofil **„Zivilisation“**. Die ersten ein bis zwei Starts laden rund 30 Sekunden, danach etwa 5.
+0.14.1, Testpaket: `desktop/out/0.14.1/IronFrontier-win32-x64/IronFrontier.exe` starten, **Neues Spiel**. Mit Siedlern: **Neue Welt**, Kartengröße **„Planet“**, Regelprofil **„Zivilisation“**. Die ersten ein bis zwei Starts laden rund 30 Sekunden, danach etwa 5.
 
 **Entscheidungen für den Auftraggeber**
 

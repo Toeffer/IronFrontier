@@ -1,10 +1,10 @@
 // Puts what the picture of a round planet needs into public/planet/<id>/ (about 120 MB, not in git).
-//   node scripts/planet-picture.mjs [folder of a finished package, otherwise public/planeten/2]
+//   node scripts/planet-picture.mjs [folder of a finished package, otherwise .local/planeten/2]
 // The package comes from scripts/planets.mjs; the ground itself (public/planet/2.bin.gz) is in git.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const from = path.resolve(process.argv[2] ?? 'public/planeten/2'),
+const from = path.resolve(process.argv[2] ?? '.local/planeten/2'),
   to = path.resolve('public/planet/2')
 if (!existsSync(path.join(from, 'paket.json'))) throw Error(`${from} fehlt. Zuerst node scripts/planets.mjs 2 ausführen.`)
 const planet = JSON.parse(readFileSync(path.join(from, 'planet2/planet.json'), 'utf8')),

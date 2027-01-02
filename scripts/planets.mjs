@@ -1,4 +1,5 @@
-// Fetches the planets of the design lab as finished packages into public/planeten/ (not in git, see docs/PAKETE.md).
+// Fetches the planets of the design lab as finished packages (not in git, see docs/PAKETE.md): planet 1 into public/planeten/
+// for the menu, planet 2 into .local/planeten/ as the source of scripts/planet-picture.mjs; it is no page to visit (D-117).
 //   node scripts/planets.mjs            both planets
 //   node scripts/planets.mjs 2 [folder] one planet, from another checkout of its lab branch
 // The lab's own server shows the planet, a browser visits every place of it, and every file it asked for is kept.
@@ -9,15 +10,15 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 
 const planets = {
-  1: { name: 'Kompassplanet', branch: 'magnetplanet-schliff', lab: '../IronFrontier_Magnetplanet' },
-  2: { name: 'Gegenplanet', branch: 'zweiter-planet', lab: '../IronFrontier_Godot_Lab' },
+  1: { name: 'Kompassplanet', branch: 'magnetplanet-schliff', lab: '../IronFrontier_Magnetplanet', to: 'public/planeten' },
+  2: { name: 'Gegenplanet', branch: 'zweiter-planet', lab: '../IronFrontier_Godot_Lab', to: '.local/planeten' },
 }
 const [only, folder] = process.argv.slice(2)
 if (only && !planets[only]) throw Error('Unbekannter Planet: ' + only)
 for (const id of only ? [only] : Object.keys(planets)) await pack(id, folder ?? planets[id].lab)
 
 async function pack(id, lab) {
-  const { name, branch } = planets[id], serve = path.resolve(lab, 'designpilot/leben/serve.mjs'), target = path.resolve('public/planeten', id)
+  const { name, branch, to } = planets[id], serve = path.resolve(lab, 'designpilot/leben/serve.mjs'), target = path.resolve(to, id)
   if (!existsSync(serve)) throw Error(`${serve} fehlt. Den Zweig ${branch} auschecken und seinen Ordner angeben.`)
   const git = (...a) => execFileSync('git', ['-C', path.resolve(lab), ...a], { encoding: 'utf8' }).trim()
   const at = git('branch', '--show-current')

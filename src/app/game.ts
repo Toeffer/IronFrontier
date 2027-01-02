@@ -805,7 +805,7 @@ export async function game() {
         '</span></small>',
     )
   }
-  // D-110: the planets of the design lab are pages of their own beside the game; a visit does not touch any save.
+  // D-117: the magnetic planet is a page of its own beside the game until it can be played; a visit does not touch any save.
   function planetsMenu() {
     menu(
       'planets',

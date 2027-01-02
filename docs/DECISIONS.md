@@ -2162,7 +2162,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Die Daten in `main` ablegen: Jede Änderung an einem Planeten würde das Repository dauerhaft um bis zu 290 MB vergrößern. Auf den Planeten Fabriken bauen: Raster, Bänder, Schienen und Spielstände setzen eine ebene Karte voraus, das wäre ein eigenes Projekt.
 
-**Status:** abgelehnt vom Auftraggeber am 02.01.2027, weil die Partie jetzt auf dem Planeten beginnt (D-114). Die Menüseite „Planeten erkunden“ ist seit 0.12.0 umgesetzt und noch im Spiel, Ablauf in [PAKETE](PAKETE.md). Was aus ihr wird, ist offen: Der magnetische Planet 1 ist nur über sie erreichbar.
+**Status:** abgelehnt vom Auftraggeber am 02.01.2027, weil die Partie jetzt auf dem Planeten beginnt (D-114). Ersetzt durch D-117.
 
 ## D-111 Texte und Reihenfolge vor dem Spieltest 0.12 · angenommen
 
@@ -2295,3 +2295,11 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 **Nicht geprüft:** ein durchgespielter Aufbau bis zur Stadt auf dem Planeten. Der vorhandene Durchlauf ist an die Standardkarte gebunden.
 
 **Status:** angenommen am 02.01.2027. Tests mit zwei Planetengrößen in `tests/unit/planet-city.test.ts`.
+
+## D-117 Nur der magnetische Planet bleibt als Besuch · angenommen
+
+**Anlass.** Mit D-110 ließen sich beide Planeten aus dem Hauptmenü besuchen. Auf Planet 2 steht jetzt die Fabrik (D-114), ein Besuch dort ist überflüssig.
+
+**Entscheidung.** „Planeten erkunden“ bietet nur noch Planet 1 an, den magnetischen Kompassplaneten, bis er selbst bespielbar ist. Das fertige Paket von Planet 2 liegt als Quelle für `scripts/planet-picture.mjs` unter `.local/planeten/2` und kommt nicht mehr in die App. Sie wird dadurch rund 280 MB kleiner.
+
+**Status:** angenommen vom Auftraggeber am 02.01.2027.

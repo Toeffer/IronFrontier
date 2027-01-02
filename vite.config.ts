@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
-// The planets fetched by scripts/planets.mjs; without them the menu does not offer any.
-const planets = [1, 2].map((id) => `public/planeten/${id}/paket.json`).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')))
+// The planet to visit, fetched by scripts/planets.mjs; without it the menu does not offer any (D-117).
+const planets = ['public/planeten/1/paket.json'].filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')))
 export default defineConfig({
   base: './',
   define: {

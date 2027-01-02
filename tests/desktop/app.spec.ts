@@ -235,13 +235,13 @@ test('Desktop-App speichert beim Schließen des Fensters', async ({}, testInfo) 
 
 // D-110: the planet is a page of its own; coming back must find the menu and the save again.
 test('Desktop-App besucht einen Planeten und kehrt ins Hauptmenü zurück', async ({}, testInfo) => {
-  test.skip(!existsSync('dist/planeten/2/index.html'), 'node scripts/planets.mjs')
+  test.skip(!existsSync('dist/planeten/1/index.html'), 'node scripts/planets.mjs')
   const app = await launch(testInfo.outputPath('profile'))
   try {
     const win = await app.firstWindow()
     await win.getByRole('button', { name: 'Planeten erkunden', exact: true }).click({ timeout: 60000 })
     await win.screenshot({ path: testInfo.outputPath('menue.png') })
-    await win.getByRole('button', { name: 'Gegenplanet', exact: true }).click()
+    await win.getByRole('button', { name: 'Kompassplanet', exact: true }).click()
     await expect(win.locator('#ort')).toContainText('Uhr', { timeout: 100000 })
     await expect(win.locator('#stand')).toBeHidden()
     await win.screenshot({ path: testInfo.outputPath('planet.png') })
