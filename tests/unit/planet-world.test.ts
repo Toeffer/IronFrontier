@@ -89,13 +89,14 @@ it('flache Welten haben keine Kugel', () => {
   expect(sphereOf({ ...two, generator: 'world' })).toBeNull()
 })
 
-it('„Neue Welt“ bietet den Planeten mit geprüften Startwerten an, aber noch ohne Siedler', () => {
+it('„Neue Welt“ bietet den Planeten mit geprüften Startwerten an, auch mit Siedlern', () => {
   registerPlanet(planet2())
   // The newest version counts; the small planet of this test must not be the one that is offered.
   const draft = { ...newWorldDraft(), size: 'planet' as const }
   const spec = (seed: number) => planetSpec(planet2(), seed)
   for (const seed of planetSeeds) expect(startProblem(spec(seed)), String(seed)).toBeNull()
-  expect(readNewWorld({ ...draft, profile: 'civilization' })).toMatchObject({ error: expect.stringContaining('noch keine Siedler') })
+  expect(readNewWorld({ ...draft, seed: '1', profile: 'civilization' })).toMatchObject({ spec: { generator: 'planet', layout: 'planet_city', seed: 1 } })
+  expect(newWorldPanel({ ...draft, profile: 'civilization' })).toContain('Lagerstätten sind hier groß')
   expect(newWorldPanel(draft, 'Der Planet fehlt.')).toContain('Der Planet fehlt.')
   expect(newWorldPanel(draft, 'Der Planet fehlt.')).not.toContain('value="planet"')
   const html = newWorldPanel(draft)

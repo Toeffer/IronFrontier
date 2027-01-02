@@ -35,15 +35,14 @@ export function readNewWorld(d: NewWorld): { spec: WorldSpec } | { error: string
   const text = d.seed.trim()
   if (!/^\d+$/.test(text) || Number(text) > SEED_MAX)
     return { error: 'Der Startwert muss eine ganze Zahl von 0 bis ' + count(SEED_MAX) + ' sein.' }
-  if (version !== undefined && d.profile === 'civilization')
-    return { error: 'Auf dem Planeten gibt es noch keine Siedler. Wähle das Regelprofil „Industrie“ oder „Klassik“.' }
+  const city = d.profile === 'civilization'
   const spec = createWorldSpec({
     width: size.width,
     depth: size.depth,
     seed: Number(text),
     ...(version !== undefined
-      ? { generator: 'planet', generatorVersion: version, layout: 'planet' }
-      : { generator: 'world', generatorVersion: d.profile === 'civilization' ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION, layout: 'testgrid' }),
+      ? { generator: 'planet', generatorVersion: version, layout: city ? 'planet_city' : 'planet' }
+      : { generator: 'world', generatorVersion: city ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION, layout: 'testgrid' }),
   })
   const problem = startProblem(spec)
   return problem
@@ -77,9 +76,9 @@ export function newWorldPanel(d: NewWorld, planetNote = '') {
       : count(size.width * CELL_METERS) + ' × ' + count(size.depth * CELL_METERS) +
         ' m. Gleicher Startwert und gleiche Größe ergeben dieselbe Welt.</p>') +
     (planetNote ? '<p>' + planetNote + '</p>' : '') +
-    (round ? '' : d.profile === 'civilization'
+    (d.profile === 'civilization'
       ? '<p>Lagerstätten sind hier groß: Ein Startlager trägt vier Miner mindestens fünf Stunden. Ferne Lager sind reicher und fördern schneller.</p>'
-      : size.id === 'tutorial'
+      : size.id === 'tutorial' && !round
       ? '<p>Zum Einstieg gedacht: Eisen und Kohle reichen hier nicht für alle Forschungen und Aufträge. Für eine ganze Partie nimm „Standard“.</p>'
         : '') +
     '<p>Geprüfte Startwerte ' +

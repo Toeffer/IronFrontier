@@ -112,8 +112,7 @@ export const civilizationTruck = { cost: { steel_beam: 4, steel_plate: 4, rubber
 // Z5: Kardashev stage 1 of the planet in kW: 1 361 W/m² on its cross-section π R². The map wraps the equator, so
 // R = map width / 2π (Groß: 8 192 m → R = 1 304 m → 7.3 GW). Counted from the planet data, because its size may change.
 export const solarConstant = 1361
-export function stageOneKw(spec: { width: number; cellMeters: number }) {
-  const r = (spec.width * spec.cellMeters) / (2 * Math.PI)
+export function stageOneKw(spec: { width: number; cellMeters: number }, r = (spec.width * spec.cellMeters) / (2 * Math.PI)) {
   return (solarConstant * Math.PI * r * r) / 1000
 }
 // Needs of the settlers per 100 inhabitants and minute, by the research that brings them (D-100).

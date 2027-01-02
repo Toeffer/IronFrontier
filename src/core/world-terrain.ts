@@ -29,7 +29,7 @@ export const SPREAD_DEPOSITS = 5
 export const rulesOf = (spec: WorldSpec) => (spec.generator === 'planet' ? SPREAD_DEPOSITS : spec.generatorVersion)
 /** Welt mit großen Lagerstätten (D-101): die Versionen der Zivilisationswelten. */
 export function richDeposits(spec: WorldSpec): boolean {
-  if (spec.generator === 'planet') return false
+  if (spec.generator === 'planet') return spec.layout === 'planet_city'
   return spec.generatorVersion === 4 || spec.generatorVersion === CIVILIZATION_GENERATOR_VERSION
 }
 /** Höheneinheit des Generators: Meter über der Basisebene. */

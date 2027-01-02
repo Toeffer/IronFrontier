@@ -620,7 +620,7 @@ export async function game() {
   // D-100 (Z3): after the first delivery the station reports on the settlers instead of handing out orders.
   // Z5: used power against Stufe 1 (all sunlight on the planet's disc), and the next fuel on the way there.
   function stageOneLine() {
-    const goal = stageOneKw(world.spec),
+    const goal = stageOneKw(world.spec, sphereOf(world.spec)?.radius),
       used = world.usedPower,
       share = (used / goal) * 100
     const gw = goal >= 1e6 ? (goal / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' GW' : watt(goal)

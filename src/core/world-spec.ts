@@ -28,7 +28,8 @@ export const GENERATOR_IDS = [...TEST_GENERATOR_IDS, 'terrain', 'world', 'planet
 export type GeneratorId = (typeof GENERATOR_IDS)[number]
 
 /** Bekannte regionale Layout-IDs; unbekannte IDs wirft createWorldSpec ab. */
-export const LAYOUT_IDS = ['legacy', 'testgrid', 'planet'] as const
+// 'planet_city' is the same planet with the large deposits of a civilization world (D-101, D-116).
+export const LAYOUT_IDS = ['legacy', 'testgrid', 'planet', 'planet_city'] as const
 export type LayoutId = (typeof LAYOUT_IDS)[number]
 
 /** Weltbeschreibung ohne Regelprofil — Profil und Welt bleiben getrennt (A01). */

@@ -29,7 +29,7 @@ export function smallPlanet(radius = 400, version = 99): PlanetGround {
     spawn: { x: Math.floor(side / 2), z: Math.floor(side / 2) }, heights, water, biome, ground: new Uint8Array(width * depth),
   }
 }
-export const planetSpec = (g: PlanetGround, seed = 27) => {
+export const planetSpec = (g: PlanetGround, seed = 27, layout = 'planet') => {
   registerPlanet(g)
-  return createWorldSpec({ width: 3 * g.side, depth: 2 * g.side, seed, generator: 'planet', generatorVersion: g.version, layout: 'planet' })
+  return createWorldSpec({ width: 3 * g.side, depth: 2 * g.side, seed, generator: 'planet', generatorVersion: g.version, layout })
 }

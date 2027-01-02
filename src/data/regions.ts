@@ -49,7 +49,7 @@ export function regionsFor(spec: WorldSpec = LEGACY_WORLD): RegionTable {
   if (spec.layout === 'legacy') return regions
   const hit = testTables.get(spec)
   if (hit) return hit
-  if (spec.layout === 'planet') {
+  if (spec.generator === 'planet') {
     const table = planetRegions(spec)
     testTables.set(spec, table)
     return table

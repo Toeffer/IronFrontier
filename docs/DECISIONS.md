@@ -2281,3 +2281,17 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 **Verworfen:** ein Übergangsbauteil, weil die Nachbarschaft ohne es eindeutig ist; gerundete Nahtstreifen zum Bebauen, weil dort keine Zellen zweier Karten aufeinander passen.
 
 **Status:** vorgeschlagen. Tests mit zwei Planetengrößen in `tests/unit/planet-seam.test.ts`.
+
+## D-116 Zivilisationsprofil auf dem Planeten · vorgeschlagen
+
+**Anlass.** Nach D-114 gab es auf dem Planeten nur Industrie und Klassik. Der Auftraggeber hat die übrigen Punkte am 02.01.2027 in der besten Reihenfolge freigegeben.
+
+**Regel.** „Neue Welt → Planet“ nimmt auch das Regelprofil „Zivilisation“. Es gelten die Stadtregeln (D-101 bis D-107) ohne Abweichung. Die Lagerstätten liegen an denselben Orten wie in den anderen Profilen und sind so groß wie auf den flachen Karten.
+
+- **Kennzeichen im Spielstand:** Der Weltkopf nennt das Layout `planet_city` statt `planet`. Die Generatorversion eines Planeten nennt sein Gelände und kann die Lagergröße nicht mittragen. Ein Industriestand mit diesem Layout wird abgelehnt.
+- **Energie der Stufe 1** rechnet auf dem Planeten mit seinem wirklichen Radius (1.630 m, also 11,4 GW) statt mit der Kartenbreite.
+- **Wege gemessen (Startwerte 1 bis 4):** Eisen, Kupfer, Kalkstein und Kohle liegen höchstens 88 m vom Start, Wasser 132 m (Standardkarte 543 m), Öl 319 bis 374 m (Standardkarte 375 m). Am weitesten ist Uran mit 722 bis 1.140 m (Standardkarte 621 m).
+
+**Nicht geprüft:** ein durchgespielter Aufbau bis zur Stadt auf dem Planeten. Der vorhandene Durchlauf ist an die Standardkarte gebunden.
+
+**Status:** vorgeschlagen. Tests mit zwei Planetengrößen in `tests/unit/planet-city.test.ts`.

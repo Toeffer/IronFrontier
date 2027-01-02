@@ -114,7 +114,8 @@ export function decodeWorld(value: unknown, civilization = false): WorldSpec {
     // D-114: size and ground belong to the version of the planet.
     if (!planetVersions().includes(spec.generatorVersion)) fail('Planet der Version ' + spec.generatorVersion + ' ist nicht vorhanden')
     const { side } = groundOf(spec)
-    if (spec.width !== 3 * side || spec.depth !== 2 * side || spec.layout !== 'planet') fail('Maße passen nicht zum Planeten')
+    if (spec.width !== 3 * side || spec.depth !== 2 * side || (spec.layout !== 'planet' && spec.layout !== 'planet_city')) fail('Maße passen nicht zum Planeten')
+    if (!civilization && richDeposits(spec)) fail('Planet mit großen Lagerstätten nur für Zivilisation')
   } else if (spec.generator === 'world') {
     // V0.10 C00: die Höhen hängen an der Generatorversion; eine unbekannte Version würde still anderes Gelände laden.
     const newest = civilization ? CIVILIZATION_GENERATOR_VERSION : WORLD_GENERATOR_VERSION
