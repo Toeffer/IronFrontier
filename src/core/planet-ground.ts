@@ -116,6 +116,43 @@ export function planetCell(spec: WorldSpec, x: number, z: number): boolean {
     at = atlasSpot(g.side * cm, (x + 0.5) * cm, (z + 0.5) * cm)
   return at !== null && onFace(g.radius, at.x, at.z, 2 * cm)
 }
+/** Whole cell inside its chart. Belts, pipes, roads and rails may be built up to here and go on beyond the seam (nextCell). */
+export function seamCell(spec: WorldSpec, x: number, z: number): boolean {
+  const { radius, side } = groundOf(spec),
+    cm = spec.cellMeters,
+    at = atlasSpot(side * cm, (x + 0.5) * cm, (z + 0.5) * cm)
+  return at !== null && onFace(radius, Math.abs(at.x) + cm / 2, Math.abs(at.z) + cm / 2)
+}
+export type Step = { x: number; z: number; dir: number }
+/**
+ * The cell next to a cell and the heading there; dir 0–3 is +z, +x, −z, −x. Where a chart ends, the way goes on in the same
+ * row of the next chart: two charts are mirror images of each other at their seam, so every row meets its counterpart.
+ * Whoever walks along a seam, or into a corner, finds no cell there: that step leads beyond the chart.
+ */
+export function nextCell(spec: WorldSpec, x: number, z: number, dir: number): Step {
+  const sign = dir < 2 ? 1 : -1,
+    next = { x: dir % 2 ? x + sign : x, z: dir % 2 ? z : z + sign, dir }
+  if (spec.generator !== 'planet') return next
+  const { radius: R, side } = groundOf(spec),
+    cm = spec.cellMeters,
+    at = atlasSpot(side * cm, (x + 0.5) * cm, (z + 0.5) * cm)
+  // No seam lies closer to the middle than the corner of a chart, √3 − 1 radii along both axes.
+  if (!at || Math.max(Math.abs(at.x), Math.abs(at.z)) < 0.73 * R - 2 * cm || seamCell(spec, next.x, next.z)) return next
+  const out = (dir % 2 ? at.x : at.z) * sign + cm,
+    along = Math.abs(dir % 2 ? at.z : at.x) + cm / 2
+  if (!(out > 0 && (out + cm / 2 + 2 * R) ** 2 + along ** 2 > 8 * R * R)) return next
+  // The mirror swaps the axis of this chart with that of the next one.
+  const { u, up, v } = FACES[at.face],
+    beyond = (dir % 2 ? u : v).map((c) => c * sign),
+    face = FACES.findIndex((f) => f.up.every((c, i) => c === beyond[i])),
+    d = directionOf(R, at.face, at.x, at.z),
+    dot = (a: readonly number[], b: readonly number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    gain = dot(d, beyond) - dot(d, up),
+    place = atlasPlace(side * cm, spotOf(R, d.map((c, i) => c + gain * (up[i] - beyond[i])) as [number, number, number], face)),
+    back = [FACES[face].v, FACES[face].u].map((a) => dot(a, up)),
+    inward = back[0] ? (back[0] > 0 ? 2 : 0) : back[1] > 0 ? 3 : 1
+  return { x: Math.floor(place.x / cm), z: Math.floor(place.z / cm), dir: inward }
+}
 const cellIndex = (g: PlanetGround, x: number, z: number) => (x >= 0 && z >= 0 && x < 3 * g.side && z < 2 * g.side ? z * 3 * g.side + x : -1)
 /** Surface of the water on this cell in metres, or null on dry land. */
 export function planetWater(spec: WorldSpec, x: number, z: number): number | null {

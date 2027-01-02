@@ -1,3 +1,4 @@
+import { nextCell } from '../core/planet-ground'
 import { add, kitContents, names, total, type Bag, type Item } from '../data/catalog'
 import { cityHold, cityNeeds, cityReserve, civilizationSettlement, heatPump, type CityNeed } from '../data/civilization'
 import { addFluid, type FluidBag } from '../data/fluids'
@@ -7,7 +8,7 @@ import { emergencyDeparture, orderState, vehicleState } from './freight'
 import type { WarningGroup } from './inspector'
 import type { SessionWorld } from './objectives'
 import { expectedStock } from './regional'
-import { accepts, directions, outPorts, type Building, type Route } from './world'
+import { accepts, outPorts, type Building, type Route } from './world'
 import { implemented } from '../data/tech'
 
 // V0.8 (D-58): starting values, balanced later. Demand is per 100 inhabitants per minute (600 ticks).
@@ -180,11 +181,9 @@ function deliveryBelt(w: SessionWorld, s: Settlement, route: Route, good: Settle
   while (true) {
     const port = outPorts(current)[0]
     if (!port) return null
-    const [dx, dz] = directions[port.dir]
-    const x = port.x + dx
-    const z = port.z + dz
+    const { x, z, dir } = nextCell(w.spec, port.x, port.z, port.dir)
     const next = w.receiver(x, z, port.storey ?? current.storey)
-    if (!next || line.has(next.id) || !accepts(next, x, z, (port.dir + 2) % 4, w.foundations)) return null
+    if (!next || line.has(next.id) || !accepts(next, x, z, (dir + 2) % 4, w.foundations)) return null
     if (next.id === s.hub) return [...line.values()]
     if (!(next.slots.length || next.kind === 'merger' || next.kind === 'buffer')) return null
     line.set(next.id, next)

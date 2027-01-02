@@ -1,3 +1,4 @@
+import { nextCell } from '../core/planet-ground'
 import { cellOf, flatIndex } from '../core/world-spec'
 import { catalog } from '../data/catalog'
 import { directions, toWorld, type Building, type Placement, type World } from './world'
@@ -52,8 +53,9 @@ export function railBlocks(w: World): Blocks {
     map.set(start, id)
     for (let q = 0; q < queue.length; q++) {
       const c = queue[q], { x, z } = cellOf(w.spec, c)!
-      for (const [dx, dz] of directions) {
-        const n = flatIndex(w.spec, 0, x + dx, z + dz)
+      for (let dir = 0; dir < 4; dir++) {
+        const to = nextCell(w.spec, x, z, dir),
+          n = flatIndex(w.spec, 0, to.x, to.z)
         if (n === null || map.has(n) || !joins(n)) continue
         map.set(n, id)
         queue.push(n)
@@ -88,8 +90,8 @@ function search(w: World, start: Cell, end: Cell, net: Set<string>): Cell[] | nu
     queue = [start]
   for (let i = 0; i < queue.length && !parent.has(index(end)); i++) {
     const c = queue[i]
-    for (const [dx, dz] of directions) {
-      const n = { x: c.x + dx, z: c.z + dz }
+    for (let dir = 0; dir < 4; dir++) {
+      const n = nextCell(w.spec, c.x, c.z, dir)
       if (!road(n) || parent.has(index(n))) continue
       parent.set(index(n), index(c))
       queue.push(n)

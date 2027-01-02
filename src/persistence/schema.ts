@@ -51,6 +51,7 @@ import {
   type Order,
   type Outlet,
   type Rule,
+  buildsOn,
   fluidFits,
   underDeck,
 } from '../simulation/world'
@@ -192,7 +193,7 @@ function building(v: unknown, world: SessionWorld): Building {
     z = integer(o.z, 'Raster', spec.depth - 1)
   const cells = footprint({ kind, x, z })
   check(
-    cells.every((c) => buildable(spec, c.x, c.z) && fluidFits(spec, kind, c.x, c.z)) &&
+    cells.every((c) => buildsOn(spec, kind, c.x, c.z) && fluidFits(spec, kind, c.x, c.z)) &&
       (kind === 'miner' || kind === 'fuel_miner'
         ? Boolean(ore(spec, x, z))
         : cells.every((c) => !ore(spec, c.x, c.z, 1))),

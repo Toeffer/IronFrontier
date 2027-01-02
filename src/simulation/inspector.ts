@@ -1,11 +1,11 @@
-import { wayTo } from '../core/planet-ground'
+import { nextCell, wayTo } from '../core/planet-ground'
 import { depositAt } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { catalog, names, type Item, type Kind } from '../data/catalog'
 import { fluidNames, fluidPortsOf, type Fluid } from '../data/fluids'
 import { statistics, windows } from './statistics'
 import type { Factory } from './production'
-import { accepts, directions, footprint, liftStoreys, outPorts, slotCount, toWorld, type Building } from './world'
+import { accepts, footprint, liftStoreys, outPorts, slotCount, toWorld, type Building } from './world'
 
 // 0.9.6-F (D-71): the inspector's rate, neighbour and warning rules. Pure; game.ts only renders them.
 
@@ -43,8 +43,6 @@ export function bearing(from: { x: number; z: number }, to: { x: number; z: numb
 export type Neighbour = { building: Building; belts: number }
 export type Neighbours = { feeds: Neighbour[]; takes: Neighbour[] }
 
-const offset = (x: number, z: number, dir: number) => ({ x: x + directions[dir]![0], z: z + directions[dir]![1] })
-
 // Adds a neighbour, keeping the shorter belt chain when it is reached twice.
 function record(found: Map<number, Neighbour>, building: Building, belts: number) {
   const old = found.get(building.id)
@@ -59,7 +57,7 @@ function adjacent(w: Factory, b: Building) {
     touching = new Map<number, Building>()
   for (const c of footprint(b))
     for (let dir = 0; dir < 4; dir++) {
-      const t = offset(c.x, c.z, dir),
+      const t = nextCell(w.spec, c.x, c.z, dir),
         m = w.at(t.x, t.z, storey)
       if (m && m !== b && !own.has(t.x + ',' + t.z)) touching.set(m.id, m)
     }
@@ -69,9 +67,9 @@ function adjacent(w: Factory, b: Building) {
 // Downstream: what the outputs of `from` reach, following conveyors cell by cell.
 function takesFrom(w: Factory, from: Building, belts: number, seen: Set<number>, found: Map<number, Neighbour>) {
   for (const port of outPorts(from)) {
-    const t = offset(port.x, port.z, port.dir),
+    const t = nextCell(w.spec, port.x, port.z, port.dir),
       m = w.receiver(t.x, t.z, port.storey ?? from.storey)
-    if (!m || seen.has(m.id) || !accepts(m, t.x, t.z, (port.dir + 2) % 4, w.foundations)) continue
+    if (!m || seen.has(m.id) || !accepts(m, t.x, t.z, (t.dir + 2) % 4, w.foundations)) continue
     seen.add(m.id)
     if (slotCount(m.kind) > 0) {
       if (belts < chainLimit) takesFrom(w, m, belts + 1, seen, found)
@@ -84,8 +82,8 @@ function feedsInto(w: Factory, target: Building, belts: number, seen: Set<number
   for (const m of adjacent(w, target)) {
     if (seen.has(m.id)) continue
     const hands = outPorts(m).some((port) => {
-      const t = offset(port.x, port.z, port.dir)
-      return w.receiver(t.x, t.z, port.storey ?? m.storey) === target && accepts(target, t.x, t.z, (port.dir + 2) % 4, w.foundations)
+      const t = nextCell(w.spec, port.x, port.z, port.dir)
+      return w.receiver(t.x, t.z, port.storey ?? m.storey) === target && accepts(target, t.x, t.z, (t.dir + 2) % 4, w.foundations)
     })
     if (!hands) continue
     seen.add(m.id)
@@ -106,14 +104,14 @@ function fluidEnds(b: Building) {
 
 // Follows one fluid port across pipes and tanks; the first building that is not joined is a neighbour.
 function fluidReach(w: Factory, end: { x: number; z: number; dir: number; storey?: number }, seen: Set<number>, pipes: number, found: Map<number, Neighbour>) {
-  const t = offset(end.x, end.z, end.dir),
+  const t = nextCell(w.spec, end.x, end.z, end.dir),
     m = w.at(t.x, t.z, end.storey)
   if (!m || seen.has(m.id)) return
-  if (!fluidEnds(m).some((f) => f.x === t.x && f.z === t.z && f.dir === (end.dir + 2) % 4 && f.storey === (end.storey ?? 0))) return
+  if (!fluidEnds(m).some((f) => f.x === t.x && f.z === t.z && f.dir === (t.dir + 2) % 4 && f.storey === (end.storey ?? 0))) return
   seen.add(m.id)
   if (joinedFluid.includes(m.kind)) {
     if (pipes >= chainLimit) return
-    for (const f of fluidEnds(m)) if (!(f.x === t.x && f.z === t.z && f.dir === (end.dir + 2) % 4)) fluidReach(w, f, seen, pipes + 1, found)
+    for (const f of fluidEnds(m)) if (!(f.x === t.x && f.z === t.z && f.dir === (t.dir + 2) % 4)) fluidReach(w, f, seen, pipes + 1, found)
   } else record(found, m, pipes)
 }
 

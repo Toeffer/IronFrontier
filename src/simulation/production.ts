@@ -1,4 +1,4 @@
-import { wayTo } from '../core/planet-ground'
+import { nextCell, wayTo } from '../core/planet-ground'
 import {
   World,
   accepts,
@@ -187,7 +187,7 @@ export class Factory extends World {
     if (this.fluidRevision !== this.revision) {
       this.fluidRevision = this.revision
       const sorted = this.sorted()
-      this.fluidList = buildNetworks(sorted)
+      this.fluidList = buildNetworks(sorted, this.spec)
       this.pumpList = sorted.filter((b) => b.kind === 'water_pump' || b.kind === 'oil_pump')
     }
     return this.fluidList
@@ -535,9 +535,9 @@ export class Factory extends World {
   private connected(b: Building, k: Item) {
     return outPorts(b).some((port) => {
       if (port.item && port.item !== k) return false
-      const [dx, dz] = directions[port.dir]
-      const dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey)
-      return Boolean(dest && accepts(dest, port.x + dx, port.z + dz, (port.dir + 2) % 4, this.foundations))
+      const to = nextCell(this.spec, port.x, port.z, port.dir)
+      const dest = this.receiver(to.x, to.z, port.storey ?? b.storey)
+      return Boolean(dest && accepts(dest, to.x, to.z, (to.dir + 2) % 4, this.foundations))
     })
   }
   rate(b: Building) {
@@ -845,7 +845,7 @@ export class Factory extends World {
     const allowed = new Map<Building, Set<Fluid>>()
     // Removing a tank may split its network. Judge each surviving part independently.
     const groups = removing && b.kind === 'tank' && tanks.length > 1
-      ? buildNetworks(this.sorted().filter((t) => t !== b))
+      ? buildNetworks(this.sorted().filter((t) => t !== b), this.spec)
       : touched
     for (const group of groups) {
       const members = group.tanks.filter((t) => work.has(t))
@@ -979,9 +979,9 @@ export class Factory extends World {
     const adjacent = new Map<Building, Building[]>(members.map((b) => [b, []]))
     for (const b of members) {
       for (const port of outPorts(b)) {
-        const [dx, dz] = directions[port.dir], x = port.x + dx, z = port.z + dz, dest = this.receiver(x, z, port.storey ?? b.storey)
+        const { x, z, dir } = nextCell(this.spec, port.x, port.z, port.dir), dest = this.receiver(x, z, port.storey ?? b.storey)
         if (!dest || !adjacent.has(dest) || (!conveyor(b) && !conveyor(dest)) ||
-          !accepts(dest, x, z, (port.dir + 2) % 4, true)) continue
+          !accepts(dest, x, z, (dir + 2) % 4, true)) continue
         adjacent.get(b)!.push(dest)
         adjacent.get(dest)!.push(b)
       }
@@ -1054,8 +1054,9 @@ export class Factory extends World {
         const index = ((b.kind === 'splitter' ? b.cursor : 0) + i) % ports.length,
           port = ports[index],
           dir = port.dir,
-          [dx, dz] = directions[dir],
-          dest = this.receiver(port.x + dx, port.z + dz, port.storey ?? b.storey),
+          to = nextCell(this.spec, port.x, port.z, dir),
+          entrance = (to.dir + 2) % 4,
+          dest = this.receiver(to.x, to.z, port.storey ?? b.storey),
           item = this.offered(b, port, dest)
         if (
           !item ||
@@ -1064,8 +1065,8 @@ export class Factory extends World {
           reserved.has(dest.id) ||
           (fast && !fastBelt(b.kind) && !fastBelt(dest.kind)) ||
           (b.kind === 'splitter' && this.routeBlocked(b, index)) ||
-          (dest.kind === 'merger' && this.routeBlocked(dest, mergerInputs(dest.rotation).indexOf((dir + 2) % 4))) ||
-          !accepts(dest, port.x + dx, port.z + dz, (dir + 2) % 4, this.foundations) ||
+          (dest.kind === 'merger' && this.routeBlocked(dest, mergerInputs(dest.rotation).indexOf(entrance))) ||
+          !accepts(dest, to.x, to.z, entrance, this.foundations) ||
           !this.canReceive(dest, item)
         )
           continue
@@ -1091,7 +1092,7 @@ export class Factory extends World {
         }
         if (dest.kind === 'merger') {
           // Choose the next occupied input in port order regardless of source ID.
-          const entry = mergerInputs(dest.rotation).indexOf((dir + 2) % 4)
+          const entry = mergerInputs(dest.rotation).indexOf(entrance)
           const priority = (entry + 3 - dest.cursor) % 3
           if (priority < (mergerOffers.get(dest.id)?.priority ?? 3))
             mergerOffers.set(dest.id, {

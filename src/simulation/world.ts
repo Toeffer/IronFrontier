@@ -1,4 +1,4 @@
-import { wayTo } from '../core/planet-ground'
+import { groundOf, nextCell, planetCell, seamCell, sphereOf, wayTo, type Step } from '../core/planet-ground'
 import {
   add,
   affords,
@@ -162,6 +162,9 @@ const fordKinds: Kind[] = [...lineKinds, 'curve', 'curve_mk2', 'pipe_curve']
 export function fluidFits(spec: WorldSpec, kind: Kind, x: number, z: number) {
   return fluid(spec, x, z) === (pumpFluid[kind] ?? null) || (fordKinds.includes(kind) && fordCell(spec, x, z))
 }
+/** Baugrund für dieses Gebäude: Was in Linien gebaut wird, reicht auf dem Planeten bis an die Naht (D-115), alles andere hält zwei Zellen Abstand. */
+export const buildsOn = (spec: WorldSpec, kind: Kind, x: number, z: number) =>
+  buildable(spec, x, z) || (spec.generator === 'planet' && lineKinds.includes(kind) && !planetCell(spec, x, z) && seamCell(spec, x, z))
 export const lineCells = 32
 // Straight line from start to end along the dominant axis, at most lineCells long. Belts and rail tracks face along
 // the line (a rail's rotation picks its axis model); pipes and roads are symmetric and keep the given rotation.
@@ -191,6 +194,28 @@ export function linePlacements(kind: Kind, start: { x: number; z: number }, end:
     [ux, uz] = directions[dir],
     turn = kind === 'pipe' || kind === 'road' ? rotation : dir
   return Array.from({ length: steps + 1 }, (_, i) => ({ kind, x: start.x + ux * i, z: start.z + uz * i, rotation: turn, left }))
+}
+// D-115: a line dragged to a cell beyond a seam follows its first row over it and ends as close to that cell as it gets.
+export function lineTo(spec: WorldSpec, kind: Kind, start: { x: number; z: number }, end: { x: number; z: number }, rotation: number, left: boolean, corner = false): Placement[] {
+  const side = sphereOf(spec) && groundOf(spec).side,
+    tile = (c: { x: number; z: number }) => Math.floor(c.x / side!) + 3 * Math.floor(c.z / side!)
+  if (!side || tile(start) === tile(end)) return linePlacements(kind, start, end, rotation, left, corner)
+  let best: Step[] = [],
+    near = Infinity
+  for (let dir = 0; dir < 4; dir++) {
+    const way: Step[] = [{ x: start.x, z: start.z, dir }]
+    while (way.length < lineCells) {
+      const last = way.at(-1)!,
+        next = nextCell(spec, last.x, last.z, last.dir)
+      if (!seamCell(spec, next.x, next.z)) break
+      way.push(next)
+      const d = Math.hypot(next.x - end.x, next.z - end.z)
+      if (tile(next) === tile(end) && d < near) [best, near] = [[...way], d]
+    }
+  }
+  if (!best.length) return linePlacements(kind, start, start, rotation, left)
+  // The axes of the next chart may be turned: pipes and roads, which keep the rotation they were given, turn with them.
+  return best.map(({ x, z, dir }) => ({ kind, x, z, rotation: kind === 'pipe' || kind === 'road' ? (rotation + dir - best[0].dir + 4) % 4 : dir, left }))
 }
 // Local cell (u, v) to world cell; the footprint centre is the fixed point of every rotation.
 export function toWorld(p: Placement, u: number, v: number) {
@@ -269,6 +294,7 @@ export const errors = {
   lineLimit: `Höchstens ${limits.lines} Stromleitungen je Spielstand. Eine Leitung trennen schafft Platz`,
   range: 'Ziel außer Reichweite',
   ground: 'Baugrund ungeeignet',
+  seam: 'Zu nah an der Kartennaht: Hinüber führen nur gerade Bänder, Rohre, Straßen und Gleise',
   occupied: 'Zelle belegt',
   player: 'Du stehst im Bauvolumen',
   cost: 'Baumaterial fehlt',
@@ -536,7 +562,7 @@ export class World {
   private cellResult(p: Placement, px: number, pz: number): Result {
     const cells = footprint(p),
       size = catalog[p.kind].size
-    if (!cells.every((c) => buildable(this.spec, c.x, c.z))) return 'ground'
+    if (!cells.every((c) => buildsOn(this.spec, p.kind, c.x, c.z))) return sphereOf(this.spec) && cells.some((c) => !planetCell(this.spec, c.x, c.z)) ? 'seam' : 'ground'
     // V0.10 C02: die Neigung über der ganzen Grundfläche entscheidet mit; über SLOPE_LIMIT (1,2 m auf 4 m) 'ground'.
     // Vorschau (check) und Ausführung (place) laufen durch dieselbe Prüfung.
     if (footprintRise(this.spec, cells) > SLOPE_LIMIT) return 'ground'

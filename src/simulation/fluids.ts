@@ -1,9 +1,10 @@
+import { nextCell } from '../core/planet-ground'
 import { ground } from '../core/terrain-access'
 import { LEGACY_WORLD, type WorldSpec } from '../core/world-spec'
 import { recipes } from '../data/catalog'
 import { settlementSpec } from './settlement'
 import { addFluid, fluidLimits, fluidPortsOf, holdsFluid, recipeFluidAt, type Fluid, type FluidBag } from '../data/fluids'
-import { directions, toWorld, type Building } from './world'
+import { toWorld, type Building } from './world'
 
 // One fluid port of a building. k is the index among the ports with the same io (D-37 table order).
 export type Endpoint = { b: Building; port: number; k: number; x: number; z: number; dir: number; io: 'in' | 'out' | 'both'; storey: number }
@@ -18,7 +19,7 @@ export function bagOf(b: Building): FluidBag {
 
 // Endpoints are numbered in (building id, port index) order, which the caller supplies sorted by id.
 // Only groups with at least two endpoints are networks, since every link joins two endpoints.
-export function buildNetworks(buildings: Building[]): FluidNetwork[] {
+export function buildNetworks(buildings: Building[], spec: WorldSpec = LEGACY_WORLD): FluidNetwork[] {
   const ends: Endpoint[] = []
   for (const b of buildings) {
     const defs = fluidPortsOf(b.kind, b.left)
@@ -43,8 +44,8 @@ export function buildNetworks(buildings: Building[]): FluidNetwork[] {
     else first.set(e.b, i)
   })
   ends.forEach((e, i) => {
-    const [dx, dz] = directions[e.dir]
-    const j = at.get(e.x + dx + ',' + (e.z + dz) + ',' + ((e.dir + 2) % 4) + ',' + e.storey)
+    const to = nextCell(spec, e.x, e.z, e.dir)
+    const j = at.get(to.x + ',' + to.z + ',' + ((to.dir + 2) % 4) + ',' + e.storey)
     if (j !== undefined) union(i, j)
   })
   const groups = new Map<number, Endpoint[]>()

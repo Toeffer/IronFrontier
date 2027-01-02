@@ -39,7 +39,7 @@ import { offlineStatus, restartWithSafeGraphics } from './offline'
 import { depositAt, ore } from '../core/terrain-access'
 import { natural, flatIndex, type WorldSpec } from '../core/world-spec'
 import { workshopTile } from '../rendering/nature'
-import { errors, lineKinds, linePlacements, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
+import { errors, lineKinds, lineTo, supplyRange, toWorld, type Aim, type Outlet, type Placement, type Building, type Result, type Rule } from '../simulation/world'
 import { readingOf, type Measure } from '../simulation/signals'
 import { wireSpec, gridReserve, powerText, storedPair, storedText } from '../simulation/energy'
 import { industrialPower } from '../data/industrial'
@@ -2692,7 +2692,7 @@ export async function game() {
       return
     }
     const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
-    const cells = linePlacements(selected, start, h, rotation, left, corner).map((c) => ({ ...c, storey: start.storey }))
+    const cells = lineTo(world.spec, selected, start, h, rotation, left, corner).map((c) => ({ ...c, storey: start.storey }))
     if (cells.length === 1) buildAt(h)
     else report(buildLine(world, cells, { px: player.pose.x, pz: player.pose.z }, selected))
     factory.sync(world, overhead ? overview.camera : content.camera)
@@ -2795,7 +2795,7 @@ export async function game() {
   function linePlan() {
     const line = lineStart !== null && selected !== null && lineKinds.includes(selected)
     const corner = player.keys.has('ShiftLeft') || player.keys.has('ShiftRight')
-    const cells = line && current ? linePlacements(selected!, lineStart!, current, rotation, left, corner).map((c) => ({ ...c, storey: lineStart!.storey })) : []
+    const cells = line && current ? lineTo(world.spec, selected!, lineStart!, current, rotation, left, corner).map((c) => ({ ...c, storey: lineStart!.storey })) : []
     return { line, cells, results: line ? world.checkLine(cells, { px: player.pose.x, pz: player.pose.z }) : [] }
   }
   function refresh() {
