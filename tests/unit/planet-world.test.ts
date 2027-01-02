@@ -170,17 +170,42 @@ it.each(both)('%s: Wasser rauscht am Ufer aus seiner Richtung und verstummt im L
     const x = 20 + ((n * 7919) % (spec.width - 40)),
       z = 20 + ((n * 104729) % (spec.depth - 40)),
       at = { x: (x + 0.5) * cm, z: (z + 0.5) * cm, yaw: 0 }
-    if (wet(x, z)) continue
+    // Near a seam the water of the next chart counts as well; that has a test of its own.
+    const spot = atlasSpot(sphereOf(spec)!.side, at.x, at.z)!
+    if (wet(x, z) || !onFace(sphereOf(spec)!.radius, spot.x, spot.z, 90)) continue
     const near = Array.from({ length: 21 * 21 }, (_, i) => wet(x - 10 + (i % 21), z - 10 + Math.floor(i / 21))).some(Boolean)
     if (!near) {
       inland++
       expect(surroundings(spec, at, 0).water.gain).toBe(0)
-    } else if (wet(x + 1, z) && wet(x + 2, z) && !wet(x - 1, z) && !wet(x, z - 1) && !wet(x, z + 1)) {
+      continue
+    }
+    // The small planet has its water to the left, Planet 2 on either side.
+    const way = wet(x + 1, z) ? 1 : -1
+    if (wet(x + way, z) && wet(x + 2 * way, z) && !wet(x - way, z) && !wet(x, z - 1) && !wet(x, z + 1)) {
       shores++
       const { gain, pan } = surroundings(spec, at, 0).water
       expect(gain).toBeGreaterThan(0.8)
-      expect(pan).toBeGreaterThan(0)
+      expect(pan * way).toBeGreaterThan(0)
     }
   }
   expect(Math.min(shores, inland)).toBeGreaterThan(5)
 })
+
+it.each(both)('%s: Wasser jenseits einer Naht ist so laut wie diesseits', (_, spec) => {
+  const { radius, side } = sphereOf(spec)!,
+    cm = spec.cellMeters
+  let heard = 0
+  for (let n = 0; n < 4000; n++) {
+    // The same place as seen from both charts: just before the seam on one, just behind it on the other.
+    const a = { face: n % 6, x: radius * 0.8284 * (n % 2 ? 1 : -1) * 0.995, z: (((n * 37) % 1000) / 1000 - 0.5) * radius },
+      b = crossSeam(radius, { ...a, x: a.x + (n % 2 ? 1 : -1) * 2 * cm })
+    if (!b || !onFace(radius, a.x, a.z)) continue
+    const from = atlasPlace(side, a),
+      there = atlasPlace(side, b)
+    if (!wet(spec, there)) continue
+    heard++
+    expect(surroundings(spec, { ...from, yaw: 0 }, 0).water.gain).toBeGreaterThan(0.4)
+  }
+  expect(heard).toBeGreaterThan(0)
+})
+const wet = (spec: (typeof both)[number][1], p: { x: number; z: number }) => waterCell(spec, Math.floor(p.x / spec.cellMeters), Math.floor(p.z / spec.cellMeters))
