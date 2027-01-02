@@ -71,7 +71,7 @@ Nicht geprüft: Rechner mit schwächerer Grafikkarte. Auf der RTX 5060 des Entwi
 
 - Abnahme der neuen Bewegungen, Station, Werkzeuge, Töne und Häuser auf der Abnahmeseite.
 - Spieltest der Zivilisation ([Anleitung](zivilisation/SPIELTEST.md)); D-100 und die Zahlen in D-105 sind noch vorgeschlagen.
-- D-108, D-109 und D-110 sind vorgeschlagen.
+- D-108 und D-109 sind vorgeschlagen. D-110 ist am 02.01.2027 abgelehnt: Die Partie beginnt auf dem Planeten selbst (D-114). Die Menüseite ist noch im Spiel.
 
 ## Grenzen
 

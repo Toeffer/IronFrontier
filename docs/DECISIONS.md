@@ -2152,7 +2152,7 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Status:** umgesetzt.
 
-## D-110 Planeten als Pakete neben dem Spiel · vorgeschlagen
+## D-110 Planeten als Pakete neben dem Spiel · abgelehnt
 
 **Ausgangslage.** Beide Planeten sind im Designlabor entstanden: eigene Seiten mit eigener Steuerung, eigener Babylon-Version und rund 290 MB Daten je Planet. Die Laborzweige haben keinen gemeinsamen Ursprung mit `main`.
 
@@ -2162,9 +2162,9 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 
 **Verworfen.** Die Daten in `main` ablegen: Jede Änderung an einem Planeten würde das Repository dauerhaft um bis zu 290 MB vergrößern. Auf den Planeten Fabriken bauen: Raster, Bänder, Schienen und Spielstände setzen eine ebene Karte voraus, das wäre ein eigenes Projekt.
 
-**Status:** umgesetzt im Zweig `planeten-im-spiel`, Ablauf in [PAKETE](PAKETE.md).
+**Status:** abgelehnt vom Auftraggeber am 02.01.2027, weil die Partie jetzt auf dem Planeten beginnt (D-114). Die Menüseite „Planeten erkunden“ ist seit 0.12.0 umgesetzt und noch im Spiel, Ablauf in [PAKETE](PAKETE.md). Was aus ihr wird, ist offen: Der magnetische Planet 1 ist nur über sie erreichbar.
 
-## D-111 Texte und Reihenfolge vor dem Spieltest 0.12 · vorgeschlagen
+## D-111 Texte und Reihenfolge vor dem Spieltest 0.12 · angenommen
 
 **Anlass.** Die Prüfung von 0.12.0 am 01.01.2027 fand keine Sackgasse, aber Texte und Hinweise, die in die falsche Richtung schicken. Der Auftraggeber hat die Korrektur beauftragt.
 
@@ -2181,9 +2181,9 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 - **Texte:** Siedlungsversorgung, Industrielle Meisterschaft und Zivile Industrie beschreiben, was sie in diesem Profil tun.
 - **Polymer-Lieferdepot:** Baukatalog und Forschung bieten es nicht mehr an, weil es hier keinen Polymerauftrag gibt. Stände mit einem Depot laden weiter.
 
-**Status:** vorgeschlagen, umgesetzt im Zweig `zivilisation2`.
+**Status:** angenommen am 02.01.2027, umgesetzt im Zweig `zivilisation2`.
 
-## D-112 Hände greifen die Werkzeuge · vorgeschlagen
+## D-112 Hände greifen die Werkzeuge · angenommen
 
 **Anlass.** Der Auftraggeber fand die Hände am Mini-Presslufthammer merkwürdig. Die Prüfung aller Werkzeuge zeigte dieselbe Ursache: Die Hand war ein offener Handschuh, der neben dem Griff stand, und die Finger liefen durch das Werkzeug.
 
@@ -2193,9 +2193,9 @@ Grundlage ist die [Arbeitsanweisung V0.10](ANWEISUNG_V0.10.md), Schritte H00–H
 - **Kabelrolle:** Die Trommel hängt an einem Bügelgriff, der Stecker ist eine Kupplung mit Pistolengriff.
 - **Arme:** schlanker, mit Ellbogen außerhalb des Bilds.
 
-**Status:** vorgeschlagen, umgesetzt im Zweig `gebaeude-runde2-spiel`.
+**Status:** angenommen am 02.01.2027, umgesetzt im Zweig `gebaeude-runde2-spiel`.
 
-## D-113 Verteilte Vorkommen in Felsspalten · vorgeschlagen
+## D-113 Verteilte Vorkommen in Felsspalten · angenommen
 
 **Anlass.** Dem Auftraggeber war unrealistisch, dass alle Rohstoffe auf einem Platz liegen und das Erz als Platte auf der Wiese steht. Ursache war die Platzsuche: Sie nahm für Eisen, Kalkstein, Kupfer und Kohle nacheinander den nächsten freien Platz in derselben Ecke, oft nur 8 m auseinander.
 
@@ -2233,9 +2233,9 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Verworfen.** Startlager außerhalb des Startbereichs: Dort darf am Anfang nicht gebaut werden. Erz, das erst beim Näherkommen erkannt wird: Das nähme der Einführung das Ziel.
 
-**Status:** vorgeschlagen, umgesetzt im Zweig `vorkommen`.
+**Status:** angenommen am 02.01.2027, umgesetzt im Zweig `vorkommen`.
 
-## D-114 Die Fabrik steht auf dem runden Planeten · vorgeschlagen
+## D-114 Die Fabrik steht auf dem runden Planeten · angenommen
 
 **Anlass.** Der Auftraggeber hat am 01.01.2027 nach dem Spieltest von 0.12.2 entschieden: Gespielt wird auf der echten Kugel, und Startplanet ist der erdähnliche Planet 2. Grundlage ist sein Auftrag vom 25.12.2026 (`designpilot/leben/KUGEL.md` im Zweig `zweiter-planet`).
 
@@ -2263,9 +2263,9 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Tiere (Ergänzung vom 02.01.2027).** Zehn Arten aus dem Designlabor leben an ihren 5.070 festen Plätzen. Ihre Wege sind reine Darstellung: Sie stehen nicht im Spielstand und halten niemanden auf. Wird auf ihrem Weg gebaut, nehmen sie einen anderen; ist kein Platz mehr, zieht die Herde ab, bis wieder abgerissen wird.
 
-**Status:** Start auf dem Planeten und WebGL 2 zuerst sind angenommen, der Rest ist vorgeschlagen. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).
+**Status:** angenommen am 02.01.2027. Rechnung in `src/core/sphere.ts`, Fortschritt in [kugel/FORTSCHRITT.md](kugel/FORTSCHRITT.md).
 
-## D-115 Bänder, Rohre, Straßen und Gleise führen über die Kartennähte · vorgeschlagen
+## D-115 Bänder, Rohre, Straßen und Gleise führen über die Kartennähte · angenommen
 
 **Anlass.** Nach D-114 endete jede Linie zwei Zellen vor einer Naht. Der Auftraggeber hat am 02.01.2027 die Reihenfolge Tiere, danach die übrigen Punkte freigegeben.
 
@@ -2280,9 +2280,9 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Verworfen:** ein Übergangsbauteil, weil die Nachbarschaft ohne es eindeutig ist; gerundete Nahtstreifen zum Bebauen, weil dort keine Zellen zweier Karten aufeinander passen.
 
-**Status:** vorgeschlagen. Tests mit zwei Planetengrößen in `tests/unit/planet-seam.test.ts`.
+**Status:** angenommen am 02.01.2027. Tests mit zwei Planetengrößen in `tests/unit/planet-seam.test.ts`.
 
-## D-116 Zivilisationsprofil auf dem Planeten · vorgeschlagen
+## D-116 Zivilisationsprofil auf dem Planeten · angenommen
 
 **Anlass.** Nach D-114 gab es auf dem Planeten nur Industrie und Klassik. Der Auftraggeber hat die übrigen Punkte am 02.01.2027 in der besten Reihenfolge freigegeben.
 
@@ -2294,4 +2294,4 @@ Zivilisationswelten haben das Fünfzigfache. Die Ziele aus D-101 gelten weiter. 
 
 **Nicht geprüft:** ein durchgespielter Aufbau bis zur Stadt auf dem Planeten. Der vorhandene Durchlauf ist an die Standardkarte gebunden.
 
-**Status:** vorgeschlagen. Tests mit zwei Planetengrößen in `tests/unit/planet-city.test.ts`.
+**Status:** angenommen am 02.01.2027. Tests mit zwei Planetengrößen in `tests/unit/planet-city.test.ts`.
